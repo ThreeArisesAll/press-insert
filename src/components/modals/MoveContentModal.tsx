@@ -143,7 +143,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
               value: library.id,
               label: library.name,
             }))}
-            emptyLabel="No library available"
+            emptyLabel="No other library available"
             searchable
             searchPlaceholder="Search libraries..."
             noResultsLabel="No matching library."
