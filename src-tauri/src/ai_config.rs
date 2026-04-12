@@ -1,0 +1,462 @@
+use crate::database::SetSettingInput;
+use crate::secure_storage::{KeyringSecretStore, SecretStore};
+use serde::Deserialize;
+use serde_json::Value;
+use std::collections::{HashMap, HashSet};
+use tauri::AppHandle;
+
+const AI_ENGINE_CONFIG_KEY: &str = "pi_ai_engine_config_v1";
+const AI_PROVIDER_SECRET_SERVICE: &str = "press-insert.ai-provider-api-key";
+const PROVIDERS_KEY: &str = "providers";
+const PROVIDER_ID_KEY: &str = "id";
+const PROVIDER_API_KEY_KEY: &str = "api_key";
+
+#[derive(Debug, Deserialize)]
+pub struct SetAiEngineConfigInput {
+    pub raw_json: String,
+}
+
+pub fn provider_secret_account(provider_id: &str) -> String {
+    format!("provider:{provider_id}")
+}
+
+fn extract_provider_ids(config: &Value) -> Vec<String> {
+    config
+        .get(PROVIDERS_KEY)
+        .and_then(Value::as_array)
+        .into_iter()
+        .flat_map(|providers| providers.iter())
+        .filter_map(|provider| {
+            provider
+                .get(PROVIDER_ID_KEY)
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|provider_id| !provider_id.is_empty())
+                .map(ToOwned::to_owned)
+        })
+        .collect()
+}
+
+fn clone_provider_maps(config: &Value) -> Vec<HashMap<String, Value>> {
+    config
+        .get(PROVIDERS_KEY)
+        .and_then(Value::as_array)
+        .into_iter()
+        .flat_map(|providers| providers.iter())
+        .filter_map(|provider| {
+            provider.as_object().map(|provider_object| {
+                provider_object
+                    .iter()
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect::<HashMap<String, Value>>()
+            })
+        })
+        .collect()
+}
+
+fn set_provider_maps(config: &mut Value, provider_maps: Vec<HashMap<String, Value>>) {
+    let provider_values = provider_maps
+        .into_iter()
+        .map(|provider_map| {
+            let provider_object = provider_map.into_iter().collect();
+            Value::Object(provider_object)
+        })
+        .collect();
+
+    if let Some(config_object) = config.as_object_mut() {
+        config_object.insert(PROVIDERS_KEY.to_string(), Value::Array(provider_values));
+    }
+}
+
+fn materialize_runtime_provider_secrets<S: SecretStore>(
+    config: &Value,
+    secret_store: &S,
+) -> Result<(Value, Option<String>), String> {
+    let mut runtime_config = config.clone();
+    let mut sanitized_config = config.clone();
+    let runtime_provider_maps = clone_provider_maps(&runtime_config);
+    let sanitized_provider_maps = clone_provider_maps(&sanitized_config);
+
+    if runtime_provider_maps.is_empty() || sanitized_provider_maps.is_empty() {
+        return Ok((runtime_config, None));
+    }
+
+    let mut next_runtime_provider_maps = Vec::with_capacity(runtime_provider_maps.len());
+    let mut next_sanitized_provider_maps = Vec::with_capacity(sanitized_provider_maps.len());
+    let mut sanitized_changed = false;
+
+    for (mut runtime_provider, mut sanitized_provider) in runtime_provider_maps
+        .into_iter()
+        .zip(sanitized_provider_maps.into_iter())
+    {
+        let provider_id = runtime_provider
+            .get(PROVIDER_ID_KEY)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("")
+            .to_string();
+        let legacy_api_key = runtime_provider
+            .get(PROVIDER_API_KEY_KEY)
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+
+        if provider_id.is_empty() {
+            next_runtime_provider_maps.push(runtime_provider);
+            next_sanitized_provider_maps.push(sanitized_provider);
+            continue;
+        }
+
+        let secret_account = provider_secret_account(&provider_id);
+        let secure_api_key =
+            secret_store.get_secret(AI_PROVIDER_SECRET_SERVICE, &secret_account)?;
+        let effective_api_key = match secure_api_key {
+            Some(api_key) => api_key,
+            None if !legacy_api_key.is_empty() => {
+                secret_store.set_secret(
+                    AI_PROVIDER_SECRET_SERVICE,
+                    &secret_account,
+                    legacy_api_key.as_str(),
+                )?;
+                sanitized_changed = true;
+                legacy_api_key.clone()
+            }
+            None => String::new(),
+        };
+
+        runtime_provider.insert(
+            PROVIDER_API_KEY_KEY.to_string(),
+            Value::String(effective_api_key),
+        );
+
+        let sanitized_api_key = sanitized_provider
+            .get(PROVIDER_API_KEY_KEY)
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if !sanitized_api_key.is_empty() {
+            sanitized_changed = true;
+        }
+        sanitized_provider.insert(
+            PROVIDER_API_KEY_KEY.to_string(),
+            Value::String(String::new()),
+        );
+
+        next_runtime_provider_maps.push(runtime_provider);
+        next_sanitized_provider_maps.push(sanitized_provider);
+    }
+
+    set_provider_maps(&mut runtime_config, next_runtime_provider_maps);
+    set_provider_maps(&mut sanitized_config, next_sanitized_provider_maps);
+
+    let sanitized_json = if sanitized_changed {
+        Some(serde_json::to_string(&sanitized_config).map_err(|error| error.to_string())?)
+    } else {
+        None
+    };
+
+    Ok((runtime_config, sanitized_json))
+}
+
+fn split_runtime_and_sanitized_config<S: SecretStore>(
+    raw_json: &str,
+    secret_store: &S,
+) -> Result<(String, Vec<String>), String> {
+    let runtime_config: Value =
+        serde_json::from_str(raw_json).map_err(|error| error.to_string())?;
+    let runtime_provider_maps = clone_provider_maps(&runtime_config);
+    let mut sanitized_provider_maps = Vec::with_capacity(runtime_provider_maps.len());
+    let mut provider_ids = Vec::new();
+
+    for runtime_provider in runtime_provider_maps {
+        let provider_id = runtime_provider
+            .get(PROVIDER_ID_KEY)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("")
+            .to_string();
+        let api_key = runtime_provider
+            .get(PROVIDER_API_KEY_KEY)
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+
+        if !api_key.is_empty() && provider_id.is_empty() {
+            return Err("AI provider id is required when persisting an API key.".to_string());
+        }
+
+        if !provider_id.is_empty() {
+            let secret_account = provider_secret_account(&provider_id);
+            if api_key.is_empty() {
+                secret_store.delete_secret(AI_PROVIDER_SECRET_SERVICE, &secret_account)?;
+            } else {
+                secret_store.set_secret(
+                    AI_PROVIDER_SECRET_SERVICE,
+                    &secret_account,
+                    api_key.as_str(),
+                )?;
+            }
+            provider_ids.push(provider_id);
+        }
+
+        let mut sanitized_provider = runtime_provider;
+        sanitized_provider.insert(
+            PROVIDER_API_KEY_KEY.to_string(),
+            Value::String(String::new()),
+        );
+        sanitized_provider_maps.push(sanitized_provider);
+    }
+
+    let mut sanitized_config: Value =
+        serde_json::from_str(raw_json).map_err(|error| error.to_string())?;
+    set_provider_maps(&mut sanitized_config, sanitized_provider_maps);
+    let sanitized_json =
+        serde_json::to_string(&sanitized_config).map_err(|error| error.to_string())?;
+
+    Ok((sanitized_json, provider_ids))
+}
+
+fn delete_removed_provider_secrets<S: SecretStore>(
+    previous_provider_ids: &[String],
+    next_provider_ids: &[String],
+    secret_store: &S,
+) -> Result<(), String> {
+    let next_provider_id_set: HashSet<&str> =
+        next_provider_ids.iter().map(String::as_str).collect();
+
+    for previous_provider_id in previous_provider_ids {
+        if next_provider_id_set.contains(previous_provider_id.as_str()) {
+            continue;
+        }
+
+        secret_store.delete_secret(
+            AI_PROVIDER_SECRET_SERVICE,
+            &provider_secret_account(previous_provider_id),
+        )?;
+    }
+
+    Ok(())
+}
+
+fn get_ai_engine_config_with_store<S: SecretStore>(
+    app_handle: &AppHandle,
+    secret_store: &S,
+) -> Result<Option<String>, String> {
+    let Some(raw_json) = crate::database::with_database(app_handle, |db| {
+        db.get_setting(AI_ENGINE_CONFIG_KEY)
+            .map_err(|error| error.to_string())
+    })?
+    else {
+        return Ok(None);
+    };
+
+    let parsed_config: Value = match serde_json::from_str(&raw_json) {
+        Ok(config) => config,
+        Err(_) => return Ok(Some(raw_json)),
+    };
+
+    let (runtime_config, sanitized_json) =
+        materialize_runtime_provider_secrets(&parsed_config, secret_store)?;
+
+    if let Some(next_sanitized_json) = sanitized_json {
+        crate::database::with_database(app_handle, |db| {
+            db.set_setting(SetSettingInput {
+                key: AI_ENGINE_CONFIG_KEY.to_string(),
+                value: next_sanitized_json,
+            })
+            .map_err(|error| error.to_string())
+        })?;
+    }
+
+    let runtime_json = serde_json::to_string(&runtime_config).map_err(|error| error.to_string())?;
+    Ok(Some(runtime_json))
+}
+
+fn set_ai_engine_config_with_store<S: SecretStore>(
+    app_handle: &AppHandle,
+    input: SetAiEngineConfigInput,
+    secret_store: &S,
+) -> Result<(), String> {
+    let previous_provider_ids = crate::database::with_database(app_handle, |db| {
+        db.get_setting(AI_ENGINE_CONFIG_KEY)
+            .map_err(|error| error.to_string())
+    })?
+    .and_then(|raw_json| serde_json::from_str::<Value>(&raw_json).ok())
+    .map(|config| extract_provider_ids(&config))
+    .unwrap_or_default();
+
+    let (sanitized_json, next_provider_ids) =
+        split_runtime_and_sanitized_config(&input.raw_json, secret_store)?;
+
+    delete_removed_provider_secrets(&previous_provider_ids, &next_provider_ids, secret_store)?;
+
+    crate::database::with_database(app_handle, |db| {
+        db.set_setting(SetSettingInput {
+            key: AI_ENGINE_CONFIG_KEY.to_string(),
+            value: sanitized_json,
+        })
+        .map_err(|error| error.to_string())
+    })
+}
+
+#[tauri::command]
+pub async fn get_ai_engine_config(app_handle: AppHandle) -> Result<Option<String>, String> {
+    get_ai_engine_config_with_store(&app_handle, &KeyringSecretStore)
+}
+
+#[tauri::command]
+pub async fn set_ai_engine_config(
+    app_handle: AppHandle,
+    input: SetAiEngineConfigInput,
+) -> Result<(), String> {
+    set_ai_engine_config_with_store(&app_handle, input, &KeyringSecretStore)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        delete_removed_provider_secrets, materialize_runtime_provider_secrets,
+        split_runtime_and_sanitized_config, AI_PROVIDER_SECRET_SERVICE,
+    };
+    use crate::secure_storage::SecretStore;
+    use serde_json::{json, Value};
+    use std::collections::HashMap;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Clone, Default)]
+    struct MemorySecretStore {
+        inner: Arc<Mutex<HashMap<(String, String), String>>>,
+    }
+
+    impl SecretStore for MemorySecretStore {
+        fn get_secret(&self, service: &str, account: &str) -> Result<Option<String>, String> {
+            Ok(self
+                .inner
+                .lock()
+                .expect("memory secret store should lock")
+                .get(&(service.to_string(), account.to_string()))
+                .cloned())
+        }
+
+        fn set_secret(&self, service: &str, account: &str, secret: &str) -> Result<(), String> {
+            self.inner
+                .lock()
+                .expect("memory secret store should lock")
+                .insert(
+                    (service.to_string(), account.to_string()),
+                    secret.to_string(),
+                );
+            Ok(())
+        }
+
+        fn delete_secret(&self, service: &str, account: &str) -> Result<(), String> {
+            self.inner
+                .lock()
+                .expect("memory secret store should lock")
+                .remove(&(service.to_string(), account.to_string()));
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn materialize_runtime_provider_secrets_migrates_legacy_api_keys() {
+        let secret_store = MemorySecretStore::default();
+        let config = json!({
+            "version": 1,
+            "providers": [
+                {
+                    "id": "provider-1",
+                    "name": "Primary",
+                    "api_key": "legacy-secret",
+                }
+            ],
+        });
+
+        let (runtime_config, sanitized_json) =
+            materialize_runtime_provider_secrets(&config, &secret_store)
+                .expect("legacy config should materialize");
+
+        assert_eq!(
+            runtime_config["providers"][0]["api_key"],
+            Value::String("legacy-secret".to_string())
+        );
+        assert_eq!(
+            secret_store
+                .get_secret(AI_PROVIDER_SECRET_SERVICE, "provider:provider-1")
+                .expect("secret read should succeed"),
+            Some("legacy-secret".to_string())
+        );
+
+        let persisted = sanitized_json.expect("migration should persist sanitized config");
+        let persisted_value: Value =
+            serde_json::from_str(&persisted).expect("sanitized config should parse");
+        assert_eq!(
+            persisted_value["providers"][0]["api_key"],
+            Value::String(String::new())
+        );
+    }
+
+    #[test]
+    fn split_runtime_and_sanitized_config_clears_provider_api_keys_for_storage() {
+        let secret_store = MemorySecretStore::default();
+        let raw_json = json!({
+            "version": 1,
+            "providers": [
+                {
+                    "id": "provider-1",
+                    "name": "Primary",
+                    "api_key": "runtime-secret",
+                }
+            ],
+        })
+        .to_string();
+
+        let (sanitized_json, provider_ids) =
+            split_runtime_and_sanitized_config(&raw_json, &secret_store)
+                .expect("config should split successfully");
+        let sanitized_value: Value =
+            serde_json::from_str(&sanitized_json).expect("sanitized config should parse");
+
+        assert_eq!(provider_ids, vec!["provider-1".to_string()]);
+        assert_eq!(
+            sanitized_value["providers"][0]["api_key"],
+            Value::String(String::new())
+        );
+        assert_eq!(
+            secret_store
+                .get_secret(AI_PROVIDER_SECRET_SERVICE, "provider:provider-1")
+                .expect("secret read should succeed"),
+            Some("runtime-secret".to_string())
+        );
+    }
+
+    #[test]
+    fn delete_removed_provider_secrets_only_deletes_missing_ids() {
+        let secret_store = MemorySecretStore::default();
+        secret_store
+            .set_secret(AI_PROVIDER_SECRET_SERVICE, "provider:provider-1", "first")
+            .expect("first secret should be stored");
+        secret_store
+            .set_secret(AI_PROVIDER_SECRET_SERVICE, "provider:provider-2", "second")
+            .expect("second secret should be stored");
+
+        delete_removed_provider_secrets(
+            &["provider-1".to_string(), "provider-2".to_string()],
+            &["provider-2".to_string()],
+            &secret_store,
+        )
+        .expect("removed provider secrets should be deleted");
+
+        assert_eq!(
+            secret_store
+                .get_secret(AI_PROVIDER_SECRET_SERVICE, "provider:provider-1")
+                .expect("first secret read should succeed"),
+            None
+        );
+        assert_eq!(
+            secret_store
+                .get_secret(AI_PROVIDER_SECRET_SERVICE, "provider:provider-2")
+                .expect("second secret read should succeed"),
+            Some("second".to_string())
+        );
+    }
+}

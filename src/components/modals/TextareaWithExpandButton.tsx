@@ -1,0 +1,139 @@
+import React, { useCallback, useEffect, memo } from 'react';
+import { useModalStore, type LongTextEditSource } from '../../store';
+
+// Memoized expand icon component
+const ExpandIcon = memo(() => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="w-4 h-4"
+  >
+    <polyline points="15 3 21 3 21 9" />
+    <polyline points="9 21 3 21 3 15" />
+    <line x1="21" y1="3" x2="14" y2="10" />
+    <line x1="3" y1="21" x2="10" y2="14" />
+  </svg>
+));
+ExpandIcon.displayName = 'ExpandIcon';
+
+interface BaseExpandableInputProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+  source: LongTextEditSource;
+  inputType: 'textarea' | 'input';
+}
+
+/**
+ * Base expandable input component that handles both textarea and input types.
+ * Consolidates shared logic to reduce code duplication.
+ */
+const ExpandableInput = memo<BaseExpandableInputProps>(({
+  value,
+  onChange,
+  placeholder,
+  className,
+  source,
+  inputType,
+}) => {
+  // Individual selectors - only re-renders when these specific values change
+  // (following project pattern from useAppStore.ts to avoid TypeScript type issues with shallow)
+  const openLongTextEditModal = useModalStore((s) => s.openLongTextEditModal);
+  const longTextEditValue = useModalStore((s) => s.longTextEditValue);
+  const isLongTextEditModalOpen = useModalStore((s) => s.isLongTextEditModalOpen);
+
+  const didOpenModalRef = React.useRef(false);
+
+  // When modal closes and we opened it, apply the edited value
+  useEffect(() => {
+    if (!isLongTextEditModalOpen && didOpenModalRef.current) {
+      if (longTextEditValue !== value) {
+        onChange(longTextEditValue);
+      }
+      didOpenModalRef.current = false;
+    }
+  }, [isLongTextEditModalOpen, longTextEditValue, value, onChange]);
+
+  const handleExpand = useCallback(() => {
+    didOpenModalRef.current = true;
+    openLongTextEditModal(value, source);
+  }, [value, source, openLongTextEditModal]);
+
+  const defaultClassName = inputType === 'textarea'
+    ? 'w-full h-32 p-4 bg-surface rounded-xl resize-none overflow-y-auto scrollbar-hide transition-colors duration-200 perfect-flat'
+    : 'w-full p-4 bg-surface rounded-xl transition-colors duration-200 perfect-flat';
+
+  const buttonPositionClass = inputType === 'textarea'
+    ? 'top-4 right-4'
+    : 'top-1/2 right-4 -translate-y-1/2';
+
+  return (
+    <div className="relative">
+      {inputType === 'textarea' ? (
+        <textarea
+          value={value}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className={className ?? defaultClassName}
+        />
+      ) : (
+        <input
+          type="text"
+          value={value}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className={className ?? defaultClassName}
+        />
+      )}
+      <button
+        type="button"
+        onClick={handleExpand}
+        className={`absolute ${buttonPositionClass} p-1.5 rounded-sm bg-surface-variant hover:bg-secondary text-foreground transition-colors duration-200 perfect-flat`}
+        aria-label="Expand to larger editor"
+        title="Expand to larger editor"
+      >
+        <ExpandIcon />
+      </button>
+    </div>
+  );
+});
+ExpandableInput.displayName = 'ExpandableInput';
+
+// Export types for consumers
+interface TextareaWithExpandButtonProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+  source: LongTextEditSource;
+}
+
+interface InputWithExpandButtonProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+  source: LongTextEditSource;
+}
+
+/**
+ * Textarea with an expand button in the top-right corner for opening a larger editor.
+ */
+export const TextareaWithExpandButton = memo((props: TextareaWithExpandButtonProps) => (
+  <ExpandableInput {...props} inputType="textarea" />
+));
+TextareaWithExpandButton.displayName = 'TextareaWithExpandButton';
+
+/**
+ * Input with an expand button for opening a larger editor.
+ */
+export const InputWithExpandButton = memo((props: InputWithExpandButtonProps) => (
+  <ExpandableInput {...props} inputType="input" />
+));
+InputWithExpandButton.displayName = 'InputWithExpandButton';

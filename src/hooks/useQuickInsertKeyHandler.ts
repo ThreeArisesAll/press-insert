@@ -1,0 +1,102 @@
+/**
+ * useQuickInsertKeyHandler Hook
+ *
+ * Standalone Enter key quick insert handler
+ * Can be used anywhere in the application without depending on InsertWindow component
+ *
+ * Features:
+ * - Listens for global Enter key events
+ * - Executes quick insert in normal mode
+ * - Coordinates with combo/assemble modes to avoid conflicts
+ */
+
+import { useCallback } from 'react';
+import { useContentStore, useAppStore } from '../store';
+import type { CopyPasteResult } from '../api/tauri';
+import { executeContentInsert } from '../utils/insertExecution';
+import { shouldIgnoreKeyboardTarget } from '../utils/keyboardTarget';
+import { useGlobalKeydown } from './useGlobalKeydown';
+
+const QUICK_INSERT_BLOCKED_TAGS = ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'];
+
+/**
+ * Hook configuration options
+ */
+export interface UseQuickInsertKeyHandlerOptions {
+  /** Callback after quick insert succeeds */
+  onInserted?: (result: CopyPasteResult) => void;
+  /** Callback after quick insert fails */
+  onError?: (error: unknown) => void;
+  /** Whether enabled (default true) */
+  enabled?: boolean;
+}
+
+/**
+ * Quick insert keyboard handler Hook
+ *
+ * @example
+ * ```tsx
+ * function App() {
+ *   useQuickInsertKeyHandler({
+ *     onInserted: (result) => {
+ *       if (result.needs_manual_paste) {
+ *         toast.info('Please manually paste');
+ *       }
+ *     },
+ *   });
+ *   // ...
+ * }
+ * ```
+ */
+export function useQuickInsertKeyHandler(
+  options: UseQuickInsertKeyHandlerOptions = {}
+): void {
+  const { onInserted, onError, enabled = true } = options;
+
+  // Enter key handler function
+  const handleKeyDown = useCallback(async (event: KeyboardEvent): Promise<void> => {
+    const currentInputMode = useAppStore.getState().inputMode;
+
+    // Only handle Enter key in normal mode
+    // In combo or assemble mode, let useComboInsert handle it
+    if (event.defaultPrevented || event.key !== 'Enter' || currentInputMode !== 'normal') {
+      return;
+    }
+
+    if (
+      shouldIgnoreKeyboardTarget(event.target, {
+        blockedTags: QUICK_INSERT_BLOCKED_TAGS,
+        blockIfInsideDialog: true,
+      })
+    ) {
+      return;
+    }
+
+    // Don't handle if no content selected
+    const currentSelectedContentId = useContentStore.getState().selectedContentId;
+    if (currentSelectedContentId === null) {
+      return;
+    }
+
+    // Prevent event propagation to stop other handlers
+    event.preventDefault();
+    event.stopPropagation();
+
+    try {
+      const result = await executeContentInsert(currentSelectedContentId);
+      if (!result) {
+        return;
+      }
+
+      // Trigger callback
+      onInserted?.(result);
+    } catch (error) {
+      console.error('[useQuickInsertKeyHandler] Quick insert failed:', error);
+      onError?.(error);
+    }
+  }, [onInserted, onError]);
+
+  useGlobalKeydown(handleKeyDown, { enabled, priority: 50 });
+}
+
+export default useQuickInsertKeyHandler;

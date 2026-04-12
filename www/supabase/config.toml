@@ -1,0 +1,12 @@
+project_id = "press-insert-www"
+
+[functions]
+
+[functions.create-checkout]
+verify_jwt = false
+
+[functions.claim-license]
+verify_jwt = false
+
+[functions.lemon-webhook]
+verify_jwt = false

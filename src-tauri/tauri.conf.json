@@ -1,0 +1,86 @@
+{
+  "$schema": "https://schema.tauri.app/config/2.0.0",
+  "productName": "Press Insert",
+  "version": "0.1.15",
+  "identifier": "com.pressinsert.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev:safe",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Press Insert",
+        "width": 560,
+        "height": 720,
+        "minWidth": 560,
+        "minHeight": 720,
+        "resizable": true,
+        "center": true,
+        "decorations": true,
+        "transparent": false,
+        "hiddenTitle": false,
+        "visible": false
+      }
+    ],
+    "security": {
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$APPDATA/content_images/**",
+          "$APPDATA/content_videos/**",
+          "$APPDATA/content_audios/**",
+          "$APPDATA/clipboard_images/**",
+          "$APPDATA/clipboard_videos/**",
+          "$APPDATA/clipboard_audios/**",
+          "$APPDATA/imported_images/**"
+        ]
+      },
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://asset.localhost data: blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.lemonsqueezy.com; font-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none';",
+      "capabilities": [
+        "default"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "Press Insert",
+    "copyright": "Copyright (c) 2025 Press Insert. All rights reserved.",
+    "category": "Productivity",
+    "shortDescription": "ID-first text and image insertion with global shortcuts",
+    "longDescription": "Press Insert is an ID-first productivity app for instant text and image insertion using global shortcuts. Organize reusable content in libraries, insert by display IDs, and speed up repetitive input workflows.",
+    "macOS": {
+      "frameworks": [],
+      "minimumSystemVersion": "10.13",
+      "exceptionDomain": "",
+      "signingIdentity": null,
+      "entitlements": null,
+      "providerShortName": null
+    },
+    "windows": {
+      "certificateThumbprint": null,
+      "digestAlgorithm": "sha256",
+      "timestampUrl": "",
+      "nsis": {
+        "installMode": "perMachine"
+      }
+    }
+  },
+  "plugins": {
+    "shell": {
+      "open": "https://pressinsert\\.app(?:/.*)?"
+    }
+  }
+}

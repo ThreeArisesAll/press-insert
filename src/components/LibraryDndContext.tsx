@@ -1,0 +1,654 @@
+/**
+ * LibraryDndContext - Global drag and drop context for cross-library operations
+ *
+ * This component wraps all libraries and provides a single DndContext that enables
+ * content items to be dragged between different libraries. It handles:
+ *
+ * - Drag end events (executing move operation for different libraries)
+ * - Collision routing for same-library reorder vs cross-library move
+ *
+ * The component uses a composite ID scheme (contentId-libraryId) to uniquely
+ * identify content items across libraries.
+ *
+ * Note: Reordering within the same library is handled by DraggableContentList's
+ * internal drag-and-drop, not by this component.
+ *
+ * @example
+ * ```tsx
+ * <LibraryDndContext
+ *   libraries={libraries}
+ *   onMoveContent={(contentId, fromLibraryId, toLibraryId) => {
+ *     // Handle moving content between libraries
+ *   }}
+ * >
+ *   <YourLibraryComponents />
+ * </LibraryDndContext>
+ * ```
+ */
+
+import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
+import {
+  DndContext,
+  DragEndEvent,
+  pointerWithin,
+  rectIntersection,
+  PointerSensor,
+  TouchSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  CollisionDetection,
+} from '@dnd-kit/core';
+import { arrayMove } from '@dnd-kit/sortable';
+import {
+  restrictToFirstScrollableAncestor,
+} from '@dnd-kit/modifiers';
+import { Content, Library } from '../types';
+import { useProjectedDropPlacementStore } from '../store';
+
+const DRAGGING_CURSOR_CLASS = 'dragging-cursor-grabbing';
+
+/**
+ * Detect device capabilities for sensor configuration
+ */
+function detectDeviceCapabilities() {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return {
+      hasTouch: false,
+      hasPointer: false,
+      hasCoarsePointer: false,
+      maxTouchPoints: 0,
+      userAgent: 'unknown',
+    };
+  }
+
+  const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const hasPointer = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(pointer: fine)').matches
+    : false;
+  const hasCoarsePointer = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(pointer: coarse)').matches
+    : false;
+
+  return {
+    hasTouch,
+    hasPointer,
+    hasCoarsePointer,
+    maxTouchPoints: navigator.maxTouchPoints,
+    userAgent: navigator.userAgent,
+  };
+}
+
+/**
+ * Props for the LibraryDndContext component
+ *
+ * @property children - React nodes that will be wrapped with drag-and-drop context
+ * @property libraries - Array of libraries for destination target resolution
+ * @property contents - Array of all contents for reorder operations
+ * @property onMoveContent - Callback invoked when content is moved between libraries
+ *                          Receives (contentId, fromLibraryId, toLibraryId)
+ * @property onReorderLibraries - Callback invoked when libraries are reordered
+ * @property onReorderContent - Callback invoked when content is reordered within the same library
+ */
+interface LibraryDndContextProps {
+  /** Child components that will be wrapped with drag-and-drop context */
+  children: React.ReactNode;
+  /** Array of libraries for destination target resolution */
+  libraries?: Library[];
+  /** Array of all contents for reorder operations */
+  contents?: Content[];
+  /**
+   * Callback invoked when content is moved between different libraries
+   * @param contentId - The ID of the content being moved
+   * @param fromLibraryId - The source library ID
+   * @param toLibraryId - The destination library ID
+   */
+  onMoveContent: (
+    contentId: number,
+    fromLibraryId: number,
+    toLibraryId: number
+  ) => Promise<void> | void;
+  /** Optional callback for surfacing move failures */
+  onMoveError?: (message: string) => void;
+  /**
+   * Callback invoked when libraries are reordered
+   * @param libraries - The reordered array of libraries
+   */
+  onReorderLibraries?: (libraries: Library[]) => void;
+  /**
+   * Callback invoked when content is reordered within the same library
+   * @param libraryId - The library ID
+   * @param contents - The reordered contents array with updated positions
+   */
+  onReorderContent?: (libraryId: number, contents: Content[]) => void;
+}
+
+/**
+ * Parsed drag data containing content and library IDs
+ *
+ * @internal
+ */
+interface DragData {
+  /** The unique identifier of the content being dragged */
+  contentId: number;
+  /** The library ID where the dragged content originated */
+  libraryId: number;
+}
+
+/**
+ * Sort contents using the same rules as DraggableContentList
+ */
+const sortContentsForDisplay = (a: Content, b: Content): number => {
+  if (a.is_starred && !b.is_starred) return -1;
+  if (!a.is_starred && b.is_starred) return 1;
+  return a.position - b.position;
+};
+
+const resolveDestinationIndexFromInsertion = (
+  insertionIndex: number,
+  activeIndex: number,
+  itemCount: number
+): number => {
+  const clampedInsertionIndex = Math.max(0, Math.min(insertionIndex, itemCount));
+  const rawDestinationIndex = clampedInsertionIndex > activeIndex
+    ? clampedInsertionIndex - 1
+    : clampedInsertionIndex;
+  return Math.max(0, Math.min(rawDestinationIndex, Math.max(0, itemCount - 1)));
+};
+
+const getStarGroupBounds = (
+  libraryContents: Content[],
+  isStarred: boolean
+): { start: number; end: number } | null => {
+  const start = libraryContents.findIndex((content) => content.is_starred === isStarred);
+  if (start === -1) {
+    return null;
+  }
+
+  let end = start;
+  for (let i = start + 1; i < libraryContents.length; i += 1) {
+    if (libraryContents[i]?.is_starred !== isStarred) {
+      break;
+    }
+    end = i;
+  }
+
+  return { start, end };
+};
+
+export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
+  children,
+  libraries = [],
+  contents = [],
+  onMoveContent,
+  onMoveError,
+  onReorderLibraries,
+  onReorderContent,
+}) => {
+  // Detect device capabilities on mount
+  const [deviceCapabilities, setDeviceCapabilities] = useState(() => detectDeviceCapabilities());
+  const isShiftPressedRef = useRef(false);
+
+  useEffect(() => {
+    const capabilities = detectDeviceCapabilities();
+    setDeviceCapabilities(capabilities);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Shift') {
+        isShiftPressedRef.current = true;
+      }
+    };
+
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === 'Shift') {
+        isShiftPressedRef.current = false;
+      }
+    };
+
+    const handleWindowBlur = () => {
+      isShiftPressedRef.current = false;
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleWindowBlur);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleWindowBlur);
+      isShiftPressedRef.current = false;
+    };
+  }, []);
+
+  // Configure sensors with activation constraint to prevent accidental drags
+  // Use different activation constraints based on device type
+  const pointerActivationDistance = deviceCapabilities.hasCoarsePointer ? 6 : 4;
+  const touchDelay = deviceCapabilities.hasCoarsePointer ? 180 : 220;
+  const touchTolerance = deviceCapabilities.hasCoarsePointer ? 8 : 6;
+
+  const pointerSensor = useSensor(PointerSensor, {
+    activationConstraint: {
+      distance: pointerActivationDistance,
+    },
+  });
+  const touchSensor = useSensor(TouchSensor, {
+    activationConstraint: {
+      delay: touchDelay,
+      tolerance: touchTolerance,
+    },
+  });
+  const keyboardSensor = useSensor(KeyboardSensor);
+  const sensors = useSensors(
+    pointerSensor,
+    touchSensor,
+    keyboardSensor
+  );
+  const sortedContentsByLibrary = useMemo(() => {
+    const contentGroups = new Map<number, Content[]>();
+    for (const content of contents) {
+      const existingGroup = contentGroups.get(content.library_id);
+      if (existingGroup) {
+        existingGroup.push(content);
+      } else {
+        contentGroups.set(content.library_id, [content]);
+      }
+    }
+    for (const libraryContents of contentGroups.values()) {
+      libraryContents.sort(sortContentsForDisplay);
+    }
+    return contentGroups;
+  }, [contents]);
+
+  const setDraggingCursor = useCallback((dragging: boolean) => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    const root = document.documentElement;
+    const body = document.body;
+    if (!root || !body) {
+      return;
+    }
+
+    if (dragging) {
+      root.classList.add(DRAGGING_CURSOR_CLASS);
+      body.classList.add(DRAGGING_CURSOR_CLASS);
+      return;
+    }
+
+    root.classList.remove(DRAGGING_CURSOR_CLASS);
+    body.classList.remove(DRAGGING_CURSOR_CLASS);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      setDraggingCursor(false);
+    };
+  }, [setDraggingCursor]);
+
+  /**
+   * Parse library target ID from collision target.
+   * Supports:
+   * - "library-{id}" (drop zone wrapper)
+   * - "{id}" (sortable library item id fallback)
+   */
+  const parseLibraryTargetId = useCallback((id: string | null): number | null => {
+    if (!id) return null;
+
+    if (id.startsWith('library-')) {
+      const parsed = Number(id.replace('library-', ''));
+      return Number.isNaN(parsed) ? null : parsed;
+    }
+
+    if (/^\d+$/.test(id)) {
+      const parsed = Number(id);
+      return libraries.some((lib) => lib.id === parsed) ? parsed : null;
+    }
+
+    return null;
+  }, [libraries]);
+
+  /**
+   * Parse drag data from active id
+   * Supports formats: "contentId-libraryId" or legacy "contentId"
+   */
+  const parseDragData = (
+    id: string | number,
+    data?: { libraryId?: number }
+  ): DragData => {
+    const idStr = String(id);
+    const contentIdStr = idStr.includes('-') ? idStr.split('-')[0] : idStr;
+    const contentId = Number(contentIdStr);
+
+    if (idStr.includes('-')) {
+      const parts = idStr.split('-');
+      const parsedLibraryId = Number(parts[parts.length - 1]);
+      if (!Number.isNaN(parsedLibraryId)) {
+        return { contentId, libraryId: parsedLibraryId };
+      }
+    }
+
+    const dataLibraryId = Number(data?.libraryId);
+    if (!Number.isNaN(dataLibraryId)) {
+      return { contentId, libraryId: dataLibraryId };
+    }
+
+    return { contentId, libraryId: Number.NaN };
+  };
+
+  /**
+   * Handle drag end - route to move or reorder based on destination
+   */
+  const handleDragEnd = useCallback(
+    async (event: DragEndEvent) => {
+      setDraggingCursor(false);
+      const { active, over } = event;
+
+      // Check if this is a library reorder operation
+      const activeData = active.data.current as { type?: string; libraryId?: number } | undefined;
+      if (activeData?.type === 'library' && onReorderLibraries && over && active.id !== over.id) {
+        // Normalize library IDs from both sortable ids ("2") and droppable zone ids ("library-2")
+        const activeLibraryId = parseLibraryTargetId(String(active.id));
+        const overLibraryId = parseLibraryTargetId(String(over.id));
+
+        if (activeLibraryId == null || overLibraryId == null || activeLibraryId === overLibraryId) {
+          return;
+        }
+
+        // Find and reorder libraries
+        const oldIndex = libraries.findIndex((lib) => lib.id === activeLibraryId);
+        const newIndex = libraries.findIndex((lib) => lib.id === overLibraryId);
+
+        if (oldIndex !== -1 && newIndex !== -1) {
+          const reorderedLibraries = arrayMove(libraries, oldIndex, newIndex);
+          onReorderLibraries(reorderedLibraries);
+        }
+        return;
+      }
+
+      // Content move operation
+      // Parse source library ID from event (not from state) to avoid race conditions
+      // The event.active.id contains the composite ID format: "contentId-libraryId"
+      const { contentId, libraryId: fromLibraryId } = parseDragData(active.id, activeData);
+
+      // Early return if we couldn't parse a valid library ID
+      // This handles edge cases and provides defensive programming
+      if (Number.isNaN(contentId) || Number.isNaN(fromLibraryId)) {
+        return;
+      }
+
+      const overId = over?.id ? String(over.id) : null;
+      const parsedLibraryId = parseLibraryTargetId(overId);
+      const toLibraryId = parsedLibraryId ?? fromLibraryId;
+
+      try {
+        if (fromLibraryId === toLibraryId) {
+          // Holding Shift temporarily disables same-library content reordering.
+          if (isShiftPressedRef.current) {
+            return;
+          }
+
+          if (!onReorderContent) return;
+
+          const libraryContents = sortedContentsByLibrary.get(fromLibraryId) ?? [];
+          const sortableIndexById = new Map<string, number>();
+          for (let index = 0; index < libraryContents.length; index += 1) {
+            const content = libraryContents[index];
+            sortableIndexById.set(`${content.id}-${fromLibraryId}`, index);
+          }
+          const activeSortableId = String(active.id);
+          const activeIndex = sortableIndexById.get(activeSortableId) ?? -1;
+
+          if (activeIndex === -1) return;
+
+          const activeContent = libraryContents[activeIndex];
+          if (!activeContent) return;
+
+          const dropPlacementState = useProjectedDropPlacementStore.getState();
+          const projectedPlacement = dropPlacementState.getProjectedDropPlacement(fromLibraryId);
+          const hasProjectedPlacement =
+            projectedPlacement?.activeSortableId === activeSortableId;
+          let destinationIndex: number | null = null;
+          let insertionIndex: number | null = null;
+          let overSortableId: string | null = null;
+
+          if (hasProjectedPlacement && projectedPlacement) {
+            insertionIndex = projectedPlacement.insertionIndex;
+            destinationIndex = resolveDestinationIndexFromInsertion(
+              projectedPlacement.insertionIndex,
+              activeIndex,
+              libraryContents.length
+            );
+          } else {
+            if (!over || active.id === over.id) return;
+            const overSortableIdCandidate = String(over.id);
+            if (overSortableIdCandidate.startsWith('library-') || !overSortableIdCandidate.includes('-')) {
+              return;
+            }
+            overSortableId = overSortableIdCandidate;
+            const overIndex = sortableIndexById.get(overSortableId) ?? -1;
+            if (overIndex === -1) return;
+            insertionIndex = overIndex;
+            destinationIndex = overIndex;
+          }
+
+          if (destinationIndex === null || destinationIndex === activeIndex) return;
+
+          const starGroupBounds = getStarGroupBounds(libraryContents, activeContent.is_starred);
+          if (!starGroupBounds) {
+            return;
+          }
+          if (destinationIndex < starGroupBounds.start || destinationIndex > starGroupBounds.end) {
+            return;
+          }
+
+          const reordered = arrayMove(libraryContents, activeIndex, destinationIndex);
+
+          const updatedContents = reordered.map((content, idx) => ({
+            ...content,
+            position: idx,
+          }));
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              onReorderContent(fromLibraryId, updatedContents);
+            });
+          });
+          return;
+        } else if (over) {
+          // Different library - trigger move in background so drag cleanup is immediate.
+          void Promise.resolve()
+            .then(() => onMoveContent(contentId, fromLibraryId, toLibraryId))
+            .catch((error) => {
+              console.error('[LibraryDndContext] Cross-library move failed:', error);
+              const message = error instanceof Error ? error.message : String(error);
+              onMoveError?.(`Failed to move content: ${message}`);
+            });
+        }
+      } catch (error) {
+        // The store's moveContentBetweenLibraries will handle error state.
+        console.error('[LibraryDndContext] Drag operation failed:', error);
+        const message = error instanceof Error ? error.message : String(error);
+        onMoveError?.(`Drag operation failed: ${message}`);
+      }
+    },
+    [
+      onMoveContent,
+      onMoveError,
+      onReorderLibraries,
+      onReorderContent,
+      libraries,
+      sortedContentsByLibrary,
+      parseLibraryTargetId,
+      setDraggingCursor,
+    ]
+  );
+
+  /**
+   * Custom collision detection for cross-library drag and drop
+   *
+   * Strategy:
+   * 1. For content drag: prefer content-item targets, then library targets
+   * 2. For library drag: keep native pointer/rect behavior
+   * 3. Use rectIntersection as fallback when pointer is in row gaps
+   * 4. For library-zone fallback, choose closest zone by Euclidean distance
+   *
+   * Distance calculation:
+   * - Uses Euclidean distance considering both X and Y coordinates
+   * - This ensures accurate selection when libraries are at different vertical positions
+  * - Previous implementation only considered horizontal distance, which could cause
+  *   incorrect selection when libraries had equal horizontal center but different Y positions
+  */
+  const customCollisionDetection: CollisionDetection = useCallback((args) => {
+    const { pointerCoordinates, droppableRects } = args;
+    const activeType = args.active.data.current?.type;
+    const isContentDrag = activeType === 'content';
+    const activeId = String(args.active.id);
+    const activeSourceLibraryId = (() => {
+      if (activeId.includes('-')) {
+        const parts = activeId.split('-');
+        const parsed = Number(parts[parts.length - 1]);
+        return Number.isNaN(parsed) ? null : parsed;
+      }
+      const dataLibraryId = Number(args.active.data.current?.libraryId);
+      return Number.isNaN(dataLibraryId) ? null : dataLibraryId;
+    })();
+
+    // Pointer collisions are the most precise, use them first.
+    const pointerCollisions = pointerWithin(args);
+
+    const pointerLibraryDroppables = pointerCollisions.filter((collision) => {
+      const id = String(collision.id);
+      return id.startsWith('library-');
+    });
+
+    const pointerContentDroppables = pointerCollisions.filter((collision) => {
+      const id = String(collision.id);
+      return id.includes('-') && !id.startsWith('library-');
+    });
+
+    if (isContentDrag && pointerContentDroppables.length > 0) {
+      return pointerContentDroppables;
+    }
+
+    // For non-content drags (library reorder), pointer collisions are enough.
+    if (!isContentDrag && pointerCollisions.length > 0) {
+      return pointerCollisions;
+    }
+
+    // Pointer can be in row gaps; rect intersection keeps sorting stable in those gaps.
+    const rectCollisions = rectIntersection(args);
+    const rectContentDroppables = rectCollisions.filter((collision) => {
+      const id = String(collision.id);
+      return id.includes('-') && !id.startsWith('library-');
+    });
+
+    if (isContentDrag && rectContentDroppables.length > 0) {
+      // If pointer is already over a different library zone, preserve cross-library intent.
+      // Otherwise, keep rect-content priority to support same-library row-gap reorder.
+      const hasPointerCrossLibraryTarget = pointerLibraryDroppables.some((collision) => {
+        const id = String(collision.id);
+        if (!id.startsWith('library-')) return false;
+        const parsed = Number(id.replace('library-', ''));
+        if (Number.isNaN(parsed) || activeSourceLibraryId == null) return false;
+        return parsed !== activeSourceLibraryId;
+      });
+
+      if (hasPointerCrossLibraryTarget) {
+        return pointerLibraryDroppables;
+      }
+
+      return rectContentDroppables;
+    }
+
+    // When pointer is in a same-library row gap, it may only hit the library
+    // zone while the dragged rect still intersects nearby content rows.
+    // Keep library fallback after rect-content fallback to preserve reorder.
+    if (isContentDrag && pointerLibraryDroppables.length > 0) {
+      return pointerLibraryDroppables;
+    }
+
+    if (pointerCollisions.length > 0) {
+      return pointerCollisions;
+    }
+
+    // Filter to only library droppable zones
+    const libraryRectCollisions = rectCollisions.filter((collision) => {
+      const id = String(collision.id);
+      return id.startsWith('library-');
+    });
+
+    if (libraryRectCollisions.length > 0) {
+      // Find the closest library droppable using Euclidean distance
+      // This considers both X and Y coordinates for better accuracy when libraries
+      // are stacked vertically (common UI pattern)
+      if (pointerCoordinates) {
+        // Get rects from droppableRects Map
+        const validCollisions = libraryRectCollisions.filter((c) => droppableRects.get(c.id) != null);
+
+        if (validCollisions.length > 0) {
+          validCollisions.sort((a, b) => {
+            const aRect = droppableRects.get(a.id)!;
+            const bRect = droppableRects.get(b.id)!;
+
+            // Calculate center points for both libraries (considering both X and Y)
+            const aCenter = {
+              x: (aRect.left + aRect.right) / 2,
+              y: (aRect.top + aRect.bottom) / 2,
+            };
+            const bCenter = {
+              x: (bRect.left + bRect.right) / 2,
+              y: (bRect.top + bRect.bottom) / 2,
+            };
+
+            // Compare squared Euclidean distances to avoid sqrt cost.
+            const aDx = pointerCoordinates.x - aCenter.x;
+            const aDy = pointerCoordinates.y - aCenter.y;
+            const bDx = pointerCoordinates.x - bCenter.x;
+            const bDy = pointerCoordinates.y - bCenter.y;
+            const aDistSq = aDx * aDx + aDy * aDy;
+            const bDistSq = bDx * bDx + bDy * bDy;
+
+            return aDistSq - bDistSq;
+          });
+
+          // Return only the closest library droppable
+          return [validCollisions[0]];
+        }
+      }
+
+      return libraryRectCollisions;
+    }
+
+    return rectCollisions.length > 0 ? rectCollisions : [];
+  }, []);
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={customCollisionDetection}
+      onDragStart={() => {
+        setDraggingCursor(true);
+      }}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => {
+        setDraggingCursor(false);
+      }}
+      autoScroll={false}
+      modifiers={[
+        // Prevent dragging outside first scrollable ancestor (fixes infinite scroll issue)
+        restrictToFirstScrollableAncestor,
+      ]}
+    >
+      {children}
+    </DndContext>
+  );
+};
+

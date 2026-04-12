@@ -1,0 +1,416 @@
+/**
+ * Combo Insert Hook
+ * Handles keyboard input and state management in combo insert mode
+ *
+ * Features:
+ * - Press `-` key (main or numpad) to activate combo insert mode
+ * - Multi-digit ID accumulation buffer (e.g., type "57" then "+")
+ * - Display with + connection (e.g., "1 + 57 + 152 + 309")
+ * - Backspace to delete last buffer digit, or remove last selection if buffer empty
+ * - Enter to finalize current buffer + preview, then Enter again to insert
+ *
+ * Number keys in combo insert mode resolve global Display IDs across libraries.
+ */
+
+import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
+import { useAppStore } from '../store/useAppStore';
+import { useComboStore } from '../store/useComboStore';
+import { useModalStore } from '../store/useModalStore';
+import { joinComboTextParts } from '../utils/comboInsertText';
+import { findContentByDisplayId } from '../utils/contentDisplayId';
+import { DIGIT_KEY_MAP, isDigitKey } from '../utils/digitKeys';
+import { shouldIgnoreKeyboardTarget } from '../utils/keyboardTarget';
+import { EMPTY_TEMPLATE_VALUES, resolveTemplateValuesForText } from '../utils/templateInsert';
+import { useGlobalKeydown } from './useGlobalKeydown';
+import {
+  isComboActivationKey,
+  isComboSeparatorKey,
+  isPlusKey,
+  MAX_ID_DIGITS,
+} from '../utils/comboInsertKeys';
+import { getMediaPlaceholder } from '../utils/contentType';
+
+// ============================================================================
+// Type Definitions
+// ============================================================================
+
+export interface ComboInsertCallbacks {
+  /** Combo insert mode activated callback */
+  onActivated?: () => void;
+  /** Combo insert mode cancelled callback */
+  onCancelled?: () => void;
+  /** Assemble state entered callback */
+  onAssemble?: () => void;
+}
+
+// ============================================================================
+// Hook Implementation
+// ============================================================================
+
+/**
+ * Combo Insert Hook
+ */
+export function useComboInsert(callbacks?: ComboInsertCallbacks) {
+  // Get contents and selected library from app store
+  const contents = useAppStore((state) => state.contents);
+  const selectedLibraryId = useAppStore((state) => state.selectedLibraryId);
+  const setInputMode = useAppStore((state) => state.setInputMode);
+  const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
+
+  // Display IDs are globally unique across libraries.
+  const indexedContents = useMemo(() => contents, [contents]);
+
+  // Get combo store actions and state
+  const comboState = useComboStore((state) => state.comboState);
+  const selectedIds = useComboStore((state) => state.selectedIds);
+  const comboItems = useComboStore((state) => state.comboItems);
+  const comboResult = useComboStore((state) => state.comboResult);
+  const isInserting = useComboStore((state) => state.isInserting);
+  const comboError = useComboStore((state) => state.error);
+
+  const activateComboMode = useComboStore((state) => state.activateComboMode);
+  const exitComboMode = useComboStore((state) => state.exitComboMode);
+  const enterAssembleState = useComboStore((state) => state.enterAssembleState);
+  const returnToNormal = useComboStore((state) => state.returnToNormal);
+  const returnToComboInput = useComboStore((state) => state.returnToComboInput);
+
+  const addSelectedId = useComboStore((state) => state.addSelectedId);
+  const removeLastSelectedId = useComboStore((state) => state.removeLastSelectedId);
+  const performInsert = useComboStore((state) => state.performInsert);
+
+  // Multi-digit ID accumulation buffer
+  const [currentIdBuffer, setCurrentIdBuffer] = useState('');
+  const currentIdBufferRef = useRef('');
+  const isHandlingActionRef = useRef(false);
+  const lastLibraryIdRef = useRef<number | null>(selectedLibraryId);
+
+  // Callback refs
+  const callbacksRef = useRef(callbacks);
+  callbacksRef.current = callbacks;
+
+  // ============================================================================
+  // Internal Helpers
+  // ============================================================================
+
+  /** Clear the ID buffer (both ref and state) */
+  const clearIdBuffer = useCallback(() => {
+    currentIdBufferRef.current = '';
+    setCurrentIdBuffer('');
+  }, []);
+
+  /**
+   * Check if keyboard action should be skipped due to ongoing action/insert
+   */
+  const shouldSkipAction = useCallback(
+    (e: KeyboardEvent): boolean => {
+      if (isHandlingActionRef.current || useComboStore.getState().isInserting) {
+        e.preventDefault();
+        return true;
+      }
+      return false;
+    },
+    []
+  );
+
+  /**
+   * Flush the current ID buffer: resolve to display ID, add to selection, clear buffer.
+   * Returns true if content was found and added, false otherwise.
+   */
+  const flushIdBuffer = useCallback(() => {
+    const buffer = currentIdBufferRef.current;
+    if (!buffer) return false;
+
+    const targetId = parseInt(buffer, 10);
+    // Clear buffer before processing
+    clearIdBuffer();
+
+    if (isNaN(targetId)) {
+      return false;
+    }
+
+    // Find content by global user-visible ID.
+    const content = findContentByDisplayId(indexedContents, targetId);
+
+    if (content) {
+      addSelectedId(targetId, content);
+      return true;
+    } else {
+      // Show error for invalid display ID
+      const { setError } = useComboStore.getState();
+      setError(`Display ID ${targetId} not found`);
+      return false;
+    }
+  }, [indexedContents, addSelectedId, clearIdBuffer]);
+
+  const cancelCombo = useCallback(() => {
+    clearIdBuffer();
+    exitComboMode();
+    setInputMode('normal');
+    callbacksRef.current?.onCancelled?.();
+  }, [clearIdBuffer, exitComboMode, setInputMode]);
+
+  /**
+   * Handle keyboard event
+   */
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    // Don't handle if any modal is open - prevents interference with modal interactions
+    if (useModalStore.getState().isAnyModalOpen()) {
+      return;
+    }
+
+    // Don't handle if in input box or editable element
+    if (shouldIgnoreKeyboardTarget(e.target)) {
+      return;
+    }
+
+    const key = e.key;
+    const latestAppInputMode = useAppStore.getState().inputMode;
+    const latestComboState = useComboStore.getState().comboState;
+
+    // Handle combo insert mode activation
+    if (isComboActivationKey(key) && latestComboState === 'normal') {
+      // Combo insert must only be entered from the latest normal state so it
+      // cannot preempt an active quick-insert session.
+      if (latestAppInputMode !== 'normal') {
+        return;
+      }
+
+      e.preventDefault();
+      clearIdBuffer();
+      activateComboMode();
+      setInputMode('combo');
+      callbacksRef.current?.onActivated?.();
+      return;
+    }
+
+    // If not in combo insert mode, don't handle other keys
+    if (latestComboState === 'normal') {
+      return;
+    }
+
+    // Handle Escape to cancel
+    if (key === 'Escape') {
+      e.preventDefault();
+      cancelCombo();
+      return;
+    }
+
+    // Handle Backspace
+    if (key === 'Backspace') {
+      e.preventDefault();
+      if (currentIdBufferRef.current.length > 0) {
+        // Remove last digit from buffer
+        const newBuffer = currentIdBufferRef.current.slice(0, -1);
+        currentIdBufferRef.current = newBuffer;
+        setCurrentIdBuffer(newBuffer);
+      } else {
+        // Buffer empty: remove last selected ID
+        removeLastSelectedId();
+      }
+      return;
+    }
+
+    // Handle Enter
+    if (key === 'Enter') {
+      if (shouldSkipAction(e)) {
+        return;
+      }
+
+      e.preventDefault();
+
+      if (latestComboState === 'combo-input') {
+        isHandlingActionRef.current = true;
+        try {
+          // Flush any remaining buffer first
+          flushIdBuffer();
+
+          // Check if we have items to assemble (use latest state)
+          const latestSelectedIds = useComboStore.getState().selectedIds;
+          if (latestSelectedIds.length > 0) {
+            enterAssembleState();
+            callbacksRef.current?.onAssemble?.();
+          } else {
+            const { setError } = useComboStore.getState();
+            setError('Please select content to combine first');
+          }
+        } finally {
+          isHandlingActionRef.current = false;
+        }
+      } else if (latestComboState === 'assemble') {
+        isHandlingActionRef.current = true;
+        const executeInsert = async () => {
+          const latestState = useComboStore.getState();
+          const templateSourceText = latestState.comboResult?.templateText ?? '';
+          const templateValues = templateSourceText.trim().length > 0
+            ? await resolveTemplateValuesForText(templateSourceText)
+            : EMPTY_TEMPLATE_VALUES;
+          if (templateValues === null) {
+            return;
+          }
+
+          await performInsert(templateValues);
+        };
+
+        executeInsert()
+          .then(() => {
+            const latestState = useComboStore.getState();
+            if (latestState.comboState === 'normal') {
+              setInputMode('normal');
+            }
+          })
+          .catch((err) => {
+            const { setError } = useComboStore.getState();
+            setError(err.message || 'Insert operation failed');
+          })
+          .finally(() => {
+            isHandlingActionRef.current = false;
+          });
+      }
+      return;
+    }
+
+    // Handle plus key (+) or minus key (-) as separator in combo-input mode
+    if (isComboSeparatorKey(key) && latestComboState === 'combo-input') {
+      if (shouldSkipAction(e)) {
+        return;
+      }
+
+      e.preventDefault();
+      isHandlingActionRef.current = true;
+      try {
+        // Flush current buffer to finalize the current ID
+        flushIdBuffer();
+      } finally {
+        isHandlingActionRef.current = false;
+      }
+      return;
+    }
+
+    // Handle plus key (+) in assemble mode to continue adding items
+    if (isPlusKey(key) && latestComboState === 'assemble') {
+      if (shouldSkipAction(e)) {
+        return;
+      }
+
+      e.preventDefault();
+      // Return to combo-input mode to allow adding more items
+      returnToComboInput();
+      return;
+    }
+
+    // Handle digit key input - accumulate into buffer
+    if (isDigitKey(key) && latestComboState === 'combo-input') {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const digit = DIGIT_KEY_MAP[key];
+      if (currentIdBufferRef.current.length < MAX_ID_DIGITS) {
+        const newBuffer = currentIdBufferRef.current + digit;
+        currentIdBufferRef.current = newBuffer;
+        setCurrentIdBuffer(newBuffer);
+        // Clear any previous error when user starts typing
+        const { setError } = useComboStore.getState();
+        setError(null);
+      }
+    }
+  }, [
+    setInputMode,
+    activateComboMode,
+    enterAssembleState,
+    returnToComboInput,
+    removeLastSelectedId,
+    performInsert,
+    flushIdBuffer,
+    cancelCombo,
+    clearIdBuffer,
+    shouldSkipAction,
+  ]);
+
+  useGlobalKeydown(handleKeyDown, { priority: 70 });
+
+  // Reset buffer when exiting combo insert mode
+  useEffect(() => {
+    if (comboState === 'normal') {
+      currentIdBufferRef.current = '';
+      setCurrentIdBuffer('');
+      isHandlingActionRef.current = false;
+    }
+  }, [comboState]);
+
+  useEffect(() => {
+    if (lastLibraryIdRef.current === selectedLibraryId) {
+      return;
+    }
+
+    lastLibraryIdRef.current = selectedLibraryId;
+    isHandlingActionRef.current = false;
+    clearIdBuffer();
+
+    if (comboState !== 'normal') {
+      returnToNormal();
+      setInputMode('normal');
+      callbacksRef.current?.onCancelled?.();
+    }
+  }, [selectedLibraryId, comboState, returnToNormal, setInputMode, clearIdBuffer]);
+
+  const previewText = useMemo(() => {
+    const previewFromItemsParts: string[] = [];
+    const pendingTextParts: string[] = [];
+
+    const flushTextParts = () => {
+      if (pendingTextParts.length === 0) {
+        return;
+      }
+      previewFromItemsParts.push(
+        joinComboTextParts(pendingTextParts, { autoAppendSpace: autoAppendComboSpace })
+      );
+      pendingTextParts.length = 0;
+    };
+
+    comboItems.forEach((item) => {
+      if (item.isImage) {
+        flushTextParts();
+        previewFromItemsParts.push(getMediaPlaceholder(item.content?.content_type));
+        return;
+      }
+
+      if (item.preview) {
+        pendingTextParts.push(item.preview);
+      }
+    });
+
+    flushTextParts();
+    const previewFromItems = previewFromItemsParts.join('');
+
+    // In combo input mode, preview should reflect currently confirmed items
+    // immediately after pressing '+'.
+    if (comboState === 'combo-input') {
+      return previewFromItems;
+    }
+
+    if (comboResult?.text) {
+      return comboResult.text;
+    }
+
+    return previewFromItems;
+  }, [comboState, comboItems, comboResult, autoAppendComboSpace]);
+
+  // Memoize image count to avoid re-computing on every render
+  const imageCount = useMemo(
+    () => comboItems.filter((item) => item.isImage).length,
+    [comboItems]
+  );
+
+  return {
+    // State for ComboIndicator component
+    comboState,
+    selectedIds,
+    comboItems,
+    previewText,
+    error: comboError,
+    isInserting,
+    imageCount,
+    currentIdBuffer,
+    cancel: cancelCombo,
+  };
+}

@@ -1,0 +1,157 @@
+/**
+ * Real Empty List Tests for DraggableContentList (with actual DnD Kit)
+ *
+ * These tests use the actual @dnd-kit libraries to verify real behavior
+ * instead of mocking, to ensure we catch actual issues.
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render } from '@testing-library/react';
+import { DraggableContentList } from '../components/DraggableContentList';
+import { DndContext } from '@dnd-kit/core';
+import type { Content } from '../types';
+
+// ============================================================================
+// Mocks
+// ============================================================================
+const mockDropPlacementStore = {
+  setProjectedDropPlacement: vi.fn(),
+  clearProjectedDropPlacement: vi.fn(),
+};
+
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(),
+  convertFileSrc: (path: string) => path,
+}));
+
+const mockContentStoreState = {
+  selectedContentId: null,
+  setSelectedContentId: vi.fn(),
+  updateContent: vi.fn(),
+  lastAddedContentId: null,
+  clearLastAddedContentId: vi.fn(),
+};
+
+// Mock store hooks
+vi.mock('../store', () => ({
+  useContentStore: vi.fn((selector?: (state: typeof mockContentStoreState) => unknown) => {
+    return selector ? selector(mockContentStoreState) : mockContentStoreState;
+  }),
+  useModalStore: vi.fn((selector?: (state: {
+    openEditContentModal: (...args: unknown[]) => unknown;
+    openMoveContentModal: (...args: unknown[]) => unknown;
+    openDeleteContentModal: (...args: unknown[]) => unknown;
+  }) => unknown) => {
+    const state = {
+      openEditContentModal: vi.fn(),
+      openMoveContentModal: vi.fn(),
+      openDeleteContentModal: vi.fn(),
+    };
+    return selector ? selector(state) : state;
+  }),
+  useAppStore: vi.fn(() => ({
+    theme: 'light',
+    inputMode: 'normal',
+  })),
+  useProjectedDropPlacementStore: vi.fn((selector: (state: typeof mockDropPlacementStore) => unknown) =>
+    selector(mockDropPlacementStore)),
+}));
+
+// ============================================================================
+// Test Data Factories
+// ============================================================================
+
+function createMockContent(overrides?: Partial<Content>): Content {
+  return {
+    id: overrides?.id ?? 1,
+    library_id: overrides?.library_id ?? 1,
+    content_type: overrides?.content_type ?? 'text',
+    text_value: overrides?.text_value ?? 'Test content',
+    image_path: overrides?.image_path ?? null,
+    position: overrides?.position ?? 0,
+    is_starred: overrides?.is_starred ?? false,
+    created_at: overrides?.created_at ?? Date.now(),
+    updated_at: overrides?.updated_at ?? Date.now(),
+  };
+}
+
+// ============================================================================
+// Test Suite
+// ============================================================================
+
+describe('DraggableContentList - Empty List (Real DnD)', () => {
+  const mockLibraryId = 1;
+  const mockHeight = 400;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ========================================================================
+  // Empty Array Behavior Tests
+  // ========================================================================
+
+  describe('SortableContext with empty items array', () => {
+    it('should render SortableContext with empty items array without throwing', () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+
+      render(
+        <DndContext onDragEnd={vi.fn()}>
+          <DraggableContentList
+            contents={[]}
+            libraryId={mockLibraryId}
+            height={mockHeight}
+          />
+        </DndContext>
+      );
+
+      // Should not have logged any errors
+      expect(consoleSpy).not.toHaveBeenCalled();
+
+      // Component should still render
+      const scrollContainer = document.querySelector('.overflow-y-auto');
+      expect(scrollContainer).toBeInTheDocument();
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should render correctly when transitioning from non-empty to empty', () => {
+      const mockContents = [
+        createMockContent({ id: 1, position: 0 }),
+      ];
+
+      const { rerender } = render(
+        <DndContext onDragEnd={vi.fn()}>
+          <DraggableContentList
+            contents={mockContents}
+            libraryId={mockLibraryId}
+            height={mockHeight}
+          />
+        </DndContext>
+      );
+
+      // Initially has one item
+      let items = document.querySelectorAll('[data-content-id]');
+      expect(items.length).toBe(1);
+
+      // Transition to empty
+      rerender(
+        <DndContext onDragEnd={vi.fn()}>
+          <DraggableContentList
+            contents={[]}
+            libraryId={mockLibraryId}
+            height={mockHeight}
+          />
+        </DndContext>
+      );
+
+      // Now should have no items
+      items = document.querySelectorAll('[data-content-id]');
+      expect(items.length).toBe(0);
+
+      // Should not have thrown
+      const scrollContainer = document.querySelector('.overflow-y-auto');
+      expect(scrollContainer).toBeInTheDocument();
+    });
+  });
+});

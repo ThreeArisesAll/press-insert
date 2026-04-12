@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
+    "allowJs": true,
+    "strict": false,
+    "types": [
+      "node"
+    ],
+    "target": "ESNext",
+    "lib": [
+      "ESNext"
+    ]
+  },
+  "include": [
+    "vitest.config.js",
+    "vitest.config.ts"
+  ]
+}

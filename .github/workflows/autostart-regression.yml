@@ -1,0 +1,43 @@
+name: Autostart Regression
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/autostart-regression.yml"
+      - "src-tauri/**"
+      - "src-tauri/tauri.conf.json"
+      - ".gitignore"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/autostart-regression.yml"
+      - "src-tauri/**"
+      - "src-tauri/tauri.conf.json"
+      - ".gitignore"
+  workflow_dispatch:
+
+jobs:
+  autostart-regression:
+    name: Startup Behavior Regression
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Run startup args e2e tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test startup_args_e2e -- --nocapture
+
+      - name: Run startup window visibility regression test
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test startup_window_visibility -- --nocapture

@@ -1,0 +1,2 @@
+[functions.claim-license]
+verify_jwt = false

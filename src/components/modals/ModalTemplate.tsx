@@ -1,0 +1,254 @@
+import React, { ReactNode, useCallback, useRef } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { X } from '../icons';
+import {
+  MODAL_CENTERED_WRAPPER_CLASS,
+  MODAL_CLOSE_BUTTON_CLASS,
+  MODAL_CONTENT_BASE_CLASS,
+  MODAL_CONTENT_STATE_CLASS,
+  MODAL_OVERLAY_BASE_CLASS,
+  MODAL_OVERLAY_STATE_CLASS,
+} from './modalStyles';
+
+export interface ModalTemplateProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  className?: string;
+  showCloseButton?: boolean;
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  closeAriaLabel?: string;
+  onOpenChange?: (open: boolean) => void;
+  titleAlign?: 'left' | 'center';
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+  onConfirmShortcut?: () => void;
+  isConfirmShortcutDisabled?: boolean;
+}
+
+export const ModalTemplate: React.FC<ModalTemplateProps> = ({
+  isOpen,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  className = '',
+  showCloseButton = true,
+  maxWidth = 'lg',
+  closeAriaLabel = 'Close',
+  onOpenChange,
+  titleAlign = 'left',
+  onKeyDown,
+  onConfirmShortcut,
+  isConfirmShortcutDisabled = false,
+}) => {
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const maxWidthClass = {
+    sm: 'max-w-sm mx-auto',
+    md: 'max-w-md mx-auto',
+    lg: 'max-w-lg mx-auto',
+    xl: 'max-w-xl mx-auto',
+    full: 'max-w-[90vw] mx-auto',
+  }[maxWidth];
+
+  const titleAlignClass = {
+    left: '',
+    center: 'text-center',
+  }[titleAlign];
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      onClose();
+    }
+    onOpenChange?.(open);
+  };
+
+  const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (event) => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented) {
+      return;
+    }
+
+    const isComposing = 'isComposing' in event.nativeEvent && Boolean(event.nativeEvent.isComposing);
+    if (isComposing) {
+      return;
+    }
+
+    if (
+      onConfirmShortcut
+      && !isConfirmShortcutDisabled
+      && (event.ctrlKey || event.metaKey)
+      && event.key === 'Enter'
+    ) {
+      event.preventDefault();
+      onConfirmShortcut();
+    }
+  };
+
+  const handleOpenAutoFocus = useCallback((event: Event) => {
+    const contentElement = contentRef.current;
+    if (!contentElement) {
+      return;
+    }
+
+    // Keep keyboard focus away from the close button by default.
+    const preferredTarget = contentElement.querySelector<HTMLElement>(
+      '[data-modal-autofocus], [autofocus]',
+    );
+
+    event.preventDefault();
+
+    if (preferredTarget && !preferredTarget.hasAttribute('data-modal-close-button')) {
+      preferredTarget.focus();
+      return;
+    }
+
+    contentElement.focus();
+  }, []);
+
+  const fallbackDescription =
+    typeof title === 'string'
+      ? `Dialog for ${title}`
+      : 'Dialog content and actions';
+
+  return (
+    <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={`${MODAL_OVERLAY_BASE_CLASS} ${MODAL_OVERLAY_STATE_CLASS}`} />
+        <Dialog.Content asChild onOpenAutoFocus={handleOpenAutoFocus}>
+          <div
+            ref={contentRef}
+            className={`
+              ${MODAL_CENTERED_WRAPPER_CLASS}
+              ${MODAL_CONTENT_BASE_CLASS}
+              ${maxWidthClass}
+              ${MODAL_CONTENT_STATE_CLASS}
+              ${className}
+            `}
+            role="dialog"
+            aria-modal="true"
+            onKeyDown={handleKeyDown}
+          >
+
+            <Dialog.Title className={`text-lg font-bold uppercase text-foreground mb-4 ${titleAlignClass}`}>
+              {title}
+            </Dialog.Title>
+            <Dialog.Description className="sr-only">
+              {description ?? fallbackDescription}
+            </Dialog.Description>
+
+            {showCloseButton && (
+              <Dialog.Close
+                className={MODAL_CLOSE_BUTTON_CLASS}
+                aria-label={closeAriaLabel}
+                data-modal-close-button
+              >
+                <X className="w-5 h-5" />
+              </Dialog.Close>
+            )}
+
+            <div className="space-y-4">
+              {children}
+            </div>
+
+            {footer && (
+              <div className="space-y-2 mt-4">
+                {footer}
+              </div>
+            )}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+};
+
+export interface ModalSectionProps {
+  children: ReactNode;
+  className?: string;
+}
+
+export const ModalSection: React.FC<ModalSectionProps> = ({
+  children,
+  className = '',
+}) => {
+  return (
+    <div className={`space-y-4 ${className}`}>
+      {children}
+    </div>
+  );
+};
+
+export const ModalFieldGroup: React.FC<ModalSectionProps> = ({
+  children,
+  className = '',
+}) => {
+  return (
+    <div className={`space-y-4 ${className}`}>
+      {children}
+    </div>
+  );
+};
+
+export interface ModalActionsProps {
+  children: ReactNode;
+  align?: 'left' | 'center' | 'right';
+  className?: string;
+}
+
+export const ModalActions: React.FC<ModalActionsProps> = ({
+  children,
+  align = 'right',
+  className = '',
+}) => {
+  const alignClass = {
+    left: 'justify-start',
+    center: 'justify-center',
+    right: 'justify-end',
+  }[align];
+
+  return (
+    <div className={`flex items-center ${alignClass} gap-2 w-full ${className}`}>
+      {children}
+    </div>
+  );
+};
+
+export interface ModalButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'secondary' | 'surface' | 'destructive';
+  children: ReactNode;
+  fullWidth?: boolean;
+}
+
+export const ModalButton: React.FC<ModalButtonProps> = ({
+  variant = 'secondary',
+  children,
+  className = '',
+  disabled,
+  fullWidth = true,
+  ...props
+}) => {
+  const baseClasses = 'inline-flex items-center justify-center gap-2 p-4 text-foreground uppercase rounded-xl transition-colors duration-200 perfect-flat cursor-pointer';
+  const variantClasses = {
+    secondary: 'bg-primary hover:bg-secondary',
+    surface: 'bg-surface hover:bg-surface-variant',
+    destructive: 'bg-destructive/20 hover:bg-destructive/40',
+  }[variant];
+  const disabledClasses = disabled ? 'opacity-50 cursor-not-allowed' : '';
+  const widthClass = fullWidth ? 'flex-1' : '';
+
+  return (
+    <button
+      className={`${baseClasses} ${variantClasses} ${disabledClasses} ${widthClass} ${className}`}
+      disabled={disabled}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+};
+
+export default ModalTemplate;

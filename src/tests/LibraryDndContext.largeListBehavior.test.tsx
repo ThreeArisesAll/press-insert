@@ -1,0 +1,500 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, act } from '@testing-library/react';
+import { LibraryDndContext } from '../components/LibraryDndContext';
+import type { Content, Library } from '../types';
+import { useProjectedDropPlacementStore } from '../store';
+import { pointerWithin, rectIntersection } from '@dnd-kit/core';
+
+let capturedCollisionDetection: ((args: any) => any) | null = null;
+let capturedSensors: any = null;
+let capturedOnDragEnd: ((event: any) => Promise<void> | void) | null = null;
+
+vi.mock('@dnd-kit/core', async () => {
+  const actual = await vi.importActual<typeof import('@dnd-kit/core')>('@dnd-kit/core');
+  return {
+    ...actual,
+    DndContext: ({ children, collisionDetection, sensors, onDragEnd }: any) => {
+      capturedCollisionDetection = collisionDetection;
+      capturedSensors = sensors;
+      capturedOnDragEnd = onDragEnd;
+      return <div data-testid="dnd-context">{children}</div>;
+    },
+    DragOverlay: ({ children }: any) => <div data-testid="drag-overlay">{children}</div>,
+    pointerWithin: vi.fn(() => [{ id: '10-1' }, { id: 'library-2' }]),
+    rectIntersection: vi.fn(() => []),
+  };
+});
+
+function createMockLibrary(overrides?: Partial<Library>): Library {
+  return {
+    id: overrides?.id ?? 1,
+    name: overrides?.name ?? 'Test Library',
+    library_type: overrides?.library_type ?? 'custom',
+    position: overrides?.position ?? 0,
+    created_at: overrides?.created_at ?? Date.now(),
+    updated_at: overrides?.updated_at ?? Date.now(),
+  };
+}
+
+function createMockContent(overrides?: Partial<Content>): Content {
+  return {
+    id: overrides?.id ?? 1,
+    library_id: overrides?.library_id ?? 1,
+    content_type: overrides?.content_type ?? 'text',
+    text_value: overrides?.text_value ?? 'Test content',
+    image_path: overrides?.image_path ?? null,
+    position: overrides?.position ?? 0,
+    is_starred: overrides?.is_starred ?? false,
+    created_at: overrides?.created_at ?? Date.now(),
+    updated_at: overrides?.updated_at ?? Date.now(),
+  };
+}
+
+describe('LibraryDndContext - Large List Behavior', () => {
+  beforeEach(() => {
+    capturedCollisionDetection = null;
+    capturedSensors = null;
+    capturedOnDragEnd = null;
+    vi.clearAllMocks();
+    useProjectedDropPlacementStore.getState().clearAllProjectedDropPlacements();
+  });
+
+  it('should keep content-level collision in large libraries (no library-only fallback)', () => {
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: 'Clipboard History', library_type: 'clipboard' }),
+      createMockLibrary({ id: 2, name: 'Custom' }),
+    ];
+    const largeContents: Content[] = Array.from({ length: 220 }, (_, index) =>
+      createMockContent({
+        id: index + 1,
+        library_id: 1,
+        position: index,
+        text_value: `Content ${index + 1}`,
+      })
+    );
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={largeContents}
+        onMoveContent={vi.fn()}
+        onReorderContent={vi.fn()}
+      >
+        <div data-testid="children">Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(screen.getByTestId('children')).toBeInTheDocument();
+    expect(capturedCollisionDetection).toBeTypeOf('function');
+
+    const collisions = capturedCollisionDetection?.({
+      active: {
+        id: '1-1',
+        data: { current: { type: 'content' } },
+      },
+      pointerCoordinates: { x: 100, y: 100 },
+      droppableRects: new Map(),
+    });
+
+    expect(pointerWithin).toHaveBeenCalled();
+    expect(collisions?.[0]?.id).toBe('10-1');
+  });
+
+  it('should prefer rect content targets over pointer library target for same-library gap drags', () => {
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: 'Clipboard History', library_type: 'clipboard' }),
+      createMockLibrary({ id: 2, name: 'Custom' }),
+    ];
+    const largeContents: Content[] = Array.from({ length: 220 }, (_, index) =>
+      createMockContent({
+        id: index + 1,
+        library_id: 1,
+        position: index,
+      })
+    );
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={largeContents}
+        onMoveContent={vi.fn()}
+        onReorderContent={vi.fn()}
+      >
+        <div data-testid="children">Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedCollisionDetection).toBeTypeOf('function');
+
+    vi.mocked(pointerWithin).mockReturnValueOnce([{ id: 'library-1' }] as any);
+    vi.mocked(rectIntersection).mockReturnValueOnce([{ id: '2-1' }] as any);
+
+    const collisions = capturedCollisionDetection?.({
+      active: {
+        id: '1-1',
+        data: { current: { type: 'content' } },
+      },
+      pointerCoordinates: { x: 100, y: 100 },
+      droppableRects: new Map(),
+    });
+
+    expect(collisions?.[0]?.id).toBe('2-1');
+  });
+
+  it('should keep library fallback for cross-library content drags', () => {
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: 'Clipboard History', library_type: 'clipboard' }),
+      createMockLibrary({ id: 2, name: 'Custom' }),
+    ];
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={[]}
+        onMoveContent={vi.fn()}
+      >
+        <div data-testid="children">Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedCollisionDetection).toBeTypeOf('function');
+
+    vi.mocked(pointerWithin).mockReturnValueOnce([{ id: 'library-2' }] as any);
+    vi.mocked(rectIntersection).mockReturnValueOnce([] as any);
+
+    const collisions = capturedCollisionDetection?.({
+      active: {
+        id: '1-1',
+        data: { current: { type: 'content' } },
+      },
+      pointerCoordinates: { x: 100, y: 100 },
+      droppableRects: new Map(),
+    });
+
+    expect(collisions?.[0]?.id).toBe('library-2');
+  });
+
+  it('should preserve cross-library pointer intent even when rect intersects source content', () => {
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: 'Clipboard History', library_type: 'clipboard' }),
+      createMockLibrary({ id: 2, name: 'Custom' }),
+    ];
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={[]}
+        onMoveContent={vi.fn()}
+      >
+        <div data-testid="children">Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedCollisionDetection).toBeTypeOf('function');
+
+    // Pointer indicates user is over destination library tab.
+    vi.mocked(pointerWithin).mockReturnValueOnce([{ id: 'library-2' }] as any);
+    // Drag rect still overlaps source-library content rows near the boundary.
+    vi.mocked(rectIntersection).mockReturnValueOnce([{ id: '2-1' }] as any);
+
+    const collisions = capturedCollisionDetection?.({
+      active: {
+        id: '1-1',
+        data: { current: { type: 'content' } },
+      },
+      pointerCoordinates: { x: 100, y: 100 },
+      droppableRects: new Map(),
+    });
+
+    expect(collisions?.[0]?.id).toBe('library-2');
+  });
+
+  it('should keep pointer, touch, and keyboard sensors enabled for large libraries', () => {
+    const libraries: Library[] = [createMockLibrary({ id: 1 })];
+    const largeContents: Content[] = Array.from({ length: 220 }, (_, index) =>
+      createMockContent({
+        id: index + 1,
+        library_id: 1,
+        position: index,
+      })
+    );
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={largeContents}
+        onMoveContent={vi.fn()}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(Array.isArray(capturedSensors)).toBe(true);
+    expect(capturedSensors.length).toBe(3);
+  });
+
+  it('should block same-library reorder across starred and unstarred groups', async () => {
+    const libraries: Library[] = [createMockLibrary({ id: 1 })];
+    const contents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0, is_starred: true }),
+      createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
+    ];
+    const onReorderContent = vi.fn();
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={contents}
+        onMoveContent={vi.fn()}
+        onReorderContent={onReorderContent}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf('function');
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: '2-1',
+          data: { current: { type: 'content' } },
+        },
+        over: {
+          id: '1-1',
+        },
+      });
+    });
+
+    expect(onReorderContent).not.toHaveBeenCalled();
+  });
+
+  it('should still allow same-library reorder within the same star group', async () => {
+    const libraries: Library[] = [createMockLibrary({ id: 1 })];
+    const contents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0, is_starred: false }),
+      createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
+    ];
+    const onReorderContent = vi.fn();
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 0;
+      });
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={contents}
+        onMoveContent={vi.fn()}
+        onReorderContent={onReorderContent}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf('function');
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: '2-1',
+          data: { current: { type: 'content' } },
+        },
+        over: {
+          id: '1-1',
+        },
+      });
+    });
+
+    expect(onReorderContent).toHaveBeenCalledTimes(1);
+    rafSpy.mockRestore();
+  });
+
+  it('should temporarily disable same-library reorder while Shift is pressed', async () => {
+    const libraries: Library[] = [createMockLibrary({ id: 1 })];
+    const contents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0, is_starred: false }),
+      createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
+    ];
+    const onReorderContent = vi.fn();
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 0;
+      });
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={contents}
+        onMoveContent={vi.fn()}
+        onReorderContent={onReorderContent}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf('function');
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+    });
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: '2-1',
+          data: { current: { type: 'content' } },
+        },
+        over: {
+          id: '1-1',
+        },
+      });
+    });
+
+    expect(onReorderContent).not.toHaveBeenCalled();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
+    });
+
+    rafSpy.mockRestore();
+  });
+
+  it('should keep cross-library move enabled while Shift is pressed', async () => {
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: 'Source' }),
+      createMockLibrary({ id: 2, name: 'Target' }),
+    ];
+    const contents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0 }),
+    ];
+    const onMoveContent = vi.fn();
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={contents}
+        onMoveContent={onMoveContent}
+        onReorderContent={vi.fn()}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf('function');
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+    });
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: '1-1',
+          data: { current: { type: 'content' } },
+        },
+        over: {
+          id: 'library-2',
+        },
+      });
+    });
+
+    expect(onMoveContent).toHaveBeenCalledTimes(1);
+    expect(onMoveContent).toHaveBeenCalledWith(1, 1, 2);
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
+    });
+  });
+
+  it('should use projected placement when over target is missing', async () => {
+    const libraries: Library[] = [createMockLibrary({ id: 1 })];
+    const contents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0, is_starred: false }),
+      createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
+    ];
+    const onReorderContent = vi.fn();
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 0;
+      });
+
+    useProjectedDropPlacementStore.getState().setProjectedDropPlacement(1, {
+      activeSortableId: '2-1',
+      insertionIndex: 0,
+    });
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={contents}
+        onMoveContent={vi.fn()}
+        onReorderContent={onReorderContent}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf('function');
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: '2-1',
+          data: { current: { type: 'content' } },
+        },
+        over: null,
+      });
+    });
+
+    expect(onReorderContent).toHaveBeenCalledTimes(1);
+    const updatedContents = onReorderContent.mock.calls[0][1];
+    expect(updatedContents.map((content: Content) => content.id)).toEqual([2, 1]);
+    rafSpy.mockRestore();
+  });
+
+  it('should reorder libraries when drag over target is a library-zone id', async () => {
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: 'Clipboard History', library_type: 'clipboard', position: 0 }),
+      createMockLibrary({ id: 2, name: 'Work', position: 1 }),
+      createMockLibrary({ id: 3, name: 'Personal', position: 2 }),
+    ];
+    const onReorderLibraries = vi.fn();
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={[]}
+        onMoveContent={vi.fn()}
+        onReorderLibraries={onReorderLibraries}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf('function');
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: '2',
+          data: { current: { type: 'library' } },
+        },
+        over: {
+          id: 'library-3',
+        },
+      });
+    });
+
+    expect(onReorderLibraries).toHaveBeenCalledTimes(1);
+    const reorderedLibraries = onReorderLibraries.mock.calls[0][0] as Library[];
+    expect(reorderedLibraries.map((library) => library.id)).toEqual([1, 3, 2]);
+  });
+});
+

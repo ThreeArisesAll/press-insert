@@ -1,0 +1,46 @@
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mockListen = vi.fn();
+const mockInvoke = vi.fn();
+
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: (...args: unknown[]) => mockListen(...args),
+}));
+
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: (...args: unknown[]) => mockInvoke(...args),
+}));
+
+describe('useWindowBehaviorSync', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    localStorage.clear();
+  });
+
+  it('cleans up late listener registration after unmount', async () => {
+    const lateUnlisten = vi.fn();
+    let resolveListen: ((unlisten: () => void) => void) | null = null;
+
+    mockListen.mockImplementation(
+      () =>
+        new Promise<() => void>((resolve) => {
+          resolveListen = resolve;
+        })
+    );
+    mockInvoke.mockResolvedValue('always-on-top');
+
+    const { useWindowBehaviorSync } = await import('../hooks/useWindowBehaviorSync');
+    const { unmount } = renderHook(() => useWindowBehaviorSync());
+
+    unmount();
+
+    await act(async () => {
+      resolveListen?.(lateUnlisten);
+      await Promise.resolve();
+    });
+
+    expect(lateUnlisten).toHaveBeenCalledTimes(1);
+  });
+});

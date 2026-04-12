@@ -1,0 +1,1188 @@
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { listen } from '@tauri-apps/api/event';
+import {
+  cancelAiTask,
+  extractTemplateVariables as extractTemplateVariablesApi,
+  renderTemplateText as renderTemplateTextApi,
+  startAiTask,
+} from '../api/tauri';
+import { Tooltip } from './Tooltip';
+import type {
+  AiCompletedEvent,
+  CustomAiFunctionConfig,
+  AiEngineConfig,
+  AiFailedEvent,
+  AiFunctionType,
+  AiProviderConfig,
+  AiStreamEvent,
+  Content,
+} from '../types';
+import { hasTauriEventBridge } from '../utils/tauriEnvironment';
+import { useNotificationStore } from '../store/useNotificationStore';
+import { useTemplateVariablesStore } from '../store/useTemplateVariablesStore';
+import {
+  PromptOptimizeIcon,
+  SocialPostIcon,
+  Sparkles,
+  TikTokScriptIcon,
+  TranslationIcon,
+  WritingImproveIcon,
+} from './icons';
+
+type BuiltinAiMenuOption = {
+  id: string;
+  kind: 'builtin';
+  functionType: AiFunctionType;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  iconTestId: string;
+};
+
+type CustomAiMenuOption = {
+  id: string;
+  kind: 'custom';
+  config: CustomAiFunctionConfig;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  iconTestId: string;
+};
+
+type AiMenuOption = BuiltinAiMenuOption | CustomAiMenuOption;
+
+const BUILTIN_AI_MENU_OPTIONS: BuiltinAiMenuOption[] = [
+  {
+    id: 'builtin:translation',
+    kind: 'builtin',
+    functionType: 'translation',
+    label: 'Translation',
+    icon: TranslationIcon,
+    iconTestId: 'content-item-ai-menu-icon-translation',
+  },
+  {
+    id: 'builtin:writing_improve',
+    kind: 'builtin',
+    functionType: 'writing_improve',
+    label: 'Writing Improve',
+    icon: WritingImproveIcon,
+    iconTestId: 'content-item-ai-menu-icon-writing-improve',
+  },
+  {
+    id: 'builtin:prompt_optimize',
+    kind: 'builtin',
+    functionType: 'prompt_optimize',
+    label: 'Prompt Optimize',
+    icon: PromptOptimizeIcon,
+    iconTestId: 'content-item-ai-menu-icon-prompt-optimize',
+  },
+  {
+    id: 'builtin:tiktok_script',
+    kind: 'builtin',
+    functionType: 'tiktok_script',
+    label: 'TikTok Script',
+    icon: TikTokScriptIcon,
+    iconTestId: 'content-item-ai-menu-icon-tiktok-script',
+  },
+  {
+    id: 'builtin:x_post',
+    kind: 'builtin',
+    functionType: 'x_post',
+    label: 'X Post',
+    icon: SocialPostIcon,
+    iconTestId: 'content-item-ai-menu-icon-x-post',
+  },
+];
+
+const MIN_TRIGGER_INTERVAL_MS = 400;
+const PANEL_WIDTH_CLASS = 'w-[28rem] max-w-[min(28rem,calc(100vw-2rem))]';
+const OVERLAY_GAP_PX = 16;
+const PANEL_VIEWPORT_MARGIN_PX = 16;
+const MENU_MIN_VISIBLE_HEIGHT_PX = 96;
+const PANEL_MIN_VISIBLE_HEIGHT_PX = 180;
+const PANEL_DIRECTION_SWITCH_THRESHOLD_PX = 48;
+const MENU_FALLBACK_HEIGHT_PX = 136;
+const PANEL_FALLBACK_HEIGHT_PX = 420;
+const MENU_FALLBACK_WIDTH_PX = 160;
+const PANEL_FALLBACK_WIDTH_PX = 448;
+
+type OverlayDirection = 'down' | 'up';
+type PendingResultAction = 'apply' | 'save' | null;
+
+interface PanelLayout {
+  top: number;
+  left: number;
+  maxHeight: number;
+}
+
+interface MenuLayout {
+  top: number;
+  left: number;
+  maxHeight: number;
+}
+
+interface ContentItemAiActionsProps {
+  content: Content;
+  buttonClassName: string;
+  aiEngineConfig: AiEngineConfig;
+  onApplyResult: (contentId: number, nextValue: string) => Promise<void>;
+  onOverlayVisibilityChange?: (open: boolean) => void;
+  onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
+}
+
+function getFriendlyErrorMessage(code: string, message: string): string {
+  if (code === 'timeout') {
+    return 'Request timeout, please retry later or increase timeout in settings.';
+  }
+  if (code === 'rate_limit') {
+    return 'Rate limit reached, please retry later.';
+  }
+  if (code === 'auth') {
+    return 'Authentication failed, please check API Key and Endpoint.';
+  }
+  if (code === 'cancelled') {
+    return 'Request cancelled.';
+  }
+  return message || 'Request failed, please retry.';
+}
+
+function resolveSourceText(content: Content): string {
+  if (content.content_type === 'text') {
+    return content.text_value || '';
+  }
+  return content.note_text || '';
+}
+
+function resolveBoundProvider(
+  config: AiEngineConfig,
+  functionType: AiFunctionType,
+): AiProviderConfig | null {
+  const providerId = config.bindings[functionType].instance_id;
+  if (!providerId) {
+    return null;
+  }
+  return config.providers.find((provider) => provider.id === providerId) || null;
+}
+
+function resolveCustomBoundProvider(
+  config: AiEngineConfig,
+  customFunction: CustomAiFunctionConfig,
+): AiProviderConfig | null {
+  const providerId = customFunction.provider_instance_id;
+  if (!providerId) {
+    return null;
+  }
+  return config.providers.find((provider) => provider.id === providerId) || null;
+}
+
+function extractTemplateVariablesFallback(template: string): string[] {
+  const variablePattern = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
+  const variables: string[] = [];
+  const seen = new Set<string>();
+
+  let match = variablePattern.exec(template);
+  while (match) {
+    const variable = match[1];
+    if (!seen.has(variable)) {
+      seen.add(variable);
+      variables.push(variable);
+    }
+    match = variablePattern.exec(template);
+  }
+
+  return variables;
+}
+
+async function extractTemplateVariablesSafe(template: string): Promise<string[]> {
+  try {
+    if (typeof extractTemplateVariablesApi === 'function') {
+      return await extractTemplateVariablesApi(template);
+    }
+  } catch {
+    // fallback to local parser when Tauri bridge is unavailable.
+  }
+
+  return extractTemplateVariablesFallback(template);
+}
+
+function renderTemplateTextFallback(
+  template: string,
+  values: Record<string, string>,
+): string {
+  const variablePattern = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
+  const missing = new Set<string>();
+  const rendered = template.replace(
+    variablePattern,
+    (_token, variableName: string) => {
+      const value = values[variableName]?.trim();
+      if (!value) {
+        missing.add(variableName);
+        return '';
+      }
+      return value;
+    },
+  );
+
+  if (missing.size > 0) {
+    throw new Error(`Missing template values for: ${Array.from(missing).join(', ')}`);
+  }
+
+  return rendered;
+}
+
+async function renderTemplateTextSafe(
+  template: string,
+  values: Record<string, string>,
+): Promise<string> {
+  try {
+    if (typeof renderTemplateTextApi === 'function') {
+      return await renderTemplateTextApi(template, values);
+    }
+  } catch {
+    // fallback to local renderer when Tauri bridge is unavailable.
+  }
+
+  return renderTemplateTextFallback(template, values);
+}
+
+async function resolveCustomPromptPayload(
+  customFunction: CustomAiFunctionConfig,
+  sourceText: string,
+): Promise<{ system_prompt: string; user_prompt: string } | null> {
+  const systemTemplate = customFunction.system_prompt_template.trim() || 'You are a helpful assistant.';
+  const userTemplate = customFunction.user_prompt_template.trim();
+
+  if (!userTemplate) {
+    return {
+      system_prompt: systemTemplate,
+      user_prompt: '',
+    };
+  }
+
+  const [systemVariables, userVariables] = await Promise.all([
+    extractTemplateVariablesSafe(systemTemplate),
+    extractTemplateVariablesSafe(userTemplate),
+  ]);
+
+  const allVariables = Array.from(new Set([...systemVariables, ...userVariables]));
+  const requiredVariables = allVariables.filter((variable) => variable !== 'input');
+  const defaultVariables = Object.entries(customFunction.variable_defaults ?? {}).reduce<Record<string, string>>(
+    (accumulator, [key, value]) => {
+      const normalizedKey = key.trim();
+      const normalizedValue = value.trim();
+      if (!normalizedKey || !normalizedValue || normalizedKey === 'input') {
+        return accumulator;
+      }
+      accumulator[normalizedKey] = normalizedValue;
+      return accumulator;
+    },
+    {},
+  );
+  const values: Record<string, string> = {
+    ...defaultVariables,
+    input: sourceText,
+  };
+  const missingVariables = requiredVariables.filter(
+    (variable) => !values[variable]?.trim(),
+  );
+
+  if (missingVariables.length > 0) {
+    const provided = await useTemplateVariablesStore
+      .getState()
+      .requestVariables(missingVariables);
+    if (!provided) {
+      return null;
+    }
+    Object.assign(values, provided);
+  }
+
+  const [systemPrompt, userPrompt] = await Promise.all([
+    renderTemplateTextSafe(systemTemplate, values),
+    renderTemplateTextSafe(userTemplate, values),
+  ]);
+
+  return {
+    system_prompt: systemPrompt.trim(),
+    user_prompt: userPrompt.trim(),
+  };
+}
+
+async function customUserTemplateHasInputPlaceholder(
+  customFunction: CustomAiFunctionConfig,
+): Promise<boolean> {
+  const userVariables = await extractTemplateVariablesSafe(
+    customFunction.user_prompt_template.trim(),
+  );
+  return userVariables.includes('input');
+}
+
+export function resolveOverlayDirection(
+  triggerRect: Pick<DOMRect, 'top' | 'bottom'>,
+  overlayHeight: number,
+  viewportHeight: number,
+): OverlayDirection {
+  const requiredSpace = overlayHeight + OVERLAY_GAP_PX;
+  const spaceBelow = viewportHeight - triggerRect.bottom;
+  const spaceAbove = triggerRect.top;
+
+  if (spaceBelow >= requiredSpace) {
+    return 'down';
+  }
+  if (spaceAbove >= requiredSpace) {
+    return 'up';
+  }
+  return spaceBelow >= spaceAbove ? 'down' : 'up';
+}
+
+function clamp(value: number, min: number, max: number): number {
+  if (max < min) {
+    return min;
+  }
+  return Math.min(Math.max(value, min), max);
+}
+
+function resolveBoundedOverlayMaxHeight(
+  availableHeight: number,
+  viewportHeight: number,
+  minimumPreferredHeight: number,
+): number {
+  const viewportBound = Math.max(0, viewportHeight - (PANEL_VIEWPORT_MARGIN_PX * 2));
+  const preferredHeight = Math.max(minimumPreferredHeight, availableHeight);
+  return Math.min(preferredHeight, viewportBound);
+}
+
+export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
+  content,
+  buttonClassName,
+  aiEngineConfig,
+  onApplyResult,
+  onOverlayVisibilityChange,
+  onSaveAsNewContent,
+}) => {
+  const enqueueNotification = useNotificationStore((state) => state.enqueue);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [activeMenuOptionId, setActiveMenuOptionId] = useState<string | null>(null);
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const [streamResult, setStreamResult] = useState('');
+  const [errorState, setErrorState] = useState<{ code: string; message: string } | null>(null);
+  const [pendingResultAction, setPendingResultAction] = useState<PendingResultAction>(null);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [menuDirection, setMenuDirection] = useState<OverlayDirection>('down');
+  const [panelDirection, setPanelDirection] = useState<OverlayDirection>('down');
+  const [menuLayout, setMenuLayout] = useState<MenuLayout>({
+    top: PANEL_VIEWPORT_MARGIN_PX,
+    left: PANEL_VIEWPORT_MARGIN_PX,
+    maxHeight: MENU_FALLBACK_HEIGHT_PX,
+  });
+  const [panelLayout, setPanelLayout] = useState<PanelLayout>({
+    top: PANEL_VIEWPORT_MARGIN_PX,
+    left: PANEL_VIEWPORT_MARGIN_PX,
+    maxHeight: PANEL_FALLBACK_HEIGHT_PX,
+  });
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const activeTaskIdRef = useRef<string | null>(null);
+  const lastTriggerAtRef = useRef(0);
+  const lockedPanelDirectionRef = useRef<OverlayDirection | null>(null);
+
+  const sourceText = useMemo(() => resolveSourceText(content), [content]);
+  const menuOptions = useMemo<AiMenuOption[]>(() => {
+    const customOptions: CustomAiMenuOption[] = (aiEngineConfig.custom_functions ?? [])
+      .filter((customFunction) => customFunction.enabled)
+      .map((customFunction) => ({
+        id: `custom:${customFunction.id}`,
+        kind: 'custom',
+        config: customFunction,
+        label: customFunction.name.trim() || 'Custom Function',
+        icon: Sparkles,
+        iconTestId: `content-item-ai-menu-icon-custom-${customFunction.id}`,
+      }));
+
+    return [...BUILTIN_AI_MENU_OPTIONS, ...customOptions];
+  }, [aiEngineConfig.custom_functions]);
+
+  const activeMenuOption = useMemo(
+    () => menuOptions.find((option) => option.id === activeMenuOptionId) || null,
+    [activeMenuOptionId, menuOptions],
+  );
+
+  // Memoize the overlay state to avoid repeated calculations
+  const isOverlayOpen = useMemo(() => isMenuOpen || isPanelOpen, [isMenuOpen, isPanelOpen]);
+
+  // Memoize the active function label to avoid repeated array searches
+  const activeFunctionLabel = useMemo(
+    () => activeMenuOption?.label || 'AI',
+    [activeMenuOption],
+  );
+
+  // Pre-compute menu button classes to avoid repeated template string construction
+  const menuButtonClasses = useMemo(
+    () => ({
+      active:
+        'block h-8 w-full rounded-sm px-2 text-left text-xs transition-colors duration-200 bg-background text-foreground perfect-flat',
+      inactive:
+        'block h-8 w-full rounded-sm px-2 text-left text-xs transition-colors duration-200 text-foreground hover:bg-secondary perfect-flat',
+    }),
+    [],
+  );
+
+  // Compute the root button className once
+  const rootButtonClassName = useMemo(
+    () => `${buttonClassName} ${isOverlayOpen ? 'bg-surface-variant text-foreground' : ''}`.trim(),
+    [buttonClassName, isOverlayOpen],
+  );
+
+  // Compute the root container className once
+  const rootContainerClassName = useMemo(
+    () => (isOverlayOpen ? 'relative z-50' : 'relative'),
+    [isOverlayOpen],
+  );
+
+  const menuContainerClassName = useMemo(
+    () =>
+      `fixed z-[1200] w-40 rounded-xl border border-border/20 bg-surface-variant p-1 overflow-y-auto scrollbar-hide ${menuDirection === 'down' ? 'origin-top-right' : 'origin-bottom-right'
+      }`,
+    [menuDirection],
+  );
+
+  const panelContainerClassName = useMemo(
+    () =>
+      `fixed z-[1200] ${PANEL_WIDTH_CLASS} rounded-xl border border-border/20 bg-surface-variant p-3 overflow-y-auto scrollbar-hide ${panelDirection === 'down' ? 'origin-top-right' : 'origin-bottom-right'
+      }`,
+    [panelDirection],
+  );
+
+  const panelContainerStyle = useMemo<React.CSSProperties>(
+    () => ({
+      top: `${panelLayout.top}px`,
+      left: `${panelLayout.left}px`,
+      maxHeight: `${panelLayout.maxHeight}px`,
+    }),
+    [panelLayout.left, panelLayout.maxHeight, panelLayout.top],
+  );
+
+  const menuContainerStyle = useMemo<React.CSSProperties>(
+    () => ({
+      top: `${menuLayout.top}px`,
+      left: `${menuLayout.left}px`,
+      maxHeight: `${menuLayout.maxHeight}px`,
+    }),
+    [menuLayout.left, menuLayout.maxHeight, menuLayout.top],
+  );
+
+  useEffect(() => {
+    activeTaskIdRef.current = activeTaskId;
+  }, [activeTaskId]);
+
+  useEffect(() => {
+    onOverlayVisibilityChange?.(isOverlayOpen);
+  }, [isOverlayOpen, onOverlayVisibilityChange]);
+
+  useEffect(() => {
+    return () => {
+      onOverlayVisibilityChange?.(false);
+    };
+  }, [onOverlayVisibilityChange]);
+
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+
+      if (rootRef.current?.contains(target)) return;
+      if (menuRef.current?.contains(target)) return;
+      if (panelRef.current?.contains(target)) return;
+
+      setIsMenuOpen(false);
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasTauriEventBridge()) {
+      return;
+    }
+
+    let disposed = false;
+    let unlistenStream: (() => void) | null = null;
+    let unlistenCompleted: (() => void) | null = null;
+    let unlistenFailed: (() => void) | null = null;
+
+    const register = async () => {
+      try {
+        unlistenStream = await listen<AiStreamEvent>('ai://stream', (event) => {
+          if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
+            return;
+          }
+
+          if (event.payload.accumulated) {
+            setStreamResult(event.payload.accumulated);
+          } else if (event.payload.delta) {
+            setStreamResult((previous) => previous + event.payload.delta);
+          }
+        });
+
+        unlistenCompleted = await listen<AiCompletedEvent>('ai://completed', (event) => {
+          if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
+            return;
+          }
+
+          setIsStreaming(false);
+          setStreamResult(event.payload.result_text || '');
+          setActiveTaskId(null);
+        });
+
+        unlistenFailed = await listen<AiFailedEvent>('ai://failed', (event) => {
+          if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
+            return;
+          }
+
+          setIsStreaming(false);
+          setActiveTaskId(null);
+          setErrorState({
+            code: event.payload.code,
+            message: getFriendlyErrorMessage(event.payload.code, event.payload.message),
+          });
+        });
+      } catch (error) {
+        if (!disposed) {
+          console.error('[ContentItemAiActions] Failed to register ai listeners:', error);
+        }
+      }
+    };
+
+    void register();
+
+    return () => {
+      disposed = true;
+      unlistenStream?.();
+      unlistenCompleted?.();
+      unlistenFailed?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (!activeTaskIdRef.current) {
+        return;
+      }
+      void cancelAiTask(activeTaskIdRef.current).catch(() => {
+        // ignore cancellation errors during unmount
+      });
+    };
+  }, []);
+
+  const getViewportHeight = useCallback(() => {
+    const doc = document.documentElement;
+    return window.innerHeight || doc.clientHeight || 0;
+  }, []);
+
+  const getViewportWidth = useCallback(() => {
+    const doc = document.documentElement;
+    return window.innerWidth || doc.clientWidth || 0;
+  }, []);
+
+  const updateMenuDirection = useCallback(() => {
+    if (!rootRef.current) {
+      return;
+    }
+
+    const triggerRect = rootRef.current.getBoundingClientRect();
+    const menuHeight = menuRef.current?.getBoundingClientRect().height || MENU_FALLBACK_HEIGHT_PX;
+    const menuWidth = menuRef.current?.getBoundingClientRect().width || MENU_FALLBACK_WIDTH_PX;
+    const viewportHeight = getViewportHeight();
+    const viewportWidth = getViewportWidth();
+    const nextDirection = resolveOverlayDirection(triggerRect, menuHeight, viewportHeight);
+    setMenuDirection(nextDirection);
+
+    const availableBelow = Math.max(
+      0,
+      viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX,
+    );
+    const availableAbove = Math.max(
+      0,
+      triggerRect.top - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX,
+    );
+    const availableHeight = nextDirection === 'down' ? availableBelow : availableAbove;
+    const maxHeight = resolveBoundedOverlayMaxHeight(
+      availableHeight,
+      viewportHeight,
+      MENU_MIN_VISIBLE_HEIGHT_PX,
+    );
+    const renderedMenuHeight = Math.min(menuHeight, maxHeight);
+    const desiredTop = nextDirection === 'down'
+      ? triggerRect.bottom + OVERLAY_GAP_PX
+      : triggerRect.top - OVERLAY_GAP_PX - renderedMenuHeight;
+    const minTop = PANEL_VIEWPORT_MARGIN_PX;
+    const maxTop = Math.max(
+      PANEL_VIEWPORT_MARGIN_PX,
+      viewportHeight - renderedMenuHeight - PANEL_VIEWPORT_MARGIN_PX,
+    );
+    const top = clamp(desiredTop, minTop, maxTop);
+
+    const desiredLeft = triggerRect.right - menuWidth;
+    const minLeft = PANEL_VIEWPORT_MARGIN_PX;
+    const maxLeft = Math.max(
+      PANEL_VIEWPORT_MARGIN_PX,
+      viewportWidth - menuWidth - PANEL_VIEWPORT_MARGIN_PX,
+    );
+    const left = clamp(desiredLeft, minLeft, maxLeft);
+
+    setMenuLayout((previous) => {
+      if (
+        previous.top === top
+        && previous.left === left
+        && previous.maxHeight === maxHeight
+      ) {
+        return previous;
+      }
+
+      return {
+        top,
+        left,
+        maxHeight,
+      };
+    });
+  }, [getViewportHeight, getViewportWidth]);
+
+  const updatePanelDirection = useCallback((options?: { allowFlip?: boolean }) => {
+    if (!rootRef.current) {
+      return;
+    }
+
+    const triggerRect = rootRef.current.getBoundingClientRect();
+    const panelHeight = panelRef.current?.getBoundingClientRect().height || PANEL_FALLBACK_HEIGHT_PX;
+    const panelWidth = panelRef.current?.getBoundingClientRect().width || PANEL_FALLBACK_WIDTH_PX;
+    const viewportHeight = getViewportHeight();
+    const viewportWidth = getViewportWidth();
+    const availableBelow = Math.max(
+      0,
+      viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX,
+    );
+    const availableAbove = Math.max(
+      0,
+      triggerRect.top - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX,
+    );
+
+    let nextDirection = lockedPanelDirectionRef.current
+      || resolveOverlayDirection(triggerRect, panelHeight, viewportHeight);
+
+    if (options?.allowFlip && lockedPanelDirectionRef.current) {
+      const lockedAvailable = nextDirection === 'down' ? availableBelow : availableAbove;
+      const alternateDirection: OverlayDirection = nextDirection === 'down' ? 'up' : 'down';
+      const alternateAvailable = alternateDirection === 'down' ? availableBelow : availableAbove;
+
+      if (
+        lockedAvailable < PANEL_MIN_VISIBLE_HEIGHT_PX
+        && alternateAvailable > lockedAvailable + PANEL_DIRECTION_SWITCH_THRESHOLD_PX
+      ) {
+        nextDirection = alternateDirection;
+      }
+    }
+
+    lockedPanelDirectionRef.current = nextDirection;
+    setPanelDirection(nextDirection);
+
+    const availableHeight = nextDirection === 'down' ? availableBelow : availableAbove;
+    const maxHeight = resolveBoundedOverlayMaxHeight(
+      availableHeight,
+      viewportHeight,
+      PANEL_MIN_VISIBLE_HEIGHT_PX,
+    );
+    const renderedPanelHeight = Math.min(panelHeight, maxHeight);
+    const desiredTop = nextDirection === 'down'
+      ? triggerRect.bottom + OVERLAY_GAP_PX
+      : triggerRect.top - OVERLAY_GAP_PX - renderedPanelHeight;
+    const minTop = PANEL_VIEWPORT_MARGIN_PX;
+    const maxTop = Math.max(
+      PANEL_VIEWPORT_MARGIN_PX,
+      viewportHeight - renderedPanelHeight - PANEL_VIEWPORT_MARGIN_PX,
+    );
+    const top = clamp(desiredTop, minTop, maxTop);
+
+    const desiredLeft = triggerRect.right - panelWidth;
+    const minLeft = PANEL_VIEWPORT_MARGIN_PX;
+    const maxLeft = Math.max(
+      PANEL_VIEWPORT_MARGIN_PX,
+      viewportWidth - panelWidth - PANEL_VIEWPORT_MARGIN_PX,
+    );
+    const left = clamp(desiredLeft, minLeft, maxLeft);
+
+    setPanelLayout((previous) => {
+      if (
+        previous.top === top
+        && previous.left === left
+        && previous.maxHeight === maxHeight
+      ) {
+        return previous;
+      }
+
+      return {
+        top,
+        left,
+        maxHeight,
+      };
+    });
+  }, [getViewportHeight, getViewportWidth]);
+
+  useEffect(() => {
+    if (isPanelOpen) {
+      return;
+    }
+    lockedPanelDirectionRef.current = null;
+  }, [isPanelOpen]);
+
+  useLayoutEffect(() => {
+    if (!isMenuOpen) {
+      return;
+    }
+
+    let rafId1: number | null = null;
+    let rafId2: number | null = null;
+
+    // Double requestAnimationFrame ensures the browser has completed layout
+    // First RAF: Schedule after current render
+    // Second RAF: Execute after browser has painted and calculated layout
+    rafId1 = requestAnimationFrame(() => {
+      rafId2 = requestAnimationFrame(() => {
+        updateMenuDirection();
+      });
+    });
+
+    const handleReposition = () => {
+      updateMenuDirection();
+    };
+
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
+
+    // Use ResizeObserver to recalculate direction when menu size changes
+    // This handles cases where content loads dynamically or affects layout
+    let resizeObserver: ResizeObserver | null = null;
+    if (menuRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        updateMenuDirection();
+      });
+      resizeObserver.observe(menuRef.current);
+    }
+
+    return () => {
+      if (rafId1 !== null) cancelAnimationFrame(rafId1);
+      if (rafId2 !== null) cancelAnimationFrame(rafId2);
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
+      resizeObserver?.disconnect();
+    };
+  }, [isMenuOpen, updateMenuDirection]);
+
+  useLayoutEffect(() => {
+    if (!isPanelOpen) {
+      return;
+    }
+
+    let rafId1: number | null = null;
+    let rafId2: number | null = null;
+
+    rafId1 = requestAnimationFrame(() => {
+      rafId2 = requestAnimationFrame(() => {
+        updatePanelDirection({ allowFlip: false });
+      });
+    });
+
+    const handleReposition = () => {
+      updatePanelDirection({ allowFlip: true });
+    };
+
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
+
+    // Use ResizeObserver to recalculate direction when panel size changes
+    let resizeObserver: ResizeObserver | null = null;
+    if (panelRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        updatePanelDirection({ allowFlip: false });
+      });
+      resizeObserver.observe(panelRef.current);
+    }
+
+    return () => {
+      if (rafId1 !== null) cancelAnimationFrame(rafId1);
+      if (rafId2 !== null) cancelAnimationFrame(rafId2);
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
+      resizeObserver?.disconnect();
+    };
+  }, [isPanelOpen, updatePanelDirection]);
+
+  const openPanelForOption = useCallback((option: AiMenuOption) => {
+    setActiveMenuOptionId(option.id);
+    setIsPanelOpen(true);
+    setIsMenuOpen(false);
+  }, []);
+
+  const runAiTask = useCallback(
+    async (option: AiMenuOption, options?: { bypassTriggerInterval?: boolean }) => {
+      if (isStreaming) {
+        return;
+      }
+
+      if (!options?.bypassTriggerInterval) {
+        const now = Date.now();
+        if (now - lastTriggerAtRef.current < MIN_TRIGGER_INTERVAL_MS) {
+          return;
+        }
+        lastTriggerAtRef.current = now;
+      }
+
+      const provider = option.kind === 'builtin'
+        ? resolveBoundProvider(aiEngineConfig, option.functionType)
+        : resolveCustomBoundProvider(aiEngineConfig, option.config);
+      if (!provider) {
+        openPanelForOption(option);
+        const message = option.kind === 'custom'
+          ? 'This custom function is not bound to an LLM. Please bind a provider in AI engine settings.'
+          : 'This built-in function is not bound to an LLM. Please bind a provider in AI engine settings.';
+        setErrorState({ code: 'invalid_config', message });
+        enqueueNotification({ type: 'error', message });
+        return;
+      }
+
+      if (content.content_type !== 'text' && !(content.note_text || '').trim()) {
+        openPanelForOption(option);
+        const message = 'Content note is empty. Please fill in the note text before using AI features.';
+        setErrorState({ code: 'invalid_input', message });
+        enqueueNotification({ type: 'error', message });
+        return;
+      }
+
+      if (!sourceText.trim()) {
+        openPanelForOption(option);
+        const message = 'Processable text is empty.';
+        setErrorState({ code: 'invalid_input', message });
+        enqueueNotification({ type: 'error', message });
+        return;
+      }
+
+      try {
+        let functionType: AiFunctionType | 'custom';
+        let customPrompt: { system_prompt: string; user_prompt: string } | null = null;
+
+        if (option.kind === 'custom') {
+          functionType = 'custom';
+          const userTemplate = option.config.user_prompt_template.trim();
+          if (!userTemplate) {
+            openPanelForOption(option);
+            const message = 'Custom user prompt is empty. Please update the custom function template.';
+            setErrorState({ code: 'invalid_config', message });
+            enqueueNotification({ type: 'error', message });
+            return;
+          }
+
+          const hasInputPlaceholder = await customUserTemplateHasInputPlaceholder(option.config);
+          if (!hasInputPlaceholder) {
+            openPanelForOption(option);
+            const message = 'Custom user prompt must include {{input}}. Please update the custom function template.';
+            setErrorState({ code: 'invalid_config', message });
+            enqueueNotification({ type: 'error', message });
+            return;
+          }
+
+          customPrompt = await resolveCustomPromptPayload(option.config, sourceText);
+          if (!customPrompt) {
+            openPanelForOption(option);
+            const message = 'Template variable input was cancelled.';
+            setErrorState({ code: 'cancelled', message });
+            enqueueNotification({ type: 'error', message });
+            return;
+          }
+        } else {
+          functionType = option.functionType;
+        }
+
+        openPanelForOption(option);
+        setIsStreaming(true);
+        setStreamResult('');
+        setErrorState(null);
+
+        const started = await startAiTask({
+          function_type: functionType,
+          input_text: sourceText,
+          provider: {
+            provider_type: provider.provider_type,
+            api_base_url: provider.api_base_url,
+            api_key: provider.api_key,
+            model: provider.model,
+            max_tokens: provider.max_tokens,
+            temperature: provider.temperature,
+            timeout_ms: provider.timeout_ms,
+            instance_id: provider.id,
+          },
+          function_params: aiEngineConfig.function_params,
+          custom_prompt: customPrompt,
+        });
+
+        setActiveTaskId(started.task_id);
+      } catch (error) {
+        openPanelForOption(option);
+        const message = error instanceof Error ? error.message : String(error);
+        setIsStreaming(false);
+        setActiveTaskId(null);
+        setErrorState({ code: 'request_error', message });
+      }
+    },
+    [aiEngineConfig, content.content_type, content.note_text, enqueueNotification, isStreaming, openPanelForOption, sourceText],
+  );
+
+  const handleSaveAsNewContent = useCallback(
+    async () => {
+      const trimmedResult = streamResult.trim();
+      if (!trimmedResult) {
+        return;
+      }
+
+      if (!onSaveAsNewContent) {
+        const message = 'Save as new content is not available.';
+        setErrorState({ code: 'result_action_error', message });
+        enqueueNotification({
+          message,
+          type: 'error',
+        });
+        return;
+      }
+
+      setErrorState(null);
+      setPendingResultAction('save');
+      try {
+        await onSaveAsNewContent(trimmedResult, content.library_id);
+        enqueueNotification({ message: 'Content saved as new item.', type: 'info' });
+        setIsPanelOpen(false);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        setErrorState({
+          code: 'result_action_error',
+          message: `Save as New Content failed: ${message}`,
+        });
+        enqueueNotification({ message, type: 'error' });
+      } finally {
+        setPendingResultAction(null);
+      }
+    },
+    [content.library_id, enqueueNotification, onSaveAsNewContent, streamResult],
+  );
+
+  const handleApplyResult = useCallback(
+    async () => {
+      const trimmedResult = streamResult.trim();
+      if (!trimmedResult || pendingResultAction !== null) {
+        return;
+      }
+
+      setErrorState(null);
+      setPendingResultAction('apply');
+      try {
+        await onApplyResult(content.id, trimmedResult);
+        enqueueNotification({ message: 'AI result applied.', type: 'info' });
+        setIsPanelOpen(false);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        setErrorState({
+          code: 'result_action_error',
+          message: `Apply failed: ${message}`,
+        });
+        enqueueNotification({ message, type: 'error' });
+      } finally {
+        setPendingResultAction(null);
+      }
+    },
+    [content.id, enqueueNotification, onApplyResult, pendingResultAction, streamResult],
+  );
+
+  const handleRetry = useCallback(
+    async () => {
+      if (!activeMenuOption) {
+        return;
+      }
+      await runAiTask(activeMenuOption, { bypassTriggerInterval: true });
+    },
+    [activeMenuOption, runAiTask],
+  );
+
+  return (
+    <div ref={rootRef} className={rootContainerClassName}>
+      {isOverlayOpen ? (
+        <button
+          type="button"
+          className={rootButtonClassName}
+          onClick={(event) => {
+            event.stopPropagation();
+            setIsMenuOpen((previous) => !previous);
+          }}
+          aria-haspopup="menu"
+          aria-expanded={isMenuOpen}
+          aria-label="AI actions"
+        >
+          <span className="flex items-center justify-center">
+            <Sparkles className="w-5 h-5" />
+          </span>
+        </button>
+      ) : (
+        <Tooltip content="AI Actions">
+          <button
+            type="button"
+            className={rootButtonClassName}
+            onClick={(event) => {
+              event.stopPropagation();
+              setIsMenuOpen((previous) => !previous);
+            }}
+            aria-haspopup="menu"
+            aria-expanded={isMenuOpen}
+            aria-label="AI actions"
+          >
+            <span className="flex items-center justify-center">
+              <Sparkles className="w-5 h-5" />
+            </span>
+          </button>
+        </Tooltip>
+      )}
+
+      {isMenuOpen && createPortal(
+        <div
+          ref={menuRef}
+          data-testid="content-item-ai-menu"
+          className={menuContainerClassName}
+          style={menuContainerStyle}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          {menuOptions.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={activeMenuOptionId === option.id ? menuButtonClasses.active : menuButtonClasses.inactive}
+              onClick={(event) => {
+                event.stopPropagation();
+                void runAiTask(option);
+              }}
+            >
+              <span className="flex items-center gap-1">
+                <span data-testid={option.iconTestId} className="shrink-0">
+                  <option.icon className="h-4 w-4 shrink-0" />
+                </span>
+                <span className="truncate">{option.label}</span>
+              </span>
+            </button>
+          ))}
+        </div>,
+        document.body,
+      )}
+
+      {isPanelOpen && createPortal(
+        <div
+          ref={panelRef}
+          data-testid="content-item-ai-panel"
+          className={panelContainerClassName}
+          style={panelContainerStyle}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">{activeFunctionLabel}</p>
+            </div>
+            {isStreaming && activeTaskId && (
+              <button
+                type="button"
+                className="rounded-sm bg-background px-2 py-1 text-xs font-semibold text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
+                onClick={() => {
+                  void cancelAiTask(activeTaskId);
+                }}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <div className="rounded-xl border border-border/20 bg-background p-3">
+              <p className="mb-1 text-xs text-foreground-variant">Input</p>
+              <p className="max-h-24 overflow-auto whitespace-pre-wrap text-xs text-foreground scrollbar-hide">
+                {sourceText || '-'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border/20 bg-background p-3">
+              <p className="mb-1 text-xs text-foreground-variant">Result</p>
+              {isStreaming && streamResult.length === 0 ? (
+                <p className="text-xs text-foreground-variant">Generating...</p>
+              ) : (
+                <p className="max-h-32 overflow-auto whitespace-pre-wrap text-xs text-foreground scrollbar-hide">
+                  {streamResult || '-'}
+                </p>
+              )}
+            </div>
+
+            {errorState && (
+              <div className="rounded-xl border border-border/20 bg-destructive/10 p-3 text-xs text-destructive">
+                <p>{errorState.message}</p>
+                {errorState.code !== 'result_action_error' && (
+                  <button
+                    type="button"
+                    className="mt-2 rounded-sm bg-destructive/20 px-2 py-1 text-xs text-foreground transition-colors duration-200 hover:bg-destructive/40 perfect-flat"
+                    onClick={() => {
+                      void handleRetry();
+                    }}
+                    disabled={isStreaming}
+                  >
+                    Retry
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
+                onClick={() => {
+                  setIsPanelOpen(false);
+                  setIsMenuOpen(false);
+                }}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                onClick={() => {
+                  void handleSaveAsNewContent();
+                }}
+                disabled={!streamResult.trim() || pendingResultAction !== null}
+              >
+                {pendingResultAction === 'save' ? 'Saving...' : 'Save as New Content'}
+              </button>
+              <button
+                type="button"
+                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                onClick={() => {
+                  void handleApplyResult();
+                }}
+                disabled={!streamResult.trim() || pendingResultAction !== null}
+              >
+                {pendingResultAction === 'apply' ? 'Applying...' : 'Apply'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </div>
+  );
+};
+
+export default ContentItemAiActions;
