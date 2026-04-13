@@ -194,7 +194,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               onClick={() => onScopeChange('global')}
               className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${scope === 'global'
                 ? 'bg-secondary text-background'
-                : 'bg-surface text-foreground hover:bg-surface-variant'
+                : 'bg-surface text-foreground hover:bg-primary'
                 }`}
             >
               Global
@@ -204,7 +204,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               onClick={() => onScopeChange('current')}
               className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${scope === 'current'
                 ? 'bg-secondary text-background'
-                : 'bg-surface text-foreground hover:bg-surface-variant'
+                : 'bg-surface text-foreground hover:bg-primary'
                 }`}
             >
               Current
@@ -218,7 +218,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               onClick={() => onContentTypesChange([])}
               className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${contentTypes.length === 0
                 ? 'bg-secondary text-background'
-                : 'bg-surface text-foreground hover:bg-surface-variant'
+                : 'bg-surface text-foreground hover:bg-primary'
                 }`}
             >
               All
@@ -230,7 +230,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 onClick={() => handleToggleContentType(option.value)}
                 className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${contentTypes.includes(option.value)
                   ? 'bg-secondary text-background'
-                  : 'bg-surface text-foreground hover:bg-surface-variant'
+                  : 'bg-surface text-foreground hover:bg-primary'
                   }`}
               >
                 {option.label}
