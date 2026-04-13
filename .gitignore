@@ -115,3 +115,5 @@
 **/target-tests/
 
 **/scripts/
+**/graphify-out/
+**/.graphify_python
