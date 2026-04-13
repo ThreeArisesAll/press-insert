@@ -92,7 +92,7 @@
 
 .perfect-flat {
   outline: none;
-  ring: 0;
+  box-shadow: 0;
 }
 
 .button-secondary {
