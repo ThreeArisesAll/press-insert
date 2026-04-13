@@ -235,7 +235,7 @@ const getDefaultContainerClassName = (
           ? 'border-l-4 border-info'
           : 'border-l-4 border-tertiary';
   const surfaceState = isSelected
-    ? 'bg-primary text-foreground'
+    ? 'bg-secondary text-foreground'
     : 'bg-surface hover:bg-surface/80';
   return `${base} ${typeBorder} ${surfaceState}`.trim();
 };
@@ -252,7 +252,7 @@ const getDefaultIdLabelClassName = (): string => {
  * Button base class name
  */
 const getButtonClassName = (): string => {
-  return 'flex-shrink-0 p-1 rounded-md transition-all duration-200 bg-transparent hover:text-background perfect-flat';
+  return 'flex-shrink-0 p-1 rounded-md transition-all duration-200 bg-transparent hover:text-primary perfect-flat';
 };
 
 interface BaseContentItemBodyProps {
