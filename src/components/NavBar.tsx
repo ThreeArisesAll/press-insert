@@ -23,7 +23,7 @@ import packageJson from "../../package.json";
 
 const APP_VERSION = packageJson.version;
 const NAV_ICON_BUTTON_CLASS =
-  "flex items-center justify-center transition-colors duration-200 perfect-flat hover:text-secondary";
+  "flex items-center justify-center transition-colors duration-200 perfect-flat hover:text-primary";
 
 export interface NavBarProps {
   theme: ThemeMode;
