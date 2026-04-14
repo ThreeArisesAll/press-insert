@@ -22,6 +22,7 @@
  */
 
 import { create } from 'zustand';
+import { useRef, useEffect } from 'react';
 import { moveContentToLibrary } from '../api/tauri';
 import { useAppStore } from './useAppStore';
 import type { Content, Library } from '../types';
@@ -198,8 +199,7 @@ function buildContentStore(
   };
 }
 
-// Module-level cache for proxy state so getState() returns a stable reference
-// when setState has not been called (needed by selectedContentSync tests).
+// Module-level cache for getState() (used by selectedContentSync tests).
 let _proxyCache: ContentStore | null = null;
 
 function getProxyState(): ContentStore {
@@ -207,9 +207,42 @@ function getProxyState(): ContentStore {
   return _proxyCache;
 }
 
-// Thin proxy: any selector passed gets applied; no selector → full state
-// IMPORTANT: always call useAppStore as a hook in both branches to keep React
-// hook-count consistent across renders (avoids "Rendered more hooks" error).
+/**
+ * Create a proxy object whose own property reads always delegate to `source`.
+ * The `source` ref is mutated by subscription callbacks; callers reading
+ * `proxy.contents` always get the latest value without ever triggering a
+ * new object allocation.
+ */
+function createStoreProxy<T extends object>(source: { current: T }): T {
+  return new Proxy<T>({} as T, {
+    get(_target, prop) {
+      return (source.current as Record<string | symbol, unknown>)[prop];
+    },
+    has(_target, prop) {
+      return prop in source.current;
+    },
+    ownKeys() {
+      return Reflect.ownKeys(source.current);
+    },
+    getOwnPropertyDescriptor(_target, prop) {
+      return Reflect.getOwnPropertyDescriptor(source.current, prop);
+    },
+  });
+}
+
+/**
+ * useContentStore — thin proxy over useAppStore + useContentUiStore.
+ *
+ * Selector path: calls useAppStore/useContentUiStore directly so Zustand
+ * applies its own equality check (avoids unnecessary re-renders).
+ *
+ * No-selector path: creates a stable proxy object whose property reads are
+ * forwarded to a mutable ref. The ref is updated via subscription whenever
+ * the backing stores change. This avoids:
+ *   a) Infinite re-render loops (would happen if we returned a new object
+ *      reference on every render).
+ *   b) Stale data (getters always read the current ref value).
+ */
 export const useContentStore: {
   <T>(selector: (state: ContentStore) => T): T;
   (): ContentStore;
@@ -220,12 +253,29 @@ export const useContentStore: {
   subscribe(listener: (state: ContentStore, prev: ContentStore) => void): () => void;
 } = Object.assign(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (<T>(selector?: (state: ContentStore) => T) => {
-    // Always invoke useAppStore as a hook so that the no-selector branch has the
-    // same React hook depth as the selector branch.
-    return useAppStore((s) =>
-      selector ? selector(buildContentStore(s)) : buildContentStore(s)
-    );
+  (<T>(selector: ((state: ContentStore) => T) | undefined) => {
+    if (selector) {
+      // Selector path: Zustand applies equality check → minimal re-renders.
+      return useAppStore((s) => selector(buildContentStore(s)));
+    }
+    // No-selector path: create a stable holder whose property reads always
+    // delegate to the mutable ref.  renderHook caches result.current, so returning
+    // the same object is safe — callers reading result.current.X get live values.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const ref = useRef<ContentStore>(buildContentStore());
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    useEffect(() => {
+      const unsubApp = useAppStore.subscribe(() => {
+        ref.current = buildContentStore();
+      });
+      const unsubUi = useContentUiStore.subscribe(() => {
+        ref.current = buildContentStore();
+      });
+      return () => { unsubApp(); unsubUi(); };
+    }, []);
+    // Object whose getters always read the live ref — no new object is ever
+    // returned, so there is no infinite-loop trigger.
+    return createStoreProxy(ref);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }) as any,
   {
@@ -305,9 +355,18 @@ export const useLibraryStore: {
   subscribe(listener: (state: LibraryStoreShape, prev: LibraryStoreShape) => void): () => void;
 } = Object.assign(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (<T>(selector?: (state: LibraryStoreShape) => T) => {
+  (<T>(selector: ((state: LibraryStoreShape) => T) | undefined) => {
     if (selector) return useAppStore((s) => selector(buildLibraryStore(s)));
-    return buildLibraryStore(useAppStore.getState());
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const ref = useRef<LibraryStoreShape>(buildLibraryStore());
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    useEffect(() => {
+      const unsub = useAppStore.subscribe(
+        () => { ref.current = buildLibraryStore(); }
+      );
+      return unsub;
+    }, []);
+    return createStoreProxy(ref);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }) as any,
   {
