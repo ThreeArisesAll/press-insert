@@ -269,8 +269,11 @@ fn update_previous_window_from_observed(
     state: &ShortcutGlobalState,
     observed: ForegroundWindowInfo,
     log_prefix: &str,
-) -> ForegroundWindowInfo {
-    let mut previous_window_guard = state.previous_window.lock().unwrap();
+) -> Result<ForegroundWindowInfo, String> {
+    let mut previous_window_guard = state
+        .previous_window
+        .lock()
+        .map_err(|e| format!("Failed to lock previous window: {}", e))?;
 
     if is_foreground_window_owned_by_app(&observed) {
         if let Some(existing) = previous_window_guard.clone() {
@@ -278,12 +281,12 @@ fn update_previous_window_from_observed(
                 "{} Observed app window as foreground, preserving previous target: {:?}",
                 log_prefix, existing.window_title
             );
-            return existing;
+            return Ok(existing);
         }
     }
 
     *previous_window_guard = Some(observed.clone());
-    observed
+    Ok(observed)
 }
 
 #[cfg(windows)]
@@ -1449,7 +1452,10 @@ fn apply_pre_insert_window_transition(
                 .hide()
                 .map_err(|e| format!("Failed to hide window: {}", e))?;
             eprintln!("{} Window hidden", log_prefix);
-            *state.is_window_visible.lock().unwrap() = false;
+            *state
+                .is_window_visible
+                .lock()
+                .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = false;
         }
         crate::window::WindowBehaviorMode::Normal => {
             let _ = window.set_always_on_top(false);
@@ -1457,7 +1463,10 @@ fn apply_pre_insert_window_transition(
                 .minimize()
                 .map_err(|e| format!("Failed to minimize window: {}", e))?;
             eprintln!("{} Window minimized to taskbar", log_prefix);
-            *state.is_window_visible.lock().unwrap() = false;
+            *state
+                .is_window_visible
+                .lock()
+                .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = false;
         }
         crate::window::WindowBehaviorMode::Minimize => {
             let _ = window.set_always_on_top(false);
@@ -1465,7 +1474,10 @@ fn apply_pre_insert_window_transition(
                 .hide()
                 .map_err(|e| format!("Failed to hide window: {}", e))?;
             eprintln!("{} Window hidden to tray", log_prefix);
-            *state.is_window_visible.lock().unwrap() = false;
+            *state
+                .is_window_visible
+                .lock()
+                .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = false;
         }
     }
 
@@ -1536,8 +1548,14 @@ struct PreparedMainWindowInsert {
     focus_restore_started_at: std::time::Instant,
 }
 
-fn previous_window_snapshot(state: &ShortcutGlobalState) -> Option<ForegroundWindowInfo> {
-    state.previous_window.lock().unwrap().clone()
+fn previous_window_snapshot(
+    state: &ShortcutGlobalState,
+) -> Result<Option<ForegroundWindowInfo>, String> {
+    Ok(state
+        .previous_window
+        .lock()
+        .map_err(|e| format!("Failed to lock previous_window: {}", e))?
+        .clone())
 }
 
 fn begin_main_window_insert_guard<'a>(
@@ -1615,7 +1633,13 @@ async fn restore_post_insert_window_if_needed(
 
     let _ = crate::window::restore_main_window_for_interaction(app_handle, log_prefix);
     let _ = window.set_always_on_top(true);
-    *state.is_window_visible.lock().unwrap() = true;
+    if let Ok(mut guard) = state
+        .is_window_visible
+        .lock()
+        .map_err(|e| format!("Failed to lock is_window_visible: {}", e))
+    {
+        *guard = true;
+    }
 
     eprintln!("{} Window restored with always-on-top", log_prefix);
 }
@@ -1742,14 +1766,20 @@ fn log_stage_timing(log_prefix: &str, stage_name: &str, started_at: std::time::I
 }
 
 fn ensure_focus_on_previous_window(state: &ShortcutGlobalState, log_prefix: &str) {
-    let previous_window = state.previous_window.lock().unwrap().clone();
-    if let Some(prev_win) = previous_window {
-        if let Some(handle) = &prev_win.window_handle {
-            eprintln!(
-                "{} Ensuring focus on previous window: {}, focus: {:?}",
-                log_prefix, handle, prev_win.focus_handle
-            );
-            let _ = restore_focus_to_previous_window(handle, prev_win.focus_handle.as_deref());
+    if let Ok(previous_window) = state
+        .previous_window
+        .lock()
+        .map_err(|e| format!("Failed to lock previous_window: {}", e))
+    {
+        let previous_window = previous_window.clone();
+        if let Some(prev_win) = previous_window {
+            if let Some(handle) = &prev_win.window_handle {
+                eprintln!(
+                    "{} Ensuring focus on previous window: {}, focus: {:?}",
+                    log_prefix, handle, prev_win.focus_handle
+                );
+                let _ = restore_focus_to_previous_window(handle, prev_win.focus_handle.as_deref());
+            }
         }
     }
 }
@@ -1758,7 +1788,13 @@ fn ensure_focus_on_previous_window(state: &ShortcutGlobalState, log_prefix: &str
 fn has_previous_window_focus(state: &ShortcutGlobalState) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
-    let previous_window = state.previous_window.lock().unwrap().clone();
+    let previous_window = match state.previous_window.lock() {
+        Ok(guard) => guard.clone(),
+        Err(e) => {
+            eprintln!("Failed to lock previous_window: {}", e);
+            return false;
+        }
+    };
     let Some(previous_handle) = previous_window
         .and_then(|window| window.window_handle)
         .and_then(|window_handle| parse_window_handle_to_hwnd(&window_handle).ok())
@@ -1771,7 +1807,13 @@ fn has_previous_window_focus(state: &ShortcutGlobalState) -> bool {
 
 #[cfg(target_os = "macos")]
 fn has_previous_window_focus(state: &ShortcutGlobalState) -> bool {
-    let previous_window = state.previous_window.lock().unwrap().clone();
+    let previous_window = match state.previous_window.lock() {
+        Ok(guard) => guard.clone(),
+        Err(e) => {
+            eprintln!("Failed to lock previous_window: {}", e);
+            return false;
+        }
+    };
     let Some(previous_window) = previous_window else {
         return false;
     };
@@ -1863,12 +1905,12 @@ fn simulate_alt_tab_internal() -> Result<(), String> {
 
 #[cfg(windows)]
 fn is_focus_confirmation_supported(state: &ShortcutGlobalState) -> bool {
-    previous_window_has_strong_target(state)
+    previous_window_has_strong_target(state).unwrap_or(false)
 }
 
 #[cfg(target_os = "macos")]
 fn is_focus_confirmation_supported(state: &ShortcutGlobalState) -> bool {
-    let previous_has_handle = previous_window_has_strong_target(state);
+    let previous_has_handle = previous_window_has_strong_target(state).unwrap_or(false);
     if !previous_has_handle {
         return false;
     }
@@ -2312,12 +2354,12 @@ pub async fn show_insert_window(
     // Store current foreground window info
     let observed_foreground = get_foreground_window_info_internal();
     let foreground_info =
-        update_previous_window_from_observed(&state, observed_foreground, "[show_insert_window]");
+        update_previous_window_from_observed(&state, observed_foreground, "[show_insert_window]")?;
     begin_insert_session(
         &state,
         InsertSessionOwner::MainWindow,
         derive_focus_target(&foreground_info),
-    );
+    )?;
     eprintln!(
         "[show_insert_window] Previous window: {:?}",
         foreground_info.window_title
@@ -2349,7 +2391,10 @@ pub async fn show_insert_window(
         .set_always_on_top(true)
         .map_err(|e| format!("Failed to set always on top: {}", e))?;
 
-    *state.is_window_visible.lock().unwrap() = true;
+    *state
+        .is_window_visible
+        .lock()
+        .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = true;
 
     eprintln!("[show_insert_window] *** Window shown successfully ***");
 
@@ -2418,8 +2463,11 @@ pub async fn hide_insert_window(
         }
     }
 
-    *state.is_window_visible.lock().unwrap() = false;
-    clear_insert_session(&state, InsertSessionOwner::MainWindow);
+    *state
+        .is_window_visible
+        .lock()
+        .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = false;
+    let _ = clear_insert_session(&state, InsertSessionOwner::MainWindow);
 
     Ok(true)
 }
@@ -2480,7 +2528,11 @@ pub async fn get_insert_capability_diagnostics_cmd() -> Result<InsertCapabilityD
 pub async fn get_previous_focus_anchor_rect(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorRect>, String> {
-    let previous_window = state.previous_window.lock().unwrap().clone();
+    let previous_window = state
+        .previous_window
+        .lock()
+        .map_err(|e| format!("Failed to lock previous_window: {}", e))?
+        .clone();
 
     #[cfg(windows)]
     {
@@ -2512,7 +2564,11 @@ pub async fn get_previous_focus_anchor_rect(
 pub async fn get_previous_focus_anchor_context(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorContext>, String> {
-    let previous_window = state.previous_window.lock().unwrap().clone();
+    let previous_window = state
+        .previous_window
+        .lock()
+        .map_err(|e| format!("Failed to lock previous_window: {}", e))?
+        .clone();
 
     #[cfg(windows)]
     {
@@ -2590,7 +2646,7 @@ pub async fn copy_and_paste_content(
     timing.op_started_at = op_started_at;
     let _clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause("[copy_and_paste_content]");
 
-    let previous_window_snapshot = previous_window_snapshot(&state);
+    let previous_window_snapshot = previous_window_snapshot(&state)?;
     if let Some(previous_window) = previous_window_snapshot.as_ref() {
         eprintln!(
             "[copy_and_paste_content] Previous target window snapshot: title={:?}, handle={:?}, focus={:?}",
@@ -2773,7 +2829,10 @@ pub async fn combo_simulate_paste() -> Result<(), String> {
 pub async fn combo_return_to_previous_window(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<ForegroundWindowInfo, String> {
-    let previous = state.previous_window.lock().unwrap();
+    let previous = state
+        .previous_window
+        .lock()
+        .map_err(|e| format!("Failed to lock previous_window: {}", e))?;
 
     if let Some(window_info) = previous.as_ref() {
         // Try to restore focus to the previous window
@@ -2821,7 +2880,7 @@ pub async fn combo_perform_insert(
     );
     timing.op_started_at = op_started_at;
 
-    let previous_window_snapshot = previous_window_snapshot(&state);
+    let previous_window_snapshot = previous_window_snapshot(&state)?;
     let _session_guard = begin_main_window_insert_guard(&state, &previous_window_snapshot)?;
 
     let prepared_insert = prepare_main_window_insert(
@@ -3402,10 +3461,12 @@ mod tests {
             focus_handle: Some("0xdef".to_string()),
         };
 
-        let first = update_previous_window_from_observed(&state, external_window.clone(), "[test]");
+        let first = update_previous_window_from_observed(&state, external_window.clone(), "[test]")
+            .expect("update_previous_window_from_observed should succeed");
         assert_eq!(first.window_handle, external_window.window_handle);
 
-        let second = update_previous_window_from_observed(&state, app_window, "[test]");
+        let second = update_previous_window_from_observed(&state, app_window, "[test]")
+            .expect("update_previous_window_from_observed should succeed");
         assert_eq!(second.window_handle, external_window.window_handle);
     }
 
@@ -3475,7 +3536,7 @@ mod tests {
     #[test]
     fn previous_window_requires_strong_target_for_focus_confirmation() {
         let state = ShortcutGlobalState::new();
-        *state.previous_window.lock().unwrap() = Some(ForegroundWindowInfo {
+        *state.previous_window.lock().expect("lock should succeed") = Some(ForegroundWindowInfo {
             window_title: Some("macOS Application".to_string()),
             process_name: Some("12345".to_string()),
             window_handle: None,
@@ -3483,7 +3544,7 @@ mod tests {
         });
 
         assert!(
-            !previous_window_has_strong_target(&state),
+            !previous_window_has_strong_target(&state).unwrap_or(false),
             "process-only targets must not be treated as focus-confirmable"
         );
     }
@@ -3636,7 +3697,8 @@ mod tests {
                 key: "window:0x123".to_string(),
                 strength: InsertTargetStrength::Strong,
             }),
-        );
+        )
+        .expect("begin_insert_session should succeed");
 
         let error = ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)
             .expect_err("main window flow should be blocked by direct insert");
@@ -3653,9 +3715,12 @@ mod tests {
                 key: "process:12345".to_string(),
                 strength: InsertTargetStrength::Weak,
             }),
-        );
+        )
+        .expect("begin_insert_session should succeed");
 
-        let session = active_insert_session(&state).expect("session should exist");
+        let session = active_insert_session(&state)
+            .expect("active_insert_session should succeed")
+            .expect("session should exist");
         let target = session.target.expect("target metadata should be stored");
         assert_eq!(target.key, "process:12345");
         assert_eq!(target.strength, InsertTargetStrength::Weak);
@@ -3672,16 +3737,23 @@ mod tests {
                 key: "window:0x123".to_string(),
                 strength: InsertTargetStrength::Strong,
             }),
-        );
+        )
+        .expect("begin_insert_session should succeed");
 
-        clear_insert_session(&state, InsertSessionOwner::MainWindow);
+        clear_insert_session(&state, InsertSessionOwner::MainWindow)
+            .expect("clear_insert_session should succeed");
         assert_eq!(
-            active_insert_session(&state).map(|session| session.owner),
+            active_insert_session(&state)
+                .expect("active_insert_session should succeed")
+                .map(|session| session.owner),
             Some(InsertSessionOwner::DirectInsert)
         );
 
-        clear_insert_session(&state, InsertSessionOwner::DirectInsert);
-        assert!(active_insert_session(&state).is_none());
+        clear_insert_session(&state, InsertSessionOwner::DirectInsert)
+            .expect("clear_insert_session should succeed");
+        assert!(active_insert_session(&state)
+            .expect("active_insert_session should succeed")
+            .is_none());
     }
 
     #[cfg(not(windows))]
@@ -3702,7 +3774,7 @@ mod tests {
     #[test]
     fn non_windows_focus_checks_reject_blank_previous_window_handle() {
         let state = ShortcutGlobalState::new();
-        *state.previous_window.lock().unwrap() = Some(ForegroundWindowInfo {
+        *state.previous_window.lock().expect("lock should succeed") = Some(ForegroundWindowInfo {
             window_title: Some("test".to_string()),
             process_name: Some("PID: 1".to_string()),
             window_handle: Some("   ".to_string()),

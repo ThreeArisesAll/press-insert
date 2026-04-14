@@ -154,30 +154,48 @@ pub(crate) fn derive_focus_target(window: &ForegroundWindowInfo) -> Option<Inser
     })
 }
 
-pub(crate) fn active_insert_session(state: &ShortcutGlobalState) -> Option<InsertSession> {
-    state.active_insert_session.lock().unwrap().clone()
+pub(crate) fn active_insert_session(
+    state: &ShortcutGlobalState,
+) -> Result<Option<InsertSession>, String> {
+    Ok(state
+        .active_insert_session
+        .lock()
+        .map_err(|e| format!("Failed to lock insert session: {}", e))?
+        .clone())
 }
 
 pub(crate) fn begin_insert_session(
     state: &ShortcutGlobalState,
     owner: InsertSessionOwner,
     target: Option<InsertTargetIdentity>,
-) {
-    *state.active_insert_session.lock().unwrap() = Some(build_insert_session(owner, target));
+) -> Result<(), String> {
+    *state
+        .active_insert_session
+        .lock()
+        .map_err(|e| format!("Failed to lock insert session: {}", e))? =
+        Some(build_insert_session(owner, target));
+    Ok(())
 }
 
-pub(crate) fn clear_insert_session(state: &ShortcutGlobalState, owner: InsertSessionOwner) {
-    let mut guard = state.active_insert_session.lock().unwrap();
+pub(crate) fn clear_insert_session(
+    state: &ShortcutGlobalState,
+    owner: InsertSessionOwner,
+) -> Result<(), String> {
+    let mut guard = state
+        .active_insert_session
+        .lock()
+        .map_err(|e| format!("Failed to lock insert session: {}", e))?;
     if guard.as_ref().map(|session| session.owner) == Some(owner) {
         *guard = None;
     }
+    Ok(())
 }
 
 pub(crate) fn ensure_insert_session_available(
     state: &ShortcutGlobalState,
     owner: InsertSessionOwner,
 ) -> Result<(), String> {
-    let active_session = active_insert_session(state);
+    let active_session = active_insert_session(state)?;
     match active_session {
         Some(session) if session.owner != owner => Err(match owner {
             InsertSessionOwner::MainWindow => MAIN_WINDOW_INSERT_CONFLICT_MESSAGE.to_string(),
@@ -199,14 +217,14 @@ impl<'a> InsertSessionGuard<'a> {
         target: Option<InsertTargetIdentity>,
     ) -> Result<Self, String> {
         ensure_insert_session_available(state, owner)?;
-        begin_insert_session(state, owner, target);
+        begin_insert_session(state, owner, target)?;
         Ok(Self { state, owner })
     }
 }
 
 impl Drop for InsertSessionGuard<'_> {
     fn drop(&mut self) {
-        clear_insert_session(self.state, self.owner);
+        let _ = clear_insert_session(self.state, self.owner);
     }
 }
 
@@ -233,13 +251,16 @@ pub(crate) fn foreground_matches_previous_window(
         .unwrap_or(false)
 }
 
-pub(crate) fn previous_window_has_strong_target(state: &ShortcutGlobalState) -> bool {
-    state
+pub(crate) fn previous_window_has_strong_target(
+    state: &ShortcutGlobalState,
+) -> Result<bool, String> {
+    let guard = state
         .previous_window
         .lock()
-        .unwrap()
+        .map_err(|e| format!("Failed to lock previous window: {}", e))?;
+    Ok(guard
         .as_ref()
         .and_then(derive_focus_target)
         .map(|target| target.is_strong())
-        .unwrap_or(false)
+        .unwrap_or(false))
 }
