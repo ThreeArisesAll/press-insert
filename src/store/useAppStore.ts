@@ -151,6 +151,7 @@ interface AppStore {
   // ------------------------------------------------------------------------
   inputMode: InputMode;
   inputBuffer: string;
+  isLocateMode: boolean;
 
   // ------------------------------------------------------------------------
   // License State
@@ -193,6 +194,7 @@ interface AppStore {
   appendInputBuffer: (char: string) => void;
   backspaceInputBuffer: () => void;
   clearInputBuffer: () => void;
+  setIsLocateMode: (mode: boolean) => void;
 
   // ------------------------------------------------------------------------
   // License Actions
@@ -313,6 +315,7 @@ export const useAppStore = create<AppStore>()(
       // Input state
       inputMode: 'normal',
       inputBuffer: '',
+      isLocateMode: false,
 
       // License state
       license: null,
@@ -447,6 +450,8 @@ export const useAppStore = create<AppStore>()(
         })),
 
       clearInputBuffer: () => set({ inputBuffer: '' }),
+
+      setIsLocateMode: (isLocateMode) => set({ isLocateMode }),
 
       // ====================================================================
       // License Actions
@@ -601,6 +606,11 @@ export const useInputMode = () => useAppStore((state) => state.inputMode);
 export const useInputBuffer = () => useAppStore((state) => state.inputBuffer);
 
 /**
+ * Get locate mode state
+ */
+export const useIsLocateMode = () => useAppStore((state) => state.isLocateMode);
+
+/**
  * Get license info
  */
 export const useLicense = () => useAppStore((state) => state.license);
@@ -661,6 +671,7 @@ export const useInputActions = () =>
     backspaceInputBuffer: state.backspaceInputBuffer,
     clearInputBuffer: state.clearInputBuffer,
     resetInputState: state.resetInputState,
+    setIsLocateMode: state.setIsLocateMode,
   }));
 
 /**

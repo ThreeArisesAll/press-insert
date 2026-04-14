@@ -94,14 +94,15 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const inputBuffer = useAppStore((state) => state.inputBuffer);
   const contents = useAppStore((state) => state.contents);
   const selectedLibraryId = useAppStore((state) => state.selectedLibraryId);
+  const isLocateMode = useAppStore((state) => state.isLocateMode);
   const setInputMode = useAppStore((state) => state.setInputMode);
   const setInputBuffer = useAppStore((state) => state.setInputBuffer);
   const clearInputBuffer = useAppStore((state) => state.clearInputBuffer);
+  const setIsLocateMode = useAppStore((state) => state.setIsLocateMode);
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
 
   // Keep timer type compatible across browser/node typings (vitest + app runtime).
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isLocateModeRef = useRef(false);
   const isLocatingRef = useRef(false);
   const lastLibraryIdRef = useRef<number | null>(selectedLibraryId);
   const performLocateRef = useRef<(shouldInsert: boolean) => Promise<void>>(async () => { });
@@ -203,7 +204,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
       if (isNaN(targetId)) {
         // Keep locate mode active and surface invalid state until user explicitly cancels or edits.
-        isLocateModeRef.current = true;
+        setIsLocateMode(true);
         setInputMode('locate');
         setNotFoundState(currentBuffer, true);
         return;
@@ -230,7 +231,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         });
 
         if (shouldInsert) {
-          isLocateModeRef.current = false;
+          setIsLocateMode(false);
 
           // Reset state first
           clearDebounceTimer();
@@ -255,7 +256,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         }
       } else {
         // No matching content found. Keep locate mode active and keep input visible.
-        isLocateModeRef.current = true;
+        setIsLocateMode(true);
         clearDebounceTimer();
         setInputMode('locate');
         setLocateState('not-found');
@@ -290,19 +291,19 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const resetLocateState = useCallback(() => {
     clearDebounceTimer();
     clearInputBuffer();
-    isLocateModeRef.current = false;
+    setIsLocateMode(false);
     setLocateState('idle');
     setMatchedContentState(null);
     setIsInvalidState(false);
     // Reset inputMode to 'normal' when locate state is reset
     setInputMode('normal');
-  }, [clearDebounceTimer, clearInputBuffer, setInputMode]);
+  }, [clearDebounceTimer, clearInputBuffer, setInputMode, setIsLocateMode]);
 
   /**
    * Cancel locate
    */
   const cancel = useCallback(() => {
-    if (isLocateModeRef.current) {
+    if (useAppStore.getState().isLocateMode) {
       resetLocateState();
       callbacksRef.current?.onCancelled?.();
     }
@@ -334,15 +335,15 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         return;
       }
 
-      if (!isLocateModeRef.current && latestInputMode !== 'normal') {
+      if (!useAppStore.getState().isLocateMode && latestInputMode !== 'normal') {
         return;
       }
 
       e.preventDefault();
       e.stopPropagation(); // CRITICAL: Stop event from reaching other listeners like useComboInsert
 
-      if (!isLocateModeRef.current) {
-        isLocateModeRef.current = true;
+      if (!useAppStore.getState().isLocateMode) {
+        setIsLocateMode(true);
         setInputMode('locate');
       }
 
@@ -364,7 +365,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
     // Handle cancel keys
     if (CANCEL_KEYS.includes(key)) {
-      if (isLocateModeRef.current) {
+      if (useAppStore.getState().isLocateMode) {
         e.preventDefault();
 
         // If arrow key, may need to handle navigation
@@ -380,7 +381,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     }
 
     // Handle Backspace key
-    if (key === BACKSPACE_KEY && isLocateModeRef.current) {
+    if (key === BACKSPACE_KEY && useAppStore.getState().isLocateMode) {
       e.preventDefault();
       const currentBuffer = useAppStore.getState().inputBuffer;
 
@@ -400,7 +401,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     }
 
     // Handle Enter key - execute locate immediately
-    if (key === ENTER_KEY && isLocateModeRef.current) {
+    if (key === ENTER_KEY && useAppStore.getState().isLocateMode) {
       e.preventDefault();
       if (isLocatingRef.current) {
         return;
@@ -414,6 +415,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     performLocate,
     startDebounceTimer,
     cancel,
+    setIsLocateMode,
   ]);
 
   useGlobalKeydown(handleKeyDown, { priority: 60 });
@@ -426,7 +428,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     lastLibraryIdRef.current = selectedLibraryId;
     const latestState = useAppStore.getState();
     if (
-      isLocateModeRef.current ||
+      latestState.isLocateMode ||
       latestState.inputBuffer.length > 0 ||
       latestState.inputMode === 'locate'
     ) {
@@ -445,7 +447,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   }, [clearDebounceTimer]);
 
   return {
-    state: isLocateModeRef.current ? locateState : 'idle',
+    state: isLocateMode ? locateState : 'idle',
     inputBuffer,
     matchedContent: matchedContentState,
     isInvalid: isInvalidState,
