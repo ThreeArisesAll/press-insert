@@ -73,6 +73,17 @@ vi.mock("../utils/tauriEnvironment", () => ({
   isTauriEnvironment: () => false,
 }));
 
+vi.mock("../store/useContentStore", () => ({
+  useLibraryStore: vi.fn((selector?: (state: { libraries: Array<{ id: number; name: string }> }) => unknown) => {
+    const mockLibraries = [
+      { id: 1, name: "Library 1" },
+      { id: 2, name: "Library 2" },
+    ];
+    const state = { libraries: mockLibraries };
+    return selector ? selector(state) : state;
+  }),
+}));
+
 async function emitAiCompleted(taskId: string, resultText: string) {
   await act(async () => {
     aiEventListeners.completed.forEach((listener) => {
@@ -844,10 +855,19 @@ describe("ContentItemAiActions", () => {
     await waitForAiCompletedListener();
     await emitAiCompleted("t-save", "Generated text");
 
+    // First click shows library selector
     fireEvent.click(screen.getByRole("button", { name: "Save as New Content" }));
 
+    // Select a library and confirm save
+    const librarySelect = screen.getByRole("combobox");
+    fireEvent.change(librarySelect, { target: { value: "1" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Save" }));
+
+    // While saving, "Saving..." button is shown and disabled
     expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+    // Confirm Save is replaced by Saving... but Cancel remains visible and enabled (for cancellation)
+    expect(screen.getByRole("button", { name: "Cancel" })).not.toBeDisabled();
 
     await act(async () => {
       resolveSave?.();
@@ -920,7 +940,13 @@ describe("ContentItemAiActions", () => {
     await waitForAiCompletedListener();
     await emitAiCompleted("t-save-fail", "Generated text");
 
+    // First click shows library selector
     fireEvent.click(screen.getByRole("button", { name: "Save as New Content" }));
+
+    // Select a library and confirm save to trigger the failure
+    const librarySelect = screen.getByRole("combobox");
+    fireEvent.change(librarySelect, { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Save" }));
 
     await waitFor(() => {
       expect(screen.getByText("Writing Improve")).toBeInTheDocument();

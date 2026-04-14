@@ -29,6 +29,7 @@ import {
   TranslationIcon,
   WritingImproveIcon,
 } from './icons';
+import { useLibraryStore } from '../store/useContentStore';
 
 type BuiltinAiMenuOption = {
   id: string;
@@ -379,12 +380,17 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
     left: PANEL_VIEWPORT_MARGIN_PX,
     maxHeight: PANEL_FALLBACK_HEIGHT_PX,
   });
+  const [showLibrarySelector, setShowLibrarySelector] = useState(false);
+  const [selectedSaveLibraryId, setSelectedSaveLibraryId] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const activeTaskIdRef = useRef<string | null>(null);
   const lastTriggerAtRef = useRef(0);
   const lockedPanelDirectionRef = useRef<OverlayDirection | null>(null);
+
+  // Library store access - must be defined before callbacks that depend on it
+  const libraries = useLibraryStore((state) => state.libraries);
 
   const sourceText = useMemo(() => resolveSourceText(content), [content]);
   const menuOptions = useMemo<AiMenuOption[]>(() => {
@@ -826,6 +832,9 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
     setActiveMenuOptionId(option.id);
     setIsPanelOpen(true);
     setIsMenuOpen(false);
+    // Reset library selector when switching between different AI functions
+    setShowLibrarySelector(false);
+    setSelectedSaveLibraryId(null);
   }, []);
 
   const runAiTask = useCallback(
@@ -941,12 +950,54 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
     [aiEngineConfig, content.content_type, content.note_text, enqueueNotification, isStreaming, openPanelForOption, sourceText],
   );
 
+  const cancelLibrarySelector = useCallback(() => {
+    setShowLibrarySelector(false);
+    setSelectedSaveLibraryId(null);
+  }, []);
+
+  // Check if selected library still exists in the library list
+  const isSelectedLibraryValid = useCallback((): boolean => {
+    if (!selectedSaveLibraryId) return false;
+    return libraries.some((lib) => lib.id === selectedSaveLibraryId);
+  }, [libraries, selectedSaveLibraryId]);
+
   const handleSaveAsNewContent = useCallback(
     async () => {
+      // If library selector is not shown, show it first
+      if (!showLibrarySelector) {
+        // Check if there are any libraries to save to
+        if (libraries.length === 0) {
+          const message = 'No libraries available. Please create a library first.';
+          setErrorState({ code: 'no_libraries', message });
+          enqueueNotification({ message, type: 'error' });
+          return;
+        }
+        // Default to content's library if valid, otherwise first library
+        const defaultLibraryId = libraries.some((lib) => lib.id === content.library_id)
+          ? content.library_id
+          : libraries[0]?.id ?? null;
+        setSelectedSaveLibraryId(defaultLibraryId);
+        setShowLibrarySelector(true);
+        return;
+      }
+
+      // Library selector is shown, proceed with save
       const trimmedResult = streamResult.trim();
       if (!trimmedResult) {
         return;
       }
+
+      // Verify selected library still exists
+      if (!isSelectedLibraryValid()) {
+        const message = 'Selected library no longer exists. Please select another library.';
+        setErrorState({ code: 'invalid_library', message });
+        // Refresh selection to first valid library or null
+        const firstValidLibrary = libraries[0]?.id ?? null;
+        setSelectedSaveLibraryId(firstValidLibrary);
+        return;
+      }
+
+      const targetLibraryId = selectedSaveLibraryId ?? content.library_id;
 
       if (!onSaveAsNewContent) {
         const message = 'Save as new content is not available.';
@@ -961,21 +1012,23 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
       setErrorState(null);
       setPendingResultAction('save');
       try {
-        await onSaveAsNewContent(trimmedResult, content.library_id);
+        await onSaveAsNewContent(trimmedResult, targetLibraryId);
         enqueueNotification({ message: 'Content saved as new item.', type: 'info' });
         setIsPanelOpen(false);
+        setShowLibrarySelector(false);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         setErrorState({
           code: 'result_action_error',
           message: `Save as New Content failed: ${message}`,
         });
+        setShowLibrarySelector(false);
         enqueueNotification({ message, type: 'error' });
       } finally {
         setPendingResultAction(null);
       }
     },
-    [content.library_id, enqueueNotification, onSaveAsNewContent, streamResult],
+    [content.library_id, enqueueNotification, onSaveAsNewContent, selectedSaveLibraryId, showLibrarySelector, streamResult, libraries, isSelectedLibraryValid],
   );
 
   const handleApplyResult = useCallback(
@@ -991,6 +1044,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
         await onApplyResult(content.id, trimmedResult);
         enqueueNotification({ message: 'AI result applied.', type: 'info' });
         setIsPanelOpen(false);
+        setShowLibrarySelector(false);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         setErrorState({
@@ -1152,30 +1206,73 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
                 onClick={() => {
                   setIsPanelOpen(false);
                   setIsMenuOpen(false);
+                  cancelLibrarySelector();
                 }}
               >
                 Close
               </button>
-              <button
-                type="button"
-                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
-                onClick={() => {
-                  void handleSaveAsNewContent();
-                }}
-                disabled={!streamResult.trim() || pendingResultAction !== null}
-              >
-                {pendingResultAction === 'save' ? 'Saving...' : 'Save as New Content'}
-              </button>
-              <button
-                type="button"
-                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
-                onClick={() => {
-                  void handleApplyResult();
-                }}
-                disabled={!streamResult.trim() || pendingResultAction !== null}
-              >
-                {pendingResultAction === 'apply' ? 'Applying...' : 'Apply'}
-              </button>
+              {showLibrarySelector ? (
+                <>
+                  <select
+                    className="h-8 rounded-sm bg-background px-2 text-xs text-foreground border border-border/20 perfect-flat cursor-pointer"
+                    value={selectedSaveLibraryId ?? ''}
+                    onChange={(e) => {
+                      setSelectedSaveLibraryId(e.target.value ? Number(e.target.value) : null);
+                    }}
+                  >
+                    <option value="">Select library...</option>
+                    {libraries.map((library) => (
+                      <option key={library.id} value={library.id}>
+                        {library.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className={`h-8 rounded-sm px-3 text-xs text-foreground transition-colors duration-200 perfect-flat ${!isSelectedLibraryValid() && selectedSaveLibraryId !== null
+                        ? 'bg-destructive/20 text-destructive cursor-not-allowed'
+                        : 'bg-primary hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed'
+                      }`}
+                    onClick={() => {
+                      void handleSaveAsNewContent();
+                    }}
+                    disabled={!selectedSaveLibraryId || pendingResultAction !== null || !isSelectedLibraryValid()}
+                    title={!isSelectedLibraryValid() && selectedSaveLibraryId !== null ? 'Selected library no longer exists' : undefined}
+                  >
+                    {pendingResultAction === 'save' ? 'Saving...' : 'Confirm Save'}
+                  </button>
+                  <button
+                    type="button"
+                    className="h-8 rounded-sm bg-background px-2 text-xs text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
+                    onClick={cancelLibrarySelector}
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                    onClick={() => {
+                      void handleSaveAsNewContent();
+                    }}
+                    disabled={!streamResult.trim() || pendingResultAction !== null}
+                  >
+                    {pendingResultAction === 'save' ? 'Saving...' : 'Save as New Content'}
+                  </button>
+                  <button
+                    type="button"
+                    className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                    onClick={() => {
+                      void handleApplyResult();
+                    }}
+                    disabled={!streamResult.trim() || pendingResultAction !== null}
+                  >
+                    {pendingResultAction === 'apply' ? 'Applying...' : 'Apply'}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>,
