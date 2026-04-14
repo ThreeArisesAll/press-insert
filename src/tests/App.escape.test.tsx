@@ -166,9 +166,9 @@ vi.mock("../hooks/useLibraryRefresh", () => ({
   }),
 }));
 
-vi.mock("../hooks/useGlobalAppShortcuts", () => ({
-  useGlobalAppShortcuts: () => { },
-}));
+vi.mock("../hooks/useGlobalAppShortcuts", async () => {
+  return await vi.importActual("../hooks/useGlobalAppShortcuts");
+});
 
 vi.mock("../api/tauri", () => ({
   createLibrary: vi.fn(),

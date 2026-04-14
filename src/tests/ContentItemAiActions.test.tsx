@@ -16,6 +16,7 @@ import type { AiEngineConfig, Content } from "../types";
 import { useTemplateVariablesStore } from "../store/useTemplateVariablesStore";
 
 const startAiTaskMock = vi.fn();
+const renderTemplateTextMock = vi.fn();
 const tauriBridgeState = vi.hoisted(() => ({ enabled: false }));
 const aiEventListeners = vi.hoisted(() => ({
   stream: [] as Array<(event: { payload: unknown }) => void>,
@@ -39,11 +40,7 @@ vi.mock("../api/tauri", () => ({
     }
     return variables;
   }),
-  renderTemplateText: vi.fn(async (template: string, values: Record<string, string>) => {
-    return template.replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g, (_token, variable: string) => {
-      return values[variable] ?? "";
-    });
-  }),
+  renderTemplateText: (...args: unknown[]) => renderTemplateTextMock(...args),
 }));
 
 vi.mock("@tauri-apps/api/event", () => ({
@@ -175,6 +172,13 @@ describe("ContentItemAiActions", () => {
   beforeEach(() => {
     cleanup();
     startAiTaskMock.mockReset();
+    renderTemplateTextMock.mockReset();
+    renderTemplateTextMock.mockImplementation(
+      async (template: string, values: Record<string, string>) =>
+        template.replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g, (_token, variable: string) => {
+          return values[variable] ?? "";
+        }),
+    );
     tauriBridgeState.enabled = false;
     aiEventListeners.stream = [];
     aiEventListeners.completed = [];
@@ -497,6 +501,58 @@ describe("ContentItemAiActions", () => {
           function_type: "custom",
           custom_prompt: {
             system_prompt: "You are a friendly editor.",
+            user_prompt: "Rewrite: hello world",
+          },
+        }),
+      );
+    });
+
+    requestVariablesSpy.mockRestore();
+  });
+
+  it("allows blank template variable values in the fallback renderer", async () => {
+    startAiTaskMock.mockResolvedValue({ task_id: "t-custom-blank-fallback" });
+    renderTemplateTextMock.mockRejectedValue(new Error("bridge unavailable"));
+    const requestVariablesSpy = vi
+      .spyOn(useTemplateVariablesStore.getState(), "requestVariables")
+      .mockResolvedValue({ tone: "   " });
+
+    const customConfig: AiEngineConfig = {
+      ...config,
+      custom_functions: [
+        {
+          id: "cf-blank-fallback",
+          name: "Rewrite",
+          description: "Rewrite in tone",
+          enabled: true,
+          provider_instance_id: "p1",
+          system_prompt_template: "You are a {{tone}} editor.",
+          user_prompt_template: "Rewrite: {{input}}",
+        },
+      ],
+    };
+
+    render(
+      <ContentItemAiActions
+        content={makeContent({
+          content_type: "text",
+          text_value: "hello world",
+        })}
+        buttonClassName="btn"
+        aiEngineConfig={customConfig}
+        onApplyResult={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rewrite" }));
+
+    await waitFor(() => {
+      expect(startAiTaskMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          function_type: "custom",
+          custom_prompt: {
+            system_prompt: "You are a  editor.",
             user_prompt: "Rewrite: hello world",
           },
         }),

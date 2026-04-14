@@ -123,6 +123,7 @@ const App = () => {
     libraryListData,
   } = useAppLibraryViewData();
   const selectedContentId = useContentStore((state) => state.selectedContentId);
+  const dragState = useContentStore((state) => state.dragState);
 
   // ========================================================================
   // App Store Selectors
@@ -553,8 +554,6 @@ const App = () => {
       </div>
     );
   }
-
-  const dragState = useContentStore((state) => state.dragState);
 
   return (
     <LibraryDndContext

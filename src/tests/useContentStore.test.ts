@@ -11,7 +11,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAppStore } from '../store/useAppStore';
-import { useContentStore } from '../store/useContentStore';
+import { useContentStore, useContentUiStore } from '../store/useContentStore';
 import type { Content } from '../types';
 
 // ============================================================================
@@ -84,6 +84,16 @@ describe('useContentStore', () => {
         isLoading: false,
         errorMessage: null,
       });
+    });
+
+    it('keeps getState in sync with direct app-store writes', () => {
+      act(() => {
+        useAppStore.getState().setContents([createMockContent({ id: 42, library_id: 3 })]);
+        useAppStore.getState().setSelectedContentId(42);
+      });
+
+      expect(useContentStore.getState().selectedContentId).toBe(42);
+      expect(useContentStore.getState().contents.map((content) => content.id)).toEqual([42]);
     });
   });
 
@@ -187,6 +197,32 @@ describe('useContentStore', () => {
 
       // Verify error is cleared
       expect(result.current.dragState.errorMessage).toBeNull();
+    });
+
+    it('updates selector subscribers when ui-only drag state changes', () => {
+      const { result } = renderHook(() => useContentStore((state) => state.dragState));
+
+      act(() => {
+        useContentUiStore.getState().setDragState({
+          isLoading: true,
+          errorMessage: 'Moving',
+        });
+      });
+
+      expect(result.current).toEqual({
+        isLoading: true,
+        errorMessage: 'Moving',
+      });
+    });
+
+    it('updates selector subscribers when ui-only lastAddedContentId changes', () => {
+      const { result } = renderHook(() => useContentStore((state) => state.lastAddedContentId));
+
+      act(() => {
+        useContentUiStore.getState().setLastAddedContentId(77);
+      });
+
+      expect(result.current).toBe(77);
     });
   });
 

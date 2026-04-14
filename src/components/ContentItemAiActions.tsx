@@ -214,12 +214,11 @@ function renderTemplateTextFallback(
   const rendered = template.replace(
     variablePattern,
     (_token, variableName: string) => {
-      const value = values[variableName]?.trim();
-      if (!value) {
+      if (!(variableName in values)) {
         missing.add(variableName);
         return '';
       }
-      return value;
+      return values[variableName]?.trim() ?? '';
     },
   );
 
@@ -1230,8 +1229,8 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
                   <button
                     type="button"
                     className={`h-8 rounded-sm px-3 text-xs text-foreground transition-colors duration-200 perfect-flat ${!isSelectedLibraryValid() && selectedSaveLibraryId !== null
-                        ? 'bg-destructive/20 text-destructive cursor-not-allowed'
-                        : 'bg-primary hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed'
+                      ? 'bg-destructive/20 text-destructive cursor-not-allowed'
+                      : 'bg-primary hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed'
                       }`}
                     onClick={() => {
                       void handleSaveAsNewContent();
