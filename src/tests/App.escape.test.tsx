@@ -11,6 +11,7 @@ import * as tauriApi from "../api/tauri";
 import { useAppStore } from "../store/useAppStore";
 import { useContentStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
+import { useComboStore } from "../store/useComboStore";
 import App from "../App";
 
 let globalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
@@ -64,6 +65,109 @@ vi.mock("../hooks/useWindowBehaviorSync", () => ({
 
 vi.mock("../hooks/useQuickInsertKeyHandler", () => ({
   useQuickInsertKeyHandler: () => { },
+}));
+
+vi.mock("../hooks/useContentSearch", () => ({
+  useContentSearch: () => ({
+    availableSearchTags: [],
+    handleClearSearchTags: () => { },
+    handleToggleSearchTag: () => { },
+    isSearchActive: false,
+    searchContentTypes: [],
+    searchMatchDisplayId: true,
+    searchQuery: '',
+    searchResults: [],
+    searchScope: 'global',
+    selectedSearchTags: [],
+    setSearchContentTypes: () => { },
+    setSearchMatchDisplayId: () => { },
+    setSearchQuery: () => { },
+    setSearchScope: () => { },
+  }),
+}));
+
+vi.mock("../hooks/useContentListCalibration", () => ({
+  useContentListCalibration: () => ({
+    contentListHeight: 400,
+    contentListBottomGapTarget: 0,
+    contentListCalibrationMetrics: {
+      containerHeight: 500,
+      paddingTop: 0,
+      paddingBottom: 0,
+      paddingLeft: 0,
+      paddingRight: 0,
+      availableHeight: 400,
+      listHeight: 400,
+      actualBottomGap: 0,
+    },
+    isContentListCalibrationOpen: false,
+    showContentListCalibrationOverlay: false,
+    setShowContentListCalibrationOverlay: () => { },
+    handleTargetBottomGapChange: () => { },
+    handleResetCalibration: () => { },
+    contentListAreaRef: { current: null },
+  }),
+}));
+
+vi.mock("../hooks/useUserGuidePreference", () => ({
+  useUserGuidePreference: () => ({
+    hideUserGuideOnStartup: false,
+    handleUserGuideModalClose: () => { },
+    handleOpenUserGuide: () => { },
+    isUserGuideModalOpen: false,
+  }),
+}));
+
+vi.mock("../hooks/useAiEngineConfig", () => ({
+  useAiEngineConfig: () => ({
+    aiEngineConfig: {
+      version: 1,
+      providers: [],
+      bindings: {
+        translation: { instance_id: null },
+        writing_improve: { instance_id: null },
+        prompt_optimize: { instance_id: null },
+        tiktok_script: { instance_id: null },
+        x_post: { instance_id: null },
+      },
+      function_params: {
+        translation: { target_languages_priority: ['en'], system_prompt_override: null },
+        writing_improve: { tone: 'friendly', system_prompt_override: null },
+        prompt_optimize: { output_format: 'structured', system_prompt_override: null },
+        tiktok_script: { duration: '30s', tone: 'engaging', system_prompt_override: null },
+        x_post: { tone: 'engaging', max_length: '280', system_prompt_override: null },
+      },
+      custom_functions: [],
+    },
+    handleAiEngineConfigChange: () => { },
+    handleValidateAiProvider: () => { },
+  }),
+}));
+
+vi.mock("../hooks/useInsertTimingLog", () => ({
+  useInsertTimingLog: () => { },
+}));
+
+vi.mock("../hooks/useDesktopSettings", () => ({
+  useDesktopSettings: () => ({
+    handleDirectInsertToggle: () => { },
+    handleLaunchAtStartupToggle: () => { },
+    insertDiagnostics: null,
+    isLaunchAtStartupAvailable: false,
+    launchAtStartupEnabled: false,
+  }),
+}));
+
+vi.mock("../hooks/useLibraryRefresh", () => ({
+  useLibraryRefresh: () => ({
+    reloadAllDataAfterImport: () => Promise.resolve(),
+    replaceLibraryContents: () => { },
+    syncLibrariesContents: () => Promise.resolve(),
+  }),
+}));
+
+vi.mock("../hooks/useGlobalAppShortcuts", () => ({
+  useGlobalAppShortcuts: () => { },
 }));
 
 vi.mock("../api/tauri", () => ({
@@ -328,10 +432,10 @@ describe("App Escape handling", () => {
         selectedLibraryId: null,
         inputMode: "normal",
         inputBuffer: "",
-        selectedIds: [],
         isPremium: false,
         license: null,
       });
+      useComboStore.setState({ selectedIds: [] });
       useContentStore.setState({
         contents: [],
         selectedContentId: null,
