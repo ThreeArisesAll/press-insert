@@ -5,26 +5,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 // ============================================================================
-// Module Declarations
+// Module Declarations — all modules live in the library crate (lib.rs);
+// the binary just re-uses them.
 // ============================================================================
-mod ai_config;
-mod ai_engine;
-mod autostart;
-mod clipboard;
-mod constants;
-mod data_exchange;
-mod database;
-mod file_utils;
-mod insert_session;
-mod license;
-mod machine_id;
-mod performance;
-mod pi_trigger;
-mod secure_storage;
-mod shortcut;
-mod template;
-mod tray;
-mod window;
+use press_insert::{
+    ai_config, ai_engine, autostart, clipboard, constants, data_exchange, database, license,
+    machine_id, performance, pi_trigger, shortcut, template, tray, window,
+};
 
 // ============================================================================
 // Imports

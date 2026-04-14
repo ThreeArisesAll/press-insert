@@ -1190,44 +1190,44 @@ fn prepare_insert_part_from_content(
 /// These values were determined through empirical testing to balance
 /// speed and reliability across different content types and system conditions.
 #[derive(Debug, Clone, Copy)]
-struct InsertFlowThresholds {
-    clipboard_ready_timeout_ms: u64,
-    clipboard_poll_interval_ms: u64,
-    focus_confirm_timeout_ms: u64,
-    focus_poll_interval_ms: u64,
-    focus_unconfirmable_wait_ms: u64,
-    image_focus_stability_timeout_ms: u64,
-    post_paste_restore_delay_ms: u64,
+pub struct InsertFlowThresholds {
+    pub clipboard_ready_timeout_ms: u64,
+    pub clipboard_poll_interval_ms: u64,
+    pub focus_confirm_timeout_ms: u64,
+    pub focus_poll_interval_ms: u64,
+    pub focus_unconfirmable_wait_ms: u64,
+    pub image_focus_stability_timeout_ms: u64,
+    pub post_paste_restore_delay_ms: u64,
 }
 
 // Threshold values for image content
-const IMAGE_CLIPBOARD_READY_TIMEOUT_MS: u64 = 420;
-const IMAGE_CLIPBOARD_POLL_INTERVAL_MS: u64 = 40;
-const IMAGE_FOCUS_CONFIRM_TIMEOUT_MS: u64 = 1250;
-const IMAGE_FOCUS_POLL_INTERVAL_MS: u64 = 60;
-const IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS: u64 = 320;
-const IMAGE_FOCUS_STABILITY_TIMEOUT_MS: u64 = 260;
-const IMAGE_POST_PASTE_RESTORE_DELAY_MS: u64 = 120;
+pub const IMAGE_CLIPBOARD_READY_TIMEOUT_MS: u64 = 420;
+pub const IMAGE_CLIPBOARD_POLL_INTERVAL_MS: u64 = 40;
+pub const IMAGE_FOCUS_CONFIRM_TIMEOUT_MS: u64 = 1250;
+pub const IMAGE_FOCUS_POLL_INTERVAL_MS: u64 = 60;
+pub const IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS: u64 = 320;
+pub const IMAGE_FOCUS_STABILITY_TIMEOUT_MS: u64 = 260;
+pub const IMAGE_POST_PASTE_RESTORE_DELAY_MS: u64 = 120;
 
 // Threshold values for text content
-const TEXT_CLIPBOARD_READY_TIMEOUT_MS: u64 = 120;
-const TEXT_CLIPBOARD_POLL_INTERVAL_MS: u64 = 20;
-const TEXT_FOCUS_CONFIRM_TIMEOUT_MS: u64 = 520;
-const TEXT_FOCUS_POLL_INTERVAL_MS: u64 = 35;
-const TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS: u64 = 110;
-const TEXT_FOCUS_STABILITY_TIMEOUT_MS: u64 = 0;
-const TEXT_POST_PASTE_RESTORE_DELAY_MS: u64 = 60;
+pub const TEXT_CLIPBOARD_READY_TIMEOUT_MS: u64 = 120;
+pub const TEXT_CLIPBOARD_POLL_INTERVAL_MS: u64 = 20;
+pub const TEXT_FOCUS_CONFIRM_TIMEOUT_MS: u64 = 520;
+pub const TEXT_FOCUS_POLL_INTERVAL_MS: u64 = 35;
+pub const TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS: u64 = 110;
+pub const TEXT_FOCUS_STABILITY_TIMEOUT_MS: u64 = 0;
+pub const TEXT_POST_PASTE_RESTORE_DELAY_MS: u64 = 60;
 
 // Inter-part delays for combo insert sequences
-const INTER_PART_FILE_DELAY_MS: u64 = 140;
-const INTER_PART_TEXT_DELAY_MS: u64 = 80;
+pub const INTER_PART_FILE_DELAY_MS: u64 = 140;
+pub const INTER_PART_TEXT_DELAY_MS: u64 = 80;
 
 // Focus transition delays for combo insert
-const COMBO_AOT_HIDE_WAIT_MS: u64 = 150;
-const COMBO_FOCUS_STABILIZE_WAIT_MS: u64 = 100;
-const COMBO_TRANSITION_WAIT_MS: u64 = 100;
+pub const COMBO_AOT_HIDE_WAIT_MS: u64 = 150;
+pub const COMBO_FOCUS_STABILIZE_WAIT_MS: u64 = 100;
+pub const COMBO_TRANSITION_WAIT_MS: u64 = 100;
 
-fn get_insert_flow_thresholds(is_image_content: bool) -> InsertFlowThresholds {
+pub fn get_insert_flow_thresholds(is_image_content: bool) -> InsertFlowThresholds {
     if is_image_content {
         InsertFlowThresholds {
             clipboard_ready_timeout_ms: IMAGE_CLIPBOARD_READY_TIMEOUT_MS,
@@ -1482,17 +1482,20 @@ impl InsertWindowSession {
         app_handle: &AppHandle,
         state: &ShortcutGlobalState,
         log_prefix: &str,
-    ) -> Result<Self, String> {
+    ) -> Result<(Self, std::time::Instant), String> {
         let (behavior_mode, window) = resolve_insert_window_context(app_handle, log_prefix)?;
         let window_action_started_at = std::time::Instant::now();
 
         apply_pre_insert_window_transition(&window, &behavior_mode, state, log_prefix)?;
         log_stage_timing(log_prefix, "window_action", window_action_started_at);
 
-        Ok(Self {
-            behavior_mode,
-            window,
-        })
+        Ok((
+            Self {
+                behavior_mode,
+                window,
+            },
+            window_action_started_at,
+        ))
     }
 
     fn behavior_mode(&self) -> &crate::window::WindowBehaviorMode {
@@ -2515,6 +2518,12 @@ pub async fn copy_and_paste_content(
         capabilities.summary_for_logs()
     );
     let op_started_at = std::time::Instant::now();
+    let mut timing = crate::performance::InsertTimingCollector::new(
+        crate::performance::InsertFlowKind::Single,
+        false, // updated below once content type is known
+    );
+    // Align the collector's start time with op_started_at so total_ms is accurate
+    timing.op_started_at = op_started_at;
     let _clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause("[copy_and_paste_content]");
 
     let previous_window_snapshot = state.previous_window.lock().unwrap().clone();
@@ -2549,6 +2558,7 @@ pub async fn copy_and_paste_content(
     let insert_part = prepare_insert_part_from_content(&content, &template_values)?;
     let is_file_content = insert_part.is_file();
     let thresholds = get_insert_flow_thresholds(is_file_content);
+    timing.is_file_content = is_file_content;
 
     // Copy to clipboard FIRST
     let clipboard_write_started_at = std::time::Instant::now();
@@ -2569,6 +2579,7 @@ pub async fn copy_and_paste_content(
         "clipboard_write",
         clipboard_write_started_at,
     );
+    timing.record_clipboard_write(clipboard_write_started_at);
 
     let clipboard_ready_started_at = std::time::Instant::now();
     let clipboard_ready = wait_for_insert_part_clipboard_ready(
@@ -2587,14 +2598,17 @@ pub async fn copy_and_paste_content(
         "clipboard_ready_wait",
         clipboard_ready_started_at,
     );
+    timing.record_clipboard_ready_wait(clipboard_ready_started_at);
 
-    let window_session =
+    let (window_session, window_action_started_at) =
         InsertWindowSession::begin(&app_handle, &state, "[copy_and_paste_content]")?;
+    timing.record_window_action(window_action_started_at);
     let focus_restore_plan = build_focus_restore_plan(
         InsertFlowKind::Single,
         window_session.behavior_mode(),
         is_file_content,
     );
+    let focus_restore_started_at = std::time::Instant::now();
     let _focus_confirm_supported = prepare_focus_for_insert(
         &state,
         "[copy_and_paste_content]",
@@ -2611,6 +2625,7 @@ pub async fn copy_and_paste_content(
         Some("focus_restore"),
     )
     .await;
+    timing.record_focus_restore(focus_restore_started_at);
 
     // Now simulate paste - it will go to the focused window (previous window)
     eprintln!("[copy_and_paste_content] Simulating paste...");
@@ -2645,7 +2660,9 @@ pub async fn copy_and_paste_content(
         "paste_dispatch",
         paste_stage_started_at,
     );
+    timing.record_paste_dispatch(paste_stage_started_at);
 
+    let post_paste_restore_started_at = std::time::Instant::now();
     window_session
         .restore_if_needed(
             &app_handle,
@@ -2654,12 +2671,20 @@ pub async fn copy_and_paste_content(
             "[copy_and_paste_content]",
         )
         .await;
+    timing.record_post_paste_restore_wait(post_paste_restore_started_at);
 
     // NOTE: We do NOT show the window again
     // In AlwaysOnTop mode: window stays visible and always-on-top (restored)
     // In Normal mode: window stays hidden (minimized to taskbar)
     // In Minimize mode: window stays hidden (in tray)
     // User can bring it back by pressing Insert key or clicking tray icon
+
+    let timing_outcome = match &paste_result {
+        Ok(_) => crate::performance::InsertOutcome::Success,
+        Err(_) => crate::performance::InsertOutcome::ManualPaste,
+    };
+    let timing_event = timing.build(timing_outcome);
+    crate::performance::emit_insert_timing(&app_handle, timing_event);
 
     match paste_result {
         Ok(_) => {
@@ -2731,10 +2756,17 @@ pub async fn combo_perform_insert(
         capabilities.summary_for_logs()
     );
 
+    let op_started_at = std::time::Instant::now();
     let sequence_parts = prepare_combo_insert_parts(text, parts, &template_values)?;
 
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
     let thresholds = get_insert_flow_thresholds(has_file_part);
+    let mut timing = crate::performance::InsertTimingCollector::new(
+        crate::performance::InsertFlowKind::Combo,
+        has_file_part,
+    );
+    timing.op_started_at = op_started_at;
+
     let previous_window_snapshot = state.previous_window.lock().unwrap().clone();
     let _session_guard = InsertSessionGuard::new(
         &state,
@@ -2744,12 +2776,15 @@ pub async fn combo_perform_insert(
             .and_then(derive_focus_target),
     )?;
 
-    let window_session = InsertWindowSession::begin(&app_handle, &state, "[combo_perform_insert]")?;
+    let (window_session, window_action_started_at) =
+        InsertWindowSession::begin(&app_handle, &state, "[combo_perform_insert]")?;
+    timing.record_window_action(window_action_started_at);
     let focus_restore_plan = build_focus_restore_plan(
         InsertFlowKind::Combo,
         window_session.behavior_mode(),
         has_file_part,
     );
+    let focus_restore_started_at = std::time::Instant::now();
     let focus_confirm_supported = prepare_focus_for_insert(
         &state,
         "[combo_perform_insert]",
@@ -2762,10 +2797,14 @@ pub async fn combo_perform_insert(
         None,
     )
     .await;
+    timing.record_focus_restore(focus_restore_started_at);
 
+    let paste_dispatch_started_at = std::time::Instant::now();
     let paste_error =
         execute_combo_insert_sequence(&sequence_parts, &state, focus_confirm_supported).await;
+    timing.record_paste_dispatch(paste_dispatch_started_at);
 
+    let post_paste_restore_started_at = std::time::Instant::now();
     window_session
         .restore_if_needed(
             &app_handle,
@@ -2774,6 +2813,14 @@ pub async fn combo_perform_insert(
             "[combo_perform_insert]",
         )
         .await;
+    timing.record_post_paste_restore_wait(post_paste_restore_started_at);
+
+    let timing_outcome = match &paste_error {
+        None => crate::performance::InsertOutcome::Success,
+        Some(_) => crate::performance::InsertOutcome::ManualPaste,
+    };
+    let timing_event = timing.build(timing_outcome);
+    crate::performance::emit_insert_timing(&app_handle, timing_event);
 
     match paste_error {
         None => Ok(build_insert_success_result()),
@@ -3484,7 +3531,9 @@ mod tests {
 
         assert_eq!(diagnostics.confirmation_scope, "limited");
         assert!(diagnostics.summary.contains("unsupported"));
-        assert!(diagnostics.summary.contains("limited insertion-confirmation mode"));
+        assert!(diagnostics
+            .summary
+            .contains("limited insertion-confirmation mode"));
     }
 
     #[test]

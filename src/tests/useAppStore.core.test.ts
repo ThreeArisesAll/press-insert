@@ -110,7 +110,6 @@ describe('useAppStore core state transitions', () => {
       contentItemTooltipEnabled: false,
       inputMode: 'normal',
       inputBuffer: '',
-      selectedIds: [],
       license: null,
       isPremium: false,
     });

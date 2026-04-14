@@ -8,6 +8,11 @@ repository = "https://github.com/press-insert/press-insert"
 homepage = "https://pressinsert.app"
 edition = "2021"
 
+[lib]
+name = "press_insert"
+crate-type = ["lib", "staticlib", "cdylib"]
+path = "src/lib.rs"
+
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [build-dependencies]

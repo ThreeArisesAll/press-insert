@@ -54,7 +54,9 @@ export function useQuickInsertKeyHandler(
   const { onInserted, onError, enabled = true } = options;
 
   // Enter key handler function
-  const handleKeyDown = useCallback(async (event: KeyboardEvent): Promise<void> => {
+  // NOTE: Must be synchronous — useGlobalKeydown's dispatchKeydown does not await handlers.
+  // Async work is fired-and-forgotten with void to keep event dispatch unblocked.
+  const handleKeyDown = useCallback((event: KeyboardEvent): void => {
     const currentInputMode = useAppStore.getState().inputMode;
 
     // Only handle Enter key in normal mode
@@ -82,18 +84,16 @@ export function useQuickInsertKeyHandler(
     event.preventDefault();
     event.stopPropagation();
 
-    try {
-      const result = await executeContentInsert(currentSelectedContentId);
-      if (!result) {
-        return;
-      }
-
-      // Trigger callback
-      onInserted?.(result);
-    } catch (error) {
-      console.error('[useQuickInsertKeyHandler] Quick insert failed:', error);
-      onError?.(error);
-    }
+    // Fire async insert without blocking the synchronous event dispatch chain
+    void executeContentInsert(currentSelectedContentId)
+      .then((result) => {
+        if (!result) return;
+        onInserted?.(result);
+      })
+      .catch((error: unknown) => {
+        console.error('[useQuickInsertKeyHandler] Quick insert failed:', error);
+        onError?.(error);
+      });
   }, [onInserted, onError]);
 
   useGlobalKeydown(handleKeyDown, { enabled, priority: 50 });

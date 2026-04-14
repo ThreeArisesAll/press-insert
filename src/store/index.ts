@@ -23,7 +23,6 @@ export {
   useAutoAppendComboSpace,
   useInputMode,
   useInputBuffer,
-  useSelectedIds,
   useLicense,
   useIsPremium,
   useLibraryActions,

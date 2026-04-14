@@ -151,7 +151,6 @@ interface AppStore {
   // ------------------------------------------------------------------------
   inputMode: InputMode;
   inputBuffer: string;
-  selectedIds: number[];
 
   // ------------------------------------------------------------------------
   // License State
@@ -194,9 +193,6 @@ interface AppStore {
   appendInputBuffer: (char: string) => void;
   backspaceInputBuffer: () => void;
   clearInputBuffer: () => void;
-  addSelectedId: (id: number) => void;
-  removeLastSelectedId: () => void;
-  clearSelectedIds: () => void;
 
   // ------------------------------------------------------------------------
   // License Actions
@@ -317,7 +313,6 @@ export const useAppStore = create<AppStore>()(
       // Input state
       inputMode: 'normal',
       inputBuffer: '',
-      selectedIds: [],
 
       // License state
       license: null,
@@ -453,18 +448,6 @@ export const useAppStore = create<AppStore>()(
 
       clearInputBuffer: () => set({ inputBuffer: '' }),
 
-      addSelectedId: (id) =>
-        set((state) => ({
-          selectedIds: [...state.selectedIds, id],
-        })),
-
-      removeLastSelectedId: () =>
-        set((state) => ({
-          selectedIds: state.selectedIds.slice(0, -1),
-        })),
-
-      clearSelectedIds: () => set({ selectedIds: [] }),
-
       // ====================================================================
       // License Actions
       // ====================================================================
@@ -520,7 +503,6 @@ export const useAppStore = create<AppStore>()(
         set({
           inputMode: 'normal',
           inputBuffer: '',
-          selectedIds: [],
         }),
 
       getSelectedLibrary: () => {
@@ -619,11 +601,6 @@ export const useInputMode = () => useAppStore((state) => state.inputMode);
 export const useInputBuffer = () => useAppStore((state) => state.inputBuffer);
 
 /**
- * Get combo insert selected IDs
- */
-export const useSelectedIds = () => useAppStore((state) => state.selectedIds);
-
-/**
  * Get license info
  */
 export const useLicense = () => useAppStore((state) => state.license);
@@ -683,9 +660,6 @@ export const useInputActions = () =>
     appendInputBuffer: state.appendInputBuffer,
     backspaceInputBuffer: state.backspaceInputBuffer,
     clearInputBuffer: state.clearInputBuffer,
-    addSelectedId: state.addSelectedId,
-    removeLastSelectedId: state.removeLastSelectedId,
-    clearSelectedIds: state.clearSelectedIds,
     resetInputState: state.resetInputState,
   }));
 

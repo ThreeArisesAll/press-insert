@@ -24,6 +24,7 @@ import { useDesktopSettings } from "./hooks/useDesktopSettings";
 import { useLibraryRefresh } from "./hooks/useLibraryRefresh";
 import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
 import { useQuickInsertKeyHandler } from "./hooks/useQuickInsertKeyHandler";
+import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./hooks/useGlobalKeydown";
 import {
   useAppStore,
@@ -294,6 +295,7 @@ const App = () => {
     enqueueNotification({ message, type });
   }, [enqueueNotification]);
   const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig();
+  useInsertTimingLog();
   const {
     availableSearchTags,
     handleClearSearchTags,
