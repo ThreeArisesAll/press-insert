@@ -18,7 +18,7 @@ vi.mock('../utils/templateInsert', () => ({
 
 const createContent = (overrides: Partial<Content> = {}): Content => ({
   id: overrides.id ?? 1,
-  display_id: overrides.display_id,
+  display_id: overrides.display_id ?? overrides.id ?? 1,
   library_id: overrides.library_id ?? 1,
   content_type: overrides.content_type ?? 'text',
   text_value: overrides.text_value ?? 'Test content',
@@ -80,7 +80,7 @@ describe('useQuickInsert debounce locate', () => {
     await Promise.resolve();
 
     expect(mockInvoke).not.toHaveBeenCalled();
-    expect(useContentStore.getState().selectedContentId).toBe(1);
+    expect(useAppStore.getState().selectedContentId).toBe(1);
     expect(useAppStore.getState().inputBuffer).toBe('1');
     expect(useAppStore.getState().inputMode).toBe('locate');
   });
@@ -211,7 +211,7 @@ describe('useQuickInsert debounce locate', () => {
     });
     await Promise.resolve();
 
-    expect(useContentStore.getState().selectedContentId).toBe(2);
+    expect(useAppStore.getState().selectedContentId).toBe(2);
 
     act(() => {
       window.dispatchEvent(
