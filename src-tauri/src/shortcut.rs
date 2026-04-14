@@ -1521,6 +1521,70 @@ impl InsertWindowSession {
     }
 }
 
+#[derive(Clone, Copy)]
+struct FocusPreparationOptions<'a> {
+    unsupported_focus_log: Option<&'a str>,
+    unconfirmed_focus_log: &'a str,
+    stability_timeout_log: Option<&'a str>,
+    focus_stage_name: Option<&'a str>,
+}
+
+struct PreparedMainWindowInsert {
+    window_session: InsertWindowSession,
+    focus_confirm_supported: bool,
+    window_action_started_at: std::time::Instant,
+    focus_restore_started_at: std::time::Instant,
+}
+
+fn previous_window_snapshot(state: &ShortcutGlobalState) -> Option<ForegroundWindowInfo> {
+    state.previous_window.lock().unwrap().clone()
+}
+
+fn begin_main_window_insert_guard<'a>(
+    state: &'a ShortcutGlobalState,
+    previous_window: &Option<ForegroundWindowInfo>,
+) -> Result<InsertSessionGuard<'a>, String> {
+    InsertSessionGuard::new(
+        state,
+        InsertSessionOwner::MainWindow,
+        previous_window.as_ref().and_then(derive_focus_target),
+    )
+}
+
+async fn prepare_main_window_insert(
+    app_handle: &AppHandle,
+    state: &ShortcutGlobalState,
+    flow_kind: InsertFlowKind,
+    has_file_payload: bool,
+    log_prefix: &str,
+    focus_options: FocusPreparationOptions<'_>,
+) -> Result<PreparedMainWindowInsert, String> {
+    let (window_session, window_action_started_at) =
+        InsertWindowSession::begin(app_handle, state, log_prefix)?;
+    let focus_restore_plan =
+        build_focus_restore_plan(flow_kind, window_session.behavior_mode(), has_file_payload);
+    let focus_restore_started_at = std::time::Instant::now();
+    let focus_confirm_supported = prepare_focus_for_insert(
+        state,
+        log_prefix,
+        focus_restore_plan,
+        get_insert_flow_thresholds(has_file_payload),
+        has_file_payload,
+        focus_options.unsupported_focus_log,
+        focus_options.unconfirmed_focus_log,
+        focus_options.stability_timeout_log,
+        focus_options.focus_stage_name,
+    )
+    .await;
+
+    Ok(PreparedMainWindowInsert {
+        window_session,
+        focus_confirm_supported,
+        window_action_started_at,
+        focus_restore_started_at,
+    })
+}
+
 async fn restore_post_insert_window_if_needed(
     app_handle: &AppHandle,
     window: &tauri::WebviewWindow,
@@ -2526,7 +2590,7 @@ pub async fn copy_and_paste_content(
     timing.op_started_at = op_started_at;
     let _clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause("[copy_and_paste_content]");
 
-    let previous_window_snapshot = state.previous_window.lock().unwrap().clone();
+    let previous_window_snapshot = previous_window_snapshot(&state);
     if let Some(previous_window) = previous_window_snapshot.as_ref() {
         eprintln!(
             "[copy_and_paste_content] Previous target window snapshot: title={:?}, handle={:?}, focus={:?}",
@@ -2535,13 +2599,7 @@ pub async fn copy_and_paste_content(
     } else {
         eprintln!("[copy_and_paste_content] Previous target window snapshot is empty");
     }
-    let _session_guard = InsertSessionGuard::new(
-        &state,
-        InsertSessionOwner::MainWindow,
-        previous_window_snapshot
-            .as_ref()
-            .and_then(derive_focus_target),
-    )?;
+    let _session_guard = begin_main_window_insert_guard(&state, &previous_window_snapshot)?;
 
     // Get content from database
     let content = crate::database::with_database(&app_handle, |db| {
@@ -2600,32 +2658,27 @@ pub async fn copy_and_paste_content(
     );
     timing.record_clipboard_ready_wait(clipboard_ready_started_at);
 
-    let (window_session, window_action_started_at) =
-        InsertWindowSession::begin(&app_handle, &state, "[copy_and_paste_content]")?;
-    timing.record_window_action(window_action_started_at);
-    let focus_restore_plan = build_focus_restore_plan(
-        InsertFlowKind::Single,
-        window_session.behavior_mode(),
-        is_file_content,
-    );
-    let focus_restore_started_at = std::time::Instant::now();
-    let _focus_confirm_supported = prepare_focus_for_insert(
+    let prepared_insert = prepare_main_window_insert(
+        &app_handle,
         &state,
-        "[copy_and_paste_content]",
-        focus_restore_plan,
-        thresholds,
+        InsertFlowKind::Single,
         is_file_content,
-        Some(
-            "[copy_and_paste_content] Focus confirmation unsupported for current platform/session, using fallback wait",
-        ),
-        "[copy_and_paste_content] Focus not confirmed before paste, proceeding as best effort",
-        Some(
-            "[copy_and_paste_content] Focus stability window timed out for image payload, continuing",
-        ),
-        Some("focus_restore"),
+        "[copy_and_paste_content]",
+        FocusPreparationOptions {
+            unsupported_focus_log: Some(
+                "[copy_and_paste_content] Focus confirmation unsupported for current platform/session, using fallback wait",
+            ),
+            unconfirmed_focus_log:
+                "[copy_and_paste_content] Focus not confirmed before paste, proceeding as best effort",
+            stability_timeout_log: Some(
+                "[copy_and_paste_content] Focus stability window timed out for image payload, continuing",
+            ),
+            focus_stage_name: Some("focus_restore"),
+        },
     )
-    .await;
-    timing.record_focus_restore(focus_restore_started_at);
+    .await?;
+    timing.record_window_action(prepared_insert.window_action_started_at);
+    timing.record_focus_restore(prepared_insert.focus_restore_started_at);
 
     // Now simulate paste - it will go to the focused window (previous window)
     eprintln!("[copy_and_paste_content] Simulating paste...");
@@ -2634,7 +2687,7 @@ pub async fn copy_and_paste_content(
     // For AlwaysOnTop mode, verify focus switched before pasting
     #[cfg(windows)]
     if matches!(
-        window_session.behavior_mode(),
+        prepared_insert.window_session.behavior_mode(),
         crate::window::WindowBehaviorMode::AlwaysOnTop
     ) {
         use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
@@ -2663,7 +2716,8 @@ pub async fn copy_and_paste_content(
     timing.record_paste_dispatch(paste_stage_started_at);
 
     let post_paste_restore_started_at = std::time::Instant::now();
-    window_session
+    prepared_insert
+        .window_session
         .restore_if_needed(
             &app_handle,
             &state,
@@ -2767,45 +2821,39 @@ pub async fn combo_perform_insert(
     );
     timing.op_started_at = op_started_at;
 
-    let previous_window_snapshot = state.previous_window.lock().unwrap().clone();
-    let _session_guard = InsertSessionGuard::new(
-        &state,
-        InsertSessionOwner::MainWindow,
-        previous_window_snapshot
-            .as_ref()
-            .and_then(derive_focus_target),
-    )?;
+    let previous_window_snapshot = previous_window_snapshot(&state);
+    let _session_guard = begin_main_window_insert_guard(&state, &previous_window_snapshot)?;
 
-    let (window_session, window_action_started_at) =
-        InsertWindowSession::begin(&app_handle, &state, "[combo_perform_insert]")?;
-    timing.record_window_action(window_action_started_at);
-    let focus_restore_plan = build_focus_restore_plan(
-        InsertFlowKind::Combo,
-        window_session.behavior_mode(),
-        has_file_part,
-    );
-    let focus_restore_started_at = std::time::Instant::now();
-    let focus_confirm_supported = prepare_focus_for_insert(
+    let prepared_insert = prepare_main_window_insert(
+        &app_handle,
         &state,
-        "[combo_perform_insert]",
-        focus_restore_plan,
-        thresholds,
+        InsertFlowKind::Combo,
         has_file_part,
-        None,
-        "[combo_perform_insert] Focus not confirmed before sequence paste, proceeding best-effort",
-        None,
-        None,
+        "[combo_perform_insert]",
+        FocusPreparationOptions {
+            unsupported_focus_log: None,
+            unconfirmed_focus_log:
+                "[combo_perform_insert] Focus not confirmed before sequence paste, proceeding best-effort",
+            stability_timeout_log: None,
+            focus_stage_name: None,
+        },
     )
-    .await;
-    timing.record_focus_restore(focus_restore_started_at);
+    .await?;
+    timing.record_window_action(prepared_insert.window_action_started_at);
+    timing.record_focus_restore(prepared_insert.focus_restore_started_at);
 
     let paste_dispatch_started_at = std::time::Instant::now();
-    let paste_error =
-        execute_combo_insert_sequence(&sequence_parts, &state, focus_confirm_supported).await;
+    let paste_error = execute_combo_insert_sequence(
+        &sequence_parts,
+        &state,
+        prepared_insert.focus_confirm_supported,
+    )
+    .await;
     timing.record_paste_dispatch(paste_dispatch_started_at);
 
     let post_paste_restore_started_at = std::time::Instant::now();
-    window_session
+    prepared_insert
+        .window_session
         .restore_if_needed(
             &app_handle,
             &state,

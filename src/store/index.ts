@@ -1,5 +1,8 @@
 export { useContentStore } from './useContentStore';
-export { useLibraryStore } from './useLibraryStore';
+export { useLibraryStore } from './useContentStore';
+export { moveContentBetweenLibraries } from './useContentStore';
+export type { DragState } from './useContentStore';
+export { useContentUiStore, useHoveredContentId, useDragState, useLastAddedContentId } from './useContentStore';
 export { useModalStore } from './useModalStore';
 export type { LongTextEditSource } from './useModalStore';
 export { useAppStore } from './useAppStore';

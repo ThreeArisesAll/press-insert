@@ -26,8 +26,8 @@ import { parseTagsInput } from '../../utils/tags';
  */
 export const CreateContentModal: React.FC = () => {
   const { isCreateContentModalOpen, closeCreateContentModal } = useModalStore();
-  const { selectedLibraryId } = useLibraryStore();
-  const { setLastAddedContentId } = useContentStore();
+  const selectedLibraryId = useLibraryStore((s) => s.selectedLibraryId);
+  const setLastAddedContentId = useContentStore((s) => s.setLastAddedContentId);
 
   const [contentType, setContentType] = useState<'text' | 'image' | 'video' | 'audio'>('text');
   const [textContent, setTextContent] = useState('');

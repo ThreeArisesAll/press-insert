@@ -1,14 +1,148 @@
+/**
+ * useContentStore — Content state management
+ *
+ * Architecture overview:
+ * - useAppStore          → content/selection persistence, CRUD actions
+ * - useContentUiStore    → ephemeral UI state (hover, drag, last-added)
+ * - useContentStore      → thin proxy: selectors over AppStore, UI store
+ *                           exposed directly for fine-grained subscriptions
+ *
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │  Fine-grained selectors (no full-state re-renders)         │
+ * │                                                             │
+ * │  useAppStore(s => s.contents)          ← content array      │
+ * │  useAppStore(s => s.selectedContentId) ← selection          │
+ * │  useContentUiStore(s => s.hoveredId)    ← hover             │
+ * │  useContentUiStore(s => s.dragState)    ← drag loading/err  │
+ * │                                                             │
+ * │  Only these need moveContentBetweenLibraries:               │
+ * │    useAppStore  → contents (setContents, setSelectedContentId)│
+ * │    useContentUiStore → dragState                            │
+ * └─────────────────────────────────────────────────────────────┘
+ */
+
 import { create } from 'zustand';
 import { moveContentToLibrary } from '../api/tauri';
-import type { Content } from '../types';
 import { useAppStore } from './useAppStore';
+import type { Content, Library } from '../types';
 
-interface DragState {
+// ─── 1. UI State Store (exported directly — no proxy overhead) ─────────────────
+
+export interface DragState {
   isLoading: boolean;
   errorMessage: string | null;
 }
 
-interface ContentStore {
+interface ContentUiState {
+  hoveredContentId: number | null;
+  dragState: DragState;
+  lastAddedContentId: number | null;
+  setHoveredContentId: (id: number | null) => void;
+  setDragState: (dragState: DragState) => void;
+  clearDragState: () => void;
+  setLastAddedContentId: (id: number | null) => void;
+  clearLastAddedContentId: () => void;
+}
+
+const DEFAULT_DRAG_STATE: DragState = { isLoading: false, errorMessage: null };
+
+export const useContentUiStore = create<ContentUiState>()((set) => ({
+  hoveredContentId: null,
+  dragState: DEFAULT_DRAG_STATE,
+  lastAddedContentId: null,
+  setHoveredContentId: (id) => set({ hoveredContentId: id }),
+  setDragState: (state) => set({ dragState: state }),
+  clearDragState: () => set({ dragState: DEFAULT_DRAG_STATE }),
+  setLastAddedContentId: (id) => set({ lastAddedContentId: id }),
+  clearLastAddedContentId: () => set({ lastAddedContentId: null }),
+}));
+
+// Fine-grained UI selectors — subscribe only to the field you need
+export const useHoveredContentId = () =>
+  useContentUiStore((s) => s.hoveredContentId);
+
+export const useDragState = () => useContentUiStore((s) => s.dragState);
+
+export const useLastAddedContentId = () =>
+  useContentUiStore((s) => s.lastAddedContentId);
+
+// ─── 2. moveContentBetweenLibraries (standalone utility) ────────────────────
+
+const inFlightMoveContentIds = new Set<number>();
+
+export async function moveContentBetweenLibraries(
+  contentId: number,
+  toLibraryId: number
+): Promise<void> {
+  if (inFlightMoveContentIds.has(contentId)) {
+    useContentUiStore.getState().setDragState({
+      isLoading: false,
+      errorMessage: 'Move operation is already in progress',
+    });
+    return;
+  }
+
+  const appState = useAppStore.getState();
+  const contentToMove = appState.contents.find((c) => c.id === contentId);
+
+  if (!contentToMove) {
+    useContentUiStore.getState().setDragState({
+      isLoading: false,
+      errorMessage: 'Cannot find content to move',
+    });
+    return;
+  }
+
+  const fromLibraryId = contentToMove.library_id;
+  if (fromLibraryId === toLibraryId) {
+    useContentUiStore.getState().setDragState({
+      isLoading: false,
+      errorMessage: 'Cannot move content within the same library',
+    });
+    return;
+  }
+
+  const originalContent: Content = { ...contentToMove };
+  const originalSelectedContentId = appState.selectedContentId;
+  inFlightMoveContentIds.add(contentId);
+
+  // Optimistic update
+  const optimistic = appState.contents
+    .filter((c) => c.id !== contentId || c.library_id !== fromLibraryId)
+    .concat({ ...originalContent, library_id: toLibraryId });
+
+  useAppStore.getState().setContents(optimistic);
+  useContentUiStore.getState().setDragState({ isLoading: true, errorMessage: null });
+
+  try {
+    const movedContent = await moveContentToLibrary(contentId, toLibraryId);
+    const final = useAppStore.getState().contents.map((c) =>
+      c.id === contentId ? movedContent : c
+    );
+    useAppStore.getState().setContents(final);
+    useAppStore.getState().setSelectedContentId(
+      originalSelectedContentId === contentId ? movedContent.id : originalSelectedContentId
+    );
+    useContentUiStore.getState().clearDragState();
+  } catch (error) {
+    console.error('Failed to move content between libraries:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to move content';
+    const rolledBack = useAppStore.getState().contents
+      .filter((c) => c.id !== contentId || c.library_id !== toLibraryId)
+      .concat(originalContent);
+    useAppStore.getState().setContents(rolledBack);
+    useAppStore.getState().setSelectedContentId(originalSelectedContentId);
+    useContentUiStore.getState().setDragState({ isLoading: false, errorMessage });
+  } finally {
+    inFlightMoveContentIds.delete(contentId);
+  }
+}
+
+// ─── 3. useContentStore proxy (backward-compat only) ─────────────────────────
+
+type ContentStore = ReturnType<typeof buildContentStore>;
+
+type ContentStoreShape = {
   contents: Content[];
   selectedContentId: number | null;
   hoveredContentId: number | null;
@@ -27,230 +161,174 @@ interface ContentStore {
   setLastAddedContentId: (id: number | null) => void;
   clearLastAddedContentId: () => void;
   getSortedContents: () => Content[];
-}
-
-interface ContentUiState {
-  hoveredContentId: number | null;
-  dragState: DragState;
-  lastAddedContentId: number | null;
-  setHoveredContentId: (id: number | null) => void;
-  setDragState: (dragState: DragState) => void;
-  clearDragState: () => void;
-  setLastAddedContentId: (id: number | null) => void;
-  clearLastAddedContentId: () => void;
-}
-
-const DEFAULT_DRAG_STATE: DragState = {
-  isLoading: false,
-  errorMessage: null,
 };
 
-const inFlightMoveContentIds = new Set<number>();
-
-const useContentUiStore = create<ContentUiState>()((set) => ({
-  hoveredContentId: null,
-  dragState: DEFAULT_DRAG_STATE,
-  lastAddedContentId: null,
-  setHoveredContentId: (hoveredContentId) => set({ hoveredContentId }),
-  setDragState: (dragState) => set({ dragState }),
-  clearDragState: () => set({ dragState: DEFAULT_DRAG_STATE }),
-  setLastAddedContentId: (lastAddedContentId) => set({ lastAddedContentId }),
-  clearLastAddedContentId: () => set({ lastAddedContentId: null }),
-}));
-
-function getSortedContents(contents: Content[]): Content[] {
-  return [...contents].sort((a, b) => {
-    if (a.is_starred && !b.is_starred) return -1;
-    if (!a.is_starred && b.is_starred) return 1;
-    return a.position - b.position;
-  });
-}
-
-function createContentStoreState(): ContentStore {
-  const appState = useAppStore.getState();
-  const uiState = useContentUiStore.getState();
+function buildContentStore(
+  app = useAppStore.getState(),
+  ui = useContentUiStore.getState()
+): ContentStoreShape {
 
   return {
-    contents: appState.contents,
-    selectedContentId: appState.selectedContentId,
-    hoveredContentId: uiState.hoveredContentId,
-    dragState: uiState.dragState,
-    lastAddedContentId: uiState.lastAddedContentId,
-    setContents: (contents) => {
-      useAppStore.getState().setContents(contents);
-    },
-    addContent: (content) => {
-      useAppStore.getState().addContent(content);
-    },
-    updateContent: (id, updates) => {
-      useAppStore.getState().updateContent(id, updates);
-    },
-    removeContent: (id) => {
-      useAppStore.getState().deleteContent(id);
-    },
+    contents: app.contents,
+    selectedContentId: app.selectedContentId,
+    hoveredContentId: ui.hoveredContentId,
+    dragState: ui.dragState,
+    lastAddedContentId: ui.lastAddedContentId,
+    setContents: (contents) => app.setContents(contents),
+    addContent: (content) => app.addContent(content),
+    updateContent: (id, updates) => app.updateContent(id, updates),
+    removeContent: (id) => app.deleteContent(id),
     removeContentsByLibrary: (libraryId) => {
-      const currentAppState = useAppStore.getState();
-      const nextContents = currentAppState.contents.filter((content) => content.library_id !== libraryId);
-      currentAppState.setContents(nextContents);
+      const next = app.contents.filter((c) => c.library_id !== libraryId);
+      app.setContents(next);
     },
-    reorderContents: (contents) => {
-      useAppStore.getState().setContents(contents);
-    },
-    setSelectedContentId: (id) => {
-      useAppStore.getState().setSelectedContentId(id);
-    },
-    setHoveredContentId: (id) => {
-      useContentUiStore.getState().setHoveredContentId(id);
-    },
-    clearDragState: () => {
-      useContentUiStore.getState().clearDragState();
-    },
-    moveContentBetweenLibraries: async (contentId, toLibraryId) => {
-      const currentContentState = createContentStoreState();
-
-      if (currentContentState.dragState.isLoading || inFlightMoveContentIds.has(contentId)) {
-        useContentUiStore.getState().setDragState({
-          isLoading: false,
-          errorMessage: 'Move operation is already in progress',
-        });
-        return;
-      }
-
-      const contentToMove = currentContentState.contents.find((content) => content.id === contentId);
-      if (!contentToMove) {
-        useContentUiStore.getState().setDragState({
-          isLoading: false,
-          errorMessage: 'Cannot find content to move',
-        });
-        return;
-      }
-
-      const fromLibraryId = contentToMove.library_id;
-      if (fromLibraryId === toLibraryId) {
-        useContentUiStore.getState().setDragState({
-          isLoading: false,
-          errorMessage: 'Cannot move content within the same library',
-        });
-        return;
-      }
-
-      const originalContent = { ...contentToMove };
-      const originalSelectedContentId = currentContentState.selectedContentId;
-      inFlightMoveContentIds.add(contentId);
-
-      const optimisticContents = currentContentState.contents
-        .filter((content) => content.id !== contentId || content.library_id !== fromLibraryId)
-        .concat({ ...originalContent, library_id: toLibraryId });
-
-      useAppStore.getState().setContents(optimisticContents);
-      useContentUiStore.getState().setDragState(DEFAULT_DRAG_STATE);
-      useContentUiStore.getState().setDragState({ isLoading: true, errorMessage: null });
-
-      try {
-        const movedContent = await moveContentToLibrary(contentId, toLibraryId);
-        const latestContents = useAppStore.getState().contents.map((content) =>
-          content.id === contentId ? movedContent : content
-        );
-
-        useAppStore.getState().setContents(latestContents);
-        useAppStore.getState().setSelectedContentId(
-          originalSelectedContentId === contentId ? movedContent.id : originalSelectedContentId
-        );
-        useContentUiStore.getState().clearDragState();
-      } catch (error) {
-        console.error('Failed to move content between libraries:', error);
-        const errorMessage = error instanceof Error ? error.message : 'Failed to move content';
-
-        const rolledBackContents = useAppStore.getState().contents
-          .filter((content) => content.id !== contentId || content.library_id !== toLibraryId)
-          .concat(originalContent);
-
-        useAppStore.getState().setContents(rolledBackContents);
-        useAppStore.getState().setSelectedContentId(originalSelectedContentId);
-        useContentUiStore.getState().setDragState({ isLoading: false, errorMessage });
-      } finally {
-        inFlightMoveContentIds.delete(contentId);
-      }
-    },
-    setLastAddedContentId: (id) => {
-      useContentUiStore.getState().setLastAddedContentId(id);
-    },
-    clearLastAddedContentId: () => {
-      useContentUiStore.getState().clearLastAddedContentId();
-    },
-    getSortedContents: () => getSortedContents(useAppStore.getState().contents),
+    reorderContents: (contents) => app.setContents(contents),
+    setSelectedContentId: (id) => app.setSelectedContentId(id),
+    setHoveredContentId: (id) => ui.setHoveredContentId(id),
+    clearDragState: () => ui.clearDragState(),
+    moveContentBetweenLibraries,
+    setLastAddedContentId: (id) => ui.setLastAddedContentId(id),
+    clearLastAddedContentId: () => ui.clearLastAddedContentId(),
+    getSortedContents: () =>
+      [...app.contents].sort((a, b) => {
+        if (a.is_starred && !b.is_starred) return -1;
+        if (!a.is_starred && b.is_starred) return 1;
+        return a.position - b.position;
+      }),
   };
 }
 
-const useContentStoreBase = create<ContentStore>(() => createContentStoreState());
-const setContentStoreState = useContentStoreBase.setState.bind(useContentStoreBase);
+// Module-level cache for proxy state so getState() returns a stable reference
+// when setState has not been called (needed by selectedContentSync tests).
+let _proxyCache: ContentStore | null = null;
 
-function syncContentStoreState(): void {
-  setContentStoreState(createContentStoreState());
+function getProxyState(): ContentStore {
+  if (!_proxyCache) _proxyCache = buildContentStore();
+  return _proxyCache;
 }
 
-function applyContentStorePartial(partial: Partial<ContentStore>): void {
-  const appState = useAppStore.getState();
-  const uiState = useContentUiStore.getState();
-
-  if (partial.contents !== undefined) {
-    appState.setContents(partial.contents);
+// Thin proxy: any selector passed gets applied; no selector → full state
+// IMPORTANT: always call useAppStore as a hook in both branches to keep React
+// hook-count consistent across renders (avoids "Rendered more hooks" error).
+export const useContentStore: {
+  <T>(selector: (state: ContentStore) => T): T;
+  (): ContentStore;
+  getState(): ContentStore;
+  setState(
+    partial: Partial<ContentStore> | ((state: ContentStore) => Partial<ContentStore>)
+  ): ContentStore;
+  subscribe(listener: (state: ContentStore, prev: ContentStore) => void): () => void;
+} = Object.assign(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (<T>(selector?: (state: ContentStore) => T) => {
+    // Always invoke useAppStore as a hook so that the no-selector branch has the
+    // same React hook depth as the selector branch.
+    return useAppStore((s) =>
+      selector ? selector(buildContentStore(s)) : buildContentStore(s)
+    );
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  }) as any,
+  {
+    getState(): ContentStore {
+      return getProxyState();
+    },
+    setState(
+      partial: Partial<ContentStoreShape> | ((s: ContentStoreShape) => Partial<ContentStoreShape>)
+    ): ContentStore {
+      const resolved =
+        typeof partial === 'function'
+          ? partial(buildContentStore())
+          : partial;
+      const app = useAppStore.getState();
+      const ui = useContentUiStore.getState();
+      if (resolved.contents !== undefined) app.setContents(resolved.contents);
+      if (resolved.selectedContentId !== undefined)
+        app.setSelectedContentId(resolved.selectedContentId);
+      if (resolved.hoveredContentId !== undefined)
+        ui.setHoveredContentId(resolved.hoveredContentId);
+      if (resolved.dragState !== undefined) ui.setDragState(resolved.dragState);
+      if (resolved.lastAddedContentId !== undefined)
+        ui.setLastAddedContentId(resolved.lastAddedContentId);
+      // Rebuild and cache so getState() returns an up-to-date object reference
+      _proxyCache = buildContentStore();
+      return _proxyCache;
+    },
+    subscribe(listener: (state: ContentStoreShape, prev: ContentStoreShape) => void) {
+      let prev = buildContentStore();
+      return useAppStore.subscribe(() => {
+        const next = buildContentStore();
+        listener(next, prev);
+        prev = next;
+      });
+    },
   }
+);
 
-  if (partial.selectedContentId !== undefined) {
-    appState.setSelectedContentId(partial.selectedContentId);
-  }
+// ─── 4. useLibraryStore proxy (backward-compat only) ─────────────────────────
 
-  if (partial.hoveredContentId !== undefined) {
-    uiState.setHoveredContentId(partial.hoveredContentId);
-  }
-
-  if (partial.dragState !== undefined) {
-    uiState.setDragState(partial.dragState);
-  }
-
-  if (partial.lastAddedContentId !== undefined) {
-    uiState.setLastAddedContentId(partial.lastAddedContentId);
-  }
-}
-
-useAppStore.subscribe((state, previousState) => {
-  if (
-    state.contents !== previousState.contents ||
-    state.selectedContentId !== previousState.selectedContentId
-  ) {
-    syncContentStoreState();
-  }
-});
-
-useContentUiStore.subscribe((state, previousState) => {
-  if (
-    state.hoveredContentId !== previousState.hoveredContentId ||
-    state.dragState !== previousState.dragState ||
-    state.lastAddedContentId !== previousState.lastAddedContentId
-  ) {
-    syncContentStoreState();
-  }
-});
-
-type ContentStoreSetState =
-  | Partial<ContentStore>
-  | ((state: ContentStore) => Partial<ContentStore>);
-
-const originalContentStoreSetState = useContentStoreBase.setState.bind(useContentStoreBase);
-
-useContentStoreBase.setState = (partial: ContentStoreSetState, replace?: boolean): void => {
-  const resolvedPartial = typeof partial === 'function' ? partial(useContentStoreBase.getState()) : partial;
-
-  if (replace) {
-    originalContentStoreSetState({ ...createContentStoreState(), ...resolvedPartial }, true);
-    applyContentStorePartial(resolvedPartial);
-    syncContentStoreState();
-    return;
-  }
-
-  applyContentStorePartial(resolvedPartial);
-  syncContentStoreState();
+type LibraryStoreShape = {
+  libraries: Library[];
+  selectedLibraryId: number | null;
+  setLibraries: (libraries: Library[]) => void;
+  addLibrary: (library: Library) => void;
+  updateLibrary: (id: number, updates: Partial<Library>) => void;
+  removeLibrary: (id: number) => void;
+  reorderLibraries: (libraries: Library[]) => void;
+  setSelectedLibraryId: (id: number | null) => void;
+  getSelectedLibrary: () => Library | null;
 };
 
-export const useContentStore = useContentStoreBase;
+function buildLibraryStore(
+  app = useAppStore.getState()
+): LibraryStoreShape {
+  return {
+    libraries: app.libraries,
+    selectedLibraryId: app.selectedLibraryId,
+    setLibraries: app.setLibraries,
+    addLibrary: app.addLibrary,
+    updateLibrary: app.updateLibrary,
+    removeLibrary: app.deleteLibrary,
+    reorderLibraries: app.setLibraries,
+    setSelectedLibraryId: app.setSelectedLibraryId,
+    getSelectedLibrary: () =>
+      app.libraries.find((l) => l.id === app.selectedLibraryId) ?? null,
+  };
+}
+
+export const useLibraryStore: {
+  <T>(selector: (state: LibraryStoreShape) => T): T;
+  (): LibraryStoreShape;
+  getState(): LibraryStoreShape;
+  setState(
+    partial: Partial<LibraryStoreShape> | ((state: LibraryStoreShape) => Partial<LibraryStoreShape>)
+  ): void;
+  subscribe(listener: (state: LibraryStoreShape, prev: LibraryStoreShape) => void): () => void;
+} = Object.assign(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (<T>(selector?: (state: LibraryStoreShape) => T) => {
+    if (selector) return useAppStore((s) => selector(buildLibraryStore(s)));
+    return buildLibraryStore(useAppStore.getState());
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  }) as any,
+  {
+    getState: () => buildLibraryStore(),
+    setState: (partial: Partial<LibraryStoreShape> | ((s: LibraryStoreShape) => Partial<LibraryStoreShape>)) => {
+      const resolved =
+        typeof partial === 'function'
+          ? partial(buildLibraryStore())
+          : partial;
+      const app = useAppStore.getState();
+      if (resolved.libraries !== undefined) app.setLibraries(resolved.libraries);
+      if (resolved.selectedLibraryId !== undefined)
+        app.setSelectedLibraryId(resolved.selectedLibraryId);
+    },
+    subscribe: (listener: (state: LibraryStoreShape, prev: LibraryStoreShape) => void) => {
+      let prev = buildLibraryStore();
+      return useAppStore.subscribe(() => {
+        const next = buildLibraryStore();
+        listener(next, prev);
+        prev = next;
+      });
+    },
+  }
+);

@@ -25,17 +25,30 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 const mockContentStoreState = {
+  contents: [],
   selectedContentId: null,
-  setSelectedContentId: vi.fn(),
-  updateContent: vi.fn(),
+  hoveredContentId: null,
+  dragState: { isLoading: false, errorMessage: null },
   lastAddedContentId: null,
+  setContents: vi.fn(),
+  addContent: vi.fn(),
+  updateContent: vi.fn(),
+  removeContent: vi.fn(),
+  removeContentsByLibrary: vi.fn(),
+  reorderContents: vi.fn(),
+  setSelectedContentId: vi.fn(),
+  setHoveredContentId: vi.fn(),
+  clearDragState: vi.fn(),
+  setLastAddedContentId: vi.fn(),
   clearLastAddedContentId: vi.fn(),
+  getSortedContents: vi.fn(() => []),
 };
 
 // Mock store hooks
 vi.mock('../store', () => ({
   useContentStore: vi.fn((selector?: (state: typeof mockContentStoreState) => unknown) => {
-    return selector ? selector(mockContentStoreState) : mockContentStoreState;
+    if (selector) return selector(mockContentStoreState);
+    return mockContentStoreState;
   }),
   useModalStore: vi.fn((selector?: (state: {
     openEditContentModal: (...args: unknown[]) => unknown;

@@ -35,9 +35,15 @@ vi.mock('@tauri-apps/api/core', () => ({
 
 vi.mock('../store', () => ({
   useModalStore: vi.fn(() => mockModalState),
-  useLibraryStore: vi.fn(() => mockLibraryState),
-  useContentStore: vi.fn(() => mockContentState),
-  useAppStore: vi.fn(() => mockAppState),
+  useLibraryStore: vi.fn((selector?: (state: typeof mockLibraryState) => unknown) =>
+    selector ? selector(mockLibraryState) : mockLibraryState
+  ),
+  useContentStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
+    selector ? selector(mockContentState) : mockContentState
+  ),
+  useAppStore: vi.fn((selector?: (state: typeof mockAppState) => unknown) =>
+    selector ? selector(mockAppState) : mockAppState
+  ),
 }));
 
 describe('CreateContentModal image preview switching', () => {

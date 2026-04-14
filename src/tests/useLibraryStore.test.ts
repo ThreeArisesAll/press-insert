@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useAppStore } from '../store/useAppStore';
-import { useLibraryStore } from '../store/useLibraryStore';
+import { useLibraryStore } from '../store/useContentStore';
 import type { Library } from '../types';
 
 function createLibrary(overrides?: Partial<Library>): Library {

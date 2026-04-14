@@ -35,7 +35,9 @@ vi.mock('../hooks/useGlobalKeydown', () => ({
 
 vi.mock('../store', () => ({
   useModalStore: vi.fn(() => mockModalState),
-  useContentStore: vi.fn(() => mockContentState),
+  useContentStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
+    selector ? selector(mockContentState) : mockContentState
+  ),
   useAppStore: vi.fn((selector?: (state: typeof mockAppState) => unknown) => (
     selector ? selector(mockAppState) : mockAppState
   )),

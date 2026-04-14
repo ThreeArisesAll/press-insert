@@ -29,12 +29,18 @@ const mocked = vi.hoisted(() => {
     setContents: setAppStoreContents,
   };
 
-  const useContentStore = Object.assign(vi.fn(() => contentStoreState), {
-    getState: () => contentStoreState,
-  });
-  const useAppStore = Object.assign(vi.fn(() => appStoreState), {
-    getState: () => appStoreState,
-  });
+  const useContentStore = Object.assign(
+    vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
+      selector ? selector(contentStoreState) : contentStoreState
+    ),
+    { getState: () => contentStoreState }
+  );
+  const useAppStore = Object.assign(
+    vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
+      selector ? selector(appStoreState) : appStoreState
+    ),
+    { getState: () => appStoreState }
+  );
 
   return {
     closeCreateContentModal,
@@ -62,7 +68,9 @@ vi.mock('../store/selectedContentSync', () => ({
 
 vi.mock('../store', () => ({
   useModalStore: vi.fn(() => mocked.modalState),
-  useLibraryStore: vi.fn(() => mocked.libraryState),
+  useLibraryStore: vi.fn((selector?: (state: typeof mocked.libraryState) => unknown) =>
+    selector ? selector(mocked.libraryState) : mocked.libraryState
+  ),
   useContentStore: mocked.useContentStore,
   useAppStore: mocked.useAppStore,
 }));

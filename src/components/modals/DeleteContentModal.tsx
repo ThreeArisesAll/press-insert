@@ -15,7 +15,8 @@ export const DeleteContentModal: React.FC = () => {
     closeDeleteContentModal,
     deletingContentId,
   } = useModalStore();
-  const { contents, removeContent } = useContentStore();
+  const contents = useContentStore((s) => s.contents);
+  const removeContent = useContentStore((s) => s.removeContent);
   const deleteAppContent = useAppStore((state) => state.deleteContent);
 
   // Get content to be deleted

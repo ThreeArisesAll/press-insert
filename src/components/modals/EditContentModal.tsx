@@ -30,7 +30,8 @@ export const EditContentModal: React.FC = () => {
     closeEditContentModal,
     editingContentId,
   } = useModalStore();
-  const { contents, updateContent } = useContentStore();
+  const contents = useContentStore((s) => s.contents);
+  const updateContent = useContentStore((s) => s.updateContent);
   const updateAppContent = useAppStore((state) => state.updateContent);
 
   const [textContent, setTextContent] = useState('');

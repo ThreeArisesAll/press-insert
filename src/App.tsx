@@ -30,6 +30,7 @@ import {
   useAppStore,
   useModalStore,
   useContentStore,
+  moveContentBetweenLibraries,
   getContentsByLibraryId,
   useAppLibraryViewData,
   useLibraries,
@@ -467,7 +468,6 @@ const App = () => {
 
   const handleMoveContent = useCallback(
     async (contentId: number, _fromLibraryId: number, toLibraryId: number) => {
-      const { moveContentBetweenLibraries } = useContentStore.getState();
       await moveContentBetweenLibraries(contentId, toLibraryId);
       void (async () => {
         await syncLibrariesContents([_fromLibraryId, toLibraryId]);

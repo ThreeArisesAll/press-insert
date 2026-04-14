@@ -47,7 +47,7 @@ async function loadFreshModules(): Promise<DataLoaderModules> {
       import('../hooks/useDataLoader'),
       import('../store/useAppStore'),
       import('../store/useContentStore'),
-      import('../store/useLibraryStore'),
+      import('../store/useContentStore'),
     ]);
 
   return {
