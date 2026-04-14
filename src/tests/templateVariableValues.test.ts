@@ -16,16 +16,33 @@ describe('templateVariableValues helpers', () => {
     });
   });
 
-  it('returns the first missing variable error after trimming', () => {
+  it('allows empty and whitespace values - they pass through as empty strings', () => {
+    // Empty/whitespace values are now allowed - they will be replaced with empty strings
     expect(validateTemplateValues(['name', 'tone'], {
       name: '   ',
       tone: ' warm ',
     })).toEqual({
-      errorMessage: getTemplateVariableRequiredError('name'),
-      firstMissingVariable: 'name',
+      errorMessage: null,
+      firstMissingVariable: null,
       trimmedValues: {
         name: '',
         tone: 'warm',
+      },
+    });
+  });
+
+  it('returns error only for variables not present in values at all', () => {
+    // Only truly missing variables (not in values object) cause an error
+    // Note: trimmedValues only contains keys that were in the original values
+    expect(validateTemplateValues(['name', 'tone', 'missing'], {
+      name: 'Alice',
+      tone: '',
+    })).toEqual({
+      errorMessage: getTemplateVariableRequiredError('missing'),
+      firstMissingVariable: 'missing',
+      trimmedValues: {
+        name: 'Alice',
+        tone: '',
       },
     });
   });

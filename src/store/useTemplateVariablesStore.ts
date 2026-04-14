@@ -48,11 +48,50 @@ const uniqueVariables = (variables: string[]): string[] => {
   return result;
 };
 
+/**
+ * Get smart default value for common variable names.
+ * Returns null if no smart default applies.
+ */
+const getSmartDefaultValue = (variable: string): string | null => {
+  const lowerVar = variable.toLowerCase();
+  const now = new Date();
+
+  if (lowerVar === 'date') {
+    return now.toLocaleDateString();
+  }
+  if (lowerVar === 'time') {
+    return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  if (lowerVar === 'datetime' || lowerVar === 'timestamp') {
+    return now.toLocaleString();
+  }
+  if (lowerVar === 'year') {
+    return String(now.getFullYear());
+  }
+  if (lowerVar === 'month') {
+    return String(now.getMonth() + 1).padStart(2, '0');
+  }
+  if (lowerVar === 'day') {
+    return String(now.getDate()).padStart(2, '0');
+  }
+
+  return null;
+};
+
 const createDialogValues = (
   variables: string[],
   sourceValues: TemplateValues = EMPTY_TEMPLATE_VALUES,
 ): TemplateValues => {
-  return Object.fromEntries(variables.map((variable) => [variable, sourceValues[variable] ?? '']));
+  return Object.fromEntries(
+    variables.map((variable) => {
+      // Prefer source value (e.g., recentValues), fall back to smart default
+      if (variable in sourceValues) {
+        return [variable, sourceValues[variable]];
+      }
+      const smartDefault = getSmartDefaultValue(variable);
+      return [variable, smartDefault ?? ''];
+    }),
+  );
 };
 
 const openInlineDialog = (

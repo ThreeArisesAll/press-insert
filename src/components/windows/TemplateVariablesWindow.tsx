@@ -107,11 +107,13 @@ export const TemplateVariablesWindow: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const firstInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Empty values are now allowed - users can leave variables blank and they'll be replaced with empty strings
   const canSubmit = useMemo(() => {
     if (!requestId || variables.length === 0) {
       return false;
     }
-    return variables.every((variable) => (values[variable] ?? '').trim().length > 0);
+    // Allow submission even with empty values - empty means empty string replacement
+    return variables.every((variable) => variable in values);
   }, [requestId, values, variables]);
 
   const resolveAndClose = useCallback(async (resolvedValues: TemplateValues | null) => {

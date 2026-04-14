@@ -14,6 +14,9 @@ export const TemplateVariablesModal: React.FC = () => {
   const cancel = useTemplateVariablesStore((state) => state.cancel);
   const firstInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Track refs for all inputs to enable keyboard navigation
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
   const registerExternalDialog = useModalStore((state) => state.registerExternalDialog);
   const unregisterExternalDialog = useModalStore((state) => state.unregisterExternalDialog);
 
@@ -36,12 +39,32 @@ export const TemplateVariablesModal: React.FC = () => {
     firstInputRef.current.select();
   }, [isOpen]);
 
+  // Reset input refs when variables change
+  useEffect(() => {
+    inputRefs.current = inputRefs.current.slice(0, variables.length);
+  }, [variables.length]);
+
+  // Empty values are now allowed - users can leave variables blank and they'll be replaced with empty strings
   const canSubmit = useMemo(() => {
     if (!isOpen || variables.length === 0) {
       return false;
     }
-    return variables.every((variable) => (values[variable] ?? '').trim().length > 0);
+    // Allow submission even with empty values - empty means empty string replacement
+    return variables.every((variable) => variable in values);
   }, [isOpen, values, variables]);
+
+  const handleInputKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      // If last field, submit; otherwise move to next field
+      if (index === variables.length - 1) {
+        confirm();
+      } else {
+        const nextInput = inputRefs.current[index + 1];
+        nextInput?.focus();
+      }
+    }
+  };
 
   if (activeDialogMode !== 'inline') {
     return null;
@@ -67,7 +90,7 @@ export const TemplateVariablesModal: React.FC = () => {
       )}
     >
       <p className="text-sm text-foreground-variant">
-        Provide values for all variables before insertion.
+        Provide values for variables. Leave blank to insert empty.
       </p>
 
       {variables.map((variable, index) => (
@@ -76,11 +99,15 @@ export const TemplateVariablesModal: React.FC = () => {
             {variable}
           </label>
           <input
-            ref={index === 0 ? firstInputRef : null}
+            ref={(el) => {
+              inputRefs.current[index] = el;
+              if (index === 0) firstInputRef.current = el;
+            }}
             id={`template-var-${variable}`}
             type="text"
             value={values[variable] ?? ''}
             onChange={(event) => setVariableValue(variable, event.target.value)}
+            onKeyDown={(e) => handleInputKeyDown(index, e)}
             placeholder={`Enter value for ${variable}`}
             className="w-full p-3 bg-surface rounded-xl !text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
             autoComplete="off"

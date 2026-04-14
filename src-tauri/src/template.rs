@@ -99,10 +99,9 @@ pub fn render_text(text: &str, values: &HashMap<String, String>) -> Result<Strin
             continue;
         }
 
-        let resolved = values
-            .get(variable_name)
-            .map(|value| value.trim())
-            .filter(|value| !value.is_empty());
+        // Empty string values are now allowed - they will be replaced with empty string
+        // Only truly missing variables (not in HashMap at all) are treated as missing
+        let resolved = values.get(variable_name).map(|value| value.trim());
 
         if let Some(value) = resolved {
             rendered.push_str(value);
@@ -178,15 +177,15 @@ mod tests {
     }
 
     #[test]
-    fn empty_value_is_treated_as_missing() {
+    fn empty_value_is_replaced_with_empty_string() {
         let mut values = HashMap::new();
-        values.insert("name".to_string(), "   ".to_string());
+        values.insert("name".to_string(), "".to_string());
+        values.insert("greeting".to_string(), "   ".to_string());
 
-        let error =
-            render_text("Hello {{name}}", &values).expect_err("empty value should be rejected");
-        assert_eq!(
-            error,
-            TemplateError::MissingVariables(vec!["name".to_string()])
-        );
+        // Empty and whitespace-only values are now allowed and replaced with empty string
+        let rendered = render_text("Hello {{name}}, {{greeting}}!", &values)
+            .expect("empty values should be allowed");
+        // name="" → "", greeting="   " trimmed to "" → ""
+        assert_eq!(rendered, "Hello , !");
     }
 }

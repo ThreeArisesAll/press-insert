@@ -43,10 +43,11 @@ describe('TemplateVariablesModal', () => {
     });
   });
 
-  it('preserves detached partial values when falling back to the inline modal', async () => {
+  it('accepts detached results with whitespace-only values - they are trimmed to empty strings', async () => {
     act(() => {
       useTemplateVariablesStore.getState().setDialogMode('detached');
     });
+    // Whitespace-only values are now allowed - detached result is accepted directly
     vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({
       tone: '  Formal  ',
       name: '   ',
@@ -56,22 +57,14 @@ describe('TemplateVariablesModal', () => {
 
     const pending = useTemplateVariablesStore.getState().requestVariables(['tone', 'name']);
 
-    await waitFor(() => {
-      expect(screen.getByRole('dialog', { name: 'Fill Template Variables' })).toBeInTheDocument();
+    // No fallback to inline - whitespace values are now valid
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+    // Dialog is not shown since detached resolved immediately
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await expect(pending).resolves.toEqual({
+      tone: 'Formal',
+      name: '',
     });
-
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
-      '[TemplateVariablesStore] Detached template variables window returned unresolved values, fallback to inline modal:',
-      'Please provide a value for "name".',
-    );
-    expect(screen.getByRole('textbox', { name: 'tone' })).toHaveValue('Formal');
-    expect(screen.getByRole('textbox', { name: 'name' })).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Insert' })).toBeDisabled();
-
-    act(() => {
-      useTemplateVariablesStore.getState().cancel();
-    });
-
-    await expect(pending).resolves.toBeNull();
   });
 });

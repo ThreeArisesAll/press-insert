@@ -59,7 +59,7 @@ describe('useTemplateVariablesStore', () => {
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
   });
 
-  it('rejects empty values and keeps dialog open until fixed', async () => {
+  it('allows empty values - they pass through as empty strings', async () => {
     const pending = useTemplateVariablesStore.getState().requestVariables(['name']);
 
     act(() => {
@@ -68,16 +68,10 @@ describe('useTemplateVariablesStore', () => {
       store.confirm();
     });
 
-    expect(useTemplateVariablesStore.getState().error).toBe('Please provide a value for "name".');
-    expect(useTemplateVariablesStore.getState().isOpen).toBe(true);
-
-    act(() => {
-      const store = useTemplateVariablesStore.getState();
-      store.setVariableValue('name', 'Bob');
-      store.confirm();
-    });
-
-    await expect(pending).resolves.toEqual({ name: 'Bob' });
+    // Empty values are now allowed - dialog closes with empty string
+    expect(useTemplateVariablesStore.getState().error).toBeNull();
+    expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
+    await expect(pending).resolves.toEqual({ name: '' });
   });
 
   it('returns null when user cancels', async () => {
@@ -187,22 +181,16 @@ describe('useTemplateVariablesStore', () => {
       useTemplateVariablesStore.getState().confirm();
     });
 
-    expect(useTemplateVariablesStore.getState().error).toBe('Please provide a value for "name".');
-    expect(useTemplateVariablesStore.getState().isOpen).toBe(true);
-
-    act(() => {
-      const store = useTemplateVariablesStore.getState();
-      store.setVariableValue('name', ' Alice ');
-      store.confirm();
-    });
-
+    // Empty values are now allowed - confirm succeeds even with empty name
+    expect(useTemplateVariablesStore.getState().error).toBeNull();
+    expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
     await expect(fallbackPending).resolves.toEqual({
       tone: 'Friendly',
-      name: 'Alice',
+      name: '',
     });
   });
 
-  it('does not pollute recent values when detached returns unresolved variables', async () => {
+  it('accepts whitespace-only values from detached dialog - they are trimmed to empty strings', async () => {
     const first = useTemplateVariablesStore.getState().requestVariables(['tone']);
 
     act(() => {
@@ -214,6 +202,7 @@ describe('useTemplateVariablesStore', () => {
     await expect(first).resolves.toEqual({ tone: 'Friendly' });
 
     useTemplateVariablesStore.getState().setDialogMode('detached');
+    // Whitespace-only values are now allowed and trimmed to empty strings
     vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({
       tone: '  Formal  ',
       name: '   ',
@@ -222,38 +211,16 @@ describe('useTemplateVariablesStore', () => {
     const detached = useTemplateVariablesStore.getState().requestVariables(['tone', 'name']);
     await Promise.resolve();
 
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
-      '[TemplateVariablesStore] Detached template variables window returned unresolved values, fallback to inline modal:',
-      'Please provide a value for "name".',
-    );
-    expect(useTemplateVariablesStore.getState().isOpen).toBe(true);
-    expect(useTemplateVariablesStore.getState().values).toEqual({
+    // No error - whitespace values are now allowed
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+    expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
+    await expect(detached).resolves.toEqual({
       tone: 'Formal',
       name: '',
     });
     expect(useTemplateVariablesStore.getState().recentValues).toEqual({
-      tone: 'Friendly',
-    });
-
-    act(() => {
-      useTemplateVariablesStore.getState().confirm();
-    });
-
-    expect(useTemplateVariablesStore.getState().error).toBe('Please provide a value for "name".');
-
-    act(() => {
-      const store = useTemplateVariablesStore.getState();
-      store.setVariableValue('name', ' Alice ');
-      store.confirm();
-    });
-
-    await expect(detached).resolves.toEqual({
       tone: 'Formal',
-      name: 'Alice',
-    });
-    expect(useTemplateVariablesStore.getState().recentValues).toEqual({
-      tone: 'Formal',
-      name: 'Alice',
+      name: '',
     });
   });
 

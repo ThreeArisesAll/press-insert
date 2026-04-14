@@ -65,28 +65,29 @@ describe('TemplateVariablesWindow', () => {
     window.history.replaceState({}, '', '/');
   });
 
-  it('blocks Enter submit when a required variable is still empty', async () => {
+  it('allows empty values and submits on Enter', async () => {
     render(<TemplateVariablesWindow />);
 
     const input = screen.getByLabelText('name');
+    // Empty values are now allowed - Enter should submit with empty value
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', charCode: 13 });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Please provide a value for "name".');
-    expect(mockEmit).not.toHaveBeenCalled();
-    expect(mockClose).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(mockEmit).toHaveBeenCalledWith(TEMPLATE_VARIABLES_RESOLVED_EVENT, {
+        requestId: 'req-1',
+        values: { name: '' },
+      });
+    });
+    await waitFor(() => {
+      expect(mockClose).toHaveBeenCalled();
+    });
   });
 
-  it('submits trimmed values on Enter after the required variable is filled', async () => {
+  it('submits trimmed values on Enter when filled', async () => {
     render(<TemplateVariablesWindow />);
 
     const input = screen.getByLabelText('name');
-    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', charCode: 13 });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Please provide a value for "name".');
-
     fireEvent.change(input, { target: { value: ' Alice ' } });
-    await waitFor(() => {
-      expect(screen.queryByRole('alert')).toBeNull();
-    });
 
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', charCode: 13 });
 
