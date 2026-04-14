@@ -701,7 +701,9 @@ pub async fn validate_license_command(
         });
     }
 
-    let license_key = license.license_key.unwrap();
+    let license_key = license
+        .license_key
+        .ok_or_else(|| "license key is missing".to_string())?;
     if is_dev_super_license_key(&license_key) {
         use crate::database::UpdateLicenseValidationInput;
         let now = current_unix_timestamp();
