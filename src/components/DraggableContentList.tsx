@@ -228,14 +228,14 @@ const getDefaultContainerClassName = (
   const typeBorder = contentType === 'text'
     ? 'border-l-4 border-primary'
     : contentType === 'image'
-      ? 'border-l-4 border-secondary'
+      ? 'border-l-4 border-tertiary'
       : contentType === 'video'
-        ? 'border-l-4 border-secondary'
+        ? 'border-l-4 border-tertiary'
         : contentType === 'audio'
-          ? 'border-l-4 border-secondary'
+          ? 'border-l-4 border-tertiary'
           : 'border-l-4 border-tertiary';
   const surfaceState = isSelected
-    ? 'bg-tertiary text-foreground'
+    ? 'bg-secondary text-foreground'
     : 'bg-surface hover:bg-surface/80';
   return `${base} ${typeBorder} ${surfaceState}`.trim();
 };

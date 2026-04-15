@@ -686,7 +686,7 @@ describe("DraggableContentList - Empty List Handling", () => {
       expect(imageItem?.className).toContain("hover:bg-surface/80");
     });
 
-    it("uses different left border colors for text, image and video items", () => {
+    it("uses different left border colors for text, image, video and audio items", () => {
       const mockContents = [
         createMockContent({
           id: 6,
@@ -706,6 +706,12 @@ describe("DraggableContentList - Empty List Handling", () => {
           video_path: "C:/tmp/video-border-marker.mp4",
           position: 2,
         }),
+        createMockContent({
+          id: 9,
+          content_type: "audio",
+          audio_path: "C:/tmp/audio-border-marker.mp3",
+          position: 3,
+        }),
       ];
 
       render(
@@ -721,16 +727,20 @@ describe("DraggableContentList - Empty List Handling", () => {
       const textItem = document.querySelector('[data-content-id="6"]');
       const imageItem = document.querySelector('[data-content-id="7"]');
       const videoItem = document.querySelector('[data-content-id="8"]');
+      const audioItem = document.querySelector('[data-content-id="9"]');
 
       expect(textItem).toBeInTheDocument();
       expect(imageItem).toBeInTheDocument();
       expect(videoItem).toBeInTheDocument();
+      expect(audioItem).toBeInTheDocument();
       expect(textItem?.className).toContain("border-l-4");
       expect(imageItem?.className).toContain("border-l-4");
       expect(videoItem?.className).toContain("border-l-4");
-      expect(textItem?.className).toContain("border-tertiary");
-      expect(imageItem?.className).toContain("border-info");
-      expect(videoItem?.className).toContain("border-info");
+      expect(audioItem?.className).toContain("border-l-4");
+      expect(textItem?.className).toContain("border-primary");
+      expect(imageItem?.className).toContain("border-tertiary");
+      expect(videoItem?.className).toContain("border-tertiary");
+      expect(audioItem?.className).toContain("border-tertiary");
     });
   });
 
