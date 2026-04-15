@@ -122,7 +122,7 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             type="button"
             onClick={onToggleDirectInsert}
-            className={`${NAV_ICON_BUTTON_CLASS} ${directInsertEnabled ? "text-secondary" : "text-foreground"}`}
+            className={`${NAV_ICON_BUTTON_CLASS} ${directInsertEnabled ? "text-primary" : "text-foreground"}`}
             aria-label="Toggle Direct Insert Mode"
             aria-pressed={directInsertEnabled}
           >
@@ -137,7 +137,7 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             type="button"
             onClick={onToggleAutoAppendComboSpace}
-            className={`${NAV_ICON_BUTTON_CLASS} ${autoAppendComboSpace ? "text-secondary" : "text-foreground"}`}
+            className={`${NAV_ICON_BUTTON_CLASS} ${autoAppendComboSpace ? "text-primary" : "text-foreground"}`}
             aria-label="Toggle Auto-Space"
             aria-pressed={autoAppendComboSpace}
           >
@@ -149,7 +149,7 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             type="button"
             onClick={onToggleContentItemTooltip}
-            className={`${NAV_ICON_BUTTON_CLASS} ${contentItemTooltipEnabled ? "text-secondary" : "text-foreground"}`}
+            className={`${NAV_ICON_BUTTON_CLASS} ${contentItemTooltipEnabled ? "text-primary" : "text-foreground"}`}
             aria-label="Toggle Content Tooltip"
             aria-pressed={contentItemTooltipEnabled}
           >
@@ -215,7 +215,7 @@ export const NavBar: React.FC<NavBarProps> = ({
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
             aria-label="License Status"
           >
-            {isPremium ? <CrownIcon className="w-4 h-4 text-secondary" /> : <KeyIcon className="w-4 h-4" />}
+            {isPremium ? <CrownIcon className="w-4 h-4 text-primary" /> : <KeyIcon className="w-4 h-4" />}
           </button>
         </Tooltip>
       </div>

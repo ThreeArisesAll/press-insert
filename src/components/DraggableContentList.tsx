@@ -226,16 +226,16 @@ const getDefaultContainerClassName = (
 ): string => {
   const base = 'relative flex items-center rounded-l-lg rounded-r-none transition-colors duration-200 perfect-flat';
   const typeBorder = contentType === 'text'
-    ? 'border-l-4 border-tertiary'
+    ? 'border-l-4 border-primary'
     : contentType === 'image'
-      ? 'border-l-4 border-info'
+      ? 'border-l-4 border-secondary'
       : contentType === 'video'
-        ? 'border-l-4 border-info'
+        ? 'border-l-4 border-secondary'
         : contentType === 'audio'
-          ? 'border-l-4 border-info'
+          ? 'border-l-4 border-secondary'
           : 'border-l-4 border-tertiary';
   const surfaceState = isSelected
-    ? 'bg-secondary text-foreground'
+    ? 'bg-tertiary text-foreground'
     : 'bg-surface hover:bg-surface/80';
   return `${base} ${typeBorder} ${surfaceState}`.trim();
 };
