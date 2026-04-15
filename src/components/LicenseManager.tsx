@@ -154,7 +154,8 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
       ) : (
         <div className="space-y-4">
           <div className={`rounded-xl p-4 perfect-flat ${lifecycleUI[lifecycleStatus].containerClass}`}>
-            <div className="flex items-start gap-2">
+            <div className="flex items-center gap-2">
+
               <div className="flex-1">
                 <div className="font-medium text-foreground mb-2">License Status</div>
                 <div className="text-sm text-foreground-variant">
