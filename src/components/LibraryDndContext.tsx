@@ -188,6 +188,8 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
   // Detect device capabilities on mount
   const [deviceCapabilities, setDeviceCapabilities] = useState(() => detectDeviceCapabilities());
   const isShiftPressedRef = useRef(false);
+  // Prevent duplicate reorder calls during RAF callbacks
+  const isReorderingRef = useRef(false);
 
   useEffect(() => {
     const capabilities = detectDeviceCapabilities();
@@ -456,9 +458,17 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
             position: idx,
           }));
 
-          requestAnimationFrame(() => {
+          // Use single RAF with state lock to prevent duplicate calls.
+          // queueMicrotask ensures DnD Kit sensor cleanup completes before we schedule the callback.
+          if (isReorderingRef.current) return;
+          isReorderingRef.current = true;
+          queueMicrotask(() => {
             requestAnimationFrame(() => {
-              onReorderContent(fromLibraryId, updatedContents);
+              try {
+                onReorderContent(fromLibraryId, updatedContents);
+              } finally {
+                isReorderingRef.current = false;
+              }
             });
           });
           return;
