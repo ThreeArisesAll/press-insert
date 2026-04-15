@@ -96,7 +96,7 @@ const BUILTIN_AI_MENU_OPTIONS: BuiltinAiMenuOption[] = [
 
 const MIN_TRIGGER_INTERVAL_MS = 400;
 const PANEL_WIDTH_CLASS = 'w-[28rem] max-w-[min(28rem,calc(100vw-2rem))]';
-const OVERLAY_GAP_PX = 16;
+const OVERLAY_GAP_PX = 0;
 const PANEL_VIEWPORT_MARGIN_PX = 16;
 const MENU_MIN_VISIBLE_HEIGHT_PX = 96;
 const PANEL_MIN_VISIBLE_HEIGHT_PX = 180;
