@@ -12,7 +12,9 @@ export interface StarGroupReorderEvaluation {
   blocked: boolean;
   starGroupBounds: StarGroupBounds;
   boundaryInsertionIndex: number;
+  constrainedDestinationIndex: number;
 }
+
 
 export const sortContentsForDisplay = (a: Content, b: Content): number => {
   if (a.is_starred && !b.is_starred) return -1;
@@ -78,6 +80,10 @@ export const evaluateStarGroupReorder = (
       libraryContents.length
     )
   );
+  const constrainedDestinationIndex = Math.max(
+    starGroupBounds.start,
+    Math.min(destinationIndex, starGroupBounds.end)
+  );
 
   return {
     activeContent,
@@ -86,5 +92,7 @@ export const evaluateStarGroupReorder = (
     blocked,
     starGroupBounds,
     boundaryInsertionIndex,
+    constrainedDestinationIndex,
   };
+
 };

@@ -410,12 +410,15 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
             activeIndex,
             destinationIndex
           );
-          if (!reorderEvaluation || reorderEvaluation.blocked) {
+          if (!reorderEvaluation) {
             return;
           }
 
+          const finalDestinationIndex = reorderEvaluation.constrainedDestinationIndex;
+          if (finalDestinationIndex === activeIndex) return;
 
-          const reordered = arrayMove(libraryContents, activeIndex, destinationIndex);
+          const reordered = arrayMove(libraryContents, activeIndex, finalDestinationIndex);
+
 
           const updatedContents = reordered.map((content, idx) => ({
             ...content,

@@ -244,15 +244,16 @@ describe('DraggableContentList - simple drag visuals', () => {
     expect(screen.queryByTestId('drop-line-indicator')).toBeNull();
   });
 
-  it('shows a blocked star-group indicator and clears projected placement when reorder crosses groups', () => {
+  it('snaps cross-group preview to the boundary and keeps a snapped projected placement', () => {
     const starredBoundaryContents: Content[] = [
       createMockContent({ id: 1, library_id: 1, position: 0, is_starred: true }),
       createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
+      createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
     ];
 
     vi.mocked(useSortable).mockImplementation((args: unknown) => {
       const id = String((args as { id?: string | number } | undefined)?.id ?? '');
-      return createMockSortableReturnValue(id === '2-1');
+      return createMockSortableReturnValue(id === '3-1');
     });
 
     render(
@@ -264,13 +265,13 @@ describe('DraggableContentList - simple drag visuals', () => {
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({
         active: {
-          id: '2-1',
+          id: '3-1',
           data: { current: { type: 'content', libraryId: 1 } },
         },
       });
       latestMonitorCallbacks?.onDragMove?.({
         active: {
-          id: '2-1',
+          id: '3-1',
           data: { current: { type: 'content', libraryId: 1 } },
         },
         over: { id: '1-1' },
@@ -282,17 +283,18 @@ describe('DraggableContentList - simple drag visuals', () => {
     expect(blockedDropLine.className).toContain('drop-line-indicator--blocked');
     expect(blockedDropLine.dataset.blocked).toBe('true');
     expect(blockedDropLine.style.top).not.toBe('');
-    expect(screen.queryByTestId('star-group-reorder-block-indicator')).toBeNull();
-    expect(useProjectedDropPlacementStore.getState().getProjectedDropPlacement(1)).toBeNull();
+    expect(useProjectedDropPlacementStore.getState().getProjectedDropPlacement(1)).toEqual({
+      activeSortableId: '3-1',
+      insertionIndex: 1,
+    });
 
     act(() => {
       latestMonitorCallbacks?.onDragEnd?.({});
     });
 
     expect(screen.queryByTestId('drop-line-indicator')).toBeNull();
-    expect(screen.queryByTestId('star-group-reorder-block-indicator')).toBeNull();
-
   });
+
 
   it('hides same-library drop line while Shift is held and restores it after Shift release', () => {
 

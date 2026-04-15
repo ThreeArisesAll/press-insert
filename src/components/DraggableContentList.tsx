@@ -1903,26 +1903,23 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
       return;
     }
 
-    const indicatorInsertionIndex = reorderEvaluation.blocked
+    const projectedInsertionIndex = reorderEvaluation.blocked
       ? reorderEvaluation.boundaryInsertionIndex
       : clampedInsertionIndex;
 
     const containerRect = container.getBoundingClientRect();
     const scrollContainerOffsetTop = scrollContainerRect.top - containerRect.top;
     const top = getDropLineTopFromInsertionIndex(
-      indicatorInsertionIndex,
+      projectedInsertionIndex,
       insertionOffsets,
       currentScrollContainer
     ) + scrollContainerOffsetTop;
 
-    if (reorderEvaluation.blocked) {
-      clearProjectedDropPlacement(libraryId);
-    } else {
-      setProjectedDropPlacement(libraryId, {
-        activeSortableId,
-        insertionIndex: clampedInsertionIndex,
-      });
-    }
+    setProjectedDropPlacement(libraryId, {
+      activeSortableId,
+      insertionIndex: projectedInsertionIndex,
+    });
+
 
     setDropLine((prev) => {
       if (

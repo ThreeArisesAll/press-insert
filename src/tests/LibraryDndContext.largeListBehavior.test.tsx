@@ -233,13 +233,20 @@ describe('LibraryDndContext - Large List Behavior', () => {
     expect(capturedSensors.length).toBe(3);
   });
 
-  it('should block same-library reorder across starred and unstarred groups', async () => {
+  it('should snap non-starred content to the top of its group when crossing into starred content', async () => {
     const libraries: Library[] = [createMockLibrary({ id: 1 })];
     const contents: Content[] = [
       createMockContent({ id: 1, library_id: 1, position: 0, is_starred: true }),
       createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
+      createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
     ];
     const onReorderContent = vi.fn();
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 0;
+      });
 
     render(
       <LibraryDndContext
@@ -257,7 +264,7 @@ describe('LibraryDndContext - Large List Behavior', () => {
     await act(async () => {
       await capturedOnDragEnd?.({
         active: {
-          id: '2-1',
+          id: '3-1',
           data: { current: { type: 'content' } },
         },
         over: {
@@ -266,20 +273,30 @@ describe('LibraryDndContext - Large List Behavior', () => {
       });
     });
 
-    expect(onReorderContent).not.toHaveBeenCalled();
+    expect(onReorderContent).toHaveBeenCalledTimes(1);
+    const updatedContents = onReorderContent.mock.calls[0][1];
+    expect(updatedContents.map((content: Content) => content.id)).toEqual([1, 3, 2]);
+    rafSpy.mockRestore();
   });
 
-  it('should also block projected same-library reorder across starred and unstarred groups', async () => {
+  it('should use snapped projected placement when over target is missing after crossing groups', async () => {
     const libraries: Library[] = [createMockLibrary({ id: 1 })];
     const contents: Content[] = [
       createMockContent({ id: 1, library_id: 1, position: 0, is_starred: true }),
       createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
+      createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
     ];
     const onReorderContent = vi.fn();
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 0;
+      });
 
     useProjectedDropPlacementStore.getState().setProjectedDropPlacement(1, {
-      activeSortableId: '2-1',
-      insertionIndex: 0,
+      activeSortableId: '3-1',
+      insertionIndex: 1,
     });
 
     render(
@@ -298,15 +315,65 @@ describe('LibraryDndContext - Large List Behavior', () => {
     await act(async () => {
       await capturedOnDragEnd?.({
         active: {
-          id: '2-1',
+          id: '3-1',
           data: { current: { type: 'content' } },
         },
         over: null,
       });
     });
 
-    expect(onReorderContent).not.toHaveBeenCalled();
+    expect(onReorderContent).toHaveBeenCalledTimes(1);
+    const updatedContents = onReorderContent.mock.calls[0][1];
+    expect(updatedContents.map((content: Content) => content.id)).toEqual([1, 3, 2]);
+    rafSpy.mockRestore();
   });
+
+  it('should snap starred content to the bottom of its group when crossing into normal content', async () => {
+    const libraries: Library[] = [createMockLibrary({ id: 1 })];
+    const contents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0, is_starred: true }),
+      createMockContent({ id: 2, library_id: 1, position: 1, is_starred: true }),
+      createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
+    ];
+    const onReorderContent = vi.fn();
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 0;
+      });
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={contents}
+        onMoveContent={vi.fn()}
+        onReorderContent={onReorderContent}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf('function');
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: '1-1',
+          data: { current: { type: 'content' } },
+        },
+        over: {
+          id: '3-1',
+        },
+      });
+    });
+
+    expect(onReorderContent).toHaveBeenCalledTimes(1);
+    const updatedContents = onReorderContent.mock.calls[0][1];
+    expect(updatedContents.map((content: Content) => content.id)).toEqual([2, 1, 3]);
+    rafSpy.mockRestore();
+  });
+
 
   it('should still allow same-library reorder within the same star group', async () => {
 
