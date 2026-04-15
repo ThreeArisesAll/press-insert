@@ -574,17 +574,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   };
 
   const handleOpenJsonWizard = () => {
-    handleModalClose();
     onOpenImportExportWizard();
   };
 
   const handleOpenUserGuideFromSettings = () => {
-    handleModalClose();
     onOpenUserGuide();
   };
 
   const handleOpenLicenseManagerFromSettings = () => {
-    handleModalClose();
     onOpenLicenseManager();
   };
 
