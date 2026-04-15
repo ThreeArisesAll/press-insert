@@ -29,6 +29,12 @@ import { executeContentInsert } from '../utils/insertExecution';
 import { insertContentWithPositionShift } from '../utils/contentPlacement';
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from '../hooks/useGlobalKeydown';
 import { DEFAULT_AI_ENGINE_CONFIG, type AiEngineConfig } from '../types/ai';
+import {
+  evaluateStarGroupReorder,
+  resolveDestinationIndexFromInsertion,
+  sortContentsForDisplay,
+} from '../utils/contentReorder';
+
 
 const DRAG_ROW_GAP = 1;
 const DRAG_TEXT_ITEM_HEIGHT = 56;
@@ -1219,7 +1225,9 @@ interface DragPreviewState {
 interface DropLineState {
   visible: boolean;
   top: number;
+  blocked: boolean;
 }
+
 
 interface VirtualInsertionPlacement {
   insertionIndex: number;
@@ -1437,7 +1445,9 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
   const [dropLine, setDropLine] = useState<DropLineState>({
     visible: false,
     top: 0,
+    blocked: false,
   });
+
   const setProjectedDropPlacement = useProjectedDropPlacementStore((state) => state.setProjectedDropPlacement);
   const clearProjectedDropPlacement = useProjectedDropPlacementStore((state) => state.clearProjectedDropPlacement);
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
@@ -1503,11 +1513,11 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
   }, []);
 
   // Sorting: starred content first, then by position
-  const sortedContents = useMemo(() => [...contents].sort((a, b) => {
-    if (a.is_starred && !b.is_starred) return -1;
-    if (!a.is_starred && b.is_starred) return 1;
-    return a.position - b.position;
-  }), [contents]);
+  const sortedContents = useMemo(
+    () => [...contents].sort(sortContentsForDisplay),
+    [contents]
+  );
+
 
   const rowHeights = useMemo(
     () => sortedContents.map(getContentRowHeight),
@@ -1847,6 +1857,12 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
       }
     }
 
+    const activeIndex = sortableIdToIndex.get(activeSortableId);
+    if (activeIndex == null) {
+      hideDropLine();
+      return;
+    }
+
     const insertionPlacementFromPointer = getVirtualInsertionPlacementFromPointer(
       pointerClientY,
       scrollContainerRect,
@@ -1857,11 +1873,9 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
     let insertionIndex = insertionPlacementFromPointer?.insertionIndex ?? null;
     if (insertionIndex == null) {
       const overSortableId = currentDragPreview.overSortableId;
-      const activeIndex = sortableIdToIndex.get(activeSortableId);
       const overIndex = overSortableId ? sortableIdToIndex.get(overSortableId) : null;
       if (
-        activeIndex != null
-        && overIndex != null
+        overIndex != null
         && overSortableId !== activeSortableId
       ) {
         insertionIndex = activeIndex < overIndex ? overIndex + 1 : overIndex;
@@ -1874,39 +1888,69 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
     }
 
     const clampedInsertionIndex = Math.max(0, Math.min(insertionIndex, sortedContents.length));
+    const destinationIndex = resolveDestinationIndexFromInsertion(
+      clampedInsertionIndex,
+      activeIndex,
+      sortedContents.length
+    );
+    const reorderEvaluation = evaluateStarGroupReorder(
+      sortedContents,
+      activeIndex,
+      destinationIndex
+    );
+    if (!reorderEvaluation) {
+      hideDropLine();
+      return;
+    }
+
+    const indicatorInsertionIndex = reorderEvaluation.blocked
+      ? reorderEvaluation.boundaryInsertionIndex
+      : clampedInsertionIndex;
 
     const containerRect = container.getBoundingClientRect();
     const scrollContainerOffsetTop = scrollContainerRect.top - containerRect.top;
     const top = getDropLineTopFromInsertionIndex(
-      clampedInsertionIndex,
+      indicatorInsertionIndex,
       insertionOffsets,
       currentScrollContainer
     ) + scrollContainerOffsetTop;
 
-    setProjectedDropPlacement(libraryId, {
-      activeSortableId,
-      insertionIndex: clampedInsertionIndex,
-    });
+    if (reorderEvaluation.blocked) {
+      clearProjectedDropPlacement(libraryId);
+    } else {
+      setProjectedDropPlacement(libraryId, {
+        activeSortableId,
+        insertionIndex: clampedInsertionIndex,
+      });
+    }
 
     setDropLine((prev) => {
-      if (prev.visible && Math.abs(prev.top - top) < 0.5) {
+      if (
+        prev.visible
+        && prev.blocked === reorderEvaluation.blocked
+        && Math.abs(prev.top - top) < 0.5
+      ) {
         return prev;
       }
       return {
         visible: true,
         top,
+        blocked: reorderEvaluation.blocked,
       };
     });
+
   }, [
+    clearProjectedDropPlacement,
     hideDropLine,
     libraryId,
     resolveActiveScrollContainer,
     setProjectedDropPlacement,
     sortableIdToIndex,
     insertionOffsets,
-    sortedContents.length,
+    sortedContents,
     isShiftPressed,
   ]);
+
 
   // Monitor drag preview and update drop line position
   // Note: We use specific dragPreview properties in dependencies (not the entire object)
@@ -2286,12 +2330,18 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
             {dropLine.visible && (
               <div
                 data-testid="drop-line-indicator"
-                className="drop-line-indicator"
+                className={[
+                  'drop-line-indicator',
+                  dropLine.blocked ? 'drop-line-indicator--blocked' : '',
+                ].filter(Boolean).join(' ')}
+                data-blocked={dropLine.blocked ? 'true' : 'false'}
                 style={{
                   top: `${dropLine.top}px`,
                 }}
               />
             )}
+
+
 
             {(isLoading || errorMessage) && (
               <div className="absolute top-2 left-2 right-2 z-10 flex flex-col gap-2 pointer-events-none">

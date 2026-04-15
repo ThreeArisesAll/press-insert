@@ -45,6 +45,12 @@ import {
 } from '@dnd-kit/modifiers';
 import { Content, Library } from '../types';
 import { useProjectedDropPlacementStore } from '../store';
+import {
+  evaluateStarGroupReorder,
+  resolveDestinationIndexFromInsertion,
+  sortContentsForDisplay,
+} from '../utils/contentReorder';
+
 
 const DRAGGING_CURSOR_CLASS = 'dragging-cursor-grabbing';
 
@@ -135,46 +141,7 @@ interface DragData {
   libraryId: number;
 }
 
-/**
- * Sort contents using the same rules as DraggableContentList
- */
-const sortContentsForDisplay = (a: Content, b: Content): number => {
-  if (a.is_starred && !b.is_starred) return -1;
-  if (!a.is_starred && b.is_starred) return 1;
-  return a.position - b.position;
-};
 
-const resolveDestinationIndexFromInsertion = (
-  insertionIndex: number,
-  activeIndex: number,
-  itemCount: number
-): number => {
-  const clampedInsertionIndex = Math.max(0, Math.min(insertionIndex, itemCount));
-  const rawDestinationIndex = clampedInsertionIndex > activeIndex
-    ? clampedInsertionIndex - 1
-    : clampedInsertionIndex;
-  return Math.max(0, Math.min(rawDestinationIndex, Math.max(0, itemCount - 1)));
-};
-
-const getStarGroupBounds = (
-  libraryContents: Content[],
-  isStarred: boolean
-): { start: number; end: number } | null => {
-  const start = libraryContents.findIndex((content) => content.is_starred === isStarred);
-  if (start === -1) {
-    return null;
-  }
-
-  let end = start;
-  for (let i = start + 1; i < libraryContents.length; i += 1) {
-    if (libraryContents[i]?.is_starred !== isStarred) {
-      break;
-    }
-    end = i;
-  }
-
-  return { start, end };
-};
 
 export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
   children,
@@ -418,11 +385,8 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
           const hasProjectedPlacement =
             projectedPlacement?.activeSortableId === activeSortableId;
           let destinationIndex: number | null = null;
-          let insertionIndex: number | null = null;
-          let overSortableId: string | null = null;
 
           if (hasProjectedPlacement && projectedPlacement) {
-            insertionIndex = projectedPlacement.insertionIndex;
             destinationIndex = resolveDestinationIndexFromInsertion(
               projectedPlacement.insertionIndex,
               activeIndex,
@@ -434,22 +398,22 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
             if (overSortableIdCandidate.startsWith('library-') || !overSortableIdCandidate.includes('-')) {
               return;
             }
-            overSortableId = overSortableIdCandidate;
-            const overIndex = sortableIndexById.get(overSortableId) ?? -1;
+            const overIndex = sortableIndexById.get(overSortableIdCandidate) ?? -1;
             if (overIndex === -1) return;
-            insertionIndex = overIndex;
             destinationIndex = overIndex;
           }
 
           if (destinationIndex === null || destinationIndex === activeIndex) return;
 
-          const starGroupBounds = getStarGroupBounds(libraryContents, activeContent.is_starred);
-          if (!starGroupBounds) {
+          const reorderEvaluation = evaluateStarGroupReorder(
+            libraryContents,
+            activeIndex,
+            destinationIndex
+          );
+          if (!reorderEvaluation || reorderEvaluation.blocked) {
             return;
           }
-          if (destinationIndex < starGroupBounds.start || destinationIndex > starGroupBounds.end) {
-            return;
-          }
+
 
           const reordered = arrayMove(libraryContents, activeIndex, destinationIndex);
 

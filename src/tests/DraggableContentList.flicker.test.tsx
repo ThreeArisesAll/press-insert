@@ -5,7 +5,8 @@ import { useSortable } from '@dnd-kit/sortable';
 import type { DraggableAttributes } from '@dnd-kit/core';
 import type { Content } from '../types';
 import { DraggableContentList } from '../components/DraggableContentList';
-import { useContentStore, useModalStore } from '../store';
+import { useContentStore, useModalStore, useProjectedDropPlacementStore } from '../store';
+
 
 vi.mock('@dnd-kit/sortable', async () => {
   const actual = await vi.importActual<typeof import('@dnd-kit/sortable')>('@dnd-kit/sortable');
@@ -97,6 +98,8 @@ describe('DraggableContentList - simple drag visuals', () => {
     useContentStore.setState({ selectedContentId: null });
     useModalStore.getState().closeAllModals();
     useModalStore.setState({ externalDialogOpenCount: 0 });
+    useProjectedDropPlacementStore.getState().clearAllProjectedDropPlacements();
+
     vi.mocked(useDndMonitor).mockImplementation((callbacks) => {
       latestMonitorCallbacks = callbacks as Record<string, ((event: unknown) => void) | undefined>;
     });
@@ -241,7 +244,58 @@ describe('DraggableContentList - simple drag visuals', () => {
     expect(screen.queryByTestId('drop-line-indicator')).toBeNull();
   });
 
+  it('shows a blocked star-group indicator and clears projected placement when reorder crosses groups', () => {
+    const starredBoundaryContents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0, is_starred: true }),
+      createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
+    ];
+
+    vi.mocked(useSortable).mockImplementation((args: unknown) => {
+      const id = String((args as { id?: string | number } | undefined)?.id ?? '');
+      return createMockSortableReturnValue(id === '2-1');
+    });
+
+    render(
+      <DndContext onDragEnd={vi.fn()}>
+        <DraggableContentList contents={starredBoundaryContents} libraryId={1} height={360} />
+      </DndContext>
+    );
+
+    act(() => {
+      latestMonitorCallbacks?.onDragStart?.({
+        active: {
+          id: '2-1',
+          data: { current: { type: 'content', libraryId: 1 } },
+        },
+      });
+      latestMonitorCallbacks?.onDragMove?.({
+        active: {
+          id: '2-1',
+          data: { current: { type: 'content', libraryId: 1 } },
+        },
+        over: { id: '1-1' },
+      });
+    });
+
+    const blockedDropLine = screen.getByTestId('drop-line-indicator') as HTMLElement;
+    expect(blockedDropLine).toBeTruthy();
+    expect(blockedDropLine.className).toContain('drop-line-indicator--blocked');
+    expect(blockedDropLine.dataset.blocked).toBe('true');
+    expect(blockedDropLine.style.top).not.toBe('');
+    expect(screen.queryByTestId('star-group-reorder-block-indicator')).toBeNull();
+    expect(useProjectedDropPlacementStore.getState().getProjectedDropPlacement(1)).toBeNull();
+
+    act(() => {
+      latestMonitorCallbacks?.onDragEnd?.({});
+    });
+
+    expect(screen.queryByTestId('drop-line-indicator')).toBeNull();
+    expect(screen.queryByTestId('star-group-reorder-block-indicator')).toBeNull();
+
+  });
+
   it('hides same-library drop line while Shift is held and restores it after Shift release', () => {
+
     vi.mocked(useSortable).mockImplementation((args: unknown) => {
       const id = String((args as { id?: string | number } | undefined)?.id ?? '');
       return createMockSortableReturnValue(id === '1-1');

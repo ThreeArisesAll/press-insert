@@ -5,7 +5,7 @@ import { create } from 'zustand';
  * Tracks where a dragged item would be dropped within a library
  */
 interface DropPlacement {
-  /** ID of the sortable item being hovered (format: "{libraryId}-{contentId}") */
+  /** ID of the sortable item being tracked (format: "{contentId}-{libraryId}") */
   activeSortableId: string;
   /** Index where the item would be inserted */
   insertionIndex: number;

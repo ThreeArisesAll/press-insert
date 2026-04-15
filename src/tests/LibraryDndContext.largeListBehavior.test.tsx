@@ -269,7 +269,47 @@ describe('LibraryDndContext - Large List Behavior', () => {
     expect(onReorderContent).not.toHaveBeenCalled();
   });
 
+  it('should also block projected same-library reorder across starred and unstarred groups', async () => {
+    const libraries: Library[] = [createMockLibrary({ id: 1 })];
+    const contents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0, is_starred: true }),
+      createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
+    ];
+    const onReorderContent = vi.fn();
+
+    useProjectedDropPlacementStore.getState().setProjectedDropPlacement(1, {
+      activeSortableId: '2-1',
+      insertionIndex: 0,
+    });
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={contents}
+        onMoveContent={vi.fn()}
+        onReorderContent={onReorderContent}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf('function');
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: '2-1',
+          data: { current: { type: 'content' } },
+        },
+        over: null,
+      });
+    });
+
+    expect(onReorderContent).not.toHaveBeenCalled();
+  });
+
   it('should still allow same-library reorder within the same star group', async () => {
+
     const libraries: Library[] = [createMockLibrary({ id: 1 })];
     const contents: Content[] = [
       createMockContent({ id: 1, library_id: 1, position: 0, is_starred: false }),
