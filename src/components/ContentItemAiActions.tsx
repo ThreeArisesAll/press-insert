@@ -425,9 +425,14 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
   const menuButtonClasses = useMemo(
     () => ({
       active:
-        'block h-8 w-full rounded-sm px-2 text-left text-xs transition-colors duration-200 bg-background text-foreground perfect-flat',
+        'block h-8 w-full px-2 text-left text-xs transition-colors duration-200 bg-background text-foreground perfect-flat',
       inactive:
-        'block h-8 w-full rounded-sm px-2 text-left text-xs transition-colors duration-200 text-foreground hover:bg-secondary perfect-flat',
+        'block h-8 w-full px-2 text-left text-xs transition-colors duration-200 text-foreground hover:bg-secondary perfect-flat',
+      // Position-based rounded corners for connecting list items
+      // First item: top rounded, no bottom border
+      first: 'rounded-t-sm',
+      // Last item: bottom rounded, no bottom margin
+      last: 'rounded-b-sm',
     }),
     [],
   );
@@ -1114,24 +1119,35 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
           style={menuContainerStyle}
           onMouseDown={(event) => event.stopPropagation()}
         >
-          {menuOptions.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className={activeMenuOptionId === option.id ? menuButtonClasses.active : menuButtonClasses.inactive}
-              onClick={(event) => {
-                event.stopPropagation();
-                void runAiTask(option);
-              }}
-            >
-              <span className="flex items-center gap-1">
-                <span data-testid={option.iconTestId} className="shrink-0">
-                  <option.icon className="h-4 w-4 shrink-0" />
+          {menuOptions.map((option, index, array) => {
+            const isFirst = index === 0;
+            const isLast = index === array.length - 1;
+            const isActive = activeMenuOptionId === option.id;
+            const baseClass = isActive ? menuButtonClasses.active : menuButtonClasses.inactive;
+            const positionClass = isFirst
+              ? menuButtonClasses.first
+              : isLast
+                ? menuButtonClasses.last
+                : '';
+            return (
+              <button
+                key={option.id}
+                type="button"
+                className={`${baseClass} ${positionClass}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void runAiTask(option);
+                }}
+              >
+                <span className="flex items-center gap-1">
+                  <span data-testid={option.iconTestId} className="shrink-0">
+                    <option.icon className="h-4 w-4 shrink-0" />
+                  </span>
+                  <span className="truncate">{option.label}</span>
                 </span>
-                <span className="truncate">{option.label}</span>
-              </span>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>,
         document.body,
       )}
