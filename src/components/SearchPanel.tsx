@@ -248,7 +248,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               aria-checked={matchDisplayId}
               aria-label="Match Display ID"
               onClick={() => onMatchDisplayIdChange(!matchDisplayId)}
-              className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${matchDisplayId
+              className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat hover:bg-primary ${matchDisplayId
                 ? 'bg-secondary text-background'
                 : 'bg-surface-variant text-foreground'
                 }`}
@@ -282,7 +282,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                       onClick={() => onToggleTag(tag)}
                       className={`px-2 py-1 rounded-full text-xs transition-colors duration-200 perfect-flat ${isSelected
                         ? 'bg-secondary text-background'
-                        : 'bg-surface text-foreground hover:bg-surface-variant'
+                        : 'bg-surface text-foreground hover:bg-primary'
                         }`}
                     >
                       #{tag}
