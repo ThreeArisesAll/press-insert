@@ -425,13 +425,10 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
   const menuButtonClasses = useMemo(
     () => ({
       active:
-        'block h-8 w-full px-2 text-left text-xs transition-colors duration-200 bg-background text-foreground perfect-flat',
+        'block h-8 w-full px-2 text-left text-xs transition-colors duration-200 bg-secondary text-foreground perfect-flat',
       inactive:
-        'block h-8 w-full px-2 text-left text-xs transition-colors duration-200 text-foreground hover:bg-secondary perfect-flat',
-      // Position-based rounded corners for connecting list items
-      // First item: top rounded, no bottom border
+        'block h-8 w-full px-2 text-left text-xs transition-colors duration-200 text-foreground hover:bg-primary perfect-flat',
       first: 'rounded-t-sm',
-      // Last item: bottom rounded, no bottom margin
       last: 'rounded-b-sm',
     }),
     [],
@@ -590,15 +587,8 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
     };
   }, []);
 
-  const getViewportHeight = useCallback(() => {
-    const doc = document.documentElement;
-    return window.innerHeight || doc.clientHeight || 0;
-  }, []);
-
-  const getViewportWidth = useCallback(() => {
-    const doc = document.documentElement;
-    return window.innerWidth || doc.clientWidth || 0;
-  }, []);
+  const getViewportHeight = () => window.innerHeight || document.documentElement.clientHeight || 0;
+  const getViewportWidth = () => window.innerWidth || document.documentElement.clientWidth || 0;
 
   const updateMenuDirection = useCallback(() => {
     if (!rootRef.current) {
@@ -1073,41 +1063,31 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
     [activeMenuOption, runAiTask],
   );
 
+  const triggerButton = (
+    <button
+      type="button"
+      className={rootButtonClassName}
+      onClick={(event) => {
+        event.stopPropagation();
+        setIsMenuOpen((previous) => !previous);
+      }}
+      aria-haspopup="menu"
+      aria-expanded={isMenuOpen}
+      aria-label="AI actions"
+    >
+      <span className="flex items-center justify-center">
+        <Sparkles className="w-5 h-5" />
+      </span>
+    </button>
+  );
+
   return (
     <div ref={rootRef} className={rootContainerClassName}>
       {isOverlayOpen ? (
-        <button
-          type="button"
-          className={rootButtonClassName}
-          onClick={(event) => {
-            event.stopPropagation();
-            setIsMenuOpen((previous) => !previous);
-          }}
-          aria-haspopup="menu"
-          aria-expanded={isMenuOpen}
-          aria-label="AI actions"
-        >
-          <span className="flex items-center justify-center">
-            <Sparkles className="w-5 h-5" />
-          </span>
-        </button>
+        triggerButton
       ) : (
         <Tooltip content="AI Actions">
-          <button
-            type="button"
-            className={rootButtonClassName}
-            onClick={(event) => {
-              event.stopPropagation();
-              setIsMenuOpen((previous) => !previous);
-            }}
-            aria-haspopup="menu"
-            aria-expanded={isMenuOpen}
-            aria-label="AI actions"
-          >
-            <span className="flex items-center justify-center">
-              <Sparkles className="w-5 h-5" />
-            </span>
-          </button>
+          {triggerButton}
         </Tooltip>
       )}
 
