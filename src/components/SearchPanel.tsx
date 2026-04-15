@@ -185,8 +185,16 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
         )}
       </div>
 
-      {isFilterOpen && (
-        <div className="absolute right-4 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl border border-border/20 bg-surface-variant p-4">
+      {/* Filter panel: always render but control visibility via CSS to prevent remounting flicker */}
+      <div
+        className={`absolute right-4 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl border border-border/20 bg-surface-variant p-4 transition-all duration-200 ease-out ${isFilterOpen
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 -translate-y-2 pointer-events-none'
+          }`}
+        style={{ visibility: isFilterOpen ? 'visible' : 'hidden' }}
+        aria-hidden={!isFilterOpen}
+      >
+        <div className={isFilterOpen ? 'block' : 'hidden'}>
           <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Search scope</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button
@@ -295,7 +303,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             <p className="mt-2 text-xs text-foreground-variant">No tags available.</p>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 };
