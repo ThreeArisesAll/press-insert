@@ -35,6 +35,9 @@ const DRAG_TEXT_ITEM_HEIGHT = 56;
 const DRAG_TEXT_ROW_HEIGHT = DRAG_TEXT_ITEM_HEIGHT + DRAG_ROW_GAP;
 const DRAG_IMAGE_ROW_HEIGHT = (DRAG_TEXT_ITEM_HEIGHT * 2) + DRAG_ROW_GAP;
 const CONTENT_PREVIEW_MAX_LENGTH = 320;
+const CONTENT_ITEM_TOOLTIP_MAX_LENGTH = 220;
+const CONTENT_ITEM_TOOLTIP_MAX_LINES = 2;
+
 
 /**
  * Container props type, supporting ref, all standard HTML attributes, and custom data-* attributes
@@ -97,14 +100,38 @@ interface ContentItemTooltipProps extends Omit<TooltipProps, 'children'> {
 const ContentItemTooltip: React.FC<ContentItemTooltipProps> = ({
   enabled,
   children,
+  content,
   ...tooltipProps
 }) => {
   if (!enabled) {
     return children;
   }
 
-  return <Tooltip {...tooltipProps}>{children}</Tooltip>;
+  if (typeof content === 'string') {
+    const normalizedContent = content.trim();
+    if (!normalizedContent) {
+      return children;
+    }
+
+    const truncatedContent = smartTruncate(normalizedContent, {
+      maxLength: CONTENT_ITEM_TOOLTIP_MAX_LENGTH,
+      maxLines: CONTENT_ITEM_TOOLTIP_MAX_LINES,
+      atWordBoundary: true,
+    });
+
+    return (
+      <Tooltip
+        {...tooltipProps}
+        content={<span className="content-item-tooltip-text">{truncatedContent}</span>}
+      >
+        {children}
+      </Tooltip>
+    );
+  }
+
+  return <Tooltip {...tooltipProps} content={content}>{children}</Tooltip>;
 };
+
 
 /**
  * Tooltip for action bar buttons - always enabled regardless of global tooltip setting.
@@ -166,12 +193,9 @@ const smartTruncate = (
   } = options;
   const normalizedText = maxLines <= 1 ? text.replace(/\s+/g, ' ').trim() : text;
 
-  // Early return if text is short enough
-  if (normalizedText.length <= maxLength) {
-    return normalizedText;
-  }
-
-  // Split by lines and handle multi-line content
+  // Split by lines and handle multi-line content before length checks.
+  // This keeps explicit line breaks meaningful even when the total character
+  // count is still short.
   const lines = normalizedText.split('\n');
 
   // If more lines than maxLines, truncate at line boundary
@@ -187,8 +211,14 @@ const smartTruncate = (
     return result + suffix;
   }
 
+  // Early return if text is short enough and within line limit
+  if (normalizedText.length <= maxLength) {
+    return normalizedText;
+  }
+
   // Single line or within line limit, truncate by length
   return truncateAtBoundary(normalizedText, maxLength - suffix.length, atWordBoundary) + suffix;
+
 };
 
 /**
@@ -257,7 +287,6 @@ const getButtonClassName = (): string => {
 
 interface BaseContentItemBodyProps {
   content: Content;
-  isSelected: boolean;
   idLabelClassName: string;
   actions: ContentItemActions;
   isStarUpdating: boolean;
@@ -269,8 +298,8 @@ interface BaseContentItemBodyProps {
 
 const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.memo(({
   content,
-  isSelected,
   idLabelClassName,
+
   actions,
   isStarUpdating,
   showContentItemTooltip,
@@ -291,7 +320,16 @@ const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.memo(({
     maxLines: 1,
     atWordBoundary: true,
   }), [content.note_text]);
+  const contentItemTooltipContent = useMemo(() => {
+    if (content.content_type === 'text') {
+      return contentPreview.trim();
+    }
+
+    return (content.note_text || '').trim();
+  }, [content.content_type, contentPreview, content.note_text]);
+  const shouldShowCardTooltip = showContentItemTooltip && contentItemTooltipContent.length > 0;
   const imageSrc = useMemo(() => {
+
     if (!content.image_path) return null;
     return resolveImageSrc(content.image_path);
   }, [content.image_path]);
@@ -463,255 +501,202 @@ const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.memo(({
       </div>
 
       {/* Content preview with note support */}
-      <div className={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? 'h-full' : ''}`.trim()}>
-        {content.content_type === 'image' && displayImageSrc ? (
-          <div className="flex items-center gap-2 h-full">
-            <button
-              type="button"
-              onClick={(e) => handleOpenImagePreview(e, displayImageSrc)}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="h-full aspect-square rounded-md flex-shrink-0 perfect-flat"
-              aria-label="Open content image preview"
-            >
-              <img
-                src={displayImageSrc}
-                alt="Content preview"
-                className="h-full aspect-square object-cover rounded-md"
-                loading="lazy"
-                onError={handleImageLoadError}
-              />
-            </button>
-            <div className="min-w-0 flex-1">
-              {noteTextPreview && (
-                <ContentItemTooltip
-                  enabled={showContentItemTooltip}
-                  content={content.note_text || ''}
-                  wrapperClassName="block w-full min-w-0"
-                  wrapperStyle={{ display: 'block' }}
-                  triggerAnchor="wrapper"
-                  anchorSelector="[data-content-id]"
-                >
-                  <p
-                    className="text-sm truncate min-w-0"
-                    style={{ lineHeight: '1.25rem' }}
-                  >
-                    {noteTextPreview}
-                  </p>
-                </ContentItemTooltip>
-              )}
-            </div>
-          </div>
-        ) : content.content_type === 'video' && displayVideoSrc ? (
-          <div className="flex items-center gap-2 h-full">
-            <button
-              type="button"
-              onClick={(e) => handleOpenVideoPreview(e, displayVideoSrc)}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
-              aria-label="Open content video preview"
-            >
-              <video
-                ref={(element) => {
-                  if (!displayVideoSrc) {
-                    return;
-                  }
-                  if (element) {
-                    videoThumbnailRefs.current.set(displayVideoSrc, element);
-                    return;
-                  }
-                  videoThumbnailRefs.current.delete(displayVideoSrc);
-                }}
-                src={displayVideoSrc}
-                muted
-                playsInline
-                preload="metadata"
-                className="block h-full w-full object-cover"
-                onLoadedData={() => handleVideoThumbnailLoadedData(displayVideoSrc)}
-                onError={() => setDisplayVideoSrc(null)}
-              />
-              <span
-                data-testid="video-thumbnail-play-icon"
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center justify-center"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    className="h-6 w-6 translate-x-px"
-                  >
-                    <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                  </svg>
-                </span>
-              </span>
-            </button>
-            <div className="min-w-0 flex-1">
-              {noteTextPreview && (
-                <ContentItemTooltip
-                  enabled={showContentItemTooltip}
-                  content={content.note_text || ''}
-                  wrapperClassName="block w-full min-w-0"
-                  wrapperStyle={{ display: 'block' }}
-                  triggerAnchor="wrapper"
-                  anchorSelector="[data-content-id]"
-                >
-                  <p
-                    className="text-sm truncate min-w-0"
-                    style={{ lineHeight: '1.25rem' }}
-                  >
-                    {noteTextPreview}
-                  </p>
-                </ContentItemTooltip>
-              )}
-            </div>
-          </div>
-        ) : content.content_type === 'video' ? (
-          <div className="flex items-center gap-2 min-w-0">
-            {noteTextPreview && (
-              <ContentItemTooltip
-                enabled={showContentItemTooltip}
-                content={content.note_text || ''}
-                wrapperClassName="block w-full min-w-0"
-                wrapperStyle={{ display: 'block' }}
-                triggerAnchor="wrapper"
-                anchorSelector="[data-content-id]"
-              >
-                <p
-                  className="text-sm truncate min-w-0"
-                  style={{ lineHeight: '1.25rem' }}
-                >
-                  {noteTextPreview}
-                </p>
-              </ContentItemTooltip>
-            )}
-          </div>
-        ) : content.content_type === 'audio' && displayAudioSrc ? (
-          <div className="flex items-center gap-2 h-full">
-            <button
-              type="button"
-              onClick={(e) => handleOpenAudioPreview(e, displayAudioSrc)}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
-              aria-label="Open content audio preview"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.25)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.85)_70%,_rgba(0,0,0,0.95)_100%)]"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 flex items-center justify-center"
-              >
-                <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
-              </span>
-              <span
-                data-testid="audio-thumbnail-play-icon"
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center justify-center"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    className="h-6 w-6 translate-x-px"
-                  >
-                    <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                  </svg>
-                </span>
-              </span>
-            </button>
-            <div className="min-w-0 flex-1">
-              {noteTextPreview && (
-                <ContentItemTooltip
-                  enabled={showContentItemTooltip}
-                  content={content.note_text || ''}
-                  wrapperClassName="block w-full min-w-0"
-                  wrapperStyle={{ display: 'block' }}
-                  triggerAnchor="wrapper"
-                  anchorSelector="[data-content-id]"
-                >
-                  <p
-                    className="text-sm truncate min-w-0"
-                    style={{ lineHeight: '1.25rem' }}
-                  >
-                    {noteTextPreview}
-                  </p>
-                </ContentItemTooltip>
-              )}
-            </div>
-          </div>
-        ) : content.content_type === 'audio' ? (
-          <div className="flex items-center gap-2 min-w-0">
-            {noteTextPreview && (
-              <ContentItemTooltip
-                enabled={showContentItemTooltip}
-                content={content.note_text || ''}
-                wrapperClassName="block w-full min-w-0"
-                wrapperStyle={{ display: 'block' }}
-                triggerAnchor="wrapper"
-                anchorSelector="[data-content-id]"
-              >
-                <p
-                  className="text-sm truncate min-w-0"
-                  style={{ lineHeight: '1.25rem' }}
-                >
-                  {noteTextPreview}
-                </p>
-              </ContentItemTooltip>
-            )}
-          </div>
-        ) : (
-          <div className={`flex items-center gap-2 min-w-0 ${displayNoteImageSrc ? 'h-full' : ''}`.trim()}>
-            {displayNoteImageSrc && (
+      <ContentItemTooltip
+        enabled={shouldShowCardTooltip}
+        content={contentItemTooltipContent}
+        wrapperClassName={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? 'h-full' : ''}`.trim()}
+        wrapperStyle={{ display: 'block' }}
+        triggerAnchor="wrapper"
+        anchorSelector="[data-content-id]"
+      >
+        <div className={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? 'h-full' : ''}`.trim()}>
+          {content.content_type === 'image' && displayImageSrc ? (
+            <div className="flex items-center gap-2 h-full">
               <button
                 type="button"
-                onClick={(e) => handleOpenImagePreview(e, displayNoteImageSrc)}
+                onClick={(e) => handleOpenImagePreview(e, displayImageSrc)}
                 onMouseDown={(e) => e.stopPropagation()}
                 className="h-full aspect-square rounded-md flex-shrink-0 perfect-flat"
-                aria-label="Open note image preview"
+                aria-label="Open content image preview"
               >
                 <img
-                  src={displayNoteImageSrc}
-                  alt="Note preview"
+                  src={displayImageSrc}
+                  alt="Content preview"
                   className="h-full aspect-square object-cover rounded-md"
                   loading="lazy"
-                  onError={handleNoteImageLoadError}
+                  onError={handleImageLoadError}
                 />
               </button>
-            )}
-            {contentPreview ? (
-              <ContentItemTooltip
-                enabled={showContentItemTooltip}
-                content={contentPreview}
-                wrapperClassName="block w-full min-w-0"
-                wrapperStyle={{ display: 'block' }}
-                triggerAnchor="wrapper"
-                anchorSelector="[data-content-id]"
+              <div className="min-w-0 flex-1">
+                {noteTextPreview && (
+                  <p
+                    className="text-sm truncate min-w-0"
+                    style={{ lineHeight: '1.25rem' }}
+                  >
+                    {noteTextPreview}
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : content.content_type === 'video' && displayVideoSrc ? (
+            <div className="flex items-center gap-2 h-full">
+              <button
+                type="button"
+                onClick={(e) => handleOpenVideoPreview(e, displayVideoSrc)}
+                onMouseDown={(e) => e.stopPropagation()}
+                className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
+                aria-label="Open content video preview"
               >
+                <video
+                  ref={(element) => {
+                    if (!displayVideoSrc) {
+                      return;
+                    }
+                    if (element) {
+                      videoThumbnailRefs.current.set(displayVideoSrc, element);
+                      return;
+                    }
+                    videoThumbnailRefs.current.delete(displayVideoSrc);
+                  }}
+                  src={displayVideoSrc}
+                  muted
+                  playsInline
+                  preload="metadata"
+                  className="block h-full w-full object-cover"
+                  onLoadedData={() => handleVideoThumbnailLoadedData(displayVideoSrc)}
+                  onError={() => setDisplayVideoSrc(null)}
+                />
+                <span
+                  data-testid="video-thumbnail-play-icon"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      className="h-6 w-6 translate-x-px"
+                    >
+                      <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                    </svg>
+                  </span>
+                </span>
+              </button>
+              <div className="min-w-0 flex-1">
+                {noteTextPreview && (
+                  <p
+                    className="text-sm truncate min-w-0"
+                    style={{ lineHeight: '1.25rem' }}
+                  >
+                    {noteTextPreview}
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : content.content_type === 'video' ? (
+            <div className="flex items-center gap-2 min-w-0">
+              {noteTextPreview && (
                 <p
                   className="text-sm truncate min-w-0"
                   style={{ lineHeight: '1.25rem' }}
                 >
-                  {truncatedPreview}
+                  {noteTextPreview}
                 </p>
-              </ContentItemTooltip>
-            ) : (
+              )}
+            </div>
+          ) : content.content_type === 'audio' && displayAudioSrc ? (
+            <div className="flex items-center gap-2 h-full">
+              <button
+                type="button"
+                onClick={(e) => handleOpenAudioPreview(e, displayAudioSrc)}
+                onMouseDown={(e) => e.stopPropagation()}
+                className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
+                aria-label="Open content audio preview"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.25)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.85)_70%,_rgba(0,0,0,0.95)_100%)]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 flex items-center justify-center"
+                >
+                  <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
+                </span>
+                <span
+                  data-testid="audio-thumbnail-play-icon"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      className="h-6 w-6 translate-x-px"
+                    >
+                      <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                    </svg>
+                  </span>
+                </span>
+              </button>
+              <div className="min-w-0 flex-1">
+                {noteTextPreview && (
+                  <p
+                    className="text-sm truncate min-w-0"
+                    style={{ lineHeight: '1.25rem' }}
+                  >
+                    {noteTextPreview}
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : content.content_type === 'audio' ? (
+            <div className="flex items-center gap-2 min-w-0">
+              {noteTextPreview && (
+                <p
+                  className="text-sm truncate min-w-0"
+                  style={{ lineHeight: '1.25rem' }}
+                >
+                  {noteTextPreview}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className={`flex items-center gap-2 min-w-0 ${displayNoteImageSrc ? 'h-full' : ''}`.trim()}>
+              {displayNoteImageSrc && (
+                <button
+                  type="button"
+                  onClick={(e) => handleOpenImagePreview(e, displayNoteImageSrc)}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="h-full aspect-square rounded-md flex-shrink-0 perfect-flat"
+                  aria-label="Open note image preview"
+                >
+                  <img
+                    src={displayNoteImageSrc}
+                    alt="Note preview"
+                    className="h-full aspect-square object-cover rounded-md"
+                    loading="lazy"
+                    onError={handleNoteImageLoadError}
+                  />
+                </button>
+              )}
               <p
                 className="text-sm truncate min-w-0"
                 style={{ lineHeight: '1.25rem' }}
               >
                 {truncatedPreview}
               </p>
-            )}
-          </div>
-        )}
-      </div>
+            </div>
+          )}
+        </div>
+      </ContentItemTooltip>
+
       <ImagePreviewDialog
         isOpen={isItemImagePreviewOpen}
         onOpenChange={(open) => {
@@ -836,9 +821,9 @@ const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.memo(({
   // are memoized in the parent component (SortableContentItem).
   return (
     contentEquals &&
-    prev.isSelected === next.isSelected &&
     prev.idLabelClassName === next.idLabelClassName &&
     prev.isStarUpdating === next.isStarUpdating &&
+
     prev.showContentItemTooltip === next.showContentItemTooltip &&
     prev.aiEngineConfig === next.aiEngineConfig &&
     prev.showActionButtons === next.showActionButtons
@@ -889,8 +874,8 @@ const BaseContentItem: React.FC<BaseContentItemProps> = ({
     >
       <BaseContentItemBody
         content={content}
-        isSelected={isSelected}
         idLabelClassName={finalIdLabelClassName}
+
         actions={actions}
         isStarUpdating={isStarUpdating}
         showContentItemTooltip={showContentItemTooltip}

@@ -51,7 +51,8 @@ vi.mock("@dnd-kit/sortable", () => ({
     transform: null,
     isDragging: false,
   })),
-  SortableContext: vi.fn(({ children, items, strategy }) => <>{children}</>),
+  SortableContext: vi.fn(({ children }) => <>{children}</>),
+
   verticalListSortingStrategy: vi.fn(),
 }));
 
@@ -336,7 +337,7 @@ describe("DraggableContentList - Empty List Handling", () => {
   });
 
   describe("note rendering", () => {
-    it("replaces native title tooltip on text preview with Tooltip component when enabled", async () => {
+    it("replaces native title tooltip on text preview with a truncated Tooltip when enabled", async () => {
       const fullText =
         "This is a long tooltip content for text preview ".repeat(12);
       const mockContents = [
@@ -366,9 +367,47 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       fireEvent.mouseEnter(textPreview as Element);
       await waitFor(() => {
-        expect(screen.getByRole("tooltip")).toHaveTextContent(fullText.trim());
+        const tooltip = screen.getByRole("tooltip");
+        expect(tooltip.querySelector(".content-item-tooltip-text")).toBeInTheDocument();
+        expect(tooltip.textContent?.endsWith("...")).toBe(true);
+        expect((tooltip.textContent || "").length).toBeLessThan(fullText.trim().length);
       });
     });
+
+    it("truncates content item tooltip to at most two lines", async () => {
+      const fullText = "Line 1\nLine 2\nLine 3 should be hidden";
+      const mockContents = [
+        createMockContent({
+          id: 104,
+          content_type: "text",
+          text_value: fullText,
+        }),
+      ];
+
+      render(
+        <DndContext onDragEnd={vi.fn()}>
+          <DraggableContentList
+            contents={mockContents}
+            libraryId={mockLibraryId}
+            height={mockHeight}
+            showContentItemTooltip
+          />
+        </DndContext>,
+      );
+
+      const textPreview = document.querySelector(
+        '[data-content-id="104"] p.text-sm.truncate',
+      );
+      expect(textPreview).toBeInTheDocument();
+
+      fireEvent.mouseEnter(textPreview as Element);
+      await waitFor(() => {
+        const tooltip = screen.getByRole("tooltip");
+        expect(tooltip.textContent).toBe("Line 1\nLine 2...");
+        expect(tooltip.querySelector(".content-item-tooltip-text")).toBeInTheDocument();
+      });
+    });
+
 
     it("does not render tooltip when content item tooltip is disabled", async () => {
       vi.useFakeTimers();
@@ -410,7 +449,43 @@ describe("DraggableContentList - Empty List Handling", () => {
       }
     });
 
+    it("shows image note tooltip when hovering the content preview area", async () => {
+      const fullNote = "Image note tooltip should appear from preview area hover";
+      const mockContents = [
+        createMockContent({
+          id: 103,
+          content_type: "image",
+          image_path: "C:/tmp/tooltip-image.png",
+          note_text: fullNote,
+        }),
+      ];
+
+      render(
+        <DndContext onDragEnd={vi.fn()}>
+          <DraggableContentList
+            contents={mockContents}
+            libraryId={mockLibraryId}
+            height={mockHeight}
+            showContentItemTooltip
+          />
+        </DndContext>,
+      );
+
+      const previewArea = screen
+        .getByRole("button", { name: "Open content image preview" })
+        .closest("span[aria-describedby]");
+
+      expect(previewArea).toBeInTheDocument();
+
+      fireEvent.mouseEnter(previewArea as Element);
+      await waitFor(() => {
+        expect(screen.getByRole("tooltip")).toHaveTextContent(fullNote);
+      });
+    });
+
+
     it("renders text item note image preview on the left without placeholder fallback", () => {
+
       const mockContents = [
         createMockContent({
           id: 1,

@@ -396,6 +396,15 @@
   transition: opacity 300ms ease, visibility 300ms ease;
 }
 
+.content-item-tooltip-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
 .tooltip.visible {
   opacity: 1;
   visibility: visible;
