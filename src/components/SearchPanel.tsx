@@ -187,9 +187,9 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
 
       {/* Filter panel: always render but control visibility via CSS to prevent remounting flicker */}
       <div
-        className={`absolute right-4 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl border bg-surface-variant p-4 transition-all duration-200 ease-out ${isFilterOpen
-          ? 'opacity-100 translate-y-0 pointer-events-auto border-border/20'
-          : 'opacity-0 -translate-y-2 pointer-events-none border-transparent'
+        className={`absolute right-4 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl border border-border/20 bg-surface-variant p-4 ${isFilterOpen
+          ? 'opacity-100 pointer-events-auto'
+          : 'opacity-0 pointer-events-none'
           }`}
         style={{ visibility: isFilterOpen ? 'visible' : 'hidden' }}
         aria-hidden={!isFilterOpen}
