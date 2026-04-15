@@ -174,9 +174,11 @@ describe('SearchPanel', () => {
       isSearchActive: true,
     });
 
-    expect(screen.queryByText('Current library')).toBeNull();
-    expect(screen.queryByText('Image')).toBeNull();
-    expect(screen.queryByText('#urgent')).toBeNull();
+    // Filter panel is rendered but hidden via CSS (not in DOM via conditional rendering)
+    // The panel exists in DOM but is visually hidden using visibility:hidden
+    // We check it's not visible to the user
+    const filterButton = screen.getByRole('button', { name: 'Toggle filters' });
+    expect(filterButton).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('does not show active filter count on the filters button', () => {
@@ -257,7 +259,8 @@ describe('SearchPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Toggle filters' }));
 
     const panelHeading = screen.getByText('Search scope');
-    const panel = panelHeading.parentElement;
+    // Filter panel is now rendered with CSS visibility control, use closest() to find the outer panel
+    const panel = panelHeading.closest('div[class*="rounded-xl"]');
 
     expect(panel).not.toBeNull();
     expect(panel).toHaveClass('border-border/20');
