@@ -97,6 +97,10 @@ fn is_valid_clipboard_size(bytes: &[u8]) -> bool {
     !bytes.is_empty() && bytes.len() <= MAX_CLIPBOARD_READ_SIZE
 }
 
+fn has_gif_signature(bytes: &[u8]) -> bool {
+    bytes.starts_with(GIF87A_MAGIC) || bytes.starts_with(GIF89A_MAGIC)
+}
+
 // ============================================================================
 // Clipboard Manager
 // ============================================================================
@@ -245,62 +249,31 @@ impl ClipboardManager {
     /// Check if clipboard contains GIF data (Windows only)
     #[cfg(target_os = "windows")]
     fn check_for_gif() -> Option<Vec<u8>> {
-        use windows::Win32::Foundation::HWND;
-        use windows::Win32::System::DataExchange::{
-            CloseClipboard, EnumClipboardFormats, GetClipboardData, OpenClipboard,
-        };
-        use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
+        use clipboard_win::{raw, Clipboard};
 
-        unsafe {
-            if OpenClipboard(HWND(std::ptr::null_mut())).is_ok() {
-                let mut result = None;
-                let mut format: u32 = 0;
+        let _clipboard_guard = Clipboard::new_attempts(3).ok()?;
 
-                // Enumerate all clipboard formats
-                loop {
-                    format = EnumClipboardFormats(format);
-                    if format == 0 {
-                        break;
-                    }
-
-                    if let Ok(data) = GetClipboardData(format) {
-                        if !data.is_invalid() {
-                            // Convert HANDLE to HGLOBAL for memory operations
-                            let hglobal = windows::Win32::Foundation::HGLOBAL(data.0);
-                            let ptr = GlobalLock(hglobal);
-                            if !ptr.is_null() {
-                                let size = GlobalSize(hglobal);
-                                // Limit read size to prevent DoS attacks
-                                let read_size = size.min(MAX_CLIPBOARD_READ_SIZE);
-                                let bytes = std::slice::from_raw_parts(ptr as *const u8, read_size);
-
-                                // Check for GIF magic bytes
-                                if bytes.len() > 6
-                                    && bytes[0] == b'G'
-                                    && bytes[1] == b'I'
-                                    && bytes[2] == b'F'
-                                    && bytes[3] == b'8'
-                                    && (bytes[4] == b'7' || bytes[4] == b'9')
-                                    && bytes[5] == b'a'
-                                {
-                                    result = Some(bytes.to_vec());
-                                }
-
-                                let _ = GlobalUnlock(hglobal);
-                            }
-                        }
-                        if result.is_some() {
-                            break;
-                        }
-                    }
-                }
-
-                let _ = CloseClipboard();
-                result
-            } else {
-                None
+        for format_name in ["GIF", "image/gif", "image/x-gif", "gif"] {
+            let Some(format) = raw::register_format(format_name) else {
+                continue;
+            };
+            let format_code = format.get();
+            if !raw::is_format_avail(format_code) {
+                continue;
             }
+
+            let mut bytes = Vec::new();
+            if raw::get_vec(format_code, &mut bytes).is_err() {
+                continue;
+            }
+            if !is_valid_clipboard_size(&bytes) || !has_gif_signature(&bytes) {
+                continue;
+            }
+
+            return Some(bytes);
         }
+
+        None
     }
 
     fn validate_image_dimensions(width: u32, height: u32) -> Result<u64, String> {
@@ -819,10 +792,7 @@ impl ClipboardManager {
                 }
                 let extension = file_utils::get_extension_lowercase(path).unwrap_or_default();
 
-                if extension == "gif"
-                    && bytes.len() >= 6
-                    && (bytes.starts_with(GIF87A_MAGIC) || bytes.starts_with(GIF89A_MAGIC))
-                {
+                if extension == "gif" && has_gif_signature(&bytes) {
                     return Some(ClipboardContent::AnimatedGif(bytes));
                 }
 
@@ -1229,6 +1199,14 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
+
+    #[test]
+    fn detects_gif_signatures() {
+        assert!(super::has_gif_signature(b"GIF87a-trace"));
+        assert!(super::has_gif_signature(b"GIF89a-trace"));
+        assert!(!super::has_gif_signature(b"GIF00a-trace"));
+        assert!(!super::has_gif_signature(b"not-a-gif"));
+    }
 
     #[test]
     fn choose_content_prefers_non_empty_text_over_image() {

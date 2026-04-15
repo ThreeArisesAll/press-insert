@@ -248,9 +248,9 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               aria-checked={matchDisplayId}
               aria-label="Match Display ID"
               onClick={() => onMatchDisplayIdChange(!matchDisplayId)}
-              className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat hover:bg-primary ${matchDisplayId
-                ? 'bg-secondary text-background'
-                : 'bg-surface-variant text-foreground'
+              className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${matchDisplayId
+                ? 'bg-secondary text-background hover:bg-secondary'
+                : 'bg-surface-variant text-foreground hover:bg-primary'
                 }`}
             >
               {matchDisplayId ? 'On' : 'Off'}
@@ -271,7 +271,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
           </div>
 
           {availableTags.length > 0 ? (
-            <div className="mt-1 max-h-32 overflow-y-auto scrollbar-hide pr-1">
+            <div className="mt-2 max-h-32 overflow-y-auto scrollbar-hide pr-1">
               <div className="flex flex-wrap gap-2">
                 {availableTags.map((tag) => {
                   const isSelected = selectedTags.includes(tag);
@@ -292,7 +292,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               </div>
             </div>
           ) : (
-            <p className="mt-1 text-xs text-foreground-variant">No tags available.</p>
+            <p className="mt-2 text-xs text-foreground-variant">No tags available.</p>
           )}
         </div>
       )}
