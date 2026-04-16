@@ -106,14 +106,7 @@ export function filterContentsForSearch(
       return true;
     }
 
-    const querySources = [
-      content.text_value ?? "",
-      content.note_text ?? "",
-      content.image_path ?? "",
-      content.video_path ?? "",
-      content.audio_path ?? "",
-      contentTags.join(" "),
-    ];
+    const querySources = [content.text_value ?? "", content.note_text ?? "", contentTags.join(" ")];
     if (shouldMatchLibraryName) {
       querySources.push(libraryNamesById.get(content.library_id) ?? "");
     }
