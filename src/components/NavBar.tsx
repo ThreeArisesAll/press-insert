@@ -25,6 +25,24 @@ const APP_VERSION = packageJson.version;
 const NAV_ICON_BUTTON_CLASS =
   "flex items-center justify-center transition-colors duration-200 perfect-flat hover:text-primary";
 
+/**
+ * Nav button blur handler - prevents focus from sticking after click.
+ * Using onFocus + onClick setTimeout ensures the button never retains focus,
+ * which prevents Enter key from accidentally triggering the button's click handler.
+ */
+const blurOnFocus = (e: React.FocusEvent<HTMLButtonElement>) => {
+  e.currentTarget.blur();
+};
+
+const blurAfterClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+  // Capture reference immediately since React pools/destroys event objects after handler returns.
+  const button = e.currentTarget as HTMLButtonElement | null;
+  if (!button) return;
+  setTimeout(() => {
+    button.blur();
+  }, 0);
+};
+
 export interface NavBarProps {
   theme: ThemeMode;
   windowBehavior: WindowBehavior;
@@ -125,12 +143,8 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             type="button"
             onClick={onToggleDirectInsert}
-            onMouseDown={(e) => {
-              // Blur button after click to prevent focus from sticking.
-              // This ensures Enter key won't accidentally trigger this button's click
-              // when user navigates content list with arrow keys afterward.
-              e.currentTarget.blur();
-            }}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} ${
               directInsertEnabled ? "text-primary" : "text-foreground"
             }`}
@@ -149,9 +163,8 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             type="button"
             onClick={onToggleAutoAppendComboSpace}
-            onMouseDown={(e) => {
-              e.currentTarget.blur();
-            }}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} ${
               autoAppendComboSpace ? "text-primary" : "text-foreground"
             }`}
@@ -173,9 +186,8 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             type="button"
             onClick={onToggleContentItemTooltip}
-            onMouseDown={(e) => {
-              e.currentTarget.blur();
-            }}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} ${
               contentItemTooltipEnabled ? "text-primary" : "text-foreground"
             }`}
@@ -194,9 +206,8 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             type="button"
             onClick={handleWindowBehaviorToggle}
-            onMouseDown={(e) => {
-              e.currentTarget.blur();
-            }}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
             aria-label="Toggle Window Mode"
           >
@@ -211,9 +222,8 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             type="button"
             onClick={handleThemeToggle}
-            onMouseDown={(e) => {
-              e.currentTarget.blur();
-            }}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
             aria-label="Toggle Theme"
           >
@@ -225,9 +235,8 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             type="button"
             onClick={onUserGuideClick}
-            onMouseDown={(e) => {
-              e.currentTarget.blur();
-            }}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
             aria-label="Open User Guide"
           >
@@ -239,9 +248,8 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             type="button"
             onClick={onOpenSettings}
-            onMouseDown={(e) => {
-              e.currentTarget.blur();
-            }}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
             aria-label="Open Settings Center"
           >
@@ -256,9 +264,8 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             type="button"
             onClick={onLicenseClick}
-            onMouseDown={(e) => {
-              e.currentTarget.blur();
-            }}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
             aria-label="License Status"
           >
@@ -306,9 +313,8 @@ export const ThemeToggleButton: React.FC<{
   return (
     <button
       onClick={handleToggle}
-      onMouseDown={(e) => {
-        e.currentTarget.blur();
-      }}
+      onFocus={blurOnFocus}
+      onMouseDown={blurAfterClick}
       className={`transition-colors duration-200 perfect-flat text-foreground hover:text-secondary ${className}`}
       aria-label="Toggle Theme"
       title={`Current Theme: ${theme === "light" ? "Light" : theme === "dark" ? "Dark" : "System"}`}
