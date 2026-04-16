@@ -1,5 +1,8 @@
 # CHANGELOG.md
 
+- 新增：当添加新内容项时，Combined Preview 预览区域自动滚动到底部
+  - 修复 ✅：在 ComboIndicator 中使用 `useRef` 引用 `<pre>` 元素，并通过 `useEffect` 监听 `previewText` 变化，自动设置 `scrollTop = scrollHeight`
+  - 提交：`src/components/ComboIndicator.tsx`
 - 修复：navbar 按钮点击后，在内容列表按 Enter 键会错误触发按钮点击而不是插入内容
   - 根因：`useQuickInsertKeyHandler` 对 BUTTON 元素返回 early 时未阻止默认行为，且按钮点击后焦点未释放导致 Enter 键继续触发按钮
   - 修复 ✅：在 NavBar 所有按钮上添加 `onFocus={blurOnFocus}` 和 `onMouseDown={blurAfterClick}`，双重机制确保按钮永远不会持有焦点（`onFocus` 在 focus 时立即 blur，`setTimeout(blur, 0)` 在点击序列完成后兜底）

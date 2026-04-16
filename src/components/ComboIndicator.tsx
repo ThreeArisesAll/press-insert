@@ -10,7 +10,7 @@
  * - Follows project style constraints (no box-shadow, no transform animation, 300ms transition)
  */
 
-import React, { Fragment } from "react";
+import React, { Fragment, useRef, useEffect } from "react";
 import type { Content } from "../types";
 
 // ============================================================================
@@ -71,6 +71,16 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
   cancel,
   showAnimation = true,
 }) => {
+  // Ref for auto-scroll to bottom when preview text changes
+  const previewRef = useRef<HTMLPreElement>(null);
+
+  // Auto-scroll to bottom when previewText changes (new items added)
+  useEffect(() => {
+    const pre = previewRef.current;
+    if (!pre) return;
+    pre.scrollTop = pre.scrollHeight;
+  }, [previewText]);
+
   // Don't render if not in combo insert mode
   if (comboState === "normal") {
     return null;
@@ -206,7 +216,10 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
               <p className="text-xs text-foreground-variant mb-2 uppercase tracking-wider">
                 Combined Preview
               </p>
-              <pre className="text-sm text-foreground whitespace-pre-wrap break-words font-sans max-h-40 overflow-y-auto scrollbar-hide">
+              <pre
+                ref={previewRef}
+                className="text-sm text-foreground whitespace-pre-wrap break-words font-sans max-h-40 overflow-y-auto scrollbar-hide"
+              >
                 {previewText || "No text content available"}
               </pre>
 
