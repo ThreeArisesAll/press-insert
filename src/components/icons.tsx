@@ -747,6 +747,22 @@ export const Sparkles: React.FC<{ className?: string }> = ({ className = "w-5 h-
   </svg>
 );
 
+export const Search: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <circle cx="11" cy="11" r="8" />
+    <path d="m21 21-4.3-4.3" />
+  </svg>
+);
+
 export const ChevronDown: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"

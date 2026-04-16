@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Settings, X } from "./icons";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Search, Settings, X } from "./icons";
 import { Tooltip } from "./Tooltip";
 import type { SearchContentType, SearchScope } from "../utils/contentSearch";
 
@@ -55,6 +55,8 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
     selectedTags.length > 0 ||
     hasActiveDisplayIdFilter;
 
+  const selectedTagsSet = useMemo(() => new Set(selectedTags), [selectedTags]);
+
   useEffect(() => {
     if (!isFilterOpen) {
       return;
@@ -93,18 +95,10 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   };
 
   const handleToggleContentType = (nextType: SearchContentType) => {
-    const currentSelection = new Set(contentTypes);
-    if (currentSelection.has(nextType)) {
-      currentSelection.delete(nextType);
-    } else {
-      currentSelection.add(nextType);
-    }
-
-    const nextSelection = CONTENT_TYPE_OPTIONS.map((option) => option.value).filter((value) =>
-      currentSelection.has(value)
-    );
-
-    onContentTypesChange(nextSelection);
+    const newSelection = contentTypes.includes(nextType)
+      ? contentTypes.filter((t) => t !== nextType)
+      : [...contentTypes, nextType];
+    onContentTypesChange(newSelection);
   };
 
   return (
@@ -115,19 +109,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground-variant"
             aria-hidden="true"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="w-4 h-4"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
+            <Search className="w-4 h-4" />
           </span>
 
           <input
@@ -184,131 +166,128 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
 
       {/* Filter panel: always render but control visibility via CSS to prevent remounting flicker */}
       <div
-        className={`absolute right-4 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl border border-border/20 bg-surface-variant p-4 ${
+        className={`absolute right-4 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl border border-border/20 bg-surface-variant p-4 transition-opacity duration-200 ${
           isFilterOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
-        style={{ visibility: isFilterOpen ? "visible" : "hidden" }}
         aria-hidden={!isFilterOpen}
       >
-        <div className={isFilterOpen ? "block" : "hidden"}>
+        <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
+          Search scope
+        </p>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => onScopeChange("global")}
+            className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
+              scope === "global"
+                ? "bg-secondary text-background"
+                : "bg-surface text-foreground hover:bg-primary"
+            }`}
+          >
+            Global
+          </button>
+          <button
+            type="button"
+            onClick={() => onScopeChange("current")}
+            className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
+              scope === "current"
+                ? "bg-secondary text-background"
+                : "bg-surface text-foreground hover:bg-primary"
+            }`}
+          >
+            Current
+          </button>
+        </div>
+
+        <p className="mt-4 text-xs font-semibold text-foreground uppercase tracking-wide">
+          Content type
+        </p>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => onContentTypesChange([])}
+            className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
+              contentTypes.length === 0
+                ? "bg-secondary text-background"
+                : "bg-surface text-foreground hover:bg-primary"
+            }`}
+          >
+            All
+          </button>
+          {CONTENT_TYPE_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => handleToggleContentType(option.value)}
+              className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
+                contentTypes.includes(option.value)
+                  ? "bg-secondary text-background"
+                  : "bg-surface text-foreground hover:bg-primary"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between rounded-lg bg-surface pl-3 pr-2 py-2 perfect-flat">
           <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
-            Search scope
+            Match Display ID
           </p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={matchDisplayId}
+            aria-label="Match Display ID"
+            onClick={() => onMatchDisplayIdChange(!matchDisplayId)}
+            className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
+              matchDisplayId
+                ? "bg-secondary text-background hover:bg-secondary"
+                : "bg-surface-variant text-foreground hover:bg-primary"
+            }`}
+          >
+            {matchDisplayId ? "On" : "Off"}
+          </button>
+        </div>
+
+        <div className="mt-4 flex items-center justify-between">
+          <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Tags</p>
+          {selectedTags.length > 0 && (
             <button
               type="button"
-              onClick={() => onScopeChange("global")}
-              className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                scope === "global"
-                  ? "bg-secondary text-background"
-                  : "bg-surface text-foreground hover:bg-primary"
-              }`}
+              onClick={onClearTags}
+              className="text-xs text-foreground-variant hover:text-foreground transition-colors duration-200 perfect-flat"
             >
-              Global
+              Clear tags
             </button>
-            <button
-              type="button"
-              onClick={() => onScopeChange("current")}
-              className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                scope === "current"
-                  ? "bg-secondary text-background"
-                  : "bg-surface text-foreground hover:bg-primary"
-              }`}
-            >
-              Current
-            </button>
-          </div>
-
-          <p className="mt-4 text-xs font-semibold text-foreground uppercase tracking-wide">
-            Content type
-          </p>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => onContentTypesChange([])}
-              className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                contentTypes.length === 0
-                  ? "bg-secondary text-background"
-                  : "bg-surface text-foreground hover:bg-primary"
-              }`}
-            >
-              All
-            </button>
-            {CONTENT_TYPE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => handleToggleContentType(option.value)}
-                className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                  contentTypes.includes(option.value)
-                    ? "bg-secondary text-background"
-                    : "bg-surface text-foreground hover:bg-primary"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-4 flex items-center justify-between rounded-lg bg-surface pl-3 pr-2 py-2 perfect-flat">
-            <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
-              Match Display ID
-            </p>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={matchDisplayId}
-              aria-label="Match Display ID"
-              onClick={() => onMatchDisplayIdChange(!matchDisplayId)}
-              className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
-                matchDisplayId
-                  ? "bg-secondary text-background hover:bg-secondary"
-                  : "bg-surface-variant text-foreground hover:bg-primary"
-              }`}
-            >
-              {matchDisplayId ? "On" : "Off"}
-            </button>
-          </div>
-
-          <div className="mt-4 flex items-center justify-between">
-            <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Tags</p>
-            {selectedTags.length > 0 && (
-              <button
-                type="button"
-                onClick={onClearTags}
-                className="text-xs text-foreground-variant hover:text-foreground transition-colors duration-200 perfect-flat"
-              >
-                Clear tags
-              </button>
-            )}
-          </div>
-
-          {availableTags.length > 0 ? (
-            <div className="mt-2 max-h-32 overflow-y-auto scrollbar-hide pr-1">
-              <div className="flex flex-wrap gap-2">
-                {availableTags.map((tag) => {
-                  const isSelected = selectedTags.includes(tag);
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => onToggleTag(tag)}
-                      className={`px-2 py-1 rounded-full text-xs transition-colors duration-200 perfect-flat ${
-                        isSelected
-                          ? "bg-secondary text-background"
-                          : "bg-surface text-foreground hover:bg-primary"
-                      }`}
-                    >
-                      #{tag}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <p className="mt-2 text-xs text-foreground-variant">No tags available.</p>
           )}
         </div>
+
+        {availableTags.length > 0 ? (
+          <div className="mt-2 max-h-32 overflow-y-auto scrollbar-hide pr-1">
+            <div className="flex flex-wrap gap-2">
+              {availableTags.map((tag) => {
+                const isSelected = selectedTagsSet.has(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => onToggleTag(tag)}
+                    className={`px-2 py-1 rounded-full text-xs transition-colors duration-200 perfect-flat ${
+                      isSelected
+                        ? "bg-secondary text-background"
+                        : "bg-surface text-foreground hover:bg-primary"
+                    }`}
+                  >
+                    #{tag}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-foreground-variant">No tags available.</p>
+        )}
       </div>
     </div>
   );
