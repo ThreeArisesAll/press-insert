@@ -27,17 +27,18 @@ const NAV_ICON_BUTTON_CLASS =
 
 /**
  * Nav button blur handler - prevents focus from sticking after click.
- * Using onFocus + onClick setTimeout ensures the button never retains focus,
- * which prevents Enter key from accidentally triggering the button's click handler.
+ * Blurs immediately on focus to prevent Enter key from accidentally
+ * triggering the button when the user navigates content with arrow keys.
  */
 const blurOnFocus = (e: React.FocusEvent<HTMLButtonElement>) => {
   e.currentTarget.blur();
 };
 
 const blurAfterClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-  // Capture reference immediately since React pools/destroys event objects after handler returns.
-  const button = e.currentTarget as HTMLButtonElement | null;
-  if (!button) return;
+  // Use setTimeout to blur after React finishes processing the click event.
+  // This prevents focus from sticking, which would cause Enter key to
+  // accidentally trigger the button when user navigates with arrow keys.
+  const button = e.currentTarget as HTMLButtonElement;
   setTimeout(() => {
     button.blur();
   }, 0);
