@@ -1,0 +1,1168 @@
+/**
+ * DraggableContentList 主组件模块
+ *
+ * 本模块包含 DraggableContentList 主组件及其所有子模块的导出。
+ *
+ * 模块结构：
+ * - types.ts: 类型定义
+ * - constants.ts: 常量定义
+ * - dragUtils.ts: 拖拽工具函数
+ * - contentUtils.ts: 内容渲染工具
+ * - TooltipComponents.tsx: Tooltip 组件
+ * - ContentItemBody.tsx: 内容项主体组件
+ * - BaseContentItem.tsx: 基础内容项组件
+ * - SortableContentItem.tsx: 可排序内容项组件
+ * - VirtualizedContentRow.tsx: 虚拟化行组件
+ * - DragOverlayItem.tsx: 拖拽覆盖层组件
+ * - eventHandlers.ts: 事件处理函数
+ * - DraggableContentList.tsx: 主组件（整合所有模块）
+ *
+ * @module DraggableContentList
+ */
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { List } from "react-window";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { useDndMonitor } from "@dnd-kit/core";
+import { Content } from "../../types";
+import { DEFAULT_AI_ENGINE_CONFIG } from "../../types/ai";
+import {
+  useContentStore,
+  useModalStore,
+  useAppStore,
+  useProjectedDropPlacementStore,
+} from "../../store";
+import {
+  clearSelectedContentIdInStores,
+  setSelectedContentIdInStores,
+  toggleSelectedContentIdInStores,
+} from "../../store/selectedContentSync";
+import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
+import { sortContentsForDisplay } from "../../utils/contentReorder";
+
+// 子组件
+import { VirtualizedContentRow } from "./VirtualizedContentRow";
+import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicators";
+
+// 类型
+import type {
+  DraggableContentListProps,
+  DragPreviewState,
+  DropLineState,
+  VirtualizedRowProps,
+} from "./types";
+
+// 常量
+import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "./constants";
+
+// 工具函数
+import {
+  getLibraryIdFromSortableId,
+  getPointerClientYFromActivatorEvent,
+  getPointerClientXFromActivatorEvent,
+  getPointerClientYFromMoveEvent,
+  getPointerClientXFromMoveEvent,
+  getVirtualInsertionPlacementFromPointer,
+  getAutoScrollDelta,
+  getDropLineTopFromInsertionIndex,
+  blurActiveElement,
+} from "./dragUtils";
+import {
+  resolveDestinationIndexFromInsertion,
+  evaluateStarGroupReorder,
+} from "../../utils/contentReorder";
+
+// ============================================================
+// 主组件实现
+// ============================================================
+
+/**
+ * DraggableContentList Component
+ * Content list supporting same-library sorting and cross-library drag
+ *
+ * Hybrid mode:
+ * - Drag to library tab = cross-library move (handled by LibraryDndContext)
+ * - Drag to other content = same-library sorting (handled internally by this component)
+ */
+export const DraggableContentList: React.FC<DraggableContentListProps> = ({
+  contents,
+  libraryId,
+  aiEngineConfig = DEFAULT_AI_ENGINE_CONFIG,
+  height = 600,
+  isLoading = false,
+  errorMessage = null,
+  showContentItemTooltip = false,
+}) => {
+  // ============================================================
+  // Store 状态
+  // ============================================================
+
+  const selectedContentId = useContentStore((state) => state.selectedContentId);
+  const updateContent = useContentStore((state) => state.updateContent);
+  const lastAddedContentId = useContentStore((state) => state.lastAddedContentId);
+  const clearLastAddedContentId = useContentStore((state) => state.clearLastAddedContentId);
+  const setLastAddedContentId = useContentStore((state) => state.setLastAddedContentId);
+  const inputMode = useAppStore((state) => state.inputMode);
+  const updateAppContent = useAppStore((state) => state.updateContent);
+  const openEditContentModal = useModalStore((state) => state.openEditContentModal);
+  const openMoveContentModal = useModalStore((state) => state.openMoveContentModal);
+  const openDeleteContentModal = useModalStore((state) => state.openDeleteContentModal);
+  const isAnyModalOpen = useModalStore((state) => state.isAnyModalOpen);
+  const setProjectedDropPlacement = useProjectedDropPlacementStore(
+    (state) => state.setProjectedDropPlacement
+  );
+  const clearProjectedDropPlacement = useProjectedDropPlacementStore(
+    (state) => state.clearProjectedDropPlacement
+  );
+
+  // ============================================================
+  // 本地状态
+  // ============================================================
+
+  const [dragPreview, setDragPreview] = useState<DragPreviewState>({
+    activeSortableId: null,
+    overSortableId: null,
+    pointerClientY: null,
+    pointerClientX: null,
+  });
+  const [dropLine, setDropLine] = useState<DropLineState>({
+    visible: false,
+    top: 0,
+    blocked: false,
+  });
+  const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
+  const [aiOverlayOpenSortableId, setAiOverlayOpenSortableId] = useState<string | null>(null);
+  const [isShiftPressed, setIsShiftPressed] = useState(false);
+
+  // ============================================================
+  // AI Overlay 可见性处理
+  // ============================================================
+
+  const handleAiOverlayVisibilityChange = useCallback((sortableId: string, open: boolean) => {
+    setAiOverlayOpenSortableId((previous) => {
+      if (open) {
+        return sortableId;
+      }
+      return previous === sortableId ? null : previous;
+    });
+  }, []);
+
+  // ============================================================
+  // 稳定的函数引用
+  // ============================================================
+
+  const toggleSelectedContentIdInStoresRef = useRef(toggleSelectedContentIdInStores);
+  const clearSelectedContentIdInStoresRef = useRef(clearSelectedContentIdInStores);
+  const blurActiveElementRef = useRef(blurActiveElement);
+  useEffect(() => {
+    toggleSelectedContentIdInStoresRef.current = toggleSelectedContentIdInStores;
+    clearSelectedContentIdInStoresRef.current = clearSelectedContentIdInStores;
+    blurActiveElementRef.current = blurActiveElement;
+  });
+
+  // ============================================================
+  // DropLine 隐藏
+  // ============================================================
+
+  const hideDropLine = useCallback(
+    (deferClearProjection = false) => {
+      setDropLine((prev) => {
+        if (!prev.visible) return prev;
+        return {
+          ...prev,
+          visible: false,
+        };
+      });
+      if (deferClearProjection) {
+        requestAnimationFrame(() => {
+          clearProjectedDropPlacement(libraryId);
+        });
+        return;
+      }
+      clearProjectedDropPlacement(libraryId);
+    },
+    [clearProjectedDropPlacement, libraryId]
+  );
+
+  // ============================================================
+  // Shift 键状态监听
+  // ============================================================
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Shift") {
+        setIsShiftPressed(true);
+      }
+    };
+
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === "Shift") {
+        setIsShiftPressed(false);
+      }
+    };
+
+    const handleWindowBlur = () => {
+      setIsShiftPressed(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleWindowBlur);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleWindowBlur);
+    };
+  }, []);
+
+  // ============================================================
+  // 排序和索引计算
+  // ============================================================
+
+  // Sorting: starred content first, then by position
+  const sortedContents = useMemo(() => [...contents].sort(sortContentsForDisplay), [contents]);
+
+  const rowHeights = useMemo(
+    () =>
+      sortedContents.map((content) => {
+        if (content.content_type === "image") {
+          return DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP;
+        }
+        if (content.content_type === "video" && content.video_path) {
+          return DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP;
+        }
+        if (content.content_type === "audio" && content.audio_path) {
+          return DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP;
+        }
+        if (content.content_type === "text" && content.note_image_path) {
+          return DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP;
+        }
+        return DRAG_TEXT_ROW_HEIGHT;
+      }),
+    [sortedContents]
+  );
+
+  const insertionOffsets = useMemo(() => {
+    const offsets = new Array<number>(rowHeights.length + 1);
+    offsets[0] = 0;
+    for (let index = 0; index < rowHeights.length; index += 1) {
+      offsets[index + 1] = offsets[index] + rowHeights[index];
+    }
+    return offsets;
+  }, [rowHeights]);
+
+  // Generate sortable ID list
+  const sortableIds = useMemo(
+    () => sortedContents.map((content) => `${content.id}-${libraryId}`),
+    [libraryId, sortedContents]
+  );
+
+  const sortableIdToIndex = useMemo(() => {
+    const map = new Map<string, number>();
+    sortableIds.forEach((id, index) => {
+      map.set(id, index);
+    });
+    return map;
+  }, [sortableIds]);
+  const contentIdToSortedIndex = useMemo(() => {
+    const map = new Map<number, number>();
+    sortedContents.forEach((content, index) => {
+      map.set(content.id, index);
+    });
+    return map;
+  }, [sortedContents]);
+
+  // ============================================================
+  // DnD Monitor
+  // ============================================================
+
+  const dragPreviewRef = useRef(dragPreview);
+  useEffect(() => {
+    dragPreviewRef.current = dragPreview;
+  }, [dragPreview]);
+
+  useDndMonitor({
+    onDragStart: (event) => {
+      const activeData = event.active.data.current as
+        | { type?: string; libraryId?: number }
+        | undefined;
+      if (activeData?.type !== "content") {
+        setDragPreview({
+          activeSortableId: null,
+          overSortableId: null,
+          pointerClientY: null,
+          pointerClientX: null,
+        });
+        hideDropLine();
+        return;
+      }
+
+      const activeSortableId = String(event.active.id);
+      const pointerClientY = getPointerClientYFromActivatorEvent(event.activatorEvent);
+      const pointerClientX = getPointerClientXFromActivatorEvent(event.activatorEvent);
+      setDragPreview({
+        activeSortableId,
+        overSortableId: null,
+        pointerClientY,
+        pointerClientX,
+      });
+      hideDropLine();
+    },
+    onDragMove: (event) => {
+      const activeData = event.active.data.current as { type?: string } | undefined;
+      if (activeData?.type !== "content") return;
+
+      const activeSortableId = String(event.active.id);
+      const overId = event.over?.id ? String(event.over.id) : null;
+      const pointerClientY = getPointerClientYFromMoveEvent(event.activatorEvent, event.delta?.y);
+      const pointerClientX = getPointerClientXFromMoveEvent(event.activatorEvent, event.delta?.x);
+      const isSameLibraryContentTarget =
+        overId !== null && overId.includes("-") && overId.endsWith(`-${libraryId}`);
+      const nextOverSortableId =
+        isSameLibraryContentTarget && overId !== activeSortableId ? overId : null;
+
+      setDragPreview((prev) => {
+        if (
+          prev.activeSortableId === activeSortableId &&
+          prev.overSortableId === nextOverSortableId &&
+          prev.pointerClientY === pointerClientY &&
+          prev.pointerClientX === pointerClientX
+        ) {
+          return prev;
+        }
+        return {
+          activeSortableId,
+          overSortableId: nextOverSortableId,
+          pointerClientY,
+          pointerClientX,
+        };
+      });
+    },
+    onDragEnd: () => {
+      setDragPreview({
+        activeSortableId: null,
+        overSortableId: null,
+        pointerClientY: null,
+        pointerClientX: null,
+      });
+      hideDropLine(true);
+    },
+    onDragCancel: () => {
+      setDragPreview({
+        activeSortableId: null,
+        overSortableId: null,
+        pointerClientY: null,
+        pointerClientX: null,
+      });
+      hideDropLine(true);
+    },
+  });
+
+  // ============================================================
+  // 拖拽指针位置更新
+  // ============================================================
+
+  const updateDragPointerPosition = useCallback((clientX: number, clientY: number) => {
+    if (Number.isNaN(clientX) || Number.isNaN(clientY)) {
+      return;
+    }
+    setDragPreview((prev) => {
+      if (!prev.activeSortableId) {
+        return prev;
+      }
+      if (
+        prev.pointerClientX != null &&
+        prev.pointerClientY != null &&
+        Math.abs(prev.pointerClientX - clientX) < 0.5 &&
+        Math.abs(prev.pointerClientY - clientY) < 0.5
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        pointerClientX: clientX,
+        pointerClientY: clientY,
+      };
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!dragPreview.activeSortableId) return;
+
+    const handlePointerMove = (event: PointerEvent) => {
+      updateDragPointerPosition(event.clientX, event.clientY);
+    };
+    const handleMouseMove = (event: MouseEvent) => {
+      updateDragPointerPosition(event.clientX, event.clientY);
+    };
+    const handleTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0] || event.changedTouches[0];
+      if (!touch) return;
+      updateDragPointerPosition(touch.clientX, touch.clientY);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: true });
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("touchmove", handleTouchMove);
+    };
+  }, [dragPreview.activeSortableId, updateDragPointerPosition]);
+
+  // ============================================================
+  // 键盘导航
+  // ============================================================
+
+  const handleGlobalKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      // Don't handle if list is empty
+      if (sortedContents.length === 0) return;
+      if (isAnyModalOpen()) return;
+
+      const target = event.target as HTMLElement | null;
+      const isEditableTarget =
+        !!target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      if (isEditableTarget) {
+        return;
+      }
+
+      const currentSelectedContentId = useContentStore.getState().selectedContentId;
+      const currentIndex =
+        currentSelectedContentId !== null
+          ? contentIdToSortedIndex.get(currentSelectedContentId) ?? -1
+          : -1;
+
+      switch (event.key) {
+        case "ArrowUp":
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          if (currentIndex === -1) {
+            // No selection, select last
+            const lastContent = sortedContents[sortedContents.length - 1];
+            setSelectedContentIdInStores(lastContent.id);
+          } else {
+            // Wrap around at the top boundary.
+            const prevIndex = (currentIndex - 1 + sortedContents.length) % sortedContents.length;
+            const prevContent = sortedContents[prevIndex];
+            setSelectedContentIdInStores(prevContent.id);
+          }
+          break;
+        case "ArrowDown":
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          if (currentIndex === -1) {
+            // No selection, select first
+            const firstContent = sortedContents[0];
+            setSelectedContentIdInStores(firstContent.id);
+          } else {
+            // Wrap around at the bottom boundary.
+            const nextIndex = (currentIndex + 1) % sortedContents.length;
+            const nextContent = sortedContents[nextIndex];
+            setSelectedContentIdInStores(nextContent.id);
+          }
+          break;
+        // Enter key removed - no longer triggers edit, handled by InsertWindow for quick insert
+        case "Delete":
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          if (currentSelectedContentId !== null) {
+            openDeleteContentModal(currentSelectedContentId);
+          }
+          break;
+      }
+    },
+    [sortedContents, isAnyModalOpen, contentIdToSortedIndex, openDeleteContentModal]
+  );
+
+  useGlobalKeydown(handleGlobalKeyDown, { priority: 20 });
+
+  // ============================================================
+  // 滚动容器引用
+  // ============================================================
+
+  const listRef = useRef<{
+    element: HTMLDivElement | null;
+    scrollToRow: (config: { index: number; align?: string }) => void;
+  }>(null);
+  const listContainerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(null);
+  const previousLibraryIdRef = useRef<number | null>(null);
+  const resolveActiveScrollContainer = useCallback(() => {
+    if (scrollContainer?.isConnected) return scrollContainer;
+    const listElement = listRef.current?.element ?? null;
+    return listElement?.isConnected ? listElement : null;
+  }, [scrollContainer]);
+
+  // Sync scroll container from virtualized list root element.
+  useEffect(() => {
+    let frameId = 0;
+    let retries = 0;
+    const maxRetries = 12;
+    const libraryChanged = previousLibraryIdRef.current !== libraryId;
+    previousLibraryIdRef.current = libraryId;
+
+    // Clear stale container immediately on library switches.
+    if (libraryChanged) {
+      setScrollContainer((previous) => (previous === null ? previous : null));
+    }
+
+    const syncScrollContainer = () => {
+      const element = listRef.current?.element ?? null;
+      if (element) {
+        setScrollContainer((previous) => (previous === element ? previous : element));
+        return;
+      }
+
+      if (retries >= maxRetries) {
+        return;
+      }
+
+      retries += 1;
+      frameId = requestAnimationFrame(syncScrollContainer);
+    };
+
+    frameId = requestAnimationFrame(syncScrollContainer);
+    return () => {
+      if (frameId) cancelAnimationFrame(frameId);
+    };
+  }, [libraryId, sortedContents.length]);
+
+  useEffect(() => {
+    return () => {
+      clearLastAddedContentId();
+    };
+  }, [libraryId, clearLastAddedContentId]);
+
+  // ============================================================
+  // DropLine 计算
+  // ============================================================
+
+  const computeAndApplyDropLine = useCallback(() => {
+    const currentDragPreview = dragPreviewRef.current;
+    const activeSortableId = currentDragPreview.activeSortableId;
+    if (!activeSortableId) {
+      hideDropLine();
+      return;
+    }
+
+    if (isShiftPressed) {
+      hideDropLine();
+      return;
+    }
+
+    const currentScrollContainer = resolveActiveScrollContainer();
+    const container = listContainerRef.current;
+    if (!currentScrollContainer || !container) {
+      return;
+    }
+
+    const pointerClientY = currentDragPreview.pointerClientY;
+    const scrollContainerRect = currentScrollContainer.getBoundingClientRect();
+    const autoScrollDelta = getAutoScrollDelta(pointerClientY, scrollContainerRect);
+    if (autoScrollDelta !== 0) {
+      const maxScrollTop = Math.max(
+        0,
+        currentScrollContainer.scrollHeight - currentScrollContainer.clientHeight
+      );
+      const nextScrollTop = Math.max(
+        0,
+        Math.min(currentScrollContainer.scrollTop + autoScrollDelta, maxScrollTop)
+      );
+      if (nextScrollTop !== currentScrollContainer.scrollTop) {
+        currentScrollContainer.scrollTop = nextScrollTop;
+      }
+    }
+
+    const activeIndex = sortableIdToIndex.get(activeSortableId);
+    if (activeIndex == null) {
+      hideDropLine();
+      return;
+    }
+
+    const insertionPlacementFromPointer = getVirtualInsertionPlacementFromPointer(
+      pointerClientY,
+      scrollContainerRect,
+      currentScrollContainer.scrollTop,
+      insertionOffsets
+    );
+
+    let insertionIndex = insertionPlacementFromPointer?.insertionIndex ?? null;
+    if (insertionIndex == null) {
+      const overSortableId = currentDragPreview.overSortableId;
+      const overIndex = overSortableId ? sortableIdToIndex.get(overSortableId) : null;
+      if (overIndex != null && overSortableId !== activeSortableId) {
+        insertionIndex = activeIndex < overIndex ? overIndex + 1 : overIndex;
+      }
+    }
+
+    if (insertionIndex == null) {
+      hideDropLine();
+      return;
+    }
+
+    const clampedInsertionIndex = Math.max(0, Math.min(insertionIndex, sortedContents.length));
+    const destinationIndex = resolveDestinationIndexFromInsertion(
+      clampedInsertionIndex,
+      activeIndex,
+      sortedContents.length
+    );
+    const reorderEvaluation = evaluateStarGroupReorder(
+      sortedContents,
+      activeIndex,
+      destinationIndex
+    );
+    if (!reorderEvaluation) {
+      hideDropLine();
+      return;
+    }
+
+    const projectedInsertionIndex = reorderEvaluation.blocked
+      ? reorderEvaluation.boundaryInsertionIndex
+      : clampedInsertionIndex;
+
+    const containerRect = container.getBoundingClientRect();
+    const scrollContainerOffsetTop = scrollContainerRect.top - containerRect.top;
+    const top =
+      getDropLineTopFromInsertionIndex(
+        projectedInsertionIndex,
+        insertionOffsets,
+        currentScrollContainer
+      ) + scrollContainerOffsetTop;
+
+    setProjectedDropPlacement(libraryId, {
+      activeSortableId,
+      insertionIndex: projectedInsertionIndex,
+    });
+
+    setDropLine((prev) => {
+      if (
+        prev.visible &&
+        prev.blocked === reorderEvaluation.blocked &&
+        Math.abs(prev.top - top) < 0.5
+      ) {
+        return prev;
+      }
+      return {
+        visible: true,
+        top,
+        blocked: reorderEvaluation.blocked,
+      };
+    });
+  }, [
+    clearProjectedDropPlacement,
+    hideDropLine,
+    libraryId,
+    resolveActiveScrollContainer,
+    setProjectedDropPlacement,
+    sortableIdToIndex,
+    insertionOffsets,
+    sortedContents,
+    isShiftPressed,
+  ]);
+
+  // Monitor drag preview and update drop line position
+  // Note: We use specific dragPreview properties in dependencies (not the entire object)
+  // to avoid excessive re-renders. computeAndApplyDropLine uses dragPreviewRef internally
+  // to get the latest values without needing them in the dependency array.
+  useEffect(() => {
+    if (!dragPreview.activeSortableId) {
+      return;
+    }
+
+    const activeLibraryId = getLibraryIdFromSortableId(dragPreview.activeSortableId);
+    if (activeLibraryId !== libraryId) {
+      hideDropLine();
+      return;
+    }
+
+    computeAndApplyDropLine();
+
+    let frameId = 0;
+    let cancelled = false;
+
+    const updateFrame = () => {
+      if (cancelled) {
+        return;
+      }
+      computeAndApplyDropLine();
+      frameId = requestAnimationFrame(updateFrame);
+    };
+
+    frameId = requestAnimationFrame(updateFrame);
+
+    return () => {
+      cancelled = true;
+      if (frameId) {
+        cancelAnimationFrame(frameId);
+      }
+    };
+  }, [
+    dragPreview.activeSortableId,
+    dragPreview.overSortableId,
+    dragPreview.pointerClientY,
+    computeAndApplyDropLine,
+    hideDropLine,
+    libraryId,
+  ]);
+
+  useEffect(() => {
+    if (!dragPreview.activeSortableId) {
+      return;
+    }
+    const activeLibraryId = getLibraryIdFromSortableId(dragPreview.activeSortableId);
+    if (activeLibraryId !== libraryId) {
+      return;
+    }
+
+    const currentScrollContainer = resolveActiveScrollContainer();
+    if (!currentScrollContainer) {
+      return;
+    }
+
+    const handleScroll = () => {
+      computeAndApplyDropLine();
+    };
+
+    currentScrollContainer.addEventListener("scroll", handleScroll, { passive: true });
+    return () => currentScrollContainer.removeEventListener("scroll", handleScroll);
+  }, [
+    dragPreview.activeSortableId,
+    computeAndApplyDropLine,
+    libraryId,
+    resolveActiveScrollContainer,
+  ]);
+
+  // Scroll to selected item when selection changes
+  useEffect(() => {
+    if (selectedContentId === null) return;
+
+    const selectedIndex = contentIdToSortedIndex.get(selectedContentId) ?? -1;
+    if (selectedIndex === -1) return;
+
+    listRef.current?.scrollToRow({
+      index: selectedIndex,
+      align: "nearest",
+    });
+  }, [selectedContentId, contentIdToSortedIndex]);
+
+  useEffect(() => {
+    if (lastAddedContentId === null) return;
+
+    const index = contentIdToSortedIndex.get(lastAddedContentId) ?? -1;
+    if (index === -1) return;
+
+    listRef.current?.scrollToRow({
+      index,
+      align: "start",
+    });
+
+    clearLastAddedContentId();
+  }, [lastAddedContentId, contentIdToSortedIndex, clearLastAddedContentId]);
+
+  // ============================================================
+  // 选择处理
+  // ============================================================
+
+  const handleSelect = useCallback((contentId: number) => {
+    const nextSelectedContentId = toggleSelectedContentIdInStoresRef.current(contentId);
+    if (nextSelectedContentId === null) {
+      blurActiveElementRef.current();
+    }
+  }, []);
+
+  // Click blank area: clear selected content and focus
+  const handleListBackgroundMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    if (target.closest("[data-content-id]")) return;
+
+    clearSelectedContentIdInStoresRef.current();
+    blurActiveElementRef.current();
+  }, []);
+
+  // ============================================================
+  // O(1) content lookup for action handlers
+  // ============================================================
+
+  const contentById = useMemo(() => {
+    const map = new Map<number, Content>();
+    for (const content of contents) {
+      map.set(content.id, content);
+    }
+    return map;
+  }, [contents]);
+
+  // ============================================================
+  // Star 切换处理
+  // ============================================================
+
+  const handleToggleStar = useCallback(
+    async (contentId: number, e: React.MouseEvent) => {
+      e.stopPropagation();
+      let shouldProceed = false;
+      setUpdatingStarIds((previous) => {
+        if (previous.has(contentId)) {
+          return previous;
+        }
+        const next = new Set(previous);
+        next.add(contentId);
+        shouldProceed = true;
+        return next;
+      });
+
+      if (!shouldProceed) {
+        return;
+      }
+
+      const content = contentById.get(contentId);
+      if (!content) {
+        setUpdatingStarIds((previous) => {
+          if (!previous.has(contentId)) return previous;
+          const next = new Set(previous);
+          next.delete(contentId);
+          return next;
+        });
+        return;
+      }
+
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const updated = await invoke<Content>("update_content_starred", {
+          input: {
+            id: contentId,
+            is_starred: !content.is_starred,
+          },
+        });
+
+        const updates = {
+          is_starred: updated.is_starred,
+          updated_at: updated.updated_at,
+        };
+
+        updateContent(contentId, updates);
+        updateAppContent(contentId, updates);
+      } catch (error) {
+        console.error("Failed to toggle star:", error);
+      } finally {
+        setUpdatingStarIds((previous) => {
+          if (!previous.has(contentId)) return previous;
+          const next = new Set(previous);
+          next.delete(contentId);
+          return next;
+        });
+      }
+    },
+    [contentById, updateContent, updateAppContent]
+  );
+
+  // ============================================================
+  // 编辑/删除/移动处理
+  // ============================================================
+
+  const handleEdit = useCallback(
+    (contentId: number) => {
+      openEditContentModal(contentId);
+    },
+    [openEditContentModal]
+  );
+
+  const handleDelete = useCallback(
+    (contentId: number) => {
+      openDeleteContentModal(contentId);
+    },
+    [openDeleteContentModal]
+  );
+
+  const handleMove = useCallback(
+    (contentId: number) => {
+      openMoveContentModal(contentId);
+    },
+    [openMoveContentModal]
+  );
+
+  // ============================================================
+  // AI 结果应用处理
+  // ============================================================
+
+  const handleApplyAiResult = useCallback(
+    async (contentId: number, nextValue: string) => {
+      const target = contentById.get(contentId);
+      if (!target) {
+        throw new Error("Content not found.");
+      }
+
+      const nextTextValue = target.content_type === "text" ? nextValue : target.text_value;
+      const nextNoteText =
+        target.content_type === "text"
+          ? target.note_text ?? null
+          : nextValue.trim()
+          ? nextValue
+          : null;
+
+      const { invoke } = await import("@tauri-apps/api/core");
+      const updated = await invoke<Content>("update_content", {
+        input: {
+          id: contentId,
+          text_value: nextTextValue,
+          image_path: target.image_path ?? null,
+          video_path: target.video_path ?? null,
+          audio_path: target.audio_path ?? null,
+          note_text: nextNoteText,
+          note_image_path: target.note_image_path ?? null,
+        },
+      });
+
+      const updates = {
+        text_value: updated.text_value,
+        note_text: updated.note_text,
+        updated_at: updated.updated_at,
+      };
+
+      updateContent(contentId, updates);
+      updateAppContent(contentId, updates);
+    },
+    [contentById, updateContent, updateAppContent]
+  );
+
+  // ============================================================
+  // 保存为新内容处理
+  // ============================================================
+
+  const handleSaveAsNewContent = useCallback(
+    async (text: string, targetLibraryId: number) => {
+      const { createContent } = await import("../../api/tauri");
+      const { insertContentWithPositionShift } = await import("../../utils/contentPlacement");
+
+      const newContent = await createContent(
+        targetLibraryId,
+        "text",
+        text,
+        null, // imagePath
+        null, // noteText
+        null, // noteImagePath
+        null, // videoPath
+        null // audioPath
+      );
+
+      const contentStoreState = useContentStore.getState();
+      const appStoreState = useAppStore.getState();
+
+      contentStoreState.setContents(
+        insertContentWithPositionShift(contentStoreState.contents, newContent)
+      );
+      appStoreState.setContents(insertContentWithPositionShift(appStoreState.contents, newContent));
+      setLastAddedContentId(newContent.id);
+      setSelectedContentIdInStores(newContent.id);
+    },
+    [setLastAddedContentId]
+  );
+
+  // ============================================================
+  // 中键点击插入处理
+  // ============================================================
+
+  const handleMiddleClickInsert = useCallback(
+    async (contentId: number, e: React.MouseEvent) => {
+      if (e.defaultPrevented || inputMode !== "normal") {
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      try {
+        const { executeContentInsert } = await import("../../utils/insertExecution");
+        const content = contentById.get(contentId);
+        await executeContentInsert(contentId, { content });
+      } catch (error) {
+        console.error("[DraggableContentList] Middle click insert failed:", error);
+      }
+    },
+    [contentById, inputMode]
+  );
+
+  // ============================================================
+  // 渲染配置
+  // ============================================================
+
+  // Only render SortableContext when there are items to sort
+  // This avoids unnecessary React context creation and DnD Kit strategy computation when list is empty
+  // Cross-library drag to empty library is handled by LibraryDndContext (parent component)
+  const hasItems = sortedContents.length > 0;
+
+  const getRowHeight = useCallback(
+    (index: number): number => {
+      return rowHeights[index] ?? DRAG_TEXT_ROW_HEIGHT;
+    },
+    [rowHeights]
+  );
+
+  const isHoverSuppressed = dragPreview.activeSortableId !== null;
+  const listContainerClassName = `relative w-full${
+    isHoverSuppressed ? " content-hover-suppressed" : ""
+  }`;
+
+  const rowProps = useMemo<VirtualizedRowProps>(
+    () => ({
+      sortedContents,
+      libraryId,
+      activeSortableId: dragPreview.activeSortableId,
+      aiOverlayOpenSortableId,
+      selectedContentId,
+      showContentItemTooltip,
+      aiEngineConfig,
+      onSelect: handleSelect,
+      onMiddleClickInsert: handleMiddleClickInsert,
+      onToggleStar: handleToggleStar,
+      onEdit: handleEdit,
+      onMove: handleMove,
+      onDelete: handleDelete,
+      onApplyAiResult: handleApplyAiResult,
+      onAiOverlayVisibilityChange: handleAiOverlayVisibilityChange,
+      onSaveAsNewContent: handleSaveAsNewContent,
+      updatingStarIds,
+    }),
+    [
+      sortedContents,
+      libraryId,
+      dragPreview.activeSortableId,
+      aiOverlayOpenSortableId,
+      selectedContentId,
+      showContentItemTooltip,
+      aiEngineConfig,
+      handleSelect,
+      handleMiddleClickInsert,
+      handleToggleStar,
+      handleEdit,
+      handleMove,
+      handleDelete,
+      handleApplyAiResult,
+      handleAiOverlayVisibilityChange,
+      handleSaveAsNewContent,
+      updatingStarIds,
+    ]
+  );
+
+  // ============================================================
+  // 渲染
+  // ============================================================
+
+  return (
+    <>
+      {hasItems ? (
+        <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
+          <div
+            ref={listContainerRef}
+            className={listContainerClassName}
+            style={{ height }}
+            onMouseDownCapture={handleListBackgroundMouseDown}
+            data-testid="draggable-content-list-container"
+          >
+            <List
+              key={`library-list-${libraryId}`}
+              listRef={listRef}
+              defaultHeight={height}
+              rowCount={sortedContents.length}
+              rowHeight={getRowHeight}
+              rowComponent={VirtualizedContentRow}
+              rowProps={rowProps}
+              overscanCount={2}
+              className="scrollbar-hide"
+            />
+
+            <TopContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
+
+            {dropLine.visible && (
+              <div
+                data-testid="drop-line-indicator"
+                className={[
+                  "drop-line-indicator",
+                  dropLine.blocked ? "drop-line-indicator--blocked" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                data-blocked={dropLine.blocked ? "true" : "false"}
+                style={{
+                  top: `${dropLine.top}px`,
+                }}
+              />
+            )}
+
+            {(isLoading || errorMessage) && (
+              <div className="absolute top-2 left-2 right-2 z-10 flex flex-col gap-2 pointer-events-none">
+                {isLoading && (
+                  <div className="flex items-center justify-center py-2 px-3 rounded-lg bg-background/90 text-foreground-variant">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-secondary mr-3"></div>
+                    <span>Moving content...</span>
+                  </div>
+                )}
+                {errorMessage && (
+                  <div className="bg-destructive/10 border border-destructive text-destructive px-4 py-2 rounded-lg">
+                    {errorMessage}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Indicator fixed at bottom */}
+            <MoreContentIndicator
+              scrollContainer={resolveActiveScrollContainer()}
+              isEmpty={false}
+            />
+          </div>
+        </SortableContext>
+      ) : (
+        // Empty state - render without SortableContext to avoid unnecessary overhead
+        <div
+          className={listContainerClassName}
+          style={{ height }}
+          onMouseDownCapture={handleListBackgroundMouseDown}
+          data-testid="draggable-content-list-container"
+        >
+          <div
+            ref={scrollContainerRef}
+            className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-0.5"
+            style={{ height }}
+          >
+            {isLoading && (
+              <div className="flex items-center justify-center py-8 text-foreground-variant">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-secondary mr-3"></div>
+                <span>Moving content...</span>
+              </div>
+            )}
+            {errorMessage && (
+              <div className="bg-destructive/10 border border-destructive text-destructive px-4 py-2 rounded-lg mb-4">
+                {errorMessage}
+              </div>
+            )}
+          </div>
+          {/* Indicator fixed at bottom */}
+          <MoreContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={true} />
+        </div>
+      )}
+    </>
+  );
+};
+
+// ============================================================
+// 导出
+// ============================================================
+
+// Export components for reuse in non-sortable contexts.
+export { BaseContentItem } from "./BaseContentItem";
+export { DragOverlayItem } from "./DragOverlayItem";
+export { DragOverlayItem as default } from "./DragOverlayItem";
