@@ -157,7 +157,7 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
       <div
         className={`
           fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50
-          bg-background border-y py-6
+          bg-background border-y py-4
           transition-all duration-200
           ${showAnimation ? "transition-safe" : ""}
           ${isError ? "border-destructive" : "border-secondary"}
@@ -170,20 +170,20 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
         aria-label={`Combo Insert Mode: ${displayIds}`}
       >
         {/* Title and input display */}
-        <div className="flex flex-col items-center gap-2 mb-2">
+        <div className="flex flex-col items-center gap-2 mb-4">
           <div
             className={`
-              flex-shrink-0 min-h-10 flex items-center justify-center rounded-lg px-3
-              text-lg font-bold
-              transition-all duration-200
-              ${isError ? "bg-destructive text-foreground" : "bg-secondary text-foreground"}
+              flex-shrink-0 min-h-10 flex items-center justify-center rounded-lg p-4 mx-4
+              text-md font-bold
+              transition-all duration-200 text-foreground
+              ${isError ? "bg-destructive" : "bg-secondary"}
             `}
           >
-            {displayIds || "-"}
+            {displayIds || "Type a Display ID to start"}
           </div>
 
           <div className="text-center">
-            <p className="text-sm text-foreground">{getStatusText()}</p>
+            <p className="text-sm text-foreground font-bold">{getStatusText()}</p>
             <p className="text-xs text-foreground-variant">{getStatusSubtext()}</p>
           </div>
         </div>
@@ -192,13 +192,13 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
         {isError && (
           <div
             className={`
-              my-3 p-4 border-t border-b border-border/20
-              transition-all duration-200 transition-safe
+              p-4 border-y border-border/20
+              transition-all duration-200 transition-safe bg-surface
               text-center
             `}
           >
-            <p className="text-sm text-destructive">{error}</p>
-            <p className="text-xs text-foreground-variant mt-1">
+            <p className="text-sm text-destructive font-bold">{error}</p>
+            <p className="text-xs text-foreground-variant">
               Press Escape to cancel, or continue typing
             </p>
           </div>
@@ -208,12 +208,12 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
         {comboItems.length > 0 && !isError && (
           <div
             className={`
-              my-3 p-4 border-t border-b border-border/20
+              my-4 p-4 border-y border-border/20
               transition-all duration-200 transition-safe
             `}
           >
             <div className="bg-surface rounded-lg p-4">
-              <p className="text-xs text-foreground-variant mb-2 uppercase tracking-wider">
+              <p className="text-xs text-foreground-variant mb-4 uppercase tracking-wider">
                 Combined Preview
               </p>
               <pre
@@ -225,7 +225,7 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
 
               {/* Media sequence hint */}
               {imageCount > 0 && (
-                <div className="mt-3 pt-3 border-t border-border/20">
+                <div className="mt-4 pt-4 border-t border-border/20">
                   <p className="text-xs text-foreground-variant">
                     Includes {imageCount} media item(s)
                   </p>
