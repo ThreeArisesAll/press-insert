@@ -1335,13 +1335,15 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <div className={`${AI_CARD_CLASS} grid grid-cols-1 gap-4`}>
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold text-foreground">Custom Functions</p>
-              <button
+              <ModalButton
                 type="button"
-                className={AI_INLINE_BUTTON_CLASS}
-                onClick={handleAddCustomFunction}
+                variant="secondary"
+                fullWidth={false}
+                className="px-3 py-2 text-xs !rounded-sm"
+                onClick={handleAddProvider}
               >
                 Add Function
-              </button>
+              </ModalButton>
             </div>
 
             {customFunctions.length === 0 ? (
