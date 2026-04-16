@@ -486,14 +486,16 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                             ${
                               isSelected
                                 ? "bg-secondary font-bold"
-                                : "text-foreground hover:bg-primary"
+                                : "text-foreground/70 hover:bg-primary"
                             }
                           `}
                         >
                           <span className="truncate">{library.name}</span>
                           <span
                             className={
-                              isSelected ? "text-foreground font-bold" : "text-foreground text-xs"
+                              isSelected
+                                ? "text-foreground font-bold"
+                                : "text-foreground/70 text-xs"
                             }
                           >
                             ({library.contentCount})
