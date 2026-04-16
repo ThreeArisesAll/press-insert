@@ -106,6 +106,26 @@ const PANEL_FALLBACK_HEIGHT_PX = 420;
 const MENU_FALLBACK_WIDTH_PX = 160;
 const PANEL_FALLBACK_WIDTH_PX = 448;
 
+// Template variable pattern: matches {{variableName}}
+const TEMPLATE_VARIABLE_PATTERN = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
+
+// AI event names
+const AI_EVENT_STREAM = "ai://stream";
+const AI_EVENT_COMPLETED = "ai://completed";
+const AI_EVENT_FAILED = "ai://failed";
+
+// Error codes
+const ERROR_CODE_TIMEOUT = "timeout";
+const ERROR_CODE_RATE_LIMIT = "rate_limit";
+const ERROR_CODE_AUTH = "auth";
+const ERROR_CODE_CANCELLED = "cancelled";
+const ERROR_CODE_INVALID_CONFIG = "invalid_config";
+const ERROR_CODE_INVALID_INPUT = "invalid_input";
+const ERROR_CODE_NO_LIBS = "no_libraries";
+const ERROR_CODE_INVALID_LIB = "invalid_library";
+const ERROR_CODE_RESULT_ACTION = "result_action_error";
+const ERROR_CODE_REQUEST = "request_error";
+
 type OverlayDirection = "down" | "up";
 type PendingResultAction = "apply" | "save" | null;
 
@@ -131,16 +151,16 @@ interface ContentItemAiActionsProps {
 }
 
 function getFriendlyErrorMessage(code: string, message: string): string {
-  if (code === "timeout") {
+  if (code === ERROR_CODE_TIMEOUT) {
     return "Request timeout, please retry later or increase timeout in settings.";
   }
-  if (code === "rate_limit") {
+  if (code === ERROR_CODE_RATE_LIMIT) {
     return "Rate limit reached, please retry later.";
   }
-  if (code === "auth") {
+  if (code === ERROR_CODE_AUTH) {
     return "Authentication failed, please check API Key and Endpoint.";
   }
-  if (code === "cancelled") {
+  if (code === ERROR_CODE_CANCELLED) {
     return "Request cancelled.";
   }
   return message || "Request failed, please retry.";
@@ -176,18 +196,17 @@ function resolveCustomBoundProvider(
 }
 
 function extractTemplateVariablesFallback(template: string): string[] {
-  const variablePattern = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
   const variables: string[] = [];
   const seen = new Set<string>();
 
-  let match = variablePattern.exec(template);
+  let match = TEMPLATE_VARIABLE_PATTERN.exec(template);
   while (match) {
     const variable = match[1];
     if (!seen.has(variable)) {
       seen.add(variable);
       variables.push(variable);
     }
-    match = variablePattern.exec(template);
+    match = TEMPLATE_VARIABLE_PATTERN.exec(template);
   }
 
   return variables;
@@ -206,9 +225,8 @@ async function extractTemplateVariablesSafe(template: string): Promise<string[]>
 }
 
 function renderTemplateTextFallback(template: string, values: Record<string, string>): string {
-  const variablePattern = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
   const missing = new Set<string>();
-  const rendered = template.replace(variablePattern, (_token, variableName: string) => {
+  const rendered = template.replace(TEMPLATE_VARIABLE_PATTERN, (_token, variableName: string) => {
     if (!(variableName in values)) {
       missing.add(variableName);
       return "";
@@ -514,7 +532,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
 
     const register = async () => {
       try {
-        unlistenStream = await listen<AiStreamEvent>("ai://stream", (event) => {
+        unlistenStream = await listen<AiStreamEvent>(AI_EVENT_STREAM, (event) => {
           if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
             return;
           }
@@ -526,7 +544,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
           }
         });
 
-        unlistenCompleted = await listen<AiCompletedEvent>("ai://completed", (event) => {
+        unlistenCompleted = await listen<AiCompletedEvent>(AI_EVENT_COMPLETED, (event) => {
           if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
             return;
           }
@@ -536,7 +554,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
           setActiveTaskId(null);
         });
 
-        unlistenFailed = await listen<AiFailedEvent>("ai://failed", (event) => {
+        unlistenFailed = await listen<AiFailedEvent>(AI_EVENT_FAILED, (event) => {
           if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
             return;
           }
@@ -840,7 +858,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
           option.kind === "custom"
             ? "This custom function is not bound to an LLM. Please bind a provider in AI engine settings."
             : "This built-in function is not bound to an LLM. Please bind a provider in AI engine settings.";
-        setErrorState({ code: "invalid_config", message });
+        setErrorState({ code: ERROR_CODE_INVALID_CONFIG, message });
         enqueueNotification({ type: "error", message });
         return;
       }
@@ -849,7 +867,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
         openPanelForOption(option);
         const message =
           "Content note is empty. Please fill in the note text before using AI features.";
-        setErrorState({ code: "invalid_input", message });
+        setErrorState({ code: ERROR_CODE_INVALID_INPUT, message });
         enqueueNotification({ type: "error", message });
         return;
       }
@@ -857,7 +875,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
       if (!sourceText.trim()) {
         openPanelForOption(option);
         const message = "Processable text is empty.";
-        setErrorState({ code: "invalid_input", message });
+        setErrorState({ code: ERROR_CODE_INVALID_INPUT, message });
         enqueueNotification({ type: "error", message });
         return;
       }
@@ -873,7 +891,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
             openPanelForOption(option);
             const message =
               "Custom user prompt is empty. Please update the custom function template.";
-            setErrorState({ code: "invalid_config", message });
+            setErrorState({ code: ERROR_CODE_INVALID_CONFIG, message });
             enqueueNotification({ type: "error", message });
             return;
           }
@@ -883,7 +901,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
             openPanelForOption(option);
             const message =
               "Custom user prompt must include {{input}}. Please update the custom function template.";
-            setErrorState({ code: "invalid_config", message });
+            setErrorState({ code: ERROR_CODE_INVALID_CONFIG, message });
             enqueueNotification({ type: "error", message });
             return;
           }
@@ -892,7 +910,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
           if (!customPrompt) {
             openPanelForOption(option);
             const message = "Template variable input was cancelled.";
-            setErrorState({ code: "cancelled", message });
+            setErrorState({ code: ERROR_CODE_CANCELLED, message });
             enqueueNotification({ type: "error", message });
             return;
           }
@@ -928,7 +946,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
         const message = error instanceof Error ? error.message : String(error);
         setIsStreaming(false);
         setActiveTaskId(null);
-        setErrorState({ code: "request_error", message });
+        setErrorState({ code: ERROR_CODE_REQUEST, message });
       }
     },
     [
@@ -959,7 +977,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
       // Check if there are any libraries to save to
       if (libraries.length === 0) {
         const message = "No libraries available. Please create a library first.";
-        setErrorState({ code: "no_libraries", message });
+        setErrorState({ code: ERROR_CODE_NO_LIBS, message });
         enqueueNotification({ message, type: "error" });
         return;
       }
@@ -981,7 +999,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
     // Verify selected library still exists
     if (!isSelectedLibraryValid()) {
       const message = "Selected library no longer exists. Please select another library.";
-      setErrorState({ code: "invalid_library", message });
+      setErrorState({ code: ERROR_CODE_INVALID_LIB, message });
       // Refresh selection to first valid library or null
       const firstValidLibrary = libraries[0]?.id ?? null;
       setSelectedSaveLibraryId(firstValidLibrary);
@@ -992,7 +1010,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
 
     if (!onSaveAsNewContent) {
       const message = "Save as new content is not available.";
-      setErrorState({ code: "result_action_error", message });
+      setErrorState({ code: ERROR_CODE_RESULT_ACTION, message });
       enqueueNotification({
         message,
         type: "error",
