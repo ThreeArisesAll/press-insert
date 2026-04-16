@@ -1604,7 +1604,7 @@ async fn prepare_main_window_insert(
 }
 
 async fn restore_post_insert_window_if_needed(
-    app_handle: &AppHandle,
+    _app_handle: &AppHandle,
     window: &tauri::WebviewWindow,
     behavior_mode: &crate::window::WindowBehaviorMode,
     state: &ShortcutGlobalState,
@@ -1629,10 +1629,45 @@ async fn restore_post_insert_window_if_needed(
         restore_wait_started_at,
     );
 
-    eprintln!("{} Restoring window for AlwaysOnTop mode", log_prefix);
+    // Note: In AlwaysOnTop mode, we do NOT restore focus to Press Insert after paste.
+    // Focus should remain on the target application where content was inserted.
+    // We use SetWindowPos with SWP_NOACTIVATE to show and bring to top without activating.
+    eprintln!(
+        "{} Showing window for AlwaysOnTop mode (focus stays on target app)",
+        log_prefix
+    );
 
-    let _ = crate::window::restore_main_window_for_interaction(app_handle, log_prefix);
-    let _ = window.set_always_on_top(true);
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
+        };
+
+        if let Ok(hwnd) = window.hwnd() {
+            unsafe {
+                // Use SetWindowPos to show window without activating it
+                // SWP_SHOWWINDOW makes it visible, SWP_NOACTIVATE prevents focus change
+                // HWND_TOPMOST brings it to top-most position
+                let _ = SetWindowPos(
+                    HWND(hwnd.0 as *mut _),
+                    HWND_TOPMOST,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_NOACTIVATE,
+                );
+            }
+        }
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = window.show();
+        let _ = window.set_always_on_top(true);
+    }
+
     if let Ok(mut guard) = state
         .is_window_visible
         .lock()
@@ -1641,7 +1676,7 @@ async fn restore_post_insert_window_if_needed(
         *guard = true;
     }
 
-    eprintln!("{} Window restored with always-on-top", log_prefix);
+    eprintln!("{} Window kept visible with always-on-top", log_prefix);
 }
 
 fn build_insert_success_result() -> CopyPasteResult {
