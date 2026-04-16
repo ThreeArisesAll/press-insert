@@ -17,23 +17,13 @@ interface SearchResultsListProps {
 }
 
 function getSearchResultItemHeightClass(content: Content): string {
-  if (content.content_type === "image") {
-    return "h-[112px]";
-  }
+  const isMediaWithPreview =
+    content.content_type === "image" ||
+    (content.content_type === "video" && content.video_path) ||
+    (content.content_type === "audio" && content.audio_path) ||
+    (content.content_type === "text" && content.note_image_path);
 
-  if (content.content_type === "video" && content.video_path) {
-    return "h-[112px]";
-  }
-
-  if (content.content_type === "audio" && content.audio_path) {
-    return "h-[112px]";
-  }
-
-  if (content.content_type === "text" && content.note_image_path) {
-    return "h-[112px]";
-  }
-
-  return "h-[56px]";
+  return isMediaWithPreview ? "h-[112px]" : "h-[56px]";
 }
 
 export const SearchResultsList: React.FC<SearchResultsListProps> = ({
