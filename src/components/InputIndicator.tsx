@@ -50,31 +50,7 @@ function findMatchedContent(inputBuffer: string, contents: Content[]): Content |
   return findContentByDisplayId(contents, targetId);
 }
 
-/**
- * Truncate text
- */
-function truncateText(text: string, maxLength: number): string {
-  if (text.length <= maxLength) {
-    return text;
-  }
-  return text.slice(0, maxLength) + "...";
-}
-
-/**
- * Get content preview text
- */
-function getContentPreview(content: Content, maxLength: number): string {
-  if (content.content_type === "text") {
-    return truncateText(content.text_value || "", maxLength);
-  }
-  if (content.content_type === "video") {
-    return "[Video]";
-  }
-  if (content.content_type === "audio") {
-    return "[Audio]";
-  }
-  return "[Image]";
-}
+import { truncateText, getContentPreview } from "../utils/textTruncation";
 
 // ============================================================================
 // Component Implementation

@@ -43,7 +43,8 @@ export const MoreContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
       const remaining = scrollHeight - scrollTop - clientHeight;
       // Show indicator when there's more than SCROLL_THRESHOLD px of content below the fold
       const isAtBottom = remaining <= SCROLL_THRESHOLD;
-      setHasMoreContent(!isAtBottom);
+      const newValue = !isAtBottom;
+      setHasMoreContent((prev) => (prev !== newValue ? newValue : prev));
     };
 
     // Use requestAnimationFrame to optimize scroll events
@@ -115,7 +116,8 @@ export const TopContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
 
     const checkHasScrolledDown = () => {
       if (!scrollContainer) return;
-      setHasScrolledDown(scrollContainer.scrollTop > SCROLL_THRESHOLD);
+      const newValue = scrollContainer.scrollTop > SCROLL_THRESHOLD;
+      setHasScrolledDown((prev) => (prev !== newValue ? newValue : prev));
     };
 
     const handleScroll = () => {

@@ -5,56 +5,10 @@
  * - Smart truncate with word boundary detection
  * - Multi-line truncation
  * - Edge cases
- *
- * @see src/components/DraggableContentList.tsx
  */
 
 import { describe, it, expect } from "vitest";
-
-// Re-implement smartTruncate for testing (matches DraggableContentList.tsx)
-const truncateAtBoundary = (text: string, maxLength: number, atWordBoundary: boolean): string => {
-  if (!atWordBoundary) {
-    return text.slice(0, maxLength);
-  }
-
-  let truncated = text.slice(0, maxLength);
-  const lastSpaceIndex = truncated.lastIndexOf(" ");
-  const lastNewlineIndex = truncated.lastIndexOf("\n");
-  const lastBoundaryIndex = Math.max(lastSpaceIndex, lastNewlineIndex);
-
-  if (lastBoundaryIndex > maxLength * 0.5) {
-    return text.slice(0, lastBoundaryIndex);
-  }
-
-  return truncated;
-};
-
-const smartTruncate = (
-  text: string,
-  options: { maxLength?: number; maxLines?: number; atWordBoundary?: boolean; suffix?: string } = {}
-): string => {
-  const { maxLength = 80, maxLines = 1, atWordBoundary = true, suffix = "..." } = options;
-  const normalizedText = maxLines <= 1 ? text.replace(/\s+/g, " ").trim() : text;
-
-  if (normalizedText.length <= maxLength) {
-    return normalizedText;
-  }
-
-  const lines = normalizedText.split("\n");
-
-  if (lines.length > maxLines) {
-    const truncatedLines = lines.slice(0, maxLines);
-    let result = truncatedLines.join("\n");
-
-    if (result.length > maxLength - suffix.length) {
-      return truncateAtBoundary(result, maxLength - suffix.length, atWordBoundary) + suffix;
-    }
-
-    return result + suffix;
-  }
-
-  return truncateAtBoundary(normalizedText, maxLength - suffix.length, atWordBoundary) + suffix;
-};
+import { smartTruncate, truncateAtBoundary } from "../utils/textTruncation";
 
 // ============================================================================
 // Tests

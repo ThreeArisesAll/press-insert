@@ -28,6 +28,7 @@ import { getContentDisplayId } from "../utils/contentDisplayId";
 import { resolveImageSrc } from "../utils/imageSrc";
 import { executeContentInsert } from "../utils/insertExecution";
 import { insertContentWithPositionShift } from "../utils/contentPlacement";
+import { smartTruncate, truncateText, type SmartTruncateOptions } from "../utils/textTruncation";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { DEFAULT_AI_ENGINE_CONFIG, type AiEngineConfig } from "../types/ai";
 import {
@@ -172,73 +173,6 @@ const getContentPreview = (content: Content): string => {
 /**
  * Smart truncate options
  */
-interface SmartTruncateOptions {
-  /** Maximum length before truncation */
-  maxLength?: number;
-  /** Maximum number of lines to display */
-  maxLines?: number;
-  /** Whether to truncate at word boundaries */
-  atWordBoundary?: boolean;
-  /** Truncation suffix */
-  suffix?: string;
-}
-
-/**
- * Smart truncate text at word boundaries with multi-line support
- */
-const smartTruncate = (text: string, options: SmartTruncateOptions = {}): string => {
-  const { maxLength = 80, maxLines = 1, atWordBoundary = true, suffix = "..." } = options;
-  const normalizedText = maxLines <= 1 ? text.replace(/\s+/g, " ").trim() : text;
-
-  // Split by lines and handle multi-line content before length checks.
-  // This keeps explicit line breaks meaningful even when the total character
-  // count is still short.
-  const lines = normalizedText.split("\n");
-
-  // If more lines than maxLines, truncate at line boundary
-  if (lines.length > maxLines) {
-    const truncatedLines = lines.slice(0, maxLines);
-    let result = truncatedLines.join("\n");
-
-    // Ensure total length is within maxLength
-    if (result.length > maxLength - suffix.length) {
-      return truncateAtBoundary(result, maxLength - suffix.length, atWordBoundary) + suffix;
-    }
-
-    return result + suffix;
-  }
-
-  // Early return if text is short enough and within line limit
-  if (normalizedText.length <= maxLength) {
-    return normalizedText;
-  }
-
-  // Single line or within line limit, truncate by length
-  return truncateAtBoundary(normalizedText, maxLength - suffix.length, atWordBoundary) + suffix;
-};
-
-/**
- * Truncate text at a boundary (character or word)
- */
-const truncateAtBoundary = (text: string, maxLength: number, atWordBoundary: boolean): string => {
-  if (!atWordBoundary) {
-    return text.slice(0, maxLength);
-  }
-
-  // Find the last word boundary before maxLength
-  let truncated = text.slice(0, maxLength);
-  const lastSpaceIndex = truncated.lastIndexOf(" ");
-  const lastNewlineIndex = truncated.lastIndexOf("\n");
-  const lastBoundaryIndex = Math.max(lastSpaceIndex, lastNewlineIndex);
-
-  // Only truncate at boundary if it's not too far back (at least 50% of maxLength)
-  if (lastBoundaryIndex > maxLength * 0.5) {
-    return text.slice(0, lastBoundaryIndex);
-  }
-
-  return truncated;
-};
-
 /**
  * Default container class name
  */
@@ -1165,11 +1099,6 @@ const DragOverlayItem: React.FC<DragOverlayItemProps> = ({ content, sourceLibrar
     return "[Image]";
   };
 
-  const truncateText = (text: string, maxLength = 50) => {
-    if (text.length <= maxLength) return text;
-    return text.slice(0, maxLength) + "...";
-  };
-
   return (
     <div className="flex items-center gap-3 p-3 rounded-lg bg-surface border-2 border-secondary">
       <div className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-md text-sm font-semibold bg-surface-variant">
@@ -1178,11 +1107,11 @@ const DragOverlayItem: React.FC<DragOverlayItemProps> = ({ content, sourceLibrar
       <div className="flex-1 min-w-0">
         <p className="text-sm truncate">
           {content.content_type === "text"
-            ? truncateText(getContentPreview())
+            ? truncateText(getContentPreview(), 50)
             : content.content_type === "video"
-            ? truncateText(getContentPreview())
+            ? truncateText(getContentPreview(), 50)
             : content.content_type === "audio"
-            ? truncateText(getContentPreview())
+            ? truncateText(getContentPreview(), 50)
             : "[Image]"}
         </p>
         {sourceLibraryName && (
@@ -1461,6 +1390,16 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
       return previous === sortableId ? null : previous;
     });
   }, []);
+
+  // Stable refs for external module functions to ensure callbacks remain stable
+  const toggleSelectedContentIdInStoresRef = useRef(toggleSelectedContentIdInStores);
+  const clearSelectedContentIdInStoresRef = useRef(clearSelectedContentIdInStores);
+  const blurActiveElementRef = useRef(blurActiveElement);
+  useEffect(() => {
+    toggleSelectedContentIdInStoresRef.current = toggleSelectedContentIdInStores;
+    clearSelectedContentIdInStoresRef.current = clearSelectedContentIdInStores;
+    blurActiveElementRef.current = blurActiveElement;
+  });
 
   const hideDropLine = useCallback(
     (deferClearProjection = false) => {
@@ -1760,9 +1699,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
   const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(null);
   const previousLibraryIdRef = useRef<number | null>(null);
   const resolveActiveScrollContainer = useCallback(() => {
-    if (scrollContainer?.isConnected) {
-      return scrollContainer;
-    }
+    if (scrollContainer?.isConnected) return scrollContainer;
     const listElement = listRef.current?.element ?? null;
     return listElement?.isConnected ? listElement : null;
   }, [scrollContainer]);
@@ -1797,9 +1734,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
 
     frameId = requestAnimationFrame(syncScrollContainer);
     return () => {
-      if (frameId) {
-        cancelAnimationFrame(frameId);
-      }
+      if (frameId) cancelAnimationFrame(frameId);
     };
   }, [libraryId, sortedContents.length]);
 
@@ -2033,9 +1968,9 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
 
   // Handle selection
   const handleSelect = useCallback((contentId: number) => {
-    const nextSelectedContentId = toggleSelectedContentIdInStores(contentId);
+    const nextSelectedContentId = toggleSelectedContentIdInStoresRef.current(contentId);
     if (nextSelectedContentId === null) {
-      blurActiveElement();
+      blurActiveElementRef.current();
     }
   }, []);
 
@@ -2045,8 +1980,8 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
     if (!target) return;
     if (target.closest("[data-content-id]")) return;
 
-    clearSelectedContentIdInStores();
-    blurActiveElement();
+    clearSelectedContentIdInStoresRef.current();
+    blurActiveElementRef.current();
   }, []);
 
   // O(1) content lookup for action handlers

@@ -14,6 +14,7 @@ import React, { useMemo, useCallback } from "react";
 import type { ComboItem, ComboResult } from "../store/useComboStore";
 import { useAppStore } from "../store/useAppStore";
 import { joinComboTextParts } from "../utils/comboInsertText";
+import { truncateText } from "../utils/textTruncation";
 import { ModalButton } from "./modals/ModalTemplate";
 import {
   MODAL_CLOSE_BUTTON_BASE_CLASS,
@@ -47,16 +48,6 @@ interface ComboInsertPreviewDialogProps {
 // ============================================================================
 // Helper Functions
 // ============================================================================
-
-/**
- * Truncate text
- */
-function truncateText(text: string, maxLength: number): string {
-  if (text.length <= maxLength) {
-    return text;
-  }
-  return text.slice(0, maxLength) + "...";
-}
 
 /**
  * Get content type icon

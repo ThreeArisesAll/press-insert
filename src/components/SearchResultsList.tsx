@@ -52,7 +52,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     return scrollContainerRef.current?.isConnected ? scrollContainerRef.current : null;
   }, []);
 
-  // Sync scroll container from ref to state with retry mechanism (same pattern as DraggableContentList)
+  // Sync scroll container from ref to state with retry mechanism
   React.useEffect(() => {
     let frameId = 0;
     let retries = 0;
