@@ -1,5 +1,9 @@
 # CHANGELOG.md
 
+- 修复：Combo Insert 链路中按 "-" 键时错误触发 ID 确认逻辑
+  - 根因：`isComboSeparatorKey` 函数错误地将 `-`（activation key）包含为 separator key，导致在 `combo-input` 状态下按 `-` 时触发 `flushIdBuffer()`
+  - 修复 ✅：从 `isComboSeparatorKey` 中移除 `-` 和 numpad `-`，separator key 只保留 `+` 和 numpad `+`
+  - 提交：`src/utils/comboInsertKeys.ts`, `src/hooks/useComboInsert.ts`
 - 新增：当添加新内容项时，Combined Preview 预览区域自动滚动到底部
   - 修复 ✅：在 ComboIndicator 中使用 `useRef` 引用 `<pre>` 元素，并通过 `useEffect` 监听 `previewText` 变化，自动设置 `scrollTop = scrollHeight`
   - 提交：`src/components/ComboIndicator.tsx`

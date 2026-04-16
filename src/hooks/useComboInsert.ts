@@ -268,7 +268,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         return;
       }
 
-      // Handle plus key (+) or minus key (-) as separator in combo-input mode
+      // Handle plus key (+) as separator in combo-input mode to confirm current ID
       if (isComboSeparatorKey(key) && latestComboState === "combo-input") {
         if (shouldSkipAction(e)) {
           return;

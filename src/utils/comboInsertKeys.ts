@@ -36,15 +36,10 @@ export function isComboActivationKey(key: string): boolean {
 
 /**
  * Check if a key acts as a separator in combo insert mode
- * (both + for continuing and - for finalizing current buffer)
+ * Separator key (+) confirms current ID and allows entering the next ID
  */
 export function isComboSeparatorKey(key: string): boolean {
-  return (
-    key === COMBO_SEPARATOR_KEY ||
-    key === COMBO_ACTIVATION_KEY ||
-    key === COMBO_ACTIVATION_KEY_NUMPAD ||
-    key === COMBO_SEPARATOR_KEY_NUMPAD
-  );
+  return key === COMBO_SEPARATOR_KEY || key === COMBO_SEPARATOR_KEY_NUMPAD;
 }
 
 /**
