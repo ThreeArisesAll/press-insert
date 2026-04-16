@@ -45,9 +45,39 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const [updatingStarIds, setUpdatingStarIds] = React.useState<Set<number>>(new Set());
   const resultsContainerRef = React.useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const [activeScrollContainer, setActiveScrollContainer] = React.useState<HTMLDivElement | null>(
+    null
+  );
   const resolveActiveScrollContainer = React.useCallback(() => {
     return scrollContainerRef.current?.isConnected ? scrollContainerRef.current : null;
   }, []);
+
+  // Sync scroll container from ref to state with retry mechanism (same pattern as DraggableContentList)
+  React.useEffect(() => {
+    let frameId = 0;
+    let retries = 0;
+    const maxRetries = 12;
+
+    const syncScrollContainer = () => {
+      const element = scrollContainerRef.current;
+      if (element?.isConnected) {
+        setActiveScrollContainer((previous) => (previous === element ? previous : element));
+        return;
+      }
+
+      if (retries >= maxRetries) {
+        return;
+      }
+
+      retries += 1;
+      frameId = requestAnimationFrame(syncScrollContainer);
+    };
+
+    frameId = requestAnimationFrame(syncScrollContainer);
+    return () => {
+      if (frameId) cancelAnimationFrame(frameId);
+    };
+  }, [results.length]);
 
   const contentById = React.useMemo(() => {
     const map = new Map<number, Content>();
@@ -294,8 +324,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       </div>
     );
   }
-
-  const activeScrollContainer = resolveActiveScrollContainer();
 
   return (
     <div className="relative w-full" style={{ height }}>
