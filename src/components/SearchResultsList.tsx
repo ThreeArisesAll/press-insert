@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Content } from "../types";
 import type { AiEngineConfig } from "../types/ai";
 import { BaseContentItem } from "./DraggableContentList";
+import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
 import { executeContentInsert } from "../utils/insertExecution";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { useAppStore, useContentStore, useModalStore } from "../store";
@@ -43,6 +44,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const openDeleteContentModal = useModalStore((state) => state.openDeleteContentModal);
   const [updatingStarIds, setUpdatingStarIds] = React.useState<Set<number>>(new Set());
   const resultsContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const resolveActiveScrollContainer = React.useCallback(() => {
+    return scrollContainerRef.current?.isConnected ? scrollContainerRef.current : null;
+  }, []);
 
   const contentById = React.useMemo(() => {
     const map = new Map<number, Content>();
@@ -291,42 +296,51 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   }
 
   return (
-    <div className="w-full overflow-y-auto scrollbar-hide" style={{ height }}>
-      <div className="w-full" ref={resultsContainerRef}>
-        {results.map((content) => {
-          const isSelected = selectedContentId === content.id;
+    <div className="relative w-full" style={{ height }}>
+      <div
+        ref={scrollContainerRef}
+        className="w-full overflow-y-auto scrollbar-hide"
+        style={{ height }}
+      >
+        <div className="w-full" ref={resultsContainerRef}>
+          {results.map((content) => {
+            const isSelected = selectedContentId === content.id;
 
-          return (
-            <div key={`search-result-${content.id}`} className="w-full box-border pb-[1px]">
-              <BaseContentItem
-                content={content}
-                config={{
-                  isSelected,
-                  containerClassName: [
-                    "cursor-pointer touch-none select-none gap-3 p-3",
-                    getSearchResultItemHeightClass(content),
-                  ].join(" "),
-                  containerProps: {
-                    onClick: () => onSelectResult(content),
-                    onMouseDownCapture: (event: React.MouseEvent<HTMLDivElement>) => {
-                      void handleMiddleMouseDown(content.id, event);
+            return (
+              <div key={`search-result-${content.id}`} className="w-full box-border pb-[1px]">
+                <BaseContentItem
+                  content={content}
+                  config={{
+                    isSelected,
+                    containerClassName: [
+                      "cursor-pointer touch-none select-none gap-3 p-3",
+                      getSearchResultItemHeightClass(content),
+                    ].join(" "),
+                    containerProps: {
+                      onClick: () => onSelectResult(content),
+                      onMouseDownCapture: (event: React.MouseEvent<HTMLDivElement>) => {
+                        void handleMiddleMouseDown(content.id, event);
+                      },
+                      onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) =>
+                        handleItemKeyDown(event, content),
+                      role: "button",
+                      tabIndex: 0,
+                      "aria-label": `Search result ${content.display_id ?? content.id}`,
                     },
-                    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) =>
-                      handleItemKeyDown(event, content),
-                    role: "button",
-                    tabIndex: 0,
-                    "aria-label": `Search result ${content.display_id ?? content.id}`,
-                  },
-                }}
-                actions={actions}
-                isStarUpdating={updatingStarIds.has(content.id)}
-                showContentItemTooltip={showContentItemTooltip}
-                aiEngineConfig={aiEngineConfig}
-              />
-            </div>
-          );
-        })}
+                  }}
+                  actions={actions}
+                  isStarUpdating={updatingStarIds.has(content.id)}
+                  showContentItemTooltip={showContentItemTooltip}
+                  aiEngineConfig={aiEngineConfig}
+                />
+              </div>
+            );
+          })}
+        </div>
       </div>
+
+      <TopContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
+      <MoreContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
     </div>
   );
 };
