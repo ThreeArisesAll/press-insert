@@ -295,6 +295,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     );
   }
 
+  const activeScrollContainer = resolveActiveScrollContainer();
+
   return (
     <div className="relative w-full" style={{ height }}>
       <div
@@ -339,8 +341,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         </div>
       </div>
 
-      <TopContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
-      <MoreContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
+      <TopContentIndicator scrollContainer={activeScrollContainer} isEmpty={false} />
+      <MoreContentIndicator scrollContainer={activeScrollContainer} isEmpty={false} />
     </div>
   );
 };
