@@ -118,38 +118,55 @@ export const NavBar: React.FC<NavBarProps> = ({
       </div>
 
       <div className="flex items-center gap-3">
-        <Tooltip content={`Direct Insert Mode: ${directInsertEnabled ? "On" : "Off"}`} placement="bottom">
-          <button
-            type="button"
-            onClick={onToggleDirectInsert}
-            className={`${NAV_ICON_BUTTON_CLASS} ${directInsertEnabled ? "text-primary" : "text-foreground"}`}
-            aria-label="Toggle Direct Insert Mode"
-            aria-pressed={directInsertEnabled}
-          >
-            {directInsertEnabled ? <DirectInsertOn className="w-4 h-4" /> : <DirectInsertOff className="w-4 h-4" />}
-          </button>
-        </Tooltip>
-
         <Tooltip
-          content={`Auto-Space: ${autoAppendComboSpace ? "On" : "Off"}`}
+          content={`Direct Insert Mode: ${directInsertEnabled ? "On" : "Off"}`}
           placement="bottom"
         >
           <button
             type="button"
-            onClick={onToggleAutoAppendComboSpace}
-            className={`${NAV_ICON_BUTTON_CLASS} ${autoAppendComboSpace ? "text-primary" : "text-foreground"}`}
-            aria-label="Toggle Auto-Space"
-            aria-pressed={autoAppendComboSpace}
+            onClick={onToggleDirectInsert}
+            className={`${NAV_ICON_BUTTON_CLASS} ${
+              directInsertEnabled ? "text-primary" : "text-foreground"
+            }`}
+            aria-label="Toggle Direct Insert Mode"
+            aria-pressed={directInsertEnabled}
           >
-            {autoAppendComboSpace ? <AutoSpaceOn className="w-4 h-4" /> : <AutoSpaceOff className="w-4 h-4" />}
+            {directInsertEnabled ? (
+              <DirectInsertOn className="w-4 h-4" />
+            ) : (
+              <DirectInsertOff className="w-4 h-4" />
+            )}
           </button>
         </Tooltip>
 
-        <Tooltip content={`Content Tooltip: ${contentItemTooltipEnabled ? "On" : "Off"}`} placement="bottom">
+        <Tooltip content={`Auto-Space: ${autoAppendComboSpace ? "On" : "Off"}`} placement="bottom">
+          <button
+            type="button"
+            onClick={onToggleAutoAppendComboSpace}
+            className={`${NAV_ICON_BUTTON_CLASS} ${
+              autoAppendComboSpace ? "text-primary" : "text-foreground"
+            }`}
+            aria-label="Toggle Auto-Space"
+            aria-pressed={autoAppendComboSpace}
+          >
+            {autoAppendComboSpace ? (
+              <AutoSpaceOn className="w-4 h-4" />
+            ) : (
+              <AutoSpaceOff className="w-4 h-4" />
+            )}
+          </button>
+        </Tooltip>
+
+        <Tooltip
+          content={`Content Tooltip: ${contentItemTooltipEnabled ? "On" : "Off"}`}
+          placement="bottom"
+        >
           <button
             type="button"
             onClick={onToggleContentItemTooltip}
-            className={`${NAV_ICON_BUTTON_CLASS} ${contentItemTooltipEnabled ? "text-primary" : "text-foreground"}`}
+            className={`${NAV_ICON_BUTTON_CLASS} ${
+              contentItemTooltipEnabled ? "text-primary" : "text-foreground"
+            }`}
             aria-label="Toggle Content Tooltip"
             aria-pressed={contentItemTooltipEnabled}
           >
@@ -208,14 +225,21 @@ export const NavBar: React.FC<NavBarProps> = ({
           </button>
         </Tooltip>
 
-        <Tooltip content={isPremium ? "License Status (Pro Activated)" : "License Status (Free)"} placement="bottom">
+        <Tooltip
+          content={isPremium ? "License Status (Pro Activated)" : "License Status (Free)"}
+          placement="bottom"
+        >
           <button
             type="button"
             onClick={onLicenseClick}
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
             aria-label="License Status"
           >
-            {isPremium ? <CrownIcon className="w-4 h-4 text-primary" /> : <KeyIcon className="w-4 h-4" />}
+            {isPremium ? (
+              <CrownIcon className="w-4 h-4 text-primary" />
+            ) : (
+              <KeyIcon className="w-4 h-4" />
+            )}
           </button>
         </Tooltip>
       </div>

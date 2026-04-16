@@ -15,7 +15,7 @@ describe("Navbar", () => {
     render(
       <MotionPreferenceProvider>
         <Navbar />
-      </MotionPreferenceProvider>,
+      </MotionPreferenceProvider>
     );
 
   beforeEach(() => {
@@ -28,10 +28,10 @@ describe("Navbar", () => {
     vi.stubGlobal(
       "IntersectionObserver",
       class {
-        observe() { }
-        unobserve() { }
-        disconnect() { }
-      },
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
     );
   });
 

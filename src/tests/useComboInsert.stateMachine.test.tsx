@@ -16,22 +16,22 @@
  * - Modal blocking
  */
 
-import { act, renderHook } from '@testing-library/react';
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { useComboInsert } from '../hooks/useComboInsert';
-import { useAppStore } from '../store/useAppStore';
-import { useComboStore } from '../store/useComboStore';
-import { useModalStore } from '../store/useModalStore';
-import type { Content } from '../types';
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { useComboInsert } from "../hooks/useComboInsert";
+import { useAppStore } from "../store/useAppStore";
+import { useComboStore } from "../store/useComboStore";
+import { useModalStore } from "../store/useModalStore";
+import type { Content } from "../types";
 
 const mockComboPerformInsertSequence = vi.fn();
 const mockResolveTemplateValuesForText = vi.fn();
 
-vi.mock('../api/tauri', () => ({
+vi.mock("../api/tauri", () => ({
   comboPerformInsertSequence: (...args: unknown[]) => mockComboPerformInsertSequence(...args),
 }));
 
-vi.mock('../utils/templateInsert', () => ({
+vi.mock("../utils/templateInsert", () => ({
   resolveTemplateValuesForText: (...args: unknown[]) => mockResolveTemplateValuesForText(...args),
   EMPTY_TEMPLATE_VALUES: {},
 }));
@@ -41,8 +41,8 @@ function createContent(overrides?: Partial<Content>): Content {
     id: overrides?.id ?? 1,
     display_id: overrides?.display_id ?? 1,
     library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? 'text',
-    text_value: overrides?.text_value ?? 'Test',
+    content_type: overrides?.content_type ?? "text",
+    text_value: overrides?.text_value ?? "Test",
     image_path: overrides?.image_path ?? null,
     video_path: overrides?.video_path ?? null,
     audio_path: overrides?.audio_path ?? null,
@@ -56,29 +56,29 @@ function createContent(overrides?: Partial<Content>): Content {
 }
 
 const pressKey = (key: string) => {
-  window.dispatchEvent(
-    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-  );
+  window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 };
 
-describe('useComboInsert complete state machine', () => {
+describe("useComboInsert complete state machine", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockComboPerformInsertSequence.mockResolvedValue({
       success: true,
-      message: 'ok',
+      message: "ok",
       needs_manual_paste: false,
     });
     mockResolveTemplateValuesForText.mockResolvedValue({});
 
     act(() => {
-      useAppStore.getState().setContents([
-        createContent({ id: 1, display_id: 1, text_value: 'Alpha' }),
-        createContent({ id: 2, display_id: 2, text_value: 'Beta' }),
-        createContent({ id: 3, display_id: 3, text_value: 'Gamma' }),
-      ]);
-      useAppStore.getState().setInputMode('normal');
-      useAppStore.getState().setInputBuffer('');
+      useAppStore
+        .getState()
+        .setContents([
+          createContent({ id: 1, display_id: 1, text_value: "Alpha" }),
+          createContent({ id: 2, display_id: 2, text_value: "Beta" }),
+          createContent({ id: 3, display_id: 3, text_value: "Gamma" }),
+        ]);
+      useAppStore.getState().setInputMode("normal");
+      useAppStore.getState().setInputBuffer("");
       useComboStore.getState().resetComboState();
     });
   });
@@ -87,446 +87,446 @@ describe('useComboInsert complete state machine', () => {
     vi.useRealTimers();
   });
 
-  describe('normal → combo-input transition', () => {
-    it('activates combo mode on minus key press', () => {
+  describe("normal → combo-input transition", () => {
+    it("activates combo mode on minus key press", () => {
       renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
-      expect(useAppStore.getState().inputMode).toBe('combo');
-      expect(useComboStore.getState().comboState).toBe('combo-input');
+      expect(useAppStore.getState().inputMode).toBe("combo");
+      expect(useComboStore.getState().comboState).toBe("combo-input");
     });
 
-    it('activates combo mode on numpad minus key press', () => {
+    it("activates combo mode on numpad minus key press", () => {
       renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('Subtract');
+        pressKey("Subtract");
       });
 
-      expect(useComboStore.getState().comboState).toBe('combo-input');
+      expect(useComboStore.getState().comboState).toBe("combo-input");
     });
 
-    it('does not activate combo mode from locate inputMode', () => {
+    it("does not activate combo mode from locate inputMode", () => {
       renderHook(() => useComboInsert());
 
       act(() => {
-        useAppStore.getState().setInputMode('locate');
-        pressKey('-');
+        useAppStore.getState().setInputMode("locate");
+        pressKey("-");
       });
 
-      expect(useComboStore.getState().comboState).toBe('normal');
+      expect(useComboStore.getState().comboState).toBe("normal");
     });
 
-    it('does not activate combo mode from assemble inputMode', () => {
+    it("does not activate combo mode from assemble inputMode", () => {
       renderHook(() => useComboInsert());
 
       // Directly set to assemble state (simulating prior combo flow)
       act(() => {
         useComboStore.getState().activateComboMode();
-        useAppStore.getState().setInputMode('combo');
+        useAppStore.getState().setInputMode("combo");
         useComboStore.getState().addSelectedId(1, createContent({ id: 1 }));
         useComboStore.getState().enterAssembleState();
       });
 
-      expect(useComboStore.getState().comboState).toBe('assemble');
+      expect(useComboStore.getState().comboState).toBe("assemble");
 
       // Try to activate another combo mode
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
       // Should remain in assemble, not restart
-      expect(useComboStore.getState().comboState).toBe('assemble');
+      expect(useComboStore.getState().comboState).toBe("assemble");
     });
 
-    it('triggers onActivated callback when entering combo mode', () => {
+    it("triggers onActivated callback when entering combo mode", () => {
       const onActivated = vi.fn();
       renderHook(() => useComboInsert({ onActivated }));
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
       expect(onActivated).toHaveBeenCalledTimes(1);
     });
 
-    it('sets inputMode to combo when entering combo mode', () => {
+    it("sets inputMode to combo when entering combo mode", () => {
       renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
-      expect(useAppStore.getState().inputMode).toBe('combo');
+      expect(useAppStore.getState().inputMode).toBe("combo");
     });
   });
 
-  describe('combo-input state behavior', () => {
-    it('accumulates digits into currentIdBuffer', () => {
+  describe("combo-input state behavior", () => {
+    it("accumulates digits into currentIdBuffer", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
       act(() => {
-        pressKey('1');
+        pressKey("1");
       });
 
-      expect(result.current.currentIdBuffer).toBe('1');
+      expect(result.current.currentIdBuffer).toBe("1");
 
       act(() => {
-        pressKey('2');
+        pressKey("2");
       });
 
-      expect(result.current.currentIdBuffer).toBe('12');
+      expect(result.current.currentIdBuffer).toBe("12");
     });
 
-    it('enforces MAX_ID_DIGITS limit (6 digits)', () => {
+    it("enforces MAX_ID_DIGITS limit (6 digits)", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
       // Try to add 7 digits
-      for (const digit of ['1', '2', '3', '4', '5', '6', '7']) {
+      for (const digit of ["1", "2", "3", "4", "5", "6", "7"]) {
         act(() => {
           pressKey(digit);
         });
       }
 
-      expect(result.current.currentIdBuffer).toBe('123456');
+      expect(result.current.currentIdBuffer).toBe("123456");
     });
 
-    it('shows error for invalid display ID on flush', () => {
+    it("shows error for invalid display ID on flush", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
       act(() => {
-        pressKey('9'); // Non-existent ID
+        pressKey("9"); // Non-existent ID
       });
 
       act(() => {
-        pressKey('+'); // Flush buffer
+        pressKey("+"); // Flush buffer
       });
 
-      expect(result.current.error).toBe('Display ID 9 not found');
+      expect(result.current.error).toBe("Display ID 9 not found");
     });
 
-    it('clears error when user starts typing new digit', () => {
+    it("clears error when user starts typing new digit", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
       act(() => {
-        pressKey('9');
+        pressKey("9");
       });
 
       act(() => {
-        pressKey('+');
+        pressKey("+");
       });
 
-      expect(result.current.error).toBe('Display ID 9 not found');
+      expect(result.current.error).toBe("Display ID 9 not found");
 
       act(() => {
-        pressKey('1');
+        pressKey("1");
       });
 
       expect(result.current.error).toBeNull();
     });
 
-    it('removes last digit on backspace when buffer not empty', () => {
+    it("removes last digit on backspace when buffer not empty", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('2');
+        pressKey("-");
+        pressKey("1");
+        pressKey("2");
       });
 
-      expect(result.current.currentIdBuffer).toBe('12');
+      expect(result.current.currentIdBuffer).toBe("12");
 
       act(() => {
-        pressKey('Backspace');
+        pressKey("Backspace");
       });
 
-      expect(result.current.currentIdBuffer).toBe('1');
+      expect(result.current.currentIdBuffer).toBe("1");
     });
 
-    it('removes last selected ID on backspace when buffer empty', () => {
+    it("removes last selected ID on backspace when buffer empty", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('+');
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
       });
 
       expect(result.current.selectedIds).toEqual([1]);
 
       act(() => {
-        pressKey('Backspace');
+        pressKey("Backspace");
       });
 
       expect(result.current.selectedIds).toEqual([]);
     });
 
-    it('does not remove last ID when it would leave selection empty but has items', () => {
+    it("does not remove last ID when it would leave selection empty but has items", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('+');
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
       });
 
       expect(result.current.selectedIds).toEqual([1]);
 
       // Backspace should remove the ID
       act(() => {
-        pressKey('Backspace');
+        pressKey("Backspace");
       });
 
       expect(result.current.selectedIds).toEqual([]);
-      expect(result.current.comboState).toBe('normal');
+      expect(result.current.comboState).toBe("normal");
     });
   });
 
-  describe('combo-input → assemble transition', () => {
-    it('enters assemble state on Enter with valid selections', () => {
+  describe("combo-input → assemble transition", () => {
+    it("enters assemble state on Enter with valid selections", () => {
       renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('+');
-        pressKey('2');
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+        pressKey("2");
       });
 
       act(() => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
-      expect(useComboStore.getState().comboState).toBe('assemble');
+      expect(useComboStore.getState().comboState).toBe("assemble");
     });
 
-    it('shows error when Enter pressed with no selections', () => {
+    it("shows error when Enter pressed with no selections", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
       // No items added, just press Enter
       act(() => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
-      expect(useComboStore.getState().comboState).toBe('combo-input');
-      expect(result.current.error).toBe('Please select content to combine first');
+      expect(useComboStore.getState().comboState).toBe("combo-input");
+      expect(result.current.error).toBe("Please select content to combine first");
     });
 
-    it('flushes buffer before entering assemble state', () => {
+    it("flushes buffer before entering assemble state", () => {
       renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
+        pressKey("-");
+        pressKey("1");
         // Don't press +, just press Enter
       });
 
       act(() => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
       // Should have added ID 1 to selections
       expect(useComboStore.getState().selectedIds).toEqual([1]);
-      expect(useComboStore.getState().comboState).toBe('assemble');
+      expect(useComboStore.getState().comboState).toBe("assemble");
     });
 
-    it('triggers onAssemble callback when entering assemble state', () => {
+    it("triggers onAssemble callback when entering assemble state", () => {
       const onAssemble = vi.fn();
       renderHook(() => useComboInsert({ onAssemble }));
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('+');
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
       });
 
       act(() => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
       expect(onAssemble).toHaveBeenCalledTimes(1);
     });
   });
 
-  describe('assemble state behavior', () => {
-    it('shows preview text with all selected items', () => {
+  describe("assemble state behavior", () => {
+    it("shows preview text with all selected items", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('+');
-        pressKey('2');
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+        pressKey("2");
       });
 
       act(() => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
-      expect(result.current.previewText).toBe('Alpha Beta');
+      expect(result.current.previewText).toBe("Alpha Beta");
     });
 
-    it('allows adding more items via plus key to return to combo-input', () => {
+    it("allows adding more items via plus key to return to combo-input", () => {
       renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('+');
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
       });
 
       act(() => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
-      expect(useComboStore.getState().comboState).toBe('assemble');
+      expect(useComboStore.getState().comboState).toBe("assemble");
 
       act(() => {
-        pressKey('+');
+        pressKey("+");
       });
 
-      expect(useComboStore.getState().comboState).toBe('combo-input');
+      expect(useComboStore.getState().comboState).toBe("combo-input");
     });
 
-    it('returns to normal state after successful insert', async () => {
+    it("returns to normal state after successful insert", async () => {
       mockComboPerformInsertSequence.mockResolvedValue({
         success: true,
-        message: 'ok',
+        message: "ok",
         needs_manual_paste: false,
       });
 
       renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('+');
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
       });
 
       act(() => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
-      expect(useComboStore.getState().comboState).toBe('assemble');
+      expect(useComboStore.getState().comboState).toBe("assemble");
 
       await act(async () => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
-      expect(useComboStore.getState().comboState).toBe('normal');
-      expect(useAppStore.getState().inputMode).toBe('normal');
+      expect(useComboStore.getState().comboState).toBe("normal");
+      expect(useAppStore.getState().inputMode).toBe("normal");
     });
 
-    it('keeps assemble state after insert failure for retry', async () => {
+    it("keeps assemble state after insert failure for retry", async () => {
       mockComboPerformInsertSequence.mockResolvedValue({
         success: false,
-        message: 'Insert failed',
+        message: "Insert failed",
         needs_manual_paste: false,
       });
 
       renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('+');
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
       });
 
       act(() => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
       await act(async () => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
-      expect(useComboStore.getState().comboState).toBe('assemble');
-      expect(useComboStore.getState().error).toBe('Insert failed');
+      expect(useComboStore.getState().comboState).toBe("assemble");
+      expect(useComboStore.getState().error).toBe("Insert failed");
     });
   });
 
-  describe('Escape cancellation', () => {
-    it('cancels combo mode and returns to normal on Escape in combo-input', () => {
+  describe("Escape cancellation", () => {
+    it("cancels combo mode and returns to normal on Escape in combo-input", () => {
       renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
+        pressKey("-");
+        pressKey("1");
       });
 
-      expect(useComboStore.getState().comboState).toBe('combo-input');
+      expect(useComboStore.getState().comboState).toBe("combo-input");
 
       act(() => {
-        pressKey('Escape');
+        pressKey("Escape");
       });
 
-      expect(useComboStore.getState().comboState).toBe('normal');
-      expect(useAppStore.getState().inputMode).toBe('normal');
+      expect(useComboStore.getState().comboState).toBe("normal");
+      expect(useAppStore.getState().inputMode).toBe("normal");
     });
 
-    it('cancels combo mode on Escape in assemble state', () => {
+    it("cancels combo mode on Escape in assemble state", () => {
       renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('+');
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
       });
 
       act(() => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
-      expect(useComboStore.getState().comboState).toBe('assemble');
+      expect(useComboStore.getState().comboState).toBe("assemble");
 
       act(() => {
-        pressKey('Escape');
+        pressKey("Escape");
       });
 
-      expect(useComboStore.getState().comboState).toBe('normal');
+      expect(useComboStore.getState().comboState).toBe("normal");
     });
 
-    it('triggers onCancelled callback on Escape', () => {
+    it("triggers onCancelled callback on Escape", () => {
       const onCancelled = vi.fn();
       renderHook(() => useComboInsert({ onCancelled }));
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
       act(() => {
-        pressKey('Escape');
+        pressKey("Escape");
       });
 
       expect(onCancelled).toHaveBeenCalledTimes(1);
     });
   });
 
-  describe('modal blocking', () => {
-    it('does not process keys when modal is open', () => {
+  describe("modal blocking", () => {
+    it("does not process keys when modal is open", () => {
       renderHook(() => useComboInsert());
 
       // Register external dialog (simulating modal open)
@@ -535,17 +535,17 @@ describe('useComboInsert complete state machine', () => {
       });
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
-      expect(useComboStore.getState().comboState).toBe('normal');
+      expect(useComboStore.getState().comboState).toBe("normal");
 
       act(() => {
         useModalStore.getState().unregisterExternalDialog();
       });
     });
 
-    it('allows keys after modal closes', () => {
+    it("allows keys after modal closes", () => {
       const { rerender } = renderHook(() => useComboInsert());
 
       act(() => {
@@ -553,10 +553,10 @@ describe('useComboInsert complete state machine', () => {
       });
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
-      expect(useComboStore.getState().comboState).toBe('normal');
+      expect(useComboStore.getState().comboState).toBe("normal");
 
       act(() => {
         useModalStore.getState().unregisterExternalDialog();
@@ -565,23 +565,23 @@ describe('useComboInsert complete state machine', () => {
       rerender();
 
       act(() => {
-        pressKey('-');
+        pressKey("-");
       });
 
-      expect(useComboStore.getState().comboState).toBe('combo-input');
+      expect(useComboStore.getState().comboState).toBe("combo-input");
     });
   });
 
-  describe('library change handling', () => {
-    it('cancels combo mode when selected library changes', () => {
+  describe("library change handling", () => {
+    it("cancels combo mode when selected library changes", () => {
       const { rerender } = renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
+        pressKey("-");
+        pressKey("1");
       });
 
-      expect(useComboStore.getState().comboState).toBe('combo-input');
+      expect(useComboStore.getState().comboState).toBe("combo-input");
 
       // Change library
       act(() => {
@@ -590,35 +590,35 @@ describe('useComboInsert complete state machine', () => {
 
       rerender();
 
-      expect(useComboStore.getState().comboState).toBe('normal');
-      expect(useAppStore.getState().inputMode).toBe('normal');
+      expect(useComboStore.getState().comboState).toBe("normal");
+      expect(useAppStore.getState().inputMode).toBe("normal");
     });
   });
 
-  describe('concurrent operation protection', () => {
-    it('prevents action while isInserting is true', async () => {
+  describe("concurrent operation protection", () => {
+    it("prevents action while isInserting is true", async () => {
       vi.useFakeTimers();
 
       mockComboPerformInsertSequence.mockImplementation(async () => {
         await new Promise((resolve) => setTimeout(resolve, 1000));
-        return { success: true, message: 'ok', needs_manual_paste: false };
+        return { success: true, message: "ok", needs_manual_paste: false };
       });
 
       renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('+');
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
       });
 
       act(() => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
       // Start insert
       await act(async () => {
-        pressKey('Enter');
+        pressKey("Enter");
       });
 
       // Advance timers to allow async operation to start
@@ -628,8 +628,8 @@ describe('useComboInsert complete state machine', () => {
 
       // Try to add another item while inserting
       act(() => {
-        pressKey('+');
-        pressKey('2');
+        pressKey("+");
+        pressKey("2");
       });
 
       // Should be blocked - buffer should be empty since operation was in progress
@@ -639,24 +639,24 @@ describe('useComboInsert complete state machine', () => {
     });
   });
 
-  describe('reset on state change to normal', () => {
-    it('clears buffer when comboState transitions to normal', () => {
+  describe("reset on state change to normal", () => {
+    it("clears buffer when comboState transitions to normal", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
-        pressKey('-');
-        pressKey('1');
-        pressKey('2');
+        pressKey("-");
+        pressKey("1");
+        pressKey("2");
       });
 
-      expect(result.current.currentIdBuffer).toBe('12');
+      expect(result.current.currentIdBuffer).toBe("12");
 
       // Exit combo mode
       act(() => {
-        pressKey('Escape');
+        pressKey("Escape");
       });
 
-      expect(result.current.currentIdBuffer).toBe('');
+      expect(result.current.currentIdBuffer).toBe("");
     });
   });
 });

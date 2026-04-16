@@ -12,7 +12,9 @@ const getStoredPreference = (): MotionPreference => {
     return "system";
   }
 
-  return window.localStorage.getItem(MOTION_PREFERENCE_STORAGE_KEY) === FORCED_MOTION_VALUE ? "full" : "system";
+  return window.localStorage.getItem(MOTION_PREFERENCE_STORAGE_KEY) === FORCED_MOTION_VALUE
+    ? "full"
+    : "system";
 };
 
 const applyMotionPreference = (preference: MotionPreference) => {
@@ -51,10 +53,13 @@ export const MotionPreferenceProvider = ({ children }: { children: ReactNode }) 
       preference,
       forceMotion: preference === "full",
       setPreference,
-      toggleForceMotion: () => setPreference((previous) => (previous === "full" ? "system" : "full")),
+      toggleForceMotion: () =>
+        setPreference((previous) => (previous === "full" ? "system" : "full")),
     }),
-    [preference],
+    [preference]
   );
 
-  return <MotionPreferenceContext.Provider value={value}>{children}</MotionPreferenceContext.Provider>;
+  return (
+    <MotionPreferenceContext.Provider value={value}>{children}</MotionPreferenceContext.Provider>
+  );
 };

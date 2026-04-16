@@ -1,10 +1,10 @@
-import { create } from 'zustand';
-import { requestTemplateVariablesDetached } from '../utils/templateVariablesDetachedDialog';
-import { EMPTY_TEMPLATE_VALUES } from '../utils/templateInsert';
-import { validateTemplateValues } from '../utils/templateVariableValues';
+import { create } from "zustand";
+import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
+import { EMPTY_TEMPLATE_VALUES } from "../utils/templateInsert";
+import { validateTemplateValues } from "../utils/templateVariableValues";
 
 export type TemplateValues = Record<string, string>;
-export type TemplateDialogMode = 'inline' | 'detached';
+export type TemplateDialogMode = "inline" | "detached";
 
 // Dialog state reset (preserves dialogMode)
 const DIALOG_STATE_RESET = {
@@ -56,23 +56,23 @@ const getSmartDefaultValue = (variable: string): string | null => {
   const lowerVar = variable.toLowerCase();
   const now = new Date();
 
-  if (lowerVar === 'date') {
+  if (lowerVar === "date") {
     return now.toLocaleDateString();
   }
-  if (lowerVar === 'time') {
-    return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (lowerVar === "time") {
+    return now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
-  if (lowerVar === 'datetime' || lowerVar === 'timestamp') {
+  if (lowerVar === "datetime" || lowerVar === "timestamp") {
     return now.toLocaleString();
   }
-  if (lowerVar === 'year') {
+  if (lowerVar === "year") {
     return String(now.getFullYear());
   }
-  if (lowerVar === 'month') {
-    return String(now.getMonth() + 1).padStart(2, '0');
+  if (lowerVar === "month") {
+    return String(now.getMonth() + 1).padStart(2, "0");
   }
-  if (lowerVar === 'day') {
-    return String(now.getDate()).padStart(2, '0');
+  if (lowerVar === "day") {
+    return String(now.getDate()).padStart(2, "0");
   }
 
   return null;
@@ -80,7 +80,7 @@ const getSmartDefaultValue = (variable: string): string | null => {
 
 const createDialogValues = (
   variables: string[],
-  sourceValues: TemplateValues = EMPTY_TEMPLATE_VALUES,
+  sourceValues: TemplateValues = EMPTY_TEMPLATE_VALUES
 ): TemplateValues => {
   return Object.fromEntries(
     variables.map((variable) => {
@@ -89,19 +89,19 @@ const createDialogValues = (
         return [variable, sourceValues[variable]];
       }
       const smartDefault = getSmartDefaultValue(variable);
-      return [variable, smartDefault ?? ''];
-    }),
+      return [variable, smartDefault ?? ""];
+    })
   );
 };
 
 const openInlineDialog = (
   variables: string[],
   initialValues: TemplateValues,
-  set: (partial: Partial<TemplateVariablesStore>) => void,
+  set: (partial: Partial<TemplateVariablesStore>) => void
 ): Promise<TemplateValues | null> => {
   return new Promise<TemplateValues | null>((resolve) => {
     set({
-      activeDialogMode: 'inline',
+      activeDialogMode: "inline",
       isOpen: true,
       variables,
       values: createDialogValues(variables, initialValues),
@@ -112,7 +112,7 @@ const openInlineDialog = (
 };
 
 export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, get) => ({
-  dialogMode: 'inline',
+  dialogMode: "inline",
   activeDialogMode: null,
   isOpen: false,
   variables: [],
@@ -139,7 +139,7 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
 
     const initialValues = createDialogValues(variables, get().recentValues);
 
-    if (get().dialogMode === 'detached') {
+    if (get().dialogMode === "detached") {
       try {
         const resolvedValues = await requestTemplateVariablesDetached(variables, initialValues);
         if (!resolvedValues) {
@@ -148,12 +148,12 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
 
         const { errorMessage, trimmedValues } = validateTemplateValues(
           variables,
-          createDialogValues(variables, resolvedValues),
+          createDialogValues(variables, resolvedValues)
         );
         if (errorMessage) {
           console.error(
-            '[TemplateVariablesStore] Detached template variables window returned unresolved values, fallback to inline modal:',
-            errorMessage,
+            "[TemplateVariablesStore] Detached template variables window returned unresolved values, fallback to inline modal:",
+            errorMessage
           );
           return openInlineDialog(variables, trimmedValues, set);
         }
@@ -167,7 +167,10 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
         return trimmedValues;
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
-        console.error('[TemplateVariablesStore] Detached template variables window failed, fallback to inline modal:', errorMessage);
+        console.error(
+          "[TemplateVariablesStore] Detached template variables window failed, fallback to inline modal:",
+          errorMessage
+        );
       }
     }
 

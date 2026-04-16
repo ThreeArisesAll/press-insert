@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getAutostartEnabled as getAutostartEnabledApi,
   getDirectInsertEnabled as getDirectInsertEnabledApi,
@@ -7,16 +7,16 @@ import {
   setDirectInsertEnabled as setDirectInsertEnabledApi,
   setSetting as setSettingApi,
   type InsertCapabilityDiagnostics,
-} from '../api/tauri';
-import { SETTINGS_SYNC_EVENT } from '../constants/settingsEvents';
-import { applyThemeToDocument, useAppStore } from '../store';
-import { isTauriEnvironment } from '../utils/tauriEnvironment';
+} from "../api/tauri";
+import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
+import { applyThemeToDocument, useAppStore } from "../store";
+import { isTauriEnvironment } from "../utils/tauriEnvironment";
 
-const LAUNCH_AT_STARTUP_CACHE_KEY = 'press-insert-launch-at-startup';
+const LAUNCH_AT_STARTUP_CACHE_KEY = "press-insert-launch-at-startup";
 
 interface UseDesktopSettingsOptions {
   isSettingsCenterOpen: boolean;
-  showAppNotice: (message: string, type?: 'info' | 'error') => void;
+  showAppNotice: (message: string, type?: "info" | "error") => void;
 }
 
 interface UseDesktopSettingsResult {
@@ -33,7 +33,7 @@ function readStoredBoolean(key: string, fallbackValue: boolean): boolean {
     return fallbackValue;
   }
 
-  return rawValue === 'true';
+  return rawValue === "true";
 }
 
 export function useDesktopSettings({
@@ -44,10 +44,12 @@ export function useDesktopSettings({
   const directInsertEnabled = useAppStore((state) => state.directInsertEnabled);
   const setDirectInsertEnabled = useAppStore((state) => state.setDirectInsertEnabled);
   const [launchAtStartupEnabled, setLaunchAtStartupEnabled] = useState(() =>
-    readStoredBoolean(LAUNCH_AT_STARTUP_CACHE_KEY, false),
+    readStoredBoolean(LAUNCH_AT_STARTUP_CACHE_KEY, false)
   );
   const [isLaunchAtStartupAvailable, setIsLaunchAtStartupAvailable] = useState(false);
-  const [insertDiagnostics, setInsertDiagnostics] = useState<InsertCapabilityDiagnostics | null>(null);
+  const [insertDiagnostics, setInsertDiagnostics] = useState<InsertCapabilityDiagnostics | null>(
+    null
+  );
   const launchAtStartupToggleRequestSeqRef = useRef(0);
 
   const syncDirectInsertEnabledFromBackend = useCallback(() => {
@@ -64,7 +66,7 @@ export function useDesktopSettings({
         }
       })
       .catch((error) => {
-        console.error('[useDesktopSettings] Failed to load Direct Insert setting:', error);
+        console.error("[useDesktopSettings] Failed to load Direct Insert setting:", error);
       });
 
     return () => {
@@ -88,7 +90,7 @@ export function useDesktopSettings({
         }
       })
       .catch((error) => {
-        console.error('[useDesktopSettings] Failed to load Launch at Startup setting:', error);
+        console.error("[useDesktopSettings] Failed to load Launch at Startup setting:", error);
         if (!cancelled) {
           setIsLaunchAtStartupAvailable(false);
         }
@@ -104,8 +106,10 @@ export function useDesktopSettings({
       return;
     }
 
-    void Promise.resolve(setSettingApi('pi_auto_append_combo_space', String(autoAppendComboSpace))).catch((error) => {
-      console.error('[useDesktopSettings] Failed to sync pi_auto_append_combo_space:', error);
+    void Promise.resolve(
+      setSettingApi("pi_auto_append_combo_space", String(autoAppendComboSpace))
+    ).catch((error) => {
+      console.error("[useDesktopSettings] Failed to sync pi_auto_append_combo_space:", error);
     });
   }, [autoAppendComboSpace]);
 
@@ -127,7 +131,7 @@ export function useDesktopSettings({
         }
       })
       .catch((error) => {
-        console.error('[useDesktopSettings] Failed to load insert capability diagnostics:', error);
+        console.error("[useDesktopSettings] Failed to load insert capability diagnostics:", error);
         if (!cancelled) {
           setInsertDiagnostics(null);
         }
@@ -155,16 +159,24 @@ export function useDesktopSettings({
         return;
       }
 
-      void setSettingApi('pi_auto_append_combo_space', String(state.autoAppendComboSpace)).catch((error) => {
-        console.error('[useDesktopSettings] Failed to sync pi_auto_append_combo_space after settings close:', error);
-      });
+      void setSettingApi("pi_auto_append_combo_space", String(state.autoAppendComboSpace)).catch(
+        (error) => {
+          console.error(
+            "[useDesktopSettings] Failed to sync pi_auto_append_combo_space after settings close:",
+            error
+          );
+        }
+      );
 
       void getDirectInsertEnabledApi()
         .then((enabled) => {
           setDirectInsertEnabled(enabled);
         })
         .catch((error) => {
-          console.error('[useDesktopSettings] Failed to sync Direct Insert setting after settings close:', error);
+          console.error(
+            "[useDesktopSettings] Failed to sync Direct Insert setting after settings close:",
+            error
+          );
         });
 
       void getAutostartEnabledApi()
@@ -173,7 +185,10 @@ export function useDesktopSettings({
           setIsLaunchAtStartupAvailable(true);
         })
         .catch((error) => {
-          console.error('[useDesktopSettings] Failed to sync Launch at Startup setting after settings close:', error);
+          console.error(
+            "[useDesktopSettings] Failed to sync Launch at Startup setting after settings close:",
+            error
+          );
           setIsLaunchAtStartupAvailable(false);
         });
     };
@@ -193,9 +208,9 @@ export function useDesktopSettings({
     }
 
     void setDirectInsertEnabledApi(nextEnabled).catch((error) => {
-      console.error('[useDesktopSettings] Failed to toggle Direct Insert:', error);
+      console.error("[useDesktopSettings] Failed to toggle Direct Insert:", error);
       setDirectInsertEnabled(!nextEnabled);
-      showAppNotice('Failed to update Direct Insert setting.', 'error');
+      showAppNotice("Failed to update Direct Insert setting.", "error");
     });
   }, [directInsertEnabled, setDirectInsertEnabled, showAppNotice]);
 
@@ -222,9 +237,9 @@ export function useDesktopSettings({
           return;
         }
 
-        console.error('[useDesktopSettings] Failed to toggle Launch at Startup:', error);
+        console.error("[useDesktopSettings] Failed to toggle Launch at Startup:", error);
         setLaunchAtStartupEnabled(!nextEnabled);
-        showAppNotice('Failed to update Launch at Startup setting.', 'error');
+        showAppNotice("Failed to update Launch at Startup setting.", "error");
       });
   }, [launchAtStartupEnabled, showAppNotice]);
 

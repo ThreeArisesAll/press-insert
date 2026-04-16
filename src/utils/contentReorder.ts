@@ -1,4 +1,4 @@
-import type { Content } from '../types';
+import type { Content } from "../types";
 
 export interface StarGroupBounds {
   start: number;
@@ -15,7 +15,6 @@ export interface StarGroupReorderEvaluation {
   constrainedDestinationIndex: number;
 }
 
-
 export const sortContentsForDisplay = (a: Content, b: Content): number => {
   if (a.is_starred && !b.is_starred) return -1;
   if (!a.is_starred && b.is_starred) return 1;
@@ -28,9 +27,8 @@ export const resolveDestinationIndexFromInsertion = (
   itemCount: number
 ): number => {
   const clampedInsertionIndex = Math.max(0, Math.min(insertionIndex, itemCount));
-  const rawDestinationIndex = clampedInsertionIndex > activeIndex
-    ? clampedInsertionIndex - 1
-    : clampedInsertionIndex;
+  const rawDestinationIndex =
+    clampedInsertionIndex > activeIndex ? clampedInsertionIndex - 1 : clampedInsertionIndex;
   return Math.max(0, Math.min(rawDestinationIndex, Math.max(0, itemCount - 1)));
 };
 
@@ -69,10 +67,8 @@ export const evaluateStarGroupReorder = (
     return null;
   }
 
-  const blocked = (
-    destinationIndex < starGroupBounds.start
-    || destinationIndex > starGroupBounds.end
-  );
+  const blocked =
+    destinationIndex < starGroupBounds.start || destinationIndex > starGroupBounds.end;
   const boundaryInsertionIndex = Math.max(
     0,
     Math.min(
@@ -94,5 +90,4 @@ export const evaluateStarGroupReorder = (
     boundaryInsertionIndex,
     constrainedDestinationIndex,
   };
-
 };

@@ -1,23 +1,20 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useAppStore, useContentStore, useLibraryStore, useModalStore } from '../../store';
-import { getContentDisplayId } from '../../utils/contentDisplayId';
-import CustomSelect from '../CustomSelect';
-import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup, ModalSection } from './ModalTemplate';
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useAppStore, useContentStore, useLibraryStore, useModalStore } from "../../store";
+import { getContentDisplayId } from "../../utils/contentDisplayId";
+import CustomSelect from "../CustomSelect";
+import ModalTemplate, {
+  ModalActions,
+  ModalButton,
+  ModalFieldGroup,
+  ModalSection,
+} from "./ModalTemplate";
 
 export interface MoveContentModalProps {
-  onMoveContent: (
-    contentId: number,
-    fromLibraryId: number,
-    toLibraryId: number
-  ) => Promise<void>;
+  onMoveContent: (contentId: number, fromLibraryId: number, toLibraryId: number) => Promise<void>;
 }
 
 export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveContent }) => {
-  const {
-    isMoveContentModalOpen,
-    closeMoveContentModal,
-    movingContentId,
-  } = useModalStore();
+  const { isMoveContentModalOpen, closeMoveContentModal, movingContentId } = useModalStore();
   const contents = useContentStore((state) => state.contents);
   const appLibraries = useAppStore((state) => state.libraries);
   const libraryStoreLibraries = useLibraryStore((state) => state.libraries);
@@ -88,13 +85,14 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     return null;
   }
 
-  const previewText = movingContent.content_type === 'text'
-    ? (movingContent.text_value ?? '')
-    : movingContent.content_type === 'video'
-      ? '[Video]'
-      : movingContent.content_type === 'audio'
-        ? '[Audio]'
-        : '[Image]';
+  const previewText =
+    movingContent.content_type === "text"
+      ? movingContent.text_value ?? ""
+      : movingContent.content_type === "video"
+      ? "[Video]"
+      : movingContent.content_type === "audio"
+      ? "[Audio]"
+      : "[Image]";
   const isMoveDisabled = isSubmitting || targetLibraryId === null;
 
   return (
@@ -105,26 +103,22 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
       isConfirmShortcutDisabled={isMoveDisabled}
       title="Move Content"
       maxWidth="lg"
-      footer={(
+      footer={
         <ModalActions>
           <ModalButton variant="surface" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </ModalButton>
-          <ModalButton
-            variant="secondary"
-            onClick={handleConfirmMove}
-            disabled={isMoveDisabled}
-          >
+          <ModalButton variant="secondary" onClick={handleConfirmMove} disabled={isMoveDisabled}>
             Move
           </ModalButton>
         </ModalActions>
-      )}
+      }
     >
       <ModalSection>
         <div className="p-4 bg-surface rounded-xl">
           <p className="text-sm truncate" title={previewText}>
             {previewText.slice(0, 100)}
-            {previewText.length > 100 ? '...' : ''}
+            {previewText.length > 100 ? "..." : ""}
           </p>
           <p className="text-sm text-foreground-variant mt-2">
             ID: {getContentDisplayId(movingContent)}

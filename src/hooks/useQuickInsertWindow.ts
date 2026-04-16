@@ -8,14 +8,14 @@
  * - Enter confirm is handled by useQuickInsertKeyHandler
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { listen } from '@tauri-apps/api/event';
-import { invoke } from '@tauri-apps/api/core';
-import { useGlobalKeydown } from './useGlobalKeydown';
-import { useAppStore } from '../store/useAppStore';
-import type { CopyPasteResult } from '../api/tauri';
-import { executeContentInsert } from '../utils/insertExecution';
-import { isTauriEnvironment } from '../utils/tauriEnvironment';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { invoke } from "@tauri-apps/api/core";
+import { useGlobalKeydown } from "./useGlobalKeydown";
+import { useAppStore } from "../store/useAppStore";
+import type { CopyPasteResult } from "../api/tauri";
+import { executeContentInsert } from "../utils/insertExecution";
+import { isTauriEnvironment } from "../utils/tauriEnvironment";
 
 // ============================================================================
 // Type Definitions
@@ -34,7 +34,7 @@ export interface ForegroundWindowInfo {
 /**
  * Quick insert state
  */
-export type QuickInsertState = 'hidden' | 'showing' | 'visible' | 'hiding';
+export type QuickInsertState = "hidden" | "showing" | "visible" | "hiding";
 
 /**
  * Hook configuration options
@@ -108,7 +108,7 @@ export function useQuickInsertWindow(
   } = options;
 
   // State
-  const [state, setState] = useState<QuickInsertState>('hidden');
+  const [state, setState] = useState<QuickInsertState>("hidden");
   const [foregroundWindow, setForegroundWindow] = useState<ForegroundWindowInfo | null>(null);
   const [previousWindow, setPreviousWindow] = useState<ForegroundWindowInfo | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -145,10 +145,10 @@ export function useQuickInsertWindow(
     if (!enabled || !isMountedRef.current) return;
 
     try {
-      setState('showing');
+      setState("showing");
 
       // Call backend command to show window
-      const prevWindow: ForegroundWindowInfo = await invoke('show_insert_window');
+      const prevWindow: ForegroundWindowInfo = await invoke("show_insert_window");
 
       if (!isMountedRef.current) return;
 
@@ -158,13 +158,13 @@ export function useQuickInsertWindow(
       // Set to visible after 300ms animation
       stateTimeoutRef.current = setTimeout(() => {
         if (isMountedRef.current) {
-          setState('visible');
+          setState("visible");
           onWindowShown?.(prevWindow);
         }
       }, WINDOW_STATE_TRANSITION_DELAY_MS);
     } catch (error) {
-      console.error('Failed to show insert window:', error);
-      setState('hidden');
+      console.error("Failed to show insert window:", error);
+      setState("hidden");
     }
   }, [enabled, onWindowShown]);
 
@@ -175,73 +175,75 @@ export function useQuickInsertWindow(
     if (!isMountedRef.current) return;
 
     try {
-      setState('hiding');
+      setState("hiding");
 
       // Call backend command to hide window
-      await invoke('hide_insert_window');
+      await invoke("hide_insert_window");
 
       // Set to hidden after 300ms animation
       stateTimeoutRef.current = setTimeout(() => {
         if (isMountedRef.current) {
-          setState('hidden');
+          setState("hidden");
           setForegroundWindow(null);
           onWindowHidden?.();
         }
       }, WINDOW_STATE_TRANSITION_DELAY_MS);
     } catch (error) {
-      console.error('Failed to hide insert window:', error);
-      setState('hidden');
+      console.error("Failed to hide insert window:", error);
+      setState("hidden");
     }
   }, [onWindowHidden]);
 
   /**
    * Copy and paste content
    */
-  const copyAndPasteContent = useCallback(async (contentId: number): Promise<CopyPasteResult> => {
-    if (!isMountedRef.current) {
-      return { success: false, message: 'Component unmounted', needs_manual_paste: false };
-    }
+  const copyAndPasteContent = useCallback(
+    async (contentId: number): Promise<CopyPasteResult> => {
+      if (!isMountedRef.current) {
+        return { success: false, message: "Component unmounted", needs_manual_paste: false };
+      }
 
-    setIsProcessing(true);
+      setIsProcessing(true);
 
-    try {
-      const result = await executeContentInsert(contentId, {
-        cancelledResult: {
+      try {
+        const result = await executeContentInsert(contentId, {
+          cancelledResult: {
+            success: false,
+            message: "Insertion cancelled.",
+            needs_manual_paste: false,
+          },
+        });
+        if (!result) {
+          return { success: false, message: "Insertion cancelled.", needs_manual_paste: false };
+        }
+
+        if (isMountedRef.current) {
+          onContentInserted?.(result);
+        }
+
+        return result;
+      } catch (error) {
+        console.error("Failed to copy and paste content:", error);
+        // Sanitize error message to avoid exposing sensitive system information
+        const errorMessage =
+          error instanceof Error ? error.message : "An unexpected error occurred";
+        const errorResult: CopyPasteResult = {
           success: false,
-          message: 'Insertion cancelled.',
-          needs_manual_paste: false,
-        },
-      });
-      if (!result) {
-        return { success: false, message: 'Insertion cancelled.', needs_manual_paste: false };
+          message: `Copy failed: ${errorMessage}`,
+          needs_manual_paste: true,
+        };
+        if (isMountedRef.current) {
+          onContentInserted?.(errorResult);
+        }
+        return errorResult;
+      } finally {
+        if (isMountedRef.current) {
+          setIsProcessing(false);
+        }
       }
-
-      if (isMountedRef.current) {
-        onContentInserted?.(result);
-      }
-
-      return result;
-    } catch (error) {
-      console.error('Failed to copy and paste content:', error);
-      // Sanitize error message to avoid exposing sensitive system information
-      const errorMessage = error instanceof Error
-        ? error.message
-        : 'An unexpected error occurred';
-      const errorResult: CopyPasteResult = {
-        success: false,
-        message: `Copy failed: ${errorMessage}`,
-        needs_manual_paste: true,
-      };
-      if (isMountedRef.current) {
-        onContentInserted?.(errorResult);
-      }
-      return errorResult;
-    } finally {
-      if (isMountedRef.current) {
-        setIsProcessing(false);
-      }
-    }
-  }, [onContentInserted]);
+    },
+    [onContentInserted]
+  );
 
   // Listen for Insert key events
   useEffect(() => {
@@ -282,7 +284,7 @@ export function useQuickInsertWindow(
 
     async function setupListener(): Promise<void> {
       try {
-        const unlisten = await listen<unknown>('insert_key_pressed', async () => {
+        const unlisten = await listen<unknown>("insert_key_pressed", async () => {
           onInsertPressed?.();
 
           // Show window
@@ -305,12 +307,14 @@ export function useQuickInsertWindow(
 
         if (!isTauri) {
           // Pure browser environment, not an error
-          console.warn('[Dev] Running in browser mode (not Tauri) - Insert key listener not available');
+          console.warn(
+            "[Dev] Running in browser mode (not Tauri) - Insert key listener not available"
+          );
           return;
         }
 
         // Tauri environment but listener failed - this is a real error
-        console.error('Failed to setup insert key listener in Tauri environment:', error);
+        console.error("Failed to setup insert key listener in Tauri environment:", error);
 
         // Listener registration can fail transiently during app bootstrap.
         // Retry to avoid permanent shortcut failure for the current session.
@@ -327,15 +331,18 @@ export function useQuickInsertWindow(
     };
   }, [enabled, onInsertPressed, showWindow]);
 
-  const handleEscToHide = useCallback((event: KeyboardEvent): void => {
-    if (state === 'hidden' || inputMode !== 'normal' || event.key !== 'Escape') {
-      return;
-    }
+  const handleEscToHide = useCallback(
+    (event: KeyboardEvent): void => {
+      if (state === "hidden" || inputMode !== "normal" || event.key !== "Escape") {
+        return;
+      }
 
-    event.preventDefault();
-    event.stopPropagation();
-    void hideWindow();
-  }, [hideWindow, state, inputMode]);
+      event.preventDefault();
+      event.stopPropagation();
+      void hideWindow();
+    },
+    [hideWindow, state, inputMode]
+  );
 
   useGlobalKeydown(handleEscToHide, { enabled, priority: 80 });
 
@@ -359,9 +366,9 @@ export function useQuickInsertWindow(
  */
 export async function registerGlobalShortcut(): Promise<boolean> {
   try {
-    return await invoke('register_insert_shortcut');
+    return await invoke("register_insert_shortcut");
   } catch (error) {
-    console.error('Failed to register global shortcut:', error);
+    console.error("Failed to register global shortcut:", error);
     return false;
   }
 }
@@ -371,9 +378,9 @@ export async function registerGlobalShortcut(): Promise<boolean> {
  */
 export async function unregisterGlobalShortcut(): Promise<boolean> {
   try {
-    return await invoke('unregister_insert_shortcut');
+    return await invoke("unregister_insert_shortcut");
   } catch (error) {
-    console.error('Failed to unregister global shortcut:', error);
+    console.error("Failed to unregister global shortcut:", error);
     return false;
   }
 }

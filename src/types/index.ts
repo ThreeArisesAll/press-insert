@@ -8,7 +8,7 @@ export interface Library {
   /** Library name */
   name: string;
   /** Library type: clipboard history library or custom library */
-  library_type: 'clipboard' | 'custom';
+  library_type: "clipboard" | "custom";
   /** Sort position */
   position: number;
   /** Creation timestamp */
@@ -29,7 +29,7 @@ export interface Content {
   /** ID of the library this content belongs to */
   library_id: number;
   /** Content type: text, image, video or audio */
-  content_type: 'text' | 'image' | 'video' | 'audio';
+  content_type: "text" | "image" | "video" | "audio";
   /** Text content (used when content_type is 'text') */
   text_value: string | null;
   /** Image path (used when content_type is 'image') */
@@ -129,17 +129,17 @@ export interface LicenseValidationResult {
 /**
  * Theme mode type
  */
-export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeMode = "light" | "dark" | "system";
 
 /**
  * Window behavior mode type
  */
-export type WindowBehavior = 'normal' | 'minimize' | 'always-on-top';
+export type WindowBehavior = "normal" | "minimize" | "always-on-top";
 
 /**
  * Input mode type
  */
-export type InputMode = 'normal' | 'locate' | 'combo';
+export type InputMode = "normal" | "locate" | "combo";
 
 /**
  * Application state interface
@@ -210,6 +210,6 @@ export interface CopyPasteResult {
 /**
  * Quick insert state
  */
-export type QuickInsertState = 'hidden' | 'showing' | 'visible' | 'hiding';
+export type QuickInsertState = "hidden" | "showing" | "visible" | "hiding";
 
-export * from './ai';
+export * from "./ai";

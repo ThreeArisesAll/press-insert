@@ -10,16 +10,16 @@
  * - Follows project style constraints (no box-shadow, no transform animation, 300ms transition)
  */
 
-import React, { useMemo, useCallback } from 'react';
-import type { ComboItem, ComboResult } from '../store/useComboStore';
-import { useAppStore } from '../store/useAppStore';
-import { joinComboTextParts } from '../utils/comboInsertText';
-import { ModalButton } from './modals/ModalTemplate';
+import React, { useMemo, useCallback } from "react";
+import type { ComboItem, ComboResult } from "../store/useComboStore";
+import { useAppStore } from "../store/useAppStore";
+import { joinComboTextParts } from "../utils/comboInsertText";
+import { ModalButton } from "./modals/ModalTemplate";
 import {
   MODAL_CLOSE_BUTTON_BASE_CLASS,
   MODAL_OVERLAY_BASE_CLASS,
   MODAL_SURFACE_BASE_CLASS,
-} from './modals/modalStyles';
+} from "./modals/modalStyles";
 
 // ============================================================================
 // Type Definitions
@@ -55,7 +55,7 @@ function truncateText(text: string, maxLength: number): string {
   if (text.length <= maxLength) {
     return text;
   }
-  return text.slice(0, maxLength) + '...';
+  return text.slice(0, maxLength) + "...";
 }
 
 /**
@@ -63,41 +63,36 @@ function truncateText(text: string, maxLength: number): string {
  */
 function getContentTypeIcon(item: ComboItem): React.ReactNode {
   if (item.isImage) {
-    if (item.content?.content_type === 'audio') {
+    if (item.content?.content_type === "audio") {
       return (
-        <svg
-          className="w-4 h-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 18V6l10-2v12" />
           <circle cx="6" cy="18" r="2" strokeWidth={2} />
           <circle cx="16" cy="16" r="2" strokeWidth={2} />
         </svg>
       );
     }
-    if (item.content?.content_type === 'video') {
+    if (item.content?.content_type === "video") {
       return (
-        <svg
-          className="w-4 h-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14" />
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14"
+          />
           <rect x="3" y="6" width="12" height="12" rx="2" ry="2" strokeWidth={2} />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10l4 2-4 2v-4z" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M8 10l4 2-4 2v-4z"
+          />
         </svg>
       );
     }
     return (
-      <svg
-        className="w-4 h-4"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -109,12 +104,7 @@ function getContentTypeIcon(item: ComboItem): React.ReactNode {
   }
 
   return (
-    <svg
-      className="w-4 h-4"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -159,7 +149,9 @@ export const ComboInsertPreviewDialog: React.FC<ComboInsertPreviewDialogProps> =
         if (pendingTextParts.length === 0) {
           return;
         }
-        previewParts.push(joinComboTextParts(pendingTextParts, { autoAppendSpace: autoAppendComboSpace }));
+        previewParts.push(
+          joinComboTextParts(pendingTextParts, { autoAppendSpace: autoAppendComboSpace })
+        );
         pendingTextParts.length = 0;
       };
 
@@ -167,11 +159,11 @@ export const ComboInsertPreviewDialog: React.FC<ComboInsertPreviewDialogProps> =
         if (item.isImage) {
           flushTextParts();
           previewParts.push(
-            item.content?.content_type === 'video'
-              ? '[Video]'
-              : item.content?.content_type === 'audio'
-                ? '[Audio]'
-                : '[Image]'
+            item.content?.content_type === "video"
+              ? "[Video]"
+              : item.content?.content_type === "audio"
+              ? "[Audio]"
+              : "[Image]"
           );
           return;
         }
@@ -182,7 +174,7 @@ export const ComboInsertPreviewDialog: React.FC<ComboInsertPreviewDialogProps> =
       });
 
       flushTextParts();
-      return previewParts.join('');
+      return previewParts.join("");
     }
     return comboResult.text;
   }, [comboItems, comboResult, autoAppendComboSpace]);
@@ -222,7 +214,7 @@ export const ComboInsertPreviewDialog: React.FC<ComboInsertPreviewDialogProps> =
           w-full max-w-2xl max-h-[90vh] overflow-hidden
           flex flex-col
           transition-all duration-200
-          ${showAnimation ? 'transition-safe' : ''}
+          ${showAnimation ? "transition-safe" : ""}
         `}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -232,10 +224,7 @@ export const ComboInsertPreviewDialog: React.FC<ComboInsertPreviewDialogProps> =
         {/* Title bar */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
-            <h2
-              id="combo-preview-title"
-              className="text-lg font-semibold text-foreground"
-            >
+            <h2 id="combo-preview-title" className="text-lg font-semibold text-foreground">
               Combo Insert
             </h2>
             <p className="text-sm text-foreground-variant">
@@ -270,9 +259,7 @@ export const ComboInsertPreviewDialog: React.FC<ComboInsertPreviewDialogProps> =
         <div className="flex-1 overflow-y-auto scrollbar-hide p-6">
           {/* Selected content list */}
           <div className="mb-6">
-            <h3 className="text-sm font-medium text-foreground-variant mb-3">
-              Selected Content
-            </h3>
+            <h3 className="text-sm font-medium text-foreground-variant mb-3">Selected Content</h3>
             <div className="space-y-2">
               {comboItems.map((item) => (
                 <div
@@ -280,9 +267,10 @@ export const ComboInsertPreviewDialog: React.FC<ComboInsertPreviewDialogProps> =
                   className={`
                     flex items-center gap-3 p-3 rounded-lg
                     transition-all duration-200 transition-safe
-                    ${item.isImage
-                      ? 'bg-destructive/10 border border-destructive/30'
-                      : 'bg-surface-variant'
+                    ${
+                      item.isImage
+                        ? "bg-destructive/10 border border-destructive/30"
+                        : "bg-surface-variant"
                     }
                   `}
                 >
@@ -295,7 +283,11 @@ export const ComboInsertPreviewDialog: React.FC<ComboInsertPreviewDialogProps> =
                   <div
                     className={`
                       flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-md
-                      ${item.isImage ? 'bg-destructive/20 text-destructive' : 'bg-surface text-foreground-variant'}
+                      ${
+                        item.isImage
+                          ? "bg-destructive/20 text-destructive"
+                          : "bg-surface text-foreground-variant"
+                      }
                     `}
                   >
                     {getContentTypeIcon(item)}
@@ -306,23 +298,23 @@ export const ComboInsertPreviewDialog: React.FC<ComboInsertPreviewDialogProps> =
                     {item.isImage ? (
                       <div>
                         <p className="text-sm text-destructive">
-                          {item.content?.content_type === 'video'
-                            ? '[Video]'
-                            : item.content?.content_type === 'audio'
-                              ? '[Audio]'
-                              : '[Image]'}
+                          {item.content?.content_type === "video"
+                            ? "[Video]"
+                            : item.content?.content_type === "audio"
+                            ? "[Audio]"
+                            : "[Image]"}
                         </p>
-                        {item.content?.content_type === 'image' && item.content.image_path && (
+                        {item.content?.content_type === "image" && item.content.image_path && (
                           <p className="text-xs text-foreground-variant truncate">
                             {item.content.image_path}
                           </p>
                         )}
-                        {item.content?.content_type === 'video' && item.content.video_path && (
+                        {item.content?.content_type === "video" && item.content.video_path && (
                           <p className="text-xs text-foreground-variant truncate">
                             {item.content.video_path}
                           </p>
                         )}
-                        {item.content?.content_type === 'audio' && item.content.audio_path && (
+                        {item.content?.content_type === "audio" && item.content.audio_path && (
                           <p className="text-xs text-foreground-variant truncate">
                             {item.content.audio_path}
                           </p>
@@ -416,7 +408,7 @@ export const ComboInsertPreviewDialog: React.FC<ComboInsertPreviewDialogProps> =
             disabled={isInserting || comboItems.length === 0}
             fullWidth={false}
           >
-            {isInserting ? 'Inserting...' : 'Confirm Insert'}
+            {isInserting ? "Inserting..." : "Confirm Insert"}
           </ModalButton>
         </div>
       </div>

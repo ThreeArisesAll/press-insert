@@ -1,5 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from './ModalTemplate';
+import React, { useState, useEffect } from "react";
+import ModalTemplate, {
+  ModalActions,
+  ModalButton,
+  ModalSection,
+  ModalFieldGroup,
+} from "./ModalTemplate";
 
 export interface RenameLibraryModalProps {
   isOpen: boolean;
@@ -54,9 +59,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
             maxLength={50}
             autoFocus
           />
-          <p className="text-xs text-foreground-variant text-right">
-            {newName.length}/50
-          </p>
+          <p className="text-xs text-foreground-variant text-right">{newName.length}/50</p>
         </ModalFieldGroup>
       </ModalSection>
 

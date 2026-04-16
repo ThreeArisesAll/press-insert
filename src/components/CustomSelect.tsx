@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { stopGlobalKeydownDispatch } from '../hooks/useGlobalKeydown';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { stopGlobalKeydownDispatch } from "../hooks/useGlobalKeydown";
 
 type CustomSelectValue = string | number;
 
@@ -24,9 +24,8 @@ export interface CustomSelectProps {
   menuClassName?: string;
 }
 
-const findFirstEnabledIndex = (options: CustomSelectOption[]): number => (
-  options.findIndex((option) => !option.disabled)
-);
+const findFirstEnabledIndex = (options: CustomSelectOption[]): number =>
+  options.findIndex((option) => !option.disabled);
 
 const findNextEnabledIndex = (
   options: CustomSelectOption[],
@@ -53,21 +52,21 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   value,
   options,
   onChange,
-  placeholder = 'Select an option',
-  emptyLabel = 'No options available',
-  noResultsLabel = 'No matching results.',
+  placeholder = "Select an option",
+  emptyLabel = "No options available",
+  noResultsLabel = "No matching results.",
   searchable = false,
-  searchPlaceholder = 'Search...',
+  searchPlaceholder = "Search...",
   disabled = false,
-  className = '',
-  menuClassName = '',
+  className = "",
+  menuClassName = "",
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   const normalizedSearchQuery = searchQuery.trim().toLowerCase();
   const visibleOptions = useMemo(() => {
@@ -85,10 +84,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     () => visibleOptions.findIndex((option) => option.value === value && !option.disabled),
     [value, visibleOptions]
   );
-  const hasEnabledOption = useMemo(
-    () => options.some((option) => !option.disabled),
-    [options]
-  );
+  const hasEnabledOption = useMemo(() => options.some((option) => !option.disabled), [options]);
   const isTriggerDisabled = disabled || !hasEnabledOption;
   const canInteract = !isTriggerDisabled;
   const listboxId = id ? `${id}-listbox` : undefined;
@@ -104,25 +100,23 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       }
     };
 
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
 
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
     };
   }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
-      setSearchQuery('');
+      setSearchQuery("");
       return;
     }
 
     setActiveIndex(
-      selectedEnabledIndex >= 0
-        ? selectedEnabledIndex
-        : findFirstEnabledIndex(visibleOptions)
+      selectedEnabledIndex >= 0 ? selectedEnabledIndex : findFirstEnabledIndex(visibleOptions)
     );
   }, [isOpen, selectedEnabledIndex, visibleOptions]);
 
@@ -138,15 +132,18 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     }
   }, [canInteract]);
 
-  const selectOption = useCallback((option: CustomSelectOption) => {
-    if (option.disabled) {
-      return;
-    }
+  const selectOption = useCallback(
+    (option: CustomSelectOption) => {
+      if (option.disabled) {
+        return;
+      }
 
-    onChange(option.value);
-    setIsOpen(false);
-    triggerRef.current?.focus();
-  }, [onChange]);
+      onChange(option.value);
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    },
+    [onChange]
+  );
 
   const handleTriggerClick = useCallback(() => {
     if (!canInteract) {
@@ -156,103 +153,109 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     setIsOpen((current) => !current);
   }, [canInteract]);
 
-  const handleTriggerKeyDown = useCallback((event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'Tab') {
-      setIsOpen(false);
-      return;
-    }
-
-    if (event.key === 'Escape' && isOpen) {
-      event.preventDefault();
-      event.stopPropagation();
-      stopGlobalKeydownDispatch(event.nativeEvent);
-      setIsOpen(false);
-      return;
-    }
-
-    if (!canInteract) {
-      return;
-    }
-
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      event.stopPropagation();
-      stopGlobalKeydownDispatch(event.nativeEvent);
-
-      if (!isOpen) {
-        setIsOpen(true);
+  const handleTriggerKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (event.key === "Tab") {
+        setIsOpen(false);
         return;
       }
 
-      const step: 1 | -1 = event.key === 'ArrowDown' ? 1 : -1;
-      setActiveIndex((currentIndex) => {
-        const startIndex = currentIndex >= 0 ? currentIndex : selectedEnabledIndex;
-        return findNextEnabledIndex(visibleOptions, startIndex, step);
-      });
-      return;
-    }
-
-    if ((event.key === 'Enter' || event.key === ' ') && isOpen && activeIndex >= 0) {
-      event.preventDefault();
-      event.stopPropagation();
-      stopGlobalKeydownDispatch(event.nativeEvent);
-      selectOption(visibleOptions[activeIndex]);
-      return;
-    }
-
-    if ((event.key === 'Enter' || event.key === ' ') && isOpen) {
-      const firstEnabledIndex = findFirstEnabledIndex(visibleOptions);
-      if (firstEnabledIndex >= 0) {
+      if (event.key === "Escape" && isOpen) {
         event.preventDefault();
         event.stopPropagation();
         stopGlobalKeydownDispatch(event.nativeEvent);
-        selectOption(visibleOptions[firstEnabledIndex]);
-      }
-      return;
-    }
-
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      event.stopPropagation();
-      stopGlobalKeydownDispatch(event.nativeEvent);
-      setIsOpen(true);
-    }
-  }, [activeIndex, canInteract, isOpen, selectOption, selectedEnabledIndex, visibleOptions]);
-
-  const handleSearchInputKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      stopGlobalKeydownDispatch(event.nativeEvent);
-      setIsOpen(false);
-      triggerRef.current?.focus();
-      return;
-    }
-
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      event.stopPropagation();
-      stopGlobalKeydownDispatch(event.nativeEvent);
-
-      const step: 1 | -1 = event.key === 'ArrowDown' ? 1 : -1;
-      setActiveIndex((currentIndex) => {
-        const startIndex = currentIndex >= 0 ? currentIndex : selectedEnabledIndex;
-        return findNextEnabledIndex(visibleOptions, startIndex, step);
-      });
-      return;
-    }
-
-    if (event.key === 'Enter') {
-      const nextIndex = activeIndex >= 0 ? activeIndex : findFirstEnabledIndex(visibleOptions);
-      if (nextIndex < 0) {
+        setIsOpen(false);
         return;
       }
-      event.preventDefault();
-      event.stopPropagation();
-      stopGlobalKeydownDispatch(event.nativeEvent);
-      selectOption(visibleOptions[nextIndex]);
-    }
-  }, [activeIndex, selectOption, selectedEnabledIndex, visibleOptions]);
+
+      if (!canInteract) {
+        return;
+      }
+
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        event.stopPropagation();
+        stopGlobalKeydownDispatch(event.nativeEvent);
+
+        if (!isOpen) {
+          setIsOpen(true);
+          return;
+        }
+
+        const step: 1 | -1 = event.key === "ArrowDown" ? 1 : -1;
+        setActiveIndex((currentIndex) => {
+          const startIndex = currentIndex >= 0 ? currentIndex : selectedEnabledIndex;
+          return findNextEnabledIndex(visibleOptions, startIndex, step);
+        });
+        return;
+      }
+
+      if ((event.key === "Enter" || event.key === " ") && isOpen && activeIndex >= 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        stopGlobalKeydownDispatch(event.nativeEvent);
+        selectOption(visibleOptions[activeIndex]);
+        return;
+      }
+
+      if ((event.key === "Enter" || event.key === " ") && isOpen) {
+        const firstEnabledIndex = findFirstEnabledIndex(visibleOptions);
+        if (firstEnabledIndex >= 0) {
+          event.preventDefault();
+          event.stopPropagation();
+          stopGlobalKeydownDispatch(event.nativeEvent);
+          selectOption(visibleOptions[firstEnabledIndex]);
+        }
+        return;
+      }
+
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        event.stopPropagation();
+        stopGlobalKeydownDispatch(event.nativeEvent);
+        setIsOpen(true);
+      }
+    },
+    [activeIndex, canInteract, isOpen, selectOption, selectedEnabledIndex, visibleOptions]
+  );
+
+  const handleSearchInputKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        stopGlobalKeydownDispatch(event.nativeEvent);
+        setIsOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        event.stopPropagation();
+        stopGlobalKeydownDispatch(event.nativeEvent);
+
+        const step: 1 | -1 = event.key === "ArrowDown" ? 1 : -1;
+        setActiveIndex((currentIndex) => {
+          const startIndex = currentIndex >= 0 ? currentIndex : selectedEnabledIndex;
+          return findNextEnabledIndex(visibleOptions, startIndex, step);
+        });
+        return;
+      }
+
+      if (event.key === "Enter") {
+        const nextIndex = activeIndex >= 0 ? activeIndex : findFirstEnabledIndex(visibleOptions);
+        if (nextIndex < 0) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        stopGlobalKeydownDispatch(event.nativeEvent);
+        selectOption(visibleOptions[nextIndex]);
+      }
+    },
+    [activeIndex, selectOption, selectedEnabledIndex, visibleOptions]
+  );
 
   const displayLabel = selectedOption?.label ?? (options.length === 0 ? emptyLabel : placeholder);
 
@@ -277,7 +280,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           ${className}
         `}
       >
-        <span className={selectedOption ? 'text-foreground' : 'text-foreground-variant'}>
+        <span className={selectedOption ? "text-foreground" : "text-foreground-variant"}>
           {displayLabel}
         </span>
         <svg
@@ -288,7 +291,9 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className={`w-4 h-4 text-foreground transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 text-foreground transition-transform duration-200 ${
+            isOpen ? "rotate-180" : ""
+          }`}
           aria-hidden="true"
         >
           <polyline points="6 9 12 15 18 9" />
@@ -318,9 +323,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           )}
 
           {visibleOptions.length === 0 ? (
-            <p className="p-3 text-sm text-foreground-variant">
-              {noResultsLabel}
-            </p>
+            <p className="p-3 text-sm text-foreground-variant">{noResultsLabel}</p>
           ) : (
             <ul
               id={listboxId}
@@ -347,8 +350,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                       onClick={() => selectOption(option)}
                       className={`
                         w-full px-3 py-2 text-left text-sm transition-colors duration-200 perfect-flat flex items-center justify-between gap-3
-                        ${option.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
-                        ${isSelected ? 'bg-secondary' : isActive ? 'bg-tertiary' : ''}
+                        ${option.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
+                        ${isSelected ? "bg-secondary" : isActive ? "bg-tertiary" : ""}
                       `}
                     >
                       {option.label}

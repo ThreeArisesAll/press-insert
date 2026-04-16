@@ -9,7 +9,7 @@
  * @issue https://github.com/your-repo/issues/xxx
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from "vitest";
 
 /**
  * Mock rect structure matching DOMRect
@@ -68,7 +68,7 @@ function mockRectIntersection(args: CollisionArgs): Droppable[] {
   const { droppableRects, droppables } = args;
 
   // Return all droppables that have valid rects
-  return droppables.filter(d => droppableRects.has(d.id));
+  return droppables.filter((d) => droppableRects.has(d.id));
 }
 
 /**
@@ -89,9 +89,9 @@ function manhattanDistance(x1: number, y1: number, x2: number, y2: number): numb
 // Test Suite
 // ============================================================================
 
-describe('customCollisionDetection - Vertical Distance Bug', () => {
-  describe('distance calculation when drag is vertical-only', () => {
-    it('should consider vertical distance when selecting between overlapping library zones', () => {
+describe("customCollisionDetection - Vertical Distance Bug", () => {
+  describe("distance calculation when drag is vertical-only", () => {
+    it("should consider vertical distance when selecting between overlapping library zones", () => {
       /**
        * Scenario:
        * - Library A: positioned at y=0, height=200 (covers y=0 to y=200)
@@ -109,7 +109,7 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
        */
 
       const libraryARect: TestRect = {
-        id: 'library-1',
+        id: "library-1",
         left: 0,
         right: 300,
         top: 0,
@@ -119,7 +119,7 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       };
 
       const libraryBRect: TestRect = {
-        id: 'library-2',
+        id: "library-2",
         left: 0,
         right: 300,
         top: 300,
@@ -129,22 +129,30 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       };
 
       const droppableRects = new Map<string, TestRect>([
-        ['library-1', libraryARect],
-        ['library-2', libraryBRect],
+        ["library-1", libraryARect],
+        ["library-2", libraryBRect],
       ]);
 
       const droppables: Droppable[] = [
-        { id: 'library-1', data: { libraryId: 1 } },
-        { id: 'library-2', data: { libraryId: 2 } },
+        { id: "library-1", data: { libraryId: 1 } },
+        { id: "library-2", data: { libraryId: 2 } },
       ];
 
       const args: CollisionArgs = {
         pointerCoordinates: { x: 150, y: 250 }, // Between libraries vertically
         droppableRects,
         active: {
-          id: 'content-1',
-          data: { content: {}, libraryId: 1, type: 'content' },
-          rect: { id: 'content-1', left: 0, right: 300, top: 50, bottom: 100, width: 300, height: 50 },
+          id: "content-1",
+          data: { content: {}, libraryId: 1, type: "content" },
+          rect: {
+            id: "content-1",
+            left: 0,
+            right: 300,
+            top: 50,
+            bottom: 100,
+            width: 300,
+            height: 50,
+          },
         },
         collisionRects: droppableRects,
         droppables,
@@ -154,13 +162,15 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       const pointerCollisions: Droppable[] = [];
 
       // Mock rectIntersection to return both libraries
-      const rectCollisions = droppables.filter(d => droppableRects.has(d.id));
+      const rectCollisions = droppables.filter((d) => droppableRects.has(d.id));
 
       // Filter to library droppables only
-      const libraryRectCollisions = rectCollisions.filter(c => String(c.id).startsWith('library-'));
+      const libraryRectCollisions = rectCollisions.filter((c) =>
+        String(c.id).startsWith("library-")
+      );
 
       // Get valid collisions
-      const validCollisions = libraryRectCollisions.filter(c => droppableRects.get(c.id) != null);
+      const validCollisions = libraryRectCollisions.filter((c) => droppableRects.get(c.id) != null);
 
       expect(validCollisions.length).toBe(2);
 
@@ -200,7 +210,7 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       // This is the BUG: algorithm should consider Y distance too
     });
 
-    it('should prefer vertically closer library when horizontal centers are equal', () => {
+    it("should prefer vertically closer library when horizontal centers are equal", () => {
       /**
        * Scenario:
        * - Library A: y=0, height=100
@@ -216,7 +226,7 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
        */
 
       const libraryARect: TestRect = {
-        id: 'library-1',
+        id: "library-1",
         left: 0,
         right: 300,
         top: 0,
@@ -226,7 +236,7 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       };
 
       const libraryBRect: TestRect = {
-        id: 'library-2',
+        id: "library-2",
         left: 0,
         right: 300,
         top: 200,
@@ -236,13 +246,13 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       };
 
       const droppableRects = new Map<string, TestRect>([
-        ['library-1', libraryARect],
-        ['library-2', libraryBRect],
+        ["library-1", libraryARect],
+        ["library-2", libraryBRect],
       ]);
 
       const droppables: Droppable[] = [
-        { id: 'library-1', data: { libraryId: 1 } },
-        { id: 'library-2', data: { libraryId: 2 } },
+        { id: "library-1", data: { libraryId: 1 } },
+        { id: "library-2", data: { libraryId: 2 } },
       ];
 
       const pointerCoordinates = { x: 150, y: 120 };
@@ -261,8 +271,18 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       expect(currentADistX).toBe(currentBDistX);
 
       // With vertical distance consideration:
-      const aDist = euclideanDistance(pointerCoordinates.x, pointerCoordinates.y, aCenterX, aCenterY);
-      const bDist = euclideanDistance(pointerCoordinates.x, pointerCoordinates.y, bCenterX, bCenterY);
+      const aDist = euclideanDistance(
+        pointerCoordinates.x,
+        pointerCoordinates.y,
+        aCenterX,
+        aCenterY
+      );
+      const bDist = euclideanDistance(
+        pointerCoordinates.x,
+        pointerCoordinates.y,
+        bCenterX,
+        bCenterY
+      );
 
       // Library A should be closer (pointer is at y=120, A center y=50, B center y=250)
       expect(aDist).toBeLessThan(bDist);
@@ -270,7 +290,7 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       expect(Math.abs(pointerCoordinates.y - bCenterY)).toBe(130);
     });
 
-    it('should handle library zones at different horizontal positions', () => {
+    it("should handle library zones at different horizontal positions", () => {
       /**
        * Scenario:
        * - Library A: x=0, width=200 (center at x=100)
@@ -287,7 +307,7 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
        */
 
       const libraryARect: TestRect = {
-        id: 'library-1',
+        id: "library-1",
         left: 0,
         right: 200,
         top: 0,
@@ -297,7 +317,7 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       };
 
       const libraryBRect: TestRect = {
-        id: 'library-2',
+        id: "library-2",
         left: 300,
         right: 500,
         top: 0,
@@ -307,8 +327,8 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       };
 
       const droppableRects = new Map<string, TestRect>([
-        ['library-1', libraryARect],
-        ['library-2', libraryBRect],
+        ["library-1", libraryARect],
+        ["library-2", libraryBRect],
       ]);
 
       const pointerCoordinates = { x: 250, y: 100 };
@@ -326,18 +346,28 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       expect(currentADist).toBe(currentBDistX);
 
       // With full distance calculation, they're also equidistant
-      const aDist = euclideanDistance(pointerCoordinates.x, pointerCoordinates.y, aCenterX, aCenterY);
-      const bDist = euclideanDistance(pointerCoordinates.x, pointerCoordinates.y, bCenterX, bCenterY);
+      const aDist = euclideanDistance(
+        pointerCoordinates.x,
+        pointerCoordinates.y,
+        aCenterX,
+        aCenterY
+      );
+      const bDist = euclideanDistance(
+        pointerCoordinates.x,
+        pointerCoordinates.y,
+        bCenterX,
+        bCenterY
+      );
 
       // Both libraries have same Y center and pointer is at Y=100
       expect(aDist).toBe(bDist);
     });
   });
 
-  describe('edge cases in distance calculation', () => {
-    it('should handle pointer at exact center of library zone', () => {
+  describe("edge cases in distance calculation", () => {
+    it("should handle pointer at exact center of library zone", () => {
       const libraryRect: TestRect = {
-        id: 'library-1',
+        id: "library-1",
         left: 0,
         right: 200,
         top: 0,
@@ -358,9 +388,9 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
       expect(dist).toBe(0);
     });
 
-    it('should handle pointer at corner of library zone', () => {
+    it("should handle pointer at corner of library zone", () => {
       const libraryRect: TestRect = {
-        id: 'library-1',
+        id: "library-1",
         left: 0,
         right: 200,
         top: 0,
@@ -379,8 +409,8 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
     });
   });
 
-  describe('stability of sorting algorithm', () => {
-    it('should have stable sort when distances are equal', () => {
+  describe("stability of sorting algorithm", () => {
+    it("should have stable sort when distances are equal", () => {
       /**
        * When two libraries have equal distance to pointer,
        * the sort should be stable (preserve original order).
@@ -392,18 +422,18 @@ describe('customCollisionDetection - Vertical Distance Bug', () => {
        */
 
       const items = [
-        { id: 'library-1', distance: 100 },
-        { id: 'library-2', distance: 100 },
-        { id: 'library-3', distance: 100 },
+        { id: "library-1", distance: 100 },
+        { id: "library-2", distance: 100 },
+        { id: "library-3", distance: 100 },
       ];
 
       // Sort by distance (simulating the algorithm)
       items.sort((a, b) => a.distance - b.distance);
 
       // JavaScript sort is stable when comparison returns 0
-      expect(items[0].id).toBe('library-1');
-      expect(items[1].id).toBe('library-2');
-      expect(items[2].id).toBe('library-3');
+      expect(items[0].id).toBe("library-1");
+      expect(items[1].id).toBe("library-2");
+      expect(items[2].id).toBe("library-3");
     });
   });
 });

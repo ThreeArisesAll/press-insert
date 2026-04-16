@@ -10,13 +10,13 @@
  * - Content assembly logic
  */
 
-import { create } from 'zustand';
-import type { Content } from '../types';
-import { comboPerformInsertSequence, type ComboInsertPart } from '../api/tauri';
-import { joinComboTextParts } from '../utils/comboInsertText';
-import { useAppStore } from './useAppStore';
-import type { TemplateValues } from '../utils/templateInsert';
-import { getMediaPlaceholder, isMediaContent, MEDIA_PLACEHOLDERS } from '../utils/contentType';
+import { create } from "zustand";
+import type { Content } from "../types";
+import { comboPerformInsertSequence, type ComboInsertPart } from "../api/tauri";
+import { joinComboTextParts } from "../utils/comboInsertText";
+import { useAppStore } from "./useAppStore";
+import type { TemplateValues } from "../utils/templateInsert";
+import { getMediaPlaceholder, isMediaContent, MEDIA_PLACEHOLDERS } from "../utils/contentType";
 
 // ============================================================================
 // Type Definitions
@@ -26,10 +26,10 @@ import { getMediaPlaceholder, isMediaContent, MEDIA_PLACEHOLDERS } from '../util
  * Combo insert state
  */
 export type ComboState =
-  | 'normal'        // Normal state
-  | 'combo-input'   // Combo input state (accumulating IDs)
-  | 'assemble'      // Assemble state (previewing combo content)
-  | 'insert';       // Insert state (executing insert and returning to normal)
+  | "normal" // Normal state
+  | "combo-input" // Combo input state (accumulating IDs)
+  | "assemble" // Assemble state (previewing combo content)
+  | "insert"; // Insert state (executing insert and returning to normal)
 
 /**
  * Combo insert content item
@@ -88,7 +88,7 @@ function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
       return;
     }
 
-    parts.push({ kind: 'text', text });
+    parts.push({ kind: "text", text });
     previewParts.push(text);
     templateTextParts.push(text);
   };
@@ -100,22 +100,22 @@ function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
       flushTextParts();
       const { content_type } = item.content;
 
-      if (content_type === 'image') {
+      if (content_type === "image") {
         const imagePath = item.content.image_path?.trim();
         if (imagePath) {
-          parts.push({ kind: 'image', imagePath });
+          parts.push({ kind: "image", imagePath });
           previewParts.push(MEDIA_PLACEHOLDERS.IMAGE);
         }
-      } else if (content_type === 'video') {
+      } else if (content_type === "video") {
         const videoPath = item.content.video_path?.trim();
         if (videoPath) {
-          parts.push({ kind: 'video', videoPath });
+          parts.push({ kind: "video", videoPath });
           previewParts.push(MEDIA_PLACEHOLDERS.VIDEO);
         }
-      } else if (content_type === 'audio') {
+      } else if (content_type === "audio") {
         const audioPath = item.content.audio_path?.trim();
         if (audioPath) {
-          parts.push({ kind: 'audio', audioPath });
+          parts.push({ kind: "audio", audioPath });
           previewParts.push(MEDIA_PLACEHOLDERS.AUDIO);
         }
       }
@@ -130,8 +130,8 @@ function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
   flushTextParts();
 
   return {
-    text: previewParts.join(''),
-    templateText: templateTextParts.join('\n'),
+    text: previewParts.join(""),
+    templateText: templateTextParts.join("\n"),
     contentIds,
     parts,
   };
@@ -273,7 +273,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
   const resetComboFlow = (overrides: ComboFlowResetPatch = {}) => {
     clearComboErrorTimer();
     set({
-      comboState: 'normal',
+      comboState: "normal",
       selectedIds: [],
       comboItems: [],
       comboResult: null,
@@ -304,7 +304,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
 
   const normalizeComboStateIfSelectionEmpty = () => {
     if (get().selectedIds.length === 0) {
-      set({ comboState: 'normal' });
+      set({ comboState: "normal" });
     }
   };
 
@@ -313,7 +313,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
     // Initial State
     // ====================================================================
 
-    comboState: 'normal',
+    comboState: "normal",
     selectedIds: [],
     comboItems: [],
     comboResult: null,
@@ -328,7 +328,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
      * Activate combo input mode
      */
     activateComboMode: () => {
-      resetComboFlow({ comboState: 'combo-input' });
+      resetComboFlow({ comboState: "combo-input" });
     },
 
     /**
@@ -344,7 +344,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
     enterAssembleState: () => {
       const { comboItems } = get();
       if (comboItems.length === 0) {
-        setComboErrorState('Please select content to combine first');
+        setComboErrorState("Please select content to combine first");
         return;
       }
 
@@ -356,7 +356,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
       clearComboErrorTimer();
       set({
         comboResult: result,
-        comboState: 'assemble',
+        comboState: "assemble",
         isInserting: false,
         error: null,
       });
@@ -366,7 +366,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
      */
     enterInsertState: () =>
       set({
-        comboState: 'insert',
+        comboState: "insert",
         isInserting: true,
         error: null,
       }),
@@ -385,7 +385,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
     returnToComboInput: () => {
       clearComboErrorTimer();
       set({
-        comboState: 'combo-input',
+        comboState: "combo-input",
         isInserting: false,
         error: null,
       });
@@ -406,16 +406,16 @@ export const useComboStore = create<ComboStore>((set, get) => {
         content,
         isImage: isMediaContent(content),
         preview: content
-          ? content.content_type === 'text'
-            ? content.text_value || ''
+          ? content.content_type === "text"
+            ? content.text_value || ""
             : getMediaPlaceholder(content.content_type)
-          : '',
+          : "",
       };
 
       set({
         selectedIds: [...state.selectedIds, id],
         comboItems: [...state.comboItems, comboItem],
-        comboState: 'combo-input',
+        comboState: "combo-input",
         error: null,
       });
     },
@@ -497,7 +497,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
       const state = get();
 
       if (state.comboItems.length === 0) {
-        setComboErrorState('No content available to combine');
+        setComboErrorState("No content available to combine");
         return;
       }
 
@@ -517,7 +517,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
     generatePreview: () => {
       const state = get();
       if (!state.comboResult) {
-        return '';
+        return "";
       }
 
       return state.comboResult.text;
@@ -536,14 +536,14 @@ export const useComboStore = create<ComboStore>((set, get) => {
 
       // Validation: Check if combo result exists
       if (!state.comboResult) {
-        setComboErrorState('No content selected for insertion');
+        setComboErrorState("No content selected for insertion");
         return;
       }
 
       const { parts } = state.comboResult;
 
       if (parts.length === 0) {
-        setComboErrorState('Assembled content is empty');
+        setComboErrorState("Assembled content is empty");
         return;
       }
 
@@ -552,9 +552,10 @@ export const useComboStore = create<ComboStore>((set, get) => {
         set({ isInserting: true, error: null });
 
         // Call the backend to perform the complete insert operation
-        const result = templateValues && Object.keys(templateValues).length > 0
-          ? await comboPerformInsertSequence(parts, templateValues)
-          : await comboPerformInsertSequence(parts);
+        const result =
+          templateValues && Object.keys(templateValues).length > 0
+            ? await comboPerformInsertSequence(parts, templateValues)
+            : await comboPerformInsertSequence(parts);
 
         if (result.success) {
           // Success: Clear all state and return to normal mode
@@ -570,13 +571,11 @@ export const useComboStore = create<ComboStore>((set, get) => {
           scheduleComboErrorClear();
         } else {
           // Other error
-          setComboErrorState(result.message || 'Insert operation failed');
+          setComboErrorState(result.message || "Insert operation failed");
         }
       } catch (err) {
         // Handle any unexpected errors
-        const errorMessage = err instanceof Error
-          ? err.message
-          : 'Failed to insert content';
+        const errorMessage = err instanceof Error ? err.message : "Failed to insert content";
 
         setComboErrorState(errorMessage);
       }
@@ -667,19 +666,17 @@ export const useIsInserting = () => useComboStore((state) => state.isInserting);
  * Get whether in combo input mode
  */
 export const useIsComboInputMode = () =>
-  useComboStore((state) => state.comboState === 'combo-input');
+  useComboStore((state) => state.comboState === "combo-input");
 
 /**
  * Get whether in assemble state
  */
-export const useIsAssembleState = () =>
-  useComboStore((state) => state.comboState === 'assemble');
+export const useIsAssembleState = () => useComboStore((state) => state.comboState === "assemble");
 
 /**
  * Get whether in insert state
  */
-export const useIsInsertState = () =>
-  useComboStore((state) => state.comboState === 'insert');
+export const useIsInsertState = () => useComboStore((state) => state.comboState === "insert");
 
 // ============================================================================
 // Action Hooks

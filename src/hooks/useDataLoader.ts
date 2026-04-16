@@ -7,23 +7,18 @@
  * - Listen for library switching and load corresponding content
  */
 
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { listen } from '@tauri-apps/api/event';
-import { Content } from '../types';
-import { useAppStore, useContentStore } from '../store';
-import { setSelectedContentIdInStores } from '../store/selectedContentSync';
-import {
-  getLibraries,
-  getContents,
-  getContentsBulk,
-  type TauriEvent,
-} from '../api/tauri';
-import { getValidSelectedLibraryId } from '../store/librarySelectionUtils';
-import { isTauriEnvironment } from '../utils/tauriEnvironment';
-import { LIBRARY_TYPE_CLIPBOARD } from '../constants/library';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { Content } from "../types";
+import { useAppStore, useContentStore } from "../store";
+import { setSelectedContentIdInStores } from "../store/selectedContentSync";
+import { getLibraries, getContents, getContentsBulk, type TauriEvent } from "../api/tauri";
+import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
+import { isTauriEnvironment } from "../utils/tauriEnvironment";
+import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
 
 // Constants
-const CLIPBOARD_EVENT_NAME: TauriEvent = 'clipboard://new';
+const CLIPBOARD_EVENT_NAME: TauriEvent = "clipboard://new";
 
 // Global variables to track data loading status, prevent repeated loading caused by React StrictMode
 let globalDataLoaded = false;
@@ -38,7 +33,9 @@ function mergeLibraryContents(
   libraryId: number,
   incomingContents: Content[]
 ): Content[] {
-  const otherLibrariesContents = currentContents.filter((content) => content.library_id !== libraryId);
+  const otherLibrariesContents = currentContents.filter(
+    (content) => content.library_id !== libraryId
+  );
   const uniqueIncoming = new Map(incomingContents.map((content) => [content.id, content]));
   return [...otherLibrariesContents, ...uniqueIncoming.values()];
 }
@@ -116,9 +113,9 @@ export function useDataLoader(): UseDataLoaderReturn {
     }
 
     if (!isTauriEnvironment()) {
-      console.warn('[useDataLoader] Not in Tauri environment - some features are not available');
+      console.warn("[useDataLoader] Not in Tauri environment - some features are not available");
       setIsLoading(false);
-      setError('Running in browser mode - some features are not available');
+      setError("Running in browser mode - some features are not available");
       return;
     }
 
@@ -137,13 +134,19 @@ export function useDataLoader(): UseDataLoaderReturn {
           try {
             allContents = await getContentsBulk(libraryIds);
           } catch (bulkError) {
-            console.error('[useDataLoader] Bulk content load failed, falling back to per-library loading:', bulkError);
+            console.error(
+              "[useDataLoader] Bulk content load failed, falling back to per-library loading:",
+              bulkError
+            );
             for (const library of libraries) {
               try {
                 const contents = await getContents(library.id);
                 allContents.push(...contents);
               } catch (err) {
-                console.error(`[useDataLoader] Failed to load contents for library ${library.id}:`, err);
+                console.error(
+                  `[useDataLoader] Failed to load contents for library ${library.id}:`,
+                  err
+                );
               }
             }
           }
@@ -160,7 +163,7 @@ export function useDataLoader(): UseDataLoaderReturn {
         globalDataLoaded = true;
         setIsLoading(false);
       } catch (err) {
-        console.error('[useDataLoader] Failed to load data:', err);
+        console.error("[useDataLoader] Failed to load data:", err);
         const errorMessage = err instanceof Error ? err.message : String(err);
         setError(errorMessage);
         setIsLoading(false);
@@ -176,48 +179,51 @@ export function useDataLoader(): UseDataLoaderReturn {
    * Reload one library's contents and merge into global store.
    * Uses request ID to ignore stale results when called rapidly.
    */
-  const reloadLibraryContents = useCallback(async (
-    libraryId: number,
-    options: { trackNewClipboardContent?: boolean } = {}
-  ): Promise<void> => {
-    if (!isTauriEnvironment()) {
-      return;
-    }
-
-    const { trackNewClipboardContent = false } = options;
-    const currentState = useAppStore.getState();
-    const requestId = ++reloadRequestIdRef.current;
-
-    const oldContentIds = new Set(
-      currentState.contents
-        .filter((content) => content.library_id === libraryId)
-        .map((content) => content.id)
-    );
-
-    try {
-      const contents = await getContents(libraryId);
-
-      if (requestId !== reloadRequestIdRef.current) {
+  const reloadLibraryContents = useCallback(
+    async (
+      libraryId: number,
+      options: { trackNewClipboardContent?: boolean } = {}
+    ): Promise<void> => {
+      if (!isTauriEnvironment()) {
         return;
       }
 
-      const latestState = useAppStore.getState();
-      const newContents = mergeLibraryContents(latestState.contents, libraryId, contents);
+      const { trackNewClipboardContent = false } = options;
+      const currentState = useAppStore.getState();
+      const requestId = ++reloadRequestIdRef.current;
 
-      latestState.setContents(newContents);
+      const oldContentIds = new Set(
+        currentState.contents
+          .filter((content) => content.library_id === libraryId)
+          .map((content) => content.id)
+      );
 
-      if (trackNewClipboardContent && latestState.selectedLibraryId === libraryId) {
-        const newContent = contents.find((content) => !oldContentIds.has(content.id));
-        if (newContent) {
-          const contentStore = useContentStore.getState();
-          contentStore.setLastAddedContentId(newContent.id);
-          setSelectedContentIdInStores(newContent.id);
+      try {
+        const contents = await getContents(libraryId);
+
+        if (requestId !== reloadRequestIdRef.current) {
+          return;
         }
+
+        const latestState = useAppStore.getState();
+        const newContents = mergeLibraryContents(latestState.contents, libraryId, contents);
+
+        latestState.setContents(newContents);
+
+        if (trackNewClipboardContent && latestState.selectedLibraryId === libraryId) {
+          const newContent = contents.find((content) => !oldContentIds.has(content.id));
+          if (newContent) {
+            const contentStore = useContentStore.getState();
+            contentStore.setLastAddedContentId(newContent.id);
+            setSelectedContentIdInStores(newContent.id);
+          }
+        }
+      } catch (err) {
+        console.error(`[useDataLoader] Failed to reload contents for library ${libraryId}:`, err);
       }
-    } catch (err) {
-      console.error(`[useDataLoader] Failed to reload contents for library ${libraryId}:`, err);
-    }
-  }, []);
+    },
+    []
+  );
 
   /**
    * Reload clipboard history library when backend notifies about new clipboard content.
@@ -228,7 +234,9 @@ export function useDataLoader(): UseDataLoaderReturn {
     }
 
     const { libraries, selectedLibraryId } = useAppStore.getState();
-    const clipboardLibrary = libraries.find((library) => library.library_type === LIBRARY_TYPE_CLIPBOARD);
+    const clipboardLibrary = libraries.find(
+      (library) => library.library_type === LIBRARY_TYPE_CLIPBOARD
+    );
 
     if (!clipboardLibrary) {
       await loadAllData();
@@ -250,7 +258,7 @@ export function useDataLoader(): UseDataLoaderReturn {
 
     // Start loading immediately
     loadAllData().catch((err) => {
-      console.error('[useDataLoader] Unhandled error in loadAllData:', err);
+      console.error("[useDataLoader] Unhandled error in loadAllData:", err);
       setIsLoading(false);
     });
 
@@ -278,7 +286,7 @@ export function useDataLoader(): UseDataLoaderReturn {
         }
         clipboardUnlistenRef.current = unlisten;
       } catch (err) {
-        console.error('[useDataLoader] Failed to setup clipboard listener:', err);
+        console.error("[useDataLoader] Failed to setup clipboard listener:", err);
       }
     };
 
@@ -300,9 +308,9 @@ export function useDataLoader(): UseDataLoaderReturn {
       void reloadClipboardLibrary();
     };
 
-    window.addEventListener('focus', handleFocus);
+    window.addEventListener("focus", handleFocus);
     return () => {
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener("focus", handleFocus);
     };
   }, [reloadClipboardLibrary]);
 
@@ -328,7 +336,10 @@ export function useDataLoader(): UseDataLoaderReturn {
       getContents(currentId)
         .then((contents) => {
           const latestSelectedLibraryId = useAppStore.getState().selectedLibraryId;
-          if (requestId !== librarySwitchRequestIdRef.current || latestSelectedLibraryId !== currentId) {
+          if (
+            requestId !== librarySwitchRequestIdRef.current ||
+            latestSelectedLibraryId !== currentId
+          ) {
             return;
           }
 

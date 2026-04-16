@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { createCheckoutSession } from '@/lib/checkout-api';
-import { trackEvent } from '@/lib/analytics';
+import { useState } from "react";
+import { createCheckoutSession } from "@/lib/checkout-api";
+import { trackEvent } from "@/lib/analytics";
 
 interface BuyNowButtonProps {
   className?: string;
@@ -11,11 +11,11 @@ interface BuyNowButtonProps {
 }
 
 export function BuyNowButton({
-  className = 'button-secondary-large w-full',
+  className = "button-secondary-large w-full",
   disabled = false,
-  children = 'Get Lifetime Pro',
+  children = "Get Lifetime Pro",
   email,
-  eventSource = 'unknown',
+  eventSource = "unknown",
 }: BuyNowButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string>();
@@ -27,7 +27,7 @@ export function BuyNowButton({
 
     setError(undefined);
     setIsLoading(true);
-    trackEvent('checkout_start', {
+    trackEvent("checkout_start", {
       source: eventSource,
       has_email: Boolean(email),
     });
@@ -35,25 +35,25 @@ export function BuyNowButton({
     try {
       const result = await createCheckoutSession({ email });
       if (!result.success || !result.checkoutUrl) {
-        const failureReason = result.error ?? 'Failed to initialize checkout';
+        const failureReason = result.error ?? "Failed to initialize checkout";
         setError(failureReason);
-        trackEvent('checkout_start_failed', {
+        trackEvent("checkout_start_failed", {
           source: eventSource,
           reason: failureReason,
         });
         return;
       }
 
-      trackEvent('checkout_redirect', {
+      trackEvent("checkout_redirect", {
         source: eventSource,
       });
       window.location.assign(result.checkoutUrl);
     } catch (err) {
-      console.error('[BuyNowButton] failed to open checkout', err);
-      setError('Failed to open payment form');
-      trackEvent('checkout_start_failed', {
+      console.error("[BuyNowButton] failed to open checkout", err);
+      setError("Failed to open payment form");
+      trackEvent("checkout_start_failed", {
         source: eventSource,
-        reason: 'Failed to open payment form',
+        reason: "Failed to open payment form",
       });
     } finally {
       setIsLoading(false);

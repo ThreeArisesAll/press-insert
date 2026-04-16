@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NotificationCenter } from '../components/NotificationCenter';
-import { useNotificationStore } from '../store/useNotificationStore';
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NotificationCenter } from "../components/NotificationCenter";
+import { useNotificationStore } from "../store/useNotificationStore";
 
-describe('NotificationCenter e2e flow', () => {
+describe("NotificationCenter e2e flow", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     act(() => {
@@ -19,42 +19,41 @@ describe('NotificationCenter e2e flow', () => {
     vi.useRealTimers();
   });
 
-  it('renders notification from store and supports manual dismiss', () => {
+  it("renders notification from store and supports manual dismiss", () => {
     render(<NotificationCenter />);
 
     act(() => {
       useNotificationStore.getState().enqueue({
-        type: 'error',
-        message: 'Failed to move content: db locked',
+        type: "error",
+        message: "Failed to move content: db locked",
         autoDismissMs: null,
       });
     });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Failed to move content: db locked');
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to move content: db locked");
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }));
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss notification" }));
 
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it('auto dismisses after timeout', () => {
+  it("auto dismisses after timeout", () => {
     render(<NotificationCenter />);
 
     act(() => {
       useNotificationStore.getState().enqueue({
-        type: 'info',
-        message: 'Manual paste required',
+        type: "info",
+        message: "Manual paste required",
         autoDismissMs: 1000,
       });
     });
 
-    expect(screen.getByRole('status')).toHaveTextContent('Manual paste required');
+    expect(screen.getByRole("status")).toHaveTextContent("Manual paste required");
 
     act(() => {
       vi.advanceTimersByTime(1000);
     });
 
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });
-

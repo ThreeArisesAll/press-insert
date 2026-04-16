@@ -49,10 +49,7 @@ const AppContent = () => {
                 path="/text-expander-for-sales-teams"
                 element={<TextExpanderForSalesTeams />}
               />
-              <Route
-                path="/text-expander-for-dev-teams"
-                element={<TextExpanderForDevTeams />}
-              />
+              <Route path="/text-expander-for-dev-teams" element={<TextExpanderForDevTeams />} />
 
               <Route path="*" element={<NotFound />} />
             </Routes>

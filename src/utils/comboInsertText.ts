@@ -8,9 +8,12 @@ interface JoinComboTextPartsOptions {
   autoAppendSpace?: boolean;
 }
 
-export function joinComboTextParts(parts: string[], options: JoinComboTextPartsOptions = {}): string {
+export function joinComboTextParts(
+  parts: string[],
+  options: JoinComboTextPartsOptions = {}
+): string {
   const autoAppendSpace = options.autoAppendSpace ?? true;
-  let combinedText = '';
+  let combinedText = "";
 
   parts.forEach((part) => {
     if (!part) {
@@ -32,9 +35,7 @@ export function joinComboTextParts(parts: string[], options: JoinComboTextPartsO
       return;
     }
 
-    combinedText = /\s$/.test(combinedText)
-      ? `${combinedText}${part}`
-      : `${combinedText} ${part}`;
+    combinedText = /\s$/.test(combinedText) ? `${combinedText}${part}` : `${combinedText} ${part}`;
   });
 
   return combinedText;

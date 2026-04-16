@@ -1,6 +1,6 @@
-import { act } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { useModalStore } from '../store/useModalStore';
+import { act } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { useModalStore } from "../store/useModalStore";
 
 function resetModalStore() {
   useModalStore.setState({
@@ -24,14 +24,14 @@ function resetModalStore() {
   });
 }
 
-describe('useModalStore', () => {
+describe("useModalStore", () => {
   beforeEach(() => {
     act(() => {
       resetModalStore();
     });
   });
 
-  it('opens and closes content modals with related ids', () => {
+  it("opens and closes content modals with related ids", () => {
     act(() => {
       const store = useModalStore.getState();
       store.openCreateContentModal();
@@ -67,7 +67,7 @@ describe('useModalStore', () => {
     expect(state.movingContentId).toBeNull();
   });
 
-  it('opens and closes library modals with related ids', () => {
+  it("opens and closes library modals with related ids", () => {
     act(() => {
       const store = useModalStore.getState();
       store.openCreateLibraryModal();
@@ -101,7 +101,7 @@ describe('useModalStore', () => {
     expect(state.deletingLibraryId).toBeNull();
   });
 
-  it('opens and closes License Manager as a first-class modal state', () => {
+  it("opens and closes License Manager as a first-class modal state", () => {
     act(() => {
       const store = useModalStore.getState();
       store.openLicenseManager();
@@ -120,7 +120,7 @@ describe('useModalStore', () => {
     expect(state.isLicenseManagerOpen).toBe(false);
   });
 
-  it('opens and closes Settings Center as a first-class modal state', () => {
+  it("opens and closes Settings Center as a first-class modal state", () => {
     act(() => {
       const store = useModalStore.getState();
       store.openSettingsCenter();
@@ -139,7 +139,7 @@ describe('useModalStore', () => {
     expect(state.isSettingsCenterOpen).toBe(false);
   });
 
-  it('opens and closes User Guide modal as a first-class modal state', () => {
+  it("opens and closes User Guide modal as a first-class modal state", () => {
     act(() => {
       const store = useModalStore.getState();
       store.openSettingsCenter();
@@ -159,7 +159,7 @@ describe('useModalStore', () => {
     expect(state.isUserGuideModalOpen).toBe(false);
   });
 
-  it('closeAllModals resets every modal flag and contextual id', () => {
+  it("closeAllModals resets every modal flag and contextual id", () => {
     act(() => {
       const store = useModalStore.getState();
       store.openUserGuideModal();

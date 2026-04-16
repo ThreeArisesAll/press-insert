@@ -12,23 +12,23 @@
  * Number keys in combo insert mode resolve global Display IDs across libraries.
  */
 
-import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
-import { useAppStore } from '../store/useAppStore';
-import { useComboStore } from '../store/useComboStore';
-import { useModalStore } from '../store/useModalStore';
-import { joinComboTextParts } from '../utils/comboInsertText';
-import { findContentByDisplayId } from '../utils/contentDisplayId';
-import { DIGIT_KEY_MAP, isDigitKey } from '../utils/digitKeys';
-import { shouldIgnoreKeyboardTarget } from '../utils/keyboardTarget';
-import { EMPTY_TEMPLATE_VALUES, resolveTemplateValuesForText } from '../utils/templateInsert';
-import { useGlobalKeydown } from './useGlobalKeydown';
+import { useEffect, useCallback, useMemo, useRef, useState } from "react";
+import { useAppStore } from "../store/useAppStore";
+import { useComboStore } from "../store/useComboStore";
+import { useModalStore } from "../store/useModalStore";
+import { joinComboTextParts } from "../utils/comboInsertText";
+import { findContentByDisplayId } from "../utils/contentDisplayId";
+import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
+import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
+import { EMPTY_TEMPLATE_VALUES, resolveTemplateValuesForText } from "../utils/templateInsert";
+import { useGlobalKeydown } from "./useGlobalKeydown";
 import {
   isComboActivationKey,
   isComboSeparatorKey,
   isPlusKey,
   MAX_ID_DIGITS,
-} from '../utils/comboInsertKeys';
-import { getMediaPlaceholder } from '../utils/contentType';
+} from "../utils/comboInsertKeys";
+import { getMediaPlaceholder } from "../utils/contentType";
 
 // ============================================================================
 // Type Definitions
@@ -79,8 +79,8 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   const performInsert = useComboStore((state) => state.performInsert);
 
   // Multi-digit ID accumulation buffer
-  const [currentIdBuffer, setCurrentIdBuffer] = useState('');
-  const currentIdBufferRef = useRef('');
+  const [currentIdBuffer, setCurrentIdBuffer] = useState("");
+  const currentIdBufferRef = useRef("");
   const isHandlingActionRef = useRef(false);
   const lastLibraryIdRef = useRef<number | null>(selectedLibraryId);
 
@@ -94,23 +94,20 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
   /** Clear the ID buffer (both ref and state) */
   const clearIdBuffer = useCallback(() => {
-    currentIdBufferRef.current = '';
-    setCurrentIdBuffer('');
+    currentIdBufferRef.current = "";
+    setCurrentIdBuffer("");
   }, []);
 
   /**
    * Check if keyboard action should be skipped due to ongoing action/insert
    */
-  const shouldSkipAction = useCallback(
-    (e: KeyboardEvent): boolean => {
-      if (isHandlingActionRef.current || useComboStore.getState().isInserting) {
-        e.preventDefault();
-        return true;
-      }
-      return false;
-    },
-    []
-  );
+  const shouldSkipAction = useCallback((e: KeyboardEvent): boolean => {
+    if (isHandlingActionRef.current || useComboStore.getState().isInserting) {
+      e.preventDefault();
+      return true;
+    }
+    return false;
+  }, []);
 
   /**
    * Flush the current ID buffer: resolve to display ID, add to selection, clear buffer.
@@ -145,194 +142,198 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   const cancelCombo = useCallback(() => {
     clearIdBuffer();
     exitComboMode();
-    setInputMode('normal');
+    setInputMode("normal");
     callbacksRef.current?.onCancelled?.();
   }, [clearIdBuffer, exitComboMode, setInputMode]);
 
   /**
    * Handle keyboard event
    */
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    // Don't handle if any modal is open - prevents interference with modal interactions
-    if (useModalStore.getState().isAnyModalOpen()) {
-      return;
-    }
-
-    // Don't handle if in input box or editable element
-    if (shouldIgnoreKeyboardTarget(e.target)) {
-      return;
-    }
-
-    const key = e.key;
-    const latestAppInputMode = useAppStore.getState().inputMode;
-    const latestComboState = useComboStore.getState().comboState;
-
-    // Handle combo insert mode activation
-    if (isComboActivationKey(key) && latestComboState === 'normal') {
-      // Combo insert must only be entered from the latest normal state so it
-      // cannot preempt an active quick-insert session.
-      if (latestAppInputMode !== 'normal') {
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      // Don't handle if any modal is open - prevents interference with modal interactions
+      if (useModalStore.getState().isAnyModalOpen()) {
         return;
       }
 
-      e.preventDefault();
-      clearIdBuffer();
-      activateComboMode();
-      setInputMode('combo');
-      callbacksRef.current?.onActivated?.();
-      return;
-    }
-
-    // If not in combo insert mode, don't handle other keys
-    if (latestComboState === 'normal') {
-      return;
-    }
-
-    // Handle Escape to cancel
-    if (key === 'Escape') {
-      e.preventDefault();
-      cancelCombo();
-      return;
-    }
-
-    // Handle Backspace
-    if (key === 'Backspace') {
-      e.preventDefault();
-      if (currentIdBufferRef.current.length > 0) {
-        // Remove last digit from buffer
-        const newBuffer = currentIdBufferRef.current.slice(0, -1);
-        currentIdBufferRef.current = newBuffer;
-        setCurrentIdBuffer(newBuffer);
-      } else {
-        // Buffer empty: remove last selected ID
-        removeLastSelectedId();
-      }
-      return;
-    }
-
-    // Handle Enter
-    if (key === 'Enter') {
-      if (shouldSkipAction(e)) {
+      // Don't handle if in input box or editable element
+      if (shouldIgnoreKeyboardTarget(e.target)) {
         return;
       }
 
-      e.preventDefault();
+      const key = e.key;
+      const latestAppInputMode = useAppStore.getState().inputMode;
+      const latestComboState = useComboStore.getState().comboState;
 
-      if (latestComboState === 'combo-input') {
+      // Handle combo insert mode activation
+      if (isComboActivationKey(key) && latestComboState === "normal") {
+        // Combo insert must only be entered from the latest normal state so it
+        // cannot preempt an active quick-insert session.
+        if (latestAppInputMode !== "normal") {
+          return;
+        }
+
+        e.preventDefault();
+        clearIdBuffer();
+        activateComboMode();
+        setInputMode("combo");
+        callbacksRef.current?.onActivated?.();
+        return;
+      }
+
+      // If not in combo insert mode, don't handle other keys
+      if (latestComboState === "normal") {
+        return;
+      }
+
+      // Handle Escape to cancel
+      if (key === "Escape") {
+        e.preventDefault();
+        cancelCombo();
+        return;
+      }
+
+      // Handle Backspace
+      if (key === "Backspace") {
+        e.preventDefault();
+        if (currentIdBufferRef.current.length > 0) {
+          // Remove last digit from buffer
+          const newBuffer = currentIdBufferRef.current.slice(0, -1);
+          currentIdBufferRef.current = newBuffer;
+          setCurrentIdBuffer(newBuffer);
+        } else {
+          // Buffer empty: remove last selected ID
+          removeLastSelectedId();
+        }
+        return;
+      }
+
+      // Handle Enter
+      if (key === "Enter") {
+        if (shouldSkipAction(e)) {
+          return;
+        }
+
+        e.preventDefault();
+
+        if (latestComboState === "combo-input") {
+          isHandlingActionRef.current = true;
+          try {
+            // Flush any remaining buffer first
+            flushIdBuffer();
+
+            // Check if we have items to assemble (use latest state)
+            const latestSelectedIds = useComboStore.getState().selectedIds;
+            if (latestSelectedIds.length > 0) {
+              enterAssembleState();
+              callbacksRef.current?.onAssemble?.();
+            } else {
+              const { setError } = useComboStore.getState();
+              setError("Please select content to combine first");
+            }
+          } finally {
+            isHandlingActionRef.current = false;
+          }
+        } else if (latestComboState === "assemble") {
+          isHandlingActionRef.current = true;
+          const executeInsert = async () => {
+            const latestState = useComboStore.getState();
+            const templateSourceText = latestState.comboResult?.templateText ?? "";
+            const templateValues =
+              templateSourceText.trim().length > 0
+                ? await resolveTemplateValuesForText(templateSourceText)
+                : EMPTY_TEMPLATE_VALUES;
+            if (templateValues === null) {
+              return;
+            }
+
+            await performInsert(templateValues);
+          };
+
+          executeInsert()
+            .then(() => {
+              const latestState = useComboStore.getState();
+              if (latestState.comboState === "normal") {
+                setInputMode("normal");
+              }
+            })
+            .catch((err) => {
+              const { setError } = useComboStore.getState();
+              setError(err.message || "Insert operation failed");
+            })
+            .finally(() => {
+              isHandlingActionRef.current = false;
+            });
+        }
+        return;
+      }
+
+      // Handle plus key (+) or minus key (-) as separator in combo-input mode
+      if (isComboSeparatorKey(key) && latestComboState === "combo-input") {
+        if (shouldSkipAction(e)) {
+          return;
+        }
+
+        e.preventDefault();
         isHandlingActionRef.current = true;
         try {
-          // Flush any remaining buffer first
+          // Flush current buffer to finalize the current ID
           flushIdBuffer();
-
-          // Check if we have items to assemble (use latest state)
-          const latestSelectedIds = useComboStore.getState().selectedIds;
-          if (latestSelectedIds.length > 0) {
-            enterAssembleState();
-            callbacksRef.current?.onAssemble?.();
-          } else {
-            const { setError } = useComboStore.getState();
-            setError('Please select content to combine first');
-          }
         } finally {
           isHandlingActionRef.current = false;
         }
-      } else if (latestComboState === 'assemble') {
-        isHandlingActionRef.current = true;
-        const executeInsert = async () => {
-          const latestState = useComboStore.getState();
-          const templateSourceText = latestState.comboResult?.templateText ?? '';
-          const templateValues = templateSourceText.trim().length > 0
-            ? await resolveTemplateValuesForText(templateSourceText)
-            : EMPTY_TEMPLATE_VALUES;
-          if (templateValues === null) {
-            return;
-          }
-
-          await performInsert(templateValues);
-        };
-
-        executeInsert()
-          .then(() => {
-            const latestState = useComboStore.getState();
-            if (latestState.comboState === 'normal') {
-              setInputMode('normal');
-            }
-          })
-          .catch((err) => {
-            const { setError } = useComboStore.getState();
-            setError(err.message || 'Insert operation failed');
-          })
-          .finally(() => {
-            isHandlingActionRef.current = false;
-          });
-      }
-      return;
-    }
-
-    // Handle plus key (+) or minus key (-) as separator in combo-input mode
-    if (isComboSeparatorKey(key) && latestComboState === 'combo-input') {
-      if (shouldSkipAction(e)) {
         return;
       }
 
-      e.preventDefault();
-      isHandlingActionRef.current = true;
-      try {
-        // Flush current buffer to finalize the current ID
-        flushIdBuffer();
-      } finally {
-        isHandlingActionRef.current = false;
-      }
-      return;
-    }
+      // Handle plus key (+) in assemble mode to continue adding items
+      if (isPlusKey(key) && latestComboState === "assemble") {
+        if (shouldSkipAction(e)) {
+          return;
+        }
 
-    // Handle plus key (+) in assemble mode to continue adding items
-    if (isPlusKey(key) && latestComboState === 'assemble') {
-      if (shouldSkipAction(e)) {
+        e.preventDefault();
+        // Return to combo-input mode to allow adding more items
+        returnToComboInput();
         return;
       }
 
-      e.preventDefault();
-      // Return to combo-input mode to allow adding more items
-      returnToComboInput();
-      return;
-    }
+      // Handle digit key input - accumulate into buffer
+      if (isDigitKey(key) && latestComboState === "combo-input") {
+        e.preventDefault();
+        e.stopPropagation();
 
-    // Handle digit key input - accumulate into buffer
-    if (isDigitKey(key) && latestComboState === 'combo-input') {
-      e.preventDefault();
-      e.stopPropagation();
-
-      const digit = DIGIT_KEY_MAP[key];
-      if (currentIdBufferRef.current.length < MAX_ID_DIGITS) {
-        const newBuffer = currentIdBufferRef.current + digit;
-        currentIdBufferRef.current = newBuffer;
-        setCurrentIdBuffer(newBuffer);
-        // Clear any previous error when user starts typing
-        const { setError } = useComboStore.getState();
-        setError(null);
+        const digit = DIGIT_KEY_MAP[key];
+        if (currentIdBufferRef.current.length < MAX_ID_DIGITS) {
+          const newBuffer = currentIdBufferRef.current + digit;
+          currentIdBufferRef.current = newBuffer;
+          setCurrentIdBuffer(newBuffer);
+          // Clear any previous error when user starts typing
+          const { setError } = useComboStore.getState();
+          setError(null);
+        }
       }
-    }
-  }, [
-    setInputMode,
-    activateComboMode,
-    enterAssembleState,
-    returnToComboInput,
-    removeLastSelectedId,
-    performInsert,
-    flushIdBuffer,
-    cancelCombo,
-    clearIdBuffer,
-    shouldSkipAction,
-  ]);
+    },
+    [
+      setInputMode,
+      activateComboMode,
+      enterAssembleState,
+      returnToComboInput,
+      removeLastSelectedId,
+      performInsert,
+      flushIdBuffer,
+      cancelCombo,
+      clearIdBuffer,
+      shouldSkipAction,
+    ]
+  );
 
   useGlobalKeydown(handleKeyDown, { priority: 70 });
 
   // Reset buffer when exiting combo insert mode
   useEffect(() => {
-    if (comboState === 'normal') {
-      currentIdBufferRef.current = '';
-      setCurrentIdBuffer('');
+    if (comboState === "normal") {
+      currentIdBufferRef.current = "";
+      setCurrentIdBuffer("");
       isHandlingActionRef.current = false;
     }
   }, [comboState]);
@@ -346,9 +347,9 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     isHandlingActionRef.current = false;
     clearIdBuffer();
 
-    if (comboState !== 'normal') {
+    if (comboState !== "normal") {
       returnToNormal();
-      setInputMode('normal');
+      setInputMode("normal");
       callbacksRef.current?.onCancelled?.();
     }
   }, [selectedLibraryId, comboState, returnToNormal, setInputMode, clearIdBuffer]);
@@ -380,11 +381,11 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     });
 
     flushTextParts();
-    const previewFromItems = previewFromItemsParts.join('');
+    const previewFromItems = previewFromItemsParts.join("");
 
     // In combo input mode, preview should reflect currently confirmed items
     // immediately after pressing '+'.
-    if (comboState === 'combo-input') {
+    if (comboState === "combo-input") {
       return previewFromItems;
     }
 
@@ -396,10 +397,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   }, [comboState, comboItems, comboResult, autoAppendComboSpace]);
 
   // Memoize image count to avoid re-computing on every render
-  const imageCount = useMemo(
-    () => comboItems.filter((item) => item.isImage).length,
-    [comboItems]
-  );
+  const imageCount = useMemo(() => comboItems.filter((item) => item.isImage).length, [comboItems]);
 
   return {
     // State for ComboIndicator component

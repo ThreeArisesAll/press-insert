@@ -8,19 +8,22 @@ describe("TextExpanderForDevTeams page", () => {
     render(
       <MemoryRouter>
         <TextExpanderForDevTeams />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
 
     expect(
       screen.getByRole("heading", {
         name: "A text expander for dev teams that need faster updates with fewer omissions.",
-      }),
+      })
     ).toBeInTheDocument();
 
-    expect(screen.getAllByRole("link", { name: "Download Free" })[0]).toHaveAttribute("href", "/download");
+    expect(screen.getAllByRole("link", { name: "Download Free" })[0]).toHaveAttribute(
+      "href",
+      "/download"
+    );
     expect(screen.getByRole("link", { name: "Sales Team Guide" })).toHaveAttribute(
       "href",
-      "/text-expander-for-sales-teams",
+      "/text-expander-for-sales-teams"
     );
   });
 });

@@ -203,13 +203,13 @@ describe("License API", () => {
 
       // 时间戳应该不同（除非在同一毫秒内生成）
       expect(new Date(deviceInfo1.timestamp).getTime()).toBeLessThanOrEqual(
-        new Date(deviceInfo2.timestamp).getTime(),
+        new Date(deviceInfo2.timestamp).getTime()
       );
     });
 
     it("应该正确识别 iOS 平台（避免被 Mac 关键字误判）", () => {
       mockUserAgent(
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
       );
 
       const deviceInfo = generateDeviceInfo();
@@ -218,7 +218,7 @@ describe("License API", () => {
 
     it("应该优先识别 Android 平台（避免被桌面端关键字误判）", () => {
       mockUserAgent(
-        "Mozilla/5.0 (Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+        "Mozilla/5.0 (Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
       );
 
       const deviceInfo = generateDeviceInfo();
@@ -252,7 +252,7 @@ describe("License API", () => {
 
     it("应该优先识别 Edge 浏览器（避免被 Chrome 关键字误判）", () => {
       mockUserAgent(
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"
       );
 
       const label = generateDeviceLabel();

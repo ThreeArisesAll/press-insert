@@ -8,11 +8,11 @@
  *
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
-import { useAppStore } from '../store/useAppStore';
-import { useContentStore, useContentUiStore } from '../store/useContentStore';
-import type { Content } from '../types';
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { renderHook, act } from "@testing-library/react";
+import { useAppStore } from "../store/useAppStore";
+import { useContentStore, useContentUiStore } from "../store/useContentStore";
+import type { Content } from "../types";
 
 // ============================================================================
 // Mocks and Test Setup
@@ -20,7 +20,7 @@ import type { Content } from '../types';
 
 // Mock Tauri invoke API
 const mockInvoke = vi.fn();
-vi.mock('@tauri-apps/api/core', () => ({
+vi.mock("@tauri-apps/api/core", () => ({
   invoke: () => mockInvoke(),
 }));
 
@@ -32,8 +32,8 @@ function createMockContent(overrides?: Partial<Content>): Content {
   return {
     id: overrides?.id ?? 1,
     library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? 'text',
-    text_value: overrides?.text_value ?? 'Test text',
+    content_type: overrides?.content_type ?? "text",
+    text_value: overrides?.text_value ?? "Test text",
     image_path: overrides?.image_path ?? null,
     is_starred: overrides?.is_starred ?? false,
     position: overrides?.position ?? 0,
@@ -46,7 +46,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
 // Test Suite
 // ============================================================================
 
-describe('useContentStore', () => {
+describe("useContentStore", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAppStore.setState({
@@ -67,18 +67,18 @@ describe('useContentStore', () => {
   // Initial State Tests
   // ========================================================================
 
-  describe('initial state', () => {
-    it('should have empty contents array', () => {
+  describe("initial state", () => {
+    it("should have empty contents array", () => {
       const { result } = renderHook(() => useContentStore());
       expect(result.current.contents).toEqual([]);
     });
 
-    it('should have null selected content ID', () => {
+    it("should have null selected content ID", () => {
       const { result } = renderHook(() => useContentStore());
       expect(result.current.selectedContentId).toBeNull();
     });
 
-    it('should have clean drag state', () => {
+    it("should have clean drag state", () => {
       const { result } = renderHook(() => useContentStore());
       expect(result.current.dragState).toEqual({
         isLoading: false,
@@ -86,7 +86,7 @@ describe('useContentStore', () => {
       });
     });
 
-    it('keeps getState in sync with direct app-store writes', () => {
+    it("keeps getState in sync with direct app-store writes", () => {
       act(() => {
         useAppStore.getState().setContents([createMockContent({ id: 42, library_id: 3 })]);
         useAppStore.getState().setSelectedContentId(42);
@@ -101,10 +101,10 @@ describe('useContentStore', () => {
   // Content CRUD Tests
   // ========================================================================
 
-  describe('content operations', () => {
-    it('should add content to store', () => {
+  describe("content operations", () => {
+    it("should add content to store", () => {
       const { result } = renderHook(() => useContentStore());
-      const newContent = createMockContent({ id: 1, text_value: 'New Content' });
+      const newContent = createMockContent({ id: 1, text_value: "New Content" });
 
       act(() => {
         result.current.addContent(newContent);
@@ -114,19 +114,19 @@ describe('useContentStore', () => {
       expect(result.current.contents[0]).toEqual(newContent);
     });
 
-    it('should update existing content', () => {
+    it("should update existing content", () => {
       const { result } = renderHook(() => useContentStore());
-      const content = createMockContent({ id: 1, text_value: 'Original' });
+      const content = createMockContent({ id: 1, text_value: "Original" });
 
       act(() => {
         result.current.addContent(content);
-        result.current.updateContent(1, { text_value: 'Updated' });
+        result.current.updateContent(1, { text_value: "Updated" });
       });
 
-      expect(result.current.contents[0].text_value).toBe('Updated');
+      expect(result.current.contents[0].text_value).toBe("Updated");
     });
 
-    it('should remove content by ID', () => {
+    it("should remove content by ID", () => {
       const { result } = renderHook(() => useContentStore());
       const content = createMockContent({ id: 1 });
 
@@ -138,7 +138,7 @@ describe('useContentStore', () => {
       expect(result.current.contents).toHaveLength(0);
     });
 
-    it('should clear selected content ID when removing selected content', () => {
+    it("should clear selected content ID when removing selected content", () => {
       const { result } = renderHook(() => useContentStore());
       const content = createMockContent({ id: 1 });
 
@@ -151,7 +151,7 @@ describe('useContentStore', () => {
       expect(result.current.selectedContentId).toBeNull();
     });
 
-    it('should delegate selected content writes to useAppStore', () => {
+    it("should delegate selected content writes to useAppStore", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {
@@ -166,8 +166,8 @@ describe('useContentStore', () => {
   // Drag State Management Tests
   // ========================================================================
 
-  describe('drag state management', () => {
-    it('should have clean drag state initially', () => {
+  describe("drag state management", () => {
+    it("should have clean drag state initially", () => {
       const { result } = renderHook(() => useContentStore());
       expect(result.current.dragState).toEqual({
         isLoading: false,
@@ -175,7 +175,7 @@ describe('useContentStore', () => {
       });
     });
 
-    it('should clear error state', async () => {
+    it("should clear error state", async () => {
       const { result } = renderHook(() => useContentStore());
 
       // Add content with library_id: 1, then try to move it to library 1 (same library error)
@@ -188,7 +188,9 @@ describe('useContentStore', () => {
       });
 
       // Verify error is set
-      expect(result.current.dragState.errorMessage).toBe('Cannot move content within the same library');
+      expect(result.current.dragState.errorMessage).toBe(
+        "Cannot move content within the same library"
+      );
 
       // Clear the error
       act(() => {
@@ -199,23 +201,23 @@ describe('useContentStore', () => {
       expect(result.current.dragState.errorMessage).toBeNull();
     });
 
-    it('updates selector subscribers when ui-only drag state changes', () => {
+    it("updates selector subscribers when ui-only drag state changes", () => {
       const { result } = renderHook(() => useContentStore((state) => state.dragState));
 
       act(() => {
         useContentUiStore.getState().setDragState({
           isLoading: true,
-          errorMessage: 'Moving',
+          errorMessage: "Moving",
         });
       });
 
       expect(result.current).toEqual({
         isLoading: true,
-        errorMessage: 'Moving',
+        errorMessage: "Moving",
       });
     });
 
-    it('updates selector subscribers when ui-only lastAddedContentId changes', () => {
+    it("updates selector subscribers when ui-only lastAddedContentId changes", () => {
       const { result } = renderHook(() => useContentStore((state) => state.lastAddedContentId));
 
       act(() => {
@@ -230,8 +232,8 @@ describe('useContentStore', () => {
   // moveContentBetweenLibraries Tests
   // ========================================================================
 
-  describe('moveContentBetweenLibraries', () => {
-    it('should reject moving content within the same library', async () => {
+  describe("moveContentBetweenLibraries", () => {
+    it("should reject moving content within the same library", async () => {
       const { result } = renderHook(() => useContentStore());
       const content = createMockContent({ id: 1, library_id: 1 });
 
@@ -243,27 +245,29 @@ describe('useContentStore', () => {
         await result.current.moveContentBetweenLibraries(1, 1);
       });
 
-      expect(result.current.dragState.errorMessage).toBe('Cannot move content within the same library');
+      expect(result.current.dragState.errorMessage).toBe(
+        "Cannot move content within the same library"
+      );
       expect(mockInvoke).not.toHaveBeenCalled();
     });
 
-    it('should reject when content is not found', async () => {
+    it("should reject when content is not found", async () => {
       const { result } = renderHook(() => useContentStore());
 
       await act(async () => {
         await result.current.moveContentBetweenLibraries(999, 2);
       });
 
-      expect(result.current.dragState.errorMessage).toBe('Cannot find content to move');
+      expect(result.current.dragState.errorMessage).toBe("Cannot find content to move");
       expect(mockInvoke).not.toHaveBeenCalled();
     });
 
-    it('should successfully move content between libraries', async () => {
+    it("should successfully move content between libraries", async () => {
       const { result } = renderHook(() => useContentStore());
       const content = createMockContent({
         id: 1,
         library_id: 1,
-        text_value: 'Content to move',
+        text_value: "Content to move",
       });
 
       // Backend returns content with same text_value (preserves all original fields)
@@ -271,7 +275,7 @@ describe('useContentStore', () => {
       const movedContent = createMockContent({
         id: 1,
         library_id: 2,
-        text_value: 'Content to move', // Preserved from original
+        text_value: "Content to move", // Preserved from original
         position: 0,
         updated_at: Date.now(),
       });
@@ -292,12 +296,12 @@ describe('useContentStore', () => {
       // Check content was moved in local state
       const movedContentInStore = result.current.contents.find((c: Content) => c.id === 1);
       expect(movedContentInStore?.library_id).toBe(2);
-      expect(movedContentInStore?.text_value).toBe('Content to move');
+      expect(movedContentInStore?.text_value).toBe("Content to move");
       expect(result.current.dragState.isLoading).toBe(false);
       expect(result.current.dragState.errorMessage).toBeNull();
     });
 
-    it('should update selected content ID if moved content was selected', async () => {
+    it("should update selected content ID if moved content was selected", async () => {
       const { result } = renderHook(() => useContentStore());
       const content = createMockContent({ id: 1, library_id: 1 });
 
@@ -327,7 +331,7 @@ describe('useContentStore', () => {
   // Optimistic Update and Rollback Tests
   // ========================================================================
 
-  describe('optimistic update and rollback', () => {
+  describe("optimistic update and rollback", () => {
     // Ensure clean state before each test
     beforeEach(() => {
       const { result } = renderHook(() => useContentStore());
@@ -337,13 +341,13 @@ describe('useContentStore', () => {
       });
     });
 
-    it('should rollback to original state when API call fails', async () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+    it("should rollback to original state when API call fails", async () => {
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       const { result } = renderHook(() => useContentStore());
       const content = createMockContent({
         id: 1,
         library_id: 1,
-        text_value: 'Content to move',
+        text_value: "Content to move",
         position: 0,
       });
 
@@ -353,7 +357,7 @@ describe('useContentStore', () => {
       });
 
       // Mock API to fail
-      mockInvoke.mockRejectedValue(new Error('Network error'));
+      mockInvoke.mockRejectedValue(new Error("Network error"));
 
       // Attempt to move content
       await act(async () => {
@@ -364,19 +368,19 @@ describe('useContentStore', () => {
       const contentAfterFailure = result.current.contents.find((c: Content) => c.id === 1);
       expect(contentAfterFailure?.library_id).toBe(1);
       expect(contentAfterFailure?.position).toBe(0);
-      expect(result.current.dragState.errorMessage).toBe('Network error');
+      expect(result.current.dragState.errorMessage).toBe("Network error");
       expect(result.current.dragState.isLoading).toBe(false);
       expect(consoleErrorSpy).toHaveBeenCalled();
       consoleErrorSpy.mockRestore();
     });
 
-    it('should preserve original content state during optimistic update', async () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+    it("should preserve original content state during optimistic update", async () => {
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       const { result } = renderHook(() => useContentStore());
       const content = createMockContent({
         id: 1,
         library_id: 1,
-        text_value: 'Content to move', // Will be preserved by backend
+        text_value: "Content to move", // Will be preserved by backend
         is_starred: true,
         position: 5,
       });
@@ -386,7 +390,7 @@ describe('useContentStore', () => {
       });
 
       // Mock API to fail
-      mockInvoke.mockRejectedValue(new Error('API error'));
+      mockInvoke.mockRejectedValue(new Error("API error"));
 
       // Attempt move
       await act(async () => {
@@ -395,15 +399,15 @@ describe('useContentStore', () => {
 
       // After rollback, original properties should be preserved
       const contentAfterFailure = result.current.contents.find((c: Content) => c.id === 1);
-      expect(contentAfterFailure?.text_value).toBe('Content to move');
+      expect(contentAfterFailure?.text_value).toBe("Content to move");
       expect(contentAfterFailure?.is_starred).toBe(true);
       expect(contentAfterFailure?.position).toBe(5);
       expect(consoleErrorSpy).toHaveBeenCalled();
       consoleErrorSpy.mockRestore();
     });
 
-    it('should clear error state and allow retry after failed move', async () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+    it("should clear error state and allow retry after failed move", async () => {
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       const { result } = renderHook(() => useContentStore());
       const content = createMockContent({
         id: 1,
@@ -415,19 +419,19 @@ describe('useContentStore', () => {
       });
 
       // First attempt fails
-      mockInvoke.mockRejectedValue(new Error('Network error'));
+      mockInvoke.mockRejectedValue(new Error("Network error"));
 
       await act(async () => {
         await result.current.moveContentBetweenLibraries(1, 2);
       });
 
-      expect(result.current.dragState.errorMessage).toBe('Network error');
+      expect(result.current.dragState.errorMessage).toBe("Network error");
 
       // Second attempt succeeds
       const movedContent = createMockContent({
         id: 1,
         library_id: 2,
-        text_value: 'Content to move',
+        text_value: "Content to move",
         position: 0,
       });
       mockInvoke.mockResolvedValue(movedContent);
@@ -454,7 +458,7 @@ describe('useContentStore', () => {
   // getSortedContents Tests
   // ========================================================================
 
-  describe('getSortedContents', () => {
+  describe("getSortedContents", () => {
     // Isolate state for getSortedContents tests
     beforeEach(() => {
       const { result } = renderHook(() => useContentStore());
@@ -463,7 +467,7 @@ describe('useContentStore', () => {
       });
     });
 
-    it('should return starred content first', () => {
+    it("should return starred content first", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {
@@ -482,7 +486,7 @@ describe('useContentStore', () => {
       expect(sorted[3].is_starred).toBe(false);
     });
 
-    it('should sort by position within starred section', () => {
+    it("should sort by position within starred section", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {
@@ -497,7 +501,7 @@ describe('useContentStore', () => {
       expect(sorted[1].id).toBe(1); // Position 1
     });
 
-    it('should sort by position within non-starred section', () => {
+    it("should sort by position within non-starred section", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {
@@ -512,7 +516,7 @@ describe('useContentStore', () => {
       expect(sorted[1].id).toBe(1); // Position 1
     });
 
-    it('should return empty array when no contents', () => {
+    it("should return empty array when no contents", () => {
       const { result } = renderHook(() => useContentStore());
       const sorted = result.current.getSortedContents();
       expect(sorted).toEqual([]);
@@ -523,8 +527,8 @@ describe('useContentStore', () => {
   // Hover State Tests
   // ========================================================================
 
-  describe('hover state', () => {
-    it('should set hovered content ID', () => {
+  describe("hover state", () => {
+    it("should set hovered content ID", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {
@@ -534,7 +538,7 @@ describe('useContentStore', () => {
       expect(result.current.hoveredContentId).toBe(5);
     });
 
-    it('should clear hovered content ID', () => {
+    it("should clear hovered content ID", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {
@@ -550,8 +554,8 @@ describe('useContentStore', () => {
   // Library-specific Content Tests
   // ========================================================================
 
-  describe('removeContentsByLibrary', () => {
-    it('should remove all contents from a library', () => {
+  describe("removeContentsByLibrary", () => {
+    it("should remove all contents from a library", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {
@@ -565,7 +569,7 @@ describe('useContentStore', () => {
       expect(result.current.contents[0].library_id).toBe(2);
     });
 
-    it('should clear selected content ID if it belongs to deleted library', () => {
+    it("should clear selected content ID if it belongs to deleted library", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {
@@ -578,7 +582,7 @@ describe('useContentStore', () => {
       expect(result.current.selectedContentId).toBeNull();
     });
 
-    it('should preserve selected content ID from different library', () => {
+    it("should preserve selected content ID from different library", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {

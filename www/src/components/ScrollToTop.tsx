@@ -39,7 +39,12 @@ const ScrollToTop: React.FC<ScrollToTopProps> = ({ className, showAfter = 400 })
           transition={{ duration: 0.2, ease: [0.2, 1, 0.35, 1] }}
           className={cn("fixed bottom-6 right-6 z-30", className)}
         >
-          <button type="button" onClick={scrollToTop} className="scroll-top-button group" aria-label="Scroll to top">
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="scroll-top-button group"
+            aria-label="Scroll to top"
+          >
             <motion.div whileTap={{ scale: 0.9 }} transition={{ duration: 0.2 }}>
               <ArrowUpIcon aria-hidden="true" className="h-6 w-6" />
             </motion.div>

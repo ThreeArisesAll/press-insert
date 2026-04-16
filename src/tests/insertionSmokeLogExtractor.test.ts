@@ -23,13 +23,15 @@ describe("extract-insertion-smoke-logs", () => {
   const scriptPath = resolve("scripts/extract-insertion-smoke-logs.js");
 
   it("extracts only the insertion smoke log lines with line numbers", () => {
-    const entries = extractInsertionSmokeLogEntries([
-      "[bootstrap] ready",
-      "[copy_and_paste_content] Clipboard payload strategy: text clipboard",
-      "[copy_and_paste_content] Focus not confirmed before paste... best effort",
-      "[other] ignored",
-      "[combo_perform_insert] Clipboard readiness not fully confirmed for part 2",
-    ].join("\n"));
+    const entries = extractInsertionSmokeLogEntries(
+      [
+        "[bootstrap] ready",
+        "[copy_and_paste_content] Clipboard payload strategy: text clipboard",
+        "[copy_and_paste_content] Focus not confirmed before paste... best effort",
+        "[other] ignored",
+        "[combo_perform_insert] Clipboard readiness not fully confirmed for part 2",
+      ].join("\n")
+    );
 
     expect(entries).toEqual([
       {
@@ -57,14 +59,14 @@ describe("extract-insertion-smoke-logs", () => {
           "[bootstrap] ready",
           "[copy_and_paste_content] Clipboard payload strategy: text clipboard",
           "[combo_perform_insert] Focus not confirmed before sequence paste... best effort",
-        ].join("\r\n"),
-      ),
+        ].join("\r\n")
+      )
     ).toBe(
       [
         "[bootstrap] ready",
         "[copy_and_paste_content] Clipboard payload strategy: text clipboard",
         "[combo_perform_insert] Focus not confirmed before sequence paste... best effort",
-      ].join("\n"),
+      ].join("\n")
     );
 
     const entries = extractInsertionSmokeLogEntries(
@@ -72,7 +74,7 @@ describe("extract-insertion-smoke-logs", () => {
         "[bootstrap] ready",
         "[copy_and_paste_content] Clipboard payload strategy: text clipboard",
         "[combo_perform_insert] Focus not confirmed before sequence paste... best effort",
-      ].join("\r"),
+      ].join("\r")
     );
 
     expect(entries).toEqual([
@@ -99,7 +101,9 @@ describe("extract-insertion-smoke-logs", () => {
     ]);
 
     expect(output).toContain("insert.log");
-    expect(output).toContain("L12: [copy_and_paste_content] Clipboard payload strategy: image clipboard");
+    expect(output).toContain(
+      "L12: [copy_and_paste_content] Clipboard payload strategy: image clipboard"
+    );
   });
 
   it("keeps multi-file CLI output stable when some logs have no matches", () => {
@@ -113,11 +117,11 @@ describe("extract-insertion-smoke-logs", () => {
         "[bootstrap] ready",
         "[copy_and_paste_content] Clipboard payload strategy: text clipboard",
       ].join("\n"),
-      "utf8",
+      "utf8"
     );
     writeFileSync(emptyLogPath, "[bootstrap] ready\n", "utf8");
 
-    const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => { });
+    const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
     try {
       expect(runCli([matchedLogPath, emptyLogPath])).toBe(0);
@@ -126,7 +130,7 @@ describe("extract-insertion-smoke-logs", () => {
       const output = consoleLogSpy.mock.calls.map((call) => String(call[0])).join("\n");
       expect(output).toContain(`== ${resolve(matchedLogPath)} ==`);
       expect(output).toContain(
-        "L2: [copy_and_paste_content] Clipboard payload strategy: text clipboard",
+        "L2: [copy_and_paste_content] Clipboard payload strategy: text clipboard"
       );
       expect(output).toContain(`== ${resolve(emptyLogPath)} ==`);
       expect(output).toContain("(no matching insertion smoke log lines found)");
@@ -143,11 +147,9 @@ describe("extract-insertion-smoke-logs", () => {
     });
     expect(helpResult.status).toBe(0);
     expect(helpResult.stdout).toContain(
-      "Usage: npm run insertion-smoke:extract -- <log-file> [more-log-files...]",
+      "Usage: npm run insertion-smoke:extract -- <log-file> [more-log-files...]"
     );
-    expect(helpResult.stdout).toContain(
-      "stage timing diagnostics",
-    );
+    expect(helpResult.stdout).toContain("stage timing diagnostics");
     expect(helpResult.stderr).toBe("");
 
     const errorResult = spawnSync(process.execPath, [scriptPath, "--json"], {
@@ -169,7 +171,7 @@ describe("extract-insertion-smoke-logs", () => {
     expect(errorResult.stdout).toBe("");
     expect(errorResult.stderr).toContain("[insertion-smoke:extract]");
     expect(errorResult.stderr).toContain(
-      "Usage: npm run insertion-smoke:extract -- <log-file> [more-log-files...]",
+      "Usage: npm run insertion-smoke:extract -- <log-file> [more-log-files...]"
     );
   });
 
@@ -180,7 +182,7 @@ describe("extract-insertion-smoke-logs", () => {
     writeFileSync(
       logPath,
       "[copy_and_paste_content] Clipboard payload strategy: text clipboard\n",
-      "utf8",
+      "utf8"
     );
 
     try {
@@ -193,7 +195,7 @@ describe("extract-insertion-smoke-logs", () => {
       expect(result.stderr).toBe("");
       expect(result.stdout).toContain(`== ${resolve(logPath)} ==`);
       expect(result.stdout).toContain(
-        "L1: [copy_and_paste_content] Clipboard payload strategy: text clipboard",
+        "L1: [copy_and_paste_content] Clipboard payload strategy: text clipboard"
       );
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
@@ -227,7 +229,7 @@ describe("extract-insertion-smoke-logs", () => {
       expect(errorResult.status).toBe(1);
       expect(errorResult.stdout).toBe("");
       expect(errorResult.stderr).toContain(
-        "[insertion-smoke:extract] Expected a log file, got directory:",
+        "[insertion-smoke:extract] Expected a log file, got directory:"
       );
       expect(errorResult.stderr).toContain(resolve(logsDirPath));
     } finally {
@@ -237,7 +239,7 @@ describe("extract-insertion-smoke-logs", () => {
 
   it("requires at least one log file path", () => {
     expect(() => parseArgs([])).toThrow(
-      "Usage: npm run insertion-smoke:extract -- <log-file> [more-log-files...]",
+      "Usage: npm run insertion-smoke:extract -- <log-file> [more-log-files...]"
     );
   });
 
@@ -347,15 +349,21 @@ describe("stage timing aggregation", () => {
 describe("baseline comparison", () => {
   it("detects regressions above the threshold", () => {
     const baseline = new Map([
-      ["copy_and_paste_content", {
-        total_ms: { min: 200, max: 350, avg: 280, p95: 350, count: 10 },
-      }],
+      [
+        "copy_and_paste_content",
+        {
+          total_ms: { min: 200, max: 350, avg: 280, p95: 350, count: 10 },
+        },
+      ],
     ]);
 
     const current = new Map([
-      ["copy_and_paste_content", {
-        total_ms: { min: 250, max: 500, avg: 380, p95: 500, count: 10 },
-      }],
+      [
+        "copy_and_paste_content",
+        {
+          total_ms: { min: 250, max: 500, avg: 380, p95: 500, count: 10 },
+        },
+      ],
     ]);
 
     // 350 → 500 is +42.8%, above 20% threshold
@@ -367,15 +375,21 @@ describe("baseline comparison", () => {
 
   it("does not flag improvements as regressions", () => {
     const baseline = new Map([
-      ["copy_and_paste_content", {
-        total_ms: { min: 200, max: 400, avg: 300, p95: 400, count: 10 },
-      }],
+      [
+        "copy_and_paste_content",
+        {
+          total_ms: { min: 200, max: 400, avg: 300, p95: 400, count: 10 },
+        },
+      ],
     ]);
 
     const current = new Map([
-      ["copy_and_paste_content", {
-        total_ms: { min: 150, max: 300, avg: 250, p95: 300, count: 10 },
-      }],
+      [
+        "copy_and_paste_content",
+        {
+          total_ms: { min: 150, max: 300, avg: 250, p95: 300, count: 10 },
+        },
+      ],
     ]);
 
     const warnings = compareAgainstBaseline(current, baseline, 20);
@@ -385,9 +399,12 @@ describe("baseline comparison", () => {
   it("handles missing flows in baseline gracefully", () => {
     const baseline = new Map();
     const current = new Map([
-      ["new_flow", {
-        total_ms: { min: 100, max: 500, avg: 300, p95: 500, count: 5 },
-      }],
+      [
+        "new_flow",
+        {
+          total_ms: { min: 100, max: 500, avg: 300, p95: 500, count: 5 },
+        },
+      ],
     ]);
 
     const warnings = compareAgainstBaseline(current, baseline, 20);
@@ -398,9 +415,12 @@ describe("baseline comparison", () => {
 describe("baseline formatting", () => {
   it("formats aggregated timings as JSON-serializable", () => {
     const aggregated = new Map([
-      ["copy_and_paste_content", {
-        total_ms: { min: 200, max: 400, avg: 300, p95: 400, count: 10 },
-      }],
+      [
+        "copy_and_paste_content",
+        {
+          total_ms: { min: 200, max: 400, avg: 300, p95: 400, count: 10 },
+        },
+      ],
     ]);
 
     const result = formatBaseline(aggregated);
@@ -418,10 +438,13 @@ describe("baseline formatting", () => {
 describe("timing report formatting", () => {
   it("produces a human-readable timing report", () => {
     const aggregated = new Map([
-      ["copy_and_paste_content", {
-        total_ms: { min: 200, max: 400, avg: 300, p95: 350, count: 10 },
-        clipboard_write_ms: { min: 10, max: 50, avg: 30, p95: 45, count: 10 },
-      }],
+      [
+        "copy_and_paste_content",
+        {
+          total_ms: { min: 200, max: 400, avg: 300, p95: 350, count: 10 },
+          clipboard_write_ms: { min: 10, max: 50, avg: 30, p95: 45, count: 10 },
+        },
+      ],
     ]);
 
     const report = formatTimingReport(aggregated);
@@ -438,7 +461,13 @@ describe("regression report formatting", () => {
 
   it("lists regressions with percentages", () => {
     const warnings = [
-      { flow: "copy_and_paste_content", stage: "total_ms", baselineP95: 350, currentP95: 500, regressionPct: 43 },
+      {
+        flow: "copy_and_paste_content",
+        stage: "total_ms",
+        baselineP95: 350,
+        currentP95: 500,
+        regressionPct: 43,
+      },
     ];
     const report = formatRegressionReport(warnings);
     expect(report).toContain("Performance regressions detected");
@@ -462,11 +491,11 @@ describe("CLI baseline integration", () => {
         "[copy_and_paste_content] Stage timing: clipboard_write_ms=55",
         "[copy_and_paste_content] Stage timing: total_ms=350",
       ].join("\n"),
-      "utf8",
+      "utf8"
     );
 
-    const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => { });
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
+    const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
       // Save baseline

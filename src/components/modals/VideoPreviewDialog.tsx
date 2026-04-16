@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
-import { X } from '../icons';
+import React, { useEffect, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { X } from "../icons";
 
 interface VideoPreviewDialogProps {
   isOpen: boolean;
@@ -14,8 +14,8 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
   isOpen,
   onOpenChange,
   videoSrc,
-  title = 'Video Preview',
-  closeAriaLabel = 'Close preview',
+  title = "Video Preview",
+  closeAriaLabel = "Close preview",
 }) => {
   const [showCoverPlayIcon, setShowCoverPlayIcon] = useState(true);
 

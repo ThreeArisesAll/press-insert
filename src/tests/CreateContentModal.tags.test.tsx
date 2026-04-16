@@ -1,8 +1,8 @@
-import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { invoke } from '@tauri-apps/api/core';
-import { CreateContentModal } from '../components/modals/CreateContentModal';
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { invoke } from "@tauri-apps/api/core";
+import { CreateContentModal } from "../components/modals/CreateContentModal";
 
 const mocked = vi.hoisted(() => {
   const closeCreateContentModal = vi.fn();
@@ -55,19 +55,19 @@ const mocked = vi.hoisted(() => {
   };
 });
 
-vi.mock('@tauri-apps/api/core', () => ({
+vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
 }));
 
-vi.mock('../utils/tauriEnvironment', () => ({
+vi.mock("../utils/tauriEnvironment", () => ({
   isTauriEnvironment: () => true,
 }));
 
-vi.mock('../store/selectedContentSync', () => ({
+vi.mock("../store/selectedContentSync", () => ({
   setSelectedContentIdInStores: vi.fn(),
 }));
 
-vi.mock('../store', () => ({
+vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mocked.modalState),
   useLibraryStore: vi.fn((selector?: (state: typeof mocked.libraryState) => unknown) =>
     selector ? selector(mocked.libraryState) : mocked.libraryState
@@ -76,7 +76,7 @@ vi.mock('../store', () => ({
   useAppStore: mocked.useAppStore,
 }));
 
-describe('CreateContentModal tags fallback', () => {
+describe("CreateContentModal tags fallback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocked.modalState.isCreateContentModalOpen = true;
@@ -85,16 +85,16 @@ describe('CreateContentModal tags fallback', () => {
     mocked.appStoreState.contents = [];
   });
 
-  it('keeps create flow successful when set_content_tags fails', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+  it("keeps create flow successful when set_content_tags fails", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(invoke).mockImplementation(async (command: string) => {
-      if (command === 'create_content') {
+      if (command === "create_content") {
         return {
           id: 11,
           display_id: 11,
           library_id: 1,
-          content_type: 'text',
-          text_value: 'Created with tags',
+          content_type: "text",
+          text_value: "Created with tags",
           image_path: null,
           video_path: null,
           audio_path: null,
@@ -107,29 +107,29 @@ describe('CreateContentModal tags fallback', () => {
           updated_at: 1,
         };
       }
-      if (command === 'set_content_tags') {
-        throw new Error('set tags failed');
+      if (command === "set_content_tags") {
+        throw new Error("set tags failed");
       }
       return null;
     });
 
     render(<CreateContentModal />);
 
-    fireEvent.change(screen.getByPlaceholderText('Enter text content...'), {
-      target: { value: 'Created with tags' },
+    fireEvent.change(screen.getByPlaceholderText("Enter text content..."), {
+      target: { value: "Created with tags" },
     });
-    fireEvent.change(screen.getByPlaceholderText('e.g. work, invoice, urgent'), {
-      target: { value: 'work' },
+    fireEvent.change(screen.getByPlaceholderText("e.g. work, invoice, urgent"), {
+      target: { value: "work" },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => {
       expect(mocked.closeCreateContentModal).toHaveBeenCalledTimes(1);
     });
     expect(mocked.setLastAddedContentId).toHaveBeenCalledWith(11);
-    expect(invoke).toHaveBeenCalledWith('create_content', expect.any(Object));
-    expect(invoke).toHaveBeenCalledWith('set_content_tags', expect.any(Object));
+    expect(invoke).toHaveBeenCalledWith("create_content", expect.any(Object));
+    expect(invoke).toHaveBeenCalledWith("set_content_tags", expect.any(Object));
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });

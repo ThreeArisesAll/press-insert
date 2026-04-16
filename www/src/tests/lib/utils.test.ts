@@ -75,7 +75,7 @@ describe("utils", () => {
           obj1: true,
           obj2: false,
         },
-        "final",
+        "final"
       );
       expect(result).toBe("base array1 array2 obj1 final");
     });

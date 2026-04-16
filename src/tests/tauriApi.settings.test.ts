@@ -1,60 +1,60 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getAiEngineConfig, setAiEngineConfig, setSetting } from '../api/tauri';
-import { DEFAULT_AI_ENGINE_CONFIG } from '../types/ai';
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getAiEngineConfig, setAiEngineConfig, setSetting } from "../api/tauri";
+import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
 const mockInvoke = vi.fn();
 
-vi.mock('@tauri-apps/api/core', () => ({
+vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => mockInvoke(...args),
 }));
 
-describe('tauri API settings wrapper', () => {
+describe("tauri API settings wrapper", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('sends set_setting payload under input wrapper', async () => {
+  it("sends set_setting payload under input wrapper", async () => {
     mockInvoke.mockResolvedValue(undefined);
 
-    await setSetting('window_behavior', 'normal');
+    await setSetting("window_behavior", "normal");
 
-    expect(mockInvoke).toHaveBeenCalledWith('set_setting', {
+    expect(mockInvoke).toHaveBeenCalledWith("set_setting", {
       input: {
-        key: 'window_behavior',
-        value: 'normal',
+        key: "window_behavior",
+        value: "normal",
       },
     });
   });
 
-  it('hydrates missing TikTok Script config fields from defaults', async () => {
+  it("hydrates missing TikTok Script config fields from defaults", async () => {
     mockInvoke.mockResolvedValueOnce(
       JSON.stringify({
         version: 1,
         providers: [],
         bindings: {
-          translation: { instance_id: 'provider-1' },
+          translation: { instance_id: "provider-1" },
         },
         function_params: {
           translation: {
-            target_languages_priority: ['fr'],
+            target_languages_priority: ["fr"],
             system_prompt_override: null,
           },
         },
         custom_functions: [],
-      }),
+      })
     );
 
     await expect(getAiEngineConfig()).resolves.toEqual({
       ...DEFAULT_AI_ENGINE_CONFIG,
       bindings: {
         ...DEFAULT_AI_ENGINE_CONFIG.bindings,
-        translation: { instance_id: 'provider-1' },
+        translation: { instance_id: "provider-1" },
       },
       function_params: {
         ...DEFAULT_AI_ENGINE_CONFIG.function_params,
         translation: {
           ...DEFAULT_AI_ENGINE_CONFIG.function_params.translation,
-          target_languages_priority: ['fr'],
+          target_languages_priority: ["fr"],
           system_prompt_override: null,
         },
       },
@@ -64,35 +64,35 @@ describe('tauri API settings wrapper', () => {
     });
   });
 
-  it('hydrates missing X Post config fields from defaults', async () => {
+  it("hydrates missing X Post config fields from defaults", async () => {
     mockInvoke.mockResolvedValueOnce(
       JSON.stringify({
         version: 1,
         providers: [],
         bindings: {
-          translation: { instance_id: 'provider-1' },
+          translation: { instance_id: "provider-1" },
         },
         function_params: {
           writing_improve: {
-            tone: 'formal',
+            tone: "formal",
             system_prompt_override: null,
           },
         },
         custom_functions: [],
-      }),
+      })
     );
 
     await expect(getAiEngineConfig()).resolves.toEqual({
       ...DEFAULT_AI_ENGINE_CONFIG,
       bindings: {
         ...DEFAULT_AI_ENGINE_CONFIG.bindings,
-        translation: { instance_id: 'provider-1' },
+        translation: { instance_id: "provider-1" },
       },
       function_params: {
         ...DEFAULT_AI_ENGINE_CONFIG.function_params,
         writing_improve: {
           ...DEFAULT_AI_ENGINE_CONFIG.function_params.writing_improve,
-          tone: 'formal',
+          tone: "formal",
           system_prompt_override: null,
         },
       },
@@ -102,7 +102,7 @@ describe('tauri API settings wrapper', () => {
     });
   });
 
-  it('hydrates partial X Post params from defaults', async () => {
+  it("hydrates partial X Post params from defaults", async () => {
     mockInvoke.mockResolvedValueOnce(
       JSON.stringify({
         version: 1,
@@ -110,11 +110,11 @@ describe('tauri API settings wrapper', () => {
         bindings: {},
         function_params: {
           x_post: {
-            tone: 'casual',
+            tone: "casual",
           },
         },
         custom_functions: [],
-      }),
+      })
     );
 
     await expect(getAiEngineConfig()).resolves.toEqual({
@@ -123,7 +123,7 @@ describe('tauri API settings wrapper', () => {
         ...DEFAULT_AI_ENGINE_CONFIG.function_params,
         x_post: {
           ...DEFAULT_AI_ENGINE_CONFIG.function_params.x_post,
-          tone: 'casual',
+          tone: "casual",
         },
       },
       providers: [],
@@ -132,7 +132,7 @@ describe('tauri API settings wrapper', () => {
     });
   });
 
-  it('hydrates null built-in bindings back to default objects', async () => {
+  it("hydrates null built-in bindings back to default objects", async () => {
     mockInvoke.mockResolvedValueOnce(
       JSON.stringify({
         version: 1,
@@ -143,7 +143,7 @@ describe('tauri API settings wrapper', () => {
         },
         function_params: {},
         custom_functions: [],
-      }),
+      })
     );
 
     await expect(getAiEngineConfig()).resolves.toEqual({
@@ -157,12 +157,12 @@ describe('tauri API settings wrapper', () => {
     });
   });
 
-  it('persists AI engine config through the dedicated Tauri command', async () => {
+  it("persists AI engine config through the dedicated Tauri command", async () => {
     mockInvoke.mockResolvedValueOnce(undefined);
 
     await setAiEngineConfig(DEFAULT_AI_ENGINE_CONFIG);
 
-    expect(mockInvoke).toHaveBeenCalledWith('set_ai_engine_config', {
+    expect(mockInvoke).toHaveBeenCalledWith("set_ai_engine_config", {
       input: {
         raw_json: JSON.stringify(DEFAULT_AI_ENGINE_CONFIG),
       },

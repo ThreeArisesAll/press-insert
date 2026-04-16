@@ -35,18 +35,12 @@ describe("NavBar quick actions", () => {
     render(<NavBar {...props} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Auto-Space" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Toggle Direct Insert Mode" }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Toggle Content Tooltip" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Direct Insert Mode" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Content Tooltip" }));
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
     fireEvent.click(screen.getByRole("button", { name: "Open User Guide" }));
     fireEvent.click(screen.getByRole("button", { name: "License Status" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Open Settings Center" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Open Settings Center" }));
 
     expect(props.onToggleAutoAppendComboSpace).toHaveBeenCalledTimes(1);
     expect(props.onToggleDirectInsert).toHaveBeenCalledTimes(1);
@@ -65,7 +59,7 @@ describe("NavBar quick actions", () => {
           theme: "light",
           onThemeChange,
         })}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Theme" }));
@@ -77,9 +71,7 @@ describe("NavBar quick actions", () => {
   it("places window behavior button to the left of theme button", () => {
     render(<NavBar {...createNavBarProps()} />);
 
-    const labels = screen
-      .getAllByRole("button")
-      .map((button) => button.getAttribute("aria-label"));
+    const labels = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
 
     const windowBehaviorIndex = labels.indexOf("Toggle Window Mode");
     const themeIndex = labels.indexOf("Toggle Theme");
@@ -97,7 +89,7 @@ describe("NavBar quick actions", () => {
           windowBehavior: "always-on-top",
           onWindowBehaviorChange,
         })}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));

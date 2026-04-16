@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
 /**
  * Projected drop placement for drag-and-drop operations
@@ -30,9 +30,9 @@ export const useProjectedDropPlacementStore = create<DropPlacementStoreState>((s
     // Early return if unchanged - prevents unnecessary set() call and subscriber notifications
     const current = get().placements[libraryId];
     if (
-      current
-      && current.activeSortableId === placement.activeSortableId
-      && current.insertionIndex === placement.insertionIndex
+      current &&
+      current.activeSortableId === placement.activeSortableId &&
+      current.insertionIndex === placement.insertionIndex
     ) {
       return;
     }
@@ -61,4 +61,3 @@ export const useProjectedDropPlacementStore = create<DropPlacementStoreState>((s
     return get().placements[libraryId] ?? null;
   },
 }));
-

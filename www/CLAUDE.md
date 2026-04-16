@@ -1,16 +1,16 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+## 文档管理
 
-## IRON LAWS
+- 新增功能、删除功能或功能重大变更时，必须同步更新 README.md
+- 更新 CLAUDE.md 时必须同步更新 AGENTS.md
+- 从 docs/TASK.md 领取的任务，必须及时更新文档反馈任务进度
 
-- **IF A SKILL APPLIES TO YOUR TASK, YOU DO NOT HAVE A CHOICE. YOU MUST USE IT. This is not negotiable. This is not optional. You cannot rationalize your way out of it**
-- **If the task can be executed in parallel by the Agent Team, create an Agent Team to handle it**
+## Commit 规范
 
-## CORE RULES
+- Conventional Commits：`feat(dnd):`, `fix(ui):`, `refactor:` 等。保持 scope 单一。
 
-- **Simplicity First**: ALWAYS adhere to the KISS principle and YAGNI principle, NEVER OVER-ENGINEER
-- **Essential Thinking**: FIRST PRINCIPLE first! NEVER narrow-mindedly focus on surface-level phenomena
-- **Critical Thinking**: Question and challenge all assumptions
-- **Fact Based**: Base your reasoning on FACTS, NO making stuff up or pulling things out of thin air
-- **Research Based**: Judgments and decisions MUST BE BASED ON FACTUAL CONCLUSIONS derived from in-depth research, obtaining complete context and clarifying all doubts are essential prerequisites
+## 配置与安全
+
+- 不要提交真实的 Lemon Squeezy、Supabase 或其他第三方密钥
+- 敏感配置请放入环境变量或本地专用配置文件

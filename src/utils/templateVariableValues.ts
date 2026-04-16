@@ -1,4 +1,4 @@
-import type { TemplateValues } from '../store/useTemplateVariablesStore';
+import type { TemplateValues } from "../store/useTemplateVariablesStore";
 
 export interface TemplateValuesValidationResult {
   errorMessage: string | null;
@@ -7,9 +7,7 @@ export interface TemplateValuesValidationResult {
 }
 
 export function trimTemplateValues(values: TemplateValues): TemplateValues {
-  return Object.fromEntries(
-    Object.entries(values).map(([key, value]) => [key, value.trim()]),
-  );
+  return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim()]));
 }
 
 export function getTemplateVariableRequiredError(variable: string): string {
@@ -22,7 +20,7 @@ export function getTemplateVariableRequiredError(variable: string): string {
  */
 export function validateTemplateValues(
   variables: string[],
-  values: TemplateValues,
+  values: TemplateValues
 ): TemplateValuesValidationResult {
   const trimmedValues = trimTemplateValues(values);
   // Empty values are now allowed - they will be replaced with empty strings
@@ -30,7 +28,9 @@ export function validateTemplateValues(
   const firstMissingVariable = variables.find((variable) => !(variable in values)) ?? null;
 
   return {
-    errorMessage: firstMissingVariable ? getTemplateVariableRequiredError(firstMissingVariable) : null,
+    errorMessage: firstMissingVariable
+      ? getTemplateVariableRequiredError(firstMissingVariable)
+      : null,
     firstMissingVariable,
     trimmedValues,
   };

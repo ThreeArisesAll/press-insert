@@ -14,14 +14,9 @@ const Footer: React.FC<FooterProps> = ({ onPrivacyClick, onTermsClick }) => {
   return (
     <footer className="section-shell-compact section-divider-top bg-tertiary">
       <div className="container mx-auto max-w-7xl">
-        <div
-          className="rounded-3xl bg-background/70 border-0 p-8"
-          style={{ borderWidth: 0 }}
-        >
+        <div className="rounded-3xl bg-background/70 border-0 p-8" style={{ borderWidth: 0 }}>
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <motion.div
-              {...landingRevealProps(0)}
-            >
+            <motion.div {...landingRevealProps(0)}>
               <a
                 href="/"
                 aria-label="Press Insert homepage"
@@ -43,10 +38,7 @@ const Footer: React.FC<FooterProps> = ({ onPrivacyClick, onTermsClick }) => {
               </p>
             </motion.div>
 
-            <motion.div
-              {...landingRevealProps(1)}
-              className="flex items-center gap-3"
-            >
+            <motion.div {...landingRevealProps(1)} className="flex items-center gap-3">
               <a
                 href="https://github.com/tritrk/PressInsert"
                 className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-background/70 text-foreground transition-colors duration-200 hover:text-secondary"
@@ -83,7 +75,10 @@ const Footer: React.FC<FooterProps> = ({ onPrivacyClick, onTermsClick }) => {
             aria-label="Footer links"
             className="mt-6 flex flex-wrap items-center justify-start gap-4 border-t border-border/20 pt-6 text-left text-sm"
           >
-            <a href="#workflow" className="link-underline text-foreground transition-colors duration-200 hover:text-secondary">
+            <a
+              href="#workflow"
+              className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
+            >
               Workflow
             </a>
             <a
@@ -92,40 +87,57 @@ const Footer: React.FC<FooterProps> = ({ onPrivacyClick, onTermsClick }) => {
             >
               Features
             </a>
-            <a href="#use-cases" className="link-underline text-foreground transition-colors duration-200 hover:text-secondary">
+            <a
+              href="#use-cases"
+              className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
+            >
               Use Cases
             </a>
-            <a href="#pricing" className="link-underline text-foreground transition-colors duration-200 hover:text-secondary">
+            <a
+              href="#pricing"
+              className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
+            >
               Pricing
             </a>
-            <a href="#faq" className="link-underline text-foreground transition-colors duration-200 hover:text-secondary">
+            <a
+              href="#faq"
+              className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
+            >
               FAQ
             </a>
             <a
               href="/download"
               className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
-              onClick={() => trackEvent("cta_click", { cta_id: "footer_download", location: "footer" })}
+              onClick={() =>
+                trackEvent("cta_click", { cta_id: "footer_download", location: "footer" })
+              }
             >
               Download
             </a>
             <a
               href="/text-expander-alternative"
               className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
-              onClick={() => trackEvent("cta_click", { cta_id: "footer_alternative", location: "footer" })}
+              onClick={() =>
+                trackEvent("cta_click", { cta_id: "footer_alternative", location: "footer" })
+              }
             >
               Alternatives
             </a>
             <a
               href="/text-expander-for-support-teams"
               className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
-              onClick={() => trackEvent("cta_click", { cta_id: "footer_support", location: "footer" })}
+              onClick={() =>
+                trackEvent("cta_click", { cta_id: "footer_support", location: "footer" })
+              }
             >
               Support Teams
             </a>
             <a
               href="/text-expander-for-sales-teams"
               className="link-underline text-foreground transition-colors duration-200 hover:text-secondary"
-              onClick={() => trackEvent("cta_click", { cta_id: "footer_sales", location: "footer" })}
+              onClick={() =>
+                trackEvent("cta_click", { cta_id: "footer_sales", location: "footer" })
+              }
             >
               Sales Teams
             </a>

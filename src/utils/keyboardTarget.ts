@@ -3,7 +3,7 @@ export interface KeyboardTargetOptions {
   blockIfInsideDialog?: boolean;
 }
 
-const DEFAULT_BLOCKED_TAGS = ['INPUT', 'TEXTAREA'];
+const DEFAULT_BLOCKED_TAGS = ["INPUT", "TEXTAREA"];
 
 /**
  * Whether global shortcuts should ignore the current keyboard event target.

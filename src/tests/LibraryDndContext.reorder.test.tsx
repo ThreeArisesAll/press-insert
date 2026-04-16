@@ -10,17 +10,17 @@
  * @issue https://github.com/your-repo/issues/xxx
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { LibraryDndContext } from '../components/LibraryDndContext';
-import type { Content, Library } from '../types';
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { LibraryDndContext } from "../components/LibraryDndContext";
+import type { Content, Library } from "../types";
 
 // ============================================================================
 // Mocks
 // ============================================================================
 
-vi.mock('@dnd-kit/core', async () => {
-  const actual = await vi.importActual('@dnd-kit/core');
+vi.mock("@dnd-kit/core", async () => {
+  const actual = await vi.importActual("@dnd-kit/core");
   return {
     ...actual,
     // We'll use the real DndContext but mock the drag events
@@ -30,7 +30,7 @@ vi.mock('@dnd-kit/core', async () => {
 });
 
 // Static import for arrayMove to avoid dynamic import issues in tests
-import { arrayMove } from '@dnd-kit/sortable';
+import { arrayMove } from "@dnd-kit/sortable";
 
 // ============================================================================
 // Test Data Factories
@@ -39,8 +39,8 @@ import { arrayMove } from '@dnd-kit/sortable';
 function createMockLibrary(overrides?: Partial<Library>): Library {
   return {
     id: overrides?.id ?? 1,
-    name: overrides?.name ?? 'Test Library',
-    library_type: overrides?.library_type ?? 'custom',
+    name: overrides?.name ?? "Test Library",
+    library_type: overrides?.library_type ?? "custom",
     position: overrides?.position ?? 0,
     created_at: overrides?.created_at ?? Date.now(),
     updated_at: overrides?.updated_at ?? Date.now(),
@@ -51,8 +51,8 @@ function createMockContent(overrides?: Partial<Content>): Content {
   return {
     id: overrides?.id ?? 1,
     library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? 'text',
-    text_value: overrides?.text_value ?? 'Test content',
+    content_type: overrides?.content_type ?? "text",
+    text_value: overrides?.text_value ?? "Test content",
     image_path: overrides?.image_path ?? null,
     position: overrides?.position ?? 0,
     is_starred: overrides?.is_starred ?? false,
@@ -65,10 +65,10 @@ function createMockContent(overrides?: Partial<Content>): Content {
 // Test Suite
 // ============================================================================
 
-describe('LibraryDndContext - Same-Library Reorder Flicker', () => {
+describe("LibraryDndContext - Same-Library Reorder Flicker", () => {
   const mockLibraries: Library[] = [
-    createMockLibrary({ id: 1, name: 'Library 1' }),
-    createMockLibrary({ id: 2, name: 'Library 2' }),
+    createMockLibrary({ id: 1, name: "Library 1" }),
+    createMockLibrary({ id: 2, name: "Library 2" }),
   ];
 
   const mockContents: Content[] = [
@@ -86,8 +86,8 @@ describe('LibraryDndContext - Same-Library Reorder Flicker', () => {
   // Reorder Animation Tests
   // ========================================================================
 
-  describe('same-library reorder animation', () => {
-    it('should not cause visual jump during reorder', async () => {
+  describe("same-library reorder animation", () => {
+    it("should not cause visual jump during reorder", async () => {
       const onReorderContent = vi.fn();
 
       const { container } = render(
@@ -102,12 +102,12 @@ describe('LibraryDndContext - Same-Library Reorder Flicker', () => {
       );
 
       // Verify component renders
-      const testChildren = screen.queryByTestId('test-children');
+      const testChildren = screen.queryByTestId("test-children");
       expect(testChildren).toBeInTheDocument();
       expect(onReorderContent).toBeDefined();
     });
 
-    it('should call onReorderContent with correct positions', async () => {
+    it("should call onReorderContent with correct positions", async () => {
       const onReorderContent = vi.fn();
 
       render(
@@ -130,7 +130,7 @@ describe('LibraryDndContext - Same-Library Reorder Flicker', () => {
       expect(onReorderContent).toBeInstanceOf(Function);
     });
 
-    it('should maintain position integrity after reorder', () => {
+    it("should maintain position integrity after reorder", () => {
       const onReorderContent = vi.fn((libraryId: number, contents: Content[]) => {
         // Verify that all contents have sequential positions
         contents.forEach((content, index) => {
@@ -158,8 +158,8 @@ describe('LibraryDndContext - Same-Library Reorder Flicker', () => {
   // arrayMove Behavior Tests
   // ========================================================================
 
-  describe('arrayMove operation behavior', () => {
-    it('should correctly reorder array elements', () => {
+  describe("arrayMove operation behavior", () => {
+    it("should correctly reorder array elements", () => {
       // This test verifies the core reorder logic
       const testArray = [1, 2, 3, 4, 5];
 
@@ -176,7 +176,7 @@ describe('LibraryDndContext - Same-Library Reorder Flicker', () => {
       expect(uniqueElements.size).toBe(testArray.length);
     });
 
-    it('should update positions sequentially after reorder', () => {
+    it("should update positions sequentially after reorder", () => {
       // Simulate what happens in handleDragEnd
       const libraryContents = [
         createMockContent({ id: 1, position: 0 }),
@@ -212,8 +212,8 @@ describe('LibraryDndContext - Same-Library Reorder Flicker', () => {
   // Double RequestAnimationFrame Tests
   // ========================================================================
 
-  describe('deferred state update pattern', () => {
-    it('should defer onReorderContent using double requestAnimationFrame', async () => {
+  describe("deferred state update pattern", () => {
+    it("should defer onReorderContent using double requestAnimationFrame", async () => {
       // This test verifies that reorder uses double rAF to prevent flicker
       const onReorderContent = vi.fn();
 
@@ -239,7 +239,7 @@ describe('LibraryDndContext - Same-Library Reorder Flicker', () => {
       vi.useRealTimers();
     });
 
-    it('should prevent visual jump during reorder', () => {
+    it("should prevent visual jump during reorder", () => {
       // This test verifies the double rAF prevents visual jumps
       // by ensuring state updates happen after DnD Kit cleanup
       const onReorderContent = vi.fn();
@@ -270,8 +270,8 @@ describe('LibraryDndContext - Same-Library Reorder Flicker', () => {
   // Integration Tests
   // ========================================================================
 
-  describe('reorder integration', () => {
-    it('should maintain smooth transitions during reorder', () => {
+  describe("reorder integration", () => {
+    it("should maintain smooth transitions during reorder", () => {
       const onReorderContent = vi.fn();
 
       render(
@@ -286,7 +286,7 @@ describe('LibraryDndContext - Same-Library Reorder Flicker', () => {
       );
 
       // Verify component structure
-      const testChildren = screen.queryByTestId('test-children');
+      const testChildren = screen.queryByTestId("test-children");
       expect(testChildren).toBeInTheDocument();
     });
   });

@@ -1,5 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from './ModalTemplate';
+import React, { useState, useEffect } from "react";
+import ModalTemplate, {
+  ModalActions,
+  ModalButton,
+  ModalSection,
+  ModalFieldGroup,
+} from "./ModalTemplate";
 
 export interface DeleteLibraryModalProps {
   isOpen: boolean;
@@ -20,10 +25,10 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
   isClipboardHistory = false,
   contentCount = 0,
 }) => {
-  const [confirmName, setConfirmName] = useState('');
+  const [confirmName, setConfirmName] = useState("");
 
   useEffect(() => {
-    setConfirmName('');
+    setConfirmName("");
   }, [isOpen]);
 
   const handleDelete = () => {
@@ -75,11 +80,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
           <ModalButton variant="surface" onClick={onClose}>
             Cancel
           </ModalButton>
-          <ModalButton
-            variant="destructive"
-            onClick={handleDelete}
-            disabled={!canDelete}
-          >
+          <ModalButton variant="destructive" onClick={handleDelete} disabled={!canDelete}>
             Confirm Delete
           </ModalButton>
         </ModalActions>
@@ -89,17 +90,18 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
       <p className="text-sm text-foreground-variant">
         You are about to delete the library <span className="text-foreground">"{libraryName}"</span>
         {contentCount > 0 && (
-          <span> and its {contentCount} content {contentCount === 1 ? 'item' : 'items'}</span>
-        )}. This action cannot be undone!
+          <span>
+            {" "}
+            and its {contentCount} content {contentCount === 1 ? "item" : "items"}
+          </span>
+        )}
+        . This action cannot be undone!
       </p>
 
       <ModalSection>
         {/* Input field */}
         <ModalFieldGroup>
-          <label
-            htmlFor="confirm-name"
-            className="block text-sm font-semibold text-foreground"
-          >
+          <label htmlFor="confirm-name" className="block text-sm font-semibold text-foreground">
             Please enter the library name to confirm deletion:
           </label>
           <input

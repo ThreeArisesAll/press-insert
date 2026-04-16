@@ -6,10 +6,10 @@
  * - Register global shortcuts
  */
 
-import { useEffect, useRef } from 'react';
-import { useAppStore } from '../store';
-import { isTauriEnvironment } from '../utils/tauriEnvironment';
-import { startClipboardMonitoring } from '../api/tauri';
+import { useEffect, useRef } from "react";
+import { useAppStore } from "../store";
+import { isTauriEnvironment } from "../utils/tauriEnvironment";
+import { startClipboardMonitoring } from "../api/tauri";
 
 export function useAppInitialization() {
   // Use ref to track initialization state, avoid repeated initialization in React StrictMode
@@ -33,14 +33,14 @@ export function useAppInitialization() {
       try {
         await startClipboardMonitoring();
       } catch (error) {
-        console.error('[Init] Failed to start clipboard monitoring:', error);
+        console.error("[Init] Failed to start clipboard monitoring:", error);
       }
     };
 
     // Note: Insert key shortcut is already registered in backend main.rs, no need to re-register here
     initClipboardMonitoring();
     void refreshLicenseLifecycle().catch((error) => {
-      console.error('[Init] Failed to refresh license lifecycle:', error);
+      console.error("[Init] Failed to refresh license lifecycle:", error);
     });
 
     // Cleanup function

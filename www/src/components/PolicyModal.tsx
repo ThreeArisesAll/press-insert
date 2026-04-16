@@ -38,9 +38,7 @@ const PolicyModal: React.FC<PolicyModalProps> = ({ isOpen, onClose, title, child
         {/* 自定义头部 */}
         <DialogHeader className="p-6 bg-background sticky top-0 z-10 flex-shrink-0 border-b border-foreground/30">
           <div className="flex items-center justify-between">
-            <DialogTitle className="text-2xl font-bold text-foreground">
-              {title}
-            </DialogTitle>
+            <DialogTitle className="text-2xl font-bold text-foreground">{title}</DialogTitle>
             <button
               type="button"
               onClick={onClose}

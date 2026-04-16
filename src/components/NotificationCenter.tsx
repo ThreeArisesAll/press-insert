@@ -1,9 +1,9 @@
-import { useNotificationStore } from '../store/useNotificationStore';
-import { X } from './icons';
+import { useNotificationStore } from "../store/useNotificationStore";
+import { X } from "./icons";
 
 const notificationTypeStyles = {
-  info: 'bg-surface border-border text-foreground',
-  error: 'bg-destructive/10 border-destructive text-destructive',
+  info: "bg-surface border-border text-foreground",
+  error: "bg-destructive/10 border-destructive text-destructive",
 } as const;
 
 export function NotificationCenter() {
@@ -20,9 +20,11 @@ export function NotificationCenter() {
         {notifications.map((notification) => (
           <div
             key={notification.id}
-            className={`w-fit max-w-full rounded-lg border px-4 py-2 pointer-events-auto ${notificationTypeStyles[notification.type]}`}
-            role={notification.type === 'error' ? 'alert' : 'status'}
-            aria-live={notification.type === 'error' ? 'assertive' : 'polite'}
+            className={`w-fit max-w-full rounded-lg border px-4 py-2 pointer-events-auto ${
+              notificationTypeStyles[notification.type]
+            }`}
+            role={notification.type === "error" ? "alert" : "status"}
+            aria-live={notification.type === "error" ? "assertive" : "polite"}
           >
             <div className="flex items-start gap-3">
               <p className="text-sm break-words">{notification.message}</p>

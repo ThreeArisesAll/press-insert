@@ -30,7 +30,7 @@ describe("AI config helpers", () => {
     };
 
     expect(getEffectiveAiSystemPrompt("x_post", functionParams)).toBe(
-      "Write as a sharp founder update.",
+      "Write as a sharp founder update."
     );
   });
 
@@ -46,7 +46,7 @@ describe("AI config helpers", () => {
     };
 
     expect(getEffectiveAiSystemPrompt("x_post", functionParams)).toBe(
-      getDefaultAiSystemPrompt("x_post", functionParams),
+      getDefaultAiSystemPrompt("x_post", functionParams)
     );
   });
 });

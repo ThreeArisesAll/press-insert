@@ -3,17 +3,17 @@
  * Uses Zustand to manage global application state
  */
 
-import { useMemo } from 'react';
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import { shallow } from 'zustand/shallow';
+import { useMemo } from "react";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { shallow } from "zustand/shallow";
 
 // Export shallow for other modules to use
 export { shallow };
-import { invoke } from '@tauri-apps/api/core';
-import { licenseApi } from '../api/license';
-import { getValidSelectedLibraryId } from './librarySelectionUtils';
-import { isTauriEnvironment } from '../utils/tauriEnvironment';
+import { invoke } from "@tauri-apps/api/core";
+import { licenseApi } from "../api/license";
+import { getValidSelectedLibraryId } from "./librarySelectionUtils";
+import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import type {
   Library,
   Content,
@@ -23,43 +23,43 @@ import type {
   WindowBehavior,
   InputMode,
   LicenseInfo,
-} from '../types';
+} from "../types";
 
 // ============================================================================
 // Theme Utilities (Single Source of Truth)
 // ============================================================================
 
-const APP_STORAGE_KEY = 'press-insert-storage';
-const LEGACY_THEME_STORAGE_KEY = 'press-insert-theme';
-const DEFAULT_THEME_MODE: ThemeMode = 'system';
+const APP_STORAGE_KEY = "press-insert-storage";
+const LEGACY_THEME_STORAGE_KEY = "press-insert-theme";
+const DEFAULT_THEME_MODE: ThemeMode = "system";
 let windowBehaviorApplyRequestSeq = 0;
 
 function isThemeMode(value: unknown): value is ThemeMode {
-  return value === 'light' || value === 'dark' || value === 'system';
+  return value === "light" || value === "dark" || value === "system";
 }
 
-function getSystemTheme(): 'light' | 'dark' {
-  if (typeof window === 'undefined' || !window.matchMedia) {
-    return 'light';
+function getSystemTheme(): "light" | "dark" {
+  if (typeof window === "undefined" || !window.matchMedia) {
+    return "light";
   }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 /**
  * Resolve stored theme mode to an effective render theme.
  */
-export function resolveEffectiveTheme(theme: ThemeMode): 'light' | 'dark' {
-  return theme === 'system' ? getSystemTheme() : theme;
+export function resolveEffectiveTheme(theme: ThemeMode): "light" | "dark" {
+  return theme === "system" ? getSystemTheme() : theme;
 }
 
 /**
  * Apply theme class to document root.
  */
 export function applyThemeToDocument(theme: ThemeMode): void {
-  if (typeof document === 'undefined') return;
+  if (typeof document === "undefined") return;
   const root = document.documentElement;
   const effectiveTheme = resolveEffectiveTheme(theme);
-  root.classList.remove('light', 'dark');
+  root.classList.remove("light", "dark");
   root.classList.add(effectiveTheme);
 }
 
@@ -67,7 +67,7 @@ export function applyThemeToDocument(theme: ThemeMode): void {
  * Read persisted theme mode from Zustand storage snapshot.
  */
 export function getPersistedTheme(): ThemeMode {
-  if (typeof window === 'undefined' || !window.localStorage) {
+  if (typeof window === "undefined" || !window.localStorage) {
     return DEFAULT_THEME_MODE;
   }
 
@@ -114,7 +114,7 @@ function normalizeError(error: unknown, fallbackMessage: string): Error {
   if (error instanceof Error) {
     return error;
   }
-  if (typeof error === 'string' && error.trim()) {
+  if (typeof error === "string" && error.trim()) {
     return new Error(error);
   }
   return new Error(fallbackMessage);
@@ -164,7 +164,7 @@ interface AppStore {
   // ------------------------------------------------------------------------
   setLibraries: (libraries: Library[]) => void;
   addLibrary: (library: Library) => void;
-  updateLibrary: (id: number, updates: Partial<Omit<Library, 'id' | 'created_at'>>) => void;
+  updateLibrary: (id: number, updates: Partial<Omit<Library, "id" | "created_at">>) => void;
   deleteLibrary: (id: number) => void;
   setSelectedLibraryId: (id: number | null) => void;
 
@@ -173,7 +173,7 @@ interface AppStore {
   // ------------------------------------------------------------------------
   setContents: (contents: Content[]) => void;
   addContent: (content: Content) => void;
-  updateContent: (id: number, updates: Partial<Omit<Content, 'id' | 'created_at'>>) => void;
+  updateContent: (id: number, updates: Partial<Omit<Content, "id" | "created_at">>) => void;
   deleteContent: (id: number) => void;
   setSelectedContentId: (id: number | null) => void;
 
@@ -245,13 +245,16 @@ export function getContentsByLibraryId(contents: Content[], libraryId: number | 
 export function buildAppLibraryViewData(
   libraries: Library[],
   contents: Content[],
-  selectedLibraryId: number | null,
+  selectedLibraryId: number | null
 ): AppLibraryViewData {
   const contentCountByLibrary = new Map<number, number>();
   const currentContents: Content[] = [];
 
   for (const content of contents) {
-    contentCountByLibrary.set(content.library_id, (contentCountByLibrary.get(content.library_id) ?? 0) + 1);
+    contentCountByLibrary.set(
+      content.library_id,
+      (contentCountByLibrary.get(content.library_id) ?? 0) + 1
+    );
 
     if (content.library_id === selectedLibraryId) {
       currentContents.push(content);
@@ -265,7 +268,7 @@ export function buildAppLibraryViewData(
   for (const library of libraries) {
     libraryById.set(library.id, library);
 
-    if (library.library_type === 'custom') {
+    if (library.library_type === "custom") {
       customLibraryCount += 1;
     }
 
@@ -273,7 +276,7 @@ export function buildAppLibraryViewData(
       id: library.id.toString(),
       name: library.name,
       contentCount: contentCountByLibrary.get(library.id) ?? 0,
-      isClipboardHistory: library.library_type === 'clipboard',
+      isClipboardHistory: library.library_type === "clipboard",
     });
   }
 
@@ -306,15 +309,15 @@ export const useAppStore = create<AppStore>()(
       selectedContentId: null,
 
       // UI state
-      theme: 'system',
-      windowBehavior: 'minimize',
+      theme: "system",
+      windowBehavior: "minimize",
       autoAppendComboSpace: true,
       directInsertEnabled: true,
       contentItemTooltipEnabled: false,
 
       // Input state
-      inputMode: 'normal',
-      inputBuffer: '',
+      inputMode: "normal",
+      inputBuffer: "",
       isLocateMode: false,
 
       // License state
@@ -357,7 +360,9 @@ export const useAppStore = create<AppStore>()(
           const remainingContents = state.contents.filter((c) => {
             return c.library_id !== id;
           });
-          const selectedContentId = remainingContents.some((content) => content.id === state.selectedContentId)
+          const selectedContentId = remainingContents.some(
+            (content) => content.id === state.selectedContentId
+          )
             ? state.selectedContentId
             : null;
 
@@ -416,12 +421,12 @@ export const useAppStore = create<AppStore>()(
         // Call Tauri command to apply window behavior
         try {
           // Backend expects { input: { mode: ... } } structure
-          await invoke('set_window_behavior', { input: { mode: windowBehavior } });
+          await invoke("set_window_behavior", { input: { mode: windowBehavior } });
         } catch (error) {
           if (requestSeq !== windowBehaviorApplyRequestSeq) {
             return;
           }
-          console.error('[useAppStore] Failed to apply window behavior:', error);
+          console.error("[useAppStore] Failed to apply window behavior:", error);
           // If call fails, restore previous state
           set({ windowBehavior: previousWindowBehavior });
         }
@@ -429,7 +434,8 @@ export const useAppStore = create<AppStore>()(
 
       setAutoAppendComboSpace: (autoAppendComboSpace) => set({ autoAppendComboSpace }),
       setDirectInsertEnabled: (directInsertEnabled) => set({ directInsertEnabled }),
-      setContentItemTooltipEnabled: (contentItemTooltipEnabled) => set({ contentItemTooltipEnabled }),
+      setContentItemTooltipEnabled: (contentItemTooltipEnabled) =>
+        set({ contentItemTooltipEnabled }),
 
       // ====================================================================
       // Input Actions
@@ -449,7 +455,7 @@ export const useAppStore = create<AppStore>()(
           inputBuffer: state.inputBuffer.slice(0, -1),
         })),
 
-      clearInputBuffer: () => set({ inputBuffer: '' }),
+      clearInputBuffer: () => set({ inputBuffer: "" }),
 
       setIsLocateMode: (isLocateMode) => set({ isLocateMode }),
 
@@ -465,7 +471,7 @@ export const useAppStore = create<AppStore>()(
         try {
           await licenseApi.validateLicense();
         } catch (error) {
-          console.warn('[useAppStore] Failed to validate license during refresh:', error);
+          console.warn("[useAppStore] Failed to validate license during refresh:", error);
         }
 
         try {
@@ -475,8 +481,8 @@ export const useAppStore = create<AppStore>()(
             isPremium: info.is_premium,
           });
         } catch (error) {
-          const normalizedError = normalizeError(error, 'Failed to refresh license info');
-          console.error('[useAppStore] Failed to refresh license info:', error);
+          const normalizedError = normalizeError(error, "Failed to refresh license info");
+          console.error("[useAppStore] Failed to refresh license info:", error);
           set({
             license: null,
             isPremium: false,
@@ -491,11 +497,14 @@ export const useAppStore = create<AppStore>()(
           try {
             await get().refreshLicenseLifecycle();
           } catch (refreshError) {
-            console.error('[useAppStore] Failed to refresh license after activation:', refreshError);
+            console.error(
+              "[useAppStore] Failed to refresh license after activation:",
+              refreshError
+            );
           }
           return result;
         } catch (error) {
-          console.error('[useAppStore] Failed to activate license:', error);
+          console.error("[useAppStore] Failed to activate license:", error);
           throw error;
         }
       },
@@ -506,8 +515,8 @@ export const useAppStore = create<AppStore>()(
 
       resetInputState: () =>
         set({
-          inputMode: 'normal',
-          inputBuffer: '',
+          inputMode: "normal",
+          inputBuffer: "",
         }),
 
       getSelectedLibrary: () => {
@@ -516,7 +525,7 @@ export const useAppStore = create<AppStore>()(
       },
     }),
     {
-      name: 'press-insert-storage',
+      name: "press-insert-storage",
       // Persist partial state (excluding runtime state and data state)
       // libraries and contents are loaded from database, no need to persist
       partialize: (state) => ({
@@ -531,10 +540,10 @@ export const useAppStore = create<AppStore>()(
         ...(isTauriEnvironment()
           ? {}
           : {
-            libraries: state.libraries,
-            contents: state.contents,
-            selectedContentId: state.selectedContentId,
-          }),
+              libraries: state.libraries,
+              contents: state.contents,
+              selectedContentId: state.selectedContentId,
+            }),
       }),
     }
   )
@@ -593,7 +602,8 @@ export const useDirectInsertEnabled = () => useAppStore((state) => state.directI
 /**
  * Get content item tooltip toggle state
  */
-export const useContentItemTooltipEnabled = () => useAppStore((state) => state.contentItemTooltipEnabled);
+export const useContentItemTooltipEnabled = () =>
+  useAppStore((state) => state.contentItemTooltipEnabled);
 
 /**
  * Get input mode
@@ -684,4 +694,3 @@ export const useLicenseActions = () =>
     refreshLicenseLifecycle: state.refreshLicenseLifecycle,
     activateLicense: state.activateLicense,
   }));
-

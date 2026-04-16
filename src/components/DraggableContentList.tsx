@@ -1,59 +1,58 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { List, RowComponentProps } from 'react-window';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { List, RowComponentProps } from "react-window";
+import { useSortable, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { useDndMonitor } from "@dnd-kit/core";
+import { getEventCoordinates } from "@dnd-kit/utilities";
+import { Content } from "../types";
+import { createContent } from "../api/tauri";
 import {
-  useSortable,
-  SortableContext,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { useDndMonitor } from '@dnd-kit/core';
-import { getEventCoordinates } from '@dnd-kit/utilities';
-import { Content } from '../types';
-import { createContent } from '../api/tauri';
-import { useContentStore, useModalStore, useAppStore, useProjectedDropPlacementStore } from '../store';
+  useContentStore,
+  useModalStore,
+  useAppStore,
+  useProjectedDropPlacementStore,
+} from "../store";
 import {
   clearSelectedContentIdInStores,
   setSelectedContentIdInStores,
   toggleSelectedContentIdInStores,
-} from '../store/selectedContentSync';
-import { invoke } from '@tauri-apps/api/core';
-import { Star, StarFilled, Edit, Trash, MoveIcon } from './icons';
-import { Tooltip, type TooltipProps } from './Tooltip';
-import { MoreContentIndicator, TopContentIndicator } from './ScrollEdgeIndicators';
-import ImagePreviewDialog from './modals/ImagePreviewDialog';
-import VideoPreviewDialog from './modals/VideoPreviewDialog';
-import AudioPreviewDialog from './modals/AudioPreviewDialog';
-import ContentItemAiActions from './ContentItemAiActions';
-import { getContentDisplayId } from '../utils/contentDisplayId';
-import { resolveImageSrc } from '../utils/imageSrc';
-import { executeContentInsert } from '../utils/insertExecution';
-import { insertContentWithPositionShift } from '../utils/contentPlacement';
-import { stopGlobalKeydownDispatch, useGlobalKeydown } from '../hooks/useGlobalKeydown';
-import { DEFAULT_AI_ENGINE_CONFIG, type AiEngineConfig } from '../types/ai';
+} from "../store/selectedContentSync";
+import { invoke } from "@tauri-apps/api/core";
+import { Star, StarFilled, Edit, Trash, MoveIcon } from "./icons";
+import { Tooltip, type TooltipProps } from "./Tooltip";
+import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
+import ImagePreviewDialog from "./modals/ImagePreviewDialog";
+import VideoPreviewDialog from "./modals/VideoPreviewDialog";
+import AudioPreviewDialog from "./modals/AudioPreviewDialog";
+import ContentItemAiActions from "./ContentItemAiActions";
+import { getContentDisplayId } from "../utils/contentDisplayId";
+import { resolveImageSrc } from "../utils/imageSrc";
+import { executeContentInsert } from "../utils/insertExecution";
+import { insertContentWithPositionShift } from "../utils/contentPlacement";
+import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
+import { DEFAULT_AI_ENGINE_CONFIG, type AiEngineConfig } from "../types/ai";
 import {
   evaluateStarGroupReorder,
   resolveDestinationIndexFromInsertion,
   sortContentsForDisplay,
-} from '../utils/contentReorder';
-
+} from "../utils/contentReorder";
 
 const DRAG_ROW_GAP = 1;
 const DRAG_TEXT_ITEM_HEIGHT = 56;
 const DRAG_TEXT_ROW_HEIGHT = DRAG_TEXT_ITEM_HEIGHT + DRAG_ROW_GAP;
-const DRAG_IMAGE_ROW_HEIGHT = (DRAG_TEXT_ITEM_HEIGHT * 2) + DRAG_ROW_GAP;
+const DRAG_IMAGE_ROW_HEIGHT = DRAG_TEXT_ITEM_HEIGHT * 2 + DRAG_ROW_GAP;
 const CONTENT_PREVIEW_MAX_LENGTH = 320;
 const CONTENT_ITEM_TOOLTIP_MAX_LENGTH = 220;
 const CONTENT_ITEM_TOOLTIP_MAX_LINES = 2;
-
 
 /**
  * Container props type, supporting ref, all standard HTML attributes, and custom data-* attributes
  */
 type ContainerProps = React.PropsWithoutRef<React.HTMLAttributes<HTMLDivElement>> &
   React.RefAttributes<HTMLDivElement> & {
-    'data-library-id'?: number | string;
-    'data-content-item'?: number | string;
-    'data-is-dragging'?: string;
-    'data-sortable-id'?: string;
+    "data-library-id"?: number | string;
+    "data-content-item"?: number | string;
+    "data-is-dragging"?: string;
+    "data-sortable-id"?: string;
   };
 
 /**
@@ -98,7 +97,7 @@ interface BaseContentItemProps {
   onAiOverlayVisibilityChange?: (open: boolean) => void;
 }
 
-interface ContentItemTooltipProps extends Omit<TooltipProps, 'children'> {
+interface ContentItemTooltipProps extends Omit<TooltipProps, "children"> {
   enabled: boolean;
   children: React.ReactElement;
 }
@@ -113,7 +112,7 @@ const ContentItemTooltip: React.FC<ContentItemTooltipProps> = ({
     return children;
   }
 
-  if (typeof content === 'string') {
+  if (typeof content === "string") {
     const normalizedContent = content.trim();
     if (!normalizedContent) {
       return children;
@@ -135,22 +134,22 @@ const ContentItemTooltip: React.FC<ContentItemTooltipProps> = ({
     );
   }
 
-  return <Tooltip {...tooltipProps} content={content}>{children}</Tooltip>;
+  return (
+    <Tooltip {...tooltipProps} content={content}>
+      {children}
+    </Tooltip>
+  );
 };
-
 
 /**
  * Tooltip for action bar buttons - always enabled regardless of global tooltip setting.
  * Action buttons are functional controls that should always have tooltips available.
  */
-interface ActionButtonTooltipProps extends Omit<TooltipProps, 'children'> {
+interface ActionButtonTooltipProps extends Omit<TooltipProps, "children"> {
   children: React.ReactElement;
 }
 
-const ActionButtonTooltip: React.FC<ActionButtonTooltipProps> = ({
-  children,
-  ...tooltipProps
-}) => {
+const ActionButtonTooltip: React.FC<ActionButtonTooltipProps> = ({ children, ...tooltipProps }) => {
   return <Tooltip {...tooltipProps}>{children}</Tooltip>;
 };
 
@@ -158,16 +157,16 @@ const ActionButtonTooltip: React.FC<ActionButtonTooltipProps> = ({
  * Get content preview text
  */
 const getContentPreview = (content: Content): string => {
-  if (content.content_type === 'text') {
-    return content.text_value || '';
+  if (content.content_type === "text") {
+    return content.text_value || "";
   }
-  if (content.content_type === 'video') {
-    return '';
+  if (content.content_type === "video") {
+    return "";
   }
-  if (content.content_type === 'audio') {
-    return '';
+  if (content.content_type === "audio") {
+    return "";
   }
-  return '[Image]';
+  return "[Image]";
 };
 
 /**
@@ -187,27 +186,19 @@ interface SmartTruncateOptions {
 /**
  * Smart truncate text at word boundaries with multi-line support
  */
-const smartTruncate = (
-  text: string,
-  options: SmartTruncateOptions = {}
-): string => {
-  const {
-    maxLength = 80,
-    maxLines = 1,
-    atWordBoundary = true,
-    suffix = '...',
-  } = options;
-  const normalizedText = maxLines <= 1 ? text.replace(/\s+/g, ' ').trim() : text;
+const smartTruncate = (text: string, options: SmartTruncateOptions = {}): string => {
+  const { maxLength = 80, maxLines = 1, atWordBoundary = true, suffix = "..." } = options;
+  const normalizedText = maxLines <= 1 ? text.replace(/\s+/g, " ").trim() : text;
 
   // Split by lines and handle multi-line content before length checks.
   // This keeps explicit line breaks meaningful even when the total character
   // count is still short.
-  const lines = normalizedText.split('\n');
+  const lines = normalizedText.split("\n");
 
   // If more lines than maxLines, truncate at line boundary
   if (lines.length > maxLines) {
     const truncatedLines = lines.slice(0, maxLines);
-    let result = truncatedLines.join('\n');
+    let result = truncatedLines.join("\n");
 
     // Ensure total length is within maxLength
     if (result.length > maxLength - suffix.length) {
@@ -224,25 +215,20 @@ const smartTruncate = (
 
   // Single line or within line limit, truncate by length
   return truncateAtBoundary(normalizedText, maxLength - suffix.length, atWordBoundary) + suffix;
-
 };
 
 /**
  * Truncate text at a boundary (character or word)
  */
-const truncateAtBoundary = (
-  text: string,
-  maxLength: number,
-  atWordBoundary: boolean
-): string => {
+const truncateAtBoundary = (text: string, maxLength: number, atWordBoundary: boolean): string => {
   if (!atWordBoundary) {
     return text.slice(0, maxLength);
   }
 
   // Find the last word boundary before maxLength
   let truncated = text.slice(0, maxLength);
-  const lastSpaceIndex = truncated.lastIndexOf(' ');
-  const lastNewlineIndex = truncated.lastIndexOf('\n');
+  const lastSpaceIndex = truncated.lastIndexOf(" ");
+  const lastNewlineIndex = truncated.lastIndexOf("\n");
   const lastBoundaryIndex = Math.max(lastSpaceIndex, lastNewlineIndex);
 
   // Only truncate at boundary if it's not too far back (at least 50% of maxLength)
@@ -258,21 +244,23 @@ const truncateAtBoundary = (
  */
 const getDefaultContainerClassName = (
   isSelected: boolean,
-  contentType: Content['content_type']
+  contentType: Content["content_type"]
 ): string => {
-  const base = 'relative flex items-center rounded-l-lg rounded-r-none transition-colors duration-200 perfect-flat';
-  const typeBorder = contentType === 'text'
-    ? 'border-l-4 border-primary'
-    : contentType === 'image'
-      ? 'border-l-4 border-tertiary'
-      : contentType === 'video'
-        ? 'border-l-4 border-tertiary'
-        : contentType === 'audio'
-          ? 'border-l-4 border-tertiary'
-          : 'border-l-4 border-tertiary';
+  const base =
+    "relative flex items-center rounded-l-lg rounded-r-none transition-colors duration-200 perfect-flat";
+  const typeBorder =
+    contentType === "text"
+      ? "border-l-4 border-primary"
+      : contentType === "image"
+      ? "border-l-4 border-tertiary"
+      : contentType === "video"
+      ? "border-l-4 border-tertiary"
+      : contentType === "audio"
+      ? "border-l-4 border-tertiary"
+      : "border-l-4 border-tertiary";
   const surfaceState = isSelected
-    ? 'bg-secondary text-foreground'
-    : 'bg-surface hover:bg-surface/80';
+    ? "bg-secondary text-foreground"
+    : "bg-surface hover:bg-surface/80";
   return `${base} ${typeBorder} ${surfaceState}`.trim();
 };
 
@@ -280,7 +268,8 @@ const getDefaultContainerClassName = (
  * Default ID label class name
  */
 const getDefaultIdLabelClassName = (): string => {
-  const base = 'flex-shrink-0 flex items-center justify-center rounded-md text-sm font-semibold px-2 py-1 perfect-flat';
+  const base =
+    "flex-shrink-0 flex items-center justify-center rounded-md text-sm font-semibold px-2 py-1 perfect-flat";
   return `${base} bg-background`;
 };
 
@@ -288,7 +277,7 @@ const getDefaultIdLabelClassName = (): string => {
  * Button base class name
  */
 const getButtonClassName = (): string => {
-  return 'flex-shrink-0 p-1 rounded-md transition-all duration-200 bg-transparent hover:text-primary perfect-flat';
+  return "flex-shrink-0 p-1 rounded-md transition-all duration-200 bg-transparent hover:text-primary perfect-flat";
 };
 
 interface BaseContentItemBodyProps {
@@ -302,539 +291,542 @@ interface BaseContentItemBodyProps {
   onAiOverlayVisibilityChange?: (open: boolean) => void;
 }
 
-const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.memo(({
-  content,
-  idLabelClassName,
+const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.memo(
+  ({
+    content,
+    idLabelClassName,
 
-  actions,
-  isStarUpdating,
-  showContentItemTooltip,
-  aiEngineConfig,
-  showActionButtons = true,
-  onAiOverlayVisibilityChange,
-}) => {
-  const { onToggleStar, onEdit, onMove, onDelete, onApplyAiResult, onSaveAsNewContent } = actions;
+    actions,
+    isStarUpdating,
+    showContentItemTooltip,
+    aiEngineConfig,
+    showActionButtons = true,
+    onAiOverlayVisibilityChange,
+  }) => {
+    const { onToggleStar, onEdit, onMove, onDelete, onApplyAiResult, onSaveAsNewContent } = actions;
 
-  const contentPreview = useMemo(() => getContentPreview(content), [content]);
-  const truncatedPreview = useMemo(() => smartTruncate(contentPreview, {
-    maxLength: CONTENT_PREVIEW_MAX_LENGTH,
-    maxLines: 1,
-    atWordBoundary: true,
-  }), [contentPreview]);
-  const noteTextPreview = useMemo(() => smartTruncate(content.note_text || '', {
-    maxLength: CONTENT_PREVIEW_MAX_LENGTH,
-    maxLines: 1,
-    atWordBoundary: true,
-  }), [content.note_text]);
-  const contentItemTooltipContent = useMemo(() => {
-    if (content.content_type === 'text') {
-      return contentPreview.trim();
-    }
-
-    return (content.note_text || '').trim();
-  }, [content.content_type, contentPreview, content.note_text]);
-  const shouldShowCardTooltip = showContentItemTooltip && contentItemTooltipContent.length > 0;
-  const imageSrc = useMemo(() => {
-
-    if (!content.image_path) return null;
-    return resolveImageSrc(content.image_path);
-  }, [content.image_path]);
-  const noteImageSrc = useMemo(() => {
-    if (!content.note_image_path) return null;
-    return resolveImageSrc(content.note_image_path);
-  }, [content.note_image_path]);
-  const videoSrc = useMemo(() => {
-    if (!content.video_path) return null;
-    return resolveImageSrc(content.video_path);
-  }, [content.video_path]);
-  const audioSrc = useMemo(() => {
-    if (!content.audio_path) return null;
-    return resolveImageSrc(content.audio_path);
-  }, [content.audio_path]);
-  const hasFullHeightMediaPreview = useMemo(() => (
-    (content.content_type === 'image' && Boolean(content.image_path))
-    || (content.content_type === 'video' && Boolean(content.video_path))
-    || (content.content_type === 'audio' && Boolean(content.audio_path))
-    || (content.content_type === 'text' && Boolean(content.note_image_path))
-  ), [content.content_type, content.image_path, content.video_path, content.audio_path, content.note_image_path]);
-  const [displayImageSrc, setDisplayImageSrc] = useState<string | null>(imageSrc);
-  const [displayVideoSrc, setDisplayVideoSrc] = useState<string | null>(videoSrc);
-  const [displayAudioSrc, setDisplayAudioSrc] = useState<string | null>(audioSrc);
-  const [displayNoteImageSrc, setDisplayNoteImageSrc] = useState<string | null>(noteImageSrc);
-  const [isItemImagePreviewOpen, setIsItemImagePreviewOpen] = useState(false);
-  const [previewImageSrc, setPreviewImageSrc] = useState('');
-  const [isItemVideoPreviewOpen, setIsItemVideoPreviewOpen] = useState(false);
-  const [previewVideoSrc, setPreviewVideoSrc] = useState('');
-  const [isItemAudioPreviewOpen, setIsItemAudioPreviewOpen] = useState(false);
-  const [previewAudioSrc, setPreviewAudioSrc] = useState('');
-  const isMountedRef = useRef(true);
-  const videoThumbnailRefs = useRef(new Map<string, HTMLVideoElement>());
-  const attemptedImageFallbackRef = useRef(false);
-  const attemptedNoteImageFallbackRef = useRef(false);
-
-  useEffect(() => {
-    attemptedImageFallbackRef.current = false;
-    setDisplayImageSrc(imageSrc);
-  }, [imageSrc]);
-  useEffect(() => {
-    setDisplayVideoSrc(videoSrc);
-  }, [videoSrc]);
-  useEffect(() => {
-    setDisplayAudioSrc(audioSrc);
-  }, [audioSrc]);
-  useEffect(() => {
-    attemptedNoteImageFallbackRef.current = false;
-    setDisplayNoteImageSrc(noteImageSrc);
-  }, [noteImageSrc]);
-
-  useEffect(() => {
-    if (
-      previewImageSrc
-      && previewImageSrc !== (displayImageSrc || '')
-      && previewImageSrc !== (displayNoteImageSrc || '')
-    ) {
-      setIsItemImagePreviewOpen(false);
-      setPreviewImageSrc('');
-    }
-  }, [previewImageSrc, displayImageSrc, displayNoteImageSrc]);
-
-  useEffect(() => {
-    if (previewVideoSrc && previewVideoSrc !== (displayVideoSrc || '')) {
-      setIsItemVideoPreviewOpen(false);
-      setPreviewVideoSrc('');
-    }
-  }, [previewVideoSrc, displayVideoSrc]);
-  useEffect(() => {
-    if (previewAudioSrc && previewAudioSrc !== (displayAudioSrc || '')) {
-      setIsItemAudioPreviewOpen(false);
-      setPreviewAudioSrc('');
-    }
-  }, [previewAudioSrc, displayAudioSrc]);
-
-  useEffect(() => {
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
-  const handleImageLoadError = useCallback(async () => {
-    if (!content.image_path || attemptedImageFallbackRef.current) {
-      return;
-    }
-
-    attemptedImageFallbackRef.current = true;
-    try {
-      const fallbackDataUrl = await invoke<string>('read_content_image_data_url', {
-        input: {
-          image_path: content.image_path,
-        },
-      });
-      if (isMountedRef.current && fallbackDataUrl) {
-        setDisplayImageSrc(fallbackDataUrl);
+    const contentPreview = useMemo(() => getContentPreview(content), [content]);
+    const truncatedPreview = useMemo(
+      () =>
+        smartTruncate(contentPreview, {
+          maxLength: CONTENT_PREVIEW_MAX_LENGTH,
+          maxLines: 1,
+          atWordBoundary: true,
+        }),
+      [contentPreview]
+    );
+    const noteTextPreview = useMemo(
+      () =>
+        smartTruncate(content.note_text || "", {
+          maxLength: CONTENT_PREVIEW_MAX_LENGTH,
+          maxLines: 1,
+          atWordBoundary: true,
+        }),
+      [content.note_text]
+    );
+    const contentItemTooltipContent = useMemo(() => {
+      if (content.content_type === "text") {
+        return contentPreview.trim();
       }
-    } catch (error) {
-      console.error('Failed to load image fallback data URL:', error);
-    }
-  }, [content.image_path]);
 
-  const handleNoteImageLoadError = useCallback(async () => {
-    if (!content.note_image_path || attemptedNoteImageFallbackRef.current) {
-      return;
-    }
+      return (content.note_text || "").trim();
+    }, [content.content_type, contentPreview, content.note_text]);
+    const shouldShowCardTooltip = showContentItemTooltip && contentItemTooltipContent.length > 0;
+    const imageSrc = useMemo(() => {
+      if (!content.image_path) return null;
+      return resolveImageSrc(content.image_path);
+    }, [content.image_path]);
+    const noteImageSrc = useMemo(() => {
+      if (!content.note_image_path) return null;
+      return resolveImageSrc(content.note_image_path);
+    }, [content.note_image_path]);
+    const videoSrc = useMemo(() => {
+      if (!content.video_path) return null;
+      return resolveImageSrc(content.video_path);
+    }, [content.video_path]);
+    const audioSrc = useMemo(() => {
+      if (!content.audio_path) return null;
+      return resolveImageSrc(content.audio_path);
+    }, [content.audio_path]);
+    const hasFullHeightMediaPreview = useMemo(
+      () =>
+        (content.content_type === "image" && Boolean(content.image_path)) ||
+        (content.content_type === "video" && Boolean(content.video_path)) ||
+        (content.content_type === "audio" && Boolean(content.audio_path)) ||
+        (content.content_type === "text" && Boolean(content.note_image_path)),
+      [
+        content.content_type,
+        content.image_path,
+        content.video_path,
+        content.audio_path,
+        content.note_image_path,
+      ]
+    );
+    const [displayImageSrc, setDisplayImageSrc] = useState<string | null>(imageSrc);
+    const [displayVideoSrc, setDisplayVideoSrc] = useState<string | null>(videoSrc);
+    const [displayAudioSrc, setDisplayAudioSrc] = useState<string | null>(audioSrc);
+    const [displayNoteImageSrc, setDisplayNoteImageSrc] = useState<string | null>(noteImageSrc);
+    const [isItemImagePreviewOpen, setIsItemImagePreviewOpen] = useState(false);
+    const [previewImageSrc, setPreviewImageSrc] = useState("");
+    const [isItemVideoPreviewOpen, setIsItemVideoPreviewOpen] = useState(false);
+    const [previewVideoSrc, setPreviewVideoSrc] = useState("");
+    const [isItemAudioPreviewOpen, setIsItemAudioPreviewOpen] = useState(false);
+    const [previewAudioSrc, setPreviewAudioSrc] = useState("");
+    const isMountedRef = useRef(true);
+    const videoThumbnailRefs = useRef(new Map<string, HTMLVideoElement>());
+    const attemptedImageFallbackRef = useRef(false);
+    const attemptedNoteImageFallbackRef = useRef(false);
 
-    attemptedNoteImageFallbackRef.current = true;
-    try {
-      const fallbackDataUrl = await invoke<string>('read_content_image_data_url', {
-        input: {
-          image_path: content.note_image_path,
-        },
-      });
-      if (isMountedRef.current && fallbackDataUrl) {
-        setDisplayNoteImageSrc(fallbackDataUrl);
+    useEffect(() => {
+      attemptedImageFallbackRef.current = false;
+      setDisplayImageSrc(imageSrc);
+    }, [imageSrc]);
+    useEffect(() => {
+      setDisplayVideoSrc(videoSrc);
+    }, [videoSrc]);
+    useEffect(() => {
+      setDisplayAudioSrc(audioSrc);
+    }, [audioSrc]);
+    useEffect(() => {
+      attemptedNoteImageFallbackRef.current = false;
+      setDisplayNoteImageSrc(noteImageSrc);
+    }, [noteImageSrc]);
+
+    useEffect(() => {
+      if (
+        previewImageSrc &&
+        previewImageSrc !== (displayImageSrc || "") &&
+        previewImageSrc !== (displayNoteImageSrc || "")
+      ) {
+        setIsItemImagePreviewOpen(false);
+        setPreviewImageSrc("");
       }
-    } catch (error) {
-      console.error('Failed to load note image fallback data URL:', error);
-    }
-  }, [content.note_image_path]);
+    }, [previewImageSrc, displayImageSrc, displayNoteImageSrc]);
 
-  const handleOpenImagePreview = useCallback((e: React.MouseEvent, src: string | null) => {
-    e.stopPropagation();
-    if (!src) {
-      return;
-    }
-    setPreviewImageSrc(src);
-    setIsItemImagePreviewOpen(true);
-  }, []);
+    useEffect(() => {
+      if (previewVideoSrc && previewVideoSrc !== (displayVideoSrc || "")) {
+        setIsItemVideoPreviewOpen(false);
+        setPreviewVideoSrc("");
+      }
+    }, [previewVideoSrc, displayVideoSrc]);
+    useEffect(() => {
+      if (previewAudioSrc && previewAudioSrc !== (displayAudioSrc || "")) {
+        setIsItemAudioPreviewOpen(false);
+        setPreviewAudioSrc("");
+      }
+    }, [previewAudioSrc, displayAudioSrc]);
 
-  const handleOpenVideoPreview = useCallback((e: React.MouseEvent, src: string | null) => {
-    e.stopPropagation();
-    if (!src) {
-      return;
-    }
-    setPreviewVideoSrc(src);
-    setIsItemVideoPreviewOpen(true);
-  }, []);
-  const handleOpenAudioPreview = useCallback((e: React.MouseEvent, src: string | null) => {
-    e.stopPropagation();
-    if (!src) {
-      return;
-    }
-    setPreviewAudioSrc(src);
-    setIsItemAudioPreviewOpen(true);
-  }, []);
+    useEffect(() => {
+      return () => {
+        isMountedRef.current = false;
+      };
+    }, []);
 
-  const handleVideoThumbnailLoadedData = useCallback((src: string | null) => {
-    if (!src) {
-      return;
-    }
-    const videoEl = videoThumbnailRefs.current.get(src);
-    if (!videoEl || videoEl.currentTime > 0) {
-      return;
-    }
-    try {
-      // Seek a tiny offset to increase chance of rendering a visible first frame.
-      videoEl.currentTime = 0.05;
-    } catch {
-      // Ignore seek failures for formats that don't allow it.
-    }
-  }, []);
+    const handleImageLoadError = useCallback(async () => {
+      if (!content.image_path || attemptedImageFallbackRef.current) {
+        return;
+      }
 
-  return (
-    <>
-      {/* ID label - displays actual content ID */}
-      <div className={idLabelClassName}>
-        {getContentDisplayId(content)}
-      </div>
+      attemptedImageFallbackRef.current = true;
+      try {
+        const fallbackDataUrl = await invoke<string>("read_content_image_data_url", {
+          input: {
+            image_path: content.image_path,
+          },
+        });
+        if (isMountedRef.current && fallbackDataUrl) {
+          setDisplayImageSrc(fallbackDataUrl);
+        }
+      } catch (error) {
+        console.error("Failed to load image fallback data URL:", error);
+      }
+    }, [content.image_path]);
 
-      {/* Content preview with note support */}
-      <ContentItemTooltip
-        enabled={shouldShowCardTooltip}
-        content={contentItemTooltipContent}
-        wrapperClassName={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? 'h-full' : ''}`.trim()}
-        wrapperStyle={{ display: 'block' }}
-        triggerAnchor="wrapper"
-        anchorSelector="[data-content-id]"
-      >
-        <div className={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? 'h-full' : ''}`.trim()}>
-          {content.content_type === 'image' && displayImageSrc ? (
-            <div className="flex items-center gap-2 h-full">
-              <button
-                type="button"
-                onClick={(e) => handleOpenImagePreview(e, displayImageSrc)}
-                onMouseDown={(e) => e.stopPropagation()}
-                className="h-full aspect-square rounded-md flex-shrink-0 perfect-flat"
-                aria-label="Open content image preview"
-              >
-                <img
-                  src={displayImageSrc}
-                  alt="Content preview"
-                  className="h-full aspect-square object-cover rounded-md"
-                  loading="lazy"
-                  onError={handleImageLoadError}
-                />
-              </button>
-              <div className="min-w-0 flex-1">
-                {noteTextPreview && (
-                  <p
-                    className="text-sm truncate min-w-0"
-                    style={{ lineHeight: '1.25rem' }}
-                  >
-                    {noteTextPreview}
-                  </p>
-                )}
-              </div>
-            </div>
-          ) : content.content_type === 'video' && displayVideoSrc ? (
-            <div className="flex items-center gap-2 h-full">
-              <button
-                type="button"
-                onClick={(e) => handleOpenVideoPreview(e, displayVideoSrc)}
-                onMouseDown={(e) => e.stopPropagation()}
-                className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
-                aria-label="Open content video preview"
-              >
-                <video
-                  ref={(element) => {
-                    if (!displayVideoSrc) {
-                      return;
-                    }
-                    if (element) {
-                      videoThumbnailRefs.current.set(displayVideoSrc, element);
-                      return;
-                    }
-                    videoThumbnailRefs.current.delete(displayVideoSrc);
-                  }}
-                  src={displayVideoSrc}
-                  muted
-                  playsInline
-                  preload="metadata"
-                  className="block h-full w-full object-cover"
-                  onLoadedData={() => handleVideoThumbnailLoadedData(displayVideoSrc)}
-                  onError={() => setDisplayVideoSrc(null)}
-                />
-                <span
-                  data-testid="video-thumbnail-play-icon"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      className="h-6 w-6 translate-x-px"
-                    >
-                      <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                    </svg>
-                  </span>
-                </span>
-              </button>
-              <div className="min-w-0 flex-1">
-                {noteTextPreview && (
-                  <p
-                    className="text-sm truncate min-w-0"
-                    style={{ lineHeight: '1.25rem' }}
-                  >
-                    {noteTextPreview}
-                  </p>
-                )}
-              </div>
-            </div>
-          ) : content.content_type === 'video' ? (
-            <div className="flex items-center gap-2 min-w-0">
-              {noteTextPreview && (
-                <p
-                  className="text-sm truncate min-w-0"
-                  style={{ lineHeight: '1.25rem' }}
-                >
-                  {noteTextPreview}
-                </p>
-              )}
-            </div>
-          ) : content.content_type === 'audio' && displayAudioSrc ? (
-            <div className="flex items-center gap-2 h-full">
-              <button
-                type="button"
-                onClick={(e) => handleOpenAudioPreview(e, displayAudioSrc)}
-                onMouseDown={(e) => e.stopPropagation()}
-                className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
-                aria-label="Open content audio preview"
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.25)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.85)_70%,_rgba(0,0,0,0.95)_100%)]"
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-0 flex items-center justify-center"
-                >
-                  <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
-                </span>
-                <span
-                  data-testid="audio-thumbnail-play-icon"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      className="h-6 w-6 translate-x-px"
-                    >
-                      <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                    </svg>
-                  </span>
-                </span>
-              </button>
-              <div className="min-w-0 flex-1">
-                {noteTextPreview && (
-                  <p
-                    className="text-sm truncate min-w-0"
-                    style={{ lineHeight: '1.25rem' }}
-                  >
-                    {noteTextPreview}
-                  </p>
-                )}
-              </div>
-            </div>
-          ) : content.content_type === 'audio' ? (
-            <div className="flex items-center gap-2 min-w-0">
-              {noteTextPreview && (
-                <p
-                  className="text-sm truncate min-w-0"
-                  style={{ lineHeight: '1.25rem' }}
-                >
-                  {noteTextPreview}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className={`flex items-center gap-2 min-w-0 ${displayNoteImageSrc ? 'h-full' : ''}`.trim()}>
-              {displayNoteImageSrc && (
+    const handleNoteImageLoadError = useCallback(async () => {
+      if (!content.note_image_path || attemptedNoteImageFallbackRef.current) {
+        return;
+      }
+
+      attemptedNoteImageFallbackRef.current = true;
+      try {
+        const fallbackDataUrl = await invoke<string>("read_content_image_data_url", {
+          input: {
+            image_path: content.note_image_path,
+          },
+        });
+        if (isMountedRef.current && fallbackDataUrl) {
+          setDisplayNoteImageSrc(fallbackDataUrl);
+        }
+      } catch (error) {
+        console.error("Failed to load note image fallback data URL:", error);
+      }
+    }, [content.note_image_path]);
+
+    const handleOpenImagePreview = useCallback((e: React.MouseEvent, src: string | null) => {
+      e.stopPropagation();
+      if (!src) {
+        return;
+      }
+      setPreviewImageSrc(src);
+      setIsItemImagePreviewOpen(true);
+    }, []);
+
+    const handleOpenVideoPreview = useCallback((e: React.MouseEvent, src: string | null) => {
+      e.stopPropagation();
+      if (!src) {
+        return;
+      }
+      setPreviewVideoSrc(src);
+      setIsItemVideoPreviewOpen(true);
+    }, []);
+    const handleOpenAudioPreview = useCallback((e: React.MouseEvent, src: string | null) => {
+      e.stopPropagation();
+      if (!src) {
+        return;
+      }
+      setPreviewAudioSrc(src);
+      setIsItemAudioPreviewOpen(true);
+    }, []);
+
+    const handleVideoThumbnailLoadedData = useCallback((src: string | null) => {
+      if (!src) {
+        return;
+      }
+      const videoEl = videoThumbnailRefs.current.get(src);
+      if (!videoEl || videoEl.currentTime > 0) {
+        return;
+      }
+      try {
+        // Seek a tiny offset to increase chance of rendering a visible first frame.
+        videoEl.currentTime = 0.05;
+      } catch {
+        // Ignore seek failures for formats that don't allow it.
+      }
+    }, []);
+
+    return (
+      <>
+        {/* ID label - displays actual content ID */}
+        <div className={idLabelClassName}>{getContentDisplayId(content)}</div>
+
+        {/* Content preview with note support */}
+        <ContentItemTooltip
+          enabled={shouldShowCardTooltip}
+          content={contentItemTooltipContent}
+          wrapperClassName={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? "h-full" : ""}`.trim()}
+          wrapperStyle={{ display: "block" }}
+          triggerAnchor="wrapper"
+          anchorSelector="[data-content-id]"
+        >
+          <div className={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? "h-full" : ""}`.trim()}>
+            {content.content_type === "image" && displayImageSrc ? (
+              <div className="flex items-center gap-2 h-full">
                 <button
                   type="button"
-                  onClick={(e) => handleOpenImagePreview(e, displayNoteImageSrc)}
+                  onClick={(e) => handleOpenImagePreview(e, displayImageSrc)}
                   onMouseDown={(e) => e.stopPropagation()}
                   className="h-full aspect-square rounded-md flex-shrink-0 perfect-flat"
-                  aria-label="Open note image preview"
+                  aria-label="Open content image preview"
                 >
                   <img
-                    src={displayNoteImageSrc}
-                    alt="Note preview"
+                    src={displayImageSrc}
+                    alt="Content preview"
                     className="h-full aspect-square object-cover rounded-md"
                     loading="lazy"
-                    onError={handleNoteImageLoadError}
+                    onError={handleImageLoadError}
                   />
                 </button>
-              )}
-              <p
-                className="text-sm truncate min-w-0"
-                style={{ lineHeight: '1.25rem' }}
+                <div className="min-w-0 flex-1">
+                  {noteTextPreview && (
+                    <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                      {noteTextPreview}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : content.content_type === "video" && displayVideoSrc ? (
+              <div className="flex items-center gap-2 h-full">
+                <button
+                  type="button"
+                  onClick={(e) => handleOpenVideoPreview(e, displayVideoSrc)}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
+                  aria-label="Open content video preview"
+                >
+                  <video
+                    ref={(element) => {
+                      if (!displayVideoSrc) {
+                        return;
+                      }
+                      if (element) {
+                        videoThumbnailRefs.current.set(displayVideoSrc, element);
+                        return;
+                      }
+                      videoThumbnailRefs.current.delete(displayVideoSrc);
+                    }}
+                    src={displayVideoSrc}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="block h-full w-full object-cover"
+                    onLoadedData={() => handleVideoThumbnailLoadedData(displayVideoSrc)}
+                    onError={() => setDisplayVideoSrc(null)}
+                  />
+                  <span
+                    data-testid="video-thumbnail-play-icon"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                  >
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        className="h-6 w-6 translate-x-px"
+                      >
+                        <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+                <div className="min-w-0 flex-1">
+                  {noteTextPreview && (
+                    <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                      {noteTextPreview}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : content.content_type === "video" ? (
+              <div className="flex items-center gap-2 min-w-0">
+                {noteTextPreview && (
+                  <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                    {noteTextPreview}
+                  </p>
+                )}
+              </div>
+            ) : content.content_type === "audio" && displayAudioSrc ? (
+              <div className="flex items-center gap-2 h-full">
+                <button
+                  type="button"
+                  onClick={(e) => handleOpenAudioPreview(e, displayAudioSrc)}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
+                  aria-label="Open content audio preview"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.25)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.85)_70%,_rgba(0,0,0,0.95)_100%)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 flex items-center justify-center"
+                  >
+                    <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
+                  </span>
+                  <span
+                    data-testid="audio-thumbnail-play-icon"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                  >
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        className="h-6 w-6 translate-x-px"
+                      >
+                        <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+                <div className="min-w-0 flex-1">
+                  {noteTextPreview && (
+                    <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                      {noteTextPreview}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : content.content_type === "audio" ? (
+              <div className="flex items-center gap-2 min-w-0">
+                {noteTextPreview && (
+                  <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                    {noteTextPreview}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div
+                className={`flex items-center gap-2 min-w-0 ${
+                  displayNoteImageSrc ? "h-full" : ""
+                }`.trim()}
               >
-                {truncatedPreview}
-              </p>
-            </div>
-          )}
-        </div>
-      </ContentItemTooltip>
+                {displayNoteImageSrc && (
+                  <button
+                    type="button"
+                    onClick={(e) => handleOpenImagePreview(e, displayNoteImageSrc)}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    className="h-full aspect-square rounded-md flex-shrink-0 perfect-flat"
+                    aria-label="Open note image preview"
+                  >
+                    <img
+                      src={displayNoteImageSrc}
+                      alt="Note preview"
+                      className="h-full aspect-square object-cover rounded-md"
+                      loading="lazy"
+                      onError={handleNoteImageLoadError}
+                    />
+                  </button>
+                )}
+                <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                  {truncatedPreview}
+                </p>
+              </div>
+            )}
+          </div>
+        </ContentItemTooltip>
 
-      <ImagePreviewDialog
-        isOpen={isItemImagePreviewOpen}
-        onOpenChange={(open) => {
-          setIsItemImagePreviewOpen(open);
-          if (!open) {
-            setPreviewImageSrc('');
-          }
-        }}
-        imageSrc={previewImageSrc}
-      />
-      <VideoPreviewDialog
-        isOpen={isItemVideoPreviewOpen}
-        onOpenChange={(open) => {
-          setIsItemVideoPreviewOpen(open);
-          if (!open) {
-            setPreviewVideoSrc('');
-          }
-        }}
-        videoSrc={previewVideoSrc}
-      />
-      <AudioPreviewDialog
-        isOpen={isItemAudioPreviewOpen}
-        onOpenChange={(open) => {
-          setIsItemAudioPreviewOpen(open);
-          if (!open) {
-            setPreviewAudioSrc('');
-          }
-        }}
-        audioSrc={previewAudioSrc}
-      />
+        <ImagePreviewDialog
+          isOpen={isItemImagePreviewOpen}
+          onOpenChange={(open) => {
+            setIsItemImagePreviewOpen(open);
+            if (!open) {
+              setPreviewImageSrc("");
+            }
+          }}
+          imageSrc={previewImageSrc}
+        />
+        <VideoPreviewDialog
+          isOpen={isItemVideoPreviewOpen}
+          onOpenChange={(open) => {
+            setIsItemVideoPreviewOpen(open);
+            if (!open) {
+              setPreviewVideoSrc("");
+            }
+          }}
+          videoSrc={previewVideoSrc}
+        />
+        <AudioPreviewDialog
+          isOpen={isItemAudioPreviewOpen}
+          onOpenChange={(open) => {
+            setIsItemAudioPreviewOpen(open);
+            if (!open) {
+              setPreviewAudioSrc("");
+            }
+          }}
+          audioSrc={previewAudioSrc}
+        />
 
-      {showActionButtons && (
-        <div className="flex items-center">
-          {/* Star button */}
-          <ActionButtonTooltip content={content.is_starred ? 'Unstar' : 'Star'}>
-            <button
-              type="button"
-              className={`${getButtonClassName()} ${isStarUpdating ? 'opacity-50 cursor-not-allowed' : ''}`.trim()}
-              onClick={(e) => onToggleStar(content.id, e)}
-              aria-label={content.is_starred ? 'Unstar' : 'Star'}
-              aria-pressed={content.is_starred}
-              disabled={isStarUpdating}
-            >
-              {content.is_starred ? (
-                <StarFilled className="w-4 h-4 text-tertiary" />
-              ) : (
-                <Star className="w-4 h-4" />
-              )}
-            </button>
-          </ActionButtonTooltip>
+        {showActionButtons && (
+          <div className="flex items-center">
+            {/* Star button */}
+            <ActionButtonTooltip content={content.is_starred ? "Unstar" : "Star"}>
+              <button
+                type="button"
+                className={`${getButtonClassName()} ${
+                  isStarUpdating ? "opacity-50 cursor-not-allowed" : ""
+                }`.trim()}
+                onClick={(e) => onToggleStar(content.id, e)}
+                aria-label={content.is_starred ? "Unstar" : "Star"}
+                aria-pressed={content.is_starred}
+                disabled={isStarUpdating}
+              >
+                {content.is_starred ? (
+                  <StarFilled className="w-4 h-4 text-tertiary" />
+                ) : (
+                  <Star className="w-4 h-4" />
+                )}
+              </button>
+            </ActionButtonTooltip>
 
-          {/* Edit button */}
-          <ActionButtonTooltip content="Edit">
-            <button
-              type="button"
-              className={getButtonClassName()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(content.id);
-              }}
-              aria-label="Edit"
-            >
-              <Edit className="w-4 h-4" />
-            </button>
-          </ActionButtonTooltip>
+            {/* Edit button */}
+            <ActionButtonTooltip content="Edit">
+              <button
+                type="button"
+                className={getButtonClassName()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(content.id);
+                }}
+                aria-label="Edit"
+              >
+                <Edit className="w-4 h-4" />
+              </button>
+            </ActionButtonTooltip>
 
-          {/* Move button */}
-          <ActionButtonTooltip content="Move to Another Library">
-            <button
-              type="button"
-              className={getButtonClassName()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onMove(content.id);
-              }}
-              aria-label="Move to another library"
-            >
-              <MoveIcon className="w-4 h-4" />
-            </button>
-          </ActionButtonTooltip>
+            {/* Move button */}
+            <ActionButtonTooltip content="Move to Another Library">
+              <button
+                type="button"
+                className={getButtonClassName()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMove(content.id);
+                }}
+                aria-label="Move to another library"
+              >
+                <MoveIcon className="w-4 h-4" />
+              </button>
+            </ActionButtonTooltip>
 
-          <ContentItemAiActions
-            content={content}
-            buttonClassName={getButtonClassName()}
-            aiEngineConfig={aiEngineConfig}
-            onApplyResult={onApplyAiResult}
-            onOverlayVisibilityChange={onAiOverlayVisibilityChange}
-            onSaveAsNewContent={onSaveAsNewContent}
-          />
+            <ContentItemAiActions
+              content={content}
+              buttonClassName={getButtonClassName()}
+              aiEngineConfig={aiEngineConfig}
+              onApplyResult={onApplyAiResult}
+              onOverlayVisibilityChange={onAiOverlayVisibilityChange}
+              onSaveAsNewContent={onSaveAsNewContent}
+            />
 
-          {/* Delete button */}
-          <ActionButtonTooltip content="Delete">
-            <button
-              type="button"
-              className={getButtonClassName()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(content.id);
-              }}
-              aria-label="Delete"
-            >
-              <Trash className="w-4 h-4" />
-            </button>
-          </ActionButtonTooltip>
-        </div>
-      )}
-    </>
-  );
-}, (prev, next) => {
-  // Compare content by ID and key properties, not by reference
-  const contentEquals =
-    prev.content.id === next.content.id &&
-    prev.content.text_value === next.content.text_value &&
-    prev.content.note_text === next.content.note_text &&
-    prev.content.note_image_path === next.content.note_image_path &&
-    prev.content.image_path === next.content.image_path &&
-    prev.content.video_path === next.content.video_path &&
-    prev.content.audio_path === next.content.audio_path &&
-    prev.content.is_starred === next.content.is_starred;
+            {/* Delete button */}
+            <ActionButtonTooltip content="Delete">
+              <button
+                type="button"
+                className={getButtonClassName()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(content.id);
+                }}
+                aria-label="Delete"
+              >
+                <Trash className="w-4 h-4" />
+              </button>
+            </ActionButtonTooltip>
+          </div>
+        )}
+      </>
+    );
+  },
+  (prev, next) => {
+    // Compare content by ID and key properties, not by reference
+    const contentEquals =
+      prev.content.id === next.content.id &&
+      prev.content.text_value === next.content.text_value &&
+      prev.content.note_text === next.content.note_text &&
+      prev.content.note_image_path === next.content.note_image_path &&
+      prev.content.image_path === next.content.image_path &&
+      prev.content.video_path === next.content.video_path &&
+      prev.content.audio_path === next.content.audio_path &&
+      prev.content.is_starred === next.content.is_starred;
 
-  // Note: We don't compare action function references because they
-  // are memoized in the parent component (SortableContentItem).
-  return (
-    contentEquals &&
-    prev.idLabelClassName === next.idLabelClassName &&
-    prev.isStarUpdating === next.isStarUpdating &&
-
-    prev.showContentItemTooltip === next.showContentItemTooltip &&
-    prev.aiEngineConfig === next.aiEngineConfig &&
-    prev.showActionButtons === next.showActionButtons
-  );
-});
+    // Note: We don't compare action function references because they
+    // are memoized in the parent component (SortableContentItem).
+    return (
+      contentEquals &&
+      prev.idLabelClassName === next.idLabelClassName &&
+      prev.isStarUpdating === next.isStarUpdating &&
+      prev.showContentItemTooltip === next.showContentItemTooltip &&
+      prev.aiEngineConfig === next.aiEngineConfig &&
+      prev.showActionButtons === next.showActionButtons
+    );
+  }
+);
 
 const BaseContentItem: React.FC<BaseContentItemProps> = ({
   content,
@@ -846,24 +838,19 @@ const BaseContentItem: React.FC<BaseContentItemProps> = ({
   showActionButtons = true,
   onAiOverlayVisibilityChange,
 }) => {
-  const {
-    isSelected,
-    containerClassName,
-    idLabelClassName,
-    style,
-    containerProps = {},
-  } = config;
+  const { isSelected, containerClassName, idLabelClassName, style, containerProps = {} } = config;
 
   // Merge default and custom class names
   const finalContainerClassName = [
     getDefaultContainerClassName(isSelected, content.content_type),
     containerClassName,
-  ].filter(Boolean).join(' ');
+  ]
+    .filter(Boolean)
+    .join(" ");
 
-  const finalIdLabelClassName = [
-    getDefaultIdLabelClassName(),
-    idLabelClassName,
-  ].filter(Boolean).join(' ');
+  const finalIdLabelClassName = [getDefaultIdLabelClassName(), idLabelClassName]
+    .filter(Boolean)
+    .join(" ");
 
   // Separate ref and other props
   const { ref, ...restContainerProps } = containerProps || {};
@@ -881,7 +868,6 @@ const BaseContentItem: React.FC<BaseContentItemProps> = ({
       <BaseContentItemBody
         content={content}
         idLabelClassName={finalIdLabelClassName}
-
         actions={actions}
         isStarUpdating={isStarUpdating}
         showContentItemTooltip={showContentItemTooltip}
@@ -919,150 +905,163 @@ interface SortableContentItemProps {
   isStarUpdating?: boolean;
 }
 
-const SortableContentItem: React.FC<SortableContentItemProps> = React.memo(({
-  content,
-  libraryId,
-  isSelected,
-  showContentItemTooltip,
-  aiEngineConfig,
-  hideWhileDragging = false,
-  onSelect,
-  onMiddleClickInsert,
-  onToggleStar,
-  onEdit,
-  onMove,
-  onDelete,
-  onApplyAiResult,
-  onAiOverlayVisibilityChange,
-  onSaveAsNewContent,
-  isStarUpdating = false,
-}) => {
-  // Use combined ID (contentId-libraryId) to support cross-library drag
-  const sortableId = `${content.id}-${libraryId}`;
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    isDragging,
-  } = useSortable({
-    id: sortableId,
-    data: {
-      content,
-      libraryId,
-      type: 'content',
-    },
-    transition: null, // Disable sortable transition for lower drag CPU cost
-  });
-
-  // Keep dragged item attached to pointer and keep item styling static during drag.
-  const style = useMemo<React.CSSProperties>(() => ({
-    transform: isDragging && transform
-      ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
-      : undefined,
-    zIndex: isDragging ? 10 : undefined,
-    opacity: isDragging && hideWhileDragging ? 0 : undefined,
-    // Keep dragged source row from swallowing pointer hit-tests for rows underneath.
-    pointerEvents: isDragging && hideWhileDragging ? 'none' : undefined,
-    transition: 'none',
-  }), [hideWhileDragging, transform, isDragging]);
-
-  // Enter key is handled uniformly by useQuickInsertKeyHandler, not here
-
-  const handleMiddleMouseDown = useCallback((e: React.MouseEvent) => {
-    if (e.button !== 1) {
-      return;
-    }
-
-    const target = e.target instanceof HTMLElement ? e.target : null;
-    if (target?.closest('button, a, input, textarea, select, [contenteditable="true"]')) {
-      return;
-    }
-
-    onMiddleClickInsert(content.id, e);
-  }, [content.id, onMiddleClickInsert]);
-
-  // Build render configuration
-  const config = useMemo<ContentItemRenderConfig>(() => ({
-    isSelected,
-    containerClassName: 'h-full cursor-pointer touch-none select-none gap-3 p-3',
-    style,
-    containerProps: {
-      ref: setNodeRef,
-      onClick: () => onSelect(content.id),
-      onMouseDownCapture: handleMiddleMouseDown,
-      'data-library-id': libraryId,
-      'data-is-dragging': isDragging.toString(), // For CSS-based opacity control
-      'data-sortable-id': sortableId,
-      ...attributes,
-      ...listeners,
-    },
-  }), [
-    attributes,
-    content.id,
-    handleMiddleMouseDown,
-    isDragging,
-    isSelected,
+const SortableContentItem: React.FC<SortableContentItemProps> = React.memo(
+  ({
+    content,
     libraryId,
-    listeners,
+    isSelected,
+    showContentItemTooltip,
+    aiEngineConfig,
+    hideWhileDragging = false,
     onSelect,
-    setNodeRef,
-    style,
-  ]);
-
-  // Build action callbacks
-  const actions = useMemo<ContentItemActions>(() => ({
+    onMiddleClickInsert,
     onToggleStar,
     onEdit,
     onMove,
     onDelete,
     onApplyAiResult,
+    onAiOverlayVisibilityChange,
     onSaveAsNewContent,
-  }), [onApplyAiResult, onDelete, onEdit, onMove, onToggleStar, onSaveAsNewContent]);
+    isStarUpdating = false,
+  }) => {
+    // Use combined ID (contentId-libraryId) to support cross-library drag
+    const sortableId = `${content.id}-${libraryId}`;
 
-  const handleAiOverlayVisibilityChange = useCallback((open: boolean) => {
-    onAiOverlayVisibilityChange(sortableId, open);
-  }, [onAiOverlayVisibilityChange, sortableId]);
+    const { attributes, listeners, setNodeRef, transform, isDragging } = useSortable({
+      id: sortableId,
+      data: {
+        content,
+        libraryId,
+        type: "content",
+      },
+      transition: null, // Disable sortable transition for lower drag CPU cost
+    });
 
-  return (
-    <BaseContentItem
-      content={content}
-      config={config}
-      actions={actions}
-      isStarUpdating={isStarUpdating}
-      showContentItemTooltip={showContentItemTooltip}
-      aiEngineConfig={aiEngineConfig}
-      onAiOverlayVisibilityChange={handleAiOverlayVisibilityChange}
-    />
-  );
-}, (prev, next) => {
-  // Compare content by ID and properties, not by reference
-  const contentEquals =
-    prev.content.id === next.content.id &&
-    prev.content.text_value === next.content.text_value &&
-    prev.content.image_path === next.content.image_path &&
-    prev.content.video_path === next.content.video_path &&
-    prev.content.audio_path === next.content.audio_path &&
-    prev.content.note_text === next.content.note_text &&
-    prev.content.note_image_path === next.content.note_image_path &&
-    prev.content.is_starred === next.content.is_starred &&
-    prev.content.position === next.content.position;
+    // Keep dragged item attached to pointer and keep item styling static during drag.
+    const style = useMemo<React.CSSProperties>(
+      () => ({
+        transform:
+          isDragging && transform
+            ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
+            : undefined,
+        zIndex: isDragging ? 10 : undefined,
+        opacity: isDragging && hideWhileDragging ? 0 : undefined,
+        // Keep dragged source row from swallowing pointer hit-tests for rows underneath.
+        pointerEvents: isDragging && hideWhileDragging ? "none" : undefined,
+        transition: "none",
+      }),
+      [hideWhileDragging, transform, isDragging]
+    );
 
-  // Note: We don't compare function references (onSelect, onToggleStar, etc.)
-  // because parent components may not wrap them in useCallback.
-  // The actions object is memoized inside this component, so re-renders
-  // only occur when content, libraryId, or selection state changes.
-  return (
-    contentEquals &&
-    prev.libraryId === next.libraryId &&
-    prev.isSelected === next.isSelected &&
-    prev.showContentItemTooltip === next.showContentItemTooltip &&
-    prev.aiEngineConfig === next.aiEngineConfig &&
-    prev.hideWhileDragging === next.hideWhileDragging &&
-    prev.isStarUpdating === next.isStarUpdating
-  );
-});
+    // Enter key is handled uniformly by useQuickInsertKeyHandler, not here
+
+    const handleMiddleMouseDown = useCallback(
+      (e: React.MouseEvent) => {
+        if (e.button !== 1) {
+          return;
+        }
+
+        const target = e.target instanceof HTMLElement ? e.target : null;
+        if (target?.closest('button, a, input, textarea, select, [contenteditable="true"]')) {
+          return;
+        }
+
+        onMiddleClickInsert(content.id, e);
+      },
+      [content.id, onMiddleClickInsert]
+    );
+
+    // Build render configuration
+    const config = useMemo<ContentItemRenderConfig>(
+      () => ({
+        isSelected,
+        containerClassName: "h-full cursor-pointer touch-none select-none gap-3 p-3",
+        style,
+        containerProps: {
+          ref: setNodeRef,
+          onClick: () => onSelect(content.id),
+          onMouseDownCapture: handleMiddleMouseDown,
+          "data-library-id": libraryId,
+          "data-is-dragging": isDragging.toString(), // For CSS-based opacity control
+          "data-sortable-id": sortableId,
+          ...attributes,
+          ...listeners,
+        },
+      }),
+      [
+        attributes,
+        content.id,
+        handleMiddleMouseDown,
+        isDragging,
+        isSelected,
+        libraryId,
+        listeners,
+        onSelect,
+        setNodeRef,
+        style,
+      ]
+    );
+
+    // Build action callbacks
+    const actions = useMemo<ContentItemActions>(
+      () => ({
+        onToggleStar,
+        onEdit,
+        onMove,
+        onDelete,
+        onApplyAiResult,
+        onSaveAsNewContent,
+      }),
+      [onApplyAiResult, onDelete, onEdit, onMove, onToggleStar, onSaveAsNewContent]
+    );
+
+    const handleAiOverlayVisibilityChange = useCallback(
+      (open: boolean) => {
+        onAiOverlayVisibilityChange(sortableId, open);
+      },
+      [onAiOverlayVisibilityChange, sortableId]
+    );
+
+    return (
+      <BaseContentItem
+        content={content}
+        config={config}
+        actions={actions}
+        isStarUpdating={isStarUpdating}
+        showContentItemTooltip={showContentItemTooltip}
+        aiEngineConfig={aiEngineConfig}
+        onAiOverlayVisibilityChange={handleAiOverlayVisibilityChange}
+      />
+    );
+  },
+  (prev, next) => {
+    // Compare content by ID and properties, not by reference
+    const contentEquals =
+      prev.content.id === next.content.id &&
+      prev.content.text_value === next.content.text_value &&
+      prev.content.image_path === next.content.image_path &&
+      prev.content.video_path === next.content.video_path &&
+      prev.content.audio_path === next.content.audio_path &&
+      prev.content.note_text === next.content.note_text &&
+      prev.content.note_image_path === next.content.note_image_path &&
+      prev.content.is_starred === next.content.is_starred &&
+      prev.content.position === next.content.position;
+
+    // Note: We don't compare function references (onSelect, onToggleStar, etc.)
+    // because parent components may not wrap them in useCallback.
+    // The actions object is memoized inside this component, so re-renders
+    // only occur when content, libraryId, or selection state changes.
+    return (
+      contentEquals &&
+      prev.libraryId === next.libraryId &&
+      prev.isSelected === next.isSelected &&
+      prev.showContentItemTooltip === next.showContentItemTooltip &&
+      prev.aiEngineConfig === next.aiEngineConfig &&
+      prev.hideWhileDragging === next.hideWhileDragging &&
+      prev.isStarUpdating === next.isStarUpdating
+    );
+  }
+);
 
 interface VirtualizedRowProps {
   sortedContents: Content[];
@@ -1116,8 +1115,8 @@ const VirtualizedContentRow = ({
     <div
       style={{
         ...style,
-        width: '100%',
-        boxSizing: 'border-box',
+        width: "100%",
+        boxSizing: "border-box",
         paddingBottom: DRAG_ROW_GAP,
         zIndex: isAiOverlayOpenOnRow ? 80 : style.zIndex,
       }}
@@ -1152,26 +1151,23 @@ interface DragOverlayItemProps {
   sourceLibraryName?: string;
 }
 
-const DragOverlayItem: React.FC<DragOverlayItemProps> = ({
-  content,
-  sourceLibraryName,
-}) => {
+const DragOverlayItem: React.FC<DragOverlayItemProps> = ({ content, sourceLibraryName }) => {
   const getContentPreview = () => {
-    if (content.content_type === 'text') {
-      return content.text_value || '';
+    if (content.content_type === "text") {
+      return content.text_value || "";
     }
-    if (content.content_type === 'video') {
-      return content.note_text || '';
+    if (content.content_type === "video") {
+      return content.note_text || "";
     }
-    if (content.content_type === 'audio') {
-      return content.note_text || '';
+    if (content.content_type === "audio") {
+      return content.note_text || "";
     }
-    return '[Image]';
+    return "[Image]";
   };
 
   const truncateText = (text: string, maxLength = 50) => {
     if (text.length <= maxLength) return text;
-    return text.slice(0, maxLength) + '...';
+    return text.slice(0, maxLength) + "...";
   };
 
   return (
@@ -1181,13 +1177,13 @@ const DragOverlayItem: React.FC<DragOverlayItemProps> = ({
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm truncate">
-          {content.content_type === 'text'
+          {content.content_type === "text"
             ? truncateText(getContentPreview())
-            : content.content_type === 'video'
-              ? truncateText(getContentPreview())
-              : content.content_type === 'audio'
-                ? truncateText(getContentPreview())
-                : '[Image]'}
+            : content.content_type === "video"
+            ? truncateText(getContentPreview())
+            : content.content_type === "audio"
+            ? truncateText(getContentPreview())
+            : "[Image]"}
         </p>
         {sourceLibraryName && (
           <p className="text-xs text-foreground-variant">From: {sourceLibraryName}</p>
@@ -1228,7 +1224,6 @@ interface DropLineState {
   blocked: boolean;
 }
 
-
 interface VirtualInsertionPlacement {
   insertionIndex: number;
 }
@@ -1237,29 +1232,29 @@ const AUTO_SCROLL_EDGE_PX = 56;
 const AUTO_SCROLL_MAX_STEP_PX = 22;
 
 const getLibraryIdFromSortableId = (sortableId: string | null): number | null => {
-  if (!sortableId || !sortableId.includes('-')) {
+  if (!sortableId || !sortableId.includes("-")) {
     return null;
   }
 
-  const parts = sortableId.split('-');
+  const parts = sortableId.split("-");
   const parsed = Number(parts[parts.length - 1]);
   return Number.isNaN(parsed) ? null : parsed;
 };
 
 const getContentRowHeight = (content: Content): number => {
-  if (content.content_type === 'image') {
+  if (content.content_type === "image") {
     return DRAG_IMAGE_ROW_HEIGHT;
   }
 
-  if (content.content_type === 'video' && content.video_path) {
+  if (content.content_type === "video" && content.video_path) {
     return DRAG_IMAGE_ROW_HEIGHT;
   }
 
-  if (content.content_type === 'audio' && content.audio_path) {
+  if (content.content_type === "audio" && content.audio_path) {
     return DRAG_IMAGE_ROW_HEIGHT;
   }
 
-  if (content.content_type === 'text' && content.note_image_path) {
+  if (content.content_type === "text" && content.note_image_path) {
     return DRAG_IMAGE_ROW_HEIGHT;
   }
 
@@ -1316,7 +1311,7 @@ const getPointerClientYFromMoveEvent = (
   if (baseY == null) {
     return null;
   }
-  if (typeof deltaY !== 'number' || Number.isNaN(deltaY)) {
+  if (typeof deltaY !== "number" || Number.isNaN(deltaY)) {
     return baseY;
   }
   return baseY + deltaY;
@@ -1330,7 +1325,7 @@ const getPointerClientXFromMoveEvent = (
   if (baseX == null) {
     return null;
   }
-  if (typeof deltaX !== 'number' || Number.isNaN(deltaX)) {
+  if (typeof deltaX !== "number" || Number.isNaN(deltaX)) {
     return baseX;
   }
   return baseX + deltaX;
@@ -1448,8 +1443,12 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
     blocked: false,
   });
 
-  const setProjectedDropPlacement = useProjectedDropPlacementStore((state) => state.setProjectedDropPlacement);
-  const clearProjectedDropPlacement = useProjectedDropPlacementStore((state) => state.clearProjectedDropPlacement);
+  const setProjectedDropPlacement = useProjectedDropPlacementStore(
+    (state) => state.setProjectedDropPlacement
+  );
+  const clearProjectedDropPlacement = useProjectedDropPlacementStore(
+    (state) => state.clearProjectedDropPlacement
+  );
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
   const [aiOverlayOpenSortableId, setAiOverlayOpenSortableId] = useState<string | null>(null);
   const [isShiftPressed, setIsShiftPressed] = useState(false);
@@ -1463,36 +1462,39 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
     });
   }, []);
 
-  const hideDropLine = useCallback((deferClearProjection = false) => {
-    setDropLine((prev) => {
-      if (!prev.visible) return prev;
-      return {
-        ...prev,
-        visible: false,
-      };
-    });
-    if (deferClearProjection) {
-      requestAnimationFrame(() => {
-        clearProjectedDropPlacement(libraryId);
+  const hideDropLine = useCallback(
+    (deferClearProjection = false) => {
+      setDropLine((prev) => {
+        if (!prev.visible) return prev;
+        return {
+          ...prev,
+          visible: false,
+        };
       });
-      return;
-    }
-    clearProjectedDropPlacement(libraryId);
-  }, [clearProjectedDropPlacement, libraryId]);
+      if (deferClearProjection) {
+        requestAnimationFrame(() => {
+          clearProjectedDropPlacement(libraryId);
+        });
+        return;
+      }
+      clearProjectedDropPlacement(libraryId);
+    },
+    [clearProjectedDropPlacement, libraryId]
+  );
 
   useEffect(() => {
-    if (typeof window === 'undefined') {
+    if (typeof window === "undefined") {
       return;
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Shift') {
+      if (event.key === "Shift") {
         setIsShiftPressed(true);
       }
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.key === 'Shift') {
+      if (event.key === "Shift") {
         setIsShiftPressed(false);
       }
     };
@@ -1501,28 +1503,21 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
       setIsShiftPressed(false);
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleWindowBlur);
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-      window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleWindowBlur);
     };
   }, []);
 
   // Sorting: starred content first, then by position
-  const sortedContents = useMemo(
-    () => [...contents].sort(sortContentsForDisplay),
-    [contents]
-  );
+  const sortedContents = useMemo(() => [...contents].sort(sortContentsForDisplay), [contents]);
 
-
-  const rowHeights = useMemo(
-    () => sortedContents.map(getContentRowHeight),
-    [sortedContents]
-  );
+  const rowHeights = useMemo(() => sortedContents.map(getContentRowHeight), [sortedContents]);
 
   const insertionOffsets = useMemo(() => {
     const offsets = new Array<number>(rowHeights.length + 1);
@@ -1561,8 +1556,10 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
 
   useDndMonitor({
     onDragStart: (event) => {
-      const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
-      if (activeData?.type !== 'content') {
+      const activeData = event.active.data.current as
+        | { type?: string; libraryId?: number }
+        | undefined;
+      if (activeData?.type !== "content") {
         setDragPreview({
           activeSortableId: null,
           overSortableId: null,
@@ -1586,31 +1583,23 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
     },
     onDragMove: (event) => {
       const activeData = event.active.data.current as { type?: string } | undefined;
-      if (activeData?.type !== 'content') return;
+      if (activeData?.type !== "content") return;
 
       const activeSortableId = String(event.active.id);
       const overId = event.over?.id ? String(event.over.id) : null;
-      const pointerClientY = getPointerClientYFromMoveEvent(
-        event.activatorEvent,
-        event.delta?.y
-      );
-      const pointerClientX = getPointerClientXFromMoveEvent(
-        event.activatorEvent,
-        event.delta?.x
-      );
-      const isSameLibraryContentTarget = overId !== null
-        && overId.includes('-')
-        && overId.endsWith(`-${libraryId}`);
-      const nextOverSortableId = isSameLibraryContentTarget && overId !== activeSortableId
-        ? overId
-        : null;
+      const pointerClientY = getPointerClientYFromMoveEvent(event.activatorEvent, event.delta?.y);
+      const pointerClientX = getPointerClientXFromMoveEvent(event.activatorEvent, event.delta?.x);
+      const isSameLibraryContentTarget =
+        overId !== null && overId.includes("-") && overId.endsWith(`-${libraryId}`);
+      const nextOverSortableId =
+        isSameLibraryContentTarget && overId !== activeSortableId ? overId : null;
 
       setDragPreview((prev) => {
         if (
-          prev.activeSortableId === activeSortableId
-          && prev.overSortableId === nextOverSortableId
-          && prev.pointerClientY === pointerClientY
-          && prev.pointerClientX === pointerClientX
+          prev.activeSortableId === activeSortableId &&
+          prev.overSortableId === nextOverSortableId &&
+          prev.pointerClientY === pointerClientY &&
+          prev.pointerClientX === pointerClientX
         ) {
           return prev;
         }
@@ -1651,10 +1640,10 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
         return prev;
       }
       if (
-        prev.pointerClientX != null
-        && prev.pointerClientY != null
-        && Math.abs(prev.pointerClientX - clientX) < 0.5
-        && Math.abs(prev.pointerClientY - clientY) < 0.5
+        prev.pointerClientX != null &&
+        prev.pointerClientY != null &&
+        Math.abs(prev.pointerClientX - clientX) < 0.5 &&
+        Math.abs(prev.pointerClientY - clientY) < 0.5
       ) {
         return prev;
       }
@@ -1681,84 +1670,83 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
       updateDragPointerPosition(touch.clientX, touch.clientY);
     };
 
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: true });
 
     return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("touchmove", handleTouchMove);
     };
   }, [dragPreview.activeSortableId, updateDragPointerPosition]);
 
   // Keyboard navigation
-  const handleGlobalKeyDown = useCallback((event: KeyboardEvent) => {
-    // Don't handle if list is empty
-    if (sortedContents.length === 0) return;
-    if (isAnyModalOpen()) return;
+  const handleGlobalKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      // Don't handle if list is empty
+      if (sortedContents.length === 0) return;
+      if (isAnyModalOpen()) return;
 
-    const target = event.target as HTMLElement | null;
-    const isEditableTarget = !!target && (
-      target.tagName === 'INPUT' ||
-      target.tagName === 'TEXTAREA' ||
-      target.tagName === 'SELECT' ||
-      target.isContentEditable
-    );
+      const target = event.target as HTMLElement | null;
+      const isEditableTarget =
+        !!target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
 
-    if (isEditableTarget) {
-      return;
-    }
+      if (isEditableTarget) {
+        return;
+      }
 
-    const currentSelectedContentId = useContentStore.getState().selectedContentId;
-    const currentIndex = currentSelectedContentId !== null
-      ? (contentIdToSortedIndex.get(currentSelectedContentId) ?? -1)
-      : -1;
+      const currentSelectedContentId = useContentStore.getState().selectedContentId;
+      const currentIndex =
+        currentSelectedContentId !== null
+          ? contentIdToSortedIndex.get(currentSelectedContentId) ?? -1
+          : -1;
 
-    switch (event.key) {
-      case 'ArrowUp':
-        event.preventDefault();
-        stopGlobalKeydownDispatch(event);
-        if (currentIndex === -1) {
-          // No selection, select last
-          const lastContent = sortedContents[sortedContents.length - 1];
-          setSelectedContentIdInStores(lastContent.id);
-        } else {
-          // Wrap around at the top boundary.
-          const prevIndex = (currentIndex - 1 + sortedContents.length) % sortedContents.length;
-          const prevContent = sortedContents[prevIndex];
-          setSelectedContentIdInStores(prevContent.id);
-        }
-        break;
-      case 'ArrowDown':
-        event.preventDefault();
-        stopGlobalKeydownDispatch(event);
-        if (currentIndex === -1) {
-          // No selection, select first
-          const firstContent = sortedContents[0];
-          setSelectedContentIdInStores(firstContent.id);
-        } else {
-          // Wrap around at the bottom boundary.
-          const nextIndex = (currentIndex + 1) % sortedContents.length;
-          const nextContent = sortedContents[nextIndex];
-          setSelectedContentIdInStores(nextContent.id);
-        }
-        break;
-      // Enter key removed - no longer triggers edit, handled by InsertWindow for quick insert
-      case 'Delete':
-        event.preventDefault();
-        stopGlobalKeydownDispatch(event);
-        if (currentSelectedContentId !== null) {
-          openDeleteContentModal(currentSelectedContentId);
-        }
-        break;
-    }
-  }, [
-    sortedContents,
-    isAnyModalOpen,
-    contentIdToSortedIndex,
-    openDeleteContentModal,
-  ]);
+      switch (event.key) {
+        case "ArrowUp":
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          if (currentIndex === -1) {
+            // No selection, select last
+            const lastContent = sortedContents[sortedContents.length - 1];
+            setSelectedContentIdInStores(lastContent.id);
+          } else {
+            // Wrap around at the top boundary.
+            const prevIndex = (currentIndex - 1 + sortedContents.length) % sortedContents.length;
+            const prevContent = sortedContents[prevIndex];
+            setSelectedContentIdInStores(prevContent.id);
+          }
+          break;
+        case "ArrowDown":
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          if (currentIndex === -1) {
+            // No selection, select first
+            const firstContent = sortedContents[0];
+            setSelectedContentIdInStores(firstContent.id);
+          } else {
+            // Wrap around at the bottom boundary.
+            const nextIndex = (currentIndex + 1) % sortedContents.length;
+            const nextContent = sortedContents[nextIndex];
+            setSelectedContentIdInStores(nextContent.id);
+          }
+          break;
+        // Enter key removed - no longer triggers edit, handled by InsertWindow for quick insert
+        case "Delete":
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          if (currentSelectedContentId !== null) {
+            openDeleteContentModal(currentSelectedContentId);
+          }
+          break;
+      }
+    },
+    [sortedContents, isAnyModalOpen, contentIdToSortedIndex, openDeleteContentModal]
+  );
 
   useGlobalKeydown(handleGlobalKeyDown, { priority: 20 });
 
@@ -1874,10 +1862,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
     if (insertionIndex == null) {
       const overSortableId = currentDragPreview.overSortableId;
       const overIndex = overSortableId ? sortableIdToIndex.get(overSortableId) : null;
-      if (
-        overIndex != null
-        && overSortableId !== activeSortableId
-      ) {
+      if (overIndex != null && overSortableId !== activeSortableId) {
         insertionIndex = activeIndex < overIndex ? overIndex + 1 : overIndex;
       }
     }
@@ -1909,23 +1894,23 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
 
     const containerRect = container.getBoundingClientRect();
     const scrollContainerOffsetTop = scrollContainerRect.top - containerRect.top;
-    const top = getDropLineTopFromInsertionIndex(
-      projectedInsertionIndex,
-      insertionOffsets,
-      currentScrollContainer
-    ) + scrollContainerOffsetTop;
+    const top =
+      getDropLineTopFromInsertionIndex(
+        projectedInsertionIndex,
+        insertionOffsets,
+        currentScrollContainer
+      ) + scrollContainerOffsetTop;
 
     setProjectedDropPlacement(libraryId, {
       activeSortableId,
       insertionIndex: projectedInsertionIndex,
     });
 
-
     setDropLine((prev) => {
       if (
-        prev.visible
-        && prev.blocked === reorderEvaluation.blocked
-        && Math.abs(prev.top - top) < 0.5
+        prev.visible &&
+        prev.blocked === reorderEvaluation.blocked &&
+        Math.abs(prev.top - top) < 0.5
       ) {
         return prev;
       }
@@ -1935,7 +1920,6 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
         blocked: reorderEvaluation.blocked,
       };
     });
-
   }, [
     clearProjectedDropPlacement,
     hideDropLine,
@@ -1947,7 +1931,6 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
     sortedContents,
     isShiftPressed,
   ]);
-
 
   // Monitor drag preview and update drop line position
   // Note: We use specific dragPreview properties in dependencies (not the entire object)
@@ -2012,8 +1995,8 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
       computeAndApplyDropLine();
     };
 
-    currentScrollContainer.addEventListener('scroll', handleScroll, { passive: true });
-    return () => currentScrollContainer.removeEventListener('scroll', handleScroll);
+    currentScrollContainer.addEventListener("scroll", handleScroll, { passive: true });
+    return () => currentScrollContainer.removeEventListener("scroll", handleScroll);
   }, [
     dragPreview.activeSortableId,
     computeAndApplyDropLine,
@@ -2030,7 +2013,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
 
     listRef.current?.scrollToRow({
       index: selectedIndex,
-      align: 'nearest',
+      align: "nearest",
     });
   }, [selectedContentId, contentIdToSortedIndex]);
 
@@ -2042,7 +2025,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
 
     listRef.current?.scrollToRow({
       index,
-      align: 'start',
+      align: "start",
     });
 
     clearLastAddedContentId();
@@ -2060,7 +2043,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
   const handleListBackgroundMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;
     if (!target) return;
-    if (target.closest('[data-content-id]')) return;
+    if (target.closest("[data-content-id]")) return;
 
     clearSelectedContentIdInStores();
     blurActiveElement();
@@ -2106,7 +2089,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
       }
 
       try {
-        const updated = await invoke<Content>('update_content_starred', {
+        const updated = await invoke<Content>("update_content_starred", {
           input: {
             id: contentId,
             is_starred: !content.is_starred,
@@ -2121,7 +2104,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
         updateContent(contentId, updates);
         updateAppContent(contentId, updates);
       } catch (error) {
-        console.error('Failed to toggle star:', error);
+        console.error("Failed to toggle star:", error);
       } finally {
         setUpdatingStarIds((previous) => {
           if (!previous.has(contentId)) return previous;
@@ -2162,15 +2145,18 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
     async (contentId: number, nextValue: string) => {
       const target = contentById.get(contentId);
       if (!target) {
-        throw new Error('Content not found.');
+        throw new Error("Content not found.");
       }
 
-      const nextTextValue = target.content_type === 'text' ? nextValue : target.text_value;
-      const nextNoteText = target.content_type === 'text'
-        ? target.note_text ?? null
-        : (nextValue.trim() ? nextValue : null);
+      const nextTextValue = target.content_type === "text" ? nextValue : target.text_value;
+      const nextNoteText =
+        target.content_type === "text"
+          ? target.note_text ?? null
+          : nextValue.trim()
+          ? nextValue
+          : null;
 
-      const updated = await invoke<Content>('update_content', {
+      const updated = await invoke<Content>("update_content", {
         input: {
           id: contentId,
           text_value: nextTextValue,
@@ -2199,13 +2185,13 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
     async (text: string, libraryId: number) => {
       const newContent = await createContent(
         libraryId,
-        'text',
+        "text",
         text,
         null, // imagePath
         null, // noteText
         null, // noteImagePath
         null, // videoPath
-        null, // audioPath
+        null // audioPath
       );
 
       const contentStoreState = useContentStore.getState();
@@ -2214,19 +2200,17 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
       contentStoreState.setContents(
         insertContentWithPositionShift(contentStoreState.contents, newContent)
       );
-      appStoreState.setContents(
-        insertContentWithPositionShift(appStoreState.contents, newContent)
-      );
+      appStoreState.setContents(insertContentWithPositionShift(appStoreState.contents, newContent));
       setLastAddedContentId(newContent.id);
       setSelectedContentIdInStores(newContent.id);
     },
-    [setLastAddedContentId],
+    [setLastAddedContentId]
   );
 
   // Middle mouse click on content item behaves like Enter quick insert.
   const handleMiddleClickInsert = useCallback(
     async (contentId: number, e: React.MouseEvent) => {
-      if (e.defaultPrevented || inputMode !== 'normal') {
+      if (e.defaultPrevented || inputMode !== "normal") {
         return;
       }
 
@@ -2237,7 +2221,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
         const content = contentById.get(contentId);
         await executeContentInsert(contentId, { content });
       } catch (error) {
-        console.error('[DraggableContentList] Middle click insert failed:', error);
+        console.error("[DraggableContentList] Middle click insert failed:", error);
       }
     },
     [contentById, inputMode]
@@ -2248,58 +2232,63 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
   // Cross-library drag to empty library is handled by LibraryDndContext (parent component)
   const hasItems = sortedContents.length > 0;
 
-  const getRowHeight = useCallback((index: number): number => {
-    return rowHeights[index] ?? DRAG_TEXT_ROW_HEIGHT;
-  }, [rowHeights]);
+  const getRowHeight = useCallback(
+    (index: number): number => {
+      return rowHeights[index] ?? DRAG_TEXT_ROW_HEIGHT;
+    },
+    [rowHeights]
+  );
 
   const isHoverSuppressed = dragPreview.activeSortableId !== null;
-  const listContainerClassName = `relative w-full${isHoverSuppressed ? ' content-hover-suppressed' : ''}`;
+  const listContainerClassName = `relative w-full${
+    isHoverSuppressed ? " content-hover-suppressed" : ""
+  }`;
 
-  const rowProps = useMemo<VirtualizedRowProps>(() => ({
-    sortedContents,
-    libraryId,
-    activeSortableId: dragPreview.activeSortableId,
-    aiOverlayOpenSortableId,
-    selectedContentId,
-    showContentItemTooltip,
-    aiEngineConfig,
-    onSelect: handleSelect,
-    onMiddleClickInsert: handleMiddleClickInsert,
-    onToggleStar: handleToggleStar,
-    onEdit: handleEdit,
-    onMove: handleMove,
-    onDelete: handleDelete,
-    onApplyAiResult: handleApplyAiResult,
-    onAiOverlayVisibilityChange: handleAiOverlayVisibilityChange,
-    onSaveAsNewContent: handleSaveAsNewContent,
-    updatingStarIds,
-  }), [
-    sortedContents,
-    libraryId,
-    dragPreview.activeSortableId,
-    aiOverlayOpenSortableId,
-    selectedContentId,
-    showContentItemTooltip,
-    aiEngineConfig,
-    handleSelect,
-    handleMiddleClickInsert,
-    handleToggleStar,
-    handleEdit,
-    handleMove,
-    handleDelete,
-    handleApplyAiResult,
-    handleAiOverlayVisibilityChange,
-    handleSaveAsNewContent,
-    updatingStarIds,
-  ]);
+  const rowProps = useMemo<VirtualizedRowProps>(
+    () => ({
+      sortedContents,
+      libraryId,
+      activeSortableId: dragPreview.activeSortableId,
+      aiOverlayOpenSortableId,
+      selectedContentId,
+      showContentItemTooltip,
+      aiEngineConfig,
+      onSelect: handleSelect,
+      onMiddleClickInsert: handleMiddleClickInsert,
+      onToggleStar: handleToggleStar,
+      onEdit: handleEdit,
+      onMove: handleMove,
+      onDelete: handleDelete,
+      onApplyAiResult: handleApplyAiResult,
+      onAiOverlayVisibilityChange: handleAiOverlayVisibilityChange,
+      onSaveAsNewContent: handleSaveAsNewContent,
+      updatingStarIds,
+    }),
+    [
+      sortedContents,
+      libraryId,
+      dragPreview.activeSortableId,
+      aiOverlayOpenSortableId,
+      selectedContentId,
+      showContentItemTooltip,
+      aiEngineConfig,
+      handleSelect,
+      handleMiddleClickInsert,
+      handleToggleStar,
+      handleEdit,
+      handleMove,
+      handleDelete,
+      handleApplyAiResult,
+      handleAiOverlayVisibilityChange,
+      handleSaveAsNewContent,
+      updatingStarIds,
+    ]
+  );
 
   return (
     <>
       {hasItems ? (
-        <SortableContext
-          items={sortableIds}
-          strategy={verticalListSortingStrategy}
-        >
+        <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
           <div
             ref={listContainerRef}
             className={listContainerClassName}
@@ -2319,26 +2308,23 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
               className="scrollbar-hide"
             />
 
-            <TopContentIndicator
-              scrollContainer={resolveActiveScrollContainer()}
-              isEmpty={false}
-            />
+            <TopContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
 
             {dropLine.visible && (
               <div
                 data-testid="drop-line-indicator"
                 className={[
-                  'drop-line-indicator',
-                  dropLine.blocked ? 'drop-line-indicator--blocked' : '',
-                ].filter(Boolean).join(' ')}
-                data-blocked={dropLine.blocked ? 'true' : 'false'}
+                  "drop-line-indicator",
+                  dropLine.blocked ? "drop-line-indicator--blocked" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                data-blocked={dropLine.blocked ? "true" : "false"}
                 style={{
                   top: `${dropLine.top}px`,
                 }}
               />
             )}
-
-
 
             {(isLoading || errorMessage) && (
               <div className="absolute top-2 left-2 right-2 z-10 flex flex-col gap-2 pointer-events-none">
@@ -2389,10 +2375,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
             )}
           </div>
           {/* Indicator fixed at bottom */}
-          <MoreContentIndicator
-            scrollContainer={resolveActiveScrollContainer()}
-            isEmpty={true}
-          />
+          <MoreContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={true} />
         </div>
       )}
     </>
@@ -2401,4 +2384,3 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
 
 // Export components for reuse in non-sortable contexts.
 export { DragOverlayItem, BaseContentItem };
-

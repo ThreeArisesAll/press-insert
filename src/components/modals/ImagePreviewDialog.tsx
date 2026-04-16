@@ -1,6 +1,6 @@
-import React from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
-import { X } from '../icons';
+import React from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { X } from "../icons";
 
 interface ImagePreviewDialogProps {
   isOpen: boolean;
@@ -15,9 +15,9 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
   isOpen,
   onOpenChange,
   imageSrc,
-  alt = 'Image preview',
-  title = 'Image Preview',
-  closeAriaLabel = 'Close preview',
+  alt = "Image preview",
+  title = "Image Preview",
+  closeAriaLabel = "Close preview",
 }) => {
   if (!imageSrc) {
     return null;

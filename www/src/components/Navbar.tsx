@@ -69,8 +69,8 @@ const Navbar = () => {
         isMobileMenuOpen
           ? "bg-background backdrop-blur-none"
           : isScrolled
-            ? "bg-background/70 backdrop-blur-xl"
-            : "bg-background/70"
+          ? "bg-background/70 backdrop-blur-xl"
+          : "bg-background/70"
       )}
       aria-label="Navbar"
     >
@@ -80,13 +80,7 @@ const Navbar = () => {
           aria-label="Press Insert homepage"
           className="group inline-flex items-center gap-3"
         >
-          <img
-            src="/icon.png"
-            alt="Press Insert icon"
-            width={40}
-            height={40}
-            className="h-8 w-8"
-          />
+          <img src="/icon.png" alt="Press Insert icon" width={40} height={40} className="h-8 w-8" />
           <span className="flex flex-col leading-tight font-space-grotesk text-xl font-semibold uppercase tracking-[0.1em] text-foreground">
             Press Insert
           </span>
@@ -111,12 +105,18 @@ const Navbar = () => {
             aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
             className="inline-flex min-h-[48px] min-w-[48px] cursor-pointer items-center justify-center rounded-xl border border-border/20 text-foreground transition-colors duration-200 hover:border-secondary hover:text-secondary perfect-flat"
           >
-            {theme === "dark" ? <SunIcon aria-hidden="true" className="h-5 w-5" /> : <MoonIcon aria-hidden="true" className="h-5 w-5" />}
+            {theme === "dark" ? (
+              <SunIcon aria-hidden="true" className="h-5 w-5" />
+            ) : (
+              <MoonIcon aria-hidden="true" className="h-5 w-5" />
+            )}
           </button>
           <a
             href="/download"
             className="button-secondary whitespace-nowrap items-center justify-center font-semibold"
-            onClick={() => trackEvent("cta_click", { cta_id: "navbar_download", location: "navbar_desktop" })}
+            onClick={() =>
+              trackEvent("cta_click", { cta_id: "navbar_download", location: "navbar_desktop" })
+            }
           >
             Free Download
           </a>
@@ -130,7 +130,11 @@ const Navbar = () => {
           onClick={() => setIsMobileMenuOpen((open) => !open)}
           className="inline-flex min-h-[48px] min-w-[48px] cursor-pointer items-center justify-center rounded-xl border border-border/20 bg-background/70 text-foreground transition-colors duration-200 hover:border-secondary hover:text-secondary perfect-flat md:hidden"
         >
-          {isMobileMenuOpen ? <XMarkIcon aria-hidden="true" className="h-6 w-6" /> : <Bars3Icon aria-hidden="true" className="h-6 w-6" />}
+          {isMobileMenuOpen ? (
+            <XMarkIcon aria-hidden="true" className="h-6 w-6" />
+          ) : (
+            <Bars3Icon aria-hidden="true" className="h-6 w-6" />
+          )}
         </button>
       </div>
 
@@ -140,9 +144,7 @@ const Navbar = () => {
             type="button"
             aria-label="Close mobile menu"
             onClick={() => setIsMobileMenuOpen(false)}
-            className={cn(
-              "fixed inset-0 z-40 w-full cursor-pointer"
-            )}
+            className={cn("fixed inset-0 z-40 w-full cursor-pointer")}
           />
           <div
             id={NAV_PANEL_ID}
@@ -167,7 +169,11 @@ const Navbar = () => {
                 aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
                 className="inline-flex min-h-[48px] min-w-[48px] cursor-pointer items-center justify-center rounded-xl border border-border/20 text-foreground transition-colors duration-200 hover:border-secondary hover:text-secondary perfect-flat"
               >
-                {theme === "dark" ? <SunIcon aria-hidden="true" className="h-5 w-5" /> : <MoonIcon aria-hidden="true" className="h-5 w-5" />}
+                {theme === "dark" ? (
+                  <SunIcon aria-hidden="true" className="h-5 w-5" />
+                ) : (
+                  <MoonIcon aria-hidden="true" className="h-5 w-5" />
+                )}
               </button>
               <a
                 href="/download"

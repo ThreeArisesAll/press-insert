@@ -1,13 +1,13 @@
-import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SearchResultsList } from '../components/SearchResultsList';
-import { DEFAULT_AI_ENGINE_CONFIG } from '../types/ai';
-import type { Content } from '../types';
-import { executeContentInsert } from '../utils/insertExecution';
-import { useAppStore, useModalStore } from '../store';
+import React from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SearchResultsList } from "../components/SearchResultsList";
+import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+import type { Content } from "../types";
+import { executeContentInsert } from "../utils/insertExecution";
+import { useAppStore, useModalStore } from "../store";
 
-vi.mock('../utils/insertExecution', () => ({
+vi.mock("../utils/insertExecution", () => ({
   executeContentInsert: vi.fn().mockResolvedValue(null),
 }));
 
@@ -16,8 +16,8 @@ function createContent(overrides: Partial<Content>): Content {
     id: overrides.id ?? 1,
     display_id: overrides.display_id ?? overrides.id ?? 1,
     library_id: overrides.library_id ?? 1,
-    content_type: overrides.content_type ?? 'text',
-    text_value: overrides.text_value ?? 'example',
+    content_type: overrides.content_type ?? "text",
+    text_value: overrides.text_value ?? "example",
     image_path: overrides.image_path ?? null,
     video_path: overrides.video_path ?? null,
     audio_path: overrides.audio_path ?? null,
@@ -31,14 +31,14 @@ function createContent(overrides: Partial<Content>): Content {
   };
 }
 
-describe('SearchResultsList', () => {
+describe("SearchResultsList", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useModalStore.getState().closeAllModals();
-    useAppStore.setState({ inputMode: 'normal' });
+    useAppStore.setState({ inputMode: "normal" });
   });
 
-  it('renders empty state when no result exists', () => {
+  it("renders empty state when no result exists", () => {
     render(
       <SearchResultsList
         results={[]}
@@ -50,16 +50,16 @@ describe('SearchResultsList', () => {
       />
     );
 
-    expect(screen.getByText('No matching content.')).toBeInTheDocument();
+    expect(screen.getByText("No matching content.")).toBeInTheDocument();
   });
 
-  it('renders original content item style with action buttons and keeps select behavior', () => {
+  it("renders original content item style with action buttons and keeps select behavior", () => {
     const onSelectResult = vi.fn();
     const content = createContent({
       id: 11,
       display_id: 23,
-      content_type: 'text',
-      text_value: 'Raw snippet text',
+      content_type: "text",
+      text_value: "Raw snippet text",
     });
 
     const { container } = render(
@@ -73,10 +73,10 @@ describe('SearchResultsList', () => {
       />
     );
 
-    expect(screen.getByText('23')).toBeInTheDocument();
-    expect(screen.getByText('Raw snippet text')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.getByText("23")).toBeInTheDocument();
+    expect(screen.getByText("Raw snippet text")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
 
     const row = container.querySelector('[data-content-id="11"]');
     expect(row).not.toBeNull();
@@ -84,12 +84,12 @@ describe('SearchResultsList', () => {
     expect(onSelectResult).toHaveBeenCalledWith(content);
   });
 
-  it('opens edit modal when clicking action button in search result row', () => {
+  it("opens edit modal when clicking action button in search result row", () => {
     const content = createContent({
       id: 21,
       display_id: 21,
-      content_type: 'text',
-      text_value: 'Editable row',
+      content_type: "text",
+      text_value: "Editable row",
     });
 
     render(
@@ -103,19 +103,19 @@ describe('SearchResultsList', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const modalState = useModalStore.getState();
     expect(modalState.isEditContentModalOpen).toBe(true);
     expect(modalState.editingContentId).toBe(21);
   });
 
-  it('does not trigger row selection when activating action button with keyboard', () => {
+  it("does not trigger row selection when activating action button with keyboard", () => {
     const onSelectResult = vi.fn();
     const content = createContent({
       id: 22,
       display_id: 22,
-      content_type: 'text',
-      text_value: 'Keyboard action row',
+      content_type: "text",
+      text_value: "Keyboard action row",
     });
 
     render(
@@ -129,22 +129,22 @@ describe('SearchResultsList', () => {
       />
     );
 
-    const editButton = screen.getByRole('button', { name: 'Edit' });
+    const editButton = screen.getByRole("button", { name: "Edit" });
     editButton.focus();
-    fireEvent.keyDown(editButton, { key: 'Enter' });
+    fireEvent.keyDown(editButton, { key: "Enter" });
     expect(onSelectResult).not.toHaveBeenCalled();
   });
 
-  it('supports global ArrowDown and ArrowUp navigation with wrap-around', () => {
-    const first = createContent({ id: 31, display_id: 31, text_value: 'First row' });
-    const second = createContent({ id: 32, display_id: 32, text_value: 'Second row' });
-    const third = createContent({ id: 33, display_id: 33, text_value: 'Third row' });
+  it("supports global ArrowDown and ArrowUp navigation with wrap-around", () => {
+    const first = createContent({ id: 31, display_id: 31, text_value: "First row" });
+    const second = createContent({ id: 32, display_id: 32, text_value: "Second row" });
+    const third = createContent({ id: 33, display_id: 33, text_value: "Third row" });
 
     const Harness: React.FC = () => {
       const [selectedId, setSelectedId] = React.useState<number | null>(null);
       return (
         <>
-          <div data-testid="selected-id">{selectedId ?? 'none'}</div>
+          <div data-testid="selected-id">{selectedId ?? "none"}</div>
           <SearchResultsList
             results={[first, second, third]}
             selectedContentId={selectedId}
@@ -158,40 +158,50 @@ describe('SearchResultsList', () => {
     };
 
     render(<Harness />);
-    expect(screen.getByTestId('selected-id')).toHaveTextContent('none');
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("none");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true })
+      );
     });
-    expect(screen.getByTestId('selected-id')).toHaveTextContent('31');
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("31");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true })
+      );
     });
-    expect(screen.getByTestId('selected-id')).toHaveTextContent('32');
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("32");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true })
+      );
     });
-    expect(screen.getByTestId('selected-id')).toHaveTextContent('33');
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("33");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true })
+      );
     });
-    expect(screen.getByTestId('selected-id')).toHaveTextContent('31');
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("31");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true })
+      );
     });
-    expect(screen.getByTestId('selected-id')).toHaveTextContent('33');
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("33");
   });
 
-  it('triggers quick insert on middle-click for search result rows in normal mode', async () => {
+  it("triggers quick insert on middle-click for search result rows in normal mode", async () => {
     const content = createContent({
       id: 41,
       display_id: 41,
-      content_type: 'text',
-      text_value: 'Middle click insert row',
+      content_type: "text",
+      text_value: "Middle click insert row",
     });
 
     const { container } = render(
@@ -210,11 +220,11 @@ describe('SearchResultsList', () => {
 
     fireEvent(
       row as HTMLElement,
-      new MouseEvent('mousedown', {
+      new MouseEvent("mousedown", {
         button: 1,
         bubbles: true,
         cancelable: true,
-      }),
+      })
     );
 
     await waitFor(() => {
@@ -222,13 +232,13 @@ describe('SearchResultsList', () => {
     });
   });
 
-  it('does not trigger quick insert on middle-click when input mode is not normal', () => {
-    useAppStore.setState({ inputMode: 'locate' });
+  it("does not trigger quick insert on middle-click when input mode is not normal", () => {
+    useAppStore.setState({ inputMode: "locate" });
     const content = createContent({
       id: 42,
       display_id: 42,
-      content_type: 'text',
-      text_value: 'Non-normal mode row',
+      content_type: "text",
+      text_value: "Non-normal mode row",
     });
 
     const { container } = render(
@@ -246,21 +256,21 @@ describe('SearchResultsList', () => {
     expect(row).not.toBeNull();
     fireEvent(
       row as HTMLElement,
-      new MouseEvent('mousedown', {
+      new MouseEvent("mousedown", {
         button: 1,
         bubbles: true,
         cancelable: true,
-      }),
+      })
     );
 
     expect(executeContentInsert).not.toHaveBeenCalled();
   });
 
-  it('uses media row height when search result has media preview', () => {
+  it("uses media row height when search result has media preview", () => {
     const imageContent = createContent({
       id: 12,
-      content_type: 'image',
-      note_text: 'Screenshot',
+      content_type: "image",
+      note_text: "Screenshot",
     });
 
     const { container } = render(
@@ -276,16 +286,16 @@ describe('SearchResultsList', () => {
 
     const row = container.querySelector('[data-content-id="12"]');
     expect(row).not.toBeNull();
-    expect((row as HTMLElement).className).toContain('h-[112px]');
+    expect((row as HTMLElement).className).toContain("h-[112px]");
   });
 
-  it('supports keyboard selection on focused search result rows', () => {
+  it("supports keyboard selection on focused search result rows", () => {
     const onSelectResult = vi.fn();
     const content = createContent({
       id: 13,
       display_id: 77,
-      content_type: 'text',
-      text_value: 'Keyboard target',
+      content_type: "text",
+      text_value: "Keyboard target",
     });
 
     const { container } = render(
@@ -302,8 +312,8 @@ describe('SearchResultsList', () => {
     const row = container.querySelector('[data-content-id="13"]');
     expect(row).not.toBeNull();
     (row as HTMLElement).focus();
-    const enterEvent = new KeyboardEvent('keydown', {
-      key: 'Enter',
+    const enterEvent = new KeyboardEvent("keydown", {
+      key: "Enter",
       bubbles: true,
       cancelable: true,
     });
@@ -312,9 +322,9 @@ describe('SearchResultsList', () => {
     expect(onSelectResult).toHaveBeenCalledWith(content);
   });
 
-  it('auto-scrolls selected search result into view when selection changes', () => {
-    const first = createContent({ id: 51, display_id: 51, text_value: 'Scroll first' });
-    const second = createContent({ id: 52, display_id: 52, text_value: 'Scroll second' });
+  it("auto-scrolls selected search result into view when selection changes", () => {
+    const first = createContent({ id: 51, display_id: 51, text_value: "Scroll first" });
+    const second = createContent({ id: 52, display_id: 52, text_value: "Scroll second" });
 
     const { container, rerender } = render(
       <SearchResultsList
@@ -330,7 +340,7 @@ describe('SearchResultsList', () => {
     const selectedRow = container.querySelector('[data-content-id="52"]') as HTMLElement | null;
     expect(selectedRow).not.toBeNull();
     const scrollIntoViewMock = vi.fn();
-    Object.defineProperty(selectedRow as HTMLElement, 'scrollIntoView', {
+    Object.defineProperty(selectedRow as HTMLElement, "scrollIntoView", {
       value: scrollIntoViewMock,
       configurable: true,
     });
@@ -348,6 +358,6 @@ describe('SearchResultsList', () => {
       />
     );
 
-    expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: "nearest" });
   });
 });

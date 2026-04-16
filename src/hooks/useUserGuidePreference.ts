@@ -1,17 +1,17 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useModalStore } from '../store';
+import { useState, useEffect, useCallback } from "react";
+import { useModalStore } from "../store";
 
-const USER_GUIDE_HIDE_ON_STARTUP_KEY = 'press-insert-user-guide-hide-on-startup';
-const LEGACY_USER_GUIDE_SEEN_KEY = 'press-insert-welcome-seen';
+const USER_GUIDE_HIDE_ON_STARTUP_KEY = "press-insert-user-guide-hide-on-startup";
+const LEGACY_USER_GUIDE_SEEN_KEY = "press-insert-welcome-seen";
 
 function getHideUserGuideOnStartupPreference(): boolean {
   const savedPreference = localStorage.getItem(USER_GUIDE_HIDE_ON_STARTUP_KEY);
   if (savedPreference !== null) {
-    return savedPreference === 'true';
+    return savedPreference === "true";
   }
 
   // Backward compatibility: previous versions used a one-time "welcome seen" key.
-  return localStorage.getItem(LEGACY_USER_GUIDE_SEEN_KEY) === 'true';
+  return localStorage.getItem(LEGACY_USER_GUIDE_SEEN_KEY) === "true";
 }
 
 interface UseUserGuidePreferenceResult {
@@ -22,7 +22,9 @@ interface UseUserGuidePreferenceResult {
 }
 
 export function useUserGuidePreference(): UseUserGuidePreferenceResult {
-  const [hideUserGuideOnStartup, setHideUserGuideOnStartup] = useState(getHideUserGuideOnStartupPreference);
+  const [hideUserGuideOnStartup, setHideUserGuideOnStartup] = useState(
+    getHideUserGuideOnStartupPreference
+  );
   const isUserGuideModalOpen = useModalStore((state) => state.isUserGuideModalOpen);
   const openUserGuideModal = useModalStore((state) => state.openUserGuideModal);
   const closeUserGuideModal = useModalStore((state) => state.closeUserGuideModal);
@@ -38,7 +40,7 @@ export function useUserGuidePreference(): UseUserGuidePreferenceResult {
       persistUserGuidePreference(hideOnStartup);
       closeUserGuideModal();
     },
-    [persistUserGuidePreference, closeUserGuideModal],
+    [persistUserGuidePreference, closeUserGuideModal]
   );
 
   const handleOpenUserGuide = useCallback(() => {

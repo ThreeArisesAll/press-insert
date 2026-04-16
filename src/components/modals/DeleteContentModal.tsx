@@ -1,20 +1,16 @@
-import React, { useCallback } from 'react';
-import { invoke } from '@tauri-apps/api/core';
-import { useModalStore, useContentStore, useAppStore } from '../../store';
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from './ModalTemplate';
-import { getContentDisplayId } from '../../utils/contentDisplayId';
-import { stopGlobalKeydownDispatch, useGlobalKeydown } from '../../hooks/useGlobalKeydown';
+import React, { useCallback } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useModalStore, useContentStore, useAppStore } from "../../store";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./ModalTemplate";
+import { getContentDisplayId } from "../../utils/contentDisplayId";
+import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 
 /**
  * DeleteContentModal Component
  * Modal for confirming content deletion
  */
 export const DeleteContentModal: React.FC = () => {
-  const {
-    isDeleteContentModalOpen,
-    closeDeleteContentModal,
-    deletingContentId,
-  } = useModalStore();
+  const { isDeleteContentModalOpen, closeDeleteContentModal, deletingContentId } = useModalStore();
   const contents = useContentStore((s) => s.contents);
   const removeContent = useContentStore((s) => s.removeContent);
   const deleteAppContent = useAppStore((state) => state.deleteContent);
@@ -29,12 +25,12 @@ export const DeleteContentModal: React.FC = () => {
     }
 
     try {
-      await invoke('delete_content', { id: deletingContentId });
+      await invoke("delete_content", { id: deletingContentId });
       removeContent(deletingContentId);
       deleteAppContent(deletingContentId);
       closeDeleteContentModal();
     } catch (error) {
-      console.error('Failed to delete content:', error);
+      console.error("Failed to delete content:", error);
     }
   }, [deletingContentId, removeContent, deleteAppContent, closeDeleteContentModal]);
 
@@ -44,17 +40,20 @@ export const DeleteContentModal: React.FC = () => {
   }, [closeDeleteContentModal]);
 
   // Keyboard events: Esc to cancel
-  const handleGlobalKeyDown = useCallback((event: KeyboardEvent) => {
-    if (!isDeleteContentModalOpen) {
-      return;
-    }
+  const handleGlobalKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (!isDeleteContentModalOpen) {
+        return;
+      }
 
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      stopGlobalKeydownDispatch(event);
-      handleClose();
-    }
-  }, [isDeleteContentModalOpen, handleClose]);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        stopGlobalKeydownDispatch(event);
+        handleClose();
+      }
+    },
+    [isDeleteContentModalOpen, handleClose]
+  );
 
   useGlobalKeydown(handleGlobalKeyDown, {
     enabled: isDeleteContentModalOpen,
@@ -65,13 +64,14 @@ export const DeleteContentModal: React.FC = () => {
     return null;
   }
 
-  const contentPreview = deletingContent.content_type === 'text'
-    ? (deletingContent.text_value || '')
-    : deletingContent.content_type === 'video'
-      ? '[Video]'
-      : deletingContent.content_type === 'audio'
-        ? '[Audio]'
-        : '[Image]';
+  const contentPreview =
+    deletingContent.content_type === "text"
+      ? deletingContent.text_value || ""
+      : deletingContent.content_type === "video"
+      ? "[Video]"
+      : deletingContent.content_type === "audio"
+      ? "[Audio]"
+      : "[Image]";
 
   return (
     <ModalTemplate
@@ -100,7 +100,7 @@ export const DeleteContentModal: React.FC = () => {
         <div className="p-4 bg-surface rounded-xl">
           <p className="text-sm truncate" title={contentPreview}>
             {contentPreview.slice(0, 100)}
-            {contentPreview.length > 100 ? '...' : ''}
+            {contentPreview.length > 100 ? "..." : ""}
           </p>
           <p className="text-sm text-foreground-variant mt-2">
             ID: {getContentDisplayId(deletingContent)}

@@ -50,11 +50,13 @@ describe("PaymentSuccess page", () => {
     render(
       <MemoryRouter>
         <PaymentSuccess />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
 
     await waitFor(() => {
-      expect(setSearchParamsMock).toHaveBeenCalledWith(expect.any(URLSearchParams), { replace: true });
+      expect(setSearchParamsMock).toHaveBeenCalledWith(expect.any(URLSearchParams), {
+        replace: true,
+      });
     });
 
     const nextSearchParams = setSearchParamsMock.mock.calls.at(-1)?.[0] as URLSearchParams;
@@ -67,7 +69,7 @@ describe("PaymentSuccess page", () => {
       expect.objectContaining({
         has_email: true,
         seats: 1,
-      }),
+      })
     );
   });
 });

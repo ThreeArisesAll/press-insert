@@ -10,7 +10,7 @@
  *
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from "vitest";
 import {
   calculateNewContentId,
   isContentIdUnique,
@@ -18,8 +18,8 @@ import {
   shiftPositions,
   normalizePositions,
   insertContentWithPositionShift,
-} from '../utils/contentPlacement';
-import type { Content } from '../types';
+} from "../utils/contentPlacement";
+import type { Content } from "../types";
 
 // ============================================================================
 // Test Data Factories
@@ -32,8 +32,8 @@ function createMockContent(overrides?: Partial<Content>): Content {
   return {
     id: overrides?.id ?? 1,
     library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? 'text',
-    text_value: overrides?.text_value ?? 'Test text',
+    content_type: overrides?.content_type ?? "text",
+    text_value: overrides?.text_value ?? "Test text",
     image_path: overrides?.image_path ?? null,
     position: overrides?.position ?? 0,
     is_starred: overrides?.is_starred ?? false,
@@ -59,20 +59,20 @@ function createMockContents(count: number, libraryId: number = 1): Content[] {
 // calculateNewContentId Tests
 // ============================================================================
 
-describe('calculateNewContentId', () => {
-  it('should return 1 for an empty library', () => {
+describe("calculateNewContentId", () => {
+  it("should return 1 for an empty library", () => {
     const result = calculateNewContentId([]);
     expect(result).toBe(1);
   });
 
-  it('should return max ID + 1 for a non-empty library', () => {
+  it("should return max ID + 1 for a non-empty library", () => {
     const contents = createMockContents(3);
     // Contents have IDs [1, 2, 3]
     const result = calculateNewContentId(contents);
     expect(result).toBe(4);
   });
 
-  it('should handle non-sequential IDs', () => {
+  it("should handle non-sequential IDs", () => {
     const contents = [
       createMockContent({ id: 1 }),
       createMockContent({ id: 5 }),
@@ -82,13 +82,13 @@ describe('calculateNewContentId', () => {
     expect(result).toBe(11);
   });
 
-  it('should handle single content', () => {
+  it("should handle single content", () => {
     const contents = [createMockContent({ id: 1 })];
     const result = calculateNewContentId(contents);
     expect(result).toBe(2);
   });
 
-  it('should handle large ID numbers', () => {
+  it("should handle large ID numbers", () => {
     const contents = [createMockContent({ id: 9999 })];
     const result = calculateNewContentId(contents);
     expect(result).toBe(10000);
@@ -99,25 +99,25 @@ describe('calculateNewContentId', () => {
 // isContentIdUnique Tests
 // ============================================================================
 
-describe('isContentIdUnique', () => {
-  it('should return true for unique ID in empty library', () => {
+describe("isContentIdUnique", () => {
+  it("should return true for unique ID in empty library", () => {
     const result = isContentIdUnique(1, []);
     expect(result).toBe(true);
   });
 
-  it('should return true for ID not in library', () => {
+  it("should return true for ID not in library", () => {
     const contents = createMockContents(3);
     const result = isContentIdUnique(99, contents);
     expect(result).toBe(true);
   });
 
-  it('should return false for existing ID', () => {
+  it("should return false for existing ID", () => {
     const contents = createMockContents(3);
     const result = isContentIdUnique(2, contents);
     expect(result).toBe(false);
   });
 
-  it('should return false when ID exists at any position', () => {
+  it("should return false when ID exists at any position", () => {
     const contents = [
       createMockContent({ id: 5 }),
       createMockContent({ id: 1 }),
@@ -132,21 +132,21 @@ describe('isContentIdUnique', () => {
 // calculatePosition Tests
 // ============================================================================
 
-describe('calculatePosition', () => {
-  it('should return 0 for starred content in empty library', () => {
+describe("calculatePosition", () => {
+  it("should return 0 for starred content in empty library", () => {
     const starredContent = createMockContent({ is_starred: true });
     const result = calculatePosition(starredContent, []);
     expect(result).toBe(0);
   });
 
-  it('should return 0 for starred content regardless of existing contents', () => {
+  it("should return 0 for starred content regardless of existing contents", () => {
     const contents = createMockContents(5);
     const starredContent = createMockContent({ is_starred: true });
     const result = calculatePosition(starredContent, contents);
     expect(result).toBe(0);
   });
 
-  it('should return number of starred items for non-starred content', () => {
+  it("should return number of starred items for non-starred content", () => {
     const contents = [
       createMockContent({ id: 1, is_starred: true, position: 0 }),
       createMockContent({ id: 2, is_starred: true, position: 1 }),
@@ -158,7 +158,7 @@ describe('calculatePosition', () => {
     expect(result).toBe(2); // After 2 starred items
   });
 
-  it('should return 0 for non-starred content when no starred items exist', () => {
+  it("should return 0 for non-starred content when no starred items exist", () => {
     const contents = [
       createMockContent({ id: 1, is_starred: false, position: 0 }),
       createMockContent({ id: 2, is_starred: false, position: 1 }),
@@ -168,7 +168,7 @@ describe('calculatePosition', () => {
     expect(result).toBe(0);
   });
 
-  it('should handle all-starred library', () => {
+  it("should handle all-starred library", () => {
     const contents = [
       createMockContent({ id: 1, is_starred: true, position: 0 }),
       createMockContent({ id: 2, is_starred: true, position: 1 }),
@@ -184,8 +184,8 @@ describe('calculatePosition', () => {
 // shiftPositions Tests
 // ============================================================================
 
-describe('shiftPositions', () => {
-  it('should shift positions at and after fromPosition', () => {
+describe("shiftPositions", () => {
+  it("should shift positions at and after fromPosition", () => {
     const contents = [
       createMockContent({ id: 1, position: 0 }),
       createMockContent({ id: 2, position: 1 }),
@@ -201,7 +201,7 @@ describe('shiftPositions', () => {
     ]);
   });
 
-  it('should not shift positions before fromPosition', () => {
+  it("should not shift positions before fromPosition", () => {
     const contents = [
       createMockContent({ id: 1, position: 0 }),
       createMockContent({ id: 2, position: 1 }),
@@ -212,7 +212,7 @@ describe('shiftPositions', () => {
     expect(result[1].position).toBe(1);
   });
 
-  it('should handle shifting from position 0', () => {
+  it("should handle shifting from position 0", () => {
     const contents = [
       createMockContent({ id: 1, position: 0 }),
       createMockContent({ id: 2, position: 1 }),
@@ -224,12 +224,12 @@ describe('shiftPositions', () => {
     ]);
   });
 
-  it('should handle empty array', () => {
+  it("should handle empty array", () => {
     const result = shiftPositions([], 0);
     expect(result).toEqual([]);
   });
 
-  it('should not shift when fromPosition is beyond all positions', () => {
+  it("should not shift when fromPosition is beyond all positions", () => {
     const contents = [
       createMockContent({ id: 1, position: 0 }),
       createMockContent({ id: 2, position: 1 }),
@@ -246,8 +246,8 @@ describe('shiftPositions', () => {
 // normalizePositions Tests
 // ============================================================================
 
-describe('normalizePositions', () => {
-  it('should renumber starred content starting from 0', () => {
+describe("normalizePositions", () => {
+  it("should renumber starred content starting from 0", () => {
     const contents = [
       createMockContent({ id: 1, is_starred: true, position: 5 }),
       createMockContent({ id: 2, is_starred: true, position: 10 }),
@@ -257,7 +257,7 @@ describe('normalizePositions', () => {
     expect(result[1].position).toBe(1);
   });
 
-  it('should renumber non-starred content after starred section', () => {
+  it("should renumber non-starred content after starred section", () => {
     const contents = [
       createMockContent({ id: 1, is_starred: true, position: 0 }),
       createMockContent({ id: 2, is_starred: true, position: 1 }),
@@ -273,26 +273,26 @@ describe('normalizePositions', () => {
     ]);
   });
 
-  it('should handle all-starred content', () => {
+  it("should handle all-starred content", () => {
     const contents = [
       createMockContent({ id: 1, is_starred: true, position: 0 }),
       createMockContent({ id: 2, is_starred: true, position: 1 }),
       createMockContent({ id: 3, is_starred: true, position: 2 }),
     ];
     const result = normalizePositions(contents);
-    expect(result.map(c => c.position)).toEqual([0, 1, 2]);
+    expect(result.map((c) => c.position)).toEqual([0, 1, 2]);
   });
 
-  it('should handle all-non-starred content', () => {
+  it("should handle all-non-starred content", () => {
     const contents = [
       createMockContent({ id: 1, is_starred: false, position: 5 }),
       createMockContent({ id: 2, is_starred: false, position: 15 }),
     ];
     const result = normalizePositions(contents);
-    expect(result.map(c => c.position)).toEqual([0, 1]);
+    expect(result.map((c) => c.position)).toEqual([0, 1]);
   });
 
-  it('should handle mixed positions with gaps', () => {
+  it("should handle mixed positions with gaps", () => {
     const contents = [
       createMockContent({ id: 1, is_starred: true, position: 0 }),
       createMockContent({ id: 2, is_starred: true, position: 5 }), // Gap
@@ -300,15 +300,15 @@ describe('normalizePositions', () => {
       createMockContent({ id: 4, is_starred: false, position: 25 }), // Gap
     ];
     const result = normalizePositions(contents);
-    expect(result.map(c => c.position)).toEqual([0, 1, 2, 3]);
+    expect(result.map((c) => c.position)).toEqual([0, 1, 2, 3]);
   });
 
-  it('should handle empty array', () => {
+  it("should handle empty array", () => {
     const result = normalizePositions([]);
     expect(result).toEqual([]);
   });
 
-  it('should preserve content count and IDs', () => {
+  it("should preserve content count and IDs", () => {
     const contents = [
       createMockContent({ id: 1, is_starred: true, position: 0 }),
       createMockContent({ id: 2, is_starred: false, position: 10 }),
@@ -316,7 +316,7 @@ describe('normalizePositions', () => {
     ];
     const result = normalizePositions(contents);
     expect(result).toHaveLength(3);
-    expect(result.map(c => c.id)).toEqual([1, 2, 3]);
+    expect(result.map((c) => c.id)).toEqual([1, 2, 3]);
   });
 });
 
@@ -324,8 +324,8 @@ describe('normalizePositions', () => {
 // insertContentWithPositionShift Tests
 // ============================================================================
 
-describe('insertContentWithPositionShift', () => {
-  it('should shift same-library positions at and after insertion position', () => {
+describe("insertContentWithPositionShift", () => {
+  it("should shift same-library positions at and after insertion position", () => {
     const existing = [
       createMockContent({ id: 1, library_id: 1, position: 0, is_starred: true }),
       createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
@@ -347,7 +347,7 @@ describe('insertContentWithPositionShift', () => {
     expect(byId.get(99)?.position).toBe(1);
   });
 
-  it('should not shift contents from other libraries', () => {
+  it("should not shift contents from other libraries", () => {
     const existing = [
       createMockContent({ id: 1, library_id: 1, position: 0 }),
       createMockContent({ id: 2, library_id: 2, position: 0 }),
@@ -364,7 +364,7 @@ describe('insertContentWithPositionShift', () => {
     expect(libraryTwoItem?.position).toBe(0);
   });
 
-  it('should replace existing same-id item instead of duplicating', () => {
+  it("should replace existing same-id item instead of duplicating", () => {
     const existing = [
       createMockContent({ id: 8, library_id: 1, position: 0 }),
       createMockContent({ id: 9, library_id: 1, position: 1 }),
@@ -387,8 +387,8 @@ describe('insertContentWithPositionShift', () => {
 // Integration Scenarios
 // ============================================================================
 
-describe('Cross-library move integration scenarios', () => {
-  it('should correctly calculate ID and position for moving non-starred to empty library', () => {
+describe("Cross-library move integration scenarios", () => {
+  it("should correctly calculate ID and position for moving non-starred to empty library", () => {
     const destinationContents: Content[] = [];
     const contentToMove = createMockContent({ id: 5, is_starred: false });
 
@@ -399,7 +399,7 @@ describe('Cross-library move integration scenarios', () => {
     expect(newPosition).toBe(0);
   });
 
-  it('should correctly calculate ID and position for moving starred to library with existing content', () => {
+  it("should correctly calculate ID and position for moving starred to library with existing content", () => {
     const destinationContents = [
       createMockContent({ id: 1, is_starred: true, position: 0 }),
       createMockContent({ id: 2, is_starred: false, position: 1 }),
@@ -414,7 +414,7 @@ describe('Cross-library move integration scenarios', () => {
     expect(newPosition).toBe(0); // Starred content goes to top
   });
 
-  it('should correctly calculate ID and position for moving non-starred to library with starred content', () => {
+  it("should correctly calculate ID and position for moving non-starred to library with starred content", () => {
     const destinationContents = [
       createMockContent({ id: 1, is_starred: true, position: 0 }),
       createMockContent({ id: 2, is_starred: true, position: 1 }),
@@ -428,7 +428,7 @@ describe('Cross-library move integration scenarios', () => {
     expect(newPosition).toBe(2); // After 2 starred items
   });
 
-  it('should normalize positions after moving content', () => {
+  it("should normalize positions after moving content", () => {
     const libraryContents = [
       createMockContent({ id: 1, is_starred: true, position: 0 }),
       createMockContent({ id: 2, is_starred: false, position: 10 }), // Gap

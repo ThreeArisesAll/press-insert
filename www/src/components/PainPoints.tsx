@@ -1,5 +1,9 @@
 import { motion } from "framer-motion";
-import { ClockIcon, ExclamationTriangleIcon, ArrowsRightLeftIcon } from "@heroicons/react/24/outline";
+import {
+  ClockIcon,
+  ExclamationTriangleIcon,
+  ArrowsRightLeftIcon,
+} from "@heroicons/react/24/outline";
 import { landingRevealProps } from "@/lib/landingMotion";
 
 const painCards = [
@@ -18,7 +22,8 @@ const painCards = [
   {
     icon: ArrowsRightLeftIcon,
     title: "Too much app switching",
-    description: "Searching notes and docs breaks momentum in support, sales, and operations workflows.",
+    description:
+      "Searching notes and docs breaks momentum in support, sales, and operations workflows.",
     signal: "Impact: expensive context switching",
   },
 ];
@@ -32,12 +37,12 @@ const audienceTags = [
 
 const PainPoints = () => {
   return (
-    <section id="value" className="section-shell section-divider-top relative overflow-hidden bg-secondary">
+    <section
+      id="value"
+      className="section-shell section-divider-top relative overflow-hidden bg-secondary"
+    >
       <div className="relative z-10 mx-auto max-w-7xl">
-        <motion.div
-          {...landingRevealProps(0)}
-          className="section-intro section-intro-center"
-        >
+        <motion.div {...landingRevealProps(0)} className="section-intro section-intro-center">
           <p className="mb-6 inline-flex items-center rounded-full bg-background/70 px-4 py-2 font-space-grotesk text-xs font-semibold uppercase tracking-[0.15em] text-foreground">
             Primary Workflow Fit
           </p>
@@ -45,8 +50,8 @@ const PainPoints = () => {
             Built for support-heavy teams that type at high volume and cannot afford errors.
           </h2>
           <p className="section-lead mx-auto max-w-3xl">
-            The product is strongest when teams send repeated, high-stakes messages all day and need both speed and
-            consistency.
+            The product is strongest when teams send repeated, high-stakes messages all day and need
+            both speed and consistency.
           </p>
         </motion.div>
 

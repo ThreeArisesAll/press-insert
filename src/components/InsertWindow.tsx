@@ -8,8 +8,8 @@
  * Enter key quick insert logic has been moved to useQuickInsertKeyHandler hook
  */
 
-import React, { useEffect } from 'react';
-import { useQuickInsertWindow, QuickInsertState } from '../hooks/useQuickInsertWindow';
+import React, { useEffect } from "react";
+import { useQuickInsertWindow, QuickInsertState } from "../hooks/useQuickInsertWindow";
 
 export interface InsertWindowProps {
   children: React.ReactNode;
@@ -52,8 +52,8 @@ export const InsertWindow: React.FC<InsertWindowProps> = ({
     <div
       className="insert-window"
       style={{
-        minHeight: '100vh',
-        minWidth: '100vw',
+        minHeight: "100vh",
+        minWidth: "100vw",
       }}
     >
       {children}

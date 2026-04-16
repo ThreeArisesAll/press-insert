@@ -1,6 +1,6 @@
-import React from 'react';
+import React from "react";
 
-export const Star: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Star: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -15,7 +15,7 @@ export const Star: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }
   </svg>
 );
 
-export const StarFilled: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const StarFilled: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -26,7 +26,7 @@ export const StarFilled: React.FC<{ className?: string }> = ({ className = 'w-5 
   </svg>
 );
 
-export const Edit: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Edit: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -42,7 +42,7 @@ export const Edit: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }
   </svg>
 );
 
-export const Trash: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Trash: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -58,7 +58,7 @@ export const Trash: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' 
   </svg>
 );
 
-export const Plus: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Plus: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -74,7 +74,7 @@ export const Plus: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }
   </svg>
 );
 
-export const X: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const X: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -90,7 +90,7 @@ export const X: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) =
   </svg>
 );
 
-export const Image: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Image: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -107,7 +107,7 @@ export const Image: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' 
   </svg>
 );
 
-export const Video: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Video: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -124,7 +124,7 @@ export const Video: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' 
   </svg>
 );
 
-export const Audio: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Audio: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -141,7 +141,7 @@ export const Audio: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' 
   </svg>
 );
 
-export const Type: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Type: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -158,7 +158,7 @@ export const Type: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }
   </svg>
 );
 
-export const Upload: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Upload: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -175,7 +175,7 @@ export const Upload: React.FC<{ className?: string }> = ({ className = 'w-5 h-5'
   </svg>
 );
 
-export const Settings: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Settings: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -191,7 +191,7 @@ export const Settings: React.FC<{ className?: string }> = ({ className = 'w-5 h-
   </svg>
 );
 
-export const Sun: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Sun: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -207,7 +207,7 @@ export const Sun: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' })
   </svg>
 );
 
-export const Moon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Moon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -222,7 +222,7 @@ export const Moon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }
   </svg>
 );
 
-export const Monitor: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Monitor: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -238,7 +238,7 @@ export const Monitor: React.FC<{ className?: string }> = ({ className = 'w-5 h-5
   </svg>
 );
 
-export const Check: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Check: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -253,7 +253,7 @@ export const Check: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' 
   </svg>
 );
 
-export const Keyboard: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Keyboard: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -269,7 +269,7 @@ export const Keyboard: React.FC<{ className?: string }> = ({ className = 'w-5 h-
   </svg>
 );
 
-export const UserGuide: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const UserGuide: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -286,7 +286,7 @@ export const UserGuide: React.FC<{ className?: string }> = ({ className = 'w-5 h
   </svg>
 );
 
-export const Clipboard: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Clipboard: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -302,7 +302,7 @@ export const Clipboard: React.FC<{ className?: string }> = ({ className = 'w-5 h
   </svg>
 );
 
-export const KeyIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const KeyIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -317,7 +317,7 @@ export const KeyIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5
   </svg>
 );
 
-export const CopyIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const CopyIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -333,7 +333,7 @@ export const CopyIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-
   </svg>
 );
 
-export const CrownIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const CrownIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -348,7 +348,7 @@ export const CrownIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h
   </svg>
 );
 
-export const XIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const XIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -364,7 +364,7 @@ export const XIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' 
   </svg>
 );
 
-export const CheckIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const CheckIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -379,7 +379,7 @@ export const CheckIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h
   </svg>
 );
 
-export const Folder: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Folder: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -394,7 +394,7 @@ export const Folder: React.FC<{ className?: string }> = ({ className = 'w-5 h-5'
   </svg>
 );
 
-export const ImportExport: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const ImportExport: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -412,7 +412,7 @@ export const ImportExport: React.FC<{ className?: string }> = ({ className = 'w-
   </svg>
 );
 
-export const TranslationIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const TranslationIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -433,7 +433,7 @@ export const TranslationIcon: React.FC<{ className?: string }> = ({ className = 
   </svg>
 );
 
-export const WritingImproveIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const WritingImproveIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -453,7 +453,7 @@ export const WritingImproveIcon: React.FC<{ className?: string }> = ({ className
   </svg>
 );
 
-export const PromptOptimizeIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const PromptOptimizeIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -473,7 +473,7 @@ export const PromptOptimizeIcon: React.FC<{ className?: string }> = ({ className
   </svg>
 );
 
-export const TikTokScriptIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const TikTokScriptIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -490,7 +490,7 @@ export const TikTokScriptIcon: React.FC<{ className?: string }> = ({ className =
   </svg>
 );
 
-export const SocialPostIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const SocialPostIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -510,7 +510,7 @@ export const SocialPostIcon: React.FC<{ className?: string }> = ({ className = '
 );
 
 // Window behavior mode icons
-export const WindowNormal: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const WindowNormal: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -528,7 +528,7 @@ export const WindowNormal: React.FC<{ className?: string }> = ({ className = 'w-
   </svg>
 );
 
-export const WindowMinimize: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const WindowMinimize: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -547,7 +547,7 @@ export const WindowMinimize: React.FC<{ className?: string }> = ({ className = '
   </svg>
 );
 
-export const WindowAlwaysOnTop: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const WindowAlwaysOnTop: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -565,7 +565,7 @@ export const WindowAlwaysOnTop: React.FC<{ className?: string }> = ({ className 
   </svg>
 );
 
-export const MoveIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const MoveIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -585,7 +585,7 @@ export const MoveIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-
   </svg>
 );
 
-export const LaunchAtStartupOn: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const LaunchAtStartupOn: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -603,7 +603,7 @@ export const LaunchAtStartupOn: React.FC<{ className?: string }> = ({ className 
   </svg>
 );
 
-export const LaunchAtStartupOff: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const LaunchAtStartupOff: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -622,7 +622,7 @@ export const LaunchAtStartupOff: React.FC<{ className?: string }> = ({ className
   </svg>
 );
 
-export const AutoSpaceOn: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const AutoSpaceOn: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -639,7 +639,7 @@ export const AutoSpaceOn: React.FC<{ className?: string }> = ({ className = 'w-5
   </svg>
 );
 
-export const AutoSpaceOff: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const AutoSpaceOff: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -656,7 +656,7 @@ export const AutoSpaceOff: React.FC<{ className?: string }> = ({ className = 'w-
   </svg>
 );
 
-export const DirectInsertOn: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const DirectInsertOn: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -674,7 +674,7 @@ export const DirectInsertOn: React.FC<{ className?: string }> = ({ className = '
   </svg>
 );
 
-export const DirectInsertOff: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const DirectInsertOff: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -693,7 +693,7 @@ export const DirectInsertOff: React.FC<{ className?: string }> = ({ className = 
   </svg>
 );
 
-export const ContentTooltipOn: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const ContentTooltipOn: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -710,7 +710,7 @@ export const ContentTooltipOn: React.FC<{ className?: string }> = ({ className =
   </svg>
 );
 
-export const ContentTooltipOff: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const ContentTooltipOff: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -728,7 +728,7 @@ export const ContentTooltipOff: React.FC<{ className?: string }> = ({ className 
   </svg>
 );
 
-export const Sparkles: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const Sparkles: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"
@@ -747,7 +747,7 @@ export const Sparkles: React.FC<{ className?: string }> = ({ className = 'w-5 h-
   </svg>
 );
 
-export const ChevronDown: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+export const ChevronDown: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"

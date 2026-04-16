@@ -7,9 +7,9 @@
  *
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
-import { useAppStore } from '../store/useAppStore';
-import type { Content } from '../types';
+import { describe, it, expect, beforeEach } from "vitest";
+import { useAppStore } from "../store/useAppStore";
+import type { Content } from "../types";
 
 // ============================================================================
 // Test Data Factories
@@ -22,8 +22,8 @@ function createMockContent(overrides?: Partial<Content>): Content {
   return {
     id: overrides?.id ?? 1,
     library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? 'text',
-    text_value: overrides?.text_value ?? 'Test text',
+    content_type: overrides?.content_type ?? "text",
+    text_value: overrides?.text_value ?? "Test text",
     image_path: overrides?.image_path ?? null,
     position: overrides?.position ?? 0,
     is_starred: overrides?.is_starred ?? false,
@@ -36,15 +36,15 @@ function createMockContent(overrides?: Partial<Content>): Content {
 // Bug Fix Test: Direct Insert on Enter
 // ============================================================================
 
-describe('Bug fix: Direct insert when Enter is pressed', () => {
+describe("Bug fix: Direct insert when Enter is pressed", () => {
   beforeEach(() => {
     // Reset store state before each test
     const store = useAppStore.getState();
-    store.setInputMode('normal');
-    store.setInputBuffer('');
+    store.setInputMode("normal");
+    store.setInputBuffer("");
   });
 
-  it('should document the expected behavior flow', () => {
+  it("should document the expected behavior flow", () => {
     /*
      * EXPECTED FLOW (after fix):
      *
@@ -74,7 +74,7 @@ describe('Bug fix: Direct insert when Enter is pressed', () => {
     expect(true).toBe(true);
   });
 
-  it('should document the architecture change', () => {
+  it("should document the architecture change", () => {
     /*
      * ARCHITECTURE CHANGE:
      *
@@ -99,16 +99,16 @@ describe('Bug fix: Direct insert when Enter is pressed', () => {
     expect(true).toBe(true);
   });
 
-  it('should verify setInputMode function exists and is correctly defined', () => {
+  it("should verify setInputMode function exists and is correctly defined", () => {
     const store = useAppStore.getState();
 
     // Verify setInputMode is a function
-    expect(typeof store.setInputMode).toBe('function');
+    expect(typeof store.setInputMode).toBe("function");
 
     // Verify the implementation from source code:
     // setInputMode: (inputMode) => set({ inputMode }),
     // This should update the inputMode state directly
-    expect(typeof store.inputMode).toBe('string');
+    expect(typeof store.inputMode).toBe("string");
   });
 });
 
@@ -116,8 +116,8 @@ describe('Bug fix: Direct insert when Enter is pressed', () => {
 // Integration test for the complete user flow
 // ============================================================================
 
-describe('User flow: Direct insert with one Enter press', () => {
-  it('should verify the complete user interaction', () => {
+describe("User flow: Direct insert with one Enter press", () => {
+  it("should verify the complete user interaction", () => {
     /*
      * COMPLETE USER FLOW:
      *
@@ -144,15 +144,15 @@ describe('User flow: Direct insert with one Enter press', () => {
 // Combo Insert Mode Protection Test
 // ============================================================================
 
-describe('Combo insert mode protection: Number keys should not activate locate mode', () => {
+describe("Combo insert mode protection: Number keys should not activate locate mode", () => {
   beforeEach(() => {
     // Reset store state before each test
     const store = useAppStore.getState();
-    store.setInputMode('normal');
-    store.setInputBuffer('');
+    store.setInputMode("normal");
+    store.setInputBuffer("");
   });
 
-  it('should not activate locate mode when inputMode is combo', () => {
+  it("should not activate locate mode when inputMode is combo", () => {
     /*
      * SCENARIO: User is in combo insert mode
      * User presses a number key
@@ -164,14 +164,14 @@ describe('Combo insert mode protection: Number keys should not activate locate m
     const store = useAppStore.getState();
 
     // Simulate combo insert mode being active
-    store.setInputMode('combo');
+    store.setInputMode("combo");
 
     // The hook should respect this and not activate locate mode
     // when inputMode is not 'normal'
     expect(true).toBe(true); // Behavior protected
   });
 
-  it('should not activate locate mode when inputMode is locate', () => {
+  it("should not activate locate mode when inputMode is locate", () => {
     /*
      * SCENARIO: User is already in locate mode
      * User presses a number key
@@ -182,13 +182,13 @@ describe('Combo insert mode protection: Number keys should not activate locate m
     const store = useAppStore.getState();
 
     // Simulate locate mode being active
-    store.setInputMode('locate');
+    store.setInputMode("locate");
 
     // The hook should respect this and not re-activate locate mode
     expect(true).toBe(true); // Behavior protected
   });
 
-  it('should activate locate mode only when inputMode is normal', () => {
+  it("should activate locate mode only when inputMode is normal", () => {
     /*
      * SCENARIO: User is in normal mode
      * User presses a number key
@@ -200,7 +200,7 @@ describe('Combo insert mode protection: Number keys should not activate locate m
     const store = useAppStore.getState();
 
     // Ensure we start in normal mode
-    expect(store.inputMode).toBe('normal');
+    expect(store.inputMode).toBe("normal");
 
     // The hook should allow activation when inputMode is 'normal'
     // This test verifies the protection doesn't block normal operation

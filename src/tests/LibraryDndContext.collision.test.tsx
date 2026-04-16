@@ -10,17 +10,17 @@
  * @issue https://github.com/your-repo/issues/xxx
  */
 
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { LibraryDndContext } from '../components/LibraryDndContext';
-import type { Content, Library } from '../types';
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { LibraryDndContext } from "../components/LibraryDndContext";
+import type { Content, Library } from "../types";
 
 // ============================================================================
 // Mocks
 // ============================================================================
 
-vi.mock('@dnd-kit/core', async () => {
-  const actual = await vi.importActual('@dnd-kit/core');
+vi.mock("@dnd-kit/core", async () => {
+  const actual = await vi.importActual("@dnd-kit/core");
   return {
     ...actual,
     DndContext: actual.DndContext,
@@ -35,8 +35,8 @@ vi.mock('@dnd-kit/core', async () => {
 function createMockLibrary(overrides?: Partial<Library>): Library {
   return {
     id: overrides?.id ?? 1,
-    name: overrides?.name ?? 'Test Library',
-    library_type: overrides?.library_type ?? 'custom',
+    name: overrides?.name ?? "Test Library",
+    library_type: overrides?.library_type ?? "custom",
     position: overrides?.position ?? 0,
     created_at: overrides?.created_at ?? Date.now(),
     updated_at: overrides?.updated_at ?? Date.now(),
@@ -47,8 +47,8 @@ function createMockContent(overrides?: Partial<Content>): Content {
   return {
     id: overrides?.id ?? 1,
     library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? 'text',
-    text_value: overrides?.text_value ?? 'Test content',
+    content_type: overrides?.content_type ?? "text",
+    text_value: overrides?.text_value ?? "Test content",
     image_path: overrides?.image_path ?? null,
     position: overrides?.position ?? 0,
     is_starred: overrides?.is_starred ?? false,
@@ -61,11 +61,11 @@ function createMockContent(overrides?: Partial<Content>): Content {
 // Test Suite
 // ============================================================================
 
-describe('LibraryDndContext - Collision Detection Edge Cases', () => {
+describe("LibraryDndContext - Collision Detection Edge Cases", () => {
   const mockLibraries: Library[] = [
-    createMockLibrary({ id: 1, name: 'Library 1' }),
-    createMockLibrary({ id: 2, name: 'Library 2' }),
-    createMockLibrary({ id: 3, name: 'Library 3' }),
+    createMockLibrary({ id: 1, name: "Library 1" }),
+    createMockLibrary({ id: 2, name: "Library 2" }),
+    createMockLibrary({ id: 3, name: "Library 3" }),
   ];
 
   const mockContents: Content[] = [
@@ -77,8 +77,8 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
   // Droppable Zone ID Format Tests
   // ========================================================================
 
-  describe('droppable zone ID format', () => {
-    it('should correctly parse library-{id} format from droppable zones', () => {
+  describe("droppable zone ID format", () => {
+    it("should correctly parse library-{id} format from droppable zones", () => {
       const onMoveContent = vi.fn();
 
       render(
@@ -93,10 +93,10 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
 
       // Component should render without errors
       // The collision detection expects IDs in format "library-{libraryId}"
-      expect(screen.getByTestId('test-children')).toBeInTheDocument();
+      expect(screen.getByTestId("test-children")).toBeInTheDocument();
     });
 
-    it('should filter out non-library droppables in collision detection', () => {
+    it("should filter out non-library droppables in collision detection", () => {
       // This verifies that customCollisionDetection only considers
       // droppables with IDs starting with "library-"
       const onMoveContent = vi.fn();
@@ -119,8 +119,8 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
   // Overlapping Library Zones Tests
   // ========================================================================
 
-  describe('overlapping library zones', () => {
-    it('should select closest library when pointer is between two zones', () => {
+  describe("overlapping library zones", () => {
+    it("should select closest library when pointer is between two zones", () => {
       // Simulate scenario:
       // Library 1 zone: x=0 to x=200
       // Library 2 zone: x=200 to x=400
@@ -144,7 +144,7 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
       expect(onMoveContent).toBeDefined();
     });
 
-    it('should handle partially overlapping library zones', () => {
+    it("should handle partially overlapping library zones", () => {
       // When library zones overlap (e.g., due to responsive layout),
       // collision detection should still work correctly
       const onMoveContent = vi.fn();
@@ -167,8 +167,8 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
   // Distance Calculation Tests
   // ========================================================================
 
-  describe('horizontal center distance calculation', () => {
-    it('should calculate distance from pointer to library zone center', () => {
+  describe("horizontal center distance calculation", () => {
+    it("should calculate distance from pointer to library zone center", () => {
       // The algorithm (lines 514-522) calculates:
       // aCenter = (aRect.left + aRect.right) / 2
       // bCenter = (bRect.left + bRect.right) / 2
@@ -188,10 +188,10 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
       );
 
       // Verify component renders
-      expect(screen.getByText('Test')).toBeInTheDocument();
+      expect(screen.getByText("Test")).toBeInTheDocument();
     });
 
-    it('should handle pointer outside all library zones', () => {
+    it("should handle pointer outside all library zones", () => {
       // When pointer is not over any library zone,
       // collision detection should return empty array
       const onMoveContent = vi.fn();
@@ -207,7 +207,7 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
       );
 
       // Should render without crashing
-      expect(screen.getByText('Test')).toBeInTheDocument();
+      expect(screen.getByText("Test")).toBeInTheDocument();
     });
   });
 
@@ -215,8 +215,8 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
   // Pointer Within vs Rect Intersection Tests
   // ========================================================================
 
-  describe('pointerWithin vs rectIntersection priority', () => {
-    it('should prefer pointerWithin over rectIntersection', () => {
+  describe("pointerWithin vs rectIntersection priority", () => {
+    it("should prefer pointerWithin over rectIntersection", () => {
       // Algorithm priority:
       // 1. pointerWithin - most precise
       // 2. rectIntersection - fallback for larger hit areas
@@ -238,7 +238,7 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
       expect(onMoveContent).toBeDefined();
     });
 
-    it('should fall back to rectIntersection when no pointer collision', () => {
+    it("should fall back to rectIntersection when no pointer collision", () => {
       // When pointer is not within any droppable rect,
       // but drag overlay intersects with droppable rects,
       // use rect intersection as fallback
@@ -263,27 +263,23 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
   // Edge Case: Empty Droppable Rects
   // ========================================================================
 
-  describe('edge case handling', () => {
-    it('should handle null droppableRects gracefully', () => {
+  describe("edge case handling", () => {
+    it("should handle null droppableRects gracefully", () => {
       // When droppableRects.get(c.id) returns undefined/null,
       // the filter on line 511 should handle this
 
       const onMoveContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={[]}
-          contents={[]}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={[]} contents={[]} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>
       );
 
-      expect(screen.getByText('Test')).toBeInTheDocument();
+      expect(screen.getByText("Test")).toBeInTheDocument();
     });
 
-    it('should return only closest library when multiple collisions exist', () => {
+    it("should return only closest library when multiple collisions exist", () => {
       // Lines 524-525: Return only the closest library droppable
       // This is important - it ensures single target, not multiple
 
@@ -307,8 +303,8 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
   // Integration Tests
   // ========================================================================
 
-  describe('collision detection integration', () => {
-    it('should work correctly in typical drag scenarios', () => {
+  describe("collision detection integration", () => {
+    it("should work correctly in typical drag scenarios", () => {
       const onMoveContent = vi.fn();
       const onReorderContent = vi.fn();
 
@@ -328,7 +324,7 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
       expect(onReorderContent).toBeDefined();
     });
 
-    it('should maintain consistent collision detection across re-renders', () => {
+    it("should maintain consistent collision detection across re-renders", () => {
       // Verify the callback reference is stable across renders
       // (customCollisionDetection is wrapped in useCallback)
 
@@ -356,7 +352,7 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
       );
 
       // Should still work
-      expect(screen.getByText('Test')).toBeInTheDocument();
+      expect(screen.getByText("Test")).toBeInTheDocument();
     });
   });
 
@@ -364,8 +360,8 @@ describe('LibraryDndContext - Collision Detection Edge Cases', () => {
   // Visual Feedback Tests
   // ========================================================================
 
-  describe('collision-based visual feedback', () => {
-    it('should provide correct destination library for overlay', () => {
+  describe("collision-based visual feedback", () => {
+    it("should provide correct destination library for overlay", () => {
       // The handleDragMove callback updates destinationLibraryId
       // which is displayed in the drag overlay
 

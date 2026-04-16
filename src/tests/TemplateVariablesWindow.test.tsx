@@ -1,8 +1,8 @@
-import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import TemplateVariablesWindow from '../components/windows/TemplateVariablesWindow';
-import { TEMPLATE_VARIABLES_RESOLVED_EVENT } from '../utils/templateVariablesDetachedDialog';
+import React from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import TemplateVariablesWindow from "../components/windows/TemplateVariablesWindow";
+import { TEMPLATE_VARIABLES_RESOLVED_EVENT } from "../utils/templateVariablesDetachedDialog";
 
 const mockEmit = vi.fn();
 const mockClose = vi.fn().mockResolvedValue(undefined);
@@ -18,11 +18,11 @@ const mockCurrentMonitor = vi.fn().mockResolvedValue({
   },
 });
 
-vi.mock('@tauri-apps/api/event', () => ({
+vi.mock("@tauri-apps/api/event", () => ({
   emit: (...args: unknown[]) => mockEmit(...args),
 }));
 
-vi.mock('@tauri-apps/api/window', () => ({
+vi.mock("@tauri-apps/api/window", () => ({
   currentMonitor: () => mockCurrentMonitor(),
   getCurrentWindow: () => ({
     close: () => mockClose(),
@@ -34,7 +34,7 @@ vi.mock('@tauri-apps/api/window', () => ({
   }),
 }));
 
-vi.mock('@tauri-apps/api/dpi', () => ({
+vi.mock("@tauri-apps/api/dpi", () => ({
   LogicalSize: class {
     width: number;
     height: number;
@@ -55,27 +55,31 @@ vi.mock('@tauri-apps/api/dpi', () => ({
   },
 }));
 
-describe('TemplateVariablesWindow', () => {
+describe("TemplateVariablesWindow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    window.history.replaceState({}, '', '/?view=template-variables&requestId=req-1&variables=%5B%22name%22%5D&initialValues=%7B%22name%22%3A%22%22%7D&maxHeight=600');
+    window.history.replaceState(
+      {},
+      "",
+      "/?view=template-variables&requestId=req-1&variables=%5B%22name%22%5D&initialValues=%7B%22name%22%3A%22%22%7D&maxHeight=600"
+    );
   });
 
   afterEach(() => {
-    window.history.replaceState({}, '', '/');
+    window.history.replaceState({}, "", "/");
   });
 
-  it('allows empty values and submits on Enter', async () => {
+  it("allows empty values and submits on Enter", async () => {
     render(<TemplateVariablesWindow />);
 
-    const input = screen.getByLabelText('name');
+    const input = screen.getByLabelText("name");
     // Empty values are now allowed - Enter should submit with empty value
-    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', charCode: 13 });
+    fireEvent.keyDown(input, { key: "Enter", code: "Enter", charCode: 13 });
 
     await waitFor(() => {
       expect(mockEmit).toHaveBeenCalledWith(TEMPLATE_VARIABLES_RESOLVED_EVENT, {
-        requestId: 'req-1',
-        values: { name: '' },
+        requestId: "req-1",
+        values: { name: "" },
       });
     });
     await waitFor(() => {
@@ -83,18 +87,18 @@ describe('TemplateVariablesWindow', () => {
     });
   });
 
-  it('submits trimmed values on Enter when filled', async () => {
+  it("submits trimmed values on Enter when filled", async () => {
     render(<TemplateVariablesWindow />);
 
-    const input = screen.getByLabelText('name');
-    fireEvent.change(input, { target: { value: ' Alice ' } });
+    const input = screen.getByLabelText("name");
+    fireEvent.change(input, { target: { value: " Alice " } });
 
-    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', charCode: 13 });
+    fireEvent.keyDown(input, { key: "Enter", code: "Enter", charCode: 13 });
 
     await waitFor(() => {
       expect(mockEmit).toHaveBeenCalledWith(TEMPLATE_VARIABLES_RESOLVED_EVENT, {
-        requestId: 'req-1',
-        values: { name: 'Alice' },
+        requestId: "req-1",
+        values: { name: "Alice" },
       });
     });
     await waitFor(() => {

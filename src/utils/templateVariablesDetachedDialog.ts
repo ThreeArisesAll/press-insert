@@ -1,16 +1,13 @@
-import { listen, TauriEvent } from '@tauri-apps/api/event';
-import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
-import type { WindowOptions } from '@tauri-apps/api/window';
-import { PhysicalPosition } from '@tauri-apps/api/dpi';
-import {
-  getPreviousFocusAnchorContext,
-  type FocusAnchorContext,
-} from '../api/tauri';
-import type { TemplateValues } from '../store/useTemplateVariablesStore';
-import { isTauriEnvironment } from './tauriEnvironment';
+import { listen, TauriEvent } from "@tauri-apps/api/event";
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
+import type { WindowOptions } from "@tauri-apps/api/window";
+import { PhysicalPosition } from "@tauri-apps/api/dpi";
+import { getPreviousFocusAnchorContext, type FocusAnchorContext } from "../api/tauri";
+import type { TemplateValues } from "../store/useTemplateVariablesStore";
+import { isTauriEnvironment } from "./tauriEnvironment";
 
-const TEMPLATE_VARIABLES_WINDOW_LABEL = 'template-variables-dialog';
-export const TEMPLATE_VARIABLES_RESOLVED_EVENT = 'template-variables://resolved';
+const TEMPLATE_VARIABLES_WINDOW_LABEL = "template-variables-dialog";
+export const TEMPLATE_VARIABLES_RESOLVED_EVENT = "template-variables://resolved";
 
 const DIALOG_WIDTH = 400;
 const DIALOG_MIN_HEIGHT = 216;
@@ -24,7 +21,7 @@ export interface TemplateVariablesResolvedPayload {
 }
 
 const createRequestId = (): string => {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
   return `template-vars-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -33,13 +30,13 @@ const createRequestId = (): string => {
 const calculateDialogHeight = (variablesCount: number, maxDialogHeight: number): number => {
   const normalizedMaxHeight = Math.max(1, maxDialogHeight);
   const minDialogHeight = Math.min(DIALOG_MIN_HEIGHT, normalizedMaxHeight);
-  const estimatedHeight = DIALOG_BASE_HEIGHT + (variablesCount * DIALOG_ROW_HEIGHT);
+  const estimatedHeight = DIALOG_BASE_HEIGHT + variablesCount * DIALOG_ROW_HEIGHT;
   return Math.max(minDialogHeight, Math.min(normalizedMaxHeight, estimatedHeight));
 };
 
 const getMaxDialogHeight = (anchorContext: FocusAnchorContext | null): number => {
   const monitorHeight = anchorContext?.monitor_work_area.height;
-  if (typeof monitorHeight === 'number' && monitorHeight > 0) {
+  if (typeof monitorHeight === "number" && monitorHeight > 0) {
     return Math.max(1, Math.floor(monitorHeight * DIALOG_MAX_HEIGHT_RATIO));
   }
 
@@ -51,11 +48,15 @@ const buildDialogUrl = (
   requestId: string,
   variables: string[],
   maxHeight: number,
-  initialValues: TemplateValues,
+  initialValues: TemplateValues
 ): string => {
   const encodedVariables = encodeURIComponent(JSON.stringify(variables));
   const encodedInitialValues = encodeURIComponent(JSON.stringify(initialValues));
-  return `/?view=template-variables&requestId=${encodeURIComponent(requestId)}&variables=${encodedVariables}&maxHeight=${encodeURIComponent(String(maxHeight))}&initialValues=${encodedInitialValues}`;
+  return `/?view=template-variables&requestId=${encodeURIComponent(
+    requestId
+  )}&variables=${encodedVariables}&maxHeight=${encodeURIComponent(
+    String(maxHeight)
+  )}&initialValues=${encodedInitialValues}`;
 };
 
 const closeExistingDialogWindow = async (): Promise<void> => {
@@ -67,14 +68,14 @@ const closeExistingDialogWindow = async (): Promise<void> => {
 
 export async function requestTemplateVariablesDetached(
   variables: string[],
-  initialValues: TemplateValues = {},
+  initialValues: TemplateValues = {}
 ): Promise<TemplateValues | null> {
   if (variables.length === 0) {
     return {};
   }
 
   if (!isTauriEnvironment()) {
-    throw new Error('Detached template variables dialog requires Tauri runtime.');
+    throw new Error("Detached template variables dialog requires Tauri runtime.");
   }
 
   await closeExistingDialogWindow();
@@ -86,7 +87,7 @@ export async function requestTemplateVariablesDetached(
 
   const windowOptions: WindowOptions & { url: string } = {
     url: buildDialogUrl(requestId, variables, maxDialogHeight, initialValues),
-    title: 'Fill Template Variables',
+    title: "Fill Template Variables",
     width: DIALOG_WIDTH,
     height: dialogHeight,
     minWidth: DIALOG_WIDTH,
@@ -136,7 +137,7 @@ export async function requestTemplateVariablesDetached(
         return;
       }
       settle(event.payload.values ?? null);
-    },
+    }
   );
 
   const dialogWindow = new WebviewWindow(TEMPLATE_VARIABLES_WINDOW_LABEL, windowOptions);
@@ -157,8 +158,11 @@ export async function requestTemplateVariablesDetached(
   dialogWindow.once(TauriEvent.WINDOW_DESTROYED, () => {
     settle(null);
   });
-  dialogWindow.once('tauri://error', (event) => {
-    const errorMessage = typeof event.payload === 'string' ? event.payload : 'Failed to create template variables window.';
+  dialogWindow.once("tauri://error", (event) => {
+    const errorMessage =
+      typeof event.payload === "string"
+        ? event.payload
+        : "Failed to create template variables window.";
     settle(null, new Error(errorMessage));
   });
 
@@ -167,7 +171,7 @@ export async function requestTemplateVariablesDetached(
 
 const positionDialogNearAnchor = async (
   dialogWindow: WebviewWindow,
-  context: FocusAnchorContext,
+  context: FocusAnchorContext
 ): Promise<boolean> => {
   try {
     const windowSize = await dialogWindow.outerSize();
@@ -178,7 +182,10 @@ const positionDialogNearAnchor = async (
     await dialogWindow.setPosition(new PhysicalPosition(targetX, targetY));
     return true;
   } catch (error) {
-    console.error('[TemplateVariablesDetachedDialog] Failed to position detached window near anchor:', error);
+    console.error(
+      "[TemplateVariablesDetachedDialog] Failed to position detached window near anchor:",
+      error
+    );
     return false;
   }
 };

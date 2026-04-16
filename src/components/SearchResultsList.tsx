@@ -1,11 +1,11 @@
-import React from 'react';
-import { invoke } from '@tauri-apps/api/core';
-import type { Content } from '../types';
-import type { AiEngineConfig } from '../types/ai';
-import { BaseContentItem } from './DraggableContentList';
-import { executeContentInsert } from '../utils/insertExecution';
-import { stopGlobalKeydownDispatch, useGlobalKeydown } from '../hooks/useGlobalKeydown';
-import { useAppStore, useContentStore, useModalStore } from '../store';
+import React from "react";
+import { invoke } from "@tauri-apps/api/core";
+import type { Content } from "../types";
+import type { AiEngineConfig } from "../types/ai";
+import { BaseContentItem } from "./DraggableContentList";
+import { executeContentInsert } from "../utils/insertExecution";
+import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
+import { useAppStore, useContentStore, useModalStore } from "../store";
 
 interface SearchResultsListProps {
   results: Content[];
@@ -17,23 +17,23 @@ interface SearchResultsListProps {
 }
 
 function getSearchResultItemHeightClass(content: Content): string {
-  if (content.content_type === 'image') {
-    return 'h-[112px]';
+  if (content.content_type === "image") {
+    return "h-[112px]";
   }
 
-  if (content.content_type === 'video' && content.video_path) {
-    return 'h-[112px]';
+  if (content.content_type === "video" && content.video_path) {
+    return "h-[112px]";
   }
 
-  if (content.content_type === 'audio' && content.audio_path) {
-    return 'h-[112px]';
+  if (content.content_type === "audio" && content.audio_path) {
+    return "h-[112px]";
   }
 
-  if (content.content_type === 'text' && content.note_image_path) {
-    return 'h-[112px]';
+  if (content.content_type === "text" && content.note_image_path) {
+    return "h-[112px]";
   }
 
-  return 'h-[56px]';
+  return "h-[56px]";
 }
 
 export const SearchResultsList: React.FC<SearchResultsListProps> = ({
@@ -70,170 +70,184 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     return map;
   }, [results]);
 
-  const actions = React.useMemo(() => ({
-    onToggleStar: async (contentId: number, event: React.MouseEvent) => {
-      event.stopPropagation();
+  const actions = React.useMemo(
+    () => ({
+      onToggleStar: async (contentId: number, event: React.MouseEvent) => {
+        event.stopPropagation();
 
-      let shouldProceed = false;
-      setUpdatingStarIds((previous) => {
-        if (previous.has(contentId)) {
-          return previous;
-        }
-        const next = new Set(previous);
-        next.add(contentId);
-        shouldProceed = true;
-        return next;
-      });
-
-      if (!shouldProceed) {
-        return;
-      }
-
-      const content = contentById.get(contentId);
-      if (!content) {
+        let shouldProceed = false;
         setUpdatingStarIds((previous) => {
-          if (!previous.has(contentId)) return previous;
+          if (previous.has(contentId)) {
+            return previous;
+          }
           const next = new Set(previous);
-          next.delete(contentId);
+          next.add(contentId);
+          shouldProceed = true;
           return next;
         });
-        return;
-      }
 
-      try {
-        const updated = await invoke<Content>('update_content_starred', {
+        if (!shouldProceed) {
+          return;
+        }
+
+        const content = contentById.get(contentId);
+        if (!content) {
+          setUpdatingStarIds((previous) => {
+            if (!previous.has(contentId)) return previous;
+            const next = new Set(previous);
+            next.delete(contentId);
+            return next;
+          });
+          return;
+        }
+
+        try {
+          const updated = await invoke<Content>("update_content_starred", {
+            input: {
+              id: contentId,
+              is_starred: !content.is_starred,
+            },
+          });
+
+          const updates = {
+            is_starred: updated.is_starred,
+            updated_at: updated.updated_at,
+          };
+
+          updateContent(contentId, updates);
+          updateAppContent(contentId, updates);
+        } catch (error) {
+          console.error("Failed to toggle star from search results:", error);
+        } finally {
+          setUpdatingStarIds((previous) => {
+            if (!previous.has(contentId)) return previous;
+            const next = new Set(previous);
+            next.delete(contentId);
+            return next;
+          });
+        }
+      },
+      onEdit: (contentId: number) => {
+        openEditContentModal(contentId);
+      },
+      onMove: (contentId: number) => {
+        openMoveContentModal(contentId);
+      },
+      onDelete: (contentId: number) => {
+        openDeleteContentModal(contentId);
+      },
+      onApplyAiResult: async (contentId: number, nextValue: string) => {
+        const target = contentById.get(contentId);
+        if (!target) {
+          throw new Error("Content not found.");
+        }
+
+        const nextTextValue = target.content_type === "text" ? nextValue : target.text_value;
+        const nextNoteText =
+          target.content_type === "text"
+            ? target.note_text ?? null
+            : nextValue.trim()
+            ? nextValue
+            : null;
+
+        const updated = await invoke<Content>("update_content", {
           input: {
             id: contentId,
-            is_starred: !content.is_starred,
+            text_value: nextTextValue,
+            image_path: target.image_path ?? null,
+            video_path: target.video_path ?? null,
+            audio_path: target.audio_path ?? null,
+            note_text: nextNoteText,
+            note_image_path: target.note_image_path ?? null,
           },
         });
 
         const updates = {
-          is_starred: updated.is_starred,
+          text_value: updated.text_value,
+          note_text: updated.note_text,
           updated_at: updated.updated_at,
         };
 
         updateContent(contentId, updates);
         updateAppContent(contentId, updates);
+      },
+    }),
+    [
+      contentById,
+      openDeleteContentModal,
+      openEditContentModal,
+      openMoveContentModal,
+      updateAppContent,
+      updateContent,
+    ]
+  );
+
+  const handleMiddleMouseDown = React.useCallback(
+    async (contentId: number, event: React.MouseEvent<HTMLDivElement>) => {
+      if (event.defaultPrevented || inputMode !== "normal" || event.button !== 1) {
+        return;
+      }
+
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target?.closest('button, a, input, textarea, select, [contenteditable="true"]')) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      try {
+        const content = contentById.get(contentId);
+        await executeContentInsert(contentId, { content });
       } catch (error) {
-        console.error('Failed to toggle star from search results:', error);
-      } finally {
-        setUpdatingStarIds((previous) => {
-          if (!previous.has(contentId)) return previous;
-          const next = new Set(previous);
-          next.delete(contentId);
-          return next;
-        });
+        console.error("[SearchResultsList] Middle click insert failed:", error);
       }
     },
-    onEdit: (contentId: number) => {
-      openEditContentModal(contentId);
-    },
-    onMove: (contentId: number) => {
-      openMoveContentModal(contentId);
-    },
-    onDelete: (contentId: number) => {
-      openDeleteContentModal(contentId);
-    },
-    onApplyAiResult: async (contentId: number, nextValue: string) => {
-      const target = contentById.get(contentId);
-      if (!target) {
-        throw new Error('Content not found.');
+    [contentById, inputMode]
+  );
+
+  const handleGlobalKeyDown = React.useCallback(
+    (event: KeyboardEvent) => {
+      if (results.length === 0 || isAnyModalOpen()) {
+        return;
       }
 
-      const nextTextValue = target.content_type === 'text' ? nextValue : target.text_value;
-      const nextNoteText = target.content_type === 'text'
-        ? target.note_text ?? null
-        : (nextValue.trim() ? nextValue : null);
+      const target = event.target as HTMLElement | null;
+      const isEditableTarget =
+        !!target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (isEditableTarget) {
+        return;
+      }
 
-      const updated = await invoke<Content>('update_content', {
-        input: {
-          id: contentId,
-          text_value: nextTextValue,
-          image_path: target.image_path ?? null,
-          video_path: target.video_path ?? null,
-          audio_path: target.audio_path ?? null,
-          note_text: nextNoteText,
-          note_image_path: target.note_image_path ?? null,
-        },
-      });
+      const currentIndex =
+        selectedContentId !== null ? contentIdToIndex.get(selectedContentId) ?? -1 : -1;
 
-      const updates = {
-        text_value: updated.text_value,
-        note_text: updated.note_text,
-        updated_at: updated.updated_at,
-      };
-
-      updateContent(contentId, updates);
-      updateAppContent(contentId, updates);
+      switch (event.key) {
+        case "ArrowUp": {
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          const nextIndex =
+            currentIndex === -1
+              ? results.length - 1
+              : (currentIndex - 1 + results.length) % results.length;
+          onSelectResult(results[nextIndex]);
+          break;
+        }
+        case "ArrowDown": {
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % results.length;
+          onSelectResult(results[nextIndex]);
+          break;
+        }
+      }
     },
-  }), [contentById, openDeleteContentModal, openEditContentModal, openMoveContentModal, updateAppContent, updateContent]);
-
-  const handleMiddleMouseDown = React.useCallback(async (
-    contentId: number,
-    event: React.MouseEvent<HTMLDivElement>
-  ) => {
-    if (event.defaultPrevented || inputMode !== 'normal' || event.button !== 1) {
-      return;
-    }
-
-    const target = event.target instanceof HTMLElement ? event.target : null;
-    if (target?.closest('button, a, input, textarea, select, [contenteditable="true"]')) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    try {
-      const content = contentById.get(contentId);
-      await executeContentInsert(contentId, { content });
-    } catch (error) {
-      console.error('[SearchResultsList] Middle click insert failed:', error);
-    }
-  }, [contentById, inputMode]);
-
-  const handleGlobalKeyDown = React.useCallback((event: KeyboardEvent) => {
-    if (results.length === 0 || isAnyModalOpen()) {
-      return;
-    }
-
-    const target = event.target as HTMLElement | null;
-    const isEditableTarget = !!target && (
-      target.tagName === 'INPUT'
-      || target.tagName === 'TEXTAREA'
-      || target.tagName === 'SELECT'
-      || target.isContentEditable
-    );
-    if (isEditableTarget) {
-      return;
-    }
-
-    const currentIndex = selectedContentId !== null
-      ? (contentIdToIndex.get(selectedContentId) ?? -1)
-      : -1;
-
-    switch (event.key) {
-      case 'ArrowUp': {
-        event.preventDefault();
-        stopGlobalKeydownDispatch(event);
-        const nextIndex = currentIndex === -1
-          ? results.length - 1
-          : (currentIndex - 1 + results.length) % results.length;
-        onSelectResult(results[nextIndex]);
-        break;
-      }
-      case 'ArrowDown': {
-        event.preventDefault();
-        stopGlobalKeydownDispatch(event);
-        const nextIndex = currentIndex === -1
-          ? 0
-          : (currentIndex + 1) % results.length;
-        onSelectResult(results[nextIndex]);
-        break;
-      }
-    }
-  }, [contentIdToIndex, isAnyModalOpen, onSelectResult, results, selectedContentId]);
+    [contentIdToIndex, isAnyModalOpen, onSelectResult, results, selectedContentId]
+  );
 
   useGlobalKeydown(handleGlobalKeyDown, { priority: 20 });
 
@@ -247,31 +261,33 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     const selectedRow = resultsContainerRef.current?.querySelector<HTMLElement>(
       `[data-content-id="${selectedContentId}"]`
     );
-    selectedRow?.scrollIntoView({ block: 'nearest' });
+    selectedRow?.scrollIntoView({ block: "nearest" });
   }, [results, selectedContentId]);
 
-  const handleItemKeyDown = React.useCallback((
-    event: React.KeyboardEvent<HTMLDivElement>,
-    content: Content
-  ) => {
-    const target = event.target as HTMLElement | null;
-    if (
-      target
-      && target !== event.currentTarget
-      && target.closest('button, a, input, textarea, select, [role="switch"], [contenteditable="true"]')
-    ) {
-      return;
-    }
+  const handleItemKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>, content: Content) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        target !== event.currentTarget &&
+        target.closest(
+          'button, a, input, textarea, select, [role="switch"], [contenteditable="true"]'
+        )
+      ) {
+        return;
+      }
 
-    if (event.key !== 'Enter' && event.key !== ' ') {
-      return;
-    }
+      if (event.key !== "Enter" && event.key !== " ") {
+        return;
+      }
 
-    if (event.key === ' ') {
-      event.preventDefault();
-    }
-    onSelectResult(content);
-  }, [onSelectResult]);
+      if (event.key === " ") {
+        event.preventDefault();
+      }
+      onSelectResult(content);
+    },
+    [onSelectResult]
+  );
 
   if (results.length === 0) {
     return (
@@ -291,27 +307,25 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           const isSelected = selectedContentId === content.id;
 
           return (
-            <div
-              key={`search-result-${content.id}`}
-              className="w-full box-border pb-[1px]"
-            >
+            <div key={`search-result-${content.id}`} className="w-full box-border pb-[1px]">
               <BaseContentItem
                 content={content}
                 config={{
                   isSelected,
                   containerClassName: [
-                    'cursor-pointer touch-none select-none gap-3 p-3',
+                    "cursor-pointer touch-none select-none gap-3 p-3",
                     getSearchResultItemHeightClass(content),
-                  ].join(' '),
+                  ].join(" "),
                   containerProps: {
                     onClick: () => onSelectResult(content),
                     onMouseDownCapture: (event: React.MouseEvent<HTMLDivElement>) => {
                       void handleMiddleMouseDown(content.id, event);
                     },
-                    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => handleItemKeyDown(event, content),
-                    role: 'button',
+                    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) =>
+                      handleItemKeyDown(event, content),
+                    role: "button",
                     tabIndex: 0,
-                    'aria-label': `Search result ${content.display_id ?? content.id}`,
+                    "aria-label": `Search result ${content.display_id ?? content.id}`,
                   },
                 }}
                 actions={actions}

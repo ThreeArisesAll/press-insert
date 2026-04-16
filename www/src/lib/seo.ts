@@ -67,7 +67,9 @@ const setCanonical = (href: string) => {
 
 const removeManagedSchemaScripts = () => {
   document
-    .querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"][data-managed-seo="true"]')
+    .querySelectorAll<HTMLScriptElement>(
+      'script[type="application/ld+json"][data-managed-seo="true"]'
+    )
     .forEach((node) => node.remove());
 };
 

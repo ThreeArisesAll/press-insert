@@ -1,17 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getAiEngineConfig as getAiEngineConfigApi,
   setAiEngineConfig as setAiEngineConfigApi,
   validateAiProvider as validateAiProviderApi,
-} from '../api/tauri';
-import type { AiEngineConfig, AiProviderConfig } from '../types';
-import { DEFAULT_AI_ENGINE_CONFIG } from '../types/ai';
-import { isTauriEnvironment } from '../utils/tauriEnvironment';
+} from "../api/tauri";
+import type { AiEngineConfig, AiProviderConfig } from "../types";
+import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+import { isTauriEnvironment } from "../utils/tauriEnvironment";
 
 interface UseAiEngineConfigResult {
   aiEngineConfig: AiEngineConfig;
   handleAiEngineConfigChange: (config: AiEngineConfig) => void;
-  handleValidateAiProvider: (provider: AiProviderConfig) => ReturnType<typeof validateAiProviderApi>;
+  handleValidateAiProvider: (
+    provider: AiProviderConfig
+  ) => ReturnType<typeof validateAiProviderApi>;
 }
 
 export function useAiEngineConfig(): UseAiEngineConfigResult {
@@ -53,7 +55,7 @@ export function useAiEngineConfig(): UseAiEngineConfigResult {
         aiConfigHydratedRef.current = true;
       })
       .catch((error) => {
-        console.error('[useAiEngineConfig] Failed to load AI engine config:', error);
+        console.error("[useAiEngineConfig] Failed to load AI engine config:", error);
         aiConfigHydratedRef.current = true;
       });
 
@@ -69,7 +71,7 @@ export function useAiEngineConfig(): UseAiEngineConfigResult {
 
     const timer = setTimeout(() => {
       void setAiEngineConfigApi(aiEngineConfig).catch((error) => {
-        console.error('[useAiEngineConfig] Failed to persist AI engine config:', error);
+        console.error("[useAiEngineConfig] Failed to persist AI engine config:", error);
       });
     }, 250);
 

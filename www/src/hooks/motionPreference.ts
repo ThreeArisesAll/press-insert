@@ -13,7 +13,9 @@ export type MotionPreferenceContextValue = {
   toggleForceMotion: () => void;
 };
 
-export const MotionPreferenceContext = createContext<MotionPreferenceContextValue | undefined>(undefined);
+export const MotionPreferenceContext = createContext<MotionPreferenceContextValue | undefined>(
+  undefined
+);
 
 export const useMotionPreference = () => {
   const context = useContext(MotionPreferenceContext);

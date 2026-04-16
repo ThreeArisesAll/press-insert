@@ -1,5 +1,5 @@
-import { invoke } from '@tauri-apps/api/core';
-import { Content } from '../types';
+import { invoke } from "@tauri-apps/api/core";
+import { Content } from "../types";
 
 // ============================================================================
 // Types
@@ -7,7 +7,7 @@ import { Content } from '../types';
 
 export interface CreateContentParams {
   library_id: number;
-  content_type: 'text' | 'image' | 'video' | 'audio';
+  content_type: "text" | "image" | "video" | "audio";
   text_value?: string;
   image_path?: string;
   video_path?: string;
@@ -34,33 +34,33 @@ export interface UpdateContentParams {
 
 export const contentApi = {
   async getByLibrary(libraryId: number): Promise<Content[]> {
-    return invoke<Content[]>('get_contents', {
+    return invoke<Content[]>("get_contents", {
       libraryId,
     });
   },
 
   async create(params: CreateContentParams): Promise<Content> {
-    return invoke<Content>('create_content', {
+    return invoke<Content>("create_content", {
       input: {
         library_id: params.library_id,
         content_type: params.content_type,
-        text_value: params.content_type === 'text' ? params.text_value ?? null : null,
-        image_path: params.content_type === 'image' ? params.image_path ?? null : null,
-        video_path: params.content_type === 'video' ? params.video_path ?? null : null,
-        audio_path: params.content_type === 'audio' ? params.audio_path ?? null : null,
+        text_value: params.content_type === "text" ? params.text_value ?? null : null,
+        image_path: params.content_type === "image" ? params.image_path ?? null : null,
+        video_path: params.content_type === "video" ? params.video_path ?? null : null,
+        audio_path: params.content_type === "audio" ? params.audio_path ?? null : null,
         note_text:
-          (params.content_type === 'image'
-            || params.content_type === 'video'
-            || params.content_type === 'audio')
+          params.content_type === "image" ||
+          params.content_type === "video" ||
+          params.content_type === "audio"
             ? params.note_text ?? null
             : null,
-        note_image_path: params.content_type === 'text' ? params.note_image_path ?? null : null,
+        note_image_path: params.content_type === "text" ? params.note_image_path ?? null : null,
       },
     });
   },
 
   async update(params: UpdateContentParams): Promise<Content> {
-    let latest = await invoke<Content>('get_content', { id: params.id });
+    let latest = await invoke<Content>("get_content", { id: params.id });
 
     if (
       params.text_value !== undefined ||
@@ -70,7 +70,7 @@ export const contentApi = {
       params.note_text !== undefined ||
       params.note_image_path !== undefined
     ) {
-      latest = await invoke<Content>('update_content', {
+      latest = await invoke<Content>("update_content", {
         input: {
           id: params.id,
           text_value: params.text_value ?? latest.text_value,
@@ -84,7 +84,7 @@ export const contentApi = {
     }
 
     if (params.is_starred !== undefined) {
-      latest = await invoke<Content>('update_content_starred', {
+      latest = await invoke<Content>("update_content_starred", {
         input: {
           id: params.id,
           is_starred: params.is_starred,
@@ -93,7 +93,7 @@ export const contentApi = {
     }
 
     if (params.position !== undefined) {
-      await invoke<void>('update_content_position', {
+      await invoke<void>("update_content_position", {
         input: {
           id: params.id,
           position: params.position,
@@ -106,7 +106,7 @@ export const contentApi = {
   },
 
   async delete(id: number): Promise<void> {
-    await invoke<void>('delete_content', { id });
+    await invoke<void>("delete_content", { id });
   },
 
   async move(
@@ -116,16 +116,16 @@ export const contentApi = {
     newPosition: number
   ): Promise<Content> {
     if (fromLibraryId === toLibraryId) {
-      await invoke<void>('update_content_position', {
+      await invoke<void>("update_content_position", {
         input: {
           id: contentId,
           position: newPosition,
         },
       });
-      return invoke<Content>('get_content', { id: contentId });
+      return invoke<Content>("get_content", { id: contentId });
     }
 
-    return invoke<Content>('move_content_to_library', {
+    return invoke<Content>("move_content_to_library", {
       input: {
         content_id: contentId,
         new_library_id: toLibraryId,
@@ -134,8 +134,8 @@ export const contentApi = {
   },
 
   async toggleStar(id: number): Promise<Content> {
-    const content = await invoke<Content>('get_content', { id });
-    return invoke<Content>('update_content_starred', {
+    const content = await invoke<Content>("get_content", { id });
+    return invoke<Content>("update_content_starred", {
       input: {
         id,
         is_starred: !content.is_starred,
@@ -146,7 +146,7 @@ export const contentApi = {
   async reorder(libraryId: number, contentIds: number[]): Promise<Content[]> {
     await Promise.all(
       contentIds.map((id, index) =>
-        invoke<void>('update_content_position', {
+        invoke<void>("update_content_position", {
           input: {
             id,
             position: index,
@@ -155,6 +155,6 @@ export const contentApi = {
       )
     );
 
-    return invoke<Content[]>('get_contents', { libraryId });
+    return invoke<Content[]>("get_contents", { libraryId });
   },
 };

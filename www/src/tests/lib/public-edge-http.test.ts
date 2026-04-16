@@ -12,13 +12,10 @@ describe("public edge http helpers", () => {
   it("parses configured allowlist origins and normalizes the fallback site url", () => {
     const origins = parseAllowedOrigins(
       " https://checkout.pressinsert.app , https://pressinsert.app/path , invalid-origin ",
-      "https://pressinsert.app/payment/success",
+      "https://pressinsert.app/payment/success"
     );
 
-    expect(origins).toEqual([
-      "https://pressinsert.app",
-      "https://checkout.pressinsert.app",
-    ]);
+    expect(origins).toEqual(["https://pressinsert.app", "https://checkout.pressinsert.app"]);
   });
 
   it("accepts allowed origins and rejects disallowed origins", async () => {
@@ -71,7 +68,7 @@ describe("public edge http helpers", () => {
 
     expect(getClientIp(request)).toBe("203.0.113.10");
     expect(buildRequestFingerprintSource("claim-license", request, ["token-hash"])).toBe(
-      "claim-license|203.0.113.10|https://pressinsert.app|VitestBrowser/1.0|token-hash",
+      "claim-license|203.0.113.10|https://pressinsert.app|VitestBrowser/1.0|token-hash"
     );
   });
 });

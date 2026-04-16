@@ -187,7 +187,6 @@ fn get_cpu_id() -> Result<String> {
     Err(MachineIdError::UnsupportedPlatform)
 }
 
-
 /// Platform-specific machine code generation
 #[cfg(target_os = "windows")]
 fn get_platform_machine_code() -> Result<String> {

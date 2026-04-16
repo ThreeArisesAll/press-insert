@@ -9,10 +9,10 @@
  * Check for the existence of window.__TAURI__ or window.__TAURI_INTERNALS__
  */
 export function isTauriEnvironment(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === "undefined") return false;
 
-  const hasTauri = '__TAURI__' in window;
-  const hasTauriInternals = '__TAURI_INTERNALS__' in window;
+  const hasTauri = "__TAURI__" in window;
+  const hasTauriInternals = "__TAURI_INTERNALS__" in window;
 
   return hasTauri || hasTauriInternals;
 }
@@ -21,6 +21,6 @@ export function isTauriEnvironment(): boolean {
  * Check whether the Tauri event bridge is available.
  */
 export function hasTauriEventBridge(): boolean {
-  if (typeof window === 'undefined') return false;
-  return '__TAURI_INTERNALS__' in window;
+  if (typeof window === "undefined") return false;
+  return "__TAURI_INTERNALS__" in window;
 }

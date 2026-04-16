@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { listen } from '@tauri-apps/api/event';
-import { save } from '@tauri-apps/plugin-dialog';
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { save } from "@tauri-apps/plugin-dialog";
 import {
   detectImportJsonFormat,
   exportCustomLibrariesJson,
@@ -14,13 +14,13 @@ import {
   type ExportCustomLibrariesToFileResult,
   type ImportCustomLibrariesJsonResult,
   type ImportMode,
-} from '../../api/tauri';
-import { isTauriEnvironment } from '../../utils/tauriEnvironment';
-import { Folder, Upload } from '../icons';
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from './ModalTemplate';
+} from "../../api/tauri";
+import { isTauriEnvironment } from "../../utils/tauriEnvironment";
+import { Folder, Upload } from "../icons";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./ModalTemplate";
 
-type WizardStep = 'select' | 'import-file' | 'import-mode' | 'running' | 'result';
-type WizardOperation = 'export' | 'import';
+type WizardStep = "select" | "import-file" | "import-mode" | "running" | "result";
+type WizardOperation = "export" | "import";
 
 interface WizardResult {
   operation: WizardOperation;
@@ -38,12 +38,12 @@ function extractErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.trim()) {
     return error.message;
   }
-  if (typeof error === 'string' && error.trim()) {
+  if (typeof error === "string" && error.trim()) {
     return error;
   }
-  if (typeof error === 'object' && error !== null && 'message' in error) {
+  if (typeof error === "object" && error !== null && "message" in error) {
     const message = (error as { message?: unknown }).message;
-    if (typeof message === 'string' && message.trim()) {
+    if (typeof message === "string" && message.trim()) {
       return message;
     }
   }
@@ -55,11 +55,11 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   onClose,
   onImportFinished,
 }) => {
-  const [step, setStep] = useState<WizardStep>('select');
-  const [operation, setOperation] = useState<WizardOperation>('export');
-  const [importMode, setImportMode] = useState<ImportMode>('incremental');
-  const [importFileName, setImportFileName] = useState('');
-  const [importJsonData, setImportJsonData] = useState('');
+  const [step, setStep] = useState<WizardStep>("select");
+  const [operation, setOperation] = useState<WizardOperation>("export");
+  const [importMode, setImportMode] = useState<ImportMode>("incremental");
+  const [importFileName, setImportFileName] = useState("");
+  const [importJsonData, setImportJsonData] = useState("");
   const [detectedFormat, setDetectedFormat] = useState<DetectImportJsonFormatResult | null>(null);
   const [progress, setProgress] = useState<DataTransferProgressEvent | null>(null);
   const [displayProgressPercent, setDisplayProgressPercent] = useState(0);
@@ -68,11 +68,11 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   const [result, setResult] = useState<WizardResult | null>(null);
 
   const resetWizard = useCallback(() => {
-    setStep('select');
-    setOperation('export');
-    setImportMode('incremental');
-    setImportFileName('');
-    setImportJsonData('');
+    setStep("select");
+    setOperation("export");
+    setImportMode("incremental");
+    setImportFileName("");
+    setImportJsonData("");
     setDetectedFormat(null);
     setProgress(null);
     setDisplayProgressPercent(0);
@@ -99,34 +99,43 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
 
     const register = async () => {
       try {
-        const progressUnlisten = await listen<DataTransferProgressEvent>('data-transfer://progress', (event) => {
-          if (mounted) {
-            setProgress(event.payload);
+        const progressUnlisten = await listen<DataTransferProgressEvent>(
+          "data-transfer://progress",
+          (event) => {
+            if (mounted) {
+              setProgress(event.payload);
+            }
           }
-        });
+        );
         if (!mounted) {
           progressUnlisten();
           return;
         }
         unlistenProgress = progressUnlisten;
 
-        const completedUnlisten = await listen<DataTransferCompletedEvent>('data-transfer://completed', () => {
-          if (mounted) {
-            setIsRunning(false);
+        const completedUnlisten = await listen<DataTransferCompletedEvent>(
+          "data-transfer://completed",
+          () => {
+            if (mounted) {
+              setIsRunning(false);
+            }
           }
-        });
+        );
         if (!mounted) {
           completedUnlisten();
           return;
         }
         unlistenCompleted = completedUnlisten;
 
-        const failedUnlisten = await listen<DataTransferFailedEvent>('data-transfer://failed', (event) => {
-          if (mounted) {
-            setIsRunning(false);
-            setError(event.payload.message);
+        const failedUnlisten = await listen<DataTransferFailedEvent>(
+          "data-transfer://failed",
+          (event) => {
+            if (mounted) {
+              setIsRunning(false);
+              setError(event.payload.message);
+            }
           }
-        });
+        );
         if (!mounted) {
           failedUnlisten();
           return;
@@ -135,7 +144,11 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       } catch (listenError) {
         if (mounted) {
           setIsRunning(false);
-          setError(listenError instanceof Error ? listenError.message : 'Failed to subscribe to data transfer events.');
+          setError(
+            listenError instanceof Error
+              ? listenError.message
+              : "Failed to subscribe to data transfer events."
+          );
         }
       }
     };
@@ -155,7 +168,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   }, [progress]);
 
   useEffect(() => {
-    if (step !== 'running') {
+    if (step !== "running") {
       return;
     }
     setDisplayProgressPercent((current) => Math.max(current, progressPercent));
@@ -171,33 +184,33 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     setProgress(null);
     setDisplayProgressPercent(0);
     setIsRunning(true);
-    setStep('running');
+    setStep("running");
 
     try {
       const selectedPath = await save({
-        title: 'Export JSON Data',
-        defaultPath: 'press-insert-custom-libraries.json',
-        filters: [{ name: 'JSON', extensions: ['json'] }],
+        title: "Export JSON Data",
+        defaultPath: "press-insert-custom-libraries.json",
+        filters: [{ name: "JSON", extensions: ["json"] }],
       });
-      if (typeof selectedPath !== 'string' || !selectedPath.trim()) {
+      if (typeof selectedPath !== "string" || !selectedPath.trim()) {
         setResult({
-          operation: 'export',
-          summary: 'Export cancelled. No file was saved.',
+          operation: "export",
+          summary: "Export cancelled. No file was saved.",
           details: [],
         });
-        setStep('result');
+        setStep("result");
         return;
       }
       if (!isTauriEnvironment()) {
-        throw new Error('Export is only available in Tauri environment.');
+        throw new Error("Export is only available in Tauri environment.");
       }
 
       let exportResult: ExportCustomLibrariesToFileResult;
       let usedFallback = false;
       try {
-        exportResult = await exportCustomLibrariesToFile(selectedPath, 'best-effort');
+        exportResult = await exportCustomLibrariesToFile(selectedPath, "best-effort");
       } catch (streamError) {
-        const payload = await exportCustomLibrariesJson(true, 'best-effort');
+        const payload = await exportCustomLibrariesJson(true, "best-effort");
         await saveExportJsonFile(selectedPath, payload.json_data);
         exportResult = {
           file_path: selectedPath,
@@ -209,7 +222,10 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           warnings: payload.warnings,
         };
         usedFallback = true;
-        console.warn('[LibraryImportExportWizardModal] Streaming export failed, used JSON fallback:', streamError);
+        console.warn(
+          "[LibraryImportExportWizardModal] Streaming export failed, used JSON fallback:",
+          streamError
+        );
       }
 
       const details = [
@@ -224,14 +240,16 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       }
 
       setResult({
-        operation: 'export',
-        summary: usedFallback ? 'Export completed successfully (fallback mode).' : 'Export completed successfully.',
+        operation: "export",
+        summary: usedFallback
+          ? "Export completed successfully (fallback mode)."
+          : "Export completed successfully.",
         details,
       });
-      setStep('result');
+      setStep("result");
     } catch (loadError) {
-      setError(extractErrorMessage(loadError, 'Failed to export data.'));
-      setStep('result');
+      setError(extractErrorMessage(loadError, "Failed to export data."));
+      setStep("result");
     } finally {
       setIsRunning(false);
     }
@@ -241,20 +259,28 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     setError(null);
     setIsRunning(true);
     setImportFileName(file.name);
-    setImportJsonData('');
+    setImportJsonData("");
     setDetectedFormat(null);
     try {
       const jsonText = await file.text();
       const detection = await detectImportJsonFormat(jsonText);
       if (!detection.is_supported) {
-        setError(detection.message || 'Unsupported JSON format. Please choose a JSON file exported from Press Insert.');
+        setError(
+          detection.message ||
+            "Unsupported JSON format. Please choose a JSON file exported from Press Insert."
+        );
         return;
       }
       setImportJsonData(jsonText);
       setDetectedFormat(detection);
-      setStep('import-mode');
+      setStep("import-mode");
     } catch (loadError) {
-      setError(extractErrorMessage(loadError, 'Invalid JSON file. Please choose a JSON file exported from Press Insert.'));
+      setError(
+        extractErrorMessage(
+          loadError,
+          "Invalid JSON file. Please choose a JSON file exported from Press Insert."
+        )
+      );
     } finally {
       setIsRunning(false);
     }
@@ -266,16 +292,19 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     setProgress(null);
     setDisplayProgressPercent(0);
     setIsRunning(true);
-    setStep('running');
+    setStep("running");
 
     try {
-      const importResult: ImportCustomLibrariesJsonResult = await importCustomLibrariesJson(importJsonData, importMode);
+      const importResult: ImportCustomLibrariesJsonResult = await importCustomLibrariesJson(
+        importJsonData,
+        importMode
+      );
       if (onImportFinished) {
         await onImportFinished();
       }
       setResult({
-        operation: 'import',
-        summary: 'Import completed successfully.',
+        operation: "import",
+        summary: "Import completed successfully.",
         details: [
           `Libraries processed: ${importResult.libraries_processed}`,
           `Added: ${importResult.contents_added}`,
@@ -283,27 +312,27 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           `Skipped: ${importResult.contents_skipped}`,
         ],
       });
-      setStep('result');
+      setStep("result");
     } catch (loadError) {
-      setError(extractErrorMessage(loadError, 'Failed to import data.'));
-      setStep('result');
+      setError(extractErrorMessage(loadError, "Failed to import data."));
+      setStep("result");
     } finally {
       setIsRunning(false);
     }
   }, [importJsonData, importMode, onImportFinished]);
 
   const handleConfirmShortcut = useCallback(() => {
-    if (step === 'import-mode') {
+    if (step === "import-mode") {
       void handleImport();
       return;
     }
 
-    if (step === 'result') {
+    if (step === "result") {
       resetWizard();
     }
   }, [step, handleImport, resetWizard]);
 
-  const isConfirmShortcutDisabled = step !== 'import-mode' && step !== 'result';
+  const isConfirmShortcutDisabled = step !== "import-mode" && step !== "result";
 
   return (
     <ModalTemplate
@@ -314,42 +343,55 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       title="Import / Export Data"
       maxWidth="lg"
     >
-      {step === 'select' && (
+      {step === "select" && (
         <ModalSection>
           <p className="text-sm text-foreground-variant">
-            Export all custom libraries as JSON, or import JSON and apply incremental updates or full overwrite.
+            Export all custom libraries as JSON, or import JSON and apply incremental updates or
+            full overwrite.
           </p>
           <div className="grid grid-cols-1 gap-2">
             <button
               type="button"
               className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat"
               onClick={() => {
-                setOperation('export');
+                setOperation("export");
                 void handleExport();
               }}
             >
-              <div className="flex items-center gap-2 text-foreground"><Folder className="w-5 h-5" />Export JSON</div>
-              <p className="mt-1 text-sm text-foreground-variant">Full export of all custom libraries</p>
+              <div className="flex items-center gap-2 text-foreground">
+                <Folder className="w-5 h-5" />
+                Export JSON
+              </div>
+              <p className="mt-1 text-sm text-foreground-variant">
+                Full export of all custom libraries
+              </p>
             </button>
             <button
               type="button"
               className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat"
               onClick={() => {
-                setOperation('import');
+                setOperation("import");
                 setError(null);
-                setStep('import-file');
+                setStep("import-file");
               }}
             >
-              <div className="flex items-center gap-2 text-foreground"><Upload className="w-5 h-5" />Import JSON</div>
-              <p className="mt-1 text-sm text-foreground-variant">Auto-detect format, then choose incremental or overwrite</p>
+              <div className="flex items-center gap-2 text-foreground">
+                <Upload className="w-5 h-5" />
+                Import JSON
+              </div>
+              <p className="mt-1 text-sm text-foreground-variant">
+                Auto-detect format, then choose incremental or overwrite
+              </p>
             </button>
           </div>
         </ModalSection>
       )}
 
-      {step === 'import-file' && (
+      {step === "import-file" && (
         <ModalSection>
-          <p className="text-sm text-foreground-variant">Choose a JSON file exported from Press Insert:</p>
+          <p className="text-sm text-foreground-variant">
+            Choose a JSON file exported from Press Insert:
+          </p>
           <div className="flex items-center gap-4 min-w-0">
             <label
               htmlFor="library-import-file-input"
@@ -361,7 +403,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
               className="min-w-0 flex-1 truncate text-sm text-foreground-variant"
               title={importFileName || undefined}
             >
-              {importFileName || 'No file selected.'}
+              {importFileName || "No file selected."}
             </p>
           </div>
           <input
@@ -380,44 +422,53 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         </ModalSection>
       )}
 
-      {step === 'import-mode' && detectedFormat && (
+      {step === "import-mode" && detectedFormat && (
         <ModalSection>
           <p className="text-sm text-foreground-variant">
-            Detected format: <span className="text-foreground">{detectedFormat.detected_format}</span>, libraries:
-            {' '}<span className="text-foreground">{detectedFormat.library_count}</span>, contents:
-            {' '}<span className="text-foreground">{detectedFormat.content_count}</span>
+            Detected format:{" "}
+            <span className="text-foreground">{detectedFormat.detected_format}</span>, libraries:{" "}
+            <span className="text-foreground">{detectedFormat.library_count}</span>, contents:{" "}
+            <span className="text-foreground">{detectedFormat.content_count}</span>
           </p>
           <div className="space-y-2">
             <label className="flex items-center gap-2 p-4 bg-surface rounded-lg cursor-pointer perfect-flat">
               <input
                 type="radio"
                 name="import-mode"
-                checked={importMode === 'incremental'}
-                onChange={() => setImportMode('incremental')}
+                checked={importMode === "incremental"}
+                onChange={() => setImportMode("incremental")}
               />
-              <span className="text-sm text-foreground">Incremental update: match by content fingerprint and update/add</span>
+              <span className="text-sm text-foreground">
+                Incremental update: match by content fingerprint and update/add
+              </span>
             </label>
             <label className="flex items-center gap-2 p-4 bg-surface rounded-lg cursor-pointer perfect-flat">
               <input
                 type="radio"
                 name="import-mode"
-                checked={importMode === 'overwrite'}
-                onChange={() => setImportMode('overwrite')}
+                checked={importMode === "overwrite"}
+                onChange={() => setImportMode("overwrite")}
               />
-              <span className="text-sm text-foreground">Overwrite: remove all existing custom libraries then import</span>
+              <span className="text-sm text-foreground">
+                Overwrite: remove all existing custom libraries then import
+              </span>
             </label>
           </div>
           <ModalActions>
-            <ModalButton variant="surface" onClick={closeModal}>Close</ModalButton>
-            <ModalButton variant="secondary" onClick={() => void handleImport()}>Import</ModalButton>
+            <ModalButton variant="surface" onClick={closeModal}>
+              Close
+            </ModalButton>
+            <ModalButton variant="secondary" onClick={() => void handleImport()}>
+              Import
+            </ModalButton>
           </ModalActions>
         </ModalSection>
       )}
 
-      {step === 'running' && (
+      {step === "running" && (
         <ModalSection>
           <p className="text-foreground">
-            {operation === 'export' ? 'Exporting data...' : 'Importing data...'}
+            {operation === "export" ? "Exporting data..." : "Importing data..."}
           </p>
           <div className="relative w-full h-2 rounded-full bg-surface overflow-hidden">
             <div
@@ -426,27 +477,35 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
               style={{ transform: `scaleX(${displayProgressPercent / 100})` }}
             />
           </div>
-          <p className="text-sm text-foreground-variant">{progress?.message ?? 'Preparing operation...'}</p>
+          <p className="text-sm text-foreground-variant">
+            {progress?.message ?? "Preparing operation..."}
+          </p>
         </ModalSection>
       )}
 
-      {step === 'result' && (
+      {step === "result" && (
         <ModalSection>
-          <p className="text-foreground">{result?.summary ?? 'Operation finished.'}</p>
+          <p className="text-foreground">{result?.summary ?? "Operation finished."}</p>
           <div className="space-y-2">
             {result?.details.map((line) => (
-              <p key={line} className="text-sm text-foreground-variant">{line}</p>
+              <p key={line} className="text-sm text-foreground-variant">
+                {line}
+              </p>
             ))}
           </div>
           {error && <p className="text-sm font-semibold text-destructive">{error}</p>}
         </ModalSection>
       )}
 
-      {step !== 'running' && step !== 'import-mode' && (
+      {step !== "running" && step !== "import-mode" && (
         <ModalActions>
-          <ModalButton variant="surface" onClick={closeModal}>Close</ModalButton>
-          {step === 'result' && (
-            <ModalButton variant="secondary" onClick={resetWizard}>Reset Wizard</ModalButton>
+          <ModalButton variant="surface" onClick={closeModal}>
+            Close
+          </ModalButton>
+          {step === "result" && (
+            <ModalButton variant="secondary" onClick={resetWizard}>
+              Reset Wizard
+            </ModalButton>
           )}
         </ModalActions>
       )}

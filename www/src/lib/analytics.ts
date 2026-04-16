@@ -2,12 +2,7 @@ export interface AnalyticsEventParams {
   [key: string]: string | number | boolean | null | undefined;
 }
 
-type UtmParamKey =
-  | "utm_source"
-  | "utm_medium"
-  | "utm_campaign"
-  | "utm_term"
-  | "utm_content";
+type UtmParamKey = "utm_source" | "utm_medium" | "utm_campaign" | "utm_term" | "utm_content";
 
 type StoredUtmParams = Partial<Record<UtmParamKey, string>>;
 
@@ -55,7 +50,7 @@ export const trackEvent = (eventName: string, params: AnalyticsEventParams = {})
 
   const contextParams = ATTRIBUTED_EVENT_NAMES.has(eventName) ? getAttributionParams() : {};
   const cleanParams = Object.fromEntries(
-    Object.entries({ ...params, ...contextParams }).filter(([, value]) => value !== undefined),
+    Object.entries({ ...params, ...contextParams }).filter(([, value]) => value !== undefined)
   );
 
   window.gtag("event", eventName, cleanParams);

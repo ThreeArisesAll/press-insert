@@ -147,7 +147,8 @@ export function Waves({
     const container = containerRef.current;
     if (!canvas || !container) return;
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const isLandingPageForcedMotion = document.documentElement.getAttribute("data-motion") === "full";
+    const isLandingPageForcedMotion =
+      document.documentElement.getAttribute("data-motion") === "full";
     const prefersReducedMotion = mediaQuery.matches && !forceMotion && !isLandingPageForcedMotion;
     let animationFrameId = 0;
 
@@ -208,20 +209,22 @@ export function Waves({
       return {
         x:
           0.5 *
-          ((2 * p1.x) +
+          (2 * p1.x +
             (-p0.x + p2.x) * t +
             (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
             (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
         y:
           0.5 *
-          ((2 * p1.y) +
+          (2 * p1.y +
             (-p0.y + p2.y) * t +
             (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
             (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
       };
     }
 
-    function buildSmoothPoints(points: Array<{ x: number; y: number; wave: { x: number; y: number } }>): Point[] {
+    function buildSmoothPoints(
+      points: Array<{ x: number; y: number; wave: { x: number; y: number } }>
+    ): Point[] {
       const movedPoints = points.map(moved);
       if (movedPoints.length < 2) {
         return movedPoints;
@@ -293,7 +296,18 @@ export function Waves({
       }
       window.removeEventListener("resize", onResize);
     };
-  }, [lineColor, backgroundColor, waveSpeedX, waveSpeedY, waveAmpX, waveAmpY, xGap, yGap, segmentCount, forceMotion]);
+  }, [
+    lineColor,
+    backgroundColor,
+    waveSpeedX,
+    waveSpeedY,
+    waveAmpX,
+    waveAmpY,
+    xGap,
+    yGap,
+    segmentCount,
+    forceMotion,
+  ]);
 
   return (
     <div

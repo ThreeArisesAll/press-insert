@@ -29,7 +29,7 @@ describe("AI system prompt helpers", () => {
     };
 
     expect(getEffectiveAiSystemPrompt("x_post", functionParams)).toBe(
-      "Custom X post instructions.",
+      "Custom X post instructions."
     );
   });
 
@@ -43,7 +43,7 @@ describe("AI system prompt helpers", () => {
     };
 
     expect(getEffectiveAiSystemPrompt("x_post", functionParams)).toBe(
-      getDefaultAiSystemPrompt("x_post", functionParams),
+      getDefaultAiSystemPrompt("x_post", functionParams)
     );
   });
 });

@@ -160,7 +160,7 @@ export async function verifyLicense(request: VerifyLicenseRequest): Promise<Veri
  * 激活许可证
  */
 export async function activateLicense(
-  request: ActivateLicenseRequest,
+  request: ActivateLicenseRequest
 ): Promise<ActivateLicenseResponse> {
   try {
     const response = await fetch(`${API_BASE_URL}/activate-license`, {
@@ -192,7 +192,7 @@ export async function activateLicense(
  * 撤销许可证激活
  */
 export async function deactivateLicense(
-  request: DeactivateLicenseRequest,
+  request: DeactivateLicenseRequest
 ): Promise<DeactivateLicenseResponse> {
   try {
     const response = await fetch(`${API_BASE_URL}/deactivate-license`, {

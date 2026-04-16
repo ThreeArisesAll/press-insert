@@ -1,7 +1,7 @@
-import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { LibraryImportExportWizardModal } from '../components/modals/LibraryImportExportWizardModal';
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { LibraryImportExportWizardModal } from "../components/modals/LibraryImportExportWizardModal";
 
 const mockExportCustomLibrariesToFile = vi.fn();
 const mockExportCustomLibrariesJson = vi.fn();
@@ -11,15 +11,15 @@ const mockSaveExportJsonFile = vi.fn();
 const mockListen = vi.fn();
 const mockDialogSave = vi.fn();
 
-vi.mock('@tauri-apps/api/event', () => ({
+vi.mock("@tauri-apps/api/event", () => ({
   listen: (...args: unknown[]) => mockListen(...args),
 }));
 
-vi.mock('@tauri-apps/plugin-dialog', () => ({
+vi.mock("@tauri-apps/plugin-dialog", () => ({
   save: (...args: unknown[]) => mockDialogSave(...args),
 }));
 
-vi.mock('../api/tauri', () => ({
+vi.mock("../api/tauri", () => ({
   exportCustomLibrariesToFile: (...args: unknown[]) => mockExportCustomLibrariesToFile(...args),
   exportCustomLibrariesJson: (...args: unknown[]) => mockExportCustomLibrariesJson(...args),
   saveExportJsonFile: (...args: unknown[]) => mockSaveExportJsonFile(...args),
@@ -27,13 +27,13 @@ vi.mock('../api/tauri', () => ({
   importCustomLibrariesJson: (...args: unknown[]) => mockImportCustomLibrariesJson(...args),
 }));
 
-describe('LibraryImportExportWizardModal', () => {
+describe("LibraryImportExportWizardModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockListen.mockResolvedValue(() => { });
+    mockListen.mockResolvedValue(() => {});
     mockExportCustomLibrariesToFile.mockResolvedValue({
-      file_path: 'C:\\exports\\export.json',
-      file_name: 'export.json',
+      file_path: "C:\\exports\\export.json",
+      file_name: "export.json",
       library_count: 1,
       content_count: 2,
       image_count: 0,
@@ -42,7 +42,7 @@ describe('LibraryImportExportWizardModal', () => {
     });
     mockExportCustomLibrariesJson.mockResolvedValue({
       json_data: '{"format":"press-insert","version":1,"libraries":[]}',
-      file_name: 'export.json',
+      file_name: "export.json",
       library_count: 1,
       content_count: 2,
       image_count: 0,
@@ -50,96 +50,107 @@ describe('LibraryImportExportWizardModal', () => {
       warnings: [],
     });
     mockSaveExportJsonFile.mockResolvedValue(undefined);
-    mockDialogSave.mockResolvedValue('C:\\exports\\export.json');
+    mockDialogSave.mockResolvedValue("C:\\exports\\export.json");
     mockDetectImportJsonFormat.mockResolvedValue({
       is_supported: true,
-      detected_format: 'press-insert',
+      detected_format: "press-insert",
       version: 1,
       library_count: 1,
       content_count: 1,
       image_count: 0,
-      message: 'Import format is supported',
+      message: "Import format is supported",
     });
     mockImportCustomLibrariesJson.mockResolvedValue({
-      detected_format: 'press-insert',
+      detected_format: "press-insert",
       version: 1,
-      mode: 'incremental',
+      mode: "incremental",
       libraries_processed: 1,
       contents_added: 1,
       contents_updated: 0,
       contents_skipped: 0,
     });
 
-    Object.defineProperty(window, '__TAURI__', {
+    Object.defineProperty(window, "__TAURI__", {
       value: { core: { invoke: vi.fn() } },
       writable: true,
       configurable: true,
     });
   });
 
-  it('runs export flow and shows summary', async () => {
+  it("runs export flow and shows summary", async () => {
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /export json/i }));
+    fireEvent.click(screen.getByRole("button", { name: /export json/i }));
 
     await waitFor(() => {
       expect(mockExportCustomLibrariesToFile).toHaveBeenCalledTimes(1);
     });
     expect(mockDialogSave).toHaveBeenCalledTimes(1);
-    expect(mockExportCustomLibrariesToFile).toHaveBeenCalledWith('C:\\exports\\export.json', 'best-effort');
+    expect(mockExportCustomLibrariesToFile).toHaveBeenCalledWith(
+      "C:\\exports\\export.json",
+      "best-effort"
+    );
 
-    expect(await screen.findByText('Export completed successfully.')).toBeInTheDocument();
-    expect(screen.getByText('Libraries: 1')).toBeInTheDocument();
-    expect(screen.getByText('Contents: 2')).toBeInTheDocument();
-    expect(screen.getByText('Skipped media files: 0')).toBeInTheDocument();
-    expect(screen.getByText('File: C:\\exports\\export.json')).toBeInTheDocument();
+    expect(await screen.findByText("Export completed successfully.")).toBeInTheDocument();
+    expect(screen.getByText("Libraries: 1")).toBeInTheDocument();
+    expect(screen.getByText("Contents: 2")).toBeInTheDocument();
+    expect(screen.getByText("Skipped media files: 0")).toBeInTheDocument();
+    expect(screen.getByText("File: C:\\exports\\export.json")).toBeInTheDocument();
   });
 
-  it('shows cancelled result when export path selection is cancelled', async () => {
+  it("shows cancelled result when export path selection is cancelled", async () => {
     mockDialogSave.mockResolvedValueOnce(null);
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /export json/i }));
+    fireEvent.click(screen.getByRole("button", { name: /export json/i }));
 
     await waitFor(() => {
       expect(mockDialogSave).toHaveBeenCalledTimes(1);
     });
 
     expect(mockExportCustomLibrariesToFile).not.toHaveBeenCalled();
-    expect(await screen.findByText('Export cancelled. No file was saved.')).toBeInTheDocument();
+    expect(await screen.findByText("Export cancelled. No file was saved.")).toBeInTheDocument();
   });
 
-  it('falls back to JSON export when streaming export fails', async () => {
-    const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => { });
-    mockExportCustomLibrariesToFile.mockRejectedValueOnce({ message: 'command failed' });
+  it("falls back to JSON export when streaming export fails", async () => {
+    const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockExportCustomLibrariesToFile.mockRejectedValueOnce({ message: "command failed" });
 
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /export json/i }));
+    fireEvent.click(screen.getByRole("button", { name: /export json/i }));
 
     await waitFor(() => {
       expect(mockExportCustomLibrariesToFile).toHaveBeenCalledTimes(1);
       expect(mockExportCustomLibrariesJson).toHaveBeenCalledTimes(1);
       expect(mockSaveExportJsonFile).toHaveBeenCalledWith(
-        'C:\\exports\\export.json',
+        "C:\\exports\\export.json",
         '{"format":"press-insert","version":1,"libraries":[]}'
       );
     });
 
-    expect(await screen.findByText('Export completed successfully (fallback mode).')).toBeInTheDocument();
+    expect(
+      await screen.findByText("Export completed successfully (fallback mode).")
+    ).toBeInTheDocument();
     expect(consoleWarnSpy).toHaveBeenCalled();
     consoleWarnSpy.mockRestore();
   });
 
-  it('runs import flow from file detection to import', async () => {
+  it("runs import flow from file detection to import", async () => {
     const onImportFinished = vi.fn().mockResolvedValue(undefined);
-    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} onImportFinished={onImportFinished} />);
+    render(
+      <LibraryImportExportWizardModal
+        isOpen
+        onClose={vi.fn()}
+        onImportFinished={onImportFinished}
+      />
+    );
 
-    fireEvent.click(screen.getByRole('button', { name: /import json/i }));
+    fireEvent.click(screen.getByRole("button", { name: /import json/i }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File(['{"format":"press-insert","version":1,"libraries":[]}'], 'import.json', {
-      type: 'application/json',
+    const file = new File(['{"format":"press-insert","version":1,"libraries":[]}'], "import.json", {
+      type: "application/json",
     });
     fireEvent.change(input, { target: { files: [file] } });
 
@@ -147,54 +158,54 @@ describe('LibraryImportExportWizardModal', () => {
       expect(mockDetectImportJsonFormat).toHaveBeenCalledTimes(1);
     });
 
-    fireEvent.click(await screen.findByRole('button', { name: /^import$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^import$/i }));
 
     await waitFor(() => {
       expect(mockImportCustomLibrariesJson).toHaveBeenCalledTimes(1);
     });
 
     expect(onImportFinished).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText('Import completed successfully.')).toBeInTheDocument();
+    expect(await screen.findByText("Import completed successfully.")).toBeInTheDocument();
   });
 
-  it('closes modal when clicking Close in import mode step', async () => {
+  it("closes modal when clicking Close in import mode step", async () => {
     const onClose = vi.fn();
     render(<LibraryImportExportWizardModal isOpen onClose={onClose} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /import json/i }));
+    fireEvent.click(screen.getByRole("button", { name: /import json/i }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File(['{"format":"press-insert","version":1,"libraries":[]}'], 'import.json', {
-      type: 'application/json',
+    const file = new File(['{"format":"press-insert","version":1,"libraries":[]}'], "import.json", {
+      type: "application/json",
     });
     fireEvent.change(input, { target: { files: [file] } });
 
-    const importButton = await screen.findByRole('button', { name: /^import$/i });
+    const importButton = await screen.findByRole("button", { name: /^import$/i });
     const actions = importButton.parentElement as HTMLElement;
-    const closeButton = within(actions).getByRole('button', { name: /^close$/i });
+    const closeButton = within(actions).getByRole("button", { name: /^close$/i });
     fireEvent.click(closeButton);
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('shows an error message when selected JSON format is unsupported', async () => {
+  it("shows an error message when selected JSON format is unsupported", async () => {
     mockDetectImportJsonFormat.mockResolvedValueOnce({
       is_supported: false,
-      detected_format: 'unknown',
+      detected_format: "unknown",
       version: null,
       library_count: 0,
       content_count: 0,
       image_count: 0,
-      message: 'Unsupported import format',
+      message: "Unsupported import format",
     });
 
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /import json/i }));
+    fireEvent.click(screen.getByRole("button", { name: /import json/i }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File(['{"hello":"world"}'], 'wrong.json', {
-      type: 'application/json',
+    const file = new File(['{"hello":"world"}'], "wrong.json", {
+      type: "application/json",
     });
     fireEvent.change(input, { target: { files: [file] } });
 
@@ -202,10 +213,10 @@ describe('LibraryImportExportWizardModal', () => {
       expect(mockDetectImportJsonFormat).toHaveBeenCalledTimes(1);
     });
 
-    expect(await screen.findByText('Unsupported import format')).toBeInTheDocument();
+    expect(await screen.findByText("Unsupported import format")).toBeInTheDocument();
   });
 
-  it('unsubscribes all listeners when modal closes', async () => {
+  it("unsubscribes all listeners when modal closes", async () => {
     const unlistenProgress = vi.fn();
     const unlistenCompleted = vi.fn();
     const unlistenFailed = vi.fn();
@@ -229,7 +240,7 @@ describe('LibraryImportExportWizardModal', () => {
     });
   });
 
-  it('cleans up late listener registration after modal closes', async () => {
+  it("cleans up late listener registration after modal closes", async () => {
     let resolveFirstListener: ((value: () => void) => void) | null = null;
     const lateUnlisten = vi.fn();
 
@@ -251,35 +262,42 @@ describe('LibraryImportExportWizardModal', () => {
     });
   });
 
-  it('keeps import/export progress animation forward when progress events go backward', async () => {
-    const progressListeners: Array<(event: { payload: { percent: number; message: string } }) => void> = [];
-    mockListen.mockImplementation((eventName: string, callback: (event: { payload: { percent: number; message: string } }) => void) => {
-      if (eventName === 'data-transfer://progress') {
-        progressListeners.push(callback);
+  it("keeps import/export progress animation forward when progress events go backward", async () => {
+    const progressListeners: Array<
+      (event: { payload: { percent: number; message: string } }) => void
+    > = [];
+    mockListen.mockImplementation(
+      (
+        eventName: string,
+        callback: (event: { payload: { percent: number; message: string } }) => void
+      ) => {
+        if (eventName === "data-transfer://progress") {
+          progressListeners.push(callback);
+        }
+        return Promise.resolve(() => {});
       }
-      return Promise.resolve(() => { });
-    });
-    mockDialogSave.mockImplementationOnce(() => new Promise(() => { }));
+    );
+    mockDialogSave.mockImplementationOnce(() => new Promise(() => {}));
 
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /export json/i }));
+    fireEvent.click(screen.getByRole("button", { name: /export json/i }));
 
-    await screen.findByText('Exporting data...');
+    await screen.findByText("Exporting data...");
     expect(progressListeners.length).toBe(1);
 
     act(() => {
-      progressListeners[0]({ payload: { percent: 60, message: 'step-1' } });
+      progressListeners[0]({ payload: { percent: 60, message: "step-1" } });
     });
-    const progressFill = screen.getByTestId('data-transfer-progress-fill');
+    const progressFill = screen.getByTestId("data-transfer-progress-fill");
     await waitFor(() => {
-      expect(progressFill).toHaveStyle({ transform: 'scaleX(0.6)' });
+      expect(progressFill).toHaveStyle({ transform: "scaleX(0.6)" });
     });
 
     act(() => {
-      progressListeners[0]({ payload: { percent: 40, message: 'step-2' } });
+      progressListeners[0]({ payload: { percent: 40, message: "step-2" } });
     });
     await waitFor(() => {
-      expect(progressFill).toHaveStyle({ transform: 'scaleX(0.6)' });
+      expect(progressFill).toHaveStyle({ transform: "scaleX(0.6)" });
     });
   });
 });

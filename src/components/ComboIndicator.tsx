@@ -10,8 +10,8 @@
  * - Follows project style constraints (no box-shadow, no transform animation, 300ms transition)
  */
 
-import React, { Fragment } from 'react';
-import type { Content } from '../types';
+import React, { Fragment } from "react";
+import type { Content } from "../types";
 
 // ============================================================================
 // Type Definitions
@@ -19,7 +19,7 @@ import type { Content } from '../types';
 
 export interface ComboIndicatorProps {
   /** Combo state */
-  comboState: 'normal' | 'combo-input' | 'assemble' | 'insert';
+  comboState: "normal" | "combo-input" | "assemble" | "insert";
   /** Selected content IDs */
   selectedIds: number[];
   /** Combo content items */
@@ -67,63 +67,64 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
   previewText,
   error,
   imageCount,
-  currentIdBuffer = '',
+  currentIdBuffer = "",
   cancel,
   showAnimation = true,
 }) => {
   // Don't render if not in combo insert mode
-  if (comboState === 'normal') {
+  if (comboState === "normal") {
     return null;
   }
 
   // Build display string of selected IDs with + connection
   // Append current buffer if user is typing
-  const confirmedPart = selectedIds.length > 0 ? selectedIds.join(' + ') : '';
-  const bufferPart = currentIdBuffer || '';
-  const displayIds = confirmedPart && bufferPart
-    ? `${confirmedPart} + ${bufferPart}`
-    : confirmedPart || bufferPart || '';
+  const confirmedPart = selectedIds.length > 0 ? selectedIds.join(" + ") : "";
+  const bufferPart = currentIdBuffer || "";
+  const displayIds =
+    confirmedPart && bufferPart
+      ? `${confirmedPart} + ${bufferPart}`
+      : confirmedPart || bufferPart || "";
 
   // Whether it's an error state
   const isError = error !== null;
 
   // Status text for display
   const getStatusText = () => {
-    if (isError) return 'Invalid ID';
-    return 'Combo Insert';
+    if (isError) return "Invalid ID";
+    return "Combo Insert";
   };
 
   const getStatusSubtext = () => {
-    if (isError) return 'ERROR';
-    if (comboState === 'combo-input') return `COMBO INSERT INPUT... (${selectedIds.length} ITEMS)`;
-    if (comboState === 'assemble') return 'READY TO INSERT';
-    if (comboState === 'insert') return 'INSERTING...';
-    return '';
+    if (isError) return "ERROR";
+    if (comboState === "combo-input") return `COMBO INSERT INPUT... (${selectedIds.length} ITEMS)`;
+    if (comboState === "assemble") return "READY TO INSERT";
+    if (comboState === "insert") return "INSERTING...";
+    return "";
   };
 
   const getKeyHints = (): KeyHint[] => {
-    if (comboState === 'combo-input') {
+    if (comboState === "combo-input") {
       return [
-        { key: 'Esc', label: 'CANCEL' },
-        { key: 'Backspace', label: 'DELETE' },
-        { key: '+', label: 'CONFIRM ID' },
-        { key: 'Enter', label: 'PREVIEW' },
+        { key: "Esc", label: "CANCEL" },
+        { key: "Backspace", label: "DELETE" },
+        { key: "+", label: "CONFIRM ID" },
+        { key: "Enter", label: "PREVIEW" },
       ];
     }
 
-    if (comboState === 'assemble') {
+    if (comboState === "assemble") {
       return [
-        { key: 'Esc', label: 'CANCEL' },
-        { key: '+', label: 'ADD MORE' },
-        { key: 'Enter', label: 'INSERT' },
+        { key: "Esc", label: "CANCEL" },
+        { key: "+", label: "ADD MORE" },
+        { key: "Enter", label: "INSERT" },
       ];
     }
 
-    if (comboState === 'insert') {
-      return [{ key: 'Esc', label: 'CANCEL' }];
+    if (comboState === "insert") {
+      return [{ key: "Esc", label: "CANCEL" }];
     }
 
-    return [{ key: 'Esc', label: 'CANCEL' }];
+    return [{ key: "Esc", label: "CANCEL" }];
   };
 
   const keyHints = getKeyHints();
@@ -135,7 +136,7 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
         className={`
           fixed inset-0 z-40 bg-black/80
           transition-opacity duration-200
-          ${showAnimation ? 'transition-safe' : ''}
+          ${showAnimation ? "transition-safe" : ""}
         `}
         data-testid="combo-indicator-backdrop"
         onClick={cancel}
@@ -148,11 +149,11 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
           fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50
           bg-background border-y py-6
           transition-all duration-200
-          ${showAnimation ? 'transition-safe' : ''}
-          ${isError ? 'border-destructive' : 'border-secondary'}
+          ${showAnimation ? "transition-safe" : ""}
+          ${isError ? "border-destructive" : "border-secondary"}
         `}
         style={{
-          width: 'max(100vw)',
+          width: "max(100vw)",
         }}
         role="status"
         aria-live="polite"
@@ -165,21 +166,15 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
               flex-shrink-0 min-h-10 flex items-center justify-center rounded-lg px-3
               text-lg font-bold
               transition-all duration-200
-              ${isError
-                ? 'bg-destructive text-foreground'
-                : 'bg-secondary text-foreground'}
+              ${isError ? "bg-destructive text-foreground" : "bg-secondary text-foreground"}
             `}
           >
-            {displayIds || '-'}
+            {displayIds || "-"}
           </div>
 
           <div className="text-center">
-            <p className="text-sm text-foreground">
-              {getStatusText()}
-            </p>
-            <p className="text-xs text-foreground-variant">
-              {getStatusSubtext()}
-            </p>
+            <p className="text-sm text-foreground">{getStatusText()}</p>
+            <p className="text-xs text-foreground-variant">{getStatusSubtext()}</p>
           </div>
         </div>
 
@@ -192,9 +187,7 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
               text-center
             `}
           >
-            <p className="text-sm text-destructive">
-              {error}
-            </p>
+            <p className="text-sm text-destructive">{error}</p>
             <p className="text-xs text-foreground-variant mt-1">
               Press Escape to cancel, or continue typing
             </p>
@@ -214,7 +207,7 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
                 Combined Preview
               </p>
               <pre className="text-sm text-foreground whitespace-pre-wrap break-words font-sans max-h-40 overflow-y-auto scrollbar-hide">
-                {previewText || 'No text content available'}
+                {previewText || "No text content available"}
               </pre>
 
               {/* Media sequence hint */}
@@ -235,8 +228,10 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
             {keyHints.map((hint, index) => (
               <Fragment key={`${hint.key}-${hint.label}`}>
                 <kbd
-                  className={`px-1.5 py-0.5 bg-surface-variant rounded text-xs text-foreground font-semibold ${index > 0 ? 'ml-2' : ''}`}
-                  style={{ fontFamily: 'monospace' }}
+                  className={`px-1.5 py-0.5 bg-surface-variant rounded text-xs text-foreground font-semibold ${
+                    index > 0 ? "ml-2" : ""
+                  }`}
+                  style={{ fontFamily: "monospace" }}
                 >
                   {hint.key}
                 </kbd>

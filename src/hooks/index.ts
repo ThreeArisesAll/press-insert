@@ -6,28 +6,25 @@ export {
   isValidContentId,
   getContentByIndex,
   formatInputBuffer,
-} from './useQuickInsert';
+} from "./useQuickInsert";
 
-export {
-  useComboInsert,
-  type ComboInsertCallbacks,
-} from './useComboInsert';
+export { useComboInsert, type ComboInsertCallbacks } from "./useComboInsert";
 
 export {
   useQuickInsertWindow,
   registerGlobalShortcut,
   unregisterGlobalShortcut,
-} from './useQuickInsertWindow';
+} from "./useQuickInsertWindow";
 export type {
   QuickInsertState,
   ForegroundWindowInfo,
   UseQuickInsertWindowOptions,
   UseQuickInsertWindowReturn,
-} from './useQuickInsertWindow';
+} from "./useQuickInsertWindow";
 // CopyPasteResult is defined in api/tauri, not re-exported by useQuickInsertWindow
-export type { CopyPasteResult } from '../api/tauri';
+export type { CopyPasteResult } from "../api/tauri";
 
-export { useLicenseLifecycle } from './useLicenseLifecycle';
-export type { UseLicenseLifecycleReturn } from './useLicenseLifecycle';
-export { useLicenseCheck } from './useLicenseCheck';
-export type { UseLicenseCheckReturn } from './useLicenseCheck';
+export { useLicenseLifecycle } from "./useLicenseLifecycle";
+export type { UseLicenseLifecycleReturn } from "./useLicenseLifecycle";
+export { useLicenseCheck } from "./useLicenseCheck";
+export type { UseLicenseCheckReturn } from "./useLicenseCheck";

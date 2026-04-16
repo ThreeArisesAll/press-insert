@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import ModalTemplate, { ModalActions, ModalButton } from './modals/ModalTemplate';
+import React, { useEffect, useState } from "react";
+import ModalTemplate, { ModalActions, ModalButton } from "./modals/ModalTemplate";
 
 export interface UserGuideModalProps {
   isOpen: boolean;
@@ -23,94 +23,110 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
   const steps = [
     {
-      title: 'Organize Content with Libraries',
+      title: "Organize Content with Libraries",
       description: (
         <div className="space-y-2">
           <p>
-            Create libraries to organize content items by scenario, such as prompt templates, support replies, or sales outreach messages.
+            Create libraries to organize content items by scenario, such as prompt templates,
+            support replies, or sales outreach messages.
           </p>
           <p>
-            Each library can store both <code className="px-1 rounded bg-surface-variant">text</code> and{' '}
+            Each library can store both{" "}
+            <code className="px-1 rounded bg-surface-variant">text</code> and{" "}
             <code className="px-1 rounded bg-surface-variant">image / video / audio</code> content.
           </p>
+          <p>Star frequently used items to keep them visible at the top and reduce lookup time.</p>
+          <p>Move content freely between libraries as your workflow changes.</p>
+        </div>
+      ),
+    },
+    {
+      title: "Basic Function",
+      description: (
+        <div className="space-y-2">
           <p>
-            Star frequently used items to keep them visible at the top and reduce lookup time.
+            Press <code className="px-1 rounded bg-surface-variant">Insert</code> from any app to
+            open Press Insert instantly.
           </p>
           <p>
-            Move content freely between libraries as your workflow changes.
+            Use your keyboard or mouse to select content, then press{" "}
+            <code className="px-1 rounded bg-surface-variant">Enter</code> to insert it into your
+            current input field. Alternatively,{" "}
+            <code className="px-1 rounded bg-surface-variant">Middle-Click</code> any content to
+            insert it immediately without selecting first.
+          </p>
+          <p>
+            In both the content list and search/filter results, use{" "}
+            <code className="px-1 rounded bg-surface-variant">ArrowUp</code> /{" "}
+            <code className="px-1 rounded bg-surface-variant">ArrowDown</code> to move selection.
+            The selected row auto-scrolls into view.
           </p>
         </div>
       ),
     },
     {
-      title: 'Basic Function',
+      title: "Quick Insert by Display ID",
       description: (
         <div className="space-y-2">
           <p>
-            Press <code className="px-1 rounded bg-surface-variant">Insert</code> from any app to open Press Insert instantly.
+            Every item has a display ID. Type IDs with{" "}
+            <code className="px-1 rounded bg-surface-variant">0-9</code> to locate content without
+            lookup.
           </p>
           <p>
-            Use your keyboard or mouse to select content, then press <code className="px-1 rounded bg-surface-variant">Enter</code> to insert it into your current input field. Alternatively, <code className="px-1 rounded bg-surface-variant">Middle-Click</code> any content to insert it immediately without selecting first.
+            After locating the target item, press{" "}
+            <code className="px-1 rounded bg-surface-variant">Enter</code> to insert immediately.
           </p>
           <p>
-            In both the content list and search/filter results, use <code className="px-1 rounded bg-surface-variant">ArrowUp</code> / <code className="px-1 rounded bg-surface-variant">ArrowDown</code> to move selection. The selected row auto-scrolls into view.
+            If you typed the wrong ID, press{" "}
+            <code className="px-1 rounded bg-surface-variant">Backspace</code> to correct and retry.
           </p>
         </div>
       ),
     },
     {
-      title: 'Quick Insert by Display ID',
+      title: "Compose with Combo Insert",
       description: (
         <div className="space-y-2">
           <p>
-            Every item has a display ID. Type IDs with <code className="px-1 rounded bg-surface-variant">0-9</code> to locate content without lookup.
+            Press <code className="px-1 rounded bg-surface-variant">-</code> to enter Combo Insert
+            mode and build one insertion from multiple contents.
           </p>
           <p>
-            After locating the target item, press <code className="px-1 rounded bg-surface-variant">Enter</code> to insert immediately.
+            Use <code className="px-1 rounded bg-surface-variant">+</code> to confirm each ID and
+            continue appending in sequence.
           </p>
           <p>
-            If you typed the wrong ID, press <code className="px-1 rounded bg-surface-variant">Backspace</code> to correct and retry.
+            Example: in Combo Insert mode, enter{" "}
+            <code className="px-1 rounded bg-surface-variant">12+57+309</code>, then press{" "}
+            <code className="px-1 rounded bg-surface-variant">Enter</code> to insert all three
+            content items in order.
+          </p>
+          <p>
+            Combo Insert mode supports text, image, video, and audio content, and inserts them in
+            the same order.
           </p>
         </div>
       ),
     },
     {
-      title: 'Compose with Combo Insert',
+      title: "Use Direct Insert",
       description: (
         <div className="space-y-2">
           <p>
-            Press <code className="px-1 rounded bg-surface-variant">-</code> to enter Combo Insert mode and build one insertion from multiple contents.
-          </p>
-          <p>
-            Use <code className="px-1 rounded bg-surface-variant">+</code> to confirm each ID and continue appending in sequence.
-          </p>
-          <p>
-            Example: in Combo Insert mode, enter <code className="px-1 rounded bg-surface-variant">12+57+309</code>, then press{' '}
-            <code className="px-1 rounded bg-surface-variant">Enter</code> to insert all three content items in order.
-          </p>
-          <p>
-            Combo Insert mode supports text, image, video, and audio content, and inserts them in the same order.
-          </p>
-        </div>
-      ),
-    },
-    {
-      title: 'Use Direct Insert',
-      description: (
-        <div className="space-y-2">
-          <p>
-            Turn on Direct Insert in the navbar, then type tokens in other apps such as{' '}
-            <code className="px-1 rounded bg-surface-variant">#-12</code> or{' '}
+            Turn on Direct Insert in the navbar, then type tokens in other apps such as{" "}
+            <code className="px-1 rounded bg-surface-variant">#-12</code> or{" "}
             <code className="px-1 rounded bg-surface-variant">#-12+57+309</code> and press Enter.
           </p>
+          <p>Press Insert will replace the token with matched content by global Display ID.</p>
           <p>
-            Press Insert will replace the token with matched content by global Display ID.
+            Direct Insert supports text, image, video, and audio content, and inserts matched items
+            in order.
           </p>
           <p>
-            Direct Insert supports text, image, video, and audio content, and inserts matched items in order.
-          </p>
-          <p>
-            On macOS and other weaker-focus environments, Press Insert may fall back from window-level confirmation to application-level confirmation. Review the Direct Insert diagnostics in Settings if you need to understand the current confirmation scope.
+            On macOS and other weaker-focus environments, Press Insert may fall back from
+            window-level confirmation to application-level confirmation. Review the Direct Insert
+            diagnostics in Settings if you need to understand the current confirmation scope.
           </p>
         </div>
       ),
@@ -156,18 +172,12 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         <>
           <ModalActions align="center">
             {currentStep > 0 && (
-              <ModalButton
-                onClick={handlePrevious}
-                variant="surface"
-              >
+              <ModalButton onClick={handlePrevious} variant="surface">
                 Previous
               </ModalButton>
             )}
-            <ModalButton
-              onClick={handleNext}
-              variant="secondary"
-            >
-              {currentStep === steps.length - 1 ? 'Get Started' : 'Next'}
+            <ModalButton onClick={handleNext} variant="secondary">
+              {currentStep === steps.length - 1 ? "Get Started" : "Next"}
             </ModalButton>
           </ModalActions>
 
@@ -188,20 +198,19 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         {steps.map((_, index) => (
           <div
             key={index}
-            className={`h-1 rounded-full transition-all duration-200 ${index === currentStep
-              ? 'w-8 bg-secondary'
-              : index < currentStep
-                ? 'w-2 bg-secondary'
-                : 'w-2 bg-surface-variant'
-              }`}
+            className={`h-1 rounded-full transition-all duration-200 ${
+              index === currentStep
+                ? "w-8 bg-secondary"
+                : index < currentStep
+                ? "w-2 bg-secondary"
+                : "w-2 bg-surface-variant"
+            }`}
           />
         ))}
       </div>
 
       {/* Description */}
-      <div className="text-left text-foreground-variant">
-        {steps[currentStep].description}
-      </div>
+      <div className="text-left text-foreground-variant">{steps[currentStep].description}</div>
     </ModalTemplate>
   );
 };

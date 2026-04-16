@@ -1,14 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { emit } from '@tauri-apps/api/event';
-import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window';
-import { LogicalSize, PhysicalPosition } from '@tauri-apps/api/dpi';
-import { useGlobalKeydown } from '../../hooks/useGlobalKeydown';
-import type { TemplateValues } from '../../store/useTemplateVariablesStore';
-import { validateTemplateValues } from '../../utils/templateVariableValues';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { emit } from "@tauri-apps/api/event";
+import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
+import { LogicalSize, PhysicalPosition } from "@tauri-apps/api/dpi";
+import { useGlobalKeydown } from "../../hooks/useGlobalKeydown";
+import type { TemplateValues } from "../../store/useTemplateVariablesStore";
+import { validateTemplateValues } from "../../utils/templateVariableValues";
 import {
   TEMPLATE_VARIABLES_RESOLVED_EVENT,
   type TemplateVariablesResolvedPayload,
-} from '../../utils/templateVariablesDetachedDialog';
+} from "../../utils/templateVariablesDetachedDialog";
 
 const MIN_LIST_HEIGHT = 120;
 const WINDOW_CHROME_OFFSET = 190;
@@ -35,7 +35,7 @@ const parseVariables = (rawValue: string | null): string[] => {
     const seen = new Set<string>();
     const result: string[] = [];
     for (const item of parsed) {
-      if (typeof item !== 'string') continue;
+      if (typeof item !== "string") continue;
       const trimmed = item.trim();
       if (trimmed.length > 0 && !seen.has(trimmed)) {
         seen.add(trimmed);
@@ -48,23 +48,20 @@ const parseVariables = (rawValue: string | null): string[] => {
   }
 };
 
-const parseInitialValues = (
-  rawValue: string | null,
-  variables: string[],
-): TemplateValues => {
+const parseInitialValues = (rawValue: string | null, variables: string[]): TemplateValues => {
   if (!rawValue) {
     return {};
   }
 
   try {
     const parsed = JSON.parse(rawValue);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return {};
     }
 
     return variables.reduce<TemplateValues>((result, variable) => {
       const value = parsed[variable];
-      result[variable] = typeof value === 'string' ? value : '';
+      result[variable] = typeof value === "string" ? value : "";
       return result;
     }, {});
   } catch {
@@ -74,16 +71,17 @@ const parseInitialValues = (
 
 const parseWindowQuery = (): TemplateVariablesWindowQuery => {
   const params = new URLSearchParams(window.location.search);
-  const rawMaxHeight = params.get('maxHeight');
+  const rawMaxHeight = params.get("maxHeight");
   const parsedMaxHeight = Number(rawMaxHeight);
-  const maxHeight = Number.isFinite(parsedMaxHeight) && parsedMaxHeight > 0 ? parsedMaxHeight : null;
-  const variables = parseVariables(params.get('variables'));
+  const maxHeight =
+    Number.isFinite(parsedMaxHeight) && parsedMaxHeight > 0 ? parsedMaxHeight : null;
+  const variables = parseVariables(params.get("variables"));
 
   return {
-    requestId: params.get('requestId') ?? '',
+    requestId: params.get("requestId") ?? "",
     variables,
     maxHeight,
-    initialValues: parseInitialValues(params.get('initialValues'), variables),
+    initialValues: parseInitialValues(params.get("initialValues"), variables),
   };
 };
 
@@ -100,7 +98,7 @@ export const TemplateVariablesWindow: React.FC = () => {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [values, setValues] = useState<TemplateValues>(() => {
     return variables.reduce<TemplateValues>((result, variable) => {
-      result[variable] = initialValues[variable] ?? '';
+      result[variable] = initialValues[variable] ?? "";
       return result;
     }, {});
   });
@@ -116,19 +114,22 @@ export const TemplateVariablesWindow: React.FC = () => {
     return variables.every((variable) => variable in values);
   }, [requestId, values, variables]);
 
-  const resolveAndClose = useCallback(async (resolvedValues: TemplateValues | null) => {
-    if (!requestId) {
-      await closeCurrentWindow();
-      return;
-    }
+  const resolveAndClose = useCallback(
+    async (resolvedValues: TemplateValues | null) => {
+      if (!requestId) {
+        await closeCurrentWindow();
+        return;
+      }
 
-    const payload: TemplateVariablesResolvedPayload = {
-      requestId,
-      values: resolvedValues,
-    };
-    await emit(TEMPLATE_VARIABLES_RESOLVED_EVENT, payload);
-    await closeCurrentWindow();
-  }, [requestId]);
+      const payload: TemplateVariablesResolvedPayload = {
+        requestId,
+        values: resolvedValues,
+      };
+      await emit(TEMPLATE_VARIABLES_RESOLVED_EVENT, payload);
+      await closeCurrentWindow();
+    },
+    [requestId]
+  );
 
   useEffect(() => {
     if (!requestId || variables.length === 0) {
@@ -146,19 +147,22 @@ export const TemplateVariablesWindow: React.FC = () => {
     void resolveAndClose(null);
   }, [resolveAndClose]);
 
-  useGlobalKeydown((event) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      handleCancel();
-    }
-  }, { enabled: true });
+  useGlobalKeydown(
+    (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        handleCancel();
+      }
+    },
+    { enabled: true }
+  );
 
   useEffect(() => {
     const previousHtmlBackground = document.documentElement.style.backgroundColor;
     const previousBodyBackground = document.body.style.backgroundColor;
 
-    document.documentElement.style.backgroundColor = 'transparent';
-    document.body.style.backgroundColor = 'transparent';
+    document.documentElement.style.backgroundColor = "transparent";
+    document.body.style.backgroundColor = "transparent";
 
     return () => {
       document.documentElement.style.backgroundColor = previousHtmlBackground;
@@ -182,7 +186,10 @@ export const TemplateVariablesWindow: React.FC = () => {
 
     try {
       const currentWindow = getCurrentWindow();
-      const fallbackMaxHeight = Math.floor((window.screen?.availHeight || window.innerHeight || root.scrollHeight) * FALLBACK_HEIGHT_RATIO);
+      const fallbackMaxHeight = Math.floor(
+        (window.screen?.availHeight || window.innerHeight || root.scrollHeight) *
+          FALLBACK_HEIGHT_RATIO
+      );
       const maxHeightLogical = Math.max(1, Math.floor(maxHeight ?? fallbackMaxHeight));
 
       const scaleFactor = await currentWindow.scaleFactor();
@@ -207,8 +214,12 @@ export const TemplateVariablesWindow: React.FC = () => {
       const monitor = await currentMonitor();
       if (monitor) {
         const windowSize = await currentWindow.outerSize();
-        const targetX = monitor.workArea.position.x + Math.max(0, Math.floor((monitor.workArea.size.width - windowSize.width) / 2));
-        const targetY = monitor.workArea.position.y + Math.max(0, Math.floor((monitor.workArea.size.height - windowSize.height) / 2));
+        const targetX =
+          monitor.workArea.position.x +
+          Math.max(0, Math.floor((monitor.workArea.size.width - windowSize.width) / 2));
+        const targetY =
+          monitor.workArea.position.y +
+          Math.max(0, Math.floor((monitor.workArea.size.height - windowSize.height) / 2));
         await currentWindow.setPosition(new PhysicalPosition(targetX, targetY));
       }
     } catch {
@@ -244,7 +255,10 @@ export const TemplateVariablesWindow: React.FC = () => {
   }, [resolveAndClose, values, variables]);
 
   return (
-    <div ref={rootRef} className="w-full overflow-hidden bg-background/80 text-foreground p-6 rounded-2xl border-0 flex flex-col">
+    <div
+      ref={rootRef}
+      className="w-full overflow-hidden bg-background/80 text-foreground p-6 rounded-2xl border-0 flex flex-col"
+    >
       <div
         data-tauri-drag-region
         className="mb-2 cursor-move select-none"
@@ -252,14 +266,14 @@ export const TemplateVariablesWindow: React.FC = () => {
           if (event.button !== 0) {
             return;
           }
-          void getCurrentWindow().startDragging().catch(() => {
-            // noop
-          });
+          void getCurrentWindow()
+            .startDragging()
+            .catch(() => {
+              // noop
+            });
         }}
       >
-        <h1 className="text-lg font-bold uppercase text-foreground">
-          Template Variables
-        </h1>
+        <h1 className="text-lg font-bold uppercase text-foreground">Template Variables</h1>
       </div>
 
       <div className="min-h-0">
@@ -269,14 +283,17 @@ export const TemplateVariablesWindow: React.FC = () => {
         >
           {variables.map((variable, index) => (
             <div key={variable} className="space-y-2">
-              <label htmlFor={`template-var-window-${variable}`} className="text-sm text-foreground-variant">
+              <label
+                htmlFor={`template-var-window-${variable}`}
+                className="text-sm text-foreground-variant"
+              >
                 {variable}
               </label>
               <input
                 ref={index === 0 ? firstInputRef : null}
                 id={`template-var-window-${variable}`}
                 type="text"
-                value={values[variable] ?? ''}
+                value={values[variable] ?? ""}
                 onChange={(event) => {
                   setValues((currentValues) => ({
                     ...currentValues,
@@ -287,7 +304,7 @@ export const TemplateVariablesWindow: React.FC = () => {
                   }
                 }}
                 onKeyDown={(event) => {
-                  if (event.key !== 'Enter') {
+                  if (event.key !== "Enter") {
                     return;
                   }
                   event.preventDefault();
@@ -295,7 +312,7 @@ export const TemplateVariablesWindow: React.FC = () => {
                 }}
                 placeholder={`Enter value for ${variable}`}
                 className="w-full p-3 bg-background-variant rounded-xl !text-background text-sm placeholder:text-foreground-variant perfect-flat"
-                style={{ color: 'hsl(var(--background))' }}
+                style={{ color: "hsl(var(--background))" }}
                 autoComplete="off"
               />
             </div>

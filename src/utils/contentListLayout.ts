@@ -9,7 +9,7 @@ export const calculateContentListHeight = (
   paddingTop: number,
   paddingBottom: number,
   minHeight: number = MIN_CONTENT_LIST_HEIGHT,
-  targetBottomGap: number = 0,
+  targetBottomGap: number = 0
 ): number => {
   const safeContainerHeight = Number.isFinite(containerHeight) ? containerHeight : 0;
   const safePaddingTop = Number.isFinite(paddingTop) ? paddingTop : 0;
@@ -18,7 +18,7 @@ export const calculateContentListHeight = (
   const safeTargetBottomGap = Number.isFinite(targetBottomGap) ? targetBottomGap : 0;
 
   const availableHeight = Math.floor(
-    safeContainerHeight - safePaddingTop - safePaddingBottom - safeTargetBottomGap,
+    safeContainerHeight - safePaddingTop - safePaddingBottom - safeTargetBottomGap
   );
   return Math.max(safeMinHeight, availableHeight);
 };

@@ -20,18 +20,19 @@ const steps = [
   {
     label: "Step 4",
     title: "Insert and continue without context switching",
-    description: "Press Enter to finish insertion and stay in your current tool with minimum interruption.",
+    description:
+      "Press Enter to finish insertion and stay in your current tool with minimum interruption.",
   },
 ];
 
 const Workflow = () => {
   return (
-    <section id="workflow" className="section-shell section-divider-top section-grid-overlay relative overflow-hidden bg-tertiary">
+    <section
+      id="workflow"
+      className="section-shell section-divider-top section-grid-overlay relative overflow-hidden bg-tertiary"
+    >
       <div className="relative z-10 mx-auto max-w-7xl">
-        <motion.div
-          {...landingRevealProps(0)}
-          className="section-intro"
-        >
+        <motion.div {...landingRevealProps(0)} className="section-intro">
           <p className="mb-6 inline-flex items-center rounded-full bg-background/70 px-4 py-2 font-space-grotesk text-xs font-semibold uppercase tracking-[0.15em] text-foreground">
             How It Works
           </p>
@@ -52,7 +53,9 @@ const Workflow = () => {
               style={{ borderWidth: 0 }}
             >
               <div className="mb-4 flex items-center justify-between">
-                <p className="text-sm font-bold uppercase tracking-[0.15em] text-primary">{step.label}</p>
+                <p className="text-sm font-bold uppercase tracking-[0.15em] text-primary">
+                  {step.label}
+                </p>
                 <span className="rounded-full bg-background/70 px-3 py-2 text-xs font-semibold text-foreground">
                   {index + 1}/4
                 </span>

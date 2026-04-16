@@ -1,197 +1,99 @@
 # CLAUDE.md
 
-## Project Overview
+## 项目结构
 
-**Press Insert** is a pioneering cross-platform desktop productivity application built with Tauri, React, and Rust. It introduces an **industry-first ID-driven content reuse paradigm** that transforms "finding content" into "typing IDs".
+| 目录         | 说明                                                                   |
+| ------------ | ---------------------------------------------------------------------- |
+| `src/`       | React + TypeScript 前端（components, hooks, store, api, utils, types） |
+| `src-tauri/` | Rust 后端（database, clipboard, shortcut, window 等模块）              |
+| `www/`       | 独立官网与支付站点                                                     |
+| `docs/`      | 产品文档                                                               |
+| `dist/`      | 构建输出                                                               |
 
-### Core Innovation: Three ID-Driven Insertion Paths
+## 开发命令
 
-Press Insert revolves around a single, stable **Display ID** for each content item, enabling three first-to-market insertion methods:
-
-1. **Quick Insert**: Type Display ID in main window → Press `Enter` → Content inserted
-2. **Combo Insert**: Compose multiple IDs (e.g., `12+57+309`) → Press `Enter` → Assembled text inserted
-3. **Direct Insert**: In any other app, type `#-ID` or `#-ID+ID+...` → Press `Enter` → Trigger replaced with content
-
-### Core Value Proposition & Competitive Advantage
-
-- **Value Proposition**: Replace "finding snippets" with "typing IDs" to eliminate search friction, reduce window switching, and achieve measurable efficiency gains in repetitive input tasks
-- **Competitive Advantage**: First-to-market with a unified ID semantic for content reuse, supporting both text snippets and images in a single "accumulate → reuse" workflow
-- **Deterministic Input Path**: Display IDs remain stable regardless of reordering—once memorized, permanently accessible. Ideal for high-frequency, standardized, low-error business input scenarios
-
-## Project Structure & Module Organization
-
-`src/` contains the React + TypeScript frontend:
-
-- `components/` UI and modal components
-- `hooks/` feature hooks (`useQuickInsert`, `useComboInsert`, etc.)
-- `store/` Zustand stores
-- `api/` typed Tauri bridge wrappers
-- `utils/` and `types/`
-- `tests/` frontend tests and Vitest setup (`src/tests/setup.ts`)
-
-`src-tauri/` contains the Rust/Tauri backend:
-
-- `src/` core modules (`database.rs`, `clipboard.rs`, `shortcut.rs`, `window.rs`, etc.)
-- `tests/` Rust integration tests
-- `tauri.conf.json` app/bundle config
-
-`www/` contains the website frontend project and related web docs. `docs/` holds product and release documentation. Build output is generated in `dist/`.
-
-## Build, Test, and Development Commands
-
-- `npm run dev`: Frontend-only Vite dev server (port 1420).
-- `npm run dev:safe` (Windows): Same as `dev` but with automatic port cleanup for stale processes.
-- `npm run tauri:dev`: Full desktop app (frontend + Tauri backend).
-- `npm run tauri:dev` (Windows): Includes heap corruption recovery and WebView2 cleanup on failure.
-- `npm run build`: Production frontend bundle to `dist/`.
-- `npm run tauri:build` (or `tauri:build:win`, `tauri:build:mac`): Platform installers/bundles.
-- `npm run test`: Vitest watch mode.
-- `npm run test:ui`: Vitest UI mode.
-- `npm run test:run`: Single-pass test run.
-- `npm run test:coverage`: Coverage report (text/json/html).
-- `cargo test --manifest-path src-tauri/Cargo.toml`: Run Rust tests.
-- `cargo check --manifest-path src-tauri/Cargo.toml`: Fast backend validation.
-
-## Version Management
-
-Version numbers are synchronized across three files via `npm run version:sync` (automatically run during pre-build hooks):
-
-- `package.json` (source of truth)
-- `src-tauri/Cargo.toml`
-- `src-tauri/tauri.conf.json`
-
-When bumping versions, use `npm run version:bump:patch|minor|major` instead of manual edits.
-
-## Coding Style & Naming Conventions
-
-Use 2-space indentation in frontend files and 4 spaces in Rust. Follow existing file patterns:
-
-- React components: primarily `PascalCase.tsx` (allow lowercase utility/barrel files like `icons.tsx`, `index.ts`)
-- Hooks: `useSomething.ts`
-- Stores: `useSomethingStore.ts`
-- Rust modules/files: `snake_case.rs`
-
-### Tauri Command & Event Naming
-
-**Backend Commands (Rust → Frontend)**:
-
-- Command names use `snake_case`: `get_libraries`, `create_content`, `copy_and_paste_content`
-- Registered in `src-tauri/src/main.rs` via `tauri::generate_handler!`
-
-**Frontend Events (Backend → Frontend)**:
-
-- Event names use `://` separator: `clipboard://new`, `library://created`, `content://updated`, `pi://lookup_failed`
-- Listened via `tauri::EventEmitter` or `listen()` from `@tauri-apps/api/event`
-
-**Frontend API Wrappers**:
-
-- CamelCase functions in `src/api/tauri.ts` that wrap snake_case Tauri commands
-- Example: `createLibrary()` → `invoke("create_library", ...)`
-
-Keep CSS aligned with tokens in `src/index.css` and existing transition conventions. Prefer small, focused modules and avoid unrelated refactors.
-
-## Testing Guidelines
-
-Frontend tests use Vitest + Testing Library (`happy-dom`) and are currently centralized in `src/tests/` as `*.test.ts`/`*.test.tsx` with setup in `src/tests/setup.ts`. Add or update tests for every behavioral change, including edge cases and regressions. Backend tests live in `src-tauri/tests/`.
-
-## Commit & Pull Request Guidelines
-
-Use Conventional Commit style seen in history (for example: `feat(dnd): ...`, `fix(ui): ...`, `refactor(...)`, `docs:`). Keep commits scoped to one concern.
-
-PRs should include:
-
-- Clear summary and motivation
-- Linked issue/spec (if available)
-- Test evidence (commands run)
-- UI screenshots/GIFs for visual or drag-and-drop changes
-- Notes on platform-specific impact (Windows/macOS)
-
-## Security & Configuration Tips
-
-Do not commit real license/API secrets (see Lemon Squeezy docs). Use environment-based configuration for sensitive values. For releases, keep versions in `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json` in sync.
-
-## Systemic Rules & Best Practices
-
-### Modal/Dialog Shortcuts Management
-
-When implementing features that use global keyboard shortcuts (like Quick Insert with number keys, or Combo Insert with `-` key):
-
-**CRITICAL**: Always disable global shortcuts when any modal or dialog is open. This prevents interference with modal interactions (e.g., typing numbers in an input field triggering Quick Insert).
-
-**Implementation Pattern**:
-
-1. For modals managed by `useModalStore`: Their boolean state is already checked by `isAnyModalOpen()`
-2. For modals using local state (e.g., `useState(false)`): Use the registration pattern:
-   ```typescript
-   useEffect(() => {
-     if (isModalOpen) {
-       useModalStore.getState().registerExternalDialog();
-       return () => {
-         useModalStore.getState().unregisterExternalDialog();
-       };
-     }
-   }, [isModalOpen]);
-   ```
-
-**CRITICAL - useEffect Cleanup Pattern**:
-
-- **DO**: Return cleanup function only inside the `if` block when registration happens
-- **DON'T**: Put conditional checks inside the cleanup function (stale closure issue)
-- ```typescript
-  // CORRECT
-  useEffect(() => {
-    if (isModalOpen) {
-      register();
-      return () => unregister();
-    }
-  }, [isModalOpen]);
-
-  // WRONG - cleanup uses stale closure value
-  useEffect(() => {
-    if (isModalOpen) {
-      register();
-    }
-    return () => {
-      if (isModalOpen) {
-        unregister();
-      } // BUG: isModalOpen is stale!
-    };
-  }, [isModalOpen]);
-  ```
-
-**Multiple Dialogs Pattern**:
-
-- When a component has multiple independent dialogs, use SEPARATE useEffect for each
-- This ensures counter increments/decrements correctly even when one dialog closes while another is open
-
-```typescript
-// CORRECT - separate effects
-useEffect(() => {
-  if (isDialog1Open) {
-    register();
-    return () => unregister();
-  }
-}, [isDialog1Open]);
-
-useEffect(() => {
-  if (isDialog2Open) {
-    register();
-    return () => unregister();
-  }
-}, [isDialog2Open]);
-
-// WRONG - combined effect loses count when one dialog closes
-useEffect(() => {
-  if (isDialog1Open || isDialog2Open) {
-    /* ... */
-  }
-}, [isDialog1Open, isDialog2Open]);
+```bash
+npm run dev          # 前端 Vite 开发服务器
+npm run tauri:dev    # 全量桌面应用（前端 + Tauri 后端）
+npm run build        # 前端生产构建
+npm run tauri:build  # 打包（win/mac）
+npm run test         # Vitest 测试
+cargo test --manifest-path src-tauri/Cargo.toml   # Rust 测试
 ```
 
-### React useEffect Cleanup Pitfalls
+版本管理：`npm run version:bump:patch|minor|major`（自动同步 package.json / Cargo.toml / tauri.conf.json）。
 
-When using `useEffect` with registration/unregistration patterns:
+## 命名规范
 
-1. **Stale Closure in Cleanup**: Cleanup functions capture values from when the effect was created, not current values. Always structure cleanup to run unconditionally if registration happened.
+| 类型       | 规范                 | 示例                                           |
+| ---------- | -------------------- | ---------------------------------------------- |
+| React 组件 | PascalCase.tsx       | `QuickInsertPanel.tsx`                         |
+| Hooks      | useSomething.ts      | `useQuickInsert.ts`                            |
+| Stores     | useSomethingStore.ts | `useModalStore.ts`                             |
+| Rust 模块  | snake_case.rs        | `database.rs`                                  |
+| Tauri 命令 | snake_case           | `get_libraries`                                |
+| 前端事件   | `://` 分隔           | `clipboard://new`                              |
+| 前端 API   | CamelCase 包装       | `createLibrary()` → `invoke("create_library")` |
 
-2. **Multiple Dependencies**: When an effect depends on multiple state values that can each trigger registration, consider splitting into separate effects for cleaner lifecycle management.
+## 关键规则
+
+### **Modal 快捷键管理**：全局快捷键在 modal/dialog 打开时必须禁用
+
+- `useModalStore` 管理的 modals：状态已由 `isAnyModalOpen()` 检查
+- 本地 state 管理的 dialogs：需调用 `registerExternalDialog()` / `unregisterExternalDialog()`
+
+### **useEffect 清理**
+
+```typescript
+// CORRECT — cleanup 在 if 块内返回
+useEffect(() => {
+  if (isOpen) {
+    register();
+    return () => unregister();
+  }
+}, [isOpen]);
+
+// WRONG — cleanup 中的条件判断会导致 stale closure
+```
+
+### 多个独立 dialog 使用独立的 useEffect
+
+## 文档管理
+
+- 新增功能、删除功能或功能重大变更时，必须同步更新 README.md
+- 更新 CLAUDE.md 时必须同步更新 AGENTS.md
+- 从 docs/TASK.md 领取的任务，必须及时更新文档反馈任务进度
+
+## 测试
+
+- 前端：`src/tests/*.test.ts`（Vitest + happy-dom）
+- 后端：`src-tauri/tests/`
+- 所有行为变更需包含测试和回归用例。
+
+## Commit 规范
+
+- Conventional Commits：`feat(dnd):`, `fix(ui):`, `refactor:` 等。保持 scope 单一。
+
+## 开发注意事项
+
+- `src/main.jsx` 当前仍是桌面前端入口，除非有明确原因，不要改成其他入口形式
+- `pretauri:build*` 脚本会自动执行补丁版本号递增，不要把它当作普通本地校验命令随便运行
+- 版本号需要在以下文件间保持同步：
+  - `package.json`
+  - `src-tauri/Cargo.toml`
+  - `src-tauri/tauri.conf.json`
+- 根项目与网站项目是两个独立的 `npm` 工作区，需要分别安装依赖
+
+## 配置与安全
+
+- 不要提交真实的 Lemon Squeezy、Supabase 或其他第三方密钥
+- 敏感配置请放入环境变量或本地专用配置文件
+- 许可相关实现位于：`src-tauri/src/license.rs`
+- AI provider / function 配置由桌面端设置中心管理，并持久化到本地设置中
+
+## 许可证
+
+当前仓库产品许可证声明为 `Proprietary`。
+
+- 见 `src-tauri/Cargo.toml`
+- 仓库根目录当前没有单独的开源 `LICENSE` 文件

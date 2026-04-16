@@ -14,19 +14,19 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 
 支持平台：`Windows`、`macOS`
 
-## 当前实现的核心能力
+## 核心功能
 
 ### 1. ID 驱动插入
 
-- **Quick Insert**：在主窗口输入 `Display ID`，按 `Enter` 插入
-- **Combo Insert**：使用 `12+57+309` 这样的表达式按顺序组合插入多个内容项
-- **Direct Insert**：在其他应用中输入 `#-ID` 或 `#-ID+ID+...`，按 `Enter` 直接触发替换插入
+- **Direct Insert**：在其他应用中输入 `#-ID` 或 `#-ID+ID+...`，按 `Enter` 直接触发插入
+- **Quick Insert**：在主窗口输入 `Display ID`，按 `Enter` 插入到其他应用
+- **Combo Insert**：使用 `Display ID+Display ID+Display ID` 表达式按顺序组合插入多个内容项到其他应用
 
 ### 2. 内容与库管理
 
 - 库类型：`clipboard`、`custom`
 - 内容类型：`text`、`image`、`video`、`audio`
-- 支持星标优先、拖拽排序、跨库移动、批量位置更新
+- 支持星标内容、拖拽排序、跨库移动
 - 自定义库支持 `JSON` 导入 / 导出
 
 ### 3. 剪贴板与全局交互
@@ -61,7 +61,7 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 - 激活许可后可解锁无限自定义库
 - 当前产品策略为 **单设备生命周期绑定**，迁移 / 停用不对用户开放
 
-## 仓库结构
+## 项目结构
 
 ```text
 .
@@ -83,7 +83,7 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 │  ├─ src/tests/           网站测试
 │  ├─ supabase/functions/  Edge Functions（checkout / webhook / claim）
 │  └─ scripts/             网站部署与校验脚本
-├─ docs/                   产品、架构、发布、许可等文档
+├─ docs/                   产品文档
 └─ dist/                   桌面前端构建产物
 ```
 
@@ -217,66 +217,3 @@ npm run test:coverage
 
 npm run check:download-links
 ```
-
-## 开发注意事项
-
-- `src/main.jsx` 当前仍是桌面前端入口，除非有明确原因，不要改成其他入口形式
-- `pretauri:build*` 脚本会自动执行补丁版本号递增，不要把它当作普通本地校验命令随便运行
-- 版本号需要在以下文件间保持同步：
-  - `package.json`
-  - `src-tauri/Cargo.toml`
-  - `src-tauri/tauri.conf.json`
-- 根项目与网站项目是两个独立的 `npm` 工作区，需要分别安装依赖
-
-## 文档维护约定
-
-- `README.md`：说明仓库结构、当前实现能力、开发入口和常用命令
-- `docs/USER_GUIDE.md`：说明用户如何使用当前产品
-- `docs/ARCHITECTURE_DESIGN.md`：说明当前代码结构与关键实现链路
-- `docs/PRD.md`：说明当前产品定义、功能边界与约束
-- `docs/ROADMAP.md`：说明后续方向，不冒充已实现能力
-- `docs/CHANGELOG.md`：记录已发生的变更，不承担 TODO 作用
-- `docs/TODO.md`：只记录当前待办，不保留历史已完成事项
-
-维护原则：
-
-- 文档与代码不一致时，先以代码实现为准，再回头修正文档
-- 新增功能、删除功能或行为变化时，应同步更新对应文档，而不是只改一处
-- 已完成事项应写入 `docs/CHANGELOG.md`，不应继续挂在 `docs/TODO.md`
-- 需要继续推进路线图时，先同步阅读 `docs/ROADMAP.md` 与 `docs/TODO.md`，再从当前最高优先级待办里选择一个最小可验证切片
-- 带版本号的文档说明应和当前桌面版本保持一致
-- 涉及授权、AI、模板变量等高变动区域时，应优先核对 `src/api/tauri.ts` 与 `src-tauri/src/main.rs`
-
-## 配置与安全
-
-- 不要提交真实的 Lemon Squeezy、Supabase 或其他第三方密钥
-- 敏感配置请放入环境变量或本地专用配置文件
-- 许可相关实现位于：`src-tauri/src/license.rs`
-- AI provider / function 配置由桌面端设置中心管理，并持久化到本地设置中
-
-## 相关文档
-
-- `docs/USER_GUIDE.md`
-- `docs/ARCHITECTURE_DESIGN.md`
-- `docs/LEMON_SQUEEZY_SETUP.md`
-- `docs/RELEASE_CHECKLIST.md`
-- `docs/CHANGELOG.md`
-- `docs/ROADMAP.md`
-- `docs/TODO.md`
-
-## 许可证
-
-当前仓库产品许可证声明为 `Proprietary`。
-
-- 见 `src-tauri/Cargo.toml`
-- 仓库根目录当前没有单独的开源 `LICENSE` 文件
-
-## 项目状态说明
-
-本文档以当前代码库实现为准。
-
-如果 `README`、`docs/` 与实际代码行为不一致，应以以下实现入口为准：
-
-- 前端入口：`src/App.tsx`
-- Tauri 命令注册：`src-tauri/src/main.rs`
-- 类型化前端 API：`src/api/tauri.ts`

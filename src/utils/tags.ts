@@ -1,5 +1,5 @@
 export function normalizeTag(raw: string): string {
-  const trimmed = raw.trim().replace(/^#+/, '').toLowerCase();
+  const trimmed = raw.trim().replace(/^#+/, "").toLowerCase();
   return trimmed;
 }
 
@@ -31,5 +31,5 @@ export function parseTagsInput(input: string): string[] {
 }
 
 export function formatTagsInput(tags?: string[]): string {
-  return (tags ?? []).join(', ');
+  return (tags ?? []).join(", ");
 }

@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { claimLicenseByToken } from '@/lib/checkout-api';
+import { useQuery } from "@tanstack/react-query";
+import { claimLicenseByToken } from "@/lib/checkout-api";
 
 export interface UseClaimLicenseOptions {
   maxRetries?: number;
@@ -8,29 +8,25 @@ export interface UseClaimLicenseOptions {
 }
 
 class PendingLicenseError extends Error {
-  constructor(message = 'License provisioning is in progress') {
+  constructor(message = "License provisioning is in progress") {
     super(message);
-    this.name = 'PendingLicenseError';
+    this.name = "PendingLicenseError";
   }
 }
 
 export function useClaimLicense(
   claimToken: string | null,
   enabled = true,
-  options: UseClaimLicenseOptions = {},
+  options: UseClaimLicenseOptions = {}
 ) {
-  const {
-    maxRetries = 15,
-    pendingRetryDelayMs = 1000,
-    errorRetryDelayMs = 2500,
-  } = options;
+  const { maxRetries = 15, pendingRetryDelayMs = 1000, errorRetryDelayMs = 2500 } = options;
 
   return useQuery({
-    queryKey: ['claim-license', claimToken],
+    queryKey: ["claim-license", claimToken],
     enabled: enabled && Boolean(claimToken),
     queryFn: async () => {
       if (!claimToken) {
-        throw new Error('Missing claim token');
+        throw new Error("Missing claim token");
       }
 
       const result = await claimLicenseByToken(claimToken);
@@ -39,7 +35,7 @@ export function useClaimLicense(
       }
 
       if (!result.success || !result.license?.licenseKey) {
-        throw new Error(result.error ?? 'Failed to claim license');
+        throw new Error(result.error ?? "Failed to claim license");
       }
 
       return result.license;
@@ -51,9 +47,7 @@ export function useClaimLicense(
       return failureCount < 2;
     },
     retryDelay: (_attemptIndex, error) => {
-      return error instanceof PendingLicenseError
-        ? pendingRetryDelayMs
-        : errorRetryDelayMs;
+      return error instanceof PendingLicenseError ? pendingRetryDelayMs : errorRetryDelayMs;
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,

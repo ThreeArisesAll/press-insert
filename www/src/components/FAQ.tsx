@@ -7,10 +7,7 @@ const FAQ = () => {
   return (
     <section id="faq" className="section-shell section-divider-top bg-background">
       <div className="mx-auto max-w-6xl">
-        <motion.div
-          {...landingRevealProps(0)}
-          className="section-intro section-intro-center"
-        >
+        <motion.div {...landingRevealProps(0)} className="section-intro section-intro-center">
           <p className="section-eyebrow">Questions Before You Install</p>
           <h2 className="section-title section-title-measure mx-auto">
             Text Expander FAQ: Download, Platforms, Pricing, Offline, and Licensing.
@@ -31,7 +28,9 @@ const FAQ = () => {
                 Q{String(index + 1).padStart(2, "0")}
               </span>
               <h3 className="text-xl font-bold text-foreground">{item.question}</h3>
-              <p className="mt-4 border-t border-border/20 pt-4 text-foreground/80">{item.answer}</p>
+              <p className="mt-4 border-t border-border/20 pt-4 text-foreground/80">
+                {item.answer}
+              </p>
             </motion.article>
           ))}
         </div>
@@ -40,7 +39,9 @@ const FAQ = () => {
           {...landingRevealProps(7)}
           className="card-soft card-soft-hover mt-12 flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between"
         >
-          <p className="text-sm text-foreground">Still evaluating fit for your workflow and platform?</p>
+          <p className="text-sm text-foreground">
+            Still evaluating fit for your workflow and platform?
+          </p>
           <a
             href="/download"
             className="button-outline text-center"

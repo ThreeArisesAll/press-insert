@@ -1,18 +1,18 @@
-import React from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TemplateVariablesModal } from '../components/modals/TemplateVariablesModal';
-import { useModalStore } from '../store/useModalStore';
-import { useTemplateVariablesStore } from '../store/useTemplateVariablesStore';
-import { requestTemplateVariablesDetached } from '../utils/templateVariablesDetachedDialog';
+import React from "react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TemplateVariablesModal } from "../components/modals/TemplateVariablesModal";
+import { useModalStore } from "../store/useModalStore";
+import { useTemplateVariablesStore } from "../store/useTemplateVariablesStore";
+import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
 
-vi.mock('../utils/templateVariablesDetachedDialog', () => ({
+vi.mock("../utils/templateVariablesDetachedDialog", () => ({
   requestTemplateVariablesDetached: vi.fn(),
 }));
 
 const resetTemplateVariablesStore = () => {
   useTemplateVariablesStore.setState({
-    dialogMode: 'inline',
+    dialogMode: "inline",
     activeDialogMode: null,
     isOpen: false,
     variables: [],
@@ -23,7 +23,7 @@ const resetTemplateVariablesStore = () => {
   });
 };
 
-describe('TemplateVariablesModal', () => {
+describe("TemplateVariablesModal", () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
@@ -32,7 +32,7 @@ describe('TemplateVariablesModal', () => {
       resetTemplateVariablesStore();
     });
     vi.mocked(requestTemplateVariablesDetached).mockReset();
-    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+    consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -43,28 +43,28 @@ describe('TemplateVariablesModal', () => {
     });
   });
 
-  it('accepts detached results with whitespace-only values - they are trimmed to empty strings', async () => {
+  it("accepts detached results with whitespace-only values - they are trimmed to empty strings", async () => {
     act(() => {
-      useTemplateVariablesStore.getState().setDialogMode('detached');
+      useTemplateVariablesStore.getState().setDialogMode("detached");
     });
     // Whitespace-only values are now allowed - detached result is accepted directly
     vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({
-      tone: '  Formal  ',
-      name: '   ',
+      tone: "  Formal  ",
+      name: "   ",
     });
 
     render(<TemplateVariablesModal />);
 
-    const pending = useTemplateVariablesStore.getState().requestVariables(['tone', 'name']);
+    const pending = useTemplateVariablesStore.getState().requestVariables(["tone", "name"]);
 
     // No fallback to inline - whitespace values are now valid
     expect(consoleErrorSpy).not.toHaveBeenCalled();
     // Dialog is not shown since detached resolved immediately
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await expect(pending).resolves.toEqual({
-      tone: 'Formal',
-      name: '',
+      tone: "Formal",
+      name: "",
     });
   });
 });

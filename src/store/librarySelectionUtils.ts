@@ -5,8 +5,8 @@
  * based on the current state of libraries and user selection.
  */
 
-import type { Library } from '../types';
-import { LIBRARY_TYPE_CLIPBOARD } from '../constants/library';
+import type { Library } from "../types";
+import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
 
 /**
  * Get a valid library ID from the given libraries and selection.

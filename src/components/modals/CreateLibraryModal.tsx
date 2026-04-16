@@ -1,7 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { getClipboardMaxItems } from '../../api/tauri';
-import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from './ModalTemplate';
-import { openPurchasePage } from '../../utils/externalLinks';
+import React, { useState, useEffect } from "react";
+import { getClipboardMaxItems } from "../../api/tauri";
+import ModalTemplate, {
+  ModalActions,
+  ModalButton,
+  ModalSection,
+  ModalFieldGroup,
+} from "./ModalTemplate";
+import { openPurchasePage } from "../../utils/externalLinks";
 
 export interface CreateLibraryModalProps {
   isOpen: boolean;
@@ -20,7 +25,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
   isPremiumUser = false,
   maxFreeLibraries = 1,
 }) => {
-  const [libraryName, setLibraryName] = useState('');
+  const [libraryName, setLibraryName] = useState("");
   const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +34,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
   // Check if limit is reached when modal opens
   useEffect(() => {
     if (!isOpen) {
-      setLibraryName('');
+      setLibraryName("");
       setShowUpgradePrompt(false);
       setError(null);
     } else {
@@ -56,7 +61,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
           setClipboardMaxItems(maxItems);
         }
       } catch (loadError) {
-        console.error('Failed to load clipboard max items:', loadError);
+        console.error("Failed to load clipboard max items:", loadError);
       }
     })();
 
@@ -81,10 +86,10 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
     try {
       await onCreateLibrary(libraryName.trim());
       // Success: close modal and reset form
-      setLibraryName('');
+      setLibraryName("");
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create library');
+      setError(err instanceof Error ? err.message : "Failed to create library");
     } finally {
       setIsCreating(false);
     }
@@ -99,9 +104,13 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
     <ModalTemplate
       isOpen={isOpen}
       onClose={onClose}
-      onConfirmShortcut={showUpgradePrompt ? handleUpgradeClick : () => {
-        void handleCreate();
-      }}
+      onConfirmShortcut={
+        showUpgradePrompt
+          ? handleUpgradeClick
+          : () => {
+              void handleCreate();
+            }
+      }
       isConfirmShortcutDisabled={!showUpgradePrompt && (!libraryName.trim() || isCreating)}
       title="Create New Library"
       maxWidth="lg"
@@ -130,22 +139,18 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
                 <p className="text-xs text-foreground-variant">
                   {!isPremiumUser && (
                     <>
-                      Free plan includes {maxFreeLibraries} custom {maxFreeLibraries === 1 ? 'library' : 'libraries'} (current: {customLibraryCount}/{maxFreeLibraries})
+                      Free plan includes {maxFreeLibraries} custom{" "}
+                      {maxFreeLibraries === 1 ? "library" : "libraries"} (current:{" "}
+                      {customLibraryCount}/{maxFreeLibraries})
                     </>
                   )}
                 </p>
-                <p className="text-xs text-foreground-variant ml-auto">
-                  {libraryName.length}/50
-                </p>
+                <p className="text-xs text-foreground-variant ml-auto">{libraryName.length}/50</p>
               </div>
             </ModalFieldGroup>
 
             {/* Error message */}
-            {error && (
-              <p className="text-xs font-semibold text-destructive">
-                {error}
-              </p>
-            )}
+            {error && <p className="text-xs font-semibold text-destructive">{error}</p>}
           </ModalSection>
 
           {/* Action buttons */}
@@ -163,14 +168,30 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
             >
               {isCreating ? (
                 <>
-                  <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  <svg
+                    className="animate-spin h-4 w-4"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
                   </svg>
                   Creating...
                 </>
               ) : (
-                'Create'
+                "Create"
               )}
             </ModalButton>
           </ModalActions>
@@ -179,7 +200,9 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
         <>
           {/* Description for upgrade prompt */}
           <p className="text-sm font-semibold text-destructive">
-            You have reached the free plan limit ({maxFreeLibraries} custom {maxFreeLibraries === 1 ? 'library' : 'libraries'}). Activate license to create unlimited libraries.
+            You have reached the free plan limit ({maxFreeLibraries} custom{" "}
+            {maxFreeLibraries === 1 ? "library" : "libraries"}). Activate license to create
+            unlimited libraries.
           </p>
 
           {/* Action buttons for upgrade */}
@@ -187,7 +210,11 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
             <ModalButton variant="surface" onClick={onClose} className="whitespace-nowrap min-w-0">
               Cancel
             </ModalButton>
-            <ModalButton variant="secondary" onClick={handleUpgradeClick} className="whitespace-nowrap min-w-0">
+            <ModalButton
+              variant="secondary"
+              onClick={handleUpgradeClick}
+              className="whitespace-nowrap min-w-0"
+            >
               Get License Key
             </ModalButton>
           </ModalActions>

@@ -1,9 +1,9 @@
-import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent, screen, waitFor } from '@testing-library/react';
-import { DndContext } from '@dnd-kit/core';
-import { DraggableContentList } from '../components/DraggableContentList';
-import type { Content } from '../types';
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, fireEvent, screen, waitFor } from "@testing-library/react";
+import { DndContext } from "@dnd-kit/core";
+import { DraggableContentList } from "../components/DraggableContentList";
+import type { Content } from "../types";
 
 const mockState = vi.hoisted(() => {
   const createContentMock = vi.fn();
@@ -37,7 +37,7 @@ const mockState = vi.hoisted(() => {
 
   const appStoreState = {
     contents: [] as unknown[],
-    inputMode: 'normal' as 'normal' | 'locate' | 'combo',
+    inputMode: "normal" as "normal" | "locate" | "combo",
     updateContent: vi.fn(),
     setContents: (nextContents: unknown[]) => {
       setAppStoreContentsMock(nextContents);
@@ -89,13 +89,13 @@ const mockState = vi.hoisted(() => {
   };
 });
 
-vi.mock('@tauri-apps/api/core', () => ({
+vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
   convertFileSrc: (path: string) => path,
 }));
 
-vi.mock('react-window', async () => {
-  const React = await vi.importActual<typeof import('react')>('react');
+vi.mock("react-window", async () => {
+  const React = await vi.importActual<typeof import("react")>("react");
 
   const List = ({
     listRef,
@@ -139,18 +139,9 @@ vi.mock('react-window', async () => {
     }, [listRef]);
 
     return (
-      <div
-        ref={elementRef}
-        className={className}
-        style={{ height: defaultHeight }}
-      >
+      <div ref={elementRef} className={className} style={{ height: defaultHeight }}>
         {Array.from({ length: rowCount }, (_, index) => (
-          <RowComponent
-            key={index}
-            index={index}
-            style={{}}
-            {...(rowProps ?? {})}
-          />
+          <RowComponent key={index} index={index} style={{}} {...(rowProps ?? {})} />
         ))}
       </div>
     );
@@ -161,18 +152,23 @@ vi.mock('react-window', async () => {
   };
 });
 
-vi.mock('../api/tauri', () => ({
+vi.mock("../api/tauri", () => ({
   createContent: (...args: unknown[]) => mockState.createContentMock(...args),
 }));
 
-vi.mock('../components/ContentItemAiActions', () => ({
-  default: (props: { content: Content; onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void> }) => (
+vi.mock("../components/ContentItemAiActions", () => ({
+  default: (props: {
+    content: Content;
+    onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
+  }) => (
     <button
       type="button"
       data-testid={`save-as-new-${props.content.id}`}
       onClick={(event) => {
         event.stopPropagation();
-        void props.onSaveAsNewContent?.('AI generated result', props.content.library_id).catch(() => { });
+        void props
+          .onSaveAsNewContent?.("AI generated result", props.content.library_id)
+          .catch(() => {});
       }}
     >
       Save as New Content
@@ -180,18 +176,20 @@ vi.mock('../components/ContentItemAiActions', () => ({
   ),
 }));
 
-vi.mock('../store', () => ({
+vi.mock("../store", () => ({
   useContentStore: mockState.useContentStore,
   useAppStore: mockState.useAppStore,
   useModalStore: (selector?: (state: typeof mockState.modalStoreState) => unknown) => {
     return selector ? selector(mockState.modalStoreState) : mockState.modalStoreState;
   },
-  useProjectedDropPlacementStore: (selector: (state: typeof mockState.dropPlacementStore) => unknown) => {
+  useProjectedDropPlacementStore: (
+    selector: (state: typeof mockState.dropPlacementStore) => unknown
+  ) => {
     return selector(mockState.dropPlacementStore);
   },
 }));
 
-vi.mock('../store/selectedContentSync', () => ({
+vi.mock("../store/selectedContentSync", () => ({
   getSelectedContentIdFromStore: () => mockState.contentStoreState.selectedContentId,
   setSelectedContentIdInStores: (id: number | null) => {
     mockState.contentStoreState.setSelectedContentId(id);
@@ -207,8 +205,8 @@ vi.mock('../store/selectedContentSync', () => ({
   },
 }));
 
-vi.mock('@dnd-kit/sortable', async () => {
-  const actual = await vi.importActual<typeof import('@dnd-kit/sortable')>('@dnd-kit/sortable');
+vi.mock("@dnd-kit/sortable", async () => {
+  const actual = await vi.importActual<typeof import("@dnd-kit/sortable")>("@dnd-kit/sortable");
   return {
     ...actual,
     useSortable: vi.fn(() => ({
@@ -227,8 +225,8 @@ function createMockContent(overrides?: Partial<Content>): Content {
     id: overrides?.id ?? 1,
     display_id: overrides?.display_id ?? overrides?.id ?? 1,
     library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? 'text',
-    text_value: overrides?.text_value ?? 'Test content',
+    content_type: overrides?.content_type ?? "text",
+    text_value: overrides?.text_value ?? "Test content",
     image_path: overrides?.image_path ?? null,
     video_path: overrides?.video_path ?? null,
     audio_path: overrides?.audio_path ?? null,
@@ -242,7 +240,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
   };
 }
 
-describe('DraggableContentList - Save as New Content sync', () => {
+describe("DraggableContentList - Save as New Content sync", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockState.contentStoreState.lastAddedContentId = null;
@@ -251,11 +249,32 @@ describe('DraggableContentList - Save as New Content sync', () => {
     mockState.appStoreState.contents = [];
   });
 
-  it('updates both stores with shifted positions immediately after save as new', async () => {
+  it("updates both stores with shifted positions immediately after save as new", async () => {
     const existingContents = [
-      createMockContent({ id: 1, display_id: 1, library_id: 1, is_starred: true, position: 0, text_value: 'starred' }),
-      createMockContent({ id: 2, display_id: 2, library_id: 1, is_starred: false, position: 1, text_value: 'old A' }),
-      createMockContent({ id: 3, display_id: 3, library_id: 1, is_starred: false, position: 2, text_value: 'old B' }),
+      createMockContent({
+        id: 1,
+        display_id: 1,
+        library_id: 1,
+        is_starred: true,
+        position: 0,
+        text_value: "starred",
+      }),
+      createMockContent({
+        id: 2,
+        display_id: 2,
+        library_id: 1,
+        is_starred: false,
+        position: 1,
+        text_value: "old A",
+      }),
+      createMockContent({
+        id: 3,
+        display_id: 3,
+        library_id: 1,
+        is_starred: false,
+        position: 2,
+        text_value: "old B",
+      }),
     ];
     const newContent = createMockContent({
       id: 99,
@@ -263,7 +282,7 @@ describe('DraggableContentList - Save as New Content sync', () => {
       library_id: 1,
       is_starred: false,
       position: 1,
-      text_value: 'AI generated result',
+      text_value: "AI generated result",
     });
 
     mockState.contentStoreState.contents = [...existingContents];
@@ -272,26 +291,22 @@ describe('DraggableContentList - Save as New Content sync', () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList
-          contents={existingContents}
-          libraryId={1}
-          height={360}
-        />
-      </DndContext>,
+        <DraggableContentList contents={existingContents} libraryId={1} height={360} />
+      </DndContext>
     );
 
-    fireEvent.click(screen.getByTestId('save-as-new-2'));
+    fireEvent.click(screen.getByTestId("save-as-new-2"));
 
     await waitFor(() => {
       expect(mockState.createContentMock).toHaveBeenCalledWith(
         1,
-        'text',
-        'AI generated result',
+        "text",
+        "AI generated result",
         null,
         null,
         null,
         null,
-        null,
+        null
       );
     });
 
@@ -315,11 +330,32 @@ describe('DraggableContentList - Save as New Content sync', () => {
     expect(mockState.contentStoreState.selectedContentId).toBe(99);
   });
 
-  it('keeps scroll targeting the new item on follow-up renders after save as new', async () => {
+  it("keeps scroll targeting the new item on follow-up renders after save as new", async () => {
     const existingContents = [
-      createMockContent({ id: 1, display_id: 1, library_id: 1, is_starred: true, position: 0, text_value: 'starred' }),
-      createMockContent({ id: 2, display_id: 2, library_id: 1, is_starred: false, position: 1, text_value: 'old A' }),
-      createMockContent({ id: 3, display_id: 3, library_id: 1, is_starred: false, position: 2, text_value: 'old B' }),
+      createMockContent({
+        id: 1,
+        display_id: 1,
+        library_id: 1,
+        is_starred: true,
+        position: 0,
+        text_value: "starred",
+      }),
+      createMockContent({
+        id: 2,
+        display_id: 2,
+        library_id: 1,
+        is_starred: false,
+        position: 1,
+        text_value: "old A",
+      }),
+      createMockContent({
+        id: 3,
+        display_id: 3,
+        library_id: 1,
+        is_starred: false,
+        position: 2,
+        text_value: "old B",
+      }),
     ];
     const newContent = createMockContent({
       id: 99,
@@ -327,7 +363,7 @@ describe('DraggableContentList - Save as New Content sync', () => {
       library_id: 1,
       is_starred: false,
       position: 1,
-      text_value: 'AI generated result',
+      text_value: "AI generated result",
     });
 
     mockState.contentStoreState.selectedContentId = 2;
@@ -337,15 +373,11 @@ describe('DraggableContentList - Save as New Content sync', () => {
 
     const { rerender } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList
-          contents={[...existingContents]}
-          libraryId={1}
-          height={360}
-        />
-      </DndContext>,
+        <DraggableContentList contents={[...existingContents]} libraryId={1} height={360} />
+      </DndContext>
     );
 
-    fireEvent.click(screen.getByTestId('save-as-new-2'));
+    fireEvent.click(screen.getByTestId("save-as-new-2"));
 
     await waitFor(() => {
       expect(mockState.contentStoreState.selectedContentId).toBe(99);
@@ -359,13 +391,13 @@ describe('DraggableContentList - Save as New Content sync', () => {
           libraryId={1}
           height={360}
         />
-      </DndContext>,
+      </DndContext>
     );
 
     await waitFor(() => {
       expect(mockState.scrollToRowMock).toHaveBeenLastCalledWith({
         index: 1,
-        align: 'start',
+        align: "start",
       });
     });
 
@@ -378,38 +410,46 @@ describe('DraggableContentList - Save as New Content sync', () => {
           libraryId={1}
           height={360}
         />
-      </DndContext>,
+      </DndContext>
     );
 
     await waitFor(() => {
       expect(mockState.scrollToRowMock).toHaveBeenLastCalledWith({
         index: 1,
-        align: 'nearest',
+        align: "nearest",
       });
     });
   });
 
-  it('does not mutate stores when create content fails', async () => {
+  it("does not mutate stores when create content fails", async () => {
     const existingContents = [
-      createMockContent({ id: 10, display_id: 10, library_id: 1, position: 0, text_value: 'old A' }),
-      createMockContent({ id: 11, display_id: 11, library_id: 1, position: 1, text_value: 'old B' }),
+      createMockContent({
+        id: 10,
+        display_id: 10,
+        library_id: 1,
+        position: 0,
+        text_value: "old A",
+      }),
+      createMockContent({
+        id: 11,
+        display_id: 11,
+        library_id: 1,
+        position: 1,
+        text_value: "old B",
+      }),
     ];
 
     mockState.contentStoreState.contents = [...existingContents];
     mockState.appStoreState.contents = [...existingContents];
-    mockState.createContentMock.mockRejectedValue(new Error('create_content failed'));
+    mockState.createContentMock.mockRejectedValue(new Error("create_content failed"));
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList
-          contents={existingContents}
-          libraryId={1}
-          height={360}
-        />
-      </DndContext>,
+        <DraggableContentList contents={existingContents} libraryId={1} height={360} />
+      </DndContext>
     );
 
-    fireEvent.click(screen.getByTestId('save-as-new-10'));
+    fireEvent.click(screen.getByTestId("save-as-new-10"));
 
     await waitFor(() => {
       expect(mockState.createContentMock).toHaveBeenCalledTimes(1);

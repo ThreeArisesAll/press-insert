@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from "react";
 
 /**
  * Scroll edge indicators for content list.
@@ -58,14 +58,14 @@ export const MoreContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
     checkHasMore();
 
     // Listen for scroll events
-    scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
+    scrollContainer.addEventListener("scroll", handleScroll, { passive: true });
 
     // Listen for container size changes
     const resizeObserver = new ResizeObserver(checkHasMore);
     resizeObserver.observe(scrollContainer);
 
     return () => {
-      scrollContainer.removeEventListener('scroll', handleScroll);
+      scrollContainer.removeEventListener("scroll", handleScroll);
       resizeObserver.disconnect();
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
@@ -88,7 +88,7 @@ export const MoreContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
       <div
         className="absolute inset-0"
         style={{
-          background: 'linear-gradient(to bottom, transparent, hsl(var(--background)))',
+          background: "linear-gradient(to bottom, transparent, hsl(var(--background)))",
         }}
       />
     </div>
@@ -127,13 +127,13 @@ export const TopContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
 
     checkHasScrolledDown();
 
-    scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
+    scrollContainer.addEventListener("scroll", handleScroll, { passive: true });
 
     const resizeObserver = new ResizeObserver(checkHasScrolledDown);
     resizeObserver.observe(scrollContainer);
 
     return () => {
-      scrollContainer.removeEventListener('scroll', handleScroll);
+      scrollContainer.removeEventListener("scroll", handleScroll);
       resizeObserver.disconnect();
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
@@ -155,7 +155,7 @@ export const TopContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
       <div
         className="absolute inset-0"
         style={{
-          background: 'linear-gradient(to bottom, hsl(var(--background)), transparent)',
+          background: "linear-gradient(to bottom, hsl(var(--background)), transparent)",
         }}
       />
     </div>

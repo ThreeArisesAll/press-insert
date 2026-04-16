@@ -1,6 +1,6 @@
-import React, { ReactNode, useCallback, useRef } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
-import { X } from '../icons';
+import React, { ReactNode, useCallback, useRef } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { X } from "../icons";
 import {
   MODAL_CENTERED_WRAPPER_CLASS,
   MODAL_CLOSE_BUTTON_CLASS,
@@ -8,7 +8,7 @@ import {
   MODAL_CONTENT_STATE_CLASS,
   MODAL_OVERLAY_BASE_CLASS,
   MODAL_OVERLAY_STATE_CLASS,
-} from './modalStyles';
+} from "./modalStyles";
 
 export interface ModalTemplateProps {
   isOpen: boolean;
@@ -19,10 +19,10 @@ export interface ModalTemplateProps {
   footer?: ReactNode;
   className?: string;
   showCloseButton?: boolean;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  maxWidth?: "sm" | "md" | "lg" | "xl" | "full";
   closeAriaLabel?: string;
   onOpenChange?: (open: boolean) => void;
-  titleAlign?: 'left' | 'center';
+  titleAlign?: "left" | "center";
   onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   onConfirmShortcut?: () => void;
   isConfirmShortcutDisabled?: boolean;
@@ -35,28 +35,28 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   description,
   children,
   footer,
-  className = '',
+  className = "",
   showCloseButton = true,
-  maxWidth = 'lg',
-  closeAriaLabel = 'Close',
+  maxWidth = "lg",
+  closeAriaLabel = "Close",
   onOpenChange,
-  titleAlign = 'left',
+  titleAlign = "left",
   onKeyDown,
   onConfirmShortcut,
   isConfirmShortcutDisabled = false,
 }) => {
   const contentRef = useRef<HTMLDivElement | null>(null);
   const maxWidthClass = {
-    sm: 'max-w-sm mx-auto',
-    md: 'max-w-md mx-auto',
-    lg: 'max-w-lg mx-auto',
-    xl: 'max-w-xl mx-auto',
-    full: 'max-w-[90vw] mx-auto',
+    sm: "max-w-sm mx-auto",
+    md: "max-w-md mx-auto",
+    lg: "max-w-lg mx-auto",
+    xl: "max-w-xl mx-auto",
+    full: "max-w-[90vw] mx-auto",
   }[maxWidth];
 
   const titleAlignClass = {
-    left: '',
-    center: 'text-center',
+    left: "",
+    center: "text-center",
   }[titleAlign];
 
   const handleOpenChange = (open: boolean) => {
@@ -72,16 +72,17 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
       return;
     }
 
-    const isComposing = 'isComposing' in event.nativeEvent && Boolean(event.nativeEvent.isComposing);
+    const isComposing =
+      "isComposing" in event.nativeEvent && Boolean(event.nativeEvent.isComposing);
     if (isComposing) {
       return;
     }
 
     if (
-      onConfirmShortcut
-      && !isConfirmShortcutDisabled
-      && (event.ctrlKey || event.metaKey)
-      && event.key === 'Enter'
+      onConfirmShortcut &&
+      !isConfirmShortcutDisabled &&
+      (event.ctrlKey || event.metaKey) &&
+      event.key === "Enter"
     ) {
       event.preventDefault();
       onConfirmShortcut();
@@ -96,12 +97,12 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
     // Keep keyboard focus away from the close button by default.
     const preferredTarget = contentElement.querySelector<HTMLElement>(
-      '[data-modal-autofocus], [autofocus]',
+      "[data-modal-autofocus], [autofocus]"
     );
 
     event.preventDefault();
 
-    if (preferredTarget && !preferredTarget.hasAttribute('data-modal-close-button')) {
+    if (preferredTarget && !preferredTarget.hasAttribute("data-modal-close-button")) {
       preferredTarget.focus();
       return;
     }
@@ -110,9 +111,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   }, []);
 
   const fallbackDescription =
-    typeof title === 'string'
-      ? `Dialog for ${title}`
-      : 'Dialog content and actions';
+    typeof title === "string" ? `Dialog for ${title}` : "Dialog content and actions";
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>
@@ -132,8 +131,9 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
             aria-modal="true"
             onKeyDown={handleKeyDown}
           >
-
-            <Dialog.Title className={`text-lg font-bold uppercase text-foreground mb-4 ${titleAlignClass}`}>
+            <Dialog.Title
+              className={`text-lg font-bold uppercase text-foreground mb-4 ${titleAlignClass}`}
+            >
               {title}
             </Dialog.Title>
             <Dialog.Description className="sr-only">
@@ -150,15 +150,9 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
               </Dialog.Close>
             )}
 
-            <div className="space-y-4">
-              {children}
-            </div>
+            <div className="space-y-4">{children}</div>
 
-            {footer && (
-              <div className="space-y-2 mt-4">
-                {footer}
-              </div>
-            )}
+            {footer && <div className="space-y-2 mt-4">{footer}</div>}
           </div>
         </Dialog.Content>
       </Dialog.Portal>
@@ -171,74 +165,59 @@ export interface ModalSectionProps {
   className?: string;
 }
 
-export const ModalSection: React.FC<ModalSectionProps> = ({
-  children,
-  className = '',
-}) => {
-  return (
-    <div className={`space-y-4 ${className}`}>
-      {children}
-    </div>
-  );
+export const ModalSection: React.FC<ModalSectionProps> = ({ children, className = "" }) => {
+  return <div className={`space-y-4 ${className}`}>{children}</div>;
 };
 
-export const ModalFieldGroup: React.FC<ModalSectionProps> = ({
-  children,
-  className = '',
-}) => {
-  return (
-    <div className={`space-y-4 ${className}`}>
-      {children}
-    </div>
-  );
+export const ModalFieldGroup: React.FC<ModalSectionProps> = ({ children, className = "" }) => {
+  return <div className={`space-y-4 ${className}`}>{children}</div>;
 };
 
 export interface ModalActionsProps {
   children: ReactNode;
-  align?: 'left' | 'center' | 'right';
+  align?: "left" | "center" | "right";
   className?: string;
 }
 
 export const ModalActions: React.FC<ModalActionsProps> = ({
   children,
-  align = 'right',
-  className = '',
+  align = "right",
+  className = "",
 }) => {
   const alignClass = {
-    left: 'justify-start',
-    center: 'justify-center',
-    right: 'justify-end',
+    left: "justify-start",
+    center: "justify-center",
+    right: "justify-end",
   }[align];
 
   return (
-    <div className={`flex items-center ${alignClass} gap-2 w-full ${className}`}>
-      {children}
-    </div>
+    <div className={`flex items-center ${alignClass} gap-2 w-full ${className}`}>{children}</div>
   );
 };
 
 export interface ModalButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'secondary' | 'surface' | 'destructive';
+  variant?: "secondary" | "surface" | "destructive";
   children: ReactNode;
   fullWidth?: boolean;
 }
 
 export const ModalButton: React.FC<ModalButtonProps> = ({
-  variant = 'secondary',
+  variant = "secondary",
   children,
-  className = '',
+  className = "",
   disabled,
   fullWidth = true,
   ...props
 }) => {
-  const baseClasses = 'inline-flex items-center justify-center gap-2 p-4 text-foreground uppercase rounded-xl transition-colors duration-200 perfect-flat cursor-pointer';
+  const baseClasses =
+    "inline-flex items-center justify-center gap-2 p-4 text-foreground uppercase rounded-xl transition-colors duration-200 perfect-flat cursor-pointer";
   const variantClasses = {
-    secondary: 'bg-primary hover:bg-secondary',
-    surface: 'bg-surface hover:bg-surface-variant',
-    destructive: 'bg-destructive/20 hover:bg-destructive/40',
+    secondary: "bg-primary hover:bg-secondary",
+    surface: "bg-surface hover:bg-surface-variant",
+    destructive: "bg-destructive/20 hover:bg-destructive/40",
   }[variant];
-  const disabledClasses = disabled ? 'opacity-50 cursor-not-allowed' : '';
-  const widthClass = fullWidth ? 'flex-1' : '';
+  const disabledClasses = disabled ? "opacity-50 cursor-not-allowed" : "";
+  const widthClass = fullWidth ? "flex-1" : "";
 
   return (
     <button

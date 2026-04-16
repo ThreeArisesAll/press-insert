@@ -10,7 +10,8 @@ const PaymentCancelled = () => {
 
   usePageSeo({
     title: "Payment Cancelled",
-    description: "Checkout was cancelled. No charge was made and you can restart purchase any time.",
+    description:
+      "Checkout was cancelled. No charge was made and you can restart purchase any time.",
     path: "/payment/cancelled",
     robots: "noindex, nofollow",
   });
@@ -75,7 +76,10 @@ const PaymentCancelled = () => {
           <Link
             to="/"
             onClick={() =>
-              trackEvent("cta_click", { cta_id: "payment_cancelled_back_home", location: "payment_cancelled" })
+              trackEvent("cta_click", {
+                cta_id: "payment_cancelled_back_home",
+                location: "payment_cancelled",
+              })
             }
             className="flex-1 bg-surface-variant text-foreground-variant text-center py-3 px-6 rounded-lg hover:bg-surface perfect-flat transition-colors duration-200"
           >

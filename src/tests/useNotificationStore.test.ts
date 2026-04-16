@@ -1,8 +1,8 @@
-import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useNotificationStore } from '../store/useNotificationStore';
+import { act } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useNotificationStore } from "../store/useNotificationStore";
 
-describe('useNotificationStore', () => {
+describe("useNotificationStore", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     act(() => {
@@ -18,14 +18,14 @@ describe('useNotificationStore', () => {
     vi.useRealTimers();
   });
 
-  it('enqueues notifications and supports manual dismiss', () => {
+  it("enqueues notifications and supports manual dismiss", () => {
     const { enqueue, dismiss } = useNotificationStore.getState();
 
-    let notificationId = '';
+    let notificationId = "";
     act(() => {
       notificationId = enqueue({
-        message: 'Manual paste required. Press Ctrl/Cmd+V to paste.',
-        type: 'info',
+        message: "Manual paste required. Press Ctrl/Cmd+V to paste.",
+        type: "info",
         autoDismissMs: null,
       });
     });
@@ -34,8 +34,8 @@ describe('useNotificationStore', () => {
     expect(queued).toHaveLength(1);
     expect(queued[0]).toMatchObject({
       id: notificationId,
-      type: 'info',
-      message: 'Manual paste required. Press Ctrl/Cmd+V to paste.',
+      type: "info",
+      message: "Manual paste required. Press Ctrl/Cmd+V to paste.",
     });
 
     act(() => {
@@ -45,13 +45,13 @@ describe('useNotificationStore', () => {
     expect(useNotificationStore.getState().notifications).toHaveLength(0);
   });
 
-  it('auto dismisses notifications after timeout', () => {
+  it("auto dismisses notifications after timeout", () => {
     const { enqueue } = useNotificationStore.getState();
 
     act(() => {
       enqueue({
-        message: 'Failed to rename library: permission denied',
-        type: 'error',
+        message: "Failed to rename library: permission denied",
+        type: "error",
         autoDismissMs: 4000,
       });
     });

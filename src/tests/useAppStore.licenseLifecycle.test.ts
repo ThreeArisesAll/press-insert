@@ -9,16 +9,16 @@
  * - Error normalization
  */
 
-import { act } from '@testing-library/react';
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { useAppStore } from '../store/useAppStore';
-import type { License, ActivationResult } from '../types';
+import { act } from "@testing-library/react";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { useAppStore } from "../store/useAppStore";
+import type { License, ActivationResult } from "../types";
 
 const mockValidateLicense = vi.fn();
 const mockGetLicenseInfo = vi.fn();
 const mockActivateLicense = vi.fn();
 
-vi.mock('../api/license', () => ({
+vi.mock("../api/license", () => ({
   licenseApi: {
     validateLicense: (...args: unknown[]) => mockValidateLicense(...args),
     getLicenseInfo: (...args: unknown[]) => mockGetLicenseInfo(...args),
@@ -29,12 +29,12 @@ vi.mock('../api/license', () => ({
 function createLicense(overrides?: Partial<License>): License {
   return {
     id: overrides?.id ?? 1,
-    license_key: overrides?.license_key ?? 'ABCD-1234-EFGH-5678',
-    machine_code: overrides?.machine_code ?? 'MACHINE-123',
-    instance_id: overrides?.instance_id ?? 'instance-123',
+    license_key: overrides?.license_key ?? "ABCD-1234-EFGH-5678",
+    machine_code: overrides?.machine_code ?? "MACHINE-123",
+    instance_id: overrides?.instance_id ?? "instance-123",
     activated_at: overrides?.activated_at ?? 1_700_000_000,
     last_validated_at: overrides?.last_validated_at ?? 1_700_000_000,
-    validation_status: overrides?.validation_status ?? 'active',
+    validation_status: overrides?.validation_status ?? "active",
     deactivated_at: overrides?.deactivated_at ?? null,
     deactivation_pending_sync: overrides?.deactivation_pending_sync ?? false,
     deactivation_sync_attempts: overrides?.deactivation_sync_attempts ?? 0,
@@ -43,18 +43,18 @@ function createLicense(overrides?: Partial<License>): License {
   };
 }
 
-describe('useAppStore license lifecycle', () => {
+describe("useAppStore license lifecycle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockResolvedValue({
-      license_key: 'ABCD-1234-EFGH-5678',
-      machine_code: 'MACHINE-123',
-      instance_id: 'instance-123',
+      license_key: "ABCD-1234-EFGH-5678",
+      machine_code: "MACHINE-123",
+      instance_id: "instance-123",
       activated_at: 1_700_000_000,
       last_validated_at: 1_700_000_000,
-      validation_status: 'active',
+      validation_status: "active",
       deactivated_at: null,
       deactivation_pending_sync: false,
       deactivation_sync_attempts: 0,
@@ -64,7 +64,7 @@ describe('useAppStore license lifecycle', () => {
     });
     mockActivateLicense.mockResolvedValue({
       success: true,
-      message: 'Activated successfully',
+      message: "Activated successfully",
       license_info: null,
       requires_migration: false,
     });
@@ -74,8 +74,8 @@ describe('useAppStore license lifecycle', () => {
     vi.useRealTimers();
   });
 
-  describe('refreshLicenseLifecycle', () => {
-    it('updates license and isPremium on successful refresh', async () => {
+  describe("refreshLicenseLifecycle", () => {
+    it("updates license and isPremium on successful refresh", async () => {
       let thrownError: Error | null = null;
 
       await act(async () => {
@@ -91,8 +91,8 @@ describe('useAppStore license lifecycle', () => {
       expect(useAppStore.getState().isPremium).toBe(true);
     });
 
-    it('handles validateLicense failure gracefully (non-throwing)', async () => {
-      mockValidateLicense.mockRejectedValue(new Error('Network error'));
+    it("handles validateLicense failure gracefully (non-throwing)", async () => {
+      mockValidateLicense.mockRejectedValue(new Error("Network error"));
 
       let thrownError: Error | null = null;
 
@@ -109,8 +109,8 @@ describe('useAppStore license lifecycle', () => {
       expect(mockGetLicenseInfo).toHaveBeenCalled();
     });
 
-    it('throws and resets license state on getLicenseInfo failure', async () => {
-      mockGetLicenseInfo.mockRejectedValue(new Error('License info fetch failed'));
+    it("throws and resets license state on getLicenseInfo failure", async () => {
+      mockGetLicenseInfo.mockRejectedValue(new Error("License info fetch failed"));
 
       let thrownError: Error | null = null;
 
@@ -124,13 +124,13 @@ describe('useAppStore license lifecycle', () => {
 
       expect(thrownError).not.toBeNull();
       // normalizeError returns the original Error, not the fallback
-      expect(thrownError?.message).toBe('License info fetch failed');
+      expect(thrownError?.message).toBe("License info fetch failed");
       expect(useAppStore.getState().license).toBeNull();
       expect(useAppStore.getState().isPremium).toBe(false);
     });
 
-    it('normalizes non-Error failures to Error objects', async () => {
-      mockGetLicenseInfo.mockRejectedValue('string error');
+    it("normalizes non-Error failures to Error objects", async () => {
+      mockGetLicenseInfo.mockRejectedValue("string error");
 
       let thrownError: Error | null = null;
 
@@ -144,11 +144,11 @@ describe('useAppStore license lifecycle', () => {
 
       expect(thrownError).not.toBeNull();
       // normalizeError converts string to Error with that string as message
-      expect(thrownError?.message).toBe('string error');
+      expect(thrownError?.message).toBe("string error");
     });
 
-    it('normalizes empty string failures to Error objects', async () => {
-      mockGetLicenseInfo.mockRejectedValue('   ');
+    it("normalizes empty string failures to Error objects", async () => {
+      mockGetLicenseInfo.mockRejectedValue("   ");
 
       let thrownError: Error | null = null;
 
@@ -161,17 +161,17 @@ describe('useAppStore license lifecycle', () => {
       });
 
       expect(thrownError).not.toBeNull();
-      expect(thrownError?.message).toBe('Failed to refresh license info');
+      expect(thrownError?.message).toBe("Failed to refresh license info");
     });
 
-    it('updates offline_grace_expired status correctly', async () => {
+    it("updates offline_grace_expired status correctly", async () => {
       mockGetLicenseInfo.mockResolvedValue({
-        license_key: 'ABCD-1234-EFGH-5678',
-        machine_code: 'MACHINE-123',
-        instance_id: 'instance-123',
+        license_key: "ABCD-1234-EFGH-5678",
+        machine_code: "MACHINE-123",
+        instance_id: "instance-123",
         activated_at: 1_700_000_000,
         last_validated_at: 1_700_000_000,
-        validation_status: 'offline_grace_expired',
+        validation_status: "offline_grace_expired",
         deactivated_at: null,
         deactivation_pending_sync: false,
         deactivation_sync_attempts: 0,
@@ -184,17 +184,17 @@ describe('useAppStore license lifecycle', () => {
         await useAppStore.getState().refreshLicenseLifecycle();
       });
 
-      expect(useAppStore.getState().license?.validation_status).toBe('offline_grace_expired');
+      expect(useAppStore.getState().license?.validation_status).toBe("offline_grace_expired");
     });
 
-    it('updates inactive status correctly', async () => {
+    it("updates inactive status correctly", async () => {
       mockGetLicenseInfo.mockResolvedValue({
-        license_key: 'ABCD-1234-EFGH-5678',
-        machine_code: 'MACHINE-123',
-        instance_id: 'instance-123',
+        license_key: "ABCD-1234-EFGH-5678",
+        machine_code: "MACHINE-123",
+        instance_id: "instance-123",
         activated_at: 1_700_000_000,
         last_validated_at: 1_700_000_000,
-        validation_status: 'inactive',
+        validation_status: "inactive",
         deactivated_at: null,
         deactivation_pending_sync: false,
         deactivation_sync_attempts: 0,
@@ -212,27 +212,27 @@ describe('useAppStore license lifecycle', () => {
     });
   });
 
-  describe('activateLicense', () => {
-    it('calls activateLicense API with the provided key', async () => {
+  describe("activateLicense", () => {
+    it("calls activateLicense API with the provided key", async () => {
       mockActivateLicense.mockResolvedValue({
         success: true,
-        message: 'Activated',
+        message: "Activated",
         license_info: null,
         requires_migration: false,
       });
 
       // Note: activateLicense does NOT trim - caller should trim first
       await act(async () => {
-        await useAppStore.getState().activateLicense('TEST-KEY-123');
+        await useAppStore.getState().activateLicense("TEST-KEY-123");
       });
 
-      expect(mockActivateLicense).toHaveBeenCalledWith('TEST-KEY-123');
+      expect(mockActivateLicense).toHaveBeenCalledWith("TEST-KEY-123");
     });
 
-    it('returns activation result on success', async () => {
+    it("returns activation result on success", async () => {
       mockActivateLicense.mockResolvedValue({
         success: true,
-        message: 'Activated',
+        message: "Activated",
         license_info: null,
         requires_migration: false,
       });
@@ -240,17 +240,17 @@ describe('useAppStore license lifecycle', () => {
       let result: ActivationResult | null = null;
 
       await act(async () => {
-        result = await useAppStore.getState().activateLicense('TEST-KEY');
+        result = await useAppStore.getState().activateLicense("TEST-KEY");
       });
 
       expect(result?.success).toBe(true);
-      expect(result?.message).toBe('Activated');
+      expect(result?.message).toBe("Activated");
     });
 
-    it('returns activation result on failure', async () => {
+    it("returns activation result on failure", async () => {
       mockActivateLicense.mockResolvedValue({
         success: false,
-        message: 'Invalid license key',
+        message: "Invalid license key",
         license_info: null,
         requires_migration: false,
       });
@@ -258,23 +258,23 @@ describe('useAppStore license lifecycle', () => {
       let result: ActivationResult | null = null;
 
       await act(async () => {
-        result = await useAppStore.getState().activateLicense('BAD-KEY');
+        result = await useAppStore.getState().activateLicense("BAD-KEY");
       });
 
       expect(result?.success).toBe(false);
-      expect(result?.message).toBe('Invalid license key');
+      expect(result?.message).toBe("Invalid license key");
     });
 
-    it('refreshes license lifecycle after successful activation', async () => {
+    it("refreshes license lifecycle after successful activation", async () => {
       mockActivateLicense.mockResolvedValue({
         success: true,
-        message: 'Activated',
+        message: "Activated",
         license_info: null,
         requires_migration: false,
       });
 
       await act(async () => {
-        await useAppStore.getState().activateLicense('TEST-KEY');
+        await useAppStore.getState().activateLicense("TEST-KEY");
       });
 
       // Should have called refresh after activation
@@ -282,56 +282,56 @@ describe('useAppStore license lifecycle', () => {
       expect(mockGetLicenseInfo).toHaveBeenCalled();
     });
 
-    it('still returns result when refresh after activation fails', async () => {
+    it("still returns result when refresh after activation fails", async () => {
       mockActivateLicense.mockResolvedValue({
         success: true,
-        message: 'Activated',
+        message: "Activated",
         license_info: null,
         requires_migration: false,
       });
-      mockGetLicenseInfo.mockRejectedValue(new Error('Refresh failed'));
+      mockGetLicenseInfo.mockRejectedValue(new Error("Refresh failed"));
 
       let result: ActivationResult | null = null;
 
       await act(async () => {
-        result = await useAppStore.getState().activateLicense('TEST-KEY');
+        result = await useAppStore.getState().activateLicense("TEST-KEY");
       });
 
       // Activation result should still be returned despite refresh failure
       expect(result?.success).toBe(true);
-      expect(result?.message).toBe('Activated');
+      expect(result?.message).toBe("Activated");
     });
 
-    it('throws when activation API call fails', async () => {
-      mockActivateLicense.mockRejectedValue(new Error('Network error'));
+    it("throws when activation API call fails", async () => {
+      mockActivateLicense.mockRejectedValue(new Error("Network error"));
 
       let thrownError: Error | null = null;
 
       await act(async () => {
         try {
-          await useAppStore.getState().activateLicense('TEST-KEY');
+          await useAppStore.getState().activateLicense("TEST-KEY");
         } catch (e) {
           thrownError = e as Error;
         }
       });
 
       expect(thrownError).not.toBeNull();
-      expect(thrownError?.message).toBe('Network error');
+      expect(thrownError?.message).toBe("Network error");
     });
   });
 
-  describe('setLicense and setIsPremium', () => {
-    it('setLicense updates license state', () => {
-      const license = createLicense({ license_key: 'NEW-KEY' });
+  describe("setLicense and setIsPremium", () => {
+    it("setLicense updates license state", () => {
+      const license = createLicense({ license_key: "NEW-KEY" });
 
       act(() => {
         useAppStore.getState().setLicense(license);
       });
 
-      expect(useAppStore.getState().license?.license_key).toBe('NEW-KEY');
+      expect(useAppStore.getState().license?.license_key).toBe("NEW-KEY");
     });
 
-    it('setLicense with null clears license', () => {
+    it("setLicense with null clears license", () => {
       act(() => {
         useAppStore.getState().setLicense(createLicense());
       });
@@ -343,7 +343,7 @@ describe('useAppStore license lifecycle', () => {
       expect(useAppStore.getState().license).toBeNull();
     });
 
-    it('setIsPremium updates premium state', () => {
+    it("setIsPremium updates premium state", () => {
       act(() => {
         useAppStore.getState().setIsPremium(true);
       });
@@ -358,8 +358,8 @@ describe('useAppStore license lifecycle', () => {
     });
   });
 
-  describe('license persistence via partialize', () => {
-    it('license and isPremium are included in persisted state', () => {
+  describe("license persistence via partialize", () => {
+    it("license and isPremium are included in persisted state", () => {
       act(() => {
         useAppStore.getState().setLicense(createLicense());
         useAppStore.getState().setIsPremium(true);
@@ -376,90 +376,92 @@ describe('useAppStore license lifecycle', () => {
         isPremium: currentState.isPremium,
       });
 
-      expect(partialized).toHaveProperty('license');
-      expect(partialized).toHaveProperty('isPremium');
+      expect(partialized).toHaveProperty("license");
+      expect(partialized).toHaveProperty("isPremium");
     });
   });
 });
 
-describe('LicenseManager lifecycle status resolution', () => {
+describe("LicenseManager lifecycle status resolution", () => {
   // These tests verify the status resolution logic
   // The actual component tests are in license-lifecycle.test.tsx
 
   function resolveLifecycleStatus(license: License | null): string {
-    if (license?.validation_status === 'offline_grace_expired') {
-      return 'offline_grace_expired';
+    if (license?.validation_status === "offline_grace_expired") {
+      return "offline_grace_expired";
     }
     if (license?.is_active) {
-      return 'active';
+      return "active";
     }
-    return 'inactive';
+    return "inactive";
   }
 
-  it('returns offline_grace_expired for that status', () => {
-    const license = createLicense({ validation_status: 'offline_grace_expired' });
-    expect(resolveLifecycleStatus(license)).toBe('offline_grace_expired');
+  it("returns offline_grace_expired for that status", () => {
+    const license = createLicense({ validation_status: "offline_grace_expired" });
+    expect(resolveLifecycleStatus(license)).toBe("offline_grace_expired");
   });
 
-  it('returns active for active license', () => {
-    const license = createLicense({ is_active: true, validation_status: 'active' });
-    expect(resolveLifecycleStatus(license)).toBe('active');
+  it("returns active for active license", () => {
+    const license = createLicense({ is_active: true, validation_status: "active" });
+    expect(resolveLifecycleStatus(license)).toBe("active");
   });
 
-  it('returns inactive when is_active is false', () => {
-    const license = createLicense({ is_active: false, validation_status: 'inactive' });
-    expect(resolveLifecycleStatus(license)).toBe('inactive');
+  it("returns inactive when is_active is false", () => {
+    const license = createLicense({ is_active: false, validation_status: "inactive" });
+    expect(resolveLifecycleStatus(license)).toBe("inactive");
   });
 
-  it('returns inactive when license is null', () => {
-    expect(resolveLifecycleStatus(null)).toBe('inactive');
+  it("returns inactive when license is null", () => {
+    expect(resolveLifecycleStatus(null)).toBe("inactive");
   });
 
-  it('prefers offline_grace_expired over is_active check', () => {
+  it("prefers offline_grace_expired over is_active check", () => {
     // Even if is_active is true, offline_grace_expired takes precedence
     const license = createLicense({
       is_active: true,
-      validation_status: 'offline_grace_expired',
+      validation_status: "offline_grace_expired",
     });
-    expect(resolveLifecycleStatus(license)).toBe('offline_grace_expired');
+    expect(resolveLifecycleStatus(license)).toBe("offline_grace_expired");
   });
 });
 
-describe('License activation error normalization', () => {
+describe("License activation error normalization", () => {
   function normalizeActivationError(message: string): string {
     const normalized = message.toLowerCase();
     if (
-      normalized.includes('another device') ||
-      (normalized.includes('already') && normalized.includes('device')) ||
-      normalized.includes('bound')
+      normalized.includes("another device") ||
+      (normalized.includes("already") && normalized.includes("device")) ||
+      normalized.includes("bound")
     ) {
-      return 'This license is already bound to another device. License migration is disabled for this product.';
+      return "This license is already bound to another device. License migration is disabled for this product.";
     }
     return message;
   }
 
   it('normalizes "already bound to another device" error', () => {
-    expect(normalizeActivationError('License is already bound to another device')).toBe(
-      'This license is already bound to another device. License migration is disabled for this product.'
+    expect(normalizeActivationError("License is already bound to another device")).toBe(
+      "This license is already bound to another device. License migration is disabled for this product."
     );
   });
 
   it('normalizes "already activated on another device" error', () => {
-    expect(normalizeActivationError('This key has already been used on another device')).toBe(
-      'This license is already bound to another device. License migration is disabled for this product.'
+    expect(normalizeActivationError("This key has already been used on another device")).toBe(
+      "This license is already bound to another device. License migration is disabled for this product."
     );
   });
 
   it('does not normalize "device limit exceeded" - not in current implementation', () => {
     // The current implementation only normalizes errors containing
     // "another device", "already" + "device", or "bound"
-    expect(normalizeActivationError('This license has reached its device limit')).toBe(
-      'This license has reached its device limit'
+    expect(normalizeActivationError("This license has reached its device limit")).toBe(
+      "This license has reached its device limit"
     );
   });
 
-  it('passes through unrelated errors unchanged', () => {
-    expect(normalizeActivationError('Invalid license key format')).toBe('Invalid license key format');
-    expect(normalizeActivationError('License expired')).toBe('License expired');
+  it("passes through unrelated errors unchanged", () => {
+    expect(normalizeActivationError("Invalid license key format")).toBe(
+      "Invalid license key format"
+    );
+    expect(normalizeActivationError("License expired")).toBe("License expired");
   });
 });

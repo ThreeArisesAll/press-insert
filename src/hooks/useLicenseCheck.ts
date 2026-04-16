@@ -4,7 +4,7 @@
  * Helper hook for free/premium gating checks.
  */
 
-import { useLicenseLifecycle } from './useLicenseLifecycle';
+import { useLicenseLifecycle } from "./useLicenseLifecycle";
 
 export interface UseLicenseCheckReturn {
   canCreateLibrary: boolean;
@@ -20,15 +20,17 @@ export const useLicenseCheck = (currentCustomLibraryCount: number): UseLicenseCh
   const canCreateLibrary = isPremium || currentCustomLibraryCount < maxFreeLibraries;
 
   const libraryCountText = isPremium
-    ? 'Infinite'
+    ? "Infinite"
     : `${currentCustomLibraryCount}/${maxFreeLibraries}`;
 
   const showUpgradePrompt = () => {
-    window.dispatchEvent(new CustomEvent('show-upgrade-prompt', {
-      detail: {
-        feature: `Custom library limit reached (${currentCustomLibraryCount}/${maxFreeLibraries})`,
-      },
-    }));
+    window.dispatchEvent(
+      new CustomEvent("show-upgrade-prompt", {
+        detail: {
+          feature: `Custom library limit reached (${currentCustomLibraryCount}/${maxFreeLibraries})`,
+        },
+      })
+    );
   };
 
   return {

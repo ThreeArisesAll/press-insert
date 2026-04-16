@@ -46,10 +46,7 @@ async function syncFromBackend(): Promise<void> {
     }
     updateWindowBehavior(mode);
   } catch (error) {
-    console.error(
-      "[useWindowBehaviorSync] Failed to sync window behavior:",
-      error,
-    );
+    console.error("[useWindowBehaviorSync] Failed to sync window behavior:", error);
   }
 }
 
@@ -92,10 +89,7 @@ export function useWindowBehaviorSync(): void {
         unlistenRef.current = unlisten;
       })
       .catch((error) => {
-        console.error(
-          "[useWindowBehaviorSync] Failed to setup listener:",
-          error,
-        );
+        console.error("[useWindowBehaviorSync] Failed to setup listener:", error);
       });
 
     // Cleanup

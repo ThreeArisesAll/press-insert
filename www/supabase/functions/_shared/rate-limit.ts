@@ -1,11 +1,11 @@
-import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
-import { sha256Hex } from './crypto.ts';
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
+import { sha256Hex } from "./crypto.ts";
 import {
   buildRequestFingerprintSource,
   getUserAgent,
   jsonResponse,
   parseAllowedOrigins,
-} from './http.ts';
+} from "./http.ts";
 
 interface RateLimitOptions {
   allowedOrigins: string[];
@@ -31,16 +31,13 @@ interface RateLimitDecision {
 }
 
 export function getAllowedWebOrigins(): string[] {
-  return parseAllowedOrigins(
-    Deno.env.get('ALLOWED_WEB_ORIGINS'),
-    Deno.env.get('SITE_URL'),
-  );
+  return parseAllowedOrigins(Deno.env.get("ALLOWED_WEB_ORIGINS"), Deno.env.get("SITE_URL"));
 }
 
 export function createServiceRoleClient(): SupabaseClient {
   return createClient(
-    Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
   );
 }
 
@@ -55,12 +52,12 @@ export async function enforceRateLimit(options: RateLimitOptions): Promise<RateL
     extraFingerprintParts = [],
   } = options;
 
-  const origin = request.headers.get('origin');
+  const origin = request.headers.get("origin");
   const userAgent = getUserAgent(request);
   const fingerprintSource = buildRequestFingerprintSource(scope, request, extraFingerprintParts);
   const fingerprintHash = await sha256Hex(fingerprintSource);
 
-  const { data, error } = await supabase.rpc('consume_edge_rate_limit', {
+  const { data, error } = await supabase.rpc("consume_edge_rate_limit", {
     p_scope: scope,
     p_fingerprint_hash: fingerprintHash,
     p_window_seconds: windowSeconds,
@@ -73,31 +70,43 @@ export async function enforceRateLimit(options: RateLimitOptions): Promise<RateL
     console.error(`[${scope}] failed to consume edge rate limit`, error);
     return {
       fingerprintHash,
-      response: jsonResponse(origin, 500, {
-        success: false,
-        error: 'Failed to evaluate request policy',
-      }, {
-        allowedOrigins,
-      }),
+      response: jsonResponse(
+        origin,
+        500,
+        {
+          success: false,
+          error: "Failed to evaluate request policy",
+        },
+        {
+          allowedOrigins,
+        }
+      ),
     };
   }
 
-  const record = Array.isArray(data) ? (data[0] as RateLimitRecord | undefined) : (data as RateLimitRecord | undefined);
+  const record = Array.isArray(data)
+    ? (data[0] as RateLimitRecord | undefined)
+    : (data as RateLimitRecord | undefined);
 
   if (!record?.allowed) {
     const retryAfterSeconds = Math.max(1, record?.retry_after_seconds ?? windowSeconds);
     return {
       fingerprintHash,
       requestCount: record?.request_count,
-      response: jsonResponse(origin, 429, {
-        success: false,
-        error: 'Too many requests. Please retry shortly.',
-      }, {
-        allowedOrigins,
-        headers: {
-          'Retry-After': String(retryAfterSeconds),
+      response: jsonResponse(
+        origin,
+        429,
+        {
+          success: false,
+          error: "Too many requests. Please retry shortly.",
         },
-      }),
+        {
+          allowedOrigins,
+          headers: {
+            "Retry-After": String(retryAfterSeconds),
+          },
+        }
+      ),
     };
   }
 

@@ -1,13 +1,10 @@
-import { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
-import {
-  calculateContentListHeight,
-  MIN_CONTENT_LIST_HEIGHT,
-} from '../utils/contentListLayout';
-import type { ContentListCalibrationMetrics } from '../components/ContentListCalibrationTools';
+import { useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
+import { calculateContentListHeight, MIN_CONTENT_LIST_HEIGHT } from "../utils/contentListLayout";
+import type { ContentListCalibrationMetrics } from "../components/ContentListCalibrationTools";
 
-const CONTENT_LIST_BOTTOM_GAP_TARGET_KEY = 'press-insert-content-list-bottom-gap-target';
-const CONTENT_LIST_CALIBRATION_OPEN_KEY = 'press-insert-content-list-calibration-open';
-const CONTENT_LIST_CALIBRATION_OVERLAY_KEY = 'press-insert-content-list-calibration-overlay';
+const CONTENT_LIST_BOTTOM_GAP_TARGET_KEY = "press-insert-content-list-bottom-gap-target";
+const CONTENT_LIST_CALIBRATION_OPEN_KEY = "press-insert-content-list-calibration-open";
+const CONTENT_LIST_CALIBRATION_OVERLAY_KEY = "press-insert-content-list-calibration-overlay";
 const CONTENT_LIST_BOTTOM_GAP_TARGET_DEFAULT = 0;
 const CONTENT_LIST_BOTTOM_GAP_TARGET_MIN = -24;
 const CONTENT_LIST_BOTTOM_GAP_TARGET_MAX = 64;
@@ -37,7 +34,7 @@ function getStoredNumber(key: string, fallbackValue: number): number {
 function getStoredBoolean(key: string, fallbackValue: boolean): boolean {
   const rawValue = localStorage.getItem(key);
   if (rawValue === null) return fallbackValue;
-  return rawValue === 'true';
+  return rawValue === "true";
 }
 
 interface UseContentListCalibrationOptions {
@@ -65,14 +62,14 @@ export function useContentListCalibration({
     clampNumber(
       getStoredNumber(CONTENT_LIST_BOTTOM_GAP_TARGET_KEY, CONTENT_LIST_BOTTOM_GAP_TARGET_DEFAULT),
       CONTENT_LIST_BOTTOM_GAP_TARGET_MIN,
-      CONTENT_LIST_BOTTOM_GAP_TARGET_MAX,
-    ),
+      CONTENT_LIST_BOTTOM_GAP_TARGET_MAX
+    )
   );
   const [isContentListCalibrationOpen, setIsContentListCalibrationOpen] = useState(() =>
-    getStoredBoolean(CONTENT_LIST_CALIBRATION_OPEN_KEY, false),
+    getStoredBoolean(CONTENT_LIST_CALIBRATION_OPEN_KEY, false)
   );
   const [showContentListCalibrationOverlay, setShowContentListCalibrationOverlay] = useState(() =>
-    getStoredBoolean(CONTENT_LIST_CALIBRATION_OVERLAY_KEY, true),
+    getStoredBoolean(CONTENT_LIST_CALIBRATION_OVERLAY_KEY, true)
   );
   const [contentListHeight, setContentListHeight] = useState(MIN_CONTENT_LIST_HEIGHT);
   const [contentListCalibrationMetrics, setContentListCalibrationMetrics] =
@@ -91,7 +88,10 @@ export function useContentListCalibration({
 
   // Persist overlay visibility
   useEffect(() => {
-    localStorage.setItem(CONTENT_LIST_CALIBRATION_OVERLAY_KEY, String(showContentListCalibrationOverlay));
+    localStorage.setItem(
+      CONTENT_LIST_CALIBRATION_OVERLAY_KEY,
+      String(showContentListCalibrationOverlay)
+    );
   }, [showContentListCalibrationOverlay]);
 
   // Ctrl+Shift+L toggles calibration panel
@@ -99,22 +99,22 @@ export function useContentListCalibration({
     const handleCalibrationToggle = (event: KeyboardEvent) => {
       const activeElement = document.activeElement as HTMLElement | null;
       const isTypingElement =
-        activeElement?.tagName === 'INPUT' ||
-        activeElement?.tagName === 'TEXTAREA' ||
+        activeElement?.tagName === "INPUT" ||
+        activeElement?.tagName === "TEXTAREA" ||
         activeElement?.isContentEditable;
 
       if (isTypingElement) {
         return;
       }
 
-      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'l') {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "l") {
         event.preventDefault();
         setIsContentListCalibrationOpen((isOpen) => !isOpen);
       }
     };
 
-    window.addEventListener('keydown', handleCalibrationToggle);
-    return () => window.removeEventListener('keydown', handleCalibrationToggle);
+    window.addEventListener("keydown", handleCalibrationToggle);
+    return () => window.removeEventListener("keydown", handleCalibrationToggle);
   }, []);
 
   // Measure content list area and compute layout
@@ -122,7 +122,7 @@ export function useContentListCalibration({
     const contentListArea = contentListAreaRef.current;
     if (!contentListArea) {
       setContentListHeight((currentHeight) =>
-        currentHeight === MIN_CONTENT_LIST_HEIGHT ? currentHeight : MIN_CONTENT_LIST_HEIGHT,
+        currentHeight === MIN_CONTENT_LIST_HEIGHT ? currentHeight : MIN_CONTENT_LIST_HEIGHT
       );
       return;
     }
@@ -134,19 +134,19 @@ export function useContentListCalibration({
       const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
       const paddingRight = Number.parseFloat(style.paddingRight) || 0;
       const availableHeight = Math.floor(
-        Math.max(0, contentListArea.clientHeight - paddingTop - paddingBottom),
+        Math.max(0, contentListArea.clientHeight - paddingTop - paddingBottom)
       );
       const nextHeight = calculateContentListHeight(
         contentListArea.clientHeight,
         paddingTop,
         paddingBottom,
         MIN_CONTENT_LIST_HEIGHT,
-        contentListBottomGapTarget,
+        contentListBottomGapTarget
       );
       const actualBottomGap = Math.max(0, availableHeight - nextHeight);
 
       setContentListHeight((currentHeight) =>
-        currentHeight === nextHeight ? currentHeight : nextHeight,
+        currentHeight === nextHeight ? currentHeight : nextHeight
       );
 
       setContentListCalibrationMetrics({
@@ -163,19 +163,19 @@ export function useContentListCalibration({
 
     updateHeight();
 
-    if (typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== "undefined") {
       const observer = new ResizeObserver(updateHeight);
       observer.observe(contentListArea);
       return () => observer.disconnect();
     }
 
-    window.addEventListener('resize', updateHeight);
-    return () => window.removeEventListener('resize', updateHeight);
+    window.addEventListener("resize", updateHeight);
+    return () => window.removeEventListener("resize", updateHeight);
   }, [contentListBottomGapTarget, isLoading, isDataLoading]);
 
   const handleTargetBottomGapChange = useCallback((value: number) => {
     setContentListBottomGapTarget(
-      clampNumber(value, CONTENT_LIST_BOTTOM_GAP_TARGET_MIN, CONTENT_LIST_BOTTOM_GAP_TARGET_MAX),
+      clampNumber(value, CONTENT_LIST_BOTTOM_GAP_TARGET_MIN, CONTENT_LIST_BOTTOM_GAP_TARGET_MAX)
     );
   }, []);
 

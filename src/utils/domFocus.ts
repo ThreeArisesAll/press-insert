@@ -7,9 +7,7 @@
  */
 export function focusDataItem(dataAttribute: string, value: string | number): void {
   requestAnimationFrame(() => {
-    const element = document.querySelector(
-      `[${dataAttribute}="${value}"]`
-    ) as HTMLElement | null;
+    const element = document.querySelector(`[${dataAttribute}="${value}"]`) as HTMLElement | null;
     element?.focus();
   });
 }

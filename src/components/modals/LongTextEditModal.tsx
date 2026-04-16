@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect } from 'react';
-import { useModalStore } from '../../store';
-import ModalTemplate, { ModalActions, ModalButton } from './ModalTemplate';
+import React, { useCallback, useEffect } from "react";
+import { useModalStore } from "../../store";
+import ModalTemplate, { ModalActions, ModalButton } from "./ModalTemplate";
 
 /**
  * LongTextEditModal Component
@@ -26,7 +26,7 @@ export const LongTextEditModal: React.FC = () => {
   }, [isLongTextEditModalOpen, longTextEditValue]);
 
   const handleClose = useCallback(() => {
-    setLocalValue('');
+    setLocalValue("");
     closeLongTextEditModal();
   }, [closeLongTextEditModal]);
 

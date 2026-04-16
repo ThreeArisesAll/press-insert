@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 
 export interface ContentListCalibrationMetrics {
   containerHeight: number;
@@ -66,13 +66,21 @@ export const ContentListCalibrationPanel: React.FC<ContentListCalibrationPanelPr
 
       <div className="mt-3 grid grid-cols-2 gap-y-1 text-xs">
         <span className="text-foreground-variant">Container height</span>
-        <span className="text-right tabular-nums text-foreground">{Math.round(metrics.containerHeight)}px</span>
+        <span className="text-right tabular-nums text-foreground">
+          {Math.round(metrics.containerHeight)}px
+        </span>
         <span className="text-foreground-variant">Available height</span>
-        <span className="text-right tabular-nums text-foreground">{Math.round(metrics.availableHeight)}px</span>
+        <span className="text-right tabular-nums text-foreground">
+          {Math.round(metrics.availableHeight)}px
+        </span>
         <span className="text-foreground-variant">List height</span>
-        <span className="text-right tabular-nums text-foreground">{Math.round(metrics.listHeight)}px</span>
+        <span className="text-right tabular-nums text-foreground">
+          {Math.round(metrics.listHeight)}px
+        </span>
         <span className="text-foreground-variant">Bottom gap</span>
-        <span className="text-right tabular-nums text-foreground">{Math.round(metrics.actualBottomGap)}px</span>
+        <span className="text-right tabular-nums text-foreground">
+          {Math.round(metrics.actualBottomGap)}px
+        </span>
       </div>
 
       <div className="mt-3 pt-3 border-t border-border/20">

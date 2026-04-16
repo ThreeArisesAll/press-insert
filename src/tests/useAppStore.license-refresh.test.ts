@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAppStore } from '../store/useAppStore';
-import { licenseApi, type LicenseInfo } from '../api/license';
-import type { License } from '../types';
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useAppStore } from "../store/useAppStore";
+import { licenseApi, type LicenseInfo } from "../api/license";
+import type { License } from "../types";
 
-vi.mock('../api/license', () => {
+vi.mock("../api/license", () => {
   return {
     licenseApi: {
       validateLicense: vi.fn(),
@@ -18,12 +18,12 @@ vi.mock('../api/license', () => {
 function createLicense(overrides?: Partial<License>): License {
   return {
     id: 1,
-    license_key: 'ABCD1234EFGH5678IJKL9012',
-    machine_code: 'machine-123',
-    instance_id: 'instance-123',
+    license_key: "ABCD1234EFGH5678IJKL9012",
+    machine_code: "machine-123",
+    instance_id: "instance-123",
     activated_at: 1_700_000_000,
     last_validated_at: 1_700_000_000,
-    validation_status: 'active',
+    validation_status: "active",
     deactivated_at: null,
     deactivation_pending_sync: false,
     deactivation_sync_attempts: 0,
@@ -37,12 +37,12 @@ function createLicenseInfo(overrides?: Partial<LicenseInfo>): LicenseInfo {
   return {
     is_active: true,
     is_premium: true,
-    license_key: 'ABCD1234EFGH5678IJKL9012',
-    machine_code: 'machine-123',
+    license_key: "ABCD1234EFGH5678IJKL9012",
+    machine_code: "machine-123",
     activated_at: 1_700_000_000,
     last_validated_at: 1_700_000_001,
-    validation_status: 'active',
-    instance_id: 'instance-123',
+    validation_status: "active",
+    instance_id: "instance-123",
     deactivated_at: null,
     deactivation_pending_sync: false,
     deactivation_sync_attempts: 0,
@@ -51,7 +51,7 @@ function createLicenseInfo(overrides?: Partial<LicenseInfo>): LicenseInfo {
   };
 }
 
-describe('useAppStore refreshLicenseLifecycle', () => {
+describe("useAppStore refreshLicenseLifecycle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
@@ -61,8 +61,8 @@ describe('useAppStore refreshLicenseLifecycle', () => {
     });
   });
 
-  it('fails closed when getLicenseInfo fails', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+  it("fails closed when getLicenseInfo fails", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(licenseApi.validateLicense).mockResolvedValue({
       valid: true,
       error: null,
@@ -72,10 +72,10 @@ describe('useAppStore refreshLicenseLifecycle', () => {
       instance_count: null,
       instance_id: null,
     });
-    vi.mocked(licenseApi.getLicenseInfo).mockRejectedValue(new Error('db unavailable'));
+    vi.mocked(licenseApi.getLicenseInfo).mockRejectedValue(new Error("db unavailable"));
 
     await expect(useAppStore.getState().refreshLicenseLifecycle()).rejects.toThrow(
-      'db unavailable'
+      "db unavailable"
     );
 
     const state = useAppStore.getState();
@@ -85,12 +85,12 @@ describe('useAppStore refreshLicenseLifecycle', () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it('updates state from license info even when online validation fails', async () => {
-    const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => { });
-    vi.mocked(licenseApi.validateLicense).mockRejectedValue(new Error('validation timeout'));
+  it("updates state from license info even when online validation fails", async () => {
+    const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.mocked(licenseApi.validateLicense).mockRejectedValue(new Error("validation timeout"));
     vi.mocked(licenseApi.getLicenseInfo).mockResolvedValue(
       createLicenseInfo({
-        validation_status: 'pending_deactivation_sync',
+        validation_status: "pending_deactivation_sync",
         deactivation_pending_sync: true,
         is_active: false,
         is_premium: false,
@@ -100,7 +100,7 @@ describe('useAppStore refreshLicenseLifecycle', () => {
     await expect(useAppStore.getState().refreshLicenseLifecycle()).resolves.toBeUndefined();
 
     const state = useAppStore.getState();
-    expect(state.license?.validation_status).toBe('pending_deactivation_sync');
+    expect(state.license?.validation_status).toBe("pending_deactivation_sync");
     expect(state.license?.deactivation_pending_sync).toBe(true);
     expect(state.isPremium).toBe(false);
     expect(consoleWarnSpy).toHaveBeenCalled();

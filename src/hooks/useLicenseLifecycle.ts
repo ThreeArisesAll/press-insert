@@ -4,10 +4,10 @@
  * Provides license lifecycle state and management functions.
  */
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { licenseApi } from '../api/license';
-import { useAppStore } from '../store';
-import type { LicenseInfo } from '../types';
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { licenseApi } from "../api/license";
+import { useAppStore } from "../store";
+import type { LicenseInfo } from "../types";
 
 // ============================================================================
 // Hook
@@ -42,10 +42,10 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
       is_active: storeLicense.is_active,
       is_premium: isPremium,
       license_key: storeLicense.license_key,
-      machine_code: storeLicense.machine_code ?? '',
+      machine_code: storeLicense.machine_code ?? "",
       activated_at: storeLicense.activated_at,
       last_validated_at: storeLicense.last_validated_at,
-      validation_status: storeLicense.validation_status ?? 'inactive',
+      validation_status: storeLicense.validation_status ?? "inactive",
       instance_id: storeLicense.instance_id,
       deactivated_at: storeLicense.deactivated_at ?? null,
       deactivation_pending_sync: storeLicense.deactivation_pending_sync ?? false,
@@ -60,7 +60,7 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
       setError(null);
       await refreshLicenseLifecycle();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load license info');
+      setError(err instanceof Error ? err.message : "Failed to load license info");
     } finally {
       setIsLoading(false);
     }
@@ -78,7 +78,7 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
         // Error is already handled by refreshLicense's internal try-catch
         // This catch is solely to prevent unhandled promise rejection warnings
         if (!signal.aborted) {
-          console.error('[useLicenseLifecycle] Unexpected error in refreshLicense:', err);
+          console.error("[useLicenseLifecycle] Unexpected error in refreshLicense:", err);
         }
       });
 
@@ -87,23 +87,26 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
     };
   }, [refreshLicense]);
 
-  const activateLicense = useCallback(async (licenseKey: string) => {
-    try {
-      setError(null);
-      const result = await activateStoreLicense(licenseKey);
-      if (!result.success) {
-        setError(result.message);
+  const activateLicense = useCallback(
+    async (licenseKey: string) => {
+      try {
+        setError(null);
+        const result = await activateStoreLicense(licenseKey);
+        if (!result.success) {
+          setError(result.message);
+        }
+        return { success: result.success, message: result.message };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Activation failed";
+        setError(message);
+        return {
+          success: false,
+          message,
+        };
       }
-      return { success: result.success, message: result.message };
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Activation failed';
-      setError(message);
-      return {
-        success: false,
-        message,
-      };
-    }
-  }, [activateStoreLicense]);
+    },
+    [activateStoreLicense]
+  );
 
   const validateLicense = useCallback(async () => {
     try {

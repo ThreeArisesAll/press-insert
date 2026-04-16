@@ -1,4 +1,5 @@
-﻿export const MODAL_OVERLAY_BASE_CLASS = 'fixed inset-0 z-50 bg-black/80 transition-colors duration-200';
+﻿export const MODAL_OVERLAY_BASE_CLASS =
+  "fixed inset-0 z-50 bg-black/80 transition-colors duration-200";
 
 export const MODAL_OVERLAY_STATE_CLASS = `
   data-[state=open]:animate-in data-[state=closed]:animate-out
@@ -38,4 +39,3 @@ export const MODAL_CLOSE_BUTTON_CLASS = `
   absolute right-4 top-4
   ${MODAL_CLOSE_BUTTON_BASE_CLASS}
 `;
-

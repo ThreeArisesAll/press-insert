@@ -1,6 +1,11 @@
 import { motion } from "framer-motion";
 import { useTheme } from "next-themes";
-import { SparklesIcon, HashtagIcon, CommandLineIcon, FolderIcon } from "@heroicons/react/24/outline";
+import {
+  SparklesIcon,
+  HashtagIcon,
+  CommandLineIcon,
+  FolderIcon,
+} from "@heroicons/react/24/outline";
 import { Waves } from "./ui/waves-background";
 import { trackEvent } from "@/lib/analytics";
 import { landingRevealProps } from "@/lib/landingMotion";
@@ -37,21 +42,29 @@ const roleOutcomeSignals = [
   },
   {
     role: "Sales",
-    metric: "Measure follow-up turnaround time and approved messaging reuse for core objection responses.",
+    metric:
+      "Measure follow-up turnaround time and approved messaging reuse for core objection responses.",
   },
   {
     role: "Dev/Ops",
-    metric: "Measure incident update prep time and runbook-step omission corrections after rollout.",
+    metric:
+      "Measure incident update prep time and runbook-step omission corrections after rollout.",
   },
 ];
 
 const Hero = () => {
   const { theme, resolvedTheme } = useTheme();
   const currentTheme = resolvedTheme ?? theme;
-  const heroImageSrc = currentTheme === "light" ? "/images/press-insert-ui-light.webp" : "/images/press-insert-ui.webp";
+  const heroImageSrc =
+    currentTheme === "light"
+      ? "/images/press-insert-ui-light.webp"
+      : "/images/press-insert-ui.webp";
 
   return (
-    <section id="hero" className="section-shell section-divider-top section-grid-overlay relative overflow-hidden bg-background">
+    <section
+      id="hero"
+      className="section-shell section-divider-top section-grid-overlay relative overflow-hidden bg-background"
+    >
       <Waves
         lineColor={currentTheme === "dark" ? "hsl(15, 65%, 25%)" : "hsl(15, 65%, 75%)"}
         backgroundColor="transparent"
@@ -76,17 +89,25 @@ const Hero = () => {
               </div>
 
               <h1 className="mx-auto max-w-3xl font-space-grotesk font-bold leading-[1.15] text-center text-foreground text-7xl uppercase md:mx-0 md:text-left">
-                <span className="hero-highlight">ID-First</span> text expander and snippet manager for <span className="hero-highlight">FAST</span>, <span className="hero-highlight">FLEXIBLE</span> input
+                <span className="hero-highlight">ID-First</span> text expander and snippet manager
+                for <span className="hero-highlight">FAST</span>,{" "}
+                <span className="hero-highlight">FLEXIBLE</span> input
               </h1>
 
               <p className="mx-auto max-w-3xl text-center text-foreground/80 text-lg md:mx-0 md:text-left">
-                The first-ever Direct Insert, Quick Insert and Combo Insert features, well-organized content libraries. Built for high-volume typing and repetitive input workflows.
+                The first-ever Direct Insert, Quick Insert and Combo Insert features, well-organized
+                content libraries. Built for high-volume typing and repetitive input workflows.
               </p>
 
               <div className="grid gap-4 md:grid-cols-3">
                 {roleOutcomeSignals.map((item) => (
-                  <div key={item.role} className="rounded-xl border border-border/20 bg-background/70 p-4 hover:border-secondary/40 transition-colors duration-200">
-                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-primary">{item.role}</p>
+                  <div
+                    key={item.role}
+                    className="rounded-xl border border-border/20 bg-background/70 p-4 hover:border-secondary/40 transition-colors duration-200"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-primary">
+                      {item.role}
+                    </p>
                     <p className="mt-2 text-xs leading-relaxed text-foreground/80">{item.metric}</p>
                   </div>
                 ))}
@@ -97,14 +118,18 @@ const Hero = () => {
                   <a
                     href="/download"
                     className="button-secondary-large w-full text-center sm:w-auto"
-                    onClick={() => trackEvent("cta_click", { cta_id: "hero_download", location: "hero" })}
+                    onClick={() =>
+                      trackEvent("cta_click", { cta_id: "hero_download", location: "hero" })
+                    }
                   >
                     Try for Free
                   </a>
                   <a
                     href="#pricing"
                     className="button-outline-large w-full text-center sm:w-auto"
-                    onClick={() => trackEvent("cta_click", { cta_id: "hero_view_pricing", location: "hero" })}
+                    onClick={() =>
+                      trackEvent("cta_click", { cta_id: "hero_view_pricing", location: "hero" })
+                    }
                   >
                     Get Lifetime Pro
                   </a>
@@ -116,10 +141,15 @@ const Hero = () => {
               {differentiators.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <div key={item.title} className="card-soft card-soft-hover flex h-full flex-col justify-between p-4">
+                  <div
+                    key={item.title}
+                    className="card-soft card-soft-hover flex h-full flex-col justify-between p-4"
+                  >
                     <div>
                       <Icon aria-hidden="true" className="mb-4 h-5 w-5 text-primary" />
-                      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">{item.title}</h3>
+                      <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">
+                        {item.title}
+                      </h3>
                       <p className="mt-2 text-sm text-foreground/80">{item.description}</p>
                     </div>
                   </div>
@@ -142,16 +172,16 @@ const Hero = () => {
                     {index === heroCommands.length - 1 ? (
                       <div className="-mx-6 my-6 border-t border-border/20" />
                     ) : null}
-                    <div
-                      className="rounded-xl border border-border/20 bg-background/70 p-4 font-mono leading-relaxed text-foreground/80 transition-colors duration-200 hover:border-primary/40"
-                    >
+                    <div className="rounded-xl border border-border/20 bg-background/70 p-4 font-mono leading-relaxed text-foreground/80 transition-colors duration-200 hover:border-primary/40">
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div className="inline-flex items-center gap-2">
                           <span className="rounded-sm bg-primary/40 px-2 py-1 text-sm font-semibold tracking-[0.1em] text-foreground">
                             {command.input}
                           </span>
                         </div>
-                        <span className="text-left text-foreground/80 sm:text-right">{command.output}</span>
+                        <span className="text-left text-foreground/80 sm:text-right">
+                          {command.output}
+                        </span>
                       </div>
                     </div>
                   </div>

@@ -26,8 +26,8 @@
  * ```
  */
 
-import React from 'react';
-import { useDroppable } from '@dnd-kit/core';
+import React from "react";
+import { useDroppable } from "@dnd-kit/core";
 
 /**
  * Props for the DroppableLibraryZone component
@@ -76,7 +76,7 @@ export const DroppableLibraryZone: React.FC<DroppableLibraryZoneProps> = ({
 
   // Determine the appropriate CSS classes based on state
   const getStateClassName = (): string => {
-    const baseClasses = 'relative rounded-lg transition-all duration-200';
+    const baseClasses = "relative rounded-lg transition-all duration-200";
 
     if (errorMessage) {
       return `${baseClasses} droppable-zone droppable-zone--invalid`;
@@ -91,11 +91,11 @@ export const DroppableLibraryZone: React.FC<DroppableLibraryZoneProps> = ({
   };
 
   // Get ARIA attribute for accessibility
-  const getAriaDropEffect = (): 'move' | 'none' => {
+  const getAriaDropEffect = (): "move" | "none" => {
     if (errorMessage || isLoading) {
-      return 'none';
+      return "none";
     }
-    return 'move';
+    return "move";
   };
 
   return (
@@ -110,9 +110,7 @@ export const DroppableLibraryZone: React.FC<DroppableLibraryZoneProps> = ({
       {children}
 
       {/* Loading spinner */}
-      {isLoading && (
-        <div className="drag-loading__spinner" aria-label="Moving content..." />
-      )}
+      {isLoading && <div className="drag-loading__spinner" aria-label="Moving content..." />}
 
       {/* Error message */}
       {errorMessage && (

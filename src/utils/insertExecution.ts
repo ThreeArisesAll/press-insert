@@ -1,7 +1,7 @@
-import { copyAndPasteContent, type CopyPasteResult } from '../api/tauri';
-import { useAppStore } from '../store/useAppStore';
-import type { Content } from '../types';
-import { resolveTemplateValuesForContent } from './templateInsert';
+import { copyAndPasteContent, type CopyPasteResult } from "../api/tauri";
+import { useAppStore } from "../store/useAppStore";
+import type { Content } from "../types";
+import { resolveTemplateValuesForContent } from "./templateInsert";
 
 export interface ExecuteContentInsertOptions {
   content?: Content | null;
@@ -17,10 +17,7 @@ export async function executeContentInsert(
 ): Promise<CopyPasteResult | null> {
   const content =
     options.content ??
-    useAppStore
-      .getState()
-      .contents
-      .find((item) => item.id === contentId) ??
+    useAppStore.getState().contents.find((item) => item.id === contentId) ??
     null;
 
   const templateValues = await resolveTemplateValuesForContent(content);

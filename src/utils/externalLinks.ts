@@ -1,7 +1,7 @@
-import { open as openShell } from '@tauri-apps/plugin-shell';
-import { isTauriEnvironment } from './tauriEnvironment';
+import { open as openShell } from "@tauri-apps/plugin-shell";
+import { isTauriEnvironment } from "./tauriEnvironment";
 
-export const PURCHASE_URL = 'https://pressinsert.app/purchase';
+export const PURCHASE_URL = "https://pressinsert.app/purchase";
 
 export async function openExternalUrl(url: string): Promise<void> {
   if (isTauriEnvironment()) {
@@ -9,7 +9,7 @@ export async function openExternalUrl(url: string): Promise<void> {
     return;
   }
 
-  window.open(url, '_blank', 'noopener,noreferrer');
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 export async function openPurchasePage(): Promise<void> {

@@ -55,21 +55,26 @@ const TextExpanderForDevTeams = () => {
             A text expander for dev teams that need faster updates with fewer omissions.
           </h1>
           <p className="section-lead max-w-4xl">
-            Engineering and operations workflows slow down when repeated updates are rebuilt from scratch. Press Insert
-            uses stable Display IDs so teams can insert approved technical language quickly and consistently.
+            Engineering and operations workflows slow down when repeated updates are rebuilt from
+            scratch. Press Insert uses stable Display IDs so teams can insert approved technical
+            language quickly and consistently.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <a
               href="/download"
               className="button-secondary-large text-center"
-              onClick={() => trackEvent("cta_click", { cta_id: "dev_page_download", location: "dev_page" })}
+              onClick={() =>
+                trackEvent("cta_click", { cta_id: "dev_page_download", location: "dev_page" })
+              }
             >
               Download Free
             </a>
             <a
               href="/#workflow"
               className="button-outline-large text-center"
-              onClick={() => trackEvent("cta_click", { cta_id: "dev_page_workflow", location: "dev_page" })}
+              onClick={() =>
+                trackEvent("cta_click", { cta_id: "dev_page_workflow", location: "dev_page" })
+              }
             >
               View Workflow
             </a>
@@ -77,28 +82,41 @@ const TextExpanderForDevTeams = () => {
         </header>
 
         <section className="card-soft p-6 sm:p-8" data-analytics-section="dev_bottlenecks">
-          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">Typical engineering bottlenecks</h2>
+          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
+            Typical engineering bottlenecks
+          </h2>
           <ul className="mt-4 space-y-3 text-foreground/80">
-            <li>Incident updates and handoff messages are recreated manually under time pressure.</li>
+            <li>
+              Incident updates and handoff messages are recreated manually under time pressure.
+            </li>
             <li>Runbook wording drifts across teams and channels, causing avoidable confusion.</li>
             <li>Context switching between tools breaks flow during live operational events.</li>
           </ul>
         </section>
 
         <section className="card-soft p-6 sm:p-8" data-analytics-section="dev_execution">
-          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">ID-First dev/ops execution</h2>
+          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
+            ID-First dev/ops execution
+          </h2>
           <ol className="mt-4 space-y-3 text-foreground/80">
-            <li>Build libraries for incident updates, release notes, escalation, and handoff blocks.</li>
-            <li>Use Quick Insert by ID to retrieve approved response units without searching notes.</li>
+            <li>
+              Build libraries for incident updates, release notes, escalation, and handoff blocks.
+            </li>
+            <li>
+              Use Quick Insert by ID to retrieve approved response units without searching notes.
+            </li>
             <li>Use Combo Insert to assemble multi-part technical responses in one action.</li>
             <li>Use Direct Insert from external tools to stay focused during operational work.</li>
           </ol>
         </section>
 
         <section className="card-soft p-6 sm:p-8" data-analytics-section="dev_proof">
-          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">Dev/ops proof model for rollout</h2>
+          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
+            Dev/ops proof model for rollout
+          </h2>
           <p className="mt-3 text-foreground/80">
-            Validate with live-like tasks and hard metrics before making this the default team response pattern.
+            Validate with live-like tasks and hard metrics before making this the default team
+            response pattern.
           </p>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
@@ -129,25 +147,38 @@ const TextExpanderForDevTeams = () => {
         </section>
 
         <section className="card-soft p-6 sm:p-8" data-analytics-section="dev_adoption_value">
-          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">Why dev/ops teams adopt this model</h2>
+          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
+            Why dev/ops teams adopt this model
+          </h2>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
               <h3 className="text-lg font-semibold text-foreground">Faster status communication</h3>
-              <p className="mt-2 text-foreground/80">Pre-approved blocks reduce response delay in recurring incidents.</p>
+              <p className="mt-2 text-foreground/80">
+                Pre-approved blocks reduce response delay in recurring incidents.
+              </p>
             </article>
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
               <h3 className="text-lg font-semibold text-foreground">Higher runbook consistency</h3>
-              <p className="mt-2 text-foreground/80">Shared IDs keep critical steps and language consistent across operators.</p>
+              <p className="mt-2 text-foreground/80">
+                Shared IDs keep critical steps and language consistent across operators.
+              </p>
             </article>
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
               <h3 className="text-lg font-semibold text-foreground">Lower process drift</h3>
-              <p className="mt-2 text-foreground/80">Standardized snippets reduce omission risk in handoffs and updates.</p>
+              <p className="mt-2 text-foreground/80">
+                Standardized snippets reduce omission risk in handoffs and updates.
+              </p>
             </article>
           </div>
         </section>
 
-        <section className="card-soft p-6 text-center sm:p-8" data-analytics-section="dev_final_cta">
-          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">Pilot with one technical workflow this week</h2>
+        <section
+          className="card-soft p-6 text-center sm:p-8"
+          data-analytics-section="dev_final_cta"
+        >
+          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
+            Pilot with one technical workflow this week
+          </h2>
           <p className="mt-3 text-foreground/80">
             Validate incident/update throughput and accuracy gains before expanding to other teams.
           </p>
@@ -155,7 +186,12 @@ const TextExpanderForDevTeams = () => {
             <a
               href="/download"
               className="button-secondary-large text-center"
-              onClick={() => trackEvent("cta_click", { cta_id: "dev_page_bottom_download", location: "dev_page" })}
+              onClick={() =>
+                trackEvent("cta_click", {
+                  cta_id: "dev_page_bottom_download",
+                  location: "dev_page",
+                })
+              }
             >
               Download Free
             </a>
@@ -177,7 +213,9 @@ const TextExpanderForDevTeams = () => {
             <a
               href="/text-expander-for-support-teams"
               className="link-underline"
-              onClick={() => trackEvent("cta_click", { cta_id: "dev_page_role_support", location: "dev_page" })}
+              onClick={() =>
+                trackEvent("cta_click", { cta_id: "dev_page_role_support", location: "dev_page" })
+              }
             >
               Support
             </a>{" "}
@@ -185,7 +223,9 @@ const TextExpanderForDevTeams = () => {
             <a
               href="/text-expander-for-sales-teams"
               className="link-underline"
-              onClick={() => trackEvent("cta_click", { cta_id: "dev_page_role_sales", location: "dev_page" })}
+              onClick={() =>
+                trackEvent("cta_click", { cta_id: "dev_page_role_sales", location: "dev_page" })
+              }
             >
               Sales
             </a>{" "}
@@ -194,7 +234,10 @@ const TextExpanderForDevTeams = () => {
               href="/text-expander-alternative"
               className="link-underline"
               onClick={() =>
-                trackEvent("cta_click", { cta_id: "dev_page_compare_alternatives", location: "dev_page" })
+                trackEvent("cta_click", {
+                  cta_id: "dev_page_compare_alternatives",
+                  location: "dev_page",
+                })
               }
             >
               Compare Alternatives

@@ -1,9 +1,9 @@
-import React from 'react';
+import React from "react";
 
 export interface LoadingStateProps {
-  type?: 'spinner' | 'skeleton' | 'dots';
+  type?: "spinner" | "skeleton" | "dots";
   message?: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: "sm" | "md" | "lg";
 }
 
 /**
@@ -11,20 +11,20 @@ export interface LoadingStateProps {
  * Displays loading state with various loading animation styles
  */
 export const LoadingState: React.FC<LoadingStateProps> = ({
-  type = 'spinner',
-  message = 'Loading...',
-  size = 'md',
+  type = "spinner",
+  message = "Loading...",
+  size = "md",
 }) => {
   const sizeClasses = {
-    sm: 'w-12 h-12',
-    md: 'w-16 h-16',
-    lg: 'w-24 h-24',
+    sm: "w-12 h-12",
+    md: "w-16 h-16",
+    lg: "w-24 h-24",
   };
 
   const spinnerSizeClasses = {
-    sm: 'w-8 h-8 border-2',
-    md: 'w-12 h-12 border-3',
-    lg: 'w-16 h-16 border-4',
+    sm: "w-8 h-8 border-2",
+    md: "w-12 h-12 border-3",
+    lg: "w-16 h-16 border-4",
   };
 
   const renderSpinner = () => (
@@ -32,12 +32,10 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
       <div
         className={`${spinnerSizeClasses[size]} rounded-full border-foreground-variant border-t-secondary animate-spin`}
         style={{
-          animation: 'spin 1s linear infinite',
+          animation: "spin 1s linear infinite",
         }}
       />
-      {message && (
-        <p className="mt-4 text-foreground-variant text-sm">{message}</p>
-      )}
+      {message && <p className="mt-4 text-foreground-variant text-sm">{message}</p>}
     </div>
   );
 
@@ -71,18 +69,16 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
           />
         ))}
       </div>
-      {message && (
-        <p className="mt-4 text-foreground-variant text-sm">{message}</p>
-      )}
+      {message && <p className="mt-4 text-foreground-variant text-sm">{message}</p>}
     </div>
   );
 
   switch (type) {
-    case 'spinner':
+    case "spinner":
       return renderSpinner();
-    case 'skeleton':
+    case "skeleton":
       return renderSkeleton();
-    case 'dots':
+    case "dots":
       return renderDots();
     default:
       return renderSpinner();

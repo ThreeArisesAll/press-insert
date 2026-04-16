@@ -1,4 +1,4 @@
-export const LEMON_API_BASE_URL = 'https://api.lemonsqueezy.com/v1';
+export const LEMON_API_BASE_URL = "https://api.lemonsqueezy.com/v1";
 
 export interface LemonCheckoutCreateResult {
   id: string;
@@ -30,15 +30,15 @@ function mustGetEnv(name: string): string {
 }
 
 export function getLemonApiKey(): string {
-  return mustGetEnv('LEMON_SQUEEZY_API_KEY');
+  return mustGetEnv("LEMON_SQUEEZY_API_KEY");
 }
 
 async function lemonFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const response = await fetch(`${LEMON_API_BASE_URL}${path}`, {
     ...init,
     headers: {
-      Accept: 'application/vnd.api+json',
-      'Content-Type': 'application/vnd.api+json',
+      Accept: "application/vnd.api+json",
+      "Content-Type": "application/vnd.api+json",
       Authorization: `Bearer ${getLemonApiKey()}`,
       ...(init.headers ?? {}),
     },
@@ -56,7 +56,7 @@ export async function createCheckout(params: {
 }): Promise<LemonCheckoutCreateResult> {
   const body = {
     data: {
-      type: 'checkouts',
+      type: "checkouts",
       attributes: {
         checkout_data: {
           email: params.email,
@@ -68,30 +68,30 @@ export async function createCheckout(params: {
       },
       relationships: {
         store: {
-          data: { type: 'stores', id: String(params.storeId) },
+          data: { type: "stores", id: String(params.storeId) },
         },
         variant: {
-          data: { type: 'variants', id: String(params.variantId) },
+          data: { type: "variants", id: String(params.variantId) },
         },
       },
     },
   };
 
-  const response = await lemonFetch('/checkouts', {
-    method: 'POST',
+  const response = await lemonFetch("/checkouts", {
+    method: "POST",
     body: JSON.stringify(body),
   });
 
   const responseBody = await response.json();
   if (!response.ok) {
-    throw new Error(responseBody?.errors?.[0]?.detail ?? 'Failed to create Lemon checkout');
+    throw new Error(responseBody?.errors?.[0]?.detail ?? "Failed to create Lemon checkout");
   }
 
   const checkoutId = responseBody?.data?.id;
   const checkoutUrl = responseBody?.data?.attributes?.url;
 
   if (!checkoutId || !checkoutUrl) {
-    throw new Error('Lemon checkout response is missing checkout id or url');
+    throw new Error("Lemon checkout response is missing checkout id or url");
   }
 
   return {
@@ -102,21 +102,21 @@ export async function createCheckout(params: {
 
 export async function listLicenseKeysByOrderId(orderId: number): Promise<LemonLicenseKey[]> {
   const search = new URLSearchParams({
-    'filter[order_id]': String(orderId),
-    page: '1',
-    'page[size]': '25',
+    "filter[order_id]": String(orderId),
+    page: "1",
+    "page[size]": "25",
   });
 
   const response = await lemonFetch(`/license-keys?${search.toString()}`, {
-    method: 'GET',
+    method: "GET",
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     },
   });
 
   const body = await response.json();
   if (!response.ok) {
-    throw new Error(body?.errors?.[0]?.detail ?? 'Failed to list Lemon license keys');
+    throw new Error(body?.errors?.[0]?.detail ?? "Failed to list Lemon license keys");
   }
 
   const items = Array.isArray(body?.data) ? body.data : [];
@@ -124,7 +124,7 @@ export async function listLicenseKeysByOrderId(orderId: number): Promise<LemonLi
     .map((item: LemonLicenseKeyApiItem) => {
       const id = Number(item?.id);
       const key = item?.attributes?.key;
-      if (!Number.isFinite(id) || typeof key !== 'string' || key.length === 0) {
+      if (!Number.isFinite(id) || typeof key !== "string" || key.length === 0) {
         return null;
       }
 
@@ -132,7 +132,7 @@ export async function listLicenseKeysByOrderId(orderId: number): Promise<LemonLi
       return {
         id,
         key,
-        status: typeof item?.attributes?.status === 'string' ? item.attributes.status : null,
+        status: typeof item?.attributes?.status === "string" ? item.attributes.status : null,
         orderId: Number.isFinite(Number(orderIdValue)) ? Number(orderIdValue) : null,
       } satisfies LemonLicenseKey;
     })

@@ -10,14 +10,14 @@
  * - Coordinates with combo/assemble modes to avoid conflicts
  */
 
-import { useCallback } from 'react';
-import { useContentStore, useAppStore } from '../store';
-import type { CopyPasteResult } from '../api/tauri';
-import { executeContentInsert } from '../utils/insertExecution';
-import { shouldIgnoreKeyboardTarget } from '../utils/keyboardTarget';
-import { useGlobalKeydown } from './useGlobalKeydown';
+import { useCallback } from "react";
+import { useContentStore, useAppStore } from "../store";
+import type { CopyPasteResult } from "../api/tauri";
+import { executeContentInsert } from "../utils/insertExecution";
+import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
+import { useGlobalKeydown } from "./useGlobalKeydown";
 
-const QUICK_INSERT_BLOCKED_TAGS = ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'];
+const QUICK_INSERT_BLOCKED_TAGS = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"];
 
 /**
  * Hook configuration options
@@ -48,53 +48,54 @@ export interface UseQuickInsertKeyHandlerOptions {
  * }
  * ```
  */
-export function useQuickInsertKeyHandler(
-  options: UseQuickInsertKeyHandlerOptions = {}
-): void {
+export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOptions = {}): void {
   const { onInserted, onError, enabled = true } = options;
 
   // Enter key handler function
   // NOTE: Must be synchronous — useGlobalKeydown's dispatchKeydown does not await handlers.
   // Async work is fired-and-forgotten with void to keep event dispatch unblocked.
-  const handleKeyDown = useCallback((event: KeyboardEvent): void => {
-    const currentInputMode = useAppStore.getState().inputMode;
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent): void => {
+      const currentInputMode = useAppStore.getState().inputMode;
 
-    // Only handle Enter key in normal mode
-    // In combo or assemble mode, let useComboInsert handle it
-    if (event.defaultPrevented || event.key !== 'Enter' || currentInputMode !== 'normal') {
-      return;
-    }
+      // Only handle Enter key in normal mode
+      // In combo or assemble mode, let useComboInsert handle it
+      if (event.defaultPrevented || event.key !== "Enter" || currentInputMode !== "normal") {
+        return;
+      }
 
-    if (
-      shouldIgnoreKeyboardTarget(event.target, {
-        blockedTags: QUICK_INSERT_BLOCKED_TAGS,
-        blockIfInsideDialog: true,
-      })
-    ) {
-      return;
-    }
+      if (
+        shouldIgnoreKeyboardTarget(event.target, {
+          blockedTags: QUICK_INSERT_BLOCKED_TAGS,
+          blockIfInsideDialog: true,
+        })
+      ) {
+        return;
+      }
 
-    // Don't handle if no content selected
-    const currentSelectedContentId = useContentStore.getState().selectedContentId;
-    if (currentSelectedContentId === null) {
-      return;
-    }
+      // Don't handle if no content selected
+      const currentSelectedContentId = useContentStore.getState().selectedContentId;
+      if (currentSelectedContentId === null) {
+        return;
+      }
 
-    // Prevent event propagation to stop other handlers
-    event.preventDefault();
-    event.stopPropagation();
+      // Prevent event propagation to stop other handlers
+      event.preventDefault();
+      event.stopPropagation();
 
-    // Fire async insert without blocking the synchronous event dispatch chain
-    void executeContentInsert(currentSelectedContentId)
-      .then((result) => {
-        if (!result) return;
-        onInserted?.(result);
-      })
-      .catch((error: unknown) => {
-        console.error('[useQuickInsertKeyHandler] Quick insert failed:', error);
-        onError?.(error);
-      });
-  }, [onInserted, onError]);
+      // Fire async insert without blocking the synchronous event dispatch chain
+      void executeContentInsert(currentSelectedContentId)
+        .then((result) => {
+          if (!result) return;
+          onInserted?.(result);
+        })
+        .catch((error: unknown) => {
+          console.error("[useQuickInsertKeyHandler] Quick insert failed:", error);
+          onError?.(error);
+        });
+    },
+    [onInserted, onError]
+  );
 
   useGlobalKeydown(handleKeyDown, { enabled, priority: 50 });
 }

@@ -1,9 +1,9 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
 /** Default auto-dismiss timeout for notifications (ms) */
 const DEFAULT_AUTO_DISMISS_MS = 4000;
 
-export type NotificationType = 'info' | 'error';
+export type NotificationType = "info" | "error";
 
 export interface NotificationItem {
   id: string;
@@ -40,7 +40,11 @@ function clearNotificationTimer(id: string): void {
 export const useNotificationStore = create<NotificationStore>((set, get) => ({
   notifications: [],
 
-  enqueue({ message, type = 'info', autoDismissMs = DEFAULT_AUTO_DISMISS_MS }: EnqueueNotificationInput): string {
+  enqueue({
+    message,
+    type = "info",
+    autoDismissMs = DEFAULT_AUTO_DISMISS_MS,
+  }: EnqueueNotificationInput): string {
     const id = `${Date.now()}-${notificationCounter++}`;
     const notification: NotificationItem = {
       id,

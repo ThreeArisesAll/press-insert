@@ -1,10 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDndMonitor } from "@dnd-kit/core";
-import {
-  SortableContext,
-  horizontalListSortingStrategy,
-  useSortable,
-} from "@dnd-kit/sortable";
+import { SortableContext, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { LibraryItem } from "./LibraryItem";
 import { DroppableLibraryZone } from "./DroppableLibraryZone";
 import { Tooltip } from "./Tooltip";
@@ -64,17 +60,11 @@ const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
   dragSourceLibraryId,
   dragOverLibraryId,
 }) => {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    isDragging,
-  } = useSortable({
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useSortable({
     id: library.id,
     disabled: library.isClipboardHistory,
     data: {
-      type: 'library', // Distinguish from content items in the parent context
+      type: "library", // Distinguish from content items in the parent context
       library,
     },
   });
@@ -85,16 +75,14 @@ const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
       ? `translate3d(${transform.x}px, 0, 0)` // Lock Y to 0
       : undefined,
     opacity: isDragging ? 0.5 : 1,
-    transition: isDragging ? 'none' : undefined,
+    transition: isDragging ? "none" : undefined,
   };
 
   const parsedLibraryId = Number(library.id);
   const libraryIdNum = Number.isInteger(parsedLibraryId) ? parsedLibraryId : null;
 
   // Prepare DnD props for LibraryItem (only for non-clipboard libraries)
-  const dndProps = library.isClipboardHistory
-    ? {}
-    : { ...attributes, ...listeners };
+  const dndProps = library.isClipboardHistory ? {} : { ...attributes, ...listeners };
 
   const item = (
     <div ref={setNodeRef} style={style}>
@@ -147,16 +135,18 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const [showLeftEdgeFade, setShowLeftEdgeFade] = useState(false);
   const [showRightEdgeFade, setShowRightEdgeFade] = useState(false);
   const [isAllLibrariesMenuOpen, setIsAllLibrariesMenuOpen] = useState(false);
-  const [allLibrariesQuery, setAllLibrariesQuery] = useState('');
+  const [allLibrariesQuery, setAllLibrariesQuery] = useState("");
   const listStripRef = useRef<HTMLDivElement>(null);
   const allLibrariesMenuRef = useRef<HTMLDivElement>(null);
   const allLibrariesButtonRef = useRef<HTMLButtonElement>(null);
 
   const parseLibraryOverId = (overId: string | null): number | null => {
     if (!overId) return null;
-    if (overId.startsWith('library-')) {
-      const parsed = Number(overId.replace('library-', ''));
-      return Number.isNaN(parsed) || !libraries.some((lib) => Number(lib.id) === parsed) ? null : parsed;
+    if (overId.startsWith("library-")) {
+      const parsed = Number(overId.replace("library-", ""));
+      return Number.isNaN(parsed) || !libraries.some((lib) => Number(lib.id) === parsed)
+        ? null
+        : parsed;
     }
     if (libraries.some((lib) => lib.id === overId)) {
       const parsed = Number(overId);
@@ -168,8 +158,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   // Use DnD monitor to track drag events
   useDndMonitor({
     onDragStart: (event) => {
-      const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
-      if (activeData?.type === 'content' && activeData?.libraryId !== undefined) {
+      const activeData = event.active.data.current as
+        | { type?: string; libraryId?: number }
+        | undefined;
+      if (activeData?.type === "content" && activeData?.libraryId !== undefined) {
         setDragSourceLibraryId(activeData.libraryId);
         setDragOverLibraryId(null);
       } else {
@@ -178,8 +170,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       }
     },
     onDragMove: (event) => {
-      const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
-      if (activeData?.type !== 'content' || activeData?.libraryId == null) {
+      const activeData = event.active.data.current as
+        | { type?: string; libraryId?: number }
+        | undefined;
+      if (activeData?.type !== "content" || activeData?.libraryId == null) {
         setDragOverLibraryId(null);
         return;
       }
@@ -213,7 +207,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
   useEffect(() => {
     if (!isAllLibrariesMenuOpen) {
-      setAllLibrariesQuery('');
+      setAllLibrariesQuery("");
       return;
     }
 
@@ -228,32 +222,38 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       setIsAllLibrariesMenuOpen(false);
     };
 
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
     };
   }, [isAllLibrariesMenuOpen]);
 
-  const handleSelectLibraryFromMenu = useCallback((libraryId: string) => {
-    onSelectLibrary(libraryId);
-    setIsAllLibrariesMenuOpen(false);
-  }, [onSelectLibrary]);
-
-  const handleAllLibrariesSearchKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
+  const handleSelectLibraryFromMenu = useCallback(
+    (libraryId: string) => {
+      onSelectLibrary(libraryId);
       setIsAllLibrariesMenuOpen(false);
-      allLibrariesButtonRef.current?.focus();
-      return;
-    }
+    },
+    [onSelectLibrary]
+  );
 
-    if (event.key === 'Enter' && visibleAllLibraries.length > 0) {
-      event.preventDefault();
-      handleSelectLibraryFromMenu(visibleAllLibraries[0].id);
-    }
-  }, [handleSelectLibraryFromMenu, visibleAllLibraries]);
+  const handleAllLibrariesSearchKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setIsAllLibrariesMenuOpen(false);
+        allLibrariesButtonRef.current?.focus();
+        return;
+      }
+
+      if (event.key === "Enter" && visibleAllLibraries.length > 0) {
+        event.preventDefault();
+        handleSelectLibraryFromMenu(visibleAllLibraries[0].id);
+      }
+    },
+    [handleSelectLibraryFromMenu, visibleAllLibraries]
+  );
 
   const handleListWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
     const strip = listStripRef.current;
@@ -294,10 +294,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     return {
       WebkitMaskImage: maskImage,
       maskImage,
-      WebkitMaskRepeat: 'no-repeat',
-      maskRepeat: 'no-repeat',
-      WebkitMaskSize: '100% 100%',
-      maskSize: '100% 100%',
+      WebkitMaskRepeat: "no-repeat",
+      maskRepeat: "no-repeat",
+      WebkitMaskSize: "100% 100%",
+      maskSize: "100% 100%",
     } as React.CSSProperties;
   }, [showLeftEdgeFade, showRightEdgeFade]);
 
@@ -339,11 +339,11 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       syncEdgeFades();
     };
 
-    strip.addEventListener('scroll', handleStripScroll, { passive: true });
-    window.addEventListener('resize', handleWindowResize);
+    strip.addEventListener("scroll", handleStripScroll, { passive: true });
+    window.addEventListener("resize", handleWindowResize);
 
     let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(() => {
         syncEdgeFades();
       });
@@ -354,8 +354,8 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     }
 
     return () => {
-      strip.removeEventListener('scroll', handleStripScroll);
-      window.removeEventListener('resize', handleWindowResize);
+      strip.removeEventListener("scroll", handleStripScroll);
+      window.removeEventListener("resize", handleWindowResize);
       resizeObserver?.disconnect();
     };
   }, [syncEdgeFades]);
@@ -363,9 +363,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   return (
     <div className="flex items-center gap-2">
       {/* Library list */}
-      <div
-        className="relative flex-1 min-w-0"
-      >
+      <div className="relative flex-1 min-w-0">
         <div
           ref={listStripRef}
           className="flex-1 overflow-x-auto overflow-y-hidden scrollbar-hide h-10 flex items-center"
@@ -383,9 +381,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                   library={clipboardLibrary}
                   isSelected={selectedLibraryId === clipboardLibrary.id}
                   onSelect={() => onSelectLibrary(clipboardLibrary.id)}
-                  onContextMenu={(e) =>
-                    onLibraryContextMenu?.(clipboardLibrary.id, e)
-                  }
+                  onContextMenu={(e) => onLibraryContextMenu?.(clipboardLibrary.id, e)}
                   dragSourceLibraryId={dragSourceLibraryId}
                   dragOverLibraryId={dragOverLibraryId}
                 />
@@ -439,7 +435,11 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               className={`
                 h-10 px-3 rounded-xl text-sm font-semibold perfect-flat transition-colors duration-200
                 border border-border/20
-                ${isAllLibrariesMenuOpen ? 'bg-secondary text-background border-secondary' : 'bg-surface text-foreground hover:bg-surface-variant'}
+                ${
+                  isAllLibrariesMenuOpen
+                    ? "bg-secondary text-background border-secondary"
+                    : "bg-surface text-foreground hover:bg-surface-variant"
+                }
               `}
             >
               ALL
@@ -483,11 +483,19 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                           className={`
                             w-full px-3 py-2 text-left text-sm transition-colors duration-200 perfect-flat
                             flex items-center justify-between gap-3
-                            ${isSelected ? 'bg-secondary font-bold' : 'text-foreground hover:bg-primary'}
+                            ${
+                              isSelected
+                                ? "bg-secondary font-bold"
+                                : "text-foreground hover:bg-primary"
+                            }
                           `}
                         >
                           <span className="truncate">{library.name}</span>
-                          <span className={isSelected ? 'text-foreground font-bold' : 'text-foreground text-xs'}>
+                          <span
+                            className={
+                              isSelected ? "text-foreground font-bold" : "text-foreground text-xs"
+                            }
+                          >
                             ({library.contentCount})
                           </span>
                         </button>

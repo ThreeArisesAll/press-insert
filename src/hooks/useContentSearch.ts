@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
-import type { Content, Library } from '../types';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import type { Content, Library } from "../types";
 import {
   collectAvailableTags,
   filterContentsForSearch,
   hasActiveContentSearch,
   type SearchContentType,
   type SearchScope,
-} from '../utils/contentSearch';
+} from "../utils/contentSearch";
 
 interface UseContentSearchOptions {
   contents: Content[];
@@ -39,8 +39,8 @@ export function useContentSearch({
   libraries,
   selectedLibraryId,
 }: UseContentSearchOptions): UseContentSearchResult {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchScope, setSearchScope] = useState<SearchScope>('global');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchScope, setSearchScope] = useState<SearchScope>("global");
   const [searchContentTypes, setSearchContentTypes] = useState<SearchContentType[]>([]);
   const [searchMatchDisplayId, setSearchMatchDisplayId] = useState(true);
   const [selectedSearchTags, setSelectedSearchTags] = useState<string[]>([]);
@@ -54,7 +54,7 @@ export function useContentSearch({
   }, [libraries]);
 
   const scopeContents = useMemo(() => {
-    if (searchScope === 'current' && selectedLibraryId !== null) {
+    if (searchScope === "current" && selectedLibraryId !== null) {
       return currentLibraryContents;
     }
 
@@ -66,7 +66,9 @@ export function useContentSearch({
   }, [scopeContents]);
 
   useEffect(() => {
-    setSelectedSearchTags((previousTags) => previousTags.filter((tag) => availableSearchTags.includes(tag)));
+    setSelectedSearchTags((previousTags) =>
+      previousTags.filter((tag) => availableSearchTags.includes(tag))
+    );
   }, [availableSearchTags]);
 
   const isSearchActive = useMemo(() => {
@@ -102,7 +104,7 @@ export function useContentSearch({
         selectedTags: selectedSearchTags,
         selectedLibraryId,
       },
-      libraryNamesById,
+      libraryNamesById
     );
   }, [
     isSearchActive,

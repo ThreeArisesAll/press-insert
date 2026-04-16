@@ -4,7 +4,7 @@
  * Helper functions for working with content types, especially media placeholders.
  */
 
-import type { Content } from '../types';
+import type { Content } from "../types";
 
 // ============================================================================
 // Constants
@@ -12,13 +12,13 @@ import type { Content } from '../types';
 
 /** Media type placeholders */
 export const MEDIA_PLACEHOLDERS = {
-  IMAGE: '[Image]',
-  VIDEO: '[Video]',
-  AUDIO: '[Audio]',
+  IMAGE: "[Image]",
+  VIDEO: "[Video]",
+  AUDIO: "[Audio]",
 } as const;
 
 /** Media content types */
-export const MEDIA_TYPES = ['image', 'video', 'audio'] as const;
+export const MEDIA_TYPES = ["image", "video", "audio"] as const;
 
 // ============================================================================
 // Helper Functions
@@ -29,11 +29,11 @@ export const MEDIA_TYPES = ['image', 'video', 'audio'] as const;
  */
 export function getMediaPlaceholder(contentType: string | undefined): string {
   switch (contentType) {
-    case 'video':
+    case "video":
       return MEDIA_PLACEHOLDERS.VIDEO;
-    case 'audio':
+    case "audio":
       return MEDIA_PLACEHOLDERS.AUDIO;
-    case 'image':
+    case "image":
     default:
       return MEDIA_PLACEHOLDERS.IMAGE;
   }

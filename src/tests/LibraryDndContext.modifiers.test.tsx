@@ -7,11 +7,11 @@
  * @see https://docs.dndkit.com/api-documentation/modifiers
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
-import { LibraryDndContext } from '../components/LibraryDndContext';
-import type { Content, Library } from '../types';
-import { restrictToFirstScrollableAncestor } from '@dnd-kit/modifiers';
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, act } from "@testing-library/react";
+import { LibraryDndContext } from "../components/LibraryDndContext";
+import type { Content, Library } from "../types";
+import { restrictToFirstScrollableAncestor } from "@dnd-kit/modifiers";
 
 let capturedContextModifiers: any[] | undefined;
 let capturedOnDragStart: ((event: any) => void) | undefined;
@@ -22,8 +22,8 @@ let capturedOnDragCancel: ((event: any) => void) | undefined;
 // Mocks
 // ============================================================================
 
-vi.mock('@dnd-kit/core', async () => {
-  const actual = await vi.importActual('@dnd-kit/core');
+vi.mock("@dnd-kit/core", async () => {
+  const actual = await vi.importActual("@dnd-kit/core");
   return {
     ...actual,
     DndContext: ({ children, modifiers, onDragStart, onDragEnd, onDragCancel }: any) => {
@@ -44,8 +44,8 @@ vi.mock('@dnd-kit/core', async () => {
 function createMockLibrary(overrides?: Partial<Library>): Library {
   return {
     id: overrides?.id ?? 1,
-    name: overrides?.name ?? 'Test Library',
-    library_type: overrides?.library_type ?? 'custom',
+    name: overrides?.name ?? "Test Library",
+    library_type: overrides?.library_type ?? "custom",
     position: overrides?.position ?? 0,
     created_at: overrides?.created_at ?? Date.now(),
     updated_at: overrides?.updated_at ?? Date.now(),
@@ -56,8 +56,8 @@ function createMockContent(overrides?: Partial<Content>): Content {
   return {
     id: overrides?.id ?? 1,
     library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? 'text',
-    text_value: overrides?.text_value ?? 'Test content',
+    content_type: overrides?.content_type ?? "text",
+    text_value: overrides?.text_value ?? "Test content",
     image_path: overrides?.image_path ?? null,
     position: overrides?.position ?? 0,
     is_starred: overrides?.is_starred ?? false,
@@ -70,15 +70,15 @@ function createMockContent(overrides?: Partial<Content>): Content {
 // Test Suite
 // ============================================================================
 
-describe('LibraryDndContext - Scroll Lock Modifiers', () => {
+describe("LibraryDndContext - Scroll Lock Modifiers", () => {
   const mockLibraries: Library[] = [
-    createMockLibrary({ id: 1, name: 'Library 1' }),
-    createMockLibrary({ id: 2, name: 'Library 2' }),
+    createMockLibrary({ id: 1, name: "Library 1" }),
+    createMockLibrary({ id: 2, name: "Library 2" }),
   ];
 
   const mockContents: Content[] = [
-    createMockContent({ id: 1, library_id: 1, text_value: 'Content 1' }),
-    createMockContent({ id: 2, library_id: 1, text_value: 'Content 2' }),
+    createMockContent({ id: 1, library_id: 1, text_value: "Content 1" }),
+    createMockContent({ id: 2, library_id: 1, text_value: "Content 2" }),
   ];
 
   const mockOnMoveContent = vi.fn();
@@ -88,8 +88,8 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
     capturedOnDragStart = undefined;
     capturedOnDragEnd = undefined;
     capturedOnDragCancel = undefined;
-    document.documentElement.classList.remove('dragging-cursor-grabbing');
-    document.body.classList.remove('dragging-cursor-grabbing');
+    document.documentElement.classList.remove("dragging-cursor-grabbing");
+    document.body.classList.remove("dragging-cursor-grabbing");
     vi.clearAllMocks();
   });
 
@@ -97,8 +97,8 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
   // Render Tests
   // ========================================================================
 
-  describe('rendering with modifiers', () => {
-    it('should render without errors when modifiers are configured', () => {
+  describe("rendering with modifiers", () => {
+    it("should render without errors when modifiers are configured", () => {
       render(
         <LibraryDndContext
           libraries={mockLibraries}
@@ -109,10 +109,10 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
         </LibraryDndContext>
       );
 
-      expect(screen.getByTestId('test-children')).toBeInTheDocument();
+      expect(screen.getByTestId("test-children")).toBeInTheDocument();
     });
 
-    it('should not render DragOverlay in simplified mode', () => {
+    it("should not render DragOverlay in simplified mode", () => {
       render(
         <LibraryDndContext
           libraries={mockLibraries}
@@ -123,8 +123,8 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
         </LibraryDndContext>
       );
 
-      expect(screen.getByTestId('test-children')).toBeInTheDocument();
-      expect(screen.queryByTestId('drag-overlay')).toBeNull();
+      expect(screen.getByTestId("test-children")).toBeInTheDocument();
+      expect(screen.queryByTestId("drag-overlay")).toBeNull();
     });
   });
 
@@ -132,8 +132,8 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
   // Modifier Behavior Tests
   // ========================================================================
 
-  describe('modifier behavior', () => {
-    it('should not lock drag to vertical axis at context level', () => {
+  describe("modifier behavior", () => {
+    it("should not lock drag to vertical axis at context level", () => {
       render(
         <LibraryDndContext
           libraries={mockLibraries}
@@ -144,14 +144,14 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
         </LibraryDndContext>
       );
 
-      expect(screen.getByTestId('dnd-context')).toBeInTheDocument();
+      expect(screen.getByTestId("dnd-context")).toBeInTheDocument();
       expect(Array.isArray(capturedContextModifiers)).toBe(true);
       // Horizontal pointer-follow must remain enabled for cross-library drag.
       expect(capturedContextModifiers).toHaveLength(1);
       expect(capturedContextModifiers?.[0]).toBe(restrictToFirstScrollableAncestor);
     });
 
-    it('should keep DragOverlay disabled during drag context rendering', () => {
+    it("should keep DragOverlay disabled during drag context rendering", () => {
       render(
         <LibraryDndContext
           libraries={mockLibraries}
@@ -162,11 +162,11 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
         </LibraryDndContext>
       );
 
-      expect(screen.getByTestId('test-children')).toBeInTheDocument();
-      expect(screen.queryByTestId('drag-overlay')).toBeNull();
+      expect(screen.getByTestId("test-children")).toBeInTheDocument();
+      expect(screen.queryByTestId("drag-overlay")).toBeNull();
     });
 
-    it('should have restrictToFirstScrollableAncestor modifier applied', () => {
+    it("should have restrictToFirstScrollableAncestor modifier applied", () => {
       // This test verifies that the component is configured with
       // restrictToFirstScrollableAncestor modifier to prevent infinite scroll issues
       // @see https://github.com/clauderic/dnd-kit/issues/1098
@@ -181,10 +181,10 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
       );
 
       // Component should render successfully with modifiers
-      expect(screen.getByTestId('test-children')).toBeInTheDocument();
+      expect(screen.getByTestId("test-children")).toBeInTheDocument();
     });
 
-    it('should still apply scroll-boundary modifier to DndContext', () => {
+    it("should still apply scroll-boundary modifier to DndContext", () => {
       render(
         <LibraryDndContext
           libraries={mockLibraries}
@@ -195,11 +195,11 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
         </LibraryDndContext>
       );
 
-      expect(screen.getByTestId('test-children')).toBeInTheDocument();
+      expect(screen.getByTestId("test-children")).toBeInTheDocument();
       expect(capturedContextModifiers?.[0]).toBe(restrictToFirstScrollableAncestor);
     });
 
-    it('should toggle global grabbing cursor class during drag lifecycle', () => {
+    it("should toggle global grabbing cursor class during drag lifecycle", () => {
       render(
         <LibraryDndContext
           libraries={mockLibraries}
@@ -210,48 +210,48 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
         </LibraryDndContext>
       );
 
-      expect(document.documentElement.classList.contains('dragging-cursor-grabbing')).toBe(false);
-      expect(document.body.classList.contains('dragging-cursor-grabbing')).toBe(false);
+      expect(document.documentElement.classList.contains("dragging-cursor-grabbing")).toBe(false);
+      expect(document.body.classList.contains("dragging-cursor-grabbing")).toBe(false);
 
       act(() => {
         capturedOnDragStart?.({
           active: {
-            id: '1-1',
-            data: { current: { type: 'content', libraryId: 1 } },
+            id: "1-1",
+            data: { current: { type: "content", libraryId: 1 } },
           },
         });
       });
 
-      expect(document.documentElement.classList.contains('dragging-cursor-grabbing')).toBe(true);
-      expect(document.body.classList.contains('dragging-cursor-grabbing')).toBe(true);
+      expect(document.documentElement.classList.contains("dragging-cursor-grabbing")).toBe(true);
+      expect(document.body.classList.contains("dragging-cursor-grabbing")).toBe(true);
 
       act(() => {
         capturedOnDragEnd?.({
           active: {
-            id: '1-1',
-            data: { current: { type: 'content', libraryId: 1 } },
+            id: "1-1",
+            data: { current: { type: "content", libraryId: 1 } },
           },
           over: null,
         });
       });
 
-      expect(document.documentElement.classList.contains('dragging-cursor-grabbing')).toBe(false);
-      expect(document.body.classList.contains('dragging-cursor-grabbing')).toBe(false);
+      expect(document.documentElement.classList.contains("dragging-cursor-grabbing")).toBe(false);
+      expect(document.body.classList.contains("dragging-cursor-grabbing")).toBe(false);
 
       act(() => {
         capturedOnDragStart?.({
           active: {
-            id: '1-1',
-            data: { current: { type: 'content', libraryId: 1 } },
+            id: "1-1",
+            data: { current: { type: "content", libraryId: 1 } },
           },
         });
       });
-      expect(document.body.classList.contains('dragging-cursor-grabbing')).toBe(true);
+      expect(document.body.classList.contains("dragging-cursor-grabbing")).toBe(true);
 
       act(() => {
         capturedOnDragCancel?.({});
       });
-      expect(document.body.classList.contains('dragging-cursor-grabbing')).toBe(false);
+      expect(document.body.classList.contains("dragging-cursor-grabbing")).toBe(false);
     });
   });
 
@@ -259,8 +259,8 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
   // Integration Tests
   // ========================================================================
 
-  describe('scroll lock integration', () => {
-    it('should prevent drag operations from causing scroll issues', () => {
+  describe("scroll lock integration", () => {
+    it("should prevent drag operations from causing scroll issues", () => {
       // This is an integration test that verifies the complete
       // scroll lock mechanism is in place
       render(
@@ -274,12 +274,12 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
       );
 
       // Verify DndContext renders
-      const dndContext = document.querySelector('[data-dnd-context]');
+      const dndContext = document.querySelector("[data-dnd-context]");
       // The DndContext may not have a data attribute, but children should render
-      expect(screen.getByTestId('test-children')).toBeInTheDocument();
+      expect(screen.getByTestId("test-children")).toBeInTheDocument();
     });
 
-    it('should handle cross-library moves with scroll lock active', () => {
+    it("should handle cross-library moves with scroll lock active", () => {
       const onMoveContent = vi.fn();
 
       render(
@@ -301,8 +301,8 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
   // Accessibility Tests
   // ========================================================================
 
-  describe('accessibility with scroll lock', () => {
-    it('should maintain accessibility when modifiers are applied', () => {
+  describe("accessibility with scroll lock", () => {
+    it("should maintain accessibility when modifiers are applied", () => {
       render(
         <LibraryDndContext
           libraries={mockLibraries}
@@ -314,7 +314,7 @@ describe('LibraryDndContext - Scroll Lock Modifiers', () => {
       );
 
       // Content should be accessible
-      expect(screen.getByText('Accessible Content')).toBeInTheDocument();
+      expect(screen.getByText("Accessible Content")).toBeInTheDocument();
     });
   });
 });

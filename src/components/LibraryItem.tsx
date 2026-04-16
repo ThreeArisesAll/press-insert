@@ -73,7 +73,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
       "font-semibold",
       "text-sm",
       "text-foreground",
-      "hover:bg-surface-variant",
+      "hover:bg-surface-variant"
     );
   }
 

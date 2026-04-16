@@ -1,13 +1,13 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { listen } from '@tauri-apps/api/event';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { listen } from "@tauri-apps/api/event";
 import {
   cancelAiTask,
   extractTemplateVariables as extractTemplateVariablesApi,
   renderTemplateText as renderTemplateTextApi,
   startAiTask,
-} from '../api/tauri';
-import { Tooltip } from './Tooltip';
+} from "../api/tauri";
+import { Tooltip } from "./Tooltip";
 import type {
   AiCompletedEvent,
   CustomAiFunctionConfig,
@@ -17,10 +17,10 @@ import type {
   AiProviderConfig,
   AiStreamEvent,
   Content,
-} from '../types';
-import { hasTauriEventBridge } from '../utils/tauriEnvironment';
-import { useNotificationStore } from '../store/useNotificationStore';
-import { useTemplateVariablesStore } from '../store/useTemplateVariablesStore';
+} from "../types";
+import { hasTauriEventBridge } from "../utils/tauriEnvironment";
+import { useNotificationStore } from "../store/useNotificationStore";
+import { useTemplateVariablesStore } from "../store/useTemplateVariablesStore";
 import {
   PromptOptimizeIcon,
   SocialPostIcon,
@@ -28,12 +28,12 @@ import {
   TikTokScriptIcon,
   TranslationIcon,
   WritingImproveIcon,
-} from './icons';
-import { useLibraryStore } from '../store/useContentStore';
+} from "./icons";
+import { useLibraryStore } from "../store/useContentStore";
 
 type BuiltinAiMenuOption = {
   id: string;
-  kind: 'builtin';
+  kind: "builtin";
   functionType: AiFunctionType;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -42,7 +42,7 @@ type BuiltinAiMenuOption = {
 
 type CustomAiMenuOption = {
   id: string;
-  kind: 'custom';
+  kind: "custom";
   config: CustomAiFunctionConfig;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -53,49 +53,49 @@ type AiMenuOption = BuiltinAiMenuOption | CustomAiMenuOption;
 
 const BUILTIN_AI_MENU_OPTIONS: BuiltinAiMenuOption[] = [
   {
-    id: 'builtin:translation',
-    kind: 'builtin',
-    functionType: 'translation',
-    label: 'Translation',
+    id: "builtin:translation",
+    kind: "builtin",
+    functionType: "translation",
+    label: "Translation",
     icon: TranslationIcon,
-    iconTestId: 'content-item-ai-menu-icon-translation',
+    iconTestId: "content-item-ai-menu-icon-translation",
   },
   {
-    id: 'builtin:writing_improve',
-    kind: 'builtin',
-    functionType: 'writing_improve',
-    label: 'Writing Improve',
+    id: "builtin:writing_improve",
+    kind: "builtin",
+    functionType: "writing_improve",
+    label: "Writing Improve",
     icon: WritingImproveIcon,
-    iconTestId: 'content-item-ai-menu-icon-writing-improve',
+    iconTestId: "content-item-ai-menu-icon-writing-improve",
   },
   {
-    id: 'builtin:prompt_optimize',
-    kind: 'builtin',
-    functionType: 'prompt_optimize',
-    label: 'Prompt Optimize',
+    id: "builtin:prompt_optimize",
+    kind: "builtin",
+    functionType: "prompt_optimize",
+    label: "Prompt Optimize",
     icon: PromptOptimizeIcon,
-    iconTestId: 'content-item-ai-menu-icon-prompt-optimize',
+    iconTestId: "content-item-ai-menu-icon-prompt-optimize",
   },
   {
-    id: 'builtin:tiktok_script',
-    kind: 'builtin',
-    functionType: 'tiktok_script',
-    label: 'TikTok Script',
+    id: "builtin:tiktok_script",
+    kind: "builtin",
+    functionType: "tiktok_script",
+    label: "TikTok Script",
     icon: TikTokScriptIcon,
-    iconTestId: 'content-item-ai-menu-icon-tiktok-script',
+    iconTestId: "content-item-ai-menu-icon-tiktok-script",
   },
   {
-    id: 'builtin:x_post',
-    kind: 'builtin',
-    functionType: 'x_post',
-    label: 'X Post',
+    id: "builtin:x_post",
+    kind: "builtin",
+    functionType: "x_post",
+    label: "X Post",
     icon: SocialPostIcon,
-    iconTestId: 'content-item-ai-menu-icon-x-post',
+    iconTestId: "content-item-ai-menu-icon-x-post",
   },
 ];
 
 const MIN_TRIGGER_INTERVAL_MS = 400;
-const PANEL_WIDTH_CLASS = 'w-[28rem] max-w-[min(28rem,calc(100vw-2rem))]';
+const PANEL_WIDTH_CLASS = "w-[28rem] max-w-[min(28rem,calc(100vw-2rem))]";
 const OVERLAY_GAP_PX = 0;
 const PANEL_VIEWPORT_MARGIN_PX = 16;
 const MENU_MIN_VISIBLE_HEIGHT_PX = 96;
@@ -106,8 +106,8 @@ const PANEL_FALLBACK_HEIGHT_PX = 420;
 const MENU_FALLBACK_WIDTH_PX = 160;
 const PANEL_FALLBACK_WIDTH_PX = 448;
 
-type OverlayDirection = 'down' | 'up';
-type PendingResultAction = 'apply' | 'save' | null;
+type OverlayDirection = "down" | "up";
+type PendingResultAction = "apply" | "save" | null;
 
 interface PanelLayout {
   top: number;
@@ -131,31 +131,31 @@ interface ContentItemAiActionsProps {
 }
 
 function getFriendlyErrorMessage(code: string, message: string): string {
-  if (code === 'timeout') {
-    return 'Request timeout, please retry later or increase timeout in settings.';
+  if (code === "timeout") {
+    return "Request timeout, please retry later or increase timeout in settings.";
   }
-  if (code === 'rate_limit') {
-    return 'Rate limit reached, please retry later.';
+  if (code === "rate_limit") {
+    return "Rate limit reached, please retry later.";
   }
-  if (code === 'auth') {
-    return 'Authentication failed, please check API Key and Endpoint.';
+  if (code === "auth") {
+    return "Authentication failed, please check API Key and Endpoint.";
   }
-  if (code === 'cancelled') {
-    return 'Request cancelled.';
+  if (code === "cancelled") {
+    return "Request cancelled.";
   }
-  return message || 'Request failed, please retry.';
+  return message || "Request failed, please retry.";
 }
 
 function resolveSourceText(content: Content): string {
-  if (content.content_type === 'text') {
-    return content.text_value || '';
+  if (content.content_type === "text") {
+    return content.text_value || "";
   }
-  return content.note_text || '';
+  return content.note_text || "";
 }
 
 function resolveBoundProvider(
   config: AiEngineConfig,
-  functionType: AiFunctionType,
+  functionType: AiFunctionType
 ): AiProviderConfig | null {
   const providerId = config.bindings[functionType].instance_id;
   if (!providerId) {
@@ -166,7 +166,7 @@ function resolveBoundProvider(
 
 function resolveCustomBoundProvider(
   config: AiEngineConfig,
-  customFunction: CustomAiFunctionConfig,
+  customFunction: CustomAiFunctionConfig
 ): AiProviderConfig | null {
   const providerId = customFunction.provider_instance_id;
   if (!providerId) {
@@ -195,7 +195,7 @@ function extractTemplateVariablesFallback(template: string): string[] {
 
 async function extractTemplateVariablesSafe(template: string): Promise<string[]> {
   try {
-    if (typeof extractTemplateVariablesApi === 'function') {
+    if (typeof extractTemplateVariablesApi === "function") {
       return await extractTemplateVariablesApi(template);
     }
   } catch {
@@ -205,25 +205,19 @@ async function extractTemplateVariablesSafe(template: string): Promise<string[]>
   return extractTemplateVariablesFallback(template);
 }
 
-function renderTemplateTextFallback(
-  template: string,
-  values: Record<string, string>,
-): string {
+function renderTemplateTextFallback(template: string, values: Record<string, string>): string {
   const variablePattern = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
   const missing = new Set<string>();
-  const rendered = template.replace(
-    variablePattern,
-    (_token, variableName: string) => {
-      if (!(variableName in values)) {
-        missing.add(variableName);
-        return '';
-      }
-      return values[variableName]?.trim() ?? '';
-    },
-  );
+  const rendered = template.replace(variablePattern, (_token, variableName: string) => {
+    if (!(variableName in values)) {
+      missing.add(variableName);
+      return "";
+    }
+    return values[variableName]?.trim() ?? "";
+  });
 
   if (missing.size > 0) {
-    throw new Error(`Missing template values for: ${Array.from(missing).join(', ')}`);
+    throw new Error(`Missing template values for: ${Array.from(missing).join(", ")}`);
   }
 
   return rendered;
@@ -231,10 +225,10 @@ function renderTemplateTextFallback(
 
 async function renderTemplateTextSafe(
   template: string,
-  values: Record<string, string>,
+  values: Record<string, string>
 ): Promise<string> {
   try {
-    if (typeof renderTemplateTextApi === 'function') {
+    if (typeof renderTemplateTextApi === "function") {
       return await renderTemplateTextApi(template, values);
     }
   } catch {
@@ -246,15 +240,16 @@ async function renderTemplateTextSafe(
 
 async function resolveCustomPromptPayload(
   customFunction: CustomAiFunctionConfig,
-  sourceText: string,
+  sourceText: string
 ): Promise<{ system_prompt: string; user_prompt: string } | null> {
-  const systemTemplate = customFunction.system_prompt_template.trim() || 'You are a helpful assistant.';
+  const systemTemplate =
+    customFunction.system_prompt_template.trim() || "You are a helpful assistant.";
   const userTemplate = customFunction.user_prompt_template.trim();
 
   if (!userTemplate) {
     return {
       system_prompt: systemTemplate,
-      user_prompt: '',
+      user_prompt: "",
     };
   }
 
@@ -264,31 +259,26 @@ async function resolveCustomPromptPayload(
   ]);
 
   const allVariables = Array.from(new Set([...systemVariables, ...userVariables]));
-  const requiredVariables = allVariables.filter((variable) => variable !== 'input');
-  const defaultVariables = Object.entries(customFunction.variable_defaults ?? {}).reduce<Record<string, string>>(
-    (accumulator, [key, value]) => {
-      const normalizedKey = key.trim();
-      const normalizedValue = value.trim();
-      if (!normalizedKey || !normalizedValue || normalizedKey === 'input') {
-        return accumulator;
-      }
-      accumulator[normalizedKey] = normalizedValue;
+  const requiredVariables = allVariables.filter((variable) => variable !== "input");
+  const defaultVariables = Object.entries(customFunction.variable_defaults ?? {}).reduce<
+    Record<string, string>
+  >((accumulator, [key, value]) => {
+    const normalizedKey = key.trim();
+    const normalizedValue = value.trim();
+    if (!normalizedKey || !normalizedValue || normalizedKey === "input") {
       return accumulator;
-    },
-    {},
-  );
+    }
+    accumulator[normalizedKey] = normalizedValue;
+    return accumulator;
+  }, {});
   const values: Record<string, string> = {
     ...defaultVariables,
     input: sourceText,
   };
-  const missingVariables = requiredVariables.filter(
-    (variable) => !values[variable]?.trim(),
-  );
+  const missingVariables = requiredVariables.filter((variable) => !values[variable]?.trim());
 
   if (missingVariables.length > 0) {
-    const provided = await useTemplateVariablesStore
-      .getState()
-      .requestVariables(missingVariables);
+    const provided = await useTemplateVariablesStore.getState().requestVariables(missingVariables);
     if (!provided) {
       return null;
     }
@@ -307,30 +297,30 @@ async function resolveCustomPromptPayload(
 }
 
 async function customUserTemplateHasInputPlaceholder(
-  customFunction: CustomAiFunctionConfig,
+  customFunction: CustomAiFunctionConfig
 ): Promise<boolean> {
   const userVariables = await extractTemplateVariablesSafe(
-    customFunction.user_prompt_template.trim(),
+    customFunction.user_prompt_template.trim()
   );
-  return userVariables.includes('input');
+  return userVariables.includes("input");
 }
 
 export function resolveOverlayDirection(
-  triggerRect: Pick<DOMRect, 'top' | 'bottom'>,
+  triggerRect: Pick<DOMRect, "top" | "bottom">,
   overlayHeight: number,
-  viewportHeight: number,
+  viewportHeight: number
 ): OverlayDirection {
   const requiredSpace = overlayHeight + OVERLAY_GAP_PX;
   const spaceBelow = viewportHeight - triggerRect.bottom;
   const spaceAbove = triggerRect.top;
 
   if (spaceBelow >= requiredSpace) {
-    return 'down';
+    return "down";
   }
   if (spaceAbove >= requiredSpace) {
-    return 'up';
+    return "up";
   }
-  return spaceBelow >= spaceAbove ? 'down' : 'up';
+  return spaceBelow >= spaceAbove ? "down" : "up";
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -343,9 +333,9 @@ function clamp(value: number, min: number, max: number): number {
 function resolveBoundedOverlayMaxHeight(
   availableHeight: number,
   viewportHeight: number,
-  minimumPreferredHeight: number,
+  minimumPreferredHeight: number
 ): number {
-  const viewportBound = Math.max(0, viewportHeight - (PANEL_VIEWPORT_MARGIN_PX * 2));
+  const viewportBound = Math.max(0, viewportHeight - PANEL_VIEWPORT_MARGIN_PX * 2);
   const preferredHeight = Math.max(minimumPreferredHeight, availableHeight);
   return Math.min(preferredHeight, viewportBound);
 }
@@ -363,12 +353,12 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [activeMenuOptionId, setActiveMenuOptionId] = useState<string | null>(null);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
-  const [streamResult, setStreamResult] = useState('');
+  const [streamResult, setStreamResult] = useState("");
   const [errorState, setErrorState] = useState<{ code: string; message: string } | null>(null);
   const [pendingResultAction, setPendingResultAction] = useState<PendingResultAction>(null);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [menuDirection, setMenuDirection] = useState<OverlayDirection>('down');
-  const [panelDirection, setPanelDirection] = useState<OverlayDirection>('down');
+  const [menuDirection, setMenuDirection] = useState<OverlayDirection>("down");
+  const [panelDirection, setPanelDirection] = useState<OverlayDirection>("down");
   const [menuLayout, setMenuLayout] = useState<MenuLayout>({
     top: PANEL_VIEWPORT_MARGIN_PX,
     left: PANEL_VIEWPORT_MARGIN_PX,
@@ -397,9 +387,9 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
       .filter((customFunction) => customFunction.enabled)
       .map((customFunction) => ({
         id: `custom:${customFunction.id}`,
-        kind: 'custom',
+        kind: "custom",
         config: customFunction,
-        label: customFunction.name.trim() || 'Custom Function',
+        label: customFunction.name.trim() || "Custom Function",
         icon: Sparkles,
         iconTestId: `content-item-ai-menu-icon-custom-${customFunction.id}`,
       }));
@@ -409,55 +399,54 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
 
   const activeMenuOption = useMemo(
     () => menuOptions.find((option) => option.id === activeMenuOptionId) || null,
-    [activeMenuOptionId, menuOptions],
+    [activeMenuOptionId, menuOptions]
   );
 
   // Memoize the overlay state to avoid repeated calculations
   const isOverlayOpen = useMemo(() => isMenuOpen || isPanelOpen, [isMenuOpen, isPanelOpen]);
 
   // Memoize the active function label to avoid repeated array searches
-  const activeFunctionLabel = useMemo(
-    () => activeMenuOption?.label || 'AI',
-    [activeMenuOption],
-  );
+  const activeFunctionLabel = useMemo(() => activeMenuOption?.label || "AI", [activeMenuOption]);
 
   // Pre-compute menu button classes to avoid repeated template string construction
   const menuButtonClasses = useMemo(
     () => ({
       active:
-        'block h-8 w-full px-2 text-left text-xs transition-colors duration-200 bg-secondary text-foreground perfect-flat',
+        "block h-8 w-full px-2 text-left text-xs transition-colors duration-200 bg-secondary text-foreground perfect-flat",
       inactive:
-        'block h-8 w-full px-2 text-left text-xs transition-colors duration-200 text-foreground hover:bg-primary perfect-flat',
-      first: 'rounded-t-sm',
-      last: 'rounded-b-sm',
+        "block h-8 w-full px-2 text-left text-xs transition-colors duration-200 text-foreground hover:bg-primary perfect-flat",
+      first: "rounded-t-sm",
+      last: "rounded-b-sm",
     }),
-    [],
+    []
   );
 
   // Compute the root button className once
   const rootButtonClassName = useMemo(
-    () => `${buttonClassName} ${isOverlayOpen ? 'bg-surface-variant text-foreground' : ''}`.trim(),
-    [buttonClassName, isOverlayOpen],
+    () => `${buttonClassName} ${isOverlayOpen ? "bg-surface-variant text-foreground" : ""}`.trim(),
+    [buttonClassName, isOverlayOpen]
   );
 
   // Compute the root container className once
   const rootContainerClassName = useMemo(
-    () => (isOverlayOpen ? 'relative z-50' : 'relative'),
-    [isOverlayOpen],
+    () => (isOverlayOpen ? "relative z-50" : "relative"),
+    [isOverlayOpen]
   );
 
   const menuContainerClassName = useMemo(
     () =>
-      `fixed z-[1200] w-40 rounded-xl border border-border/20 bg-surface-variant p-1 overflow-y-auto scrollbar-hide ${menuDirection === 'down' ? 'origin-top-right' : 'origin-bottom-right'
+      `fixed z-[1200] w-40 rounded-xl border border-border/20 bg-surface-variant p-1 overflow-y-auto scrollbar-hide ${
+        menuDirection === "down" ? "origin-top-right" : "origin-bottom-right"
       }`,
-    [menuDirection],
+    [menuDirection]
   );
 
   const panelContainerClassName = useMemo(
     () =>
-      `fixed z-[1200] ${PANEL_WIDTH_CLASS} rounded-xl border border-border/20 bg-surface-variant p-3 overflow-y-auto scrollbar-hide ${panelDirection === 'down' ? 'origin-top-right' : 'origin-bottom-right'
+      `fixed z-[1200] ${PANEL_WIDTH_CLASS} rounded-xl border border-border/20 bg-surface-variant p-3 overflow-y-auto scrollbar-hide ${
+        panelDirection === "down" ? "origin-top-right" : "origin-bottom-right"
       }`,
-    [panelDirection],
+    [panelDirection]
   );
 
   const panelContainerStyle = useMemo<React.CSSProperties>(
@@ -466,7 +455,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
       left: `${panelLayout.left}px`,
       maxHeight: `${panelLayout.maxHeight}px`,
     }),
-    [panelLayout.left, panelLayout.maxHeight, panelLayout.top],
+    [panelLayout.left, panelLayout.maxHeight, panelLayout.top]
   );
 
   const menuContainerStyle = useMemo<React.CSSProperties>(
@@ -475,7 +464,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
       left: `${menuLayout.left}px`,
       maxHeight: `${menuLayout.maxHeight}px`,
     }),
-    [menuLayout.left, menuLayout.maxHeight, menuLayout.top],
+    [menuLayout.left, menuLayout.maxHeight, menuLayout.top]
   );
 
   useEffect(() => {
@@ -504,12 +493,12 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
       setIsMenuOpen(false);
     };
 
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
 
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
     };
   }, []);
 
@@ -525,7 +514,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
 
     const register = async () => {
       try {
-        unlistenStream = await listen<AiStreamEvent>('ai://stream', (event) => {
+        unlistenStream = await listen<AiStreamEvent>("ai://stream", (event) => {
           if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
             return;
           }
@@ -537,17 +526,17 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
           }
         });
 
-        unlistenCompleted = await listen<AiCompletedEvent>('ai://completed', (event) => {
+        unlistenCompleted = await listen<AiCompletedEvent>("ai://completed", (event) => {
           if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
             return;
           }
 
           setIsStreaming(false);
-          setStreamResult(event.payload.result_text || '');
+          setStreamResult(event.payload.result_text || "");
           setActiveTaskId(null);
         });
 
-        unlistenFailed = await listen<AiFailedEvent>('ai://failed', (event) => {
+        unlistenFailed = await listen<AiFailedEvent>("ai://failed", (event) => {
           if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
             return;
           }
@@ -561,7 +550,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
         });
       } catch (error) {
         if (!disposed) {
-          console.error('[ContentItemAiActions] Failed to register ai listeners:', error);
+          console.error("[ContentItemAiActions] Failed to register ai listeners:", error);
         }
       }
     };
@@ -605,26 +594,24 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
 
     const availableBelow = Math.max(
       0,
-      viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX,
+      viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX
     );
-    const availableAbove = Math.max(
-      0,
-      triggerRect.top - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX,
-    );
-    const availableHeight = nextDirection === 'down' ? availableBelow : availableAbove;
+    const availableAbove = Math.max(0, triggerRect.top - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX);
+    const availableHeight = nextDirection === "down" ? availableBelow : availableAbove;
     const maxHeight = resolveBoundedOverlayMaxHeight(
       availableHeight,
       viewportHeight,
-      MENU_MIN_VISIBLE_HEIGHT_PX,
+      MENU_MIN_VISIBLE_HEIGHT_PX
     );
     const renderedMenuHeight = Math.min(menuHeight, maxHeight);
-    const desiredTop = nextDirection === 'down'
-      ? triggerRect.bottom + OVERLAY_GAP_PX
-      : triggerRect.top - OVERLAY_GAP_PX - renderedMenuHeight;
+    const desiredTop =
+      nextDirection === "down"
+        ? triggerRect.bottom + OVERLAY_GAP_PX
+        : triggerRect.top - OVERLAY_GAP_PX - renderedMenuHeight;
     const minTop = PANEL_VIEWPORT_MARGIN_PX;
     const maxTop = Math.max(
       PANEL_VIEWPORT_MARGIN_PX,
-      viewportHeight - renderedMenuHeight - PANEL_VIEWPORT_MARGIN_PX,
+      viewportHeight - renderedMenuHeight - PANEL_VIEWPORT_MARGIN_PX
     );
     const top = clamp(desiredTop, minTop, maxTop);
 
@@ -632,16 +619,12 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
     const minLeft = PANEL_VIEWPORT_MARGIN_PX;
     const maxLeft = Math.max(
       PANEL_VIEWPORT_MARGIN_PX,
-      viewportWidth - menuWidth - PANEL_VIEWPORT_MARGIN_PX,
+      viewportWidth - menuWidth - PANEL_VIEWPORT_MARGIN_PX
     );
     const left = clamp(desiredLeft, minLeft, maxLeft);
 
     setMenuLayout((previous) => {
-      if (
-        previous.top === top
-        && previous.left === left
-        && previous.maxHeight === maxHeight
-      ) {
+      if (previous.top === top && previous.left === left && previous.maxHeight === maxHeight) {
         return previous;
       }
 
@@ -653,85 +636,87 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
     });
   }, [getViewportHeight, getViewportWidth]);
 
-  const updatePanelDirection = useCallback((options?: { allowFlip?: boolean }) => {
-    if (!rootRef.current) {
-      return;
-    }
-
-    const triggerRect = rootRef.current.getBoundingClientRect();
-    const panelHeight = panelRef.current?.getBoundingClientRect().height || PANEL_FALLBACK_HEIGHT_PX;
-    const panelWidth = panelRef.current?.getBoundingClientRect().width || PANEL_FALLBACK_WIDTH_PX;
-    const viewportHeight = getViewportHeight();
-    const viewportWidth = getViewportWidth();
-    const availableBelow = Math.max(
-      0,
-      viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX,
-    );
-    const availableAbove = Math.max(
-      0,
-      triggerRect.top - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX,
-    );
-
-    let nextDirection = lockedPanelDirectionRef.current
-      || resolveOverlayDirection(triggerRect, panelHeight, viewportHeight);
-
-    if (options?.allowFlip && lockedPanelDirectionRef.current) {
-      const lockedAvailable = nextDirection === 'down' ? availableBelow : availableAbove;
-      const alternateDirection: OverlayDirection = nextDirection === 'down' ? 'up' : 'down';
-      const alternateAvailable = alternateDirection === 'down' ? availableBelow : availableAbove;
-
-      if (
-        lockedAvailable < PANEL_MIN_VISIBLE_HEIGHT_PX
-        && alternateAvailable > lockedAvailable + PANEL_DIRECTION_SWITCH_THRESHOLD_PX
-      ) {
-        nextDirection = alternateDirection;
-      }
-    }
-
-    lockedPanelDirectionRef.current = nextDirection;
-    setPanelDirection(nextDirection);
-
-    const availableHeight = nextDirection === 'down' ? availableBelow : availableAbove;
-    const maxHeight = resolveBoundedOverlayMaxHeight(
-      availableHeight,
-      viewportHeight,
-      PANEL_MIN_VISIBLE_HEIGHT_PX,
-    );
-    const renderedPanelHeight = Math.min(panelHeight, maxHeight);
-    const desiredTop = nextDirection === 'down'
-      ? triggerRect.bottom + OVERLAY_GAP_PX
-      : triggerRect.top - OVERLAY_GAP_PX - renderedPanelHeight;
-    const minTop = PANEL_VIEWPORT_MARGIN_PX;
-    const maxTop = Math.max(
-      PANEL_VIEWPORT_MARGIN_PX,
-      viewportHeight - renderedPanelHeight - PANEL_VIEWPORT_MARGIN_PX,
-    );
-    const top = clamp(desiredTop, minTop, maxTop);
-
-    const desiredLeft = triggerRect.right - panelWidth;
-    const minLeft = PANEL_VIEWPORT_MARGIN_PX;
-    const maxLeft = Math.max(
-      PANEL_VIEWPORT_MARGIN_PX,
-      viewportWidth - panelWidth - PANEL_VIEWPORT_MARGIN_PX,
-    );
-    const left = clamp(desiredLeft, minLeft, maxLeft);
-
-    setPanelLayout((previous) => {
-      if (
-        previous.top === top
-        && previous.left === left
-        && previous.maxHeight === maxHeight
-      ) {
-        return previous;
+  const updatePanelDirection = useCallback(
+    (options?: { allowFlip?: boolean }) => {
+      if (!rootRef.current) {
+        return;
       }
 
-      return {
-        top,
-        left,
-        maxHeight,
-      };
-    });
-  }, [getViewportHeight, getViewportWidth]);
+      const triggerRect = rootRef.current.getBoundingClientRect();
+      const panelHeight =
+        panelRef.current?.getBoundingClientRect().height || PANEL_FALLBACK_HEIGHT_PX;
+      const panelWidth = panelRef.current?.getBoundingClientRect().width || PANEL_FALLBACK_WIDTH_PX;
+      const viewportHeight = getViewportHeight();
+      const viewportWidth = getViewportWidth();
+      const availableBelow = Math.max(
+        0,
+        viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX
+      );
+      const availableAbove = Math.max(
+        0,
+        triggerRect.top - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX
+      );
+
+      let nextDirection =
+        lockedPanelDirectionRef.current ||
+        resolveOverlayDirection(triggerRect, panelHeight, viewportHeight);
+
+      if (options?.allowFlip && lockedPanelDirectionRef.current) {
+        const lockedAvailable = nextDirection === "down" ? availableBelow : availableAbove;
+        const alternateDirection: OverlayDirection = nextDirection === "down" ? "up" : "down";
+        const alternateAvailable = alternateDirection === "down" ? availableBelow : availableAbove;
+
+        if (
+          lockedAvailable < PANEL_MIN_VISIBLE_HEIGHT_PX &&
+          alternateAvailable > lockedAvailable + PANEL_DIRECTION_SWITCH_THRESHOLD_PX
+        ) {
+          nextDirection = alternateDirection;
+        }
+      }
+
+      lockedPanelDirectionRef.current = nextDirection;
+      setPanelDirection(nextDirection);
+
+      const availableHeight = nextDirection === "down" ? availableBelow : availableAbove;
+      const maxHeight = resolveBoundedOverlayMaxHeight(
+        availableHeight,
+        viewportHeight,
+        PANEL_MIN_VISIBLE_HEIGHT_PX
+      );
+      const renderedPanelHeight = Math.min(panelHeight, maxHeight);
+      const desiredTop =
+        nextDirection === "down"
+          ? triggerRect.bottom + OVERLAY_GAP_PX
+          : triggerRect.top - OVERLAY_GAP_PX - renderedPanelHeight;
+      const minTop = PANEL_VIEWPORT_MARGIN_PX;
+      const maxTop = Math.max(
+        PANEL_VIEWPORT_MARGIN_PX,
+        viewportHeight - renderedPanelHeight - PANEL_VIEWPORT_MARGIN_PX
+      );
+      const top = clamp(desiredTop, minTop, maxTop);
+
+      const desiredLeft = triggerRect.right - panelWidth;
+      const minLeft = PANEL_VIEWPORT_MARGIN_PX;
+      const maxLeft = Math.max(
+        PANEL_VIEWPORT_MARGIN_PX,
+        viewportWidth - panelWidth - PANEL_VIEWPORT_MARGIN_PX
+      );
+      const left = clamp(desiredLeft, minLeft, maxLeft);
+
+      setPanelLayout((previous) => {
+        if (previous.top === top && previous.left === left && previous.maxHeight === maxHeight) {
+          return previous;
+        }
+
+        return {
+          top,
+          left,
+          maxHeight,
+        };
+      });
+    },
+    [getViewportHeight, getViewportWidth]
+  );
 
   useEffect(() => {
     if (isPanelOpen) {
@@ -761,8 +746,8 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
       updateMenuDirection();
     };
 
-    window.addEventListener('resize', handleReposition);
-    window.addEventListener('scroll', handleReposition, true);
+    window.addEventListener("resize", handleReposition);
+    window.addEventListener("scroll", handleReposition, true);
 
     // Use ResizeObserver to recalculate direction when menu size changes
     // This handles cases where content loads dynamically or affects layout
@@ -777,8 +762,8 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
     return () => {
       if (rafId1 !== null) cancelAnimationFrame(rafId1);
       if (rafId2 !== null) cancelAnimationFrame(rafId2);
-      window.removeEventListener('resize', handleReposition);
-      window.removeEventListener('scroll', handleReposition, true);
+      window.removeEventListener("resize", handleReposition);
+      window.removeEventListener("scroll", handleReposition, true);
       resizeObserver?.disconnect();
     };
   }, [isMenuOpen, updateMenuDirection]);
@@ -801,8 +786,8 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
       updatePanelDirection({ allowFlip: true });
     };
 
-    window.addEventListener('resize', handleReposition);
-    window.addEventListener('scroll', handleReposition, true);
+    window.addEventListener("resize", handleReposition);
+    window.addEventListener("scroll", handleReposition, true);
 
     // Use ResizeObserver to recalculate direction when panel size changes
     let resizeObserver: ResizeObserver | null = null;
@@ -816,8 +801,8 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
     return () => {
       if (rafId1 !== null) cancelAnimationFrame(rafId1);
       if (rafId2 !== null) cancelAnimationFrame(rafId2);
-      window.removeEventListener('resize', handleReposition);
-      window.removeEventListener('scroll', handleReposition, true);
+      window.removeEventListener("resize", handleReposition);
+      window.removeEventListener("scroll", handleReposition, true);
       resizeObserver?.disconnect();
     };
   }, [isPanelOpen, updatePanelDirection]);
@@ -845,65 +830,70 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
         lastTriggerAtRef.current = now;
       }
 
-      const provider = option.kind === 'builtin'
-        ? resolveBoundProvider(aiEngineConfig, option.functionType)
-        : resolveCustomBoundProvider(aiEngineConfig, option.config);
+      const provider =
+        option.kind === "builtin"
+          ? resolveBoundProvider(aiEngineConfig, option.functionType)
+          : resolveCustomBoundProvider(aiEngineConfig, option.config);
       if (!provider) {
         openPanelForOption(option);
-        const message = option.kind === 'custom'
-          ? 'This custom function is not bound to an LLM. Please bind a provider in AI engine settings.'
-          : 'This built-in function is not bound to an LLM. Please bind a provider in AI engine settings.';
-        setErrorState({ code: 'invalid_config', message });
-        enqueueNotification({ type: 'error', message });
+        const message =
+          option.kind === "custom"
+            ? "This custom function is not bound to an LLM. Please bind a provider in AI engine settings."
+            : "This built-in function is not bound to an LLM. Please bind a provider in AI engine settings.";
+        setErrorState({ code: "invalid_config", message });
+        enqueueNotification({ type: "error", message });
         return;
       }
 
-      if (content.content_type !== 'text' && !(content.note_text || '').trim()) {
+      if (content.content_type !== "text" && !(content.note_text || "").trim()) {
         openPanelForOption(option);
-        const message = 'Content note is empty. Please fill in the note text before using AI features.';
-        setErrorState({ code: 'invalid_input', message });
-        enqueueNotification({ type: 'error', message });
+        const message =
+          "Content note is empty. Please fill in the note text before using AI features.";
+        setErrorState({ code: "invalid_input", message });
+        enqueueNotification({ type: "error", message });
         return;
       }
 
       if (!sourceText.trim()) {
         openPanelForOption(option);
-        const message = 'Processable text is empty.';
-        setErrorState({ code: 'invalid_input', message });
-        enqueueNotification({ type: 'error', message });
+        const message = "Processable text is empty.";
+        setErrorState({ code: "invalid_input", message });
+        enqueueNotification({ type: "error", message });
         return;
       }
 
       try {
-        let functionType: AiFunctionType | 'custom';
+        let functionType: AiFunctionType | "custom";
         let customPrompt: { system_prompt: string; user_prompt: string } | null = null;
 
-        if (option.kind === 'custom') {
-          functionType = 'custom';
+        if (option.kind === "custom") {
+          functionType = "custom";
           const userTemplate = option.config.user_prompt_template.trim();
           if (!userTemplate) {
             openPanelForOption(option);
-            const message = 'Custom user prompt is empty. Please update the custom function template.';
-            setErrorState({ code: 'invalid_config', message });
-            enqueueNotification({ type: 'error', message });
+            const message =
+              "Custom user prompt is empty. Please update the custom function template.";
+            setErrorState({ code: "invalid_config", message });
+            enqueueNotification({ type: "error", message });
             return;
           }
 
           const hasInputPlaceholder = await customUserTemplateHasInputPlaceholder(option.config);
           if (!hasInputPlaceholder) {
             openPanelForOption(option);
-            const message = 'Custom user prompt must include {{input}}. Please update the custom function template.';
-            setErrorState({ code: 'invalid_config', message });
-            enqueueNotification({ type: 'error', message });
+            const message =
+              "Custom user prompt must include {{input}}. Please update the custom function template.";
+            setErrorState({ code: "invalid_config", message });
+            enqueueNotification({ type: "error", message });
             return;
           }
 
           customPrompt = await resolveCustomPromptPayload(option.config, sourceText);
           if (!customPrompt) {
             openPanelForOption(option);
-            const message = 'Template variable input was cancelled.';
-            setErrorState({ code: 'cancelled', message });
-            enqueueNotification({ type: 'error', message });
+            const message = "Template variable input was cancelled.";
+            setErrorState({ code: "cancelled", message });
+            enqueueNotification({ type: "error", message });
             return;
           }
         } else {
@@ -912,7 +902,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
 
         openPanelForOption(option);
         setIsStreaming(true);
-        setStreamResult('');
+        setStreamResult("");
         setErrorState(null);
 
         const started = await startAiTask({
@@ -938,10 +928,18 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
         const message = error instanceof Error ? error.message : String(error);
         setIsStreaming(false);
         setActiveTaskId(null);
-        setErrorState({ code: 'request_error', message });
+        setErrorState({ code: "request_error", message });
       }
     },
-    [aiEngineConfig, content.content_type, content.note_text, enqueueNotification, isStreaming, openPanelForOption, sourceText],
+    [
+      aiEngineConfig,
+      content.content_type,
+      content.note_text,
+      enqueueNotification,
+      isStreaming,
+      openPanelForOption,
+      sourceText,
+    ]
   );
 
   const cancelLibrarySelector = useCallback(() => {
@@ -955,113 +953,113 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
     return libraries.some((lib) => lib.id === selectedSaveLibraryId);
   }, [libraries, selectedSaveLibraryId]);
 
-  const handleSaveAsNewContent = useCallback(
-    async () => {
-      // If library selector is not shown, show it first
-      if (!showLibrarySelector) {
-        // Check if there are any libraries to save to
-        if (libraries.length === 0) {
-          const message = 'No libraries available. Please create a library first.';
-          setErrorState({ code: 'no_libraries', message });
-          enqueueNotification({ message, type: 'error' });
-          return;
-        }
-        // Default to content's library if valid, otherwise first library
-        const defaultLibraryId = libraries.some((lib) => lib.id === content.library_id)
-          ? content.library_id
-          : libraries[0]?.id ?? null;
-        setSelectedSaveLibraryId(defaultLibraryId);
-        setShowLibrarySelector(true);
+  const handleSaveAsNewContent = useCallback(async () => {
+    // If library selector is not shown, show it first
+    if (!showLibrarySelector) {
+      // Check if there are any libraries to save to
+      if (libraries.length === 0) {
+        const message = "No libraries available. Please create a library first.";
+        setErrorState({ code: "no_libraries", message });
+        enqueueNotification({ message, type: "error" });
         return;
       }
+      // Default to content's library if valid, otherwise first library
+      const defaultLibraryId = libraries.some((lib) => lib.id === content.library_id)
+        ? content.library_id
+        : libraries[0]?.id ?? null;
+      setSelectedSaveLibraryId(defaultLibraryId);
+      setShowLibrarySelector(true);
+      return;
+    }
 
-      // Library selector is shown, proceed with save
-      const trimmedResult = streamResult.trim();
-      if (!trimmedResult) {
-        return;
-      }
+    // Library selector is shown, proceed with save
+    const trimmedResult = streamResult.trim();
+    if (!trimmedResult) {
+      return;
+    }
 
-      // Verify selected library still exists
-      if (!isSelectedLibraryValid()) {
-        const message = 'Selected library no longer exists. Please select another library.';
-        setErrorState({ code: 'invalid_library', message });
-        // Refresh selection to first valid library or null
-        const firstValidLibrary = libraries[0]?.id ?? null;
-        setSelectedSaveLibraryId(firstValidLibrary);
-        return;
-      }
+    // Verify selected library still exists
+    if (!isSelectedLibraryValid()) {
+      const message = "Selected library no longer exists. Please select another library.";
+      setErrorState({ code: "invalid_library", message });
+      // Refresh selection to first valid library or null
+      const firstValidLibrary = libraries[0]?.id ?? null;
+      setSelectedSaveLibraryId(firstValidLibrary);
+      return;
+    }
 
-      const targetLibraryId = selectedSaveLibraryId ?? content.library_id;
+    const targetLibraryId = selectedSaveLibraryId ?? content.library_id;
 
-      if (!onSaveAsNewContent) {
-        const message = 'Save as new content is not available.';
-        setErrorState({ code: 'result_action_error', message });
-        enqueueNotification({
-          message,
-          type: 'error',
-        });
-        return;
-      }
+    if (!onSaveAsNewContent) {
+      const message = "Save as new content is not available.";
+      setErrorState({ code: "result_action_error", message });
+      enqueueNotification({
+        message,
+        type: "error",
+      });
+      return;
+    }
 
-      setErrorState(null);
-      setPendingResultAction('save');
-      try {
-        await onSaveAsNewContent(trimmedResult, targetLibraryId);
-        enqueueNotification({ message: 'Content saved as new item.', type: 'info' });
-        setIsPanelOpen(false);
-        setShowLibrarySelector(false);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        setErrorState({
-          code: 'result_action_error',
-          message: `Save as New Content failed: ${message}`,
-        });
-        setShowLibrarySelector(false);
-        enqueueNotification({ message, type: 'error' });
-      } finally {
-        setPendingResultAction(null);
-      }
-    },
-    [content.library_id, enqueueNotification, onSaveAsNewContent, selectedSaveLibraryId, showLibrarySelector, streamResult, libraries, isSelectedLibraryValid],
-  );
+    setErrorState(null);
+    setPendingResultAction("save");
+    try {
+      await onSaveAsNewContent(trimmedResult, targetLibraryId);
+      enqueueNotification({ message: "Content saved as new item.", type: "info" });
+      setIsPanelOpen(false);
+      setShowLibrarySelector(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setErrorState({
+        code: "result_action_error",
+        message: `Save as New Content failed: ${message}`,
+      });
+      setShowLibrarySelector(false);
+      enqueueNotification({ message, type: "error" });
+    } finally {
+      setPendingResultAction(null);
+    }
+  }, [
+    content.library_id,
+    enqueueNotification,
+    onSaveAsNewContent,
+    selectedSaveLibraryId,
+    showLibrarySelector,
+    streamResult,
+    libraries,
+    isSelectedLibraryValid,
+  ]);
 
-  const handleApplyResult = useCallback(
-    async () => {
-      const trimmedResult = streamResult.trim();
-      if (!trimmedResult || pendingResultAction !== null) {
-        return;
-      }
+  const handleApplyResult = useCallback(async () => {
+    const trimmedResult = streamResult.trim();
+    if (!trimmedResult || pendingResultAction !== null) {
+      return;
+    }
 
-      setErrorState(null);
-      setPendingResultAction('apply');
-      try {
-        await onApplyResult(content.id, trimmedResult);
-        enqueueNotification({ message: 'AI result applied.', type: 'info' });
-        setIsPanelOpen(false);
-        setShowLibrarySelector(false);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        setErrorState({
-          code: 'result_action_error',
-          message: `Apply failed: ${message}`,
-        });
-        enqueueNotification({ message, type: 'error' });
-      } finally {
-        setPendingResultAction(null);
-      }
-    },
-    [content.id, enqueueNotification, onApplyResult, pendingResultAction, streamResult],
-  );
+    setErrorState(null);
+    setPendingResultAction("apply");
+    try {
+      await onApplyResult(content.id, trimmedResult);
+      enqueueNotification({ message: "AI result applied.", type: "info" });
+      setIsPanelOpen(false);
+      setShowLibrarySelector(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setErrorState({
+        code: "result_action_error",
+        message: `Apply failed: ${message}`,
+      });
+      enqueueNotification({ message, type: "error" });
+    } finally {
+      setPendingResultAction(null);
+    }
+  }, [content.id, enqueueNotification, onApplyResult, pendingResultAction, streamResult]);
 
-  const handleRetry = useCallback(
-    async () => {
-      if (!activeMenuOption) {
-        return;
-      }
-      await runAiTask(activeMenuOption, { bypassTriggerInterval: true });
-    },
-    [activeMenuOption, runAiTask],
-  );
+  const handleRetry = useCallback(async () => {
+    if (!activeMenuOption) {
+      return;
+    }
+    await runAiTask(activeMenuOption, { bypassTriggerInterval: true });
+  }, [activeMenuOption, runAiTask]);
 
   const triggerButton = (
     <button
@@ -1083,196 +1081,201 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
 
   return (
     <div ref={rootRef} className={rootContainerClassName}>
-      {isOverlayOpen ? (
-        triggerButton
-      ) : (
-        <Tooltip content="AI Actions">
-          {triggerButton}
-        </Tooltip>
-      )}
+      {isOverlayOpen ? triggerButton : <Tooltip content="AI Actions">{triggerButton}</Tooltip>}
 
-      {isMenuOpen && createPortal(
-        <div
-          ref={menuRef}
-          data-testid="content-item-ai-menu"
-          className={menuContainerClassName}
-          style={menuContainerStyle}
-          onMouseDown={(event) => event.stopPropagation()}
-        >
-          {menuOptions.map((option, index, array) => {
-            const isFirst = index === 0;
-            const isLast = index === array.length - 1;
-            const isActive = activeMenuOptionId === option.id;
-            const baseClass = isActive ? menuButtonClasses.active : menuButtonClasses.inactive;
-            const positionClass = isFirst
-              ? menuButtonClasses.first
-              : isLast
+      {isMenuOpen &&
+        createPortal(
+          <div
+            ref={menuRef}
+            data-testid="content-item-ai-menu"
+            className={menuContainerClassName}
+            style={menuContainerStyle}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            {menuOptions.map((option, index, array) => {
+              const isFirst = index === 0;
+              const isLast = index === array.length - 1;
+              const isActive = activeMenuOptionId === option.id;
+              const baseClass = isActive ? menuButtonClasses.active : menuButtonClasses.inactive;
+              const positionClass = isFirst
+                ? menuButtonClasses.first
+                : isLast
                 ? menuButtonClasses.last
-                : '';
-            return (
-              <button
-                key={option.id}
-                type="button"
-                className={`${baseClass} ${positionClass}`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void runAiTask(option);
-                }}
-              >
-                <span className="flex items-center gap-1">
-                  <span data-testid={option.iconTestId} className="shrink-0">
-                    <option.icon className="h-4 w-4 shrink-0" />
+                : "";
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={`${baseClass} ${positionClass}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void runAiTask(option);
+                  }}
+                >
+                  <span className="flex items-center gap-1">
+                    <span data-testid={option.iconTestId} className="shrink-0">
+                      <option.icon className="h-4 w-4 shrink-0" />
+                    </span>
+                    <span className="truncate">{option.label}</span>
                   </span>
-                  <span className="truncate">{option.label}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>,
-        document.body,
-      )}
+                </button>
+              );
+            })}
+          </div>,
+          document.body
+        )}
 
-      {isPanelOpen && createPortal(
-        <div
-          ref={panelRef}
-          data-testid="content-item-ai-panel"
-          className={panelContainerClassName}
-          style={panelContainerStyle}
-          onMouseDown={(event) => event.stopPropagation()}
-        >
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">{activeFunctionLabel}</p>
-            </div>
-            {isStreaming && activeTaskId && (
-              <button
-                type="button"
-                className="rounded-sm bg-background px-2 py-1 text-xs font-semibold text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
-                onClick={() => {
-                  void cancelAiTask(activeTaskId);
-                }}
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <div className="rounded-xl border border-border/20 bg-background p-3">
-              <p className="mb-1 text-xs text-foreground-variant">Input</p>
-              <p className="max-h-24 overflow-auto whitespace-pre-wrap text-xs text-foreground scrollbar-hide">
-                {sourceText || '-'}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border/20 bg-background p-3">
-              <p className="mb-1 text-xs text-foreground-variant">Result</p>
-              {isStreaming && streamResult.length === 0 ? (
-                <p className="text-xs text-foreground-variant">Generating...</p>
-              ) : (
-                <p className="max-h-32 overflow-auto whitespace-pre-wrap text-xs text-foreground scrollbar-hide">
-                  {streamResult || '-'}
-                </p>
+      {isPanelOpen &&
+        createPortal(
+          <div
+            ref={panelRef}
+            data-testid="content-item-ai-panel"
+            className={panelContainerClassName}
+            style={panelContainerStyle}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-foreground">{activeFunctionLabel}</p>
+              </div>
+              {isStreaming && activeTaskId && (
+                <button
+                  type="button"
+                  className="rounded-sm bg-background px-2 py-1 text-xs font-semibold text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
+                  onClick={() => {
+                    void cancelAiTask(activeTaskId);
+                  }}
+                >
+                  Cancel
+                </button>
               )}
             </div>
 
-            {errorState && (
-              <div className="rounded-xl border border-border/20 bg-destructive/10 p-3 text-xs text-destructive">
-                <p>{errorState.message}</p>
-                {errorState.code !== 'result_action_error' && (
-                  <button
-                    type="button"
-                    className="mt-2 rounded-sm bg-destructive/20 px-2 py-1 text-xs text-foreground transition-colors duration-200 hover:bg-destructive/40 perfect-flat"
-                    onClick={() => {
-                      void handleRetry();
-                    }}
-                    disabled={isStreaming}
-                  >
-                    Retry
-                  </button>
+            <div className="space-y-2">
+              <div className="rounded-xl border border-border/20 bg-background p-3">
+                <p className="mb-1 text-xs text-foreground-variant">Input</p>
+                <p className="max-h-24 overflow-auto whitespace-pre-wrap text-xs text-foreground scrollbar-hide">
+                  {sourceText || "-"}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-border/20 bg-background p-3">
+                <p className="mb-1 text-xs text-foreground-variant">Result</p>
+                {isStreaming && streamResult.length === 0 ? (
+                  <p className="text-xs text-foreground-variant">Generating...</p>
+                ) : (
+                  <p className="max-h-32 overflow-auto whitespace-pre-wrap text-xs text-foreground scrollbar-hide">
+                    {streamResult || "-"}
+                  </p>
                 )}
               </div>
-            )}
 
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
-                onClick={() => {
-                  setIsPanelOpen(false);
-                  setIsMenuOpen(false);
-                  cancelLibrarySelector();
-                }}
-              >
-                Close
-              </button>
-              {showLibrarySelector ? (
-                <>
-                  <select
-                    className="h-8 rounded-sm bg-background px-2 text-xs text-foreground border border-border/20 perfect-flat cursor-pointer"
-                    value={selectedSaveLibraryId ?? ''}
-                    onChange={(e) => {
-                      setSelectedSaveLibraryId(e.target.value ? Number(e.target.value) : null);
-                    }}
-                  >
-                    <option value="">Select library...</option>
-                    {libraries.map((library) => (
-                      <option key={library.id} value={library.id}>
-                        {library.name}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className={`h-8 rounded-sm px-3 text-xs text-foreground transition-colors duration-200 perfect-flat ${!isSelectedLibraryValid() && selectedSaveLibraryId !== null
-                      ? 'bg-destructive/20 text-destructive cursor-not-allowed'
-                      : 'bg-primary hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed'
-                      }`}
-                    onClick={() => {
-                      void handleSaveAsNewContent();
-                    }}
-                    disabled={!selectedSaveLibraryId || pendingResultAction !== null || !isSelectedLibraryValid()}
-                    title={!isSelectedLibraryValid() && selectedSaveLibraryId !== null ? 'Selected library no longer exists' : undefined}
-                  >
-                    {pendingResultAction === 'save' ? 'Saving...' : 'Confirm Save'}
-                  </button>
-                  <button
-                    type="button"
-                    className="h-8 rounded-sm bg-background px-2 text-xs text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
-                    onClick={cancelLibrarySelector}
-                  >
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
-                    onClick={() => {
-                      void handleSaveAsNewContent();
-                    }}
-                    disabled={!streamResult.trim() || pendingResultAction !== null}
-                  >
-                    {pendingResultAction === 'save' ? 'Saving...' : 'Save as New Content'}
-                  </button>
-                  <button
-                    type="button"
-                    className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
-                    onClick={() => {
-                      void handleApplyResult();
-                    }}
-                    disabled={!streamResult.trim() || pendingResultAction !== null}
-                  >
-                    {pendingResultAction === 'apply' ? 'Applying...' : 'Apply'}
-                  </button>
-                </>
+              {errorState && (
+                <div className="rounded-xl border border-border/20 bg-destructive/10 p-3 text-xs text-destructive">
+                  <p>{errorState.message}</p>
+                  {errorState.code !== "result_action_error" && (
+                    <button
+                      type="button"
+                      className="mt-2 rounded-sm bg-destructive/20 px-2 py-1 text-xs text-foreground transition-colors duration-200 hover:bg-destructive/40 perfect-flat"
+                      onClick={() => {
+                        void handleRetry();
+                      }}
+                      disabled={isStreaming}
+                    >
+                      Retry
+                    </button>
+                  )}
+                </div>
               )}
+
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
+                  onClick={() => {
+                    setIsPanelOpen(false);
+                    setIsMenuOpen(false);
+                    cancelLibrarySelector();
+                  }}
+                >
+                  Close
+                </button>
+                {showLibrarySelector ? (
+                  <>
+                    <select
+                      className="h-8 rounded-sm bg-background px-2 text-xs text-foreground border border-border/20 perfect-flat cursor-pointer"
+                      value={selectedSaveLibraryId ?? ""}
+                      onChange={(e) => {
+                        setSelectedSaveLibraryId(e.target.value ? Number(e.target.value) : null);
+                      }}
+                    >
+                      <option value="">Select library...</option>
+                      {libraries.map((library) => (
+                        <option key={library.id} value={library.id}>
+                          {library.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className={`h-8 rounded-sm px-3 text-xs text-foreground transition-colors duration-200 perfect-flat ${
+                        !isSelectedLibraryValid() && selectedSaveLibraryId !== null
+                          ? "bg-destructive/20 text-destructive cursor-not-allowed"
+                          : "bg-primary hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+                      }`}
+                      onClick={() => {
+                        void handleSaveAsNewContent();
+                      }}
+                      disabled={
+                        !selectedSaveLibraryId ||
+                        pendingResultAction !== null ||
+                        !isSelectedLibraryValid()
+                      }
+                      title={
+                        !isSelectedLibraryValid() && selectedSaveLibraryId !== null
+                          ? "Selected library no longer exists"
+                          : undefined
+                      }
+                    >
+                      {pendingResultAction === "save" ? "Saving..." : "Confirm Save"}
+                    </button>
+                    <button
+                      type="button"
+                      className="h-8 rounded-sm bg-background px-2 text-xs text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
+                      onClick={cancelLibrarySelector}
+                    >
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                      onClick={() => {
+                        void handleSaveAsNewContent();
+                      }}
+                      disabled={!streamResult.trim() || pendingResultAction !== null}
+                    >
+                      {pendingResultAction === "save" ? "Saving..." : "Save as New Content"}
+                    </button>
+                    <button
+                      type="button"
+                      className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                      onClick={() => {
+                        void handleApplyResult();
+                      }}
+                      disabled={!streamResult.trim() || pendingResultAction !== null}
+                    >
+                      {pendingResultAction === "apply" ? "Applying..." : "Apply"}
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        </div>,
-        document.body,
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

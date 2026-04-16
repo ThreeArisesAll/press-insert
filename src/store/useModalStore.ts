@@ -1,9 +1,9 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
 // Check if we're in development mode
-const isDevelopment = import.meta.env?.DEV ?? process.env?.NODE_ENV === 'development';
+const isDevelopment = import.meta.env?.DEV ?? process.env?.NODE_ENV === "development";
 
-const STORE_NAME = 'ModalStore' as const;
+const STORE_NAME = "ModalStore" as const;
 
 // Define initial modal state once to reuse in both initialization and closeAllModals
 const INITIAL_MODAL_STATE = {
@@ -25,11 +25,11 @@ const INITIAL_MODAL_STATE = {
   renamingLibraryId: null,
   deletingLibraryId: null,
   isLongTextEditModalOpen: false,
-  longTextEditValue: '',
-  longTextEditSource: null as 'create' | 'edit' | null,
+  longTextEditValue: "",
+  longTextEditSource: null as "create" | "edit" | null,
 } as const;
 
-export type LongTextEditSource = 'create' | 'edit';
+export type LongTextEditSource = "create" | "edit";
 
 export interface ModalStore {
   // External dialog state (for dialogs not managed by this store)
@@ -109,10 +109,8 @@ export const useModalStore = create<ModalStore>((set, get) => ({
   // Content Modal Operations
   // ========================================================================
 
-  openCreateContentModal: () =>
-    set({ isCreateContentModalOpen: true }),
-  closeCreateContentModal: () =>
-    set({ isCreateContentModalOpen: false }),
+  openCreateContentModal: () => set({ isCreateContentModalOpen: true }),
+  closeCreateContentModal: () => set({ isCreateContentModalOpen: false }),
 
   openEditContentModal: (contentId) =>
     set({
@@ -151,10 +149,8 @@ export const useModalStore = create<ModalStore>((set, get) => ({
   // Library Modal Operations
   // ========================================================================
 
-  openCreateLibraryModal: () =>
-    set({ isCreateLibraryModalOpen: true }),
-  closeCreateLibraryModal: () =>
-    set({ isCreateLibraryModalOpen: false }),
+  openCreateLibraryModal: () => set({ isCreateLibraryModalOpen: true }),
+  closeCreateLibraryModal: () => set({ isCreateLibraryModalOpen: false }),
 
   openRenameLibraryModal: (libraryId) =>
     set({
@@ -178,22 +174,14 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       deletingLibraryId: null,
     }),
 
-  openImportExportWizard: () =>
-    set({ isImportExportWizardOpen: true }),
-  closeImportExportWizard: () =>
-    set({ isImportExportWizardOpen: false }),
-  openSettingsCenter: () =>
-    set({ isSettingsCenterOpen: true }),
-  closeSettingsCenter: () =>
-    set({ isSettingsCenterOpen: false }),
-  openUserGuideModal: () =>
-    set({ isUserGuideModalOpen: true }),
-  closeUserGuideModal: () =>
-    set({ isUserGuideModalOpen: false }),
-  openLicenseManager: () =>
-    set({ isLicenseManagerOpen: true }),
-  closeLicenseManager: () =>
-    set({ isLicenseManagerOpen: false }),
+  openImportExportWizard: () => set({ isImportExportWizardOpen: true }),
+  closeImportExportWizard: () => set({ isImportExportWizardOpen: false }),
+  openSettingsCenter: () => set({ isSettingsCenterOpen: true }),
+  closeSettingsCenter: () => set({ isSettingsCenterOpen: false }),
+  openUserGuideModal: () => set({ isUserGuideModalOpen: true }),
+  closeUserGuideModal: () => set({ isUserGuideModalOpen: false }),
+  openLicenseManager: () => set({ isLicenseManagerOpen: true }),
+  closeLicenseManager: () => set({ isLicenseManagerOpen: false }),
 
   // ========================================================================
   // Long Text Editor Modal Operations
@@ -211,8 +199,7 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       longTextEditSource: null,
       // Keep longTextEditValue so parent can read it after modal closes
     }),
-  updateLongTextEditValue: (value) =>
-    set({ longTextEditValue: value }),
+  updateLongTextEditValue: (value) => set({ longTextEditValue: value }),
 
   // ========================================================================
   // Close All Modals
@@ -254,7 +241,9 @@ export const useModalStore = create<ModalStore>((set, get) => ({
     set((state) => {
       const newCount = Math.max(0, state.externalDialogOpenCount - 1);
       if (isDevelopment && state.externalDialogOpenCount <= 0) {
-        console.warn(`[${STORE_NAME}] unregisterExternalDialog called with count <= 0 (was ${state.externalDialogOpenCount}). This may indicate a registration/unregistration mismatch.`);
+        console.warn(
+          `[${STORE_NAME}] unregisterExternalDialog called with count <= 0 (was ${state.externalDialogOpenCount}). This may indicate a registration/unregistration mismatch.`
+        );
       }
       return { externalDialogOpenCount: newCount };
     }),

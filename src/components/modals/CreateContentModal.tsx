@@ -1,24 +1,24 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { invoke } from '@tauri-apps/api/core';
-import { useModalStore, useContentStore, useLibraryStore, useAppStore } from '../../store';
-import { setSelectedContentIdInStores } from '../../store/selectedContentSync';
-import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, Upload } from '../icons';
-import ModalTemplate, { ModalActions, ModalButton } from './ModalTemplate';
-import ImagePreviewDialog from './ImagePreviewDialog';
-import VideoPreviewDialog from './VideoPreviewDialog';
-import AudioPreviewDialog from './AudioPreviewDialog';
-import { TextareaWithExpandButton, InputWithExpandButton } from './TextareaWithExpandButton';
-import type { Content } from '../../types';
-import { isTauriEnvironment } from '../../utils/tauriEnvironment';
-import { setContentTags } from '../../api/tauri';
+import React, { useState, useRef, useCallback, useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useModalStore, useContentStore, useLibraryStore, useAppStore } from "../../store";
+import { setSelectedContentIdInStores } from "../../store/selectedContentSync";
+import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, Upload } from "../icons";
+import ModalTemplate, { ModalActions, ModalButton } from "./ModalTemplate";
+import ImagePreviewDialog from "./ImagePreviewDialog";
+import VideoPreviewDialog from "./VideoPreviewDialog";
+import AudioPreviewDialog from "./AudioPreviewDialog";
+import { TextareaWithExpandButton, InputWithExpandButton } from "./TextareaWithExpandButton";
+import type { Content } from "../../types";
+import { isTauriEnvironment } from "../../utils/tauriEnvironment";
+import { setContentTags } from "../../api/tauri";
 import {
   revokeBlobUrl,
   saveContentAudioFile,
   saveContentImageFile,
   saveContentVideoFile,
-} from '../../utils/contentImage';
-import { insertContentWithPositionShift } from '../../utils/contentPlacement';
-import { parseTagsInput } from '../../utils/tags';
+} from "../../utils/contentImage";
+import { insertContentWithPositionShift } from "../../utils/contentPlacement";
+import { parseTagsInput } from "../../utils/tags";
 
 /**
  * CreateContentModal Component
@@ -29,32 +29,32 @@ export const CreateContentModal: React.FC = () => {
   const selectedLibraryId = useLibraryStore((s) => s.selectedLibraryId);
   const setLastAddedContentId = useContentStore((s) => s.setLastAddedContentId);
 
-  const [contentType, setContentType] = useState<'text' | 'image' | 'video' | 'audio'>('text');
-  const [textContent, setTextContent] = useState('');
-  const [noteText, setNoteText] = useState('');
-  const [tagsInput, setTagsInput] = useState('');
-  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>('');
+  const [contentType, setContentType] = useState<"text" | "image" | "video" | "audio">("text");
+  const [textContent, setTextContent] = useState("");
+  const [noteText, setNoteText] = useState("");
+  const [tagsInput, setTagsInput] = useState("");
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
-  const [videoPreviewUrl, setVideoPreviewUrl] = useState<string>('');
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState<string>("");
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
   const [selectedAudioFile, setSelectedAudioFile] = useState<File | null>(null);
-  const [audioPreviewUrl, setAudioPreviewUrl] = useState<string>('');
-  const [noteImagePreviewUrl, setNoteImagePreviewUrl] = useState<string>('');
+  const [audioPreviewUrl, setAudioPreviewUrl] = useState<string>("");
+  const [noteImagePreviewUrl, setNoteImagePreviewUrl] = useState<string>("");
   const [selectedNoteImageFile, setSelectedNoteImageFile] = useState<File | null>(null);
   const [isImagePreviewDialogOpen, setIsImagePreviewDialogOpen] = useState(false);
-  const [previewImageSrc, setPreviewImageSrc] = useState<string>('');
+  const [previewImageSrc, setPreviewImageSrc] = useState<string>("");
   const [isVideoPreviewDialogOpen, setIsVideoPreviewDialogOpen] = useState(false);
-  const [previewVideoSrc, setPreviewVideoSrc] = useState<string>('');
+  const [previewVideoSrc, setPreviewVideoSrc] = useState<string>("");
   const [isAudioPreviewDialogOpen, setIsAudioPreviewDialogOpen] = useState(false);
-  const [previewAudioSrc, setPreviewAudioSrc] = useState<string>('');
+  const [previewAudioSrc, setPreviewAudioSrc] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
   const noteImageInputRef = useRef<HTMLInputElement>(null);
-  const latestImagePreviewUrlRef = useRef<string>('');
-  const latestVideoPreviewUrlRef = useRef<string>('');
-  const latestAudioPreviewUrlRef = useRef<string>('');
-  const latestNoteImagePreviewUrlRef = useRef<string>('');
+  const latestImagePreviewUrlRef = useRef<string>("");
+  const latestVideoPreviewUrlRef = useRef<string>("");
+  const latestAudioPreviewUrlRef = useRef<string>("");
+  const latestNoteImagePreviewUrlRef = useRef<string>("");
 
   // Reset form
   const resetForm = useCallback(() => {
@@ -62,35 +62,35 @@ export const CreateContentModal: React.FC = () => {
     revokeBlobUrl(videoPreviewUrl);
     revokeBlobUrl(audioPreviewUrl);
     revokeBlobUrl(noteImagePreviewUrl);
-    setContentType('text');
-    setTextContent('');
-    setNoteText('');
-    setTagsInput('');
-    setImagePreviewUrl('');
+    setContentType("text");
+    setTextContent("");
+    setNoteText("");
+    setTagsInput("");
+    setImagePreviewUrl("");
     setSelectedImageFile(null);
-    setVideoPreviewUrl('');
+    setVideoPreviewUrl("");
     setSelectedVideoFile(null);
     setSelectedAudioFile(null);
-    setAudioPreviewUrl('');
-    setNoteImagePreviewUrl('');
+    setAudioPreviewUrl("");
+    setNoteImagePreviewUrl("");
     setSelectedNoteImageFile(null);
     setIsImagePreviewDialogOpen(false);
-    setPreviewImageSrc('');
+    setPreviewImageSrc("");
     setIsVideoPreviewDialogOpen(false);
-    setPreviewVideoSrc('');
+    setPreviewVideoSrc("");
     setIsAudioPreviewDialogOpen(false);
-    setPreviewAudioSrc('');
+    setPreviewAudioSrc("");
     if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+      fileInputRef.current.value = "";
     }
     if (videoInputRef.current) {
-      videoInputRef.current.value = '';
+      videoInputRef.current.value = "";
     }
     if (audioInputRef.current) {
-      audioInputRef.current.value = '';
+      audioInputRef.current.value = "";
     }
     if (noteImageInputRef.current) {
-      noteImageInputRef.current.value = '';
+      noteImageInputRef.current.value = "";
     }
   }, [imagePreviewUrl, videoPreviewUrl, audioPreviewUrl, noteImagePreviewUrl]);
 
@@ -101,29 +101,35 @@ export const CreateContentModal: React.FC = () => {
   }, [resetForm, closeCreateContentModal]);
 
   // Handle file selection
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      revokeBlobUrl(imagePreviewUrl);
-      const url = URL.createObjectURL(file);
-      setImagePreviewUrl(url);
-      setSelectedImageFile(file);
-      setIsImagePreviewDialogOpen(false);
-      setPreviewImageSrc('');
-    }
-  }, [imagePreviewUrl]);
+  const handleFileSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        revokeBlobUrl(imagePreviewUrl);
+        const url = URL.createObjectURL(file);
+        setImagePreviewUrl(url);
+        setSelectedImageFile(file);
+        setIsImagePreviewDialogOpen(false);
+        setPreviewImageSrc("");
+      }
+    },
+    [imagePreviewUrl]
+  );
 
-  const handleNoteImageSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      revokeBlobUrl(noteImagePreviewUrl);
-      const url = URL.createObjectURL(file);
-      setNoteImagePreviewUrl(url);
-      setSelectedNoteImageFile(file);
-      setIsImagePreviewDialogOpen(false);
-      setPreviewImageSrc('');
-    }
-  }, [noteImagePreviewUrl]);
+  const handleNoteImageSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        revokeBlobUrl(noteImagePreviewUrl);
+        const url = URL.createObjectURL(file);
+        setNoteImagePreviewUrl(url);
+        setSelectedNoteImageFile(file);
+        setIsImagePreviewDialogOpen(false);
+        setPreviewImageSrc("");
+      }
+    },
+    [noteImagePreviewUrl]
+  );
 
   useEffect(() => {
     latestImagePreviewUrlRef.current = imagePreviewUrl;
@@ -143,26 +149,26 @@ export const CreateContentModal: React.FC = () => {
 
   useEffect(() => {
     if (
-      previewImageSrc
-      && previewImageSrc !== imagePreviewUrl
-      && previewImageSrc !== noteImagePreviewUrl
+      previewImageSrc &&
+      previewImageSrc !== imagePreviewUrl &&
+      previewImageSrc !== noteImagePreviewUrl
     ) {
       setIsImagePreviewDialogOpen(false);
-      setPreviewImageSrc('');
+      setPreviewImageSrc("");
     }
   }, [previewImageSrc, imagePreviewUrl, noteImagePreviewUrl]);
 
   useEffect(() => {
     if (previewVideoSrc && previewVideoSrc !== videoPreviewUrl) {
       setIsVideoPreviewDialogOpen(false);
-      setPreviewVideoSrc('');
+      setPreviewVideoSrc("");
     }
   }, [previewVideoSrc, videoPreviewUrl]);
 
   useEffect(() => {
     if (previewAudioSrc && previewAudioSrc !== audioPreviewUrl) {
       setIsAudioPreviewDialogOpen(false);
-      setPreviewAudioSrc('');
+      setPreviewAudioSrc("");
     }
   }, [previewAudioSrc, audioPreviewUrl]);
 
@@ -184,29 +190,35 @@ export const CreateContentModal: React.FC = () => {
     setIsAudioPreviewDialogOpen(true);
   }, []);
 
-  const handleVideoSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      revokeBlobUrl(videoPreviewUrl);
-      const previewUrl = URL.createObjectURL(file);
-      setSelectedVideoFile(file);
-      setVideoPreviewUrl(previewUrl);
-      setIsVideoPreviewDialogOpen(false);
-      setPreviewVideoSrc('');
-    }
-  }, [videoPreviewUrl]);
+  const handleVideoSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        revokeBlobUrl(videoPreviewUrl);
+        const previewUrl = URL.createObjectURL(file);
+        setSelectedVideoFile(file);
+        setVideoPreviewUrl(previewUrl);
+        setIsVideoPreviewDialogOpen(false);
+        setPreviewVideoSrc("");
+      }
+    },
+    [videoPreviewUrl]
+  );
 
-  const handleAudioSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      revokeBlobUrl(audioPreviewUrl);
-      const previewUrl = URL.createObjectURL(file);
-      setSelectedAudioFile(file);
-      setAudioPreviewUrl(previewUrl);
-      setIsAudioPreviewDialogOpen(false);
-      setPreviewAudioSrc('');
-    }
-  }, [audioPreviewUrl]);
+  const handleAudioSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        revokeBlobUrl(audioPreviewUrl);
+        const previewUrl = URL.createObjectURL(file);
+        setSelectedAudioFile(file);
+        setAudioPreviewUrl(previewUrl);
+        setIsAudioPreviewDialogOpen(false);
+        setPreviewAudioSrc("");
+      }
+    },
+    [audioPreviewUrl]
+  );
 
   useEffect(() => {
     return () => {
@@ -217,15 +229,23 @@ export const CreateContentModal: React.FC = () => {
     };
   }, []);
 
-  const getHeadInsertionPosition = useCallback((existingContents: Content[], libraryId: number): number => {
-    const libraryContents = existingContents.filter((content) => content.library_id === libraryId);
-    const nonStarredContents = libraryContents.filter((content) => !content.is_starred);
-    if (nonStarredContents.length > 0) {
-      return Math.min(...nonStarredContents.map((content) => content.position));
-    }
-    const maxPosition = libraryContents.reduce((max, content) => Math.max(max, content.position), -1);
-    return maxPosition + 1;
-  }, []);
+  const getHeadInsertionPosition = useCallback(
+    (existingContents: Content[], libraryId: number): number => {
+      const libraryContents = existingContents.filter(
+        (content) => content.library_id === libraryId
+      );
+      const nonStarredContents = libraryContents.filter((content) => !content.is_starred);
+      if (nonStarredContents.length > 0) {
+        return Math.min(...nonStarredContents.map((content) => content.position));
+      }
+      const maxPosition = libraryContents.reduce(
+        (max, content) => Math.max(max, content.position),
+        -1
+      );
+      return maxPosition + 1;
+    },
+    []
+  );
 
   const insertContentToStores = useCallback((newContent: Content) => {
     const contentStoreState = useContentStore.getState();
@@ -234,9 +254,7 @@ export const CreateContentModal: React.FC = () => {
     contentStoreState.setContents(
       insertContentWithPositionShift(contentStoreState.contents, newContent)
     );
-    appStoreState.setContents(
-      insertContentWithPositionShift(appStoreState.contents, newContent)
-    );
+    appStoreState.setContents(insertContentWithPositionShift(appStoreState.contents, newContent));
   }, []);
 
   // Handle submit
@@ -245,7 +263,7 @@ export const CreateContentModal: React.FC = () => {
     const parsedTags = parseTagsInput(tagsInput);
 
     let persistedImagePath: string | null = null;
-    if (contentType === 'image') {
+    if (contentType === "image") {
       if (!imagePreviewUrl) return;
 
       try {
@@ -256,42 +274,42 @@ export const CreateContentModal: React.FC = () => {
           persistedImagePath = imagePreviewUrl;
         }
       } catch (error) {
-        console.error('Failed to persist image file:', error);
+        console.error("Failed to persist image file:", error);
         return;
       }
     }
     let persistedVideoPath: string | null = null;
-    if (contentType === 'video') {
+    if (contentType === "video") {
       if (!selectedVideoFile) return;
 
       try {
         if (isTauriEnvironment()) {
           persistedVideoPath = await saveContentVideoFile(selectedVideoFile);
         } else {
-          persistedVideoPath = selectedVideoFile.name || 'video';
+          persistedVideoPath = selectedVideoFile.name || "video";
         }
       } catch (error) {
-        console.error('Failed to persist video file:', error);
+        console.error("Failed to persist video file:", error);
         return;
       }
     }
     let persistedAudioPath: string | null = null;
-    if (contentType === 'audio') {
+    if (contentType === "audio") {
       if (!selectedAudioFile) return;
 
       try {
         if (isTauriEnvironment()) {
           persistedAudioPath = await saveContentAudioFile(selectedAudioFile);
         } else {
-          persistedAudioPath = selectedAudioFile.name || 'audio';
+          persistedAudioPath = selectedAudioFile.name || "audio";
         }
       } catch (error) {
-        console.error('Failed to persist audio file:', error);
+        console.error("Failed to persist audio file:", error);
         return;
       }
     }
     let persistedNoteImagePath: string | null = null;
-    if (contentType === 'text' && noteImagePreviewUrl) {
+    if (contentType === "text" && noteImagePreviewUrl) {
       try {
         if (isTauriEnvironment()) {
           if (!selectedNoteImageFile) return;
@@ -300,7 +318,7 @@ export const CreateContentModal: React.FC = () => {
           persistedNoteImagePath = noteImagePreviewUrl;
         }
       } catch (error) {
-        console.error('Failed to persist note image file:', error);
+        console.error("Failed to persist note image file:", error);
         return;
       }
     }
@@ -308,18 +326,19 @@ export const CreateContentModal: React.FC = () => {
     // Check if running in Tauri environment
     if (isTauriEnvironment()) {
       try {
-        const newContent = await invoke<Content>('create_content', {
+        const newContent = await invoke<Content>("create_content", {
           input: {
             library_id: selectedLibraryId,
             content_type: contentType,
-            text_value: contentType === 'text' ? textContent : null,
-            image_path: contentType === 'image' ? persistedImagePath : null,
-            video_path: contentType === 'video' ? persistedVideoPath : null,
-            audio_path: contentType === 'audio' ? persistedAudioPath : null,
-            note_text: (contentType === 'image' || contentType === 'video' || contentType === 'audio')
-              ? (noteText.trim() || null)
-              : null,
-            note_image_path: contentType === 'text' ? persistedNoteImagePath : null,
+            text_value: contentType === "text" ? textContent : null,
+            image_path: contentType === "image" ? persistedImagePath : null,
+            video_path: contentType === "video" ? persistedVideoPath : null,
+            audio_path: contentType === "audio" ? persistedAudioPath : null,
+            note_text:
+              contentType === "image" || contentType === "video" || contentType === "audio"
+                ? noteText.trim() || null
+                : null,
+            note_image_path: contentType === "text" ? persistedNoteImagePath : null,
           },
         });
 
@@ -328,7 +347,7 @@ export const CreateContentModal: React.FC = () => {
           try {
             contentWithTags = await setContentTags(newContent.id, parsedTags);
           } catch (error) {
-            console.error('Failed to save content tags after creation:', error);
+            console.error("Failed to save content tags after creation:", error);
           }
         }
 
@@ -338,7 +357,7 @@ export const CreateContentModal: React.FC = () => {
         handleClose();
         return;
       } catch (error) {
-        console.error('Failed to create content via backend:', error);
+        console.error("Failed to create content via backend:", error);
         return;
       }
     }
@@ -346,16 +365,19 @@ export const CreateContentModal: React.FC = () => {
     // Fallback: Create content locally (browser mode only)
     const now = Date.now();
     const existingContents = useContentStore.getState().contents;
-    const nextDisplayId = existingContents
-      .reduce((maxId, content) => Math.max(maxId, content.display_id ?? content.id), 0) + 1;
+    const nextDisplayId =
+      existingContents.reduce(
+        (maxId, content) => Math.max(maxId, content.display_id ?? content.id),
+        0
+      ) + 1;
     const insertionPosition = getHeadInsertionPosition(existingContents, selectedLibraryId);
 
-    if (contentType === 'text' && textContent.trim()) {
+    if (contentType === "text" && textContent.trim()) {
       const newContent = {
         id: now,
         display_id: nextDisplayId,
         library_id: selectedLibraryId,
-        content_type: 'text' as const,
+        content_type: "text" as const,
         text_value: textContent,
         image_path: null,
         video_path: null,
@@ -372,12 +394,12 @@ export const CreateContentModal: React.FC = () => {
       setLastAddedContentId(newContent.id);
       setSelectedContentIdInStores(newContent.id);
       handleClose();
-    } else if (contentType === 'image' && persistedImagePath) {
+    } else if (contentType === "image" && persistedImagePath) {
       const newContent = {
         id: now,
         display_id: nextDisplayId,
         library_id: selectedLibraryId,
-        content_type: 'image' as const,
+        content_type: "image" as const,
         text_value: null,
         image_path: persistedImagePath,
         video_path: null,
@@ -394,12 +416,12 @@ export const CreateContentModal: React.FC = () => {
       setLastAddedContentId(newContent.id);
       setSelectedContentIdInStores(newContent.id);
       handleClose();
-    } else if (contentType === 'video' && persistedVideoPath) {
+    } else if (contentType === "video" && persistedVideoPath) {
       const newContent = {
         id: now,
         display_id: nextDisplayId,
         library_id: selectedLibraryId,
-        content_type: 'video' as const,
+        content_type: "video" as const,
         text_value: null,
         image_path: null,
         video_path: persistedVideoPath,
@@ -416,12 +438,12 @@ export const CreateContentModal: React.FC = () => {
       setLastAddedContentId(newContent.id);
       setSelectedContentIdInStores(newContent.id);
       handleClose();
-    } else if (contentType === 'audio' && persistedAudioPath) {
+    } else if (contentType === "audio" && persistedAudioPath) {
       const newContent = {
         id: now,
         display_id: nextDisplayId,
         library_id: selectedLibraryId,
-        content_type: 'audio' as const,
+        content_type: "audio" as const,
         text_value: null,
         image_path: null,
         video_path: null,
@@ -457,12 +479,11 @@ export const CreateContentModal: React.FC = () => {
     handleClose,
   ]);
 
-  const isSubmitDisabled = (
-    (contentType === 'text' && !textContent.trim())
-    || (contentType === 'image' && !imagePreviewUrl)
-    || (contentType === 'video' && !selectedVideoFile)
-    || (contentType === 'audio' && !selectedAudioFile)
-  );
+  const isSubmitDisabled =
+    (contentType === "text" && !textContent.trim()) ||
+    (contentType === "image" && !imagePreviewUrl) ||
+    (contentType === "video" && !selectedVideoFile) ||
+    (contentType === "audio" && !selectedAudioFile);
 
   return (
     <>
@@ -478,11 +499,7 @@ export const CreateContentModal: React.FC = () => {
             <ModalButton variant="surface" onClick={handleClose}>
               Cancel
             </ModalButton>
-            <ModalButton
-              variant="secondary"
-              onClick={handleSubmit}
-              disabled={isSubmitDisabled}
-            >
+            <ModalButton variant="secondary" onClick={handleSubmit} disabled={isSubmitDisabled}>
               <span>Add</span>
             </ModalButton>
           </ModalActions>
@@ -492,14 +509,11 @@ export const CreateContentModal: React.FC = () => {
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setContentType('text')}
+            onClick={() => setContentType("text")}
             className={`
             flex-1 flex items-center justify-center gap-1.5 p-4 rounded-xl
             transition-colors duration-200 perfect-flat text-foreground
-            ${contentType === 'text'
-                ? 'bg-primary'
-                : 'bg-surface hover:bg-surface-variant'
-              }
+            ${contentType === "text" ? "bg-primary" : "bg-surface hover:bg-surface-variant"}
           `}
           >
             <Type className="w-5 h-5" />
@@ -507,14 +521,11 @@ export const CreateContentModal: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setContentType('image')}
+            onClick={() => setContentType("image")}
             className={`
             flex-1 flex items-center justify-center gap-1.5 p-4 rounded-xl
             transition-colors duration-200 perfect-flat text-foreground
-            ${contentType === 'image'
-                ? 'bg-primary'
-                : 'bg-surface hover:bg-surface-variant'
-              }
+            ${contentType === "image" ? "bg-primary" : "bg-surface hover:bg-surface-variant"}
           `}
           >
             <ImageIcon className="w-5 h-5" />
@@ -522,14 +533,11 @@ export const CreateContentModal: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setContentType('video')}
+            onClick={() => setContentType("video")}
             className={`
             flex-1 flex items-center justify-center gap-1.5 p-4 rounded-xl
             transition-colors duration-200 perfect-flat text-foreground
-            ${contentType === 'video'
-                ? 'bg-primary'
-                : 'bg-surface hover:bg-surface-variant'
-              }
+            ${contentType === "video" ? "bg-primary" : "bg-surface hover:bg-surface-variant"}
           `}
           >
             <VideoIcon className="w-5 h-5" />
@@ -537,14 +545,11 @@ export const CreateContentModal: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setContentType('audio')}
+            onClick={() => setContentType("audio")}
             className={`
             flex-1 flex items-center justify-center gap-1.5 p-4 rounded-xl
             transition-colors duration-200 perfect-flat text-foreground
-            ${contentType === 'audio'
-                ? 'bg-primary'
-                : 'bg-surface hover:bg-surface-variant'
-              }
+            ${contentType === "audio" ? "bg-primary" : "bg-surface hover:bg-surface-variant"}
           `}
           >
             <AudioIcon className="w-5 h-5" />
@@ -554,7 +559,7 @@ export const CreateContentModal: React.FC = () => {
 
         {/* Content input area */}
         <div className="w-full">
-          {contentType === 'text' ? (
+          {contentType === "text" ? (
             <div className="space-y-2.5">
               <TextareaWithExpandButton
                 value={textContent}
@@ -601,12 +606,14 @@ export const CreateContentModal: React.FC = () => {
                     className="flex items-center justify-center gap-2 text-center w-full h-20 rounded-xl bg-surface cursor-pointer"
                   >
                     <Upload className="w-5 h-5 text-foreground-variant" />
-                    <span className="text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">Click to upload note image</span>
+                    <span className="text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
+                      Click to upload note image
+                    </span>
                   </label>
                 )}
               </div>
             </div>
-          ) : contentType === 'image' ? (
+          ) : contentType === "image" ? (
             <div className="space-y-4">
               <input
                 ref={fileInputRef}
@@ -645,7 +652,9 @@ export const CreateContentModal: React.FC = () => {
                   className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface cursor-pointer"
                 >
                   <Upload className="w-10 h-10 text-foreground-variant" />
-                  <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">Click to upload image</span>
+                  <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
+                    Click to upload image
+                  </span>
                 </label>
               )}
               <div className="space-y-2">
@@ -659,7 +668,7 @@ export const CreateContentModal: React.FC = () => {
                 />
               </div>
             </div>
-          ) : contentType === 'video' ? (
+          ) : contentType === "video" ? (
             <div className="space-y-4">
               <input
                 ref={videoInputRef}
@@ -716,7 +725,9 @@ export const CreateContentModal: React.FC = () => {
                   className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface cursor-pointer"
                 >
                   <Upload className="w-10 h-10 text-foreground-variant" />
-                  <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">Click to upload video</span>
+                  <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
+                    Click to upload video
+                  </span>
                 </label>
               )}
               <div className="space-y-2">
@@ -794,7 +805,9 @@ export const CreateContentModal: React.FC = () => {
                   className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface cursor-pointer"
                 >
                   <Upload className="w-10 h-10 text-foreground-variant" />
-                  <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">Click to upload audio</span>
+                  <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
+                    Click to upload audio
+                  </span>
                 </label>
               )}
               <div className="space-y-2">
@@ -832,7 +845,7 @@ export const CreateContentModal: React.FC = () => {
         onOpenChange={(open) => {
           setIsVideoPreviewDialogOpen(open);
           if (!open) {
-            setPreviewVideoSrc('');
+            setPreviewVideoSrc("");
           }
         }}
         videoSrc={previewVideoSrc}
@@ -842,7 +855,7 @@ export const CreateContentModal: React.FC = () => {
         onOpenChange={(open) => {
           setIsAudioPreviewDialogOpen(open);
           if (!open) {
-            setPreviewAudioSrc('');
+            setPreviewAudioSrc("");
           }
         }}
         audioSrc={previewAudioSrc}

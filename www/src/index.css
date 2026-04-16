@@ -53,8 +53,11 @@
     @apply bg-background text-foreground antialiased overflow-x-hidden;
     font-family: "Outfit", sans-serif;
     scroll-behavior: smooth;
-    background-image:
-      radial-gradient(circle at 15% -10%, hsl(var(--primary) / 0.15), transparent 45%),
+    background-image: radial-gradient(
+        circle at 15% -10%,
+        hsl(var(--primary) / 0.15),
+        transparent 45%
+      ),
       radial-gradient(circle at 90% 10%, hsl(var(--secondary) / 0.15), transparent 40%),
       radial-gradient(circle at 50% 120%, hsl(var(--tertiary) / 0.1), transparent 40%),
       linear-gradient(
@@ -207,8 +210,7 @@
   inset: 0;
   pointer-events: none;
   opacity: 0.25;
-  background-image:
-    linear-gradient(to right, hsl(var(--foreground) / 0.055) 1px, transparent 1px),
+  background-image: linear-gradient(to right, hsl(var(--foreground) / 0.055) 1px, transparent 1px),
     linear-gradient(to bottom, hsl(var(--foreground) / 0.045) 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: radial-gradient(circle at 50% 35%, black 20%, transparent 80%);
@@ -299,8 +301,7 @@
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background:
-    radial-gradient(circle at 50% -5%, hsl(var(--primary) / 0.1), transparent 45%),
+  background: radial-gradient(circle at 50% -5%, hsl(var(--primary) / 0.1), transparent 45%),
     radial-gradient(circle at 50% 110%, hsl(var(--foreground) / 0.1), transparent 45%);
 }
 

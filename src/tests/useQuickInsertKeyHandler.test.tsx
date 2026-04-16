@@ -1,49 +1,49 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook, act, waitFor } from '@testing-library/react';
-import { useQuickInsertKeyHandler } from '../hooks/useQuickInsertKeyHandler';
-import { useComboInsert } from '../hooks/useComboInsert';
-import { useAppStore } from '../store/useAppStore';
-import { useComboStore } from '../store/useComboStore';
-import { useContentStore } from '../store/useContentStore';
-import type { Content } from '../types';
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { renderHook, act, waitFor } from "@testing-library/react";
+import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
+import { useComboInsert } from "../hooks/useComboInsert";
+import { useAppStore } from "../store/useAppStore";
+import { useComboStore } from "../store/useComboStore";
+import { useContentStore } from "../store/useContentStore";
+import type { Content } from "../types";
 
 const mockInvoke = vi.fn();
-vi.mock('@tauri-apps/api/core', () => ({
+vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => mockInvoke(...args),
 }));
 
-describe('useQuickInsertKeyHandler', () => {
+describe("useQuickInsertKeyHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockInvoke.mockResolvedValue({
       success: true,
-      message: 'ok',
+      message: "ok",
       needs_manual_paste: false,
     });
 
     act(() => {
-      useAppStore.getState().setInputMode('normal');
-      useAppStore.getState().setInputBuffer('');
+      useAppStore.getState().setInputMode("normal");
+      useAppStore.getState().setInputBuffer("");
       useAppStore.getState().setContents([
         createContent({
-          content_type: 'image',
+          content_type: "image",
           text_value: null,
-          image_path: '/tmp/mock-image.png',
+          image_path: "/tmp/mock-image.png",
         }),
       ]);
       useContentStore.getState().setSelectedContentId(1);
       useComboStore.getState().resetComboState();
     });
 
-    document.body.innerHTML = '';
+    document.body.innerHTML = "";
   });
 
   function createContent(overrides?: Partial<Content>): Content {
     return {
       id: overrides?.id ?? 1,
       library_id: overrides?.library_id ?? 1,
-      content_type: overrides?.content_type ?? 'text',
-      text_value: overrides?.text_value ?? 'Hello',
+      content_type: overrides?.content_type ?? "text",
+      text_value: overrides?.text_value ?? "Hello",
       image_path: overrides?.image_path ?? null,
       video_path: overrides?.video_path ?? null,
       audio_path: overrides?.audio_path ?? null,
@@ -57,15 +57,15 @@ describe('useQuickInsertKeyHandler', () => {
     };
   }
 
-  it('ignores Enter when focused target is editable', async () => {
+  it("ignores Enter when focused target is editable", async () => {
     renderHook(() => useQuickInsertKeyHandler());
 
-    const textarea = document.createElement('textarea');
+    const textarea = document.createElement("textarea");
     document.body.appendChild(textarea);
     textarea.focus();
 
     textarea.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
     );
 
     await Promise.resolve();
@@ -73,19 +73,19 @@ describe('useQuickInsertKeyHandler', () => {
     expect(mockInvoke).not.toHaveBeenCalled();
   });
 
-  it('ignores Enter when event target is inside dialog', async () => {
+  it("ignores Enter when event target is inside dialog", async () => {
     renderHook(() => useQuickInsertKeyHandler());
 
-    const dialog = document.createElement('div');
-    dialog.setAttribute('role', 'dialog');
-    const dialogBody = document.createElement('div');
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const dialogBody = document.createElement("div");
     dialogBody.tabIndex = 0;
     dialog.appendChild(dialogBody);
     document.body.appendChild(dialog);
     dialogBody.focus();
 
     dialogBody.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
     );
 
     await Promise.resolve();
@@ -93,24 +93,24 @@ describe('useQuickInsertKeyHandler', () => {
     expect(mockInvoke).not.toHaveBeenCalled();
   });
 
-  it('triggers quick insert on Enter in normal context', async () => {
+  it("triggers quick insert on Enter in normal context", async () => {
     renderHook(() => useQuickInsertKeyHandler());
 
     document.body.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
     );
 
     await Promise.resolve();
 
-    expect(mockInvoke).toHaveBeenCalledWith('copy_and_paste_content', {
+    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", {
       contentId: 1,
     });
   });
 
-  it('forwards manual paste results to the onInserted callback', async () => {
+  it("forwards manual paste results to the onInserted callback", async () => {
     mockInvoke.mockResolvedValue({
       success: false,
-      message: 'Content copied to clipboard - please paste manually (Ctrl+V)',
+      message: "Content copied to clipboard - please paste manually (Ctrl+V)",
       needs_manual_paste: true,
     });
     const onInserted = vi.fn();
@@ -118,19 +118,19 @@ describe('useQuickInsertKeyHandler', () => {
     renderHook(() => useQuickInsertKeyHandler({ onInserted }));
 
     document.body.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
     );
 
     await waitFor(() => {
       expect(onInserted).toHaveBeenCalledWith({
         success: false,
-        message: 'Content copied to clipboard - please paste manually (Ctrl+V)',
+        message: "Content copied to clipboard - please paste manually (Ctrl+V)",
         needs_manual_paste: true,
       });
     });
   });
 
-  it('does not insert the selected item when Enter is pressed immediately after combo activation', async () => {
+  it("does not insert the selected item when Enter is pressed immediately after combo activation", async () => {
     renderHook(() => {
       useComboInsert();
       useQuickInsertKeyHandler();
@@ -138,17 +138,17 @@ describe('useQuickInsertKeyHandler', () => {
 
     act(() => {
       document.body.dispatchEvent(
-        new KeyboardEvent('keydown', { key: '-', bubbles: true, cancelable: true })
+        new KeyboardEvent("keydown", { key: "-", bubbles: true, cancelable: true })
       );
       document.body.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
       );
     });
 
     await Promise.resolve();
 
-    expect(useAppStore.getState().inputMode).toBe('combo');
-    expect(useComboStore.getState().comboState).toBe('combo-input');
+    expect(useAppStore.getState().inputMode).toBe("combo");
+    expect(useComboStore.getState().comboState).toBe("combo-input");
     expect(mockInvoke).not.toHaveBeenCalled();
   });
 });

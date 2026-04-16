@@ -6,8 +6,8 @@
  * isolated display ID space.
  */
 
-import { Content } from '../types';
-import { getContentDisplayId } from './contentDisplayId';
+import { Content } from "../types";
+import { getContentDisplayId } from "./contentDisplayId";
 
 /**
  * Calculates a new content ID based on the destination library's existing content
@@ -58,12 +58,9 @@ export function isContentIdUnique(id: number, contents: Content[]): boolean {
  * // Moving non-starred content
  * calculatePosition({is_starred: false}, destinationContents) // returns 2
  */
-export function calculatePosition(
-  content: Content,
-  destinationContents: Content[]
-): number {
+export function calculatePosition(content: Content, destinationContents: Content[]): number {
   // Separate starred and non-starred content
-  const starredContents = destinationContents.filter(c => c.is_starred);
+  const starredContents = destinationContents.filter((c) => c.is_starred);
 
   if (content.is_starred) {
     // Starred content goes to top of starred section (position 0)
@@ -85,13 +82,10 @@ export function calculatePosition(
  * // Insert at position 2
  * shiftPositions(contents, 2) // returns [0, 1, 3, 4]
  */
-export function shiftPositions(
-  contents: Content[],
-  fromPosition: number
-): Content[] {
-  return contents.map(c => ({
+export function shiftPositions(contents: Content[], fromPosition: number): Content[] {
+  return contents.map((c) => ({
     ...c,
-    position: c.position >= fromPosition ? c.position + 1 : c.position
+    position: c.position >= fromPosition ? c.position + 1 : c.position,
   }));
 }
 
@@ -106,8 +100,8 @@ export function shiftPositions(
  * normalizePositions(contents) // returns starred [0, 1], unstarred [2, 3]
  */
 export function normalizePositions(contents: Content[]): Content[] {
-  const starred = contents.filter(c => c.is_starred).sort((a, b) => a.position - b.position);
-  const unstarred = contents.filter(c => !c.is_starred).sort((a, b) => a.position - b.position);
+  const starred = contents.filter((c) => c.is_starred).sort((a, b) => a.position - b.position);
+  const unstarred = contents.filter((c) => !c.is_starred).sort((a, b) => a.position - b.position);
 
   // Renumber starred positions starting from 0
   const renumberedStarred = starred.map((c, i) => ({ ...c, position: i }));
@@ -115,7 +109,7 @@ export function normalizePositions(contents: Content[]): Content[] {
   // Renumber non-starred positions starting from starred.length
   const renumberedUnstarred = unstarred.map((c, i) => ({
     ...c,
-    position: starred.length + i
+    position: starred.length + i,
   }));
 
   return [...renumberedStarred, ...renumberedUnstarred];

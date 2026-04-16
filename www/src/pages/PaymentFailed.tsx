@@ -122,7 +122,12 @@ const PaymentFailed = () => {
           </div>
           <Link
             to="/"
-            onClick={() => trackEvent("cta_click", { cta_id: "payment_failed_back_home", location: "payment_failed" })}
+            onClick={() =>
+              trackEvent("cta_click", {
+                cta_id: "payment_failed_back_home",
+                location: "payment_failed",
+              })
+            }
             className="flex-1 bg-surface-variant text-foreground-variant text-center py-3 px-6 rounded-lg hover:bg-surface perfect-flat transition-colors duration-200"
           >
             Back to Home

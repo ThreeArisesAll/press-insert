@@ -1,6 +1,6 @@
-import type { Content } from '../types';
-import { extractTemplateVariables } from '../api/tauri';
-import { useTemplateVariablesStore } from '../store';
+import type { Content } from "../types";
+import { extractTemplateVariables } from "../api/tauri";
+import { useTemplateVariablesStore } from "../store";
 
 export type TemplateValues = Record<string, string>;
 
@@ -24,7 +24,7 @@ export async function resolveTemplateValuesForText(text: string): Promise<Templa
 export async function resolveTemplateValuesForContent(
   content: Content | null | undefined
 ): Promise<TemplateValues | null> {
-  if (!content || content.content_type !== 'text' || !content.text_value) {
+  if (!content || content.content_type !== "text" || !content.text_value) {
     return EMPTY_TEMPLATE_VALUES;
   }
   return resolveTemplateValuesForText(content.text_value);

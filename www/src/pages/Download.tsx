@@ -36,15 +36,12 @@ const Download = () => {
       <div className="max-w-2xl w-full bg-surface rounded-2xl p-8">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-6">
-            <img
-              src="/icon.png"
-              alt="Press Insert icon"
-              className="w-20 h-20 rounded-2xl"
-            />
+            <img src="/icon.png" alt="Press Insert icon" className="w-20 h-20 rounded-2xl" />
           </div>
           <h1 className="text-3xl font-bold text-foreground mb-2">Download Press Insert</h1>
           <p className="text-foreground-variant">
-            Install first and use the Free plan immediately. No checkout is required for installation.
+            Install first and use the Free plan immediately. No checkout is required for
+            installation.
           </p>
         </div>
 
@@ -69,7 +66,9 @@ const Download = () => {
                 >
                   <span>
                     <span className="block font-semibold text-foreground">{item.label}</span>
-                    <span className="block text-sm text-foreground-variant">{item.description}</span>
+                    <span className="block text-sm text-foreground-variant">
+                      {item.description}
+                    </span>
                   </span>
                   <ArrowDownTrayIcon className="h-5 w-5 text-foreground-variant" />
                 </a>
@@ -90,7 +89,7 @@ const Download = () => {
                     Unavailable
                   </span>
                 </button>
-              ),
+              )
             )}
           </div>
           <p className="mt-3 text-sm text-foreground-variant">

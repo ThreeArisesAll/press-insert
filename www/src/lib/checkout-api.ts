@@ -3,14 +3,14 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 function getApiBaseUrl(): string {
   if (!SUPABASE_URL) {
-    throw new Error('VITE_SUPABASE_URL is not configured');
+    throw new Error("VITE_SUPABASE_URL is not configured");
   }
   return `${SUPABASE_URL}/functions/v1`;
 }
 
 function buildHeaders(): HeadersInit {
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   };
 
   if (SUPABASE_ANON_KEY) {
@@ -44,11 +44,11 @@ export interface ClaimLicenseResponse {
 }
 
 export async function createCheckoutSession(
-  request: CreateCheckoutSessionRequest = {},
+  request: CreateCheckoutSessionRequest = {}
 ): Promise<CreateCheckoutSessionResponse> {
   try {
     const response = await fetch(`${getApiBaseUrl()}/create-checkout`, {
-      method: 'POST',
+      method: "POST",
       headers: buildHeaders(),
       body: JSON.stringify(request),
     });
@@ -57,7 +57,7 @@ export async function createCheckoutSession(
     if (!response.ok) {
       return {
         success: false,
-        error: data?.error ?? 'Failed to create checkout session',
+        error: data?.error ?? "Failed to create checkout session",
       };
     }
 
@@ -66,10 +66,10 @@ export async function createCheckoutSession(
       checkoutUrl: data.checkoutUrl,
     };
   } catch (error) {
-    console.error('[createCheckoutSession] request failed', error);
+    console.error("[createCheckoutSession] request failed", error);
     return {
       success: false,
-      error: 'Network error while creating checkout session',
+      error: "Network error while creating checkout session",
     };
   }
 }
@@ -77,7 +77,7 @@ export async function createCheckoutSession(
 export async function claimLicenseByToken(claimToken: string): Promise<ClaimLicenseResponse> {
   try {
     const response = await fetch(`${getApiBaseUrl()}/claim-license`, {
-      method: 'POST',
+      method: "POST",
       headers: buildHeaders(),
       body: JSON.stringify({ claimToken }),
     });
@@ -88,14 +88,14 @@ export async function claimLicenseByToken(claimToken: string): Promise<ClaimLice
       return {
         success: false,
         pending: true,
-        error: data?.error ?? 'License provisioning is in progress',
+        error: data?.error ?? "License provisioning is in progress",
       };
     }
 
     if (!response.ok) {
       return {
         success: false,
-        error: data?.error ?? 'Failed to claim license',
+        error: data?.error ?? "Failed to claim license",
       };
     }
 
@@ -104,10 +104,10 @@ export async function claimLicenseByToken(claimToken: string): Promise<ClaimLice
       license: data.license,
     };
   } catch (error) {
-    console.error('[claimLicenseByToken] request failed', error);
+    console.error("[claimLicenseByToken] request failed", error);
     return {
       success: false,
-      error: 'Network error while claiming license',
+      error: "Network error while claiming license",
     };
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from "react";
 
 export interface UseGlobalKeydownOptions {
   enabled?: boolean;
@@ -14,7 +14,7 @@ interface Subscriber {
 }
 
 // Module-level constants
-const IS_BROWSER = typeof window !== 'undefined';
+const IS_BROWSER = typeof window !== "undefined";
 
 // Track stopped events using WeakMap instead of mutating DOM events
 const stoppedEvents = new WeakMap<KeyboardEvent, boolean>();
@@ -53,7 +53,7 @@ const dispatchKeydown = (event: KeyboardEvent) => {
     try {
       subscriber.handler(event);
     } catch (error) {
-      console.error('[useGlobalKeydown] Error in keydown subscriber:', error);
+      console.error("[useGlobalKeydown] Error in keydown subscriber:", error);
     }
     if (isDispatchStopped(event)) {
       return;
@@ -66,7 +66,7 @@ const ensureListenerAttached = () => {
     return;
   }
 
-  window.addEventListener('keydown', dispatchKeydown);
+  window.addEventListener("keydown", dispatchKeydown);
   isListenerAttached = true;
 };
 
@@ -75,14 +75,11 @@ const maybeDetachListener = () => {
     return;
   }
 
-  window.removeEventListener('keydown', dispatchKeydown);
+  window.removeEventListener("keydown", dispatchKeydown);
   isListenerAttached = false;
 };
 
-const subscribeGlobalKeydown = (
-  handler: GlobalKeydownHandler,
-  priority: number
-): (() => void) => {
+const subscribeGlobalKeydown = (handler: GlobalKeydownHandler, priority: number): (() => void) => {
   const id = nextSubscriberId++;
   subscribers.set(id, { priority, handler, subscribeOrder: id });
   subscribersOrderDirty = true;

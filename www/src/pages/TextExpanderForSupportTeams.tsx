@@ -55,15 +55,19 @@ const TextExpanderForSupportTeams = () => {
             A text expander for support teams that need speed without sacrificing accuracy.
           </h1>
           <p className="section-lead max-w-4xl">
-            Support operations break when agents search too much, copy manually, and send inconsistent wording. Press
-            Insert uses stable Display IDs so teams can retrieve approved content in seconds.
+            Support operations break when agents search too much, copy manually, and send
+            inconsistent wording. Press Insert uses stable Display IDs so teams can retrieve
+            approved content in seconds.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <a
               href="/download"
               className="button-secondary-large text-center"
               onClick={() =>
-                trackEvent("cta_click", { cta_id: "support_page_download", location: "support_page" })
+                trackEvent("cta_click", {
+                  cta_id: "support_page_download",
+                  location: "support_page",
+                })
               }
             >
               Download Free
@@ -72,7 +76,10 @@ const TextExpanderForSupportTeams = () => {
               href="/#workflow"
               className="button-outline-large text-center"
               onClick={() =>
-                trackEvent("cta_click", { cta_id: "support_page_workflow", location: "support_page" })
+                trackEvent("cta_click", {
+                  cta_id: "support_page_workflow",
+                  location: "support_page",
+                })
               }
             >
               View Workflow
@@ -81,7 +88,9 @@ const TextExpanderForSupportTeams = () => {
         </header>
 
         <section className="card-soft p-6 sm:p-8" data-analytics-section="support_bottlenecks">
-          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">Typical support bottlenecks</h2>
+          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
+            Typical support bottlenecks
+          </h2>
           <ul className="mt-4 space-y-3 text-foreground/80">
             <li>Agents spend time hunting templates instead of solving tickets.</li>
             <li>Manual copy/paste introduces policy and tone inconsistencies.</li>
@@ -90,7 +99,9 @@ const TextExpanderForSupportTeams = () => {
         </section>
 
         <section className="card-soft p-6 sm:p-8" data-analytics-section="support_execution">
-          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">ID-First support execution</h2>
+          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
+            ID-First support execution
+          </h2>
           <ol className="mt-4 space-y-3 text-foreground/80">
             <li>Build a support-focused library with approved snippets and escalation blocks.</li>
             <li>Use Quick Insert by ID for rapid, deterministic retrieval.</li>
@@ -100,9 +111,12 @@ const TextExpanderForSupportTeams = () => {
         </section>
 
         <section className="card-soft p-6 sm:p-8" data-analytics-section="support_proof">
-          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">Support proof model you can run this week</h2>
+          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
+            Support proof model you can run this week
+          </h2>
           <p className="mt-3 text-foreground/80">
-            Use this as an execution checklist so adoption is measured by outcomes, not only by installation count.
+            Use this as an execution checklist so adoption is measured by outcomes, not only by
+            installation count.
           </p>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
@@ -131,31 +145,44 @@ const TextExpanderForSupportTeams = () => {
             </article>
           </div>
           <p className="mt-5 text-sm text-foreground/75">
-            Directional target setting from the 2026-02-25 growth audit: stronger role narrative can lift qualified
-            checkout starts by +10% to +25% when paired with clean funnel execution.
+            Directional target setting from the 2026-02-25 growth audit: stronger role narrative can
+            lift qualified checkout starts by +10% to +25% when paired with clean funnel execution.
           </p>
         </section>
 
         <section className="card-soft p-6 sm:p-8" data-analytics-section="support_adoption_value">
-          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">Why teams adopt this model</h2>
+          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
+            Why teams adopt this model
+          </h2>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
               <h3 className="text-lg font-semibold text-foreground">Lower retrieval time</h3>
-              <p className="mt-2 text-foreground/80">IDs remove repeated searching under ticket load.</p>
+              <p className="mt-2 text-foreground/80">
+                IDs remove repeated searching under ticket load.
+              </p>
             </article>
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
               <h3 className="text-lg font-semibold text-foreground">Higher consistency</h3>
-              <p className="mt-2 text-foreground/80">Shared snippets keep policy and tone aligned across agents.</p>
+              <p className="mt-2 text-foreground/80">
+                Shared snippets keep policy and tone aligned across agents.
+              </p>
             </article>
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
               <h3 className="text-lg font-semibold text-foreground">Simple rollout</h3>
-              <p className="mt-2 text-foreground/80">Start free, train on real queues, upgrade once when needed.</p>
+              <p className="mt-2 text-foreground/80">
+                Start free, train on real queues, upgrade once when needed.
+              </p>
             </article>
           </div>
         </section>
 
-        <section className="card-soft p-6 text-center sm:p-8" data-analytics-section="support_final_cta">
-          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">Test with your queue this week</h2>
+        <section
+          className="card-soft p-6 text-center sm:p-8"
+          data-analytics-section="support_final_cta"
+        >
+          <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
+            Test with your queue this week
+          </h2>
           <p className="mt-3 text-foreground/80">
             Validate workflow fit on live support tasks before making any purchase decision.
           </p>
@@ -164,7 +191,10 @@ const TextExpanderForSupportTeams = () => {
               href="/download"
               className="button-secondary-large text-center"
               onClick={() =>
-                trackEvent("cta_click", { cta_id: "support_page_bottom_download", location: "support_page" })
+                trackEvent("cta_click", {
+                  cta_id: "support_page_bottom_download",
+                  location: "support_page",
+                })
               }
             >
               Download Free
@@ -173,7 +203,10 @@ const TextExpanderForSupportTeams = () => {
               href="/text-expander-alternative"
               className="button-outline-large text-center"
               onClick={() =>
-                trackEvent("cta_click", { cta_id: "support_page_compare_alternatives", location: "support_page" })
+                trackEvent("cta_click", {
+                  cta_id: "support_page_compare_alternatives",
+                  location: "support_page",
+                })
               }
             >
               Compare Alternatives
@@ -188,7 +221,10 @@ const TextExpanderForSupportTeams = () => {
               href="/text-expander-for-sales-teams"
               className="link-underline"
               onClick={() =>
-                trackEvent("cta_click", { cta_id: "support_page_role_sales", location: "support_page" })
+                trackEvent("cta_click", {
+                  cta_id: "support_page_role_sales",
+                  location: "support_page",
+                })
               }
             >
               Sales
@@ -198,7 +234,10 @@ const TextExpanderForSupportTeams = () => {
               href="/text-expander-for-dev-teams"
               className="link-underline"
               onClick={() =>
-                trackEvent("cta_click", { cta_id: "support_page_role_dev", location: "support_page" })
+                trackEvent("cta_click", {
+                  cta_id: "support_page_role_dev",
+                  location: "support_page",
+                })
               }
             >
               Dev/Ops

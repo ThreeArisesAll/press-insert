@@ -8,15 +8,13 @@ describe("Download page", () => {
     render(
       <MemoryRouter>
         <Download />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
 
-    expect(
-      screen.getByRole("heading", { name: "Download Press Insert" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Download Press Insert" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Need Help Installing" })).toHaveAttribute(
       "href",
-      expect.stringContaining("mailto:support@pressinsert.com"),
+      expect.stringContaining("mailto:support@pressinsert.com")
     );
   });
 
@@ -24,7 +22,7 @@ describe("Download page", () => {
     render(
       <MemoryRouter>
         <Download />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
 
     const unavailableButtons = screen.getAllByRole("button", { name: /Unavailable/i });
@@ -36,9 +34,8 @@ describe("Download page", () => {
       expect(button).toBeDisabled();
     });
 
-    expect(screen.getByRole("link", { name: "Browse latest release assets on GitHub" })).toHaveAttribute(
-      "href",
-      "https://github.com/tritrk/PressInsert/releases/latest",
-    );
+    expect(
+      screen.getByRole("link", { name: "Browse latest release assets on GitHub" })
+    ).toHaveAttribute("href", "https://github.com/tritrk/PressInsert/releases/latest");
   });
 });

@@ -1,6 +1,6 @@
-import React from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
-import { X } from '../icons';
+import React from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { X } from "../icons";
 
 interface AudioPreviewDialogProps {
   isOpen: boolean;
@@ -14,8 +14,8 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
   isOpen,
   onOpenChange,
   audioSrc,
-  title = 'Audio Preview',
-  closeAriaLabel = 'Close preview',
+  title = "Audio Preview",
+  closeAriaLabel = "Close preview",
 }) => {
   if (!audioSrc) {
     return null;

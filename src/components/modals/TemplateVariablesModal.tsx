@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup } from './ModalTemplate';
-import { useModalStore } from '../../store/useModalStore';
-import { useTemplateVariablesStore } from '../../store/useTemplateVariablesStore';
+import React, { useEffect, useMemo, useRef } from "react";
+import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup } from "./ModalTemplate";
+import { useModalStore } from "../../store/useModalStore";
+import { useTemplateVariablesStore } from "../../store/useTemplateVariablesStore";
 
 export const TemplateVariablesModal: React.FC = () => {
   const activeDialogMode = useTemplateVariablesStore((state) => state.activeDialogMode);
@@ -54,7 +54,7 @@ export const TemplateVariablesModal: React.FC = () => {
   }, [isOpen, values, variables]);
 
   const handleInputKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       e.preventDefault();
       // If last field, submit; otherwise move to next field
       if (index === variables.length - 1) {
@@ -66,7 +66,7 @@ export const TemplateVariablesModal: React.FC = () => {
     }
   };
 
-  if (activeDialogMode !== 'inline') {
+  if (activeDialogMode !== "inline") {
     return null;
   }
 
@@ -78,7 +78,7 @@ export const TemplateVariablesModal: React.FC = () => {
       isConfirmShortcutDisabled={!canSubmit}
       title="Fill Template Variables"
       maxWidth="lg"
-      footer={(
+      footer={
         <ModalActions>
           <ModalButton variant="surface" onClick={cancel}>
             Cancel
@@ -87,7 +87,7 @@ export const TemplateVariablesModal: React.FC = () => {
             Insert
           </ModalButton>
         </ModalActions>
-      )}
+      }
     >
       <p className="text-sm text-foreground-variant">
         Provide values for variables. Leave blank to insert empty.
@@ -105,7 +105,7 @@ export const TemplateVariablesModal: React.FC = () => {
             }}
             id={`template-var-${variable}`}
             type="text"
-            value={values[variable] ?? ''}
+            value={values[variable] ?? ""}
             onChange={(event) => setVariableValue(variable, event.target.value)}
             onKeyDown={(e) => handleInputKeyDown(index, e)}
             placeholder={`Enter value for ${variable}`}

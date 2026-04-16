@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as tauriApi from "../api/tauri";
 import { useAppStore } from "../store/useAppStore";
@@ -24,7 +18,7 @@ let capturedLibraryDndProps: {
       position: number;
       created_at: number;
       updated_at: number;
-    }>,
+    }>
   ) => void;
 } | null = null;
 
@@ -52,7 +46,7 @@ vi.mock("../hooks/useComboInsert", () => ({
 }));
 
 vi.mock("../hooks/useAppInitialization", () => ({
-  useAppInitialization: () => { },
+  useAppInitialization: () => {},
 }));
 
 vi.mock("../hooks/useDataLoader", () => ({
@@ -60,29 +54,29 @@ vi.mock("../hooks/useDataLoader", () => ({
 }));
 
 vi.mock("../hooks/useWindowBehaviorSync", () => ({
-  useWindowBehaviorSync: () => { },
+  useWindowBehaviorSync: () => {},
 }));
 
 vi.mock("../hooks/useQuickInsertKeyHandler", () => ({
-  useQuickInsertKeyHandler: () => { },
+  useQuickInsertKeyHandler: () => {},
 }));
 
 vi.mock("../hooks/useContentSearch", () => ({
   useContentSearch: () => ({
     availableSearchTags: [],
-    handleClearSearchTags: () => { },
-    handleToggleSearchTag: () => { },
+    handleClearSearchTags: () => {},
+    handleToggleSearchTag: () => {},
     isSearchActive: false,
     searchContentTypes: [],
     searchMatchDisplayId: true,
-    searchQuery: '',
+    searchQuery: "",
     searchResults: [],
-    searchScope: 'global',
+    searchScope: "global",
     selectedSearchTags: [],
-    setSearchContentTypes: () => { },
-    setSearchMatchDisplayId: () => { },
-    setSearchQuery: () => { },
-    setSearchScope: () => { },
+    setSearchContentTypes: () => {},
+    setSearchMatchDisplayId: () => {},
+    setSearchQuery: () => {},
+    setSearchScope: () => {},
   }),
 }));
 
@@ -102,9 +96,9 @@ vi.mock("../hooks/useContentListCalibration", () => ({
     },
     isContentListCalibrationOpen: false,
     showContentListCalibrationOverlay: false,
-    setShowContentListCalibrationOverlay: () => { },
-    handleTargetBottomGapChange: () => { },
-    handleResetCalibration: () => { },
+    setShowContentListCalibrationOverlay: () => {},
+    handleTargetBottomGapChange: () => {},
+    handleResetCalibration: () => {},
     contentListAreaRef: { current: null },
   }),
 }));
@@ -112,8 +106,8 @@ vi.mock("../hooks/useContentListCalibration", () => ({
 vi.mock("../hooks/useUserGuidePreference", () => ({
   useUserGuidePreference: () => ({
     hideUserGuideOnStartup: false,
-    handleUserGuideModalClose: () => { },
-    handleOpenUserGuide: () => { },
+    handleUserGuideModalClose: () => {},
+    handleOpenUserGuide: () => {},
     isUserGuideModalOpen: false,
   }),
 }));
@@ -131,27 +125,27 @@ vi.mock("../hooks/useAiEngineConfig", () => ({
         x_post: { instance_id: null },
       },
       function_params: {
-        translation: { target_languages_priority: ['en'], system_prompt_override: null },
-        writing_improve: { tone: 'friendly', system_prompt_override: null },
-        prompt_optimize: { output_format: 'structured', system_prompt_override: null },
-        tiktok_script: { duration: '30s', tone: 'engaging', system_prompt_override: null },
-        x_post: { tone: 'engaging', max_length: '280', system_prompt_override: null },
+        translation: { target_languages_priority: ["en"], system_prompt_override: null },
+        writing_improve: { tone: "friendly", system_prompt_override: null },
+        prompt_optimize: { output_format: "structured", system_prompt_override: null },
+        tiktok_script: { duration: "30s", tone: "engaging", system_prompt_override: null },
+        x_post: { tone: "engaging", max_length: "280", system_prompt_override: null },
       },
       custom_functions: [],
     },
-    handleAiEngineConfigChange: () => { },
-    handleValidateAiProvider: () => { },
+    handleAiEngineConfigChange: () => {},
+    handleValidateAiProvider: () => {},
   }),
 }));
 
 vi.mock("../hooks/useInsertTimingLog", () => ({
-  useInsertTimingLog: () => { },
+  useInsertTimingLog: () => {},
 }));
 
 vi.mock("../hooks/useDesktopSettings", () => ({
   useDesktopSettings: () => ({
-    handleDirectInsertToggle: () => { },
-    handleLaunchAtStartupToggle: () => { },
+    handleDirectInsertToggle: () => {},
+    handleLaunchAtStartupToggle: () => {},
     insertDiagnostics: null,
     isLaunchAtStartupAvailable: false,
     launchAtStartupEnabled: false,
@@ -161,7 +155,7 @@ vi.mock("../hooks/useDesktopSettings", () => ({
 vi.mock("../hooks/useLibraryRefresh", () => ({
   useLibraryRefresh: () => ({
     reloadAllDataAfterImport: () => Promise.resolve(),
-    replaceLibraryContents: () => { },
+    replaceLibraryContents: () => {},
     syncLibrariesContents: () => Promise.resolve(),
   }),
 }));
@@ -226,11 +220,7 @@ vi.mock("../api/tauri", () => ({
 vi.mock("../components/NavBar", () => ({
   NavBar: ({ onOpenSettings }: { onOpenSettings: () => void }) => (
     <div>
-      <button
-        type="button"
-        onClick={onOpenSettings}
-        aria-label="Open Settings Center"
-      >
+      <button type="button" onClick={onOpenSettings} aria-label="Open Settings Center">
         Open Settings Center
       </button>
     </div>
@@ -317,11 +307,7 @@ vi.mock("../components/modals", () => ({
   }) =>
     isOpen ? (
       <div>
-        <button
-          type="button"
-          onClick={onOpenLicenseManager}
-          aria-label="Open License Manager"
-        >
+        <button type="button" onClick={onOpenLicenseManager} aria-label="Open License Manager">
           Open License Manager
         </button>
         <button
@@ -331,9 +317,7 @@ vi.mock("../components/modals", () => ({
         >
           Toggle Launch at Startup
         </button>
-        <span data-testid="launch-at-startup-state">
-          {String(Boolean(launchAtStartupEnabled))}
-        </span>
+        <span data-testid="launch-at-startup-state">{String(Boolean(launchAtStartupEnabled))}</span>
       </div>
     ) : null,
   CreateContentModal: () => null,
@@ -354,9 +338,7 @@ vi.mock("../components/ComboIndicator", () => ({
 
 vi.mock("../components", () => ({
   DraggableContentList: () => null,
-  LicenseManager: () => (
-    <div data-testid="license-manager">License Manager</div>
-  ),
+  LicenseManager: () => <div data-testid="license-manager">License Manager</div>,
   NotificationCenter: () => null,
   Plus: () => <span>+</span>,
 }));
@@ -375,7 +357,7 @@ describe("App Escape handling", () => {
   const createLibrary = (
     id: number,
     name: string,
-    libraryType: "clipboard" | "custom" = "custom",
+    libraryType: "clipboard" | "custom" = "custom"
   ) => ({
     id,
     name,
@@ -466,17 +448,11 @@ describe("App Escape handling", () => {
     });
     vi.useRealTimers();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Open Settings Center" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Open Settings Center" }));
     await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Open License Manager" }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Open License Manager" })).toBeInTheDocument();
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Open License Manager" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Open License Manager" }));
 
     expect(screen.getByTestId("license-manager")).toBeInTheDocument();
 
@@ -588,10 +564,7 @@ describe("App Escape handling", () => {
   it("falls back to first/last library when selection is missing", () => {
     act(() => {
       useAppStore.setState({
-        libraries: [
-          createLibrary(1, "Library 1"),
-          createLibrary(2, "Library 2"),
-        ],
+        libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2")],
         selectedLibraryId: null,
       });
     });
@@ -840,19 +813,15 @@ describe("App Escape handling", () => {
       vi.useRealTimers();
 
       await waitFor(() => {
-        expect(
-          screen.getByRole("button", { name: "Open Settings Center" }),
-        ).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Open Settings Center" })).toBeInTheDocument();
       });
 
-      fireEvent.click(
-        screen.getByRole("button", { name: "Open Settings Center" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Open Settings Center" }));
       await waitFor(() => {
         expect(
           screen.getByRole("button", {
             name: "Toggle Launch at Startup",
-          }),
+          })
         ).toBeInTheDocument();
       });
       const toggleButton = screen.getByRole("button", {
@@ -861,26 +830,20 @@ describe("App Escape handling", () => {
       fireEvent.click(toggleButton); // false -> true (request #1)
       fireEvent.click(toggleButton); // true -> false (request #2)
 
-      expect(screen.getByTestId("launch-at-startup-state")).toHaveTextContent(
-        "false",
-      );
+      expect(screen.getByTestId("launch-at-startup-state")).toHaveTextContent("false");
 
       await act(async () => {
         secondRequest.resolve(false);
         await Promise.resolve();
       });
-      expect(screen.getByTestId("launch-at-startup-state")).toHaveTextContent(
-        "false",
-      );
+      expect(screen.getByTestId("launch-at-startup-state")).toHaveTextContent("false");
 
       await act(async () => {
         firstRequest.resolve(true);
         await Promise.resolve();
       });
 
-      expect(screen.getByTestId("launch-at-startup-state")).toHaveTextContent(
-        "false",
-      );
+      expect(screen.getByTestId("launch-at-startup-state")).toHaveTextContent("false");
     } finally {
       delete tauriWindow.__TAURI__;
     }

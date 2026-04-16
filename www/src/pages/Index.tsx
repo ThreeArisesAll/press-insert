@@ -126,7 +126,9 @@ const Index = () => {
   return (
     <MotionConfig reducedMotion="never">
       <div className="landing-page min-h-screen overflow-hidden bg-background">
-        <a href="#main-content" className="skip-link">Skip to main content</a>
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         <div className="pointer-events-none absolute left-1/2 top-0 h-[520px] w-[980px] -translate-x-1/2 bg-gradient-to-b from-primary/12 via-secondary/7 to-transparent blur-3xl" />
         <div className="pointer-events-none absolute -left-20 top-1/3 h-64 w-64 rounded-full bg-primary/10 blur-[120px]" />
         <div className="pointer-events-none absolute -right-24 bottom-16 h-72 w-72 rounded-full bg-secondary/10 blur-[130px]" />

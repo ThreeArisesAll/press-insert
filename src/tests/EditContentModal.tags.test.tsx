@@ -1,9 +1,9 @@
-import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { invoke } from '@tauri-apps/api/core';
-import { EditContentModal } from '../components/modals/EditContentModal';
-import type { Content } from '../types';
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { invoke } from "@tauri-apps/api/core";
+import { EditContentModal } from "../components/modals/EditContentModal";
+import type { Content } from "../types";
 
 const closeEditContentModal = vi.fn();
 const updateContent = vi.fn();
@@ -13,14 +13,14 @@ const baseContent: Content = {
   id: 7,
   display_id: 7,
   library_id: 1,
-  content_type: 'text',
-  text_value: 'hello',
+  content_type: "text",
+  text_value: "hello",
   image_path: null,
   video_path: null,
   audio_path: null,
   note_text: null,
   note_image_path: null,
-  tags: ['old'],
+  tags: ["old"],
   is_starred: false,
   position: 7,
   created_at: 1,
@@ -42,26 +42,26 @@ const appStoreState = {
   updateContent: updateAppContent,
 };
 
-vi.mock('@tauri-apps/api/core', () => ({
+vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
   convertFileSrc: (path: string) => path,
 }));
 
-vi.mock('../utils/tauriEnvironment', () => ({
+vi.mock("../utils/tauriEnvironment", () => ({
   isTauriEnvironment: () => true,
 }));
 
-vi.mock('../store', () => ({
+vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
   useContentStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
     selector ? selector(contentStoreState) : contentStoreState
   ),
-  useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) => (
+  useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
     selector ? selector(appStoreState) : appStoreState
-  )),
+  ),
 }));
 
-describe('EditContentModal tags fallback', () => {
+describe("EditContentModal tags fallback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     modalState.isEditContentModalOpen = true;
@@ -69,43 +69,49 @@ describe('EditContentModal tags fallback', () => {
     contentStoreState.contents = [{ ...baseContent }];
 
     vi.mocked(invoke).mockImplementation(async (command: string) => {
-      if (command === 'update_content') {
+      if (command === "update_content") {
         return {
           ...baseContent,
-          text_value: 'hello updated',
+          text_value: "hello updated",
           updated_at: 2,
         };
       }
-      if (command === 'set_content_tags') {
-        throw new Error('set tags failed');
+      if (command === "set_content_tags") {
+        throw new Error("set tags failed");
       }
       return null;
     });
   });
 
-  it('keeps edit flow successful when set_content_tags fails', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+  it("keeps edit flow successful when set_content_tags fails", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     render(<EditContentModal />);
 
-    fireEvent.change(screen.getByPlaceholderText('e.g. work, invoice, urgent'), {
-      target: { value: 'new-tag' },
+    fireEvent.change(screen.getByPlaceholderText("e.g. work, invoice, urgent"), {
+      target: { value: "new-tag" },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       expect(closeEditContentModal).toHaveBeenCalledTimes(1);
     });
 
-    expect(invoke).toHaveBeenCalledWith('update_content', expect.any(Object));
-    expect(invoke).toHaveBeenCalledWith('set_content_tags', expect.any(Object));
-    expect(updateContent).toHaveBeenCalledWith(7, expect.objectContaining({
-      text_value: 'hello updated',
-      tags: ['old'],
-    }));
-    expect(updateAppContent).toHaveBeenCalledWith(7, expect.objectContaining({
-      text_value: 'hello updated',
-      tags: ['old'],
-    }));
+    expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
+    expect(invoke).toHaveBeenCalledWith("set_content_tags", expect.any(Object));
+    expect(updateContent).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({
+        text_value: "hello updated",
+        tags: ["old"],
+      })
+    );
+    expect(updateAppContent).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({
+        text_value: "hello updated",
+        tags: ["old"],
+      })
+    );
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });

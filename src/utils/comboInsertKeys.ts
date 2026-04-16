@@ -9,16 +9,16 @@
 // ============================================================================
 
 /** Combo insert mode activation key (main keyboard) */
-export const COMBO_ACTIVATION_KEY = '-';
+export const COMBO_ACTIVATION_KEY = "-";
 
 /** Combo insert mode activation key (numpad) */
-export const COMBO_ACTIVATION_KEY_NUMPAD = 'Subtract';
+export const COMBO_ACTIVATION_KEY_NUMPAD = "Subtract";
 
 /** Combo insert separator key (main keyboard) */
-export const COMBO_SEPARATOR_KEY = '+';
+export const COMBO_SEPARATOR_KEY = "+";
 
 /** Combo insert separator key (numpad) */
-export const COMBO_SEPARATOR_KEY_NUMPAD = 'Add';
+export const COMBO_SEPARATOR_KEY_NUMPAD = "Add";
 
 /** Max digits for a single display ID */
 export const MAX_ID_DIGITS = 6;

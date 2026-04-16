@@ -48,7 +48,7 @@ export async function getLibrary(id: number): Promise<Library | null> {
  */
 export async function createLibrary(
   name: string,
-  libraryType: "clipboard" | "custom",
+  libraryType: "clipboard" | "custom"
 ): Promise<Library> {
   return invoke<Library>("create_library", {
     input: {
@@ -62,10 +62,7 @@ export async function createLibrary(
  * Update library name
  * Note: Backend only supports updating name, position needs to use updateLibraryPosition
  */
-export async function updateLibrary(
-  id: number,
-  name: string,
-): Promise<Library> {
+export async function updateLibrary(id: number, name: string): Promise<Library> {
   return invoke<Library>("update_library", {
     input: {
       id,
@@ -92,8 +89,8 @@ export async function reorderLibraries(libraryIds: number[]): Promise<void> {
           id,
           position: index,
         },
-      }),
-    ),
+      })
+    )
   );
 }
 
@@ -114,9 +111,7 @@ export async function getContents(libraryId: number): Promise<Content[]> {
 /**
  * Get contents for multiple libraries in a single backend round trip.
  */
-export async function getContentsBulk(
-  libraryIds: number[],
-): Promise<Content[]> {
+export async function getContentsBulk(libraryIds: number[]): Promise<Content[]> {
   if (libraryIds.length === 0) {
     return [];
   }
@@ -135,10 +130,7 @@ export async function getContent(id: number): Promise<Content | null> {
     return await invoke<Content>("get_content", { id });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (
-      message.toLowerCase().includes("not found") ||
-      message.toLowerCase().includes("no rows")
-    ) {
+    if (message.toLowerCase().includes("not found") || message.toLowerCase().includes("no rows")) {
       return null;
     }
     throw error;
@@ -156,7 +148,7 @@ export async function createContent(
   noteText: string | null = null,
   noteImagePath: string | null = null,
   videoPath: string | null = null,
-  audioPath: string | null = null,
+  audioPath: string | null = null
 ): Promise<Content> {
   return invoke<Content>("create_content", {
     input: {
@@ -189,7 +181,7 @@ export async function updateContent(
       | "is_starred"
       | "position"
     >
-  >,
+  >
 ): Promise<Content> {
   let latest = await getContent(id);
   if (!latest) {
@@ -242,10 +234,7 @@ export async function updateContent(
 /**
  * Replace all tags for a content item.
  */
-export async function setContentTags(
-  id: number,
-  tags: string[],
-): Promise<Content> {
+export async function setContentTags(id: number, tags: string[]): Promise<Content> {
   return invoke<Content>("set_content_tags", {
     input: {
       id,
@@ -266,7 +255,7 @@ export async function deleteContent(id: number): Promise<void> {
  */
 export async function moveContentToLibrary(
   contentId: number,
-  newLibraryId: number,
+  newLibraryId: number
 ): Promise<Content> {
   return invoke<Content>("move_content_to_library", {
     input: { content_id: contentId, new_library_id: newLibraryId },
@@ -284,8 +273,8 @@ export async function reorderContents(contentIds: number[]): Promise<void> {
           id,
           position: index,
         },
-      }),
-    ),
+      })
+    )
   );
 }
 
@@ -294,7 +283,7 @@ export async function reorderContents(contentIds: number[]): Promise<void> {
  */
 export async function updateContentsPositions(
   libraryId: number,
-  positions: ContentPositionUpdateItem[],
+  positions: ContentPositionUpdateItem[]
 ): Promise<void> {
   return invoke<void>("update_contents_positions", {
     input: {
@@ -324,10 +313,7 @@ export async function toggleContentStar(id: number): Promise<Content> {
 /**
  * Search content
  */
-export async function searchContents(
-  query: string,
-  libraryId?: number,
-): Promise<Content[]> {
+export async function searchContents(query: string, libraryId?: number): Promise<Content[]> {
   const normalizedQuery = query.trim();
   if (!normalizedQuery) {
     return [];
@@ -345,15 +331,13 @@ export async function searchContents(
         selectedLibraryId: libraryId,
         matchDisplayId: true,
       },
-      new Map(),
+      new Map()
     );
   }
 
   const libraries = await getLibraries();
   const libraryNamesById = new Map(libraries.map((library) => [library.id, library.name]));
-  const contentChunks = await Promise.all(
-    libraries.map((library) => getContents(library.id)),
-  );
+  const contentChunks = await Promise.all(libraries.map((library) => getContents(library.id)));
 
   return filterContentsForSearch(
     contentChunks.flat(),
@@ -365,7 +349,7 @@ export async function searchContents(
       selectedLibraryId: null,
       matchDisplayId: true,
     },
-    libraryNamesById,
+    libraryNamesById
   );
 }
 
@@ -534,7 +518,7 @@ export async function getPreviousFocusAnchorContext(): Promise<FocusAnchorContex
  */
 export async function copyAndPasteContent(
   contentId: number,
-  templateValues?: TemplateValues,
+  templateValues?: TemplateValues
 ): Promise<CopyPasteResult> {
   if (templateValues && Object.keys(templateValues).length > 0) {
     return invoke<CopyPasteResult>("copy_and_paste_content", {
@@ -587,7 +571,7 @@ export async function comboReturnToPreviousWindow(): Promise<ForegroundWindowInf
  */
 export async function comboPerformInsert(
   text: string,
-  templateValues?: TemplateValues,
+  templateValues?: TemplateValues
 ): Promise<CopyPasteResult> {
   if (templateValues && Object.keys(templateValues).length > 0) {
     return invoke<CopyPasteResult>("combo_perform_insert", {
@@ -604,7 +588,7 @@ export async function comboPerformInsert(
  */
 export async function comboPerformInsertSequence(
   parts: ComboInsertPart[],
-  templateValues?: TemplateValues,
+  templateValues?: TemplateValues
 ): Promise<CopyPasteResult> {
   if (templateValues && Object.keys(templateValues).length > 0) {
     return invoke<CopyPasteResult>("combo_perform_insert", {
@@ -622,19 +606,14 @@ export async function comboPerformInsertSequence(
 /**
  * Extract template variables from text using backend parser.
  */
-export async function extractTemplateVariables(
-  text: string,
-): Promise<string[]> {
+export async function extractTemplateVariables(text: string): Promise<string[]> {
   return invoke<string[]>("extract_template_variables", { text });
 }
 
 /**
  * Render template text with provided variable values using backend renderer.
  */
-export async function renderTemplateText(
-  text: string,
-  values: TemplateValues,
-): Promise<string> {
+export async function renderTemplateText(text: string, values: TemplateValues): Promise<string> {
   return invoke<string>("render_template_text", {
     input: {
       text,
@@ -650,9 +629,7 @@ export async function renderTemplateText(
 /**
  * Activate license
  */
-export async function activateLicense(
-  licenseKey: string,
-): Promise<ActivationResult> {
+export async function activateLicense(licenseKey: string): Promise<ActivationResult> {
   return invoke<ActivationResult>("activate_license_command", { licenseKey });
 }
 
@@ -733,9 +710,7 @@ export async function setDirectInsertEnabled(enabled: boolean): Promise<void> {
 // AI Engine API
 // ============================================================================
 
-function normalizeConfigSection<T extends Record<string, unknown>>(
-  value: unknown,
-): Partial<T> {
+function normalizeConfigSection<T extends Record<string, unknown>>(value: unknown): Partial<T> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return {};
   }
@@ -751,12 +726,10 @@ export async function getAiEngineConfig(): Promise<AiEngineConfig> {
 
   try {
     const parsed = JSON.parse(raw) as Partial<AiEngineConfig>;
-    const parsedBindings = normalizeConfigSection<AiEngineConfig["bindings"]>(
-      parsed.bindings,
+    const parsedBindings = normalizeConfigSection<AiEngineConfig["bindings"]>(parsed.bindings);
+    const parsedFunctionParams = normalizeConfigSection<AiEngineConfig["function_params"]>(
+      parsed.function_params
     );
-    const parsedFunctionParams = normalizeConfigSection<
-      AiEngineConfig["function_params"]
-    >(parsed.function_params);
 
     return {
       ...DEFAULT_AI_ENGINE_CONFIG,
@@ -808,13 +781,13 @@ export async function getAiEngineConfig(): Promise<AiEngineConfig> {
       providers: Array.isArray(parsed.providers) ? parsed.providers : [],
       custom_functions: Array.isArray(parsed.custom_functions)
         ? parsed.custom_functions.map((customFunction) => ({
-          ...customFunction,
-          variable_defaults:
-            customFunction?.variable_defaults &&
+            ...customFunction,
+            variable_defaults:
+              customFunction?.variable_defaults &&
               typeof customFunction.variable_defaults === "object"
-              ? customFunction.variable_defaults
-              : {},
-        }))
+                ? customFunction.variable_defaults
+                : {},
+          }))
         : [],
       version: 1,
     };
@@ -831,9 +804,7 @@ export async function setAiEngineConfig(config: AiEngineConfig): Promise<void> {
   });
 }
 
-export async function startAiTask(
-  input: AiTaskInput,
-): Promise<AiStartTaskResult> {
+export async function startAiTask(input: AiTaskInput): Promise<AiStartTaskResult> {
   return invoke<AiStartTaskResult>("ai_start_task", { input });
 }
 
@@ -842,7 +813,7 @@ export async function cancelAiTask(taskId: string): Promise<void> {
 }
 
 export async function validateAiProvider(
-  input: AiTaskInput["provider"],
+  input: AiTaskInput["provider"]
 ): Promise<AiValidateProviderResult> {
   return invoke<AiValidateProviderResult>("ai_validate_provider", { input });
 }
@@ -876,7 +847,7 @@ export async function toggleAlwaysOnTop(): Promise<boolean> {
  * Set window behavior mode
  */
 export async function setWindowBehavior(
-  mode: "normal" | "minimize" | "always-on-top",
+  mode: "normal" | "minimize" | "always-on-top"
 ): Promise<void> {
   return invoke<void>("set_window_behavior", { input: { mode } });
 }
@@ -953,17 +924,14 @@ export interface DataTransferFailedEvent {
  */
 export async function exportCustomLibrariesJson(
   pretty = true,
-  missingImagePolicy: ExportMissingImagePolicy = "strict",
+  missingImagePolicy: ExportMissingImagePolicy = "strict"
 ): Promise<ExportCustomLibrariesJsonResult> {
-  return invoke<ExportCustomLibrariesJsonResult>(
-    "export_custom_libraries_json",
-    {
-      input: {
-        pretty,
-        missing_image_policy: missingImagePolicy,
-      },
+  return invoke<ExportCustomLibrariesJsonResult>("export_custom_libraries_json", {
+    input: {
+      pretty,
+      missing_image_policy: missingImagePolicy,
     },
-  );
+  });
 }
 
 /**
@@ -972,26 +940,20 @@ export async function exportCustomLibrariesJson(
  */
 export async function exportCustomLibrariesToFile(
   filePath: string,
-  missingImagePolicy: ExportMissingImagePolicy = "strict",
+  missingImagePolicy: ExportMissingImagePolicy = "strict"
 ): Promise<ExportCustomLibrariesToFileResult> {
-  return invoke<ExportCustomLibrariesToFileResult>(
-    "export_custom_libraries_to_file",
-    {
-      input: {
-        file_path: filePath,
-        missing_image_policy: missingImagePolicy,
-      },
+  return invoke<ExportCustomLibrariesToFileResult>("export_custom_libraries_to_file", {
+    input: {
+      file_path: filePath,
+      missing_image_policy: missingImagePolicy,
     },
-  );
+  });
 }
 
 /**
  * Save exported JSON payload to selected path
  */
-export async function saveExportJsonFile(
-  filePath: string,
-  jsonData: string,
-): Promise<void> {
+export async function saveExportJsonFile(filePath: string, jsonData: string): Promise<void> {
   return invoke<void>("save_export_json_file", {
     input: {
       file_path: filePath,
@@ -1004,7 +966,7 @@ export async function saveExportJsonFile(
  * Detect and validate import JSON format
  */
 export async function detectImportJsonFormat(
-  jsonData: string,
+  jsonData: string
 ): Promise<DetectImportJsonFormatResult> {
   return invoke<DetectImportJsonFormatResult>("detect_import_json_format", {
     input: {
@@ -1018,17 +980,14 @@ export async function detectImportJsonFormat(
  */
 export async function importCustomLibrariesJson(
   jsonData: string,
-  mode: ImportMode,
+  mode: ImportMode
 ): Promise<ImportCustomLibrariesJsonResult> {
-  return invoke<ImportCustomLibrariesJsonResult>(
-    "import_custom_libraries_json",
-    {
-      input: {
-        json_data: jsonData,
-        mode,
-      },
+  return invoke<ImportCustomLibrariesJsonResult>("import_custom_libraries_json", {
+    input: {
+      json_data: jsonData,
+      mode,
     },
-  );
+  });
 }
 
 // ============================================================================

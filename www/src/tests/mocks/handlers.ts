@@ -20,7 +20,7 @@ export const handlers = [
           valid: false,
           error: "Network error during verification",
         },
-        { status: 500 },
+        { status: 500 }
       );
     }
 
@@ -42,7 +42,7 @@ export const handlers = [
         valid: false,
         error: "Invalid license key",
       },
-      { status: 400 },
+      { status: 400 }
     );
   }),
 
@@ -57,7 +57,7 @@ export const handlers = [
           success: false,
           error: "Network error during activation",
         },
-        { status: 500 },
+        { status: 500 }
       );
     }
 
@@ -78,7 +78,7 @@ export const handlers = [
         success: false,
         error: "License not found",
       },
-      { status: 404 },
+      { status: 404 }
     );
   }),
 
@@ -93,7 +93,7 @@ export const handlers = [
           success: false,
           error: "Missing required parameters: licenseKey and instanceId",
         },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -104,7 +104,7 @@ export const handlers = [
           success: false,
           error: "Network error during deactivation",
         },
-        { status: 500 },
+        { status: 500 }
       );
     }
 
@@ -115,7 +115,7 @@ export const handlers = [
           success: false,
           error: "Invalid license key",
         },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -132,7 +132,7 @@ export const handlers = [
         success: false,
         error: "Instance not found",
       },
-      { status: 404 },
+      { status: 404 }
     );
   }),
 
@@ -149,7 +149,7 @@ export const handlers = [
           success: false,
           error: "Network error while fetching license",
         },
-        { status: 500 },
+        { status: 500 }
       );
     }
 
@@ -170,7 +170,7 @@ export const handlers = [
         success: false,
         error: "License not found",
       },
-      { status: 404 },
+      { status: 404 }
     );
   }),
 ];

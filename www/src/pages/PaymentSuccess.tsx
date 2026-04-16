@@ -128,7 +128,10 @@ const PaymentSuccess = () => {
               <div className="mt-4">
                 <button
                   onClick={() => {
-                    trackEvent("cta_click", { cta_id: "payment_success_retry_claim", location: "payment_success" });
+                    trackEvent("cta_click", {
+                      cta_id: "payment_success_retry_claim",
+                      location: "payment_success",
+                    });
                     window.location.reload();
                   }}
                   className="inline-flex items-center px-4 py-2 border border-border rounded-md text-sm text-foreground bg-foreground hover:bg-gray-100 focus:outline-none"
@@ -162,7 +165,9 @@ const PaymentSuccess = () => {
               <div className="grid grid-cols-1 gap-4 text-sm">
                 <div>
                   <span className="text-foreground-variant">E-mail:</span>
-                  <span className="ml-2 text-foreground-variant">{displayedLicense.email || "N/A"}</span>
+                  <span className="ml-2 text-foreground-variant">
+                    {displayedLicense.email || "N/A"}
+                  </span>
                 </div>
                 <div>
                   <span className="text-foreground-variant">License Type:</span>
@@ -170,11 +175,15 @@ const PaymentSuccess = () => {
                 </div>
                 <div>
                   <span className="text-foreground-variant">Seats:</span>
-                  <span className="ml-2 text-foreground-variant">{displayedLicense.seats ?? 1} Device</span>
+                  <span className="ml-2 text-foreground-variant">
+                    {displayedLicense.seats ?? 1} Device
+                  </span>
                 </div>
                 <div>
                   <span className="text-foreground-variant">Status:</span>
-                  <span className="ml-2 text-foreground-variant">{displayedLicense.status ?? "active"}</span>
+                  <span className="ml-2 text-foreground-variant">
+                    {displayedLicense.status ?? "active"}
+                  </span>
                 </div>
               </div>
             </div>
@@ -195,7 +204,10 @@ const PaymentSuccess = () => {
           <Link
             to="/download"
             onClick={() =>
-              trackEvent("cta_click", { cta_id: "payment_success_download", location: "payment_success" })
+              trackEvent("cta_click", {
+                cta_id: "payment_success_download",
+                location: "payment_success",
+              })
             }
             className="flex-1 bg-tertiary text-foreground text-center py-3 px-6 rounded-lg hover:bg-primary transition-colors duration-200 perfect-flat"
           >
@@ -203,7 +215,12 @@ const PaymentSuccess = () => {
           </Link>
           <Link
             to="/"
-            onClick={() => trackEvent("cta_click", { cta_id: "payment_success_back_home", location: "payment_success" })}
+            onClick={() =>
+              trackEvent("cta_click", {
+                cta_id: "payment_success_back_home",
+                location: "payment_success",
+              })
+            }
             className="flex-1 bg-surface-variant text-foreground-variant text-center py-3 px-6 rounded-lg hover:bg-surface perfect-flat transition-colors duration-200"
           >
             Back to Home

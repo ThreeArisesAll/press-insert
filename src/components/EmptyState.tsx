@@ -1,7 +1,7 @@
-import React from 'react';
-import { Plus, Clipboard, Folder } from './icons';
+import React from "react";
+import { Plus, Clipboard, Folder } from "./icons";
 
-export type EmptyStateType = 'no-libraries' | 'no-contents';
+export type EmptyStateType = "no-libraries" | "no-contents";
 
 export interface EmptyStateProps {
   type: EmptyStateType;
@@ -23,11 +23,10 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-6">
         <Folder className="w-12 h-12 text-foreground" />
       </div>
-      <h3 className="text-xl font-semibold text-foreground mb-2">
-        No Custom Libraries Yet
-      </h3>
+      <h3 className="text-xl font-semibold text-foreground mb-2">No Custom Libraries Yet</h3>
       <p className="text-foreground-variant mb-6 max-w-xs">
-        Create a custom library to organize your content. You can create multiple libraries for different scenarios.
+        Create a custom library to organize your content. You can create multiple libraries for
+        different scenarios.
       </p>
       {onCreateLibrary && (
         <button
@@ -46,11 +45,10 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-6">
         <Clipboard className="w-12 h-12 text-foreground" />
       </div>
-      <h3 className="text-xl font-semibold text-foreground mb-2">
-        This Library is Empty
-      </h3>
+      <h3 className="text-xl font-semibold text-foreground mb-2">This Library is Empty</h3>
       <p className="text-foreground-variant mb-6 max-w-xs">
-        Add some content to this library, such as text, images, videos, or audio. You can edit and delete them at any time.
+        Add some content to this library, such as text, images, videos, or audio. You can edit and
+        delete them at any time.
       </p>
       {onCreateContent && (
         <button
@@ -65,9 +63,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   );
 
   switch (type) {
-    case 'no-libraries':
+    case "no-libraries":
       return renderNoLibraries();
-    case 'no-contents':
+    case "no-contents":
       return renderNoContents();
     default:
       return null;

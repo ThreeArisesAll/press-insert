@@ -7,10 +7,10 @@
  * older callers that still expect a single store hook with Zustand-style helpers.
  */
 
-import { create } from 'zustand';
-import { moveContentToLibrary } from '../api/tauri';
-import { useAppStore } from './useAppStore';
-import type { Content, Library } from '../types';
+import { create } from "zustand";
+import { moveContentToLibrary } from "../api/tauri";
+import { useAppStore } from "./useAppStore";
+import type { Content, Library } from "../types";
 
 export interface DragState {
   isLoading: boolean;
@@ -90,12 +90,12 @@ function sortContents(contents: Content[]): Content[] {
 
 export async function moveContentBetweenLibraries(
   contentId: number,
-  toLibraryId: number,
+  toLibraryId: number
 ): Promise<void> {
   if (inFlightMoveContentIds.has(contentId)) {
     useContentUiStore.getState().setDragState({
       isLoading: false,
-      errorMessage: 'Move operation is already in progress',
+      errorMessage: "Move operation is already in progress",
     });
     return;
   }
@@ -106,7 +106,7 @@ export async function moveContentBetweenLibraries(
   if (!contentToMove) {
     useContentUiStore.getState().setDragState({
       isLoading: false,
-      errorMessage: 'Cannot find content to move',
+      errorMessage: "Cannot find content to move",
     });
     return;
   }
@@ -115,7 +115,7 @@ export async function moveContentBetweenLibraries(
   if (fromLibraryId === toLibraryId) {
     useContentUiStore.getState().setDragState({
       isLoading: false,
-      errorMessage: 'Cannot move content within the same library',
+      errorMessage: "Cannot move content within the same library",
     });
     return;
   }
@@ -133,21 +133,24 @@ export async function moveContentBetweenLibraries(
 
   try {
     const movedContent = await moveContentToLibrary(contentId, toLibraryId);
-    const finalContents = useAppStore.getState().contents.map((content) =>
-      content.id === contentId ? movedContent : content,
-    );
+    const finalContents = useAppStore
+      .getState()
+      .contents.map((content) => (content.id === contentId ? movedContent : content));
 
     useAppStore.getState().setContents(finalContents);
-    useAppStore.getState().setSelectedContentId(
-      originalSelectedContentId === contentId ? movedContent.id : originalSelectedContentId,
-    );
+    useAppStore
+      .getState()
+      .setSelectedContentId(
+        originalSelectedContentId === contentId ? movedContent.id : originalSelectedContentId
+      );
     useContentUiStore.getState().clearDragState();
   } catch (error) {
-    console.error('Failed to move content between libraries:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to move content';
+    console.error("Failed to move content between libraries:", error);
+    const errorMessage = error instanceof Error ? error.message : "Failed to move content";
 
-    const rolledBackContents = useAppStore.getState().contents
-      .filter((content) => content.id !== contentId || content.library_id !== toLibraryId)
+    const rolledBackContents = useAppStore
+      .getState()
+      .contents.filter((content) => content.id !== contentId || content.library_id !== toLibraryId)
       .concat(originalContent);
 
     useAppStore.getState().setContents(rolledBackContents);
@@ -160,7 +163,7 @@ export async function moveContentBetweenLibraries(
 
 function getContentStoreFields(): Pick<
   ContentStoreShape,
-  'contents' | 'selectedContentId' | 'hoveredContentId' | 'dragState' | 'lastAddedContentId'
+  "contents" | "selectedContentId" | "hoveredContentId" | "dragState" | "lastAddedContentId"
 > {
   const appState = useAppStore.getState();
   const uiState = useContentUiStore.getState();
@@ -174,7 +177,7 @@ function getContentStoreFields(): Pick<
   };
 }
 
-function getLibraryStoreFields(): Pick<LibraryStoreShape, 'libraries' | 'selectedLibraryId'> {
+function getLibraryStoreFields(): Pick<LibraryStoreShape, "libraries" | "selectedLibraryId"> {
   const appState = useAppStore.getState();
 
   return {
@@ -185,7 +188,7 @@ function getLibraryStoreFields(): Pick<LibraryStoreShape, 'libraries' | 'selecte
 
 const contentStoreActions: Omit<
   ContentStoreShape,
-  'contents' | 'selectedContentId' | 'hoveredContentId' | 'dragState' | 'lastAddedContentId'
+  "contents" | "selectedContentId" | "hoveredContentId" | "dragState" | "lastAddedContentId"
 > = {
   setContents: (contents) => {
     useAppStore.getState().setContents(contents);
@@ -202,8 +205,7 @@ const contentStoreActions: Omit<
   removeContentsByLibrary: (libraryId) => {
     const nextContents = useAppStore
       .getState()
-      .contents
-      .filter((content) => content.library_id !== libraryId);
+      .contents.filter((content) => content.library_id !== libraryId);
     useAppStore.getState().setContents(nextContents);
   },
   reorderContents: (contents) => {
@@ -228,7 +230,7 @@ const contentStoreActions: Omit<
   getSortedContents: () => sortContents(useAppStore.getState().contents),
 };
 
-const libraryStoreActions: Omit<LibraryStoreShape, 'libraries' | 'selectedLibraryId'> = {
+const libraryStoreActions: Omit<LibraryStoreShape, "libraries" | "selectedLibraryId"> = {
   setLibraries: (libraries) => {
     useAppStore.getState().setLibraries(libraries);
   },
@@ -337,7 +339,7 @@ type LibraryStoreSetState =
 
 useContentStoreBase.setState = (partial: ContentStoreSetState, replace?: boolean): void => {
   const resolvedPartial =
-    typeof partial === 'function' ? partial(useContentStoreBase.getState()) : partial;
+    typeof partial === "function" ? partial(useContentStoreBase.getState()) : partial;
 
   applyContentStorePartial(resolvedPartial);
 
@@ -347,7 +349,7 @@ useContentStoreBase.setState = (partial: ContentStoreSetState, replace?: boolean
         ...contentStoreActions,
         ...getContentStoreFields(),
       },
-      true,
+      true
     );
     return;
   }
@@ -357,7 +359,7 @@ useContentStoreBase.setState = (partial: ContentStoreSetState, replace?: boolean
 
 useLibraryStoreBase.setState = (partial: LibraryStoreSetState, replace?: boolean): void => {
   const resolvedPartial =
-    typeof partial === 'function' ? partial(useLibraryStoreBase.getState()) : partial;
+    typeof partial === "function" ? partial(useLibraryStoreBase.getState()) : partial;
 
   applyLibraryStorePartial(resolvedPartial);
 
@@ -367,7 +369,7 @@ useLibraryStoreBase.setState = (partial: LibraryStoreSetState, replace?: boolean
         ...libraryStoreActions,
         ...getLibraryStoreFields(),
       },
-      true,
+      true
     );
     return;
   }

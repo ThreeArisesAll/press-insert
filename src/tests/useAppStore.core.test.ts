@@ -1,19 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  buildAppLibraryViewData,
-  getContentsByLibraryId,
-  useAppStore,
-} from '../store/useAppStore';
-import { licenseApi, type LicenseInfo } from '../api/license';
-import type { Content, Library, License } from '../types';
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { buildAppLibraryViewData, getContentsByLibraryId, useAppStore } from "../store/useAppStore";
+import { licenseApi, type LicenseInfo } from "../api/license";
+import type { Content, Library, License } from "../types";
 
 const mockInvoke = vi.fn();
 
-vi.mock('@tauri-apps/api/core', () => ({
+vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => mockInvoke(...args),
 }));
 
-vi.mock('../api/license', () => ({
+vi.mock("../api/license", () => ({
   licenseApi: {
     validateLicense: vi.fn(),
     getLicenseInfo: vi.fn(),
@@ -26,8 +22,8 @@ vi.mock('../api/license', () => ({
 function createLibrary(overrides?: Partial<Library>): Library {
   return {
     id: overrides?.id ?? 1,
-    name: overrides?.name ?? 'Library',
-    library_type: overrides?.library_type ?? 'custom',
+    name: overrides?.name ?? "Library",
+    library_type: overrides?.library_type ?? "custom",
     position: overrides?.position ?? 0,
     created_at: overrides?.created_at ?? Date.now(),
     updated_at: overrides?.updated_at ?? Date.now(),
@@ -38,8 +34,8 @@ function createContent(overrides?: Partial<Content>): Content {
   return {
     id: overrides?.id ?? 1,
     library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? 'text',
-    text_value: overrides?.text_value ?? 'Content',
+    content_type: overrides?.content_type ?? "text",
+    text_value: overrides?.text_value ?? "Content",
     image_path: overrides?.image_path ?? null,
     position: overrides?.position ?? 0,
     is_starred: overrides?.is_starred ?? false,
@@ -51,12 +47,12 @@ function createContent(overrides?: Partial<Content>): Content {
 function createLicense(overrides?: Partial<License>): License {
   return {
     id: 1,
-    license_key: 'ABCD1234EFGH5678IJKL9012',
-    machine_code: 'machine-123',
-    instance_id: 'instance-123',
+    license_key: "ABCD1234EFGH5678IJKL9012",
+    machine_code: "machine-123",
+    instance_id: "instance-123",
     activated_at: 1_700_000_000,
     last_validated_at: 1_700_000_000,
-    validation_status: 'active',
+    validation_status: "active",
     deactivated_at: null,
     deactivation_pending_sync: false,
     deactivation_sync_attempts: 0,
@@ -70,12 +66,12 @@ function createLicenseInfo(overrides?: Partial<LicenseInfo>): LicenseInfo {
   return {
     is_active: true,
     is_premium: true,
-    license_key: 'ABCD1234EFGH5678IJKL9012',
-    machine_code: 'machine-123',
+    license_key: "ABCD1234EFGH5678IJKL9012",
+    machine_code: "machine-123",
     activated_at: 1_700_000_000,
     last_validated_at: 1_700_000_001,
-    validation_status: 'active',
-    instance_id: 'instance-123',
+    validation_status: "active",
+    instance_id: "instance-123",
     deactivated_at: null,
     deactivation_pending_sync: false,
     deactivation_sync_attempts: 0,
@@ -94,7 +90,7 @@ function createDeferred<T>() {
   return { promise, resolve, reject };
 }
 
-describe('useAppStore core state transitions', () => {
+describe("useAppStore core state transitions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
@@ -103,19 +99,19 @@ describe('useAppStore core state transitions', () => {
       selectedLibraryId: null,
       contents: [],
       selectedContentId: null,
-      theme: 'system',
-      windowBehavior: 'minimize',
+      theme: "system",
+      windowBehavior: "minimize",
       autoAppendComboSpace: true,
       directInsertEnabled: true,
       contentItemTooltipEnabled: false,
-      inputMode: 'normal',
-      inputBuffer: '',
+      inputMode: "normal",
+      inputBuffer: "",
       license: null,
       isPremium: false,
     });
   });
 
-  it('setLibraries falls back to clipboard library', () => {
+  it("setLibraries falls back to clipboard library", () => {
     useAppStore.setState({
       selectedLibraryId: 999,
       contents: [
@@ -124,36 +120,40 @@ describe('useAppStore core state transitions', () => {
       ],
     });
 
-    useAppStore.getState().setLibraries([
-      createLibrary({ id: 10, name: 'Clipboard', library_type: 'clipboard' }),
-      createLibrary({ id: 20, name: 'Custom A' }),
-    ]);
+    useAppStore
+      .getState()
+      .setLibraries([
+        createLibrary({ id: 10, name: "Clipboard", library_type: "clipboard" }),
+        createLibrary({ id: 20, name: "Custom A" }),
+      ]);
 
     const state = useAppStore.getState();
     expect(state.selectedLibraryId).toBe(10);
   });
 
-  it('setContents replaces app content list while keeping selected library', () => {
+  it("setContents replaces app content list while keeping selected library", () => {
     useAppStore.setState({
       libraries: [
-        createLibrary({ id: 10, name: 'Clipboard', library_type: 'clipboard' }),
-        createLibrary({ id: 20, name: 'Custom A' }),
+        createLibrary({ id: 10, name: "Clipboard", library_type: "clipboard" }),
+        createLibrary({ id: 20, name: "Custom A" }),
       ],
       selectedLibraryId: 20,
       contents: [createContent({ id: 1, library_id: 10 })],
     });
 
-    useAppStore.getState().setContents([
-      createContent({ id: 2, library_id: 20 }),
-      createContent({ id: 3, library_id: 10 }),
-    ]);
+    useAppStore
+      .getState()
+      .setContents([
+        createContent({ id: 2, library_id: 20 }),
+        createContent({ id: 3, library_id: 10 }),
+      ]);
 
     const state = useAppStore.getState();
     expect(state.selectedLibraryId).toBe(20);
     expect(state.contents.map((content) => content.id)).toEqual([2, 3]);
   });
 
-  it('setContents clears selectedContentId when the selected item is no longer present', () => {
+  it("setContents clears selectedContentId when the selected item is no longer present", () => {
     useAppStore.setState({
       contents: [
         createContent({ id: 1, library_id: 10 }),
@@ -162,20 +162,18 @@ describe('useAppStore core state transitions', () => {
       selectedContentId: 2,
     });
 
-    useAppStore.getState().setContents([
-      createContent({ id: 3, library_id: 20 }),
-    ]);
+    useAppStore.getState().setContents([createContent({ id: 3, library_id: 20 })]);
 
     const state = useAppStore.getState();
     expect(state.contents.map((content) => content.id)).toEqual([3]);
     expect(state.selectedContentId).toBeNull();
   });
 
-  it('deleteLibrary removes related contents and falls back to clipboard library', () => {
+  it("deleteLibrary removes related contents and falls back to clipboard library", () => {
     useAppStore.setState({
       libraries: [
-        createLibrary({ id: 10, name: 'Clipboard', library_type: 'clipboard' }),
-        createLibrary({ id: 20, name: 'Custom A' }),
+        createLibrary({ id: 10, name: "Clipboard", library_type: "clipboard" }),
+        createLibrary({ id: 20, name: "Custom A" }),
       ],
       selectedLibraryId: 20,
       contents: [
@@ -194,9 +192,13 @@ describe('useAppStore core state transitions', () => {
     expect(state.selectedContentId).toBeNull();
   });
 
-  it('buildAppLibraryViewData derives library list, counts, and current contents in one pass', () => {
-    const clipboardLibrary = createLibrary({ id: 10, name: 'Clipboard', library_type: 'clipboard' });
-    const customLibrary = createLibrary({ id: 20, name: 'Custom A' });
+  it("buildAppLibraryViewData derives library list, counts, and current contents in one pass", () => {
+    const clipboardLibrary = createLibrary({
+      id: 10,
+      name: "Clipboard",
+      library_type: "clipboard",
+    });
+    const customLibrary = createLibrary({ id: 20, name: "Custom A" });
     const contentA = createContent({ id: 1, library_id: 20 });
     const contentB = createContent({ id: 2, library_id: 20 });
     const contentC = createContent({ id: 3, library_id: 10 });
@@ -204,7 +206,7 @@ describe('useAppStore core state transitions', () => {
     const viewData = buildAppLibraryViewData(
       [clipboardLibrary, customLibrary],
       [contentA, contentB, contentC],
-      20,
+      20
     );
 
     expect(viewData.customLibraryCount).toBe(1);
@@ -214,44 +216,47 @@ describe('useAppStore core state transitions', () => {
     expect(viewData.libraryById.get(20)).toEqual(customLibrary);
     expect(viewData.libraryListData).toEqual([
       {
-        id: '10',
-        name: 'Clipboard',
+        id: "10",
+        name: "Clipboard",
         contentCount: 1,
         isClipboardHistory: true,
       },
       {
-        id: '20',
-        name: 'Custom A',
+        id: "20",
+        name: "Custom A",
         contentCount: 2,
         isClipboardHistory: false,
       },
     ]);
   });
 
-  it('getContentsByLibraryId returns only the requested library contents', () => {
+  it("getContentsByLibraryId returns only the requested library contents", () => {
     const contentA = createContent({ id: 1, library_id: 10 });
     const contentB = createContent({ id: 2, library_id: 20 });
     const contentC = createContent({ id: 3, library_id: 10 });
 
-    expect(getContentsByLibraryId([contentA, contentB, contentC], 10)).toEqual([contentA, contentC]);
+    expect(getContentsByLibraryId([contentA, contentB, contentC], 10)).toEqual([
+      contentA,
+      contentC,
+    ]);
     expect(getContentsByLibraryId([contentA, contentB, contentC], null)).toEqual([]);
   });
 
-  it('setWindowBehavior rolls back state when backend apply fails', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
-    mockInvoke.mockRejectedValueOnce(new Error('apply failed'));
+  it("setWindowBehavior rolls back state when backend apply fails", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockInvoke.mockRejectedValueOnce(new Error("apply failed"));
 
-    await useAppStore.getState().setWindowBehavior('normal');
+    await useAppStore.getState().setWindowBehavior("normal");
 
-    expect(mockInvoke).toHaveBeenCalledWith('set_window_behavior', {
-      input: { mode: 'normal' },
+    expect(mockInvoke).toHaveBeenCalledWith("set_window_behavior", {
+      input: { mode: "normal" },
     });
-    expect(useAppStore.getState().windowBehavior).toBe('minimize');
+    expect(useAppStore.getState().windowBehavior).toBe("minimize");
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });
 
-  it('setWindowBehavior keeps latest successful mode when earlier request fails later', async () => {
+  it("setWindowBehavior keeps latest successful mode when earlier request fails later", async () => {
     const firstRequest = createDeferred<void>();
     const secondRequest = createDeferred<void>();
 
@@ -259,22 +264,22 @@ describe('useAppStore core state transitions', () => {
       .mockImplementationOnce(() => firstRequest.promise)
       .mockImplementationOnce(() => secondRequest.promise);
 
-    const firstCall = useAppStore.getState().setWindowBehavior('normal');
-    const secondCall = useAppStore.getState().setWindowBehavior('always-on-top');
+    const firstCall = useAppStore.getState().setWindowBehavior("normal");
+    const secondCall = useAppStore.getState().setWindowBehavior("always-on-top");
 
     await Promise.resolve();
-    expect(useAppStore.getState().windowBehavior).toBe('always-on-top');
+    expect(useAppStore.getState().windowBehavior).toBe("always-on-top");
 
     secondRequest.resolve();
     await secondCall;
 
-    firstRequest.reject(new Error('apply failed'));
+    firstRequest.reject(new Error("apply failed"));
     await firstCall;
 
-    expect(useAppStore.getState().windowBehavior).toBe('always-on-top');
+    expect(useAppStore.getState().windowBehavior).toBe("always-on-top");
   });
 
-  it('setAutoAppendComboSpace updates the toggle state', () => {
+  it("setAutoAppendComboSpace updates the toggle state", () => {
     useAppStore.getState().setAutoAppendComboSpace(false);
     expect(useAppStore.getState().autoAppendComboSpace).toBe(false);
 
@@ -282,7 +287,7 @@ describe('useAppStore core state transitions', () => {
     expect(useAppStore.getState().autoAppendComboSpace).toBe(true);
   });
 
-  it('setContentItemTooltipEnabled updates the toggle state', () => {
+  it("setContentItemTooltipEnabled updates the toggle state", () => {
     useAppStore.getState().setContentItemTooltipEnabled(false);
     expect(useAppStore.getState().contentItemTooltipEnabled).toBe(false);
 
@@ -290,11 +295,11 @@ describe('useAppStore core state transitions', () => {
     expect(useAppStore.getState().contentItemTooltipEnabled).toBe(true);
   });
 
-  it('activateLicense resolves even when post-refresh fails', async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+  it("activateLicense resolves even when post-refresh fails", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(licenseApi.activateLicense).mockResolvedValue({
       success: true,
-      message: 'activated',
+      message: "activated",
       requires_migration: false,
       license_info: null,
     });
@@ -307,16 +312,16 @@ describe('useAppStore core state transitions', () => {
       instance_count: null,
       instance_id: null,
     });
-    vi.mocked(licenseApi.getLicenseInfo).mockRejectedValue(new Error('db unavailable'));
+    vi.mocked(licenseApi.getLicenseInfo).mockRejectedValue(new Error("db unavailable"));
     useAppStore.setState({
       license: createLicense(),
       isPremium: true,
     });
 
-    const result = await useAppStore.getState().activateLicense('ABCD1234EFGH5678IJKL9012');
+    const result = await useAppStore.getState().activateLicense("ABCD1234EFGH5678IJKL9012");
 
     expect(result.success).toBe(true);
-    expect(result.message).toBe('activated');
+    expect(result.message).toBe("activated");
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });

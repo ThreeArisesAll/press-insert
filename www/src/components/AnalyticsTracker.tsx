@@ -11,7 +11,7 @@ declare global {
 
 const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID;
 const SCROLL_DEPTH_STEPS = [25, 50, 75, 100];
-const SECTION_SELECTOR = 'section[id], [data-analytics-section]';
+const SECTION_SELECTOR = "section[id], [data-analytics-section]";
 const SECTION_EXPOSURE_THRESHOLD = 0.55;
 
 const getScrollDepthPercent = () => {
@@ -57,9 +57,11 @@ const ensureGtag = () => {
   document.head.appendChild(gtagScript);
 
   window.dataLayer = window.dataLayer || [];
-  window.gtag = window.gtag || function gtag(...args: unknown[]) {
-    window.dataLayer?.push(args);
-  };
+  window.gtag =
+    window.gtag ||
+    function gtag(...args: unknown[]) {
+      window.dataLayer?.push(args);
+    };
 
   window.gtag("js", new Date());
   window.gtag("config", measurementId, { send_page_view: false });
@@ -161,7 +163,7 @@ const AnalyticsTracker = () => {
           sectionObserver.unobserve(entry.target);
         });
       },
-      { threshold: [SECTION_EXPOSURE_THRESHOLD] },
+      { threshold: [SECTION_EXPOSURE_THRESHOLD] }
     );
 
     document.querySelectorAll(SECTION_SELECTOR).forEach((node) => {

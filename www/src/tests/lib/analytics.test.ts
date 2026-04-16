@@ -32,7 +32,11 @@ describe("analytics attribution context", () => {
 
   it("persists first-touch UTM and attaches stable session_id on attributed events", () => {
     initializeAttribution("?utm_source=google&utm_medium=cpc&utm_campaign=spring_launch");
-    trackEvent("download_click", { source: "download_page", platform: "windows", direct_asset: true });
+    trackEvent("download_click", {
+      source: "download_page",
+      platform: "windows",
+      direct_asset: true,
+    });
 
     const firstCall = gtagMock.mock.calls[0];
     expect(firstCall[0]).toBe("event");

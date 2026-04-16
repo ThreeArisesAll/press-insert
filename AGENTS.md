@@ -1,156 +1,99 @@
 # AGENTS.md
 
-## Project Structure & Module Organization
+## 项目结构
 
-This repo contains a desktop app, a Rust/Tauri backend, and a separate marketing/payment website.
+| 目录         | 说明                                                                   |
+| ------------ | ---------------------------------------------------------------------- |
+| `src/`       | React + TypeScript 前端（components, hooks, store, api, utils, types） |
+| `src-tauri/` | Rust 后端（database, clipboard, shortcut, window 等模块）              |
+| `www/`       | 独立官网与支付站点                                                     |
+| `docs/`      | 产品文档                                                               |
+| `dist/`      | 构建输出                                                               |
 
-- `src/`: desktop renderer built with Vite + React. Key areas include:
+## 开发命令
 
-  - `components/`: UI components, with heavier flows split into `components/modals/` and `components/windows/`
-  - `hooks/`: feature hooks such as quick insert, combo insert, app initialization, window behavior, and license lifecycle
-  - `store/`: Zustand stores and cross-store helpers
-  - `api/`: typed wrappers around Tauri commands
-  - `constants/`, `utils/`, `types/`
-  - `tests/`: Vitest + Testing Library desktop tests, with setup in `src/tests/setup.ts`
-  - `main.jsx`: desktop renderer entry; keep the existing JS entry unless there is a concrete reason to change it
+```bash
+npm run dev          # 前端 Vite 开发服务器
+npm run tauri:dev    # 全量桌面应用（前端 + Tauri 后端）
+npm run build        # 前端生产构建
+npm run tauri:build  # 打包（win/mac）
+npm run test         # Vitest 测试
+cargo test --manifest-path src-tauri/Cargo.toml   # Rust 测试
+```
 
-- `src-tauri/`: Tauri backend and desktop packaging:
+版本管理：`npm run version:bump:patch|minor|major`（自动同步 package.json / Cargo.toml / tauri.conf.json）。
 
-  - `src/`: core Rust modules such as `database.rs`, `clipboard.rs`, `shortcut.rs`, `window.rs`, `tray.rs`, `license.rs`, `data_exchange.rs`, `autostart.rs`, and platform helpers
-  - `tests/`: Rust integration tests
-  - `tauri.conf.json`: desktop build/runtime config
-  - `capabilities/`: Tauri capability definitions
+## 命名规范
 
-- `scripts/`: repo-level maintenance helpers such as safe dev startup, version sync/checking, Windows bundle cleanup, and smoke/debug scripts
+| 类型       | 规范                 | 示例                                           |
+| ---------- | -------------------- | ---------------------------------------------- |
+| React 组件 | PascalCase.tsx       | `QuickInsertPanel.tsx`                         |
+| Hooks      | useSomething.ts      | `useQuickInsert.ts`                            |
+| Stores     | useSomethingStore.ts | `useModalStore.ts`                             |
+| Rust 模块  | snake_case.rs        | `database.rs`                                  |
+| Tauri 命令 | snake_case           | `get_libraries`                                |
+| 前端事件   | `://` 分隔           | `clipboard://new`                              |
+| 前端 API   | CamelCase 包装       | `createLibrary()` → `invoke("create_library")` |
 
-- `www/`: separate website project for marketing, downloads, checkout, and license claim flows:
+## 关键规则
 
-  - `src/`: website React app
-  - `src/tests/`: website Vitest suite
-  - `supabase/functions/`: edge functions for checkout, webhook, and license claim flows
-  - `scripts/`: website deployment/reporting/utilities
-  - `docs/`: website-specific product, growth, payment, and analytics notes
+### **Modal 快捷键管理**：全局快捷键在 modal/dialog 打开时必须禁用
 
-- `docs/`: desktop/product/release docs for the main app
-- `dist/`: desktop frontend build output
+- `useModalStore` 管理的 modals：状态已由 `isAnyModalOpen()` 检查
+- 本地 state 管理的 dialogs：需调用 `registerExternalDialog()` / `unregisterExternalDialog()`
 
-## Build, Test, and Development Commands
+### **useEffect 清理**
 
-Desktop app and shared repo commands:
+```typescript
+// CORRECT — cleanup 在 if 块内返回
+useEffect(() => {
+  if (isOpen) {
+    register();
+    return () => unregister();
+  }
+}, [isOpen]);
 
-- `npm run dev`: desktop renderer Vite dev server
-- `npm run dev:safe`: safer desktop frontend dev startup wrapper
-- `npm run tauri:dev`: full desktop app via `scripts/tauri-dev-safe.js`
-- `npm run build`: production desktop frontend bundle to `dist/`
-- `npm run preview`: preview the desktop frontend bundle
-- `npm run test`: desktop Vitest watch mode
-- `npm run test:ui`: desktop Vitest UI
-- `npm run test:run`: single-pass desktop test run
-- `npm run test:coverage`: desktop coverage run
-- `cargo check --manifest-path src-tauri/Cargo.toml`: fast Rust validation
-- `cargo test --manifest-path src-tauri/Cargo.toml`: Rust tests
-- `npm run version:sync`: sync version across desktop manifests
-- `npm run check:version-sync`: verify desktop versions are aligned
+// WRONG — cleanup 中的条件判断会导致 stale closure
+```
 
-Desktop build/release commands:
+### 多个独立 dialog 使用独立的 useEffect
 
-- `npm run tauri:build`: generic desktop bundle build
-- `npm run tauri:build:win`: Windows NSIS build
-- `npm run tauri:build:mac`: macOS universal build
-- `pretauri:build*` scripts auto-bump the patch version before builds; do not run them casually when you only want a local verification build
+## 文档管理
 
-Website commands (run inside `www/`):
+- 新增功能、删除功能或功能重大变更时，必须同步更新 README.md
+- 更新 AGENTS.md 时必须同步更新 CLAUDE.md
+- 从 docs/TASK.md 领取的任务，必须及时更新文档反馈任务进度
 
-- `npm run dev`: website dev server
-- `npm run build`: website production build; includes download-link validation first
-- `npm run lint`: website ESLint
-- `npm run preview`: preview website build
-- `npm run test`: website Vitest watch mode
-- `npm run test:ui`: website Vitest UI
-- `npm run test:run`: single-pass website tests
-- `npm run test:coverage`: website coverage run
-- `npm run check:download-links`: validate website download URLs
+## 测试
 
-## Coding Style & Naming Conventions
+- 前端：`src/tests/*.test.ts`（Vitest + happy-dom）
+- 后端：`src-tauri/tests/`
+- 所有行为变更需包含测试和回归用例。
 
-- Use 2-space indentation in frontend/website files and 4 spaces in Rust
-- Follow the style of the surrounding file; do not mass-convert between JS and TS or refactor module boundaries without a concrete need
-- Desktop and website React components are generally `PascalCase.tsx`
-- Hooks use `useSomething.ts` / `useSomething.tsx`
-- Zustand stores use `useSomethingStore.ts`
-- Utility/barrel files may remain lowercase, such as `index.ts`, `icons.tsx`, or focused helper modules in `utils/`
-- Rust modules/files use `snake_case.rs`
-- Keep CSS aligned with the existing tokens and motion conventions in `src/index.css` and `www/src/index.css`
-- Tailwind in this repo is currently v3-based; do not introduce Tailwind v4 assumptions into existing code
-- Prefer small, focused modules and avoid unrelated refactors
+## Commit 规范
 
-## Testing Guidelines
+- Conventional Commits：`feat(dnd):`, `fix(ui):`, `refactor:` 等。保持 scope 单一。
 
-- Desktop frontend tests live in `src/tests/` and use Vitest + Testing Library with `happy-dom`
-- Website tests live in `www/src/tests/` and use the website Vitest config and test setup
-- Backend integration tests live in `src-tauri/tests/`
-- Add or update tests for every behavior change, especially insertion flows, DnD behavior, settings sync, import/export, license flows, and regressions
-- For targeted validation, prefer the smallest relevant test command first before broader suites
+## 开发注意事项
 
-## Commit & Pull Request Guidelines
+- `src/main.jsx` 当前仍是桌面前端入口，除非有明确原因，不要改成其他入口形式
+- `pretauri:build*` 脚本会自动执行补丁版本号递增，不要把它当作普通本地校验命令随便运行
+- 版本号需要在以下文件间保持同步：
+  - `package.json`
+  - `src-tauri/Cargo.toml`
+  - `src-tauri/tauri.conf.json`
+- 根项目与网站项目是两个独立的 `npm` 工作区，需要分别安装依赖
 
-- Use Conventional Commit style consistent with project history, such as `feat(dnd): ...`, `fix(ui): ...`, `fix(license): ...`, `docs: ...`
-- Keep each commit scoped to one concern
-- PRs should include:
-  - clear summary and motivation
-  - linked issue/spec when available
-  - test evidence with exact commands run
-  - screenshots/GIFs for UI, drag-and-drop, modal, or website changes
-  - notes on platform-specific impact for Windows/macOS when relevant
+## 配置与安全
 
-## Security & Configuration Tips
+- 不要提交真实的 Lemon Squeezy、Supabase 或其他第三方密钥
+- 敏感配置请放入环境变量或本地专用配置文件
+- 许可相关实现位于：`src-tauri/src/license.rs`
+- AI provider / function 配置由桌面端设置中心管理，并持久化到本地设置中
 
-- Do not commit real Lemon Squeezy, Supabase, or other API secrets
-- Keep sensitive configuration in environment variables or local-only config files
-- Be careful with website edge-function and key-generation scripts in `www/scripts/` and `www/supabase/functions/`
-- Desktop release versioning is expected to stay in sync across `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json`
-- Root and website projects currently target Node `22.22.0`; avoid changing runtime assumptions without updating both tooling and docs
+## 许可证
 
-## Platform Research Guardrails
+当前仓库产品许可证声明为 `Proprietary`。
 
-- When reasoning about `macOS`, explicitly distinguish:
-  - platform-intrinsic limits
-  - current repository implementation gaps
-  - optional high-cost / high-permission integration paths
-- Do not claim `macOS` can only provide process-level focus confirmation just because the current code does. Treat the current `osascript` / placeholder approach as an implementation baseline, not a platform ceiling.
-- When proposing or reviewing macOS platform work, consult `docs/ROADMAP.md` first and keep wording aligned with the current Windows-first roadmap.
-- If asserting a platform capability or restriction that affects architecture, product promises, or TODO prioritization, verify it against primary sources instead of inferring from the current code alone.
-
-## Documentation Maintenance
-
-- Treat code as the source of truth when docs and implementation diverge; then update the docs to match.
-- When behavior changes, update the relevant docs in the same task instead of leaving documentation drift behind.
-- Documentation updates are a completion requirement, not follow-up work. If code changes and the docs are not updated, the task is not done.
-- Before making edits and again before finishing, explicitly check whether the change affects any documented behavior, commands, screenshots, architecture notes, roadmap claims, or release notes.
-- Keep document responsibilities clear:
-  - `README.md`: repo structure, current capabilities, developer entry points, and common commands
-  - `docs/USER_GUIDE.md`: how users use the current product
-  - `docs/ARCHITECTURE_DESIGN.md`: current implementation structure and key runtime flows
-  - `docs/PRD.md`: current product definition, constraints, and feature boundaries
-  - `docs/ROADMAP.md`: future direction only; do not present roadmap items as implemented
-  - `docs/CHANGELOG.md`: completed changes only; not a TODO list
-- `docs/TODO.md`: current outstanding work only; do not keep historical completed items there
-- When updating `docs/CHANGELOG.md`, reconcile the existing `Unreleased` section against the actual completed work instead of appending unchecked draft bullets. Remove duplicate, stale, speculative, or distorted entries before finishing the task.
-- Use this minimum doc-impact checklist on every non-trivial code change:
-  - User-visible behavior changed: update `README.md` and/or `docs/USER_GUIDE.md`
-  - Runtime flow, module responsibility, command surface, or data flow changed: update `docs/ARCHITECTURE_DESIGN.md`
-  - Product boundary, promise, or constraint changed: update `docs/PRD.md`
-  - Future intent changed but implementation did not: update `docs/ROADMAP.md`, not current-state docs
-  - Work completed: update `docs/CHANGELOG.md`, keeping `Unreleased` free of duplicate or speculative draft entries
-  - Work remains unfinished: update `docs/TODO.md` with only the remaining gap
-- Never treat `docs/TODO.md`, a PR description, or a final chat reply as a substitute for updating the source-of-truth docs.
-- If a code change truly has no documentation impact, state that conclusion explicitly in the final summary or PR notes rather than silently skipping the check.
-- When touching high-change areas such as licensing, AI, template variables, or Tauri command surfaces, verify claims against `src/api/tauri.ts` and `src-tauri/src/main.rs`.
-- Keep versioned statements aligned with the current desktop version in `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json`.
-
-## Roadmap Continuation
-
-- When the user asks to continue roadmap work or the current task queue, read `docs/ROADMAP.md` and `docs/TODO.md` before deciding on implementation work.
-- Treat `docs/ROADMAP.md` `Now / Next` as the strategic source, and treat `docs/TODO.md` as the current execution-facing outstanding work list.
-- Prefer the next smallest verifiable slice from the highest-priority unfinished TODO item; do not expand one strategic direction into a large multi-area refactor in a single turn.
-- After implementation, update the affected docs plus `docs/CHANGELOG.md` / `docs/TODO.md` so the remaining work stays resumable.
+- 见 `src-tauri/Cargo.toml`
+- 仓库根目录当前没有单独的开源 `LICENSE` 文件

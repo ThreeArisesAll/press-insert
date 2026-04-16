@@ -29,15 +29,15 @@ import {
   useCallback,
   useLayoutEffect,
   useMemo,
-} from 'react';
-import { createPortal } from 'react-dom';
+} from "react";
+import { createPortal } from "react-dom";
 
 // ============================================================================
 // Types
 // ============================================================================
 
-export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
-export type TooltipTriggerAnchor = 'child' | 'wrapper';
+export type TooltipPlacement = "top" | "bottom" | "left" | "right";
+export type TooltipTriggerAnchor = "child" | "wrapper";
 
 export interface TooltipProps {
   /** The content to display in the tooltip */
@@ -64,24 +64,24 @@ export interface TooltipProps {
 // Constants
 // ============================================================================
 
-const TOOLTIP_ID_PREFIX = 'tooltip-';
+const TOOLTIP_ID_PREFIX = "tooltip-";
 const TOOLTIP_OFFSET = 8; // Distance from trigger element
 const TOOLTIP_VIEWPORT_MARGIN = 16; // Minimum distance from viewport edges
 
 // CSS class constants
 const CSS_CLASSES = {
-  TOOLTIP: 'tooltip',
-  PERFECT_FLAT: 'perfect-flat',
-  VISIBLE: 'visible',
+  TOOLTIP: "tooltip",
+  PERFECT_FLAT: "perfect-flat",
+  VISIBLE: "visible",
 } as const;
 
 // Fallback placement order for each preferred placement
 // Prefer vertical (top/bottom) over horizontal for icon buttons
 const PLACEMENT_FALLBACKS: Record<TooltipPlacement, TooltipPlacement[]> = {
-  top: ['bottom', 'right', 'left'],
-  bottom: ['top', 'right', 'left'],
-  left: ['top', 'bottom', 'right'],
-  right: ['top', 'bottom', 'left'],
+  top: ["bottom", "right", "left"],
+  bottom: ["top", "right", "left"],
+  left: ["top", "bottom", "right"],
+  right: ["top", "bottom", "left"],
 };
 
 const OVERFLOW_WEIGHT = 1000;
@@ -138,19 +138,19 @@ function calculateIdealPosition(
   let left = 0;
 
   switch (placement) {
-    case 'top':
+    case "top":
       top = triggerTopInDocument - tooltipSize.height - TOOLTIP_OFFSET;
       left = triggerLeftInDocument + (triggerRect.width - tooltipSize.width) / 2;
       break;
-    case 'bottom':
+    case "bottom":
       top = triggerBottomInDocument + TOOLTIP_OFFSET;
       left = triggerLeftInDocument + (triggerRect.width - tooltipSize.width) / 2;
       break;
-    case 'left':
+    case "left":
       top = triggerTopInDocument + (triggerRect.height - tooltipSize.height) / 2;
       left = triggerLeftInDocument - tooltipSize.width - TOOLTIP_OFFSET;
       break;
-    case 'right':
+    case "right":
       top = triggerTopInDocument + (triggerRect.height - tooltipSize.height) / 2;
       left = triggerRightInDocument + TOOLTIP_OFFSET;
       break;
@@ -172,13 +172,15 @@ function clampToViewport(
   const maxLeft = viewport.width - tooltipSize.width - TOOLTIP_VIEWPORT_MARGIN;
   const maxTop = viewport.height - tooltipSize.height - TOOLTIP_VIEWPORT_MARGIN;
 
-  const clampedLeft = maxLeft >= min
-    ? Math.min(Math.max(left, min), maxLeft)
-    : (viewport.width - tooltipSize.width) / 2;
+  const clampedLeft =
+    maxLeft >= min
+      ? Math.min(Math.max(left, min), maxLeft)
+      : (viewport.width - tooltipSize.width) / 2;
 
-  const clampedTop = maxTop >= min
-    ? Math.min(Math.max(top, min), maxTop)
-    : (viewport.height - tooltipSize.height) / 2;
+  const clampedTop =
+    maxTop >= min
+      ? Math.min(Math.max(top, min), maxTop)
+      : (viewport.height - tooltipSize.height) / 2;
 
   return { top: clampedTop, left: clampedLeft };
 }
@@ -201,8 +203,8 @@ function getOverflowDistance(
   return overflowTop + overflowLeft + overflowBottom + overflowRight;
 }
 
-function getPlacementAxis(placement: TooltipPlacement): 'vertical' | 'horizontal' {
-  return placement === 'top' || placement === 'bottom' ? 'vertical' : 'horizontal';
+function getPlacementAxis(placement: TooltipPlacement): "vertical" | "horizontal" {
+  return placement === "top" || placement === "bottom" ? "vertical" : "horizontal";
 }
 
 function getPlacementOrder(preferredPlacement: TooltipPlacement): TooltipPlacement[] {
@@ -217,7 +219,7 @@ function getAlignmentDistance(
   left: number,
   tooltipSize: TooltipSize
 ): number {
-  if (placement === 'top' || placement === 'bottom') {
+  if (placement === "top" || placement === "bottom") {
     const tooltipCenterX = left + tooltipSize.width / 2;
     const triggerCenterX = triggerRect.left + triggerRect.width / 2;
     return Math.abs(tooltipCenterX - triggerCenterX);
@@ -247,23 +249,25 @@ function findBestPlacement(
     // This makes clamped top/bottom placements preferred over side flips.
     const overflow = getOverflowDistance(clamped.top, clamped.left, tooltipSize, viewport);
     const displacement = Math.abs(clamped.top - ideal.top) + Math.abs(clamped.left - ideal.left);
-    const alignmentDistance = getAlignmentDistance(placement, triggerRect, clamped.top, clamped.left, tooltipSize);
+    const alignmentDistance = getAlignmentDistance(
+      placement,
+      triggerRect,
+      clamped.top,
+      clamped.left,
+      tooltipSize
+    );
     const currentAxis = getPlacementAxis(placement); // Cache to avoid duplicate call
     const axisSwitchPenalty = currentAxis === preferredAxis ? 0 : AXIS_SWITCH_WEIGHT;
-    const verticalPriorityPenalty = (
-      preferredAxis === 'vertical' && currentAxis === 'horizontal'
-    )
-      ? VERTICAL_PRIORITY_PENALTY
-      : 0;
+    const verticalPriorityPenalty =
+      preferredAxis === "vertical" && currentAxis === "horizontal" ? VERTICAL_PRIORITY_PENALTY : 0;
 
-    const score = (
+    const score =
       overflow * OVERFLOW_WEIGHT +
       displacement * DISPLACEMENT_WEIGHT +
       alignmentDistance * ALIGNMENT_WEIGHT +
       axisSwitchPenalty +
       verticalPriorityPenalty +
-      index * FALLBACK_WEIGHT
-    );
+      index * FALLBACK_WEIGHT;
 
     return {
       top: clamped.top,
@@ -284,9 +288,13 @@ function findBestPlacement(
 
   // Hard preference: for top/bottom requests, keep the final placement vertical whenever a
   // clamped vertical position can stay inside viewport.
-  if (preferredAxis === 'vertical') {
-    const verticalCandidates = scoredCandidates.filter((candidate) => getPlacementAxis(candidate.placement) === 'vertical');
-    const verticalFitCandidates = verticalCandidates.filter((candidate) => candidate.overflow === 0);
+  if (preferredAxis === "vertical") {
+    const verticalCandidates = scoredCandidates.filter(
+      (candidate) => getPlacementAxis(candidate.placement) === "vertical"
+    );
+    const verticalFitCandidates = verticalCandidates.filter(
+      (candidate) => candidate.overflow === 0
+    );
 
     if (verticalFitCandidates.length > 0) {
       const bestVertical = bestByScore(verticalFitCandidates);
@@ -305,19 +313,19 @@ function findBestPlacement(
 export function Tooltip({
   content,
   children,
-  placement = 'top',
+  placement = "top",
   delay = 300,
-  className = '',
-  wrapperClassName = '',
+  className = "",
+  wrapperClassName = "",
   wrapperStyle,
-  triggerAnchor = 'child',
+  triggerAnchor = "child",
   anchorSelector,
 }: TooltipProps) {
   const [isMounted, setIsMounted] = useState(false);
   const [isShown, setIsShown] = useState(false);
   const tooltipId = useMemo(() => {
     // Use crypto.randomUUID() if available, otherwise fall back to random string
-    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    if (typeof crypto !== "undefined" && crypto.randomUUID) {
       return `${TOOLTIP_ID_PREFIX}${crypto.randomUUID()}`;
     }
     return `${TOOLTIP_ID_PREFIX}${Math.random().toString(36).slice(2, 11)}`;
@@ -343,7 +351,7 @@ export function Tooltip({
       }
     }
 
-    if (triggerAnchor === 'wrapper') {
+    if (triggerAnchor === "wrapper") {
       return wrapperElement;
     }
 
@@ -414,11 +422,11 @@ export function Tooltip({
       });
     };
 
-    window.addEventListener('resize', handleViewportChange);
-    window.addEventListener('scroll', handleViewportChange, true);
+    window.addEventListener("resize", handleViewportChange);
+    window.addEventListener("scroll", handleViewportChange, true);
 
     let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(handleViewportChange);
 
       if (triggerRef.current) {
@@ -433,8 +441,8 @@ export function Tooltip({
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
       }
-      window.removeEventListener('resize', handleViewportChange);
-      window.removeEventListener('scroll', handleViewportChange, true);
+      window.removeEventListener("resize", handleViewportChange);
+      window.removeEventListener("scroll", handleViewportChange, true);
       resizeObserver?.disconnect();
     };
   }, [isMounted, computePosition]);
@@ -486,33 +494,48 @@ export function Tooltip({
   }, [children.props]);
 
   // Create wrapper handlers that call both original and tooltip handlers
-  const handleMouseEnterWrapper = useCallback((e: React.MouseEvent) => {
-    handleMouseEnter();
-    childHandlers.originalOnMouseEnter?.(e);
-  }, [handleMouseEnter, childHandlers]);
+  const handleMouseEnterWrapper = useCallback(
+    (e: React.MouseEvent) => {
+      handleMouseEnter();
+      childHandlers.originalOnMouseEnter?.(e);
+    },
+    [handleMouseEnter, childHandlers]
+  );
 
-  const handleMouseLeaveWrapper = useCallback((e: React.MouseEvent) => {
-    handleMouseLeave();
-    childHandlers.originalOnMouseLeave?.(e);
-  }, [handleMouseLeave, childHandlers]);
+  const handleMouseLeaveWrapper = useCallback(
+    (e: React.MouseEvent) => {
+      handleMouseLeave();
+      childHandlers.originalOnMouseLeave?.(e);
+    },
+    [handleMouseLeave, childHandlers]
+  );
 
   // Build tooltip CSS classes - use actual placement for arrow direction
-  const tooltipClasses = useMemo(() => [
-    CSS_CLASSES.TOOLTIP,
-    `${CSS_CLASSES.TOOLTIP}-${actualPlacement}`,
-    CSS_CLASSES.PERFECT_FLAT,
-    isShown ? CSS_CLASSES.VISIBLE : '',
-    className,
-  ].filter(Boolean).join(' '), [actualPlacement, isShown, className]);
+  const tooltipClasses = useMemo(
+    () =>
+      [
+        CSS_CLASSES.TOOLTIP,
+        `${CSS_CLASSES.TOOLTIP}-${actualPlacement}`,
+        CSS_CLASSES.PERFECT_FLAT,
+        isShown ? CSS_CLASSES.VISIBLE : "",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    [actualPlacement, isShown, className]
+  );
 
   // CSS custom properties for tooltip positioning
-  const tooltipStyle = useMemo(() => ({
-    position: 'fixed' as const,
-    top: isShown ? `${position.top}px` : '-9999px',
-    left: isShown ? `${position.left}px` : '-9999px',
-    zIndex: 9999,
-    pointerEvents: 'none' as const,
-  }), [isShown, position.top, position.left]);
+  const tooltipStyle = useMemo(
+    () => ({
+      position: "fixed" as const,
+      top: isShown ? `${position.top}px` : "-9999px",
+      left: isShown ? `${position.left}px` : "-9999px",
+      zIndex: 9999,
+      pointerEvents: "none" as const,
+    }),
+    [isShown, position.top, position.left]
+  );
 
   return (
     <>
@@ -522,7 +545,7 @@ export function Tooltip({
         onMouseLeave={handleMouseLeaveWrapper}
         className={wrapperClassName}
         style={{
-          display: wrapperStyle?.display ?? 'inline-flex',
+          display: wrapperStyle?.display ?? "inline-flex",
           ...wrapperStyle,
         }}
         aria-describedby={tooltipId}

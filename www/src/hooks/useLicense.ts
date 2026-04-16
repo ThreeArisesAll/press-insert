@@ -150,7 +150,7 @@ export function useLicense() {
     (licenseKey: string, instanceId?: string) => {
       verifyMutation.mutate({ licenseKey, instanceId });
     },
-    [verifyMutation],
+    [verifyMutation]
   );
 
   // 激活许可证函数
@@ -169,7 +169,7 @@ export function useLicense() {
         deviceInfo,
       });
     },
-    [activateMutation, licenseState.licenseKey],
+    [activateMutation, licenseState.licenseKey]
   );
 
   // 撤销许可证函数
@@ -239,7 +239,7 @@ export interface GetLicenseOptions {
 export function useGetLicense(
   params: GetLicenseParams,
   enabled = true,
-  options: GetLicenseOptions = {},
+  options: GetLicenseOptions = {}
 ) {
   const {
     enableInitialWait = false,
@@ -282,8 +282,9 @@ export function useGetLicense(
       if (enableInitialWait && attemptIndex < initialRetryCount) {
         // 初始等待期：使用固定的短间隔重试
         console.log(
-          `Initial wait period: retry ${attemptIndex + 1
-          }/${initialRetryCount} after ${initialRetryInterval}ms`,
+          `Initial wait period: retry ${
+            attemptIndex + 1
+          }/${initialRetryCount} after ${initialRetryInterval}ms`
         );
         return initialRetryInterval;
       }
@@ -291,7 +292,7 @@ export function useGetLicense(
       // 递增延迟期：使用原来的递增延迟策略
       const delayIndex = Math.max(
         0,
-        enableInitialWait ? attemptIndex - initialRetryCount : attemptIndex,
+        enableInitialWait ? attemptIndex - initialRetryCount : attemptIndex
       );
 
       const delays = [1000, 2000, 3000, 5000, 8000, 10000, 15000, 20000];

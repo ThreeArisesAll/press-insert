@@ -4,10 +4,10 @@
  * Displays a prompt for free users to upgrade to premium.
  */
 
-import React, { useState } from 'react';
-import { CrownIcon, CheckIcon } from './icons';
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from './modals/ModalTemplate';
-import { openPurchasePage } from '../utils/externalLinks';
+import React, { useState } from "react";
+import { CrownIcon, CheckIcon } from "./icons";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./modals/ModalTemplate";
+import { openPurchasePage } from "../utils/externalLinks";
 
 // ============================================================================
 // Types
@@ -28,11 +28,7 @@ interface Feature {
 // Component
 // ============================================================================
 
-export const UpgradePrompt: React.FC<UpgradePromptProps> = ({
-  onClose,
-  onUpgrade,
-  feature,
-}) => {
+export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade, feature }) => {
   const [isClosing, setIsClosing] = useState(false);
 
   const handleClose = () => {
@@ -53,20 +49,20 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({
 
   const premiumFeatures: Feature[] = [
     {
-      title: 'Unlimited Custom Libraries',
-      description: 'Create any number of custom content libraries to better organize your content.',
+      title: "Unlimited Custom Libraries",
+      description: "Create any number of custom content libraries to better organize your content.",
     },
     {
-      title: 'Priority Support',
-      description: 'Get faster technical support responses.',
+      title: "Priority Support",
+      description: "Get faster technical support responses.",
     },
     {
-      title: 'Early Access to Features',
-      description: 'Try upcoming features before general release.',
+      title: "Early Access to Features",
+      description: "Try upcoming features before general release.",
     },
     {
-      title: 'Continuous Updates',
-      description: 'Receive ongoing improvements and updates.',
+      title: "Continuous Updates",
+      description: "Receive ongoing improvements and updates.",
     },
   ];
 
@@ -76,35 +72,32 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({
       onClose={handleClose}
       onConfirmShortcut={handleUpgrade}
       title="Upgrade to Press Insert Pro"
-      description={feature
-        ? `Unlock ${feature} for the complete experience.`
-        : 'Unlock all premium features and boost your productivity.'}
+      description={
+        feature
+          ? `Unlock ${feature} for the complete experience.`
+          : "Unlock all premium features and boost your productivity."
+      }
       maxWidth="lg"
       titleAlign="center"
       showCloseButton={Boolean(onClose)}
-      className={isClosing ? 'opacity-0 transition-opacity duration-200' : ''}
+      className={isClosing ? "opacity-0 transition-opacity duration-200" : ""}
     >
       <p className="text-center text-foreground-variant">
         {feature
           ? `Unlock "${feature}" for the complete experience.`
-          : 'Unlock all premium features and boost your productivity.'}
+          : "Unlock all premium features and boost your productivity."}
       </p>
 
       <ModalSection>
         <div className="space-y-2">
           {premiumFeatures.map((item) => (
-            <div
-              key={item.title}
-              className="flex items-start gap-3 p-3 bg-surface rounded-xl"
-            >
+            <div key={item.title} className="flex items-start gap-3 p-3 bg-surface rounded-xl">
               <div className="flex-shrink-0 p-2 rounded-lg bg-secondary/10 text-secondary">
                 <CheckIcon className="w-5 h-5" />
               </div>
               <div className="flex-1">
                 <div className="font-medium text-foreground">{item.title}</div>
-                <div className="text-sm text-foreground-variant">
-                  {item.description}
-                </div>
+                <div className="text-sm text-foreground-variant">{item.description}</div>
               </div>
             </div>
           ))}
@@ -113,9 +106,7 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({
 
       {feature && (
         <div className="p-3 bg-surface-variant/50 rounded-xl">
-          <div className="text-sm text-foreground-variant">
-            Free version limit: {feature}
-          </div>
+          <div className="text-sm text-foreground-variant">Free version limit: {feature}</div>
           <div className="text-sm text-foreground mt-1">
             Use this feature without limits after upgrading to Pro.
           </div>
@@ -171,12 +162,7 @@ export const FeatureLockedPrompt: React.FC<FeatureLockedPromptProps> = ({
   featureName,
   onClose,
 }) => {
-  return (
-    <UpgradePrompt
-      feature={featureName}
-      onClose={onClose}
-    />
-  );
+  return <UpgradePrompt feature={featureName} onClose={onClose} />;
 };
 
 export default UpgradePrompt;
