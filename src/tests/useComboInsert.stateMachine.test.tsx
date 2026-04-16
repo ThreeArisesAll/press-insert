@@ -3,13 +3,12 @@
  *
  * Tests complete state transitions for combo insert:
  * - normal → combo-input (via - key)
- * - combo-input → assemble (via Enter with selections)
- * - assemble → combo-input (via + to add more)
- * - assemble → normal (via successful insert or Escape)
+ * - combo-input → normal (via Enter with selections - direct insert)
  * - combo-input → normal (via Escape or no items)
+ * - assemble → combo-input (via + to add more) [legacy - assemble is now transient]
  *
  * Edge cases:
- * - Empty selection entering assemble
+ * - Empty selection handling
  * - Invalid display ID handling
  * - MAX_ID_DIGITS buffer limit
  * - Concurrent operation protection
@@ -335,22 +334,24 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.error).toBe("Please select content to combine first");
     });
 
-    it("flushes buffer before entering assemble state", () => {
+    it("flushes buffer and directly inserts when Enter pressed with selections", async () => {
       renderHook(() => useComboInsert());
 
       act(() => {
         pressKey("-");
         pressKey("1");
-        // Don't press +, just press Enter
+        // Don't press +, just press Enter - buffer should be flushed and insert triggered
       });
 
-      act(() => {
+      // Use async act to wait for the async performInsert to complete
+      await act(async () => {
         pressKey("Enter");
       });
 
-      // Should have added ID 1 to selections
-      expect(useComboStore.getState().selectedIds).toEqual([1]);
-      expect(useComboStore.getState().comboState).toBe("assemble");
+      // After successful insert, combo state is reset (normal state, cleared selections)
+      expect(useComboStore.getState().comboState).toBe("normal");
+      // comboItems and selectedIds are cleared after resetComboFlow
+      expect(useComboStore.getState().selectedIds).toEqual([]);
     });
 
     it("triggers onAssemble callback when entering assemble state", () => {
@@ -372,7 +373,7 @@ describe("useComboInsert complete state machine", () => {
   });
 
   describe("assemble state behavior", () => {
-    it("shows preview text with all selected items", () => {
+    it("shows preview text with all selected items during brief assemble state", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
@@ -386,30 +387,14 @@ describe("useComboInsert complete state machine", () => {
         pressKey("Enter");
       });
 
+      // Preview text should be set during the brief assemble state before insert completes
+      // Note: With direct insert, this state is transient
       expect(result.current.previewText).toBe("Alpha Beta");
     });
 
-    it("allows adding more items via plus key to return to combo-input", () => {
-      renderHook(() => useComboInsert());
-
-      act(() => {
-        pressKey("-");
-        pressKey("1");
-        pressKey("+");
-      });
-
-      act(() => {
-        pressKey("Enter");
-      });
-
-      expect(useComboStore.getState().comboState).toBe("assemble");
-
-      act(() => {
-        pressKey("+");
-      });
-
-      expect(useComboStore.getState().comboState).toBe("combo-input");
-    });
+    // This test is removed because the new flow doesn't allow returning to combo-input from assemble.
+    // Enter in combo-input now directly triggers insert, bypassing the assemble preview state.
+    // To add more items, user should press Escape to cancel and start fresh.
 
     it("returns to normal state after successful insert", async () => {
       mockComboPerformInsertSequence.mockResolvedValue({

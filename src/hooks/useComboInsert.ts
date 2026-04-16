@@ -7,7 +7,7 @@
  * - Multi-digit ID accumulation buffer (e.g., type "57" then "+")
  * - Display with + connection (e.g., "1 + 57 + 152 + 309")
  * - Backspace to delete last buffer digit, or remove last selection if buffer empty
- * - Enter to finalize current buffer + preview, then Enter again to insert
+ * - Enter to directly insert combined content (no preview step)
  *
  * Number keys in combo insert mode resolve global Display IDs across libraries.
  */
@@ -218,22 +218,48 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
         if (latestComboState === "combo-input") {
           isHandlingActionRef.current = true;
-          try {
-            // Flush any remaining buffer first
-            flushIdBuffer();
 
-            // Check if we have items to assemble (use latest state)
-            const latestSelectedIds = useComboStore.getState().selectedIds;
-            if (latestSelectedIds.length > 0) {
-              enterAssembleState();
-              callbacksRef.current?.onAssemble?.();
-            } else {
-              const { setError } = useComboStore.getState();
-              setError("Please select content to combine first");
-            }
-          } finally {
+          // Flush buffer and check synchronously
+          flushIdBuffer();
+          const latestSelectedIds = useComboStore.getState().selectedIds;
+
+          if (latestSelectedIds.length === 0) {
+            const { setError } = useComboStore.getState();
+            setError("Please select content to combine first");
             isHandlingActionRef.current = false;
+            return;
           }
+
+          // Build combo result (enter assemble state internally)
+          enterAssembleState();
+          callbacksRef.current?.onAssemble?.();
+
+          const executeInsert = async () => {
+            // Resolve template values before insert
+            const latestState = useComboStore.getState();
+            const templateSourceText = latestState.comboResult?.templateText ?? "";
+            const templateValues =
+              templateSourceText.trim().length > 0
+                ? await resolveTemplateValuesForText(templateSourceText)
+                : EMPTY_TEMPLATE_VALUES;
+            if (templateValues === null) {
+              return;
+            }
+
+            await performInsert(templateValues);
+          };
+
+          executeInsert()
+            .then(() => {
+              setInputMode("normal");
+            })
+            .catch((err) => {
+              const { setError } = useComboStore.getState();
+              setError(err.message || "Insert operation failed");
+            })
+            .finally(() => {
+              isHandlingActionRef.current = false;
+            });
         } else if (latestComboState === "assemble") {
           isHandlingActionRef.current = true;
           const executeInsert = async () => {

@@ -118,7 +118,7 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
         { key: "Esc", label: "CANCEL" },
         { key: "Backspace", label: "DELETE" },
         { key: "+", label: "CONFIRM ID" },
-        { key: "Enter", label: "PREVIEW" },
+        { key: "Enter", label: "INSERT" },
       ];
     }
 

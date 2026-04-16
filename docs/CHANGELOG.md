@@ -1,5 +1,10 @@
 # CHANGELOG.md
 
+- 优化：Combo Insert 链路中按 Enter 直接插入内容，无需预览步骤
+  - 变更：在 `combo-input` 状态下按 Enter 时，直接调用 `performInsert()` 执行插入，跳过原来的 `assemble` 预览状态
+  - 修复 ✅：`useComboInsert.ts` 中 `combo-input` 状态的 Enter 处理逻辑调整为：flush buffer → 检查选择 → enterAssembleState 构建 comboResult → 直接执行插入
+  - UI 更新：`ComboIndicator.tsx` 中 `combo-input` 状态的 Enter 提示从 "PREVIEW" 改为 "INSERT"
+  - 提交：`src/hooks/useComboInsert.ts`, `src/tests/useComboInsert.stateMachine.test.tsx`, `src/components/ComboIndicator.tsx`
 - 修复：Combo Insert 链路中按 "-" 键时错误触发 ID 确认逻辑
   - 根因：`isComboSeparatorKey` 函数错误地将 `-`（activation key）包含为 separator key，导致在 `combo-input` 状态下按 `-` 时触发 `flushIdBuffer()`
   - 修复 ✅：从 `isComboSeparatorKey` 中移除 `-` 和 numpad `-`，separator key 只保留 `+` 和 numpad `+`
