@@ -1,11 +1,10 @@
 import { Fragment, useEffect, useRef } from "react";
 import type { ReactElement } from "react";
-import type { Content } from "../types";
+import type { ComboState } from "../store/useComboStore";
 
 export interface ComboIndicatorProps {
-  comboState: "normal" | "combo-input" | "assemble" | "insert";
+  comboState: ComboState;
   selectedIds: number[];
-  comboItems: ComboItem[];
   previewText: string;
   error: string | null;
   isInserting: boolean;
@@ -13,13 +12,6 @@ export interface ComboIndicatorProps {
   currentIdBuffer?: string;
   cancel?: () => void;
   showAnimation?: boolean;
-}
-
-export interface ComboItem {
-  id: number;
-  content: Content | null;
-  isImage: boolean;
-  preview: string;
 }
 
 interface KeyHint {
@@ -41,7 +33,7 @@ const ASSEMBLE_KEY_HINTS: KeyHint[] = [
 ];
 
 function getDisplayIds(
-  comboState: ComboIndicatorProps["comboState"],
+  comboState: ComboState,
   selectedIds: number[],
   currentIdBuffer: string
 ): string {
@@ -62,11 +54,7 @@ function getStatusText(isError: boolean): string {
   return isError ? "Invalid ID" : "Combo Insert";
 }
 
-function getStatusSubtext(
-  comboState: ComboIndicatorProps["comboState"],
-  isError: boolean,
-  selectedCount: number
-): string {
+function getStatusSubtext(comboState: ComboState, isError: boolean, selectedCount: number): string {
   if (isError) {
     return "ERROR";
   }
@@ -83,7 +71,7 @@ function getStatusSubtext(
   }
 }
 
-function getKeyHints(comboState: ComboIndicatorProps["comboState"]): KeyHint[] {
+function getKeyHints(comboState: ComboState): KeyHint[] {
   switch (comboState) {
     case "combo-input":
       return COMBO_INPUT_KEY_HINTS;
@@ -99,12 +87,19 @@ export function ComboIndicator({
   selectedIds,
   previewText,
   error,
+  isInserting,
   imageCount,
   currentIdBuffer = "",
   cancel,
   showAnimation = true,
 }: ComboIndicatorProps): ReactElement | null {
   const previewRef = useRef<HTMLPreElement>(null);
+  const backdropTransitionClass = showAnimation
+    ? "transition-opacity duration-200 transition-safe"
+    : "transition-none";
+  const surfaceTransitionClass = showAnimation
+    ? "transition-all duration-200 transition-safe"
+    : "transition-none";
 
   useEffect(() => {
     const pre = previewRef.current;
@@ -122,7 +117,8 @@ export function ComboIndicator({
 
   const displayIds = getDisplayIds(comboState, selectedIds, currentIdBuffer);
   const isError = error !== null;
-  const keyHints = getKeyHints(comboState);
+  const canCancel = Boolean(cancel) && !isInserting && comboState !== "insert";
+  const keyHints = canCancel ? getKeyHints(comboState) : [];
   const statusText = getStatusText(isError);
   const statusSubtext = getStatusSubtext(comboState, isError, selectedIds.length);
   const showPreview = (previewText || imageCount > 0) && !isError;
@@ -132,25 +128,20 @@ export function ComboIndicator({
       <div
         className={`
           fixed inset-0 z-40 bg-black/80
-          transition-opacity duration-200
-          ${showAnimation ? "transition-safe" : ""}
+          ${backdropTransitionClass}
         `}
         data-testid="combo-indicator-backdrop"
-        onClick={cancel}
+        onClick={canCancel ? cancel : undefined}
         aria-hidden="true"
       />
 
       <div
         className={`
-          fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50
+          fixed top-1/2 left-1/2 z-50 w-screen -translate-x-1/2 -translate-y-1/2
           bg-background border-y py-4
-          transition-all duration-200
-          ${showAnimation ? "transition-safe" : ""}
+          ${surfaceTransitionClass}
           ${isError ? "border-destructive" : "border-secondary"}
         `}
-        style={{
-          width: "max(100vw)",
-        }}
         role="status"
         aria-live="polite"
         aria-label={`Combo Insert Mode: ${displayIds}`}
@@ -159,7 +150,8 @@ export function ComboIndicator({
           <div
             className={`
               mx-4 flex min-h-10 flex-shrink-0 items-center justify-center rounded-lg p-4
-              text-md font-bold text-foreground transition-all duration-200
+              text-md font-bold text-foreground
+              ${surfaceTransitionClass}
               ${isError ? "bg-destructive" : "bg-secondary"}
             `}
           >
@@ -176,7 +168,7 @@ export function ComboIndicator({
           <div
             className={`
               border-y border-border/20 bg-surface p-4 text-center
-              transition-all duration-200 transition-safe
+              ${surfaceTransitionClass}
             `}
           >
             <p className="text-sm font-bold text-destructive">{error}</p>
@@ -190,7 +182,7 @@ export function ComboIndicator({
           <div
             className={`
               my-4 border-y border-border/20 p-4
-              transition-all duration-200 transition-safe
+              ${surfaceTransitionClass}
             `}
           >
             <div className="rounded-lg bg-surface p-4">
@@ -215,7 +207,7 @@ export function ComboIndicator({
           </div>
         )}
 
-        {!isError && (
+        {!isError && keyHints.length > 0 && (
           <div className="flex flex-wrap items-center justify-center gap-1 px-4 text-xs text-foreground-variant">
             {keyHints.map((hint, index) => (
               <Fragment key={`${hint.key}-${hint.label}`}>

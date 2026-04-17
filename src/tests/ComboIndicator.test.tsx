@@ -8,7 +8,6 @@ const buildProps = (
 ): ComponentProps<typeof ComboIndicator> => ({
   comboState: "combo-input",
   selectedIds: [1],
-  comboItems: [],
   previewText: "",
   error: null,
   isInserting: false,
@@ -47,5 +46,29 @@ describe("ComboIndicator", () => {
     render(<ComboIndicator {...buildProps()} />);
 
     expect(screen.getByText("1 +")).toBeInTheDocument();
+  });
+
+  it("does not allow backdrop cancellation while inserting", () => {
+    const cancel = vi.fn();
+
+    render(<ComboIndicator {...buildProps({ comboState: "insert", isInserting: true, cancel })} />);
+
+    fireEvent.click(screen.getByTestId("combo-indicator-backdrop"));
+
+    expect(cancel).not.toHaveBeenCalled();
+    expect(screen.queryByText("CANCEL")).not.toBeInTheDocument();
+  });
+
+  it("removes transition classes when showAnimation is false", () => {
+    render(<ComboIndicator {...buildProps({ showAnimation: false })} />);
+
+    const backdrop = screen.getByTestId("combo-indicator-backdrop");
+    const indicator = screen.getByRole("status");
+
+    expect(backdrop).toHaveClass("transition-none");
+    expect(backdrop).not.toHaveClass("transition-opacity", "duration-200", "transition-safe");
+    expect(indicator).toHaveClass("w-screen", "transition-none");
+    expect(indicator).not.toHaveAttribute("style");
+    expect(indicator).not.toHaveClass("transition-all", "duration-200", "transition-safe");
   });
 });

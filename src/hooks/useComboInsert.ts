@@ -489,7 +489,6 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     // State for ComboIndicator component
     comboState,
     selectedIds,
-    comboItems,
     previewText,
     error: comboError,
     isInserting,
