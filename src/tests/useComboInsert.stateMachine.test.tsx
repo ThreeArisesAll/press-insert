@@ -246,27 +246,66 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.error).toBe("Display ID 9 not found");
     });
 
-    it("keeps combo mode active when Backspace is pressed in an empty invalid state", () => {
+    it("keeps the invalid ID in the buffer after a failed flush", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
         pressKey("-");
         pressKey("9");
+        pressKey("9");
         pressKey("+");
       });
 
       expect(result.current.comboState).toBe("combo-input");
-      expect(result.current.currentIdBuffer).toBe("");
-      expect(result.current.error).toBe("Display ID 9 not found");
+      expect(result.current.currentIdBuffer).toBe("99");
+      expect(result.current.error).toBe("Display ID 99 not found");
       expect(useAppStore.getState().inputMode).toBe("combo");
+    });
+
+    it("Backspace edits the invalid ID instead of leaving combo mode", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("9");
+        pressKey("9");
+        pressKey("+");
+      });
 
       act(() => {
         pressKey("Backspace");
       });
 
       expect(result.current.comboState).toBe("combo-input");
-      expect(result.current.currentIdBuffer).toBe("");
+      expect(result.current.currentIdBuffer).toBe("9");
       expect(result.current.error).toBeNull();
+      expect(useAppStore.getState().inputMode).toBe("combo");
+    });
+
+    it("Backspace trims the invalid trailing ID before touching confirmed selections", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+        pressKey("9");
+        pressKey("9");
+        pressKey("+");
+      });
+
+      expect(result.current.selectedIds).toEqual([1]);
+      expect(result.current.currentIdBuffer).toBe("99");
+      expect(result.current.error).toBe("Display ID 99 not found");
+
+      act(() => {
+        pressKey("Backspace");
+      });
+
+      expect(result.current.selectedIds).toEqual([1]);
+      expect(result.current.currentIdBuffer).toBe("9");
+      expect(result.current.error).toBeNull();
+      expect(result.current.comboState).toBe("combo-input");
       expect(useAppStore.getState().inputMode).toBe("combo");
     });
 

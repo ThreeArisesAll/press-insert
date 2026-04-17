@@ -160,9 +160,6 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     if (!buffer) return false;
 
     const targetId = parseInt(buffer, 10);
-    // Clear buffer before processing
-    clearIdBuffer();
-
     if (isNaN(targetId)) {
       return false;
     }
@@ -171,6 +168,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     const content = findContentByDisplayId(indexedContents, targetId);
 
     if (content) {
+      clearIdBuffer();
       addSelectedId(targetId, content);
       return true;
     } else {
@@ -243,6 +241,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
           const newBuffer = currentIdBufferRef.current.slice(0, -1);
           currentIdBufferRef.current = newBuffer;
           setCurrentIdBuffer(newBuffer);
+          useComboStore.getState().setError(null);
         } else {
           const comboStore = useComboStore.getState();
 
