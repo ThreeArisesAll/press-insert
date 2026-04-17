@@ -110,6 +110,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const [locateState, setLocateState] = useState<LocateState>("idle");
   const [matchedContentState, setMatchedContentState] = useState<Content | null>(null);
   const [isInvalidState, setIsInvalidState] = useState(false);
+  const locateStateRef = useRef<LocateState>("idle");
   const contentIndex = useMemo(() => {
     const index = new Map<number, Content>();
     for (const content of contents) {
@@ -126,6 +127,11 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
   callbacksRef.current = callbacks;
 
+  const updateLocateState = useCallback((nextState: LocateState): void => {
+    locateStateRef.current = nextState;
+    setLocateState(nextState);
+  }, []);
+
   const emitInputChanged = useCallback((result: LocateResult): void => {
     callbacksRef.current?.onInputChanged?.(result);
   }, []);
@@ -138,16 +144,16 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         matchedContent: null,
         isInvalid: false,
       });
-      setLocateState("inputting");
+      updateLocateState("inputting");
       setMatchedContentState(null);
       setIsInvalidState(false);
     },
-    [emitInputChanged]
+    [emitInputChanged, updateLocateState]
   );
 
   const setNotFoundState = useCallback(
     (buffer: string, isInvalid: boolean): void => {
-      setLocateState("not-found");
+      updateLocateState("not-found");
       setMatchedContentState(null);
       setIsInvalidState(isInvalid);
       emitInputChanged({
@@ -157,7 +163,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         isInvalid,
       });
     },
-    [emitInputChanged]
+    [emitInputChanged, updateLocateState]
   );
 
   /**
@@ -169,6 +175,20 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       debounceTimerRef.current = null;
     }
   }, []);
+
+  /**
+   * Reset locate state
+   */
+  const resetLocateState = useCallback(() => {
+    clearDebounceTimer();
+    clearInputBuffer();
+    setIsLocateMode(false);
+    updateLocateState("idle");
+    setMatchedContentState(null);
+    setIsInvalidState(false);
+    // Reset inputMode to 'normal' when locate state is reset
+    setInputMode("normal");
+  }, [clearDebounceTimer, clearInputBuffer, setInputMode, setIsLocateMode, updateLocateState]);
 
   /**
    * Start debounce timer
@@ -221,7 +241,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         if (matchedContent) {
           // Found matching content. Always sync selection first.
           setSelectedContentIdInStores(matchedContent.id);
-          setLocateState("located");
+          updateLocateState("located");
           setMatchedContentState(matchedContent);
           setIsInvalidState(false);
 
@@ -241,7 +261,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
             clearDebounceTimer();
             clearInputBuffer();
             setInputMode("normal");
-            setLocateState("idle");
+            updateLocateState("idle");
             setMatchedContentState(null);
             setIsInvalidState(false);
 
@@ -265,7 +285,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           setIsLocateMode(true);
           clearDebounceTimer();
           setInputMode("locate");
-          setLocateState("not-found");
+          updateLocateState("not-found");
           setMatchedContentState(null);
           setIsInvalidState(false);
 
@@ -286,26 +306,15 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       clearDebounceTimer,
       enqueueNotification,
       setInputMode,
+      setIsLocateMode,
       setNotFoundState,
       emitInputChanged,
+      resetLocateState,
+      updateLocateState,
     ]
   );
 
   performLocateRef.current = performLocate;
-
-  /**
-   * Reset locate state
-   */
-  const resetLocateState = useCallback(() => {
-    clearDebounceTimer();
-    clearInputBuffer();
-    setIsLocateMode(false);
-    setLocateState("idle");
-    setMatchedContentState(null);
-    setIsInvalidState(false);
-    // Reset inputMode to 'normal' when locate state is reset
-    setInputMode("normal");
-  }, [clearDebounceTimer, clearInputBuffer, setInputMode, setIsLocateMode]);
 
   /**
    * Cancel locate
@@ -356,10 +365,13 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           setInputMode("locate");
         }
 
-        // Append number
+        // After a not-found result, the next digit should start a fresh ID
+        // instead of extending the invalid one the user just typed.
         const digit = DIGIT_KEY_MAP[key];
         const currentBuffer = useAppStore.getState().inputBuffer;
-        const newBuffer = currentBuffer + digit;
+        const shouldReplaceBuffer =
+          useAppStore.getState().isLocateMode && locateStateRef.current === "not-found";
+        const newBuffer = shouldReplaceBuffer ? digit : currentBuffer + digit;
 
         // Limit input length (max 6 digits)
         if (newBuffer.length <= MAX_QUICK_INSERT_LENGTH) {

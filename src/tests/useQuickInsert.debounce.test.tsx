@@ -185,6 +185,47 @@ describe("useQuickInsert debounce locate", () => {
     expect(result.current.isInvalid).toBe(false);
   });
 
+  it("restarts the display ID buffer after a not-found result", async () => {
+    const { result } = renderHook(() => useQuickInsert());
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true })
+      );
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(1500);
+      await Promise.resolve();
+    });
+
+    expect(result.current.state).toBe("not-found");
+    expect(useAppStore.getState().inputBuffer).toBe("9");
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true })
+      );
+    });
+
+    expect(useAppStore.getState().inputBuffer).toBe("1");
+    expect(result.current.state).toBe("inputting");
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true })
+      );
+    });
+
+    expect(useAppStore.getState().inputBuffer).toBe("12");
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+      );
+    });
+  });
+
   it("matches global display ID even when content belongs to another library", async () => {
     act(() => {
       const store = useAppStore.getState();
