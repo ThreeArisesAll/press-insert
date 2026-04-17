@@ -333,6 +333,29 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.error).toBeNull();
     });
 
+    it("replaces an invalid display ID buffer when typing a new digit after the error", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("9");
+        pressKey("9");
+        pressKey("+");
+      });
+
+      expect(result.current.currentIdBuffer).toBe("99");
+      expect(result.current.error).toBe("Display ID 99 not found");
+
+      act(() => {
+        pressKey("1");
+      });
+
+      expect(result.current.currentIdBuffer).toBe("1");
+      expect(result.current.error).toBeNull();
+      expect(result.current.comboState).toBe("combo-input");
+      expect(useAppStore.getState().inputMode).toBe("combo");
+    });
+
     it("removes last digit on backspace when buffer not empty", () => {
       const { result } = renderHook(() => useComboInsert());
 

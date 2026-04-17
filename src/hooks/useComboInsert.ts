@@ -382,12 +382,14 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
         const digit = DIGIT_KEY_MAP[key];
         if (currentIdBufferRef.current.length < MAX_ID_DIGITS) {
-          const newBuffer = currentIdBufferRef.current + digit;
+          const comboStore = useComboStore.getState();
+          const shouldReplaceInvalidBuffer =
+            comboStore.error !== null && currentIdBufferRef.current.length > 0;
+          const newBuffer = shouldReplaceInvalidBuffer ? digit : currentIdBufferRef.current + digit;
           currentIdBufferRef.current = newBuffer;
           setCurrentIdBuffer(newBuffer);
-          // Clear any previous error when user starts typing
-          const { setError } = useComboStore.getState();
-          setError(null);
+          // Clear any previous error when user starts typing.
+          comboStore.setError(null);
         }
       }
     },
