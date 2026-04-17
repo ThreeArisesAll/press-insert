@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::insert_session::{end_main_window_input_flow, ShortcutGlobalState};
+
 // ============================================================================
 // Data Models
 // ============================================================================
@@ -253,6 +255,8 @@ pub async fn hide_main_window(app_handle: AppHandle) -> Result<(), String> {
     if let Some(window) = app_handle.get_webview_window("main") {
         window.hide().map_err(|e| e.to_string())?;
     }
+    let shortcut_state: State<ShortcutGlobalState> = app_handle.state();
+    end_main_window_input_flow(shortcut_state.inner())?;
     Ok(())
 }
 
@@ -369,6 +373,13 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
                         api.prevent_close();
                         if let Some(w) = app_handle_clone.get_webview_window("main") {
                             let _ = w.hide();
+                        }
+                        let shortcut_state: State<ShortcutGlobalState> = app_handle_clone.state();
+                        if let Err(error) = end_main_window_input_flow(shortcut_state.inner()) {
+                            eprintln!(
+                                "[window] Failed to clear main window input flow on tray close: {}",
+                                error
+                            );
                         }
                     }
                     WindowBehaviorMode::Normal | WindowBehaviorMode::AlwaysOnTop => {

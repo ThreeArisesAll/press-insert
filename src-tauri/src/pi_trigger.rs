@@ -326,7 +326,10 @@ fn lookup_direct_insert_parts(
     build_direct_insert_parts_from_contents(display_ids, &contents, auto_append_space)
 }
 
-fn paste_parts_with_restore(app_handle: &AppHandle, parts: &[DirectInsertPart]) -> Result<(), String> {
+fn paste_parts_with_restore(
+    app_handle: &AppHandle,
+    parts: &[DirectInsertPart],
+) -> Result<(), String> {
     let mut clipboard =
         arboard::Clipboard::new().map_err(|error| format!("Clipboard unavailable: {}", error))?;
     let previous_text = clipboard.get_text().ok();

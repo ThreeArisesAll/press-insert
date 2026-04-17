@@ -191,6 +191,22 @@ pub(crate) fn clear_insert_session(
     Ok(())
 }
 
+pub(crate) fn set_main_window_visibility(
+    state: &ShortcutGlobalState,
+    visible: bool,
+) -> Result<(), String> {
+    *state
+        .is_window_visible
+        .lock()
+        .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = visible;
+    Ok(())
+}
+
+pub(crate) fn end_main_window_input_flow(state: &ShortcutGlobalState) -> Result<(), String> {
+    set_main_window_visibility(state, false)?;
+    clear_insert_session(state, InsertSessionOwner::MainWindow)
+}
+
 pub(crate) fn ensure_insert_session_available(
     state: &ShortcutGlobalState,
     owner: InsertSessionOwner,

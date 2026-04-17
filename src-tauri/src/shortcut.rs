@@ -8,9 +8,9 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use crate::insert_session::{
-    begin_insert_session, clear_insert_session, derive_focus_target,
-    ensure_insert_session_available, previous_window_has_strong_target, ForegroundWindowInfo,
-    InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState,
+    begin_insert_session, derive_focus_target, end_main_window_input_flow,
+    ensure_insert_session_available, previous_window_has_strong_target, set_main_window_visibility,
+    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState,
 };
 #[cfg(target_os = "macos")]
 use cocoa::base::{id, nil, BOOL, YES};
@@ -1637,6 +1637,30 @@ fn previous_window_snapshot(
         .clone())
 }
 
+fn activate_main_window_input_flow<F>(
+    state: &ShortcutGlobalState,
+    target: Option<crate::insert_session::InsertTargetIdentity>,
+    activate_window: F,
+) -> Result<(), String>
+where
+    F: FnOnce() -> Result<(), String>,
+{
+    ensure_insert_session_available(state, InsertSessionOwner::MainWindow)?;
+    begin_insert_session(state, InsertSessionOwner::MainWindow, target)?;
+
+    if let Err(error) = activate_window() {
+        let _ = end_main_window_input_flow(state);
+        return Err(error);
+    }
+
+    if let Err(error) = set_main_window_visibility(state, true) {
+        let _ = end_main_window_input_flow(state);
+        return Err(error);
+    }
+
+    Ok(())
+}
+
 fn begin_main_window_insert_guard<'a>(
     state: &'a ShortcutGlobalState,
     previous_window: &Option<ForegroundWindowInfo>,
@@ -2500,17 +2524,10 @@ pub async fn show_insert_window(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<ForegroundWindowInfo, String> {
     eprintln!("[show_insert_window] *** Starting show operation ***");
-    ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)?;
-
     // Store current foreground window info
     let observed_foreground = get_foreground_window_info_internal();
     let foreground_info =
         update_previous_window_from_observed(&state, observed_foreground, "[show_insert_window]")?;
-    begin_insert_session(
-        &state,
-        InsertSessionOwner::MainWindow,
-        derive_focus_target(&foreground_info),
-    )?;
     eprintln!(
         "[show_insert_window] Previous window: {:?}",
         foreground_info.window_title
@@ -2531,21 +2548,27 @@ pub async fn show_insert_window(
         "[show_insert_window] Current behavior mode: {:?}",
         *behavior_mode
     );
+    drop(behavior_mode);
 
     // Restore and focus through unified activation flow to avoid platform-specific
     // restore/focus races (notably taskbar flashing on Windows).
-    crate::window::restore_main_window_for_interaction(&app_handle, "[show_insert_window]")?;
+    activate_main_window_input_flow(
+        &state,
+        derive_focus_target(&foreground_info),
+        || -> Result<(), String> {
+            crate::window::restore_main_window_for_interaction(
+                &app_handle,
+                "[show_insert_window]",
+            )?;
 
-    // Note: We temporarily set always-on-top for quick insert regardless of mode
-    // after activation, so restore/focus has priority.
-    window
-        .set_always_on_top(true)
-        .map_err(|e| format!("Failed to set always on top: {}", e))?;
+            // Keep the quick insert window above the target app once activation succeeds.
+            window
+                .set_always_on_top(true)
+                .map_err(|e| format!("Failed to set always on top: {}", e))?;
 
-    *state
-        .is_window_visible
-        .lock()
-        .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = true;
+            Ok(())
+        },
+    )?;
 
     eprintln!("[show_insert_window] *** Window shown successfully ***");
 
@@ -2614,11 +2637,7 @@ pub async fn hide_insert_window(
         }
     }
 
-    *state
-        .is_window_visible
-        .lock()
-        .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = false;
-    let _ = clear_insert_session(&state, InsertSessionOwner::MainWindow);
+    end_main_window_input_flow(&state)?;
 
     Ok(true)
 }
@@ -3116,12 +3135,12 @@ pub fn init_shortcut_state() -> ShortcutGlobalState {
 #[cfg(test)]
 mod tests {
     use super::{
-        build_focus_restore_plan, build_insert_capability_diagnostics,
-        copy_image_to_clipboard_internal, get_insert_flow_thresholds,
-        is_clipboard_ready_for_content, preferred_clipboard_write_mode, prepare_combo_insert_parts,
-        prepare_insert_part_from_combo_input, prepare_insert_part_from_content,
-        update_previous_window_from_observed, ClipboardWriteMode, FocusRestorePlan, InsertFlowKind,
-        InsertPart, InsertPartInput, PasteHotkeyMode,
+        activate_main_window_input_flow, build_focus_restore_plan,
+        build_insert_capability_diagnostics, copy_image_to_clipboard_internal,
+        get_insert_flow_thresholds, is_clipboard_ready_for_content, preferred_clipboard_write_mode,
+        prepare_combo_insert_parts, prepare_insert_part_from_combo_input,
+        prepare_insert_part_from_content, update_previous_window_from_observed, ClipboardWriteMode,
+        FocusRestorePlan, InsertFlowKind, InsertPart, InsertPartInput, PasteHotkeyMode,
     };
     #[cfg(not(windows))]
     use super::{has_previous_window_focus, is_focus_confirmation_supported};
@@ -3129,9 +3148,10 @@ mod tests {
     use crate::insert_session::{
         active_insert_session, begin_insert_session, build_macos_application_handle,
         build_macos_focus_handle, clear_insert_session, derive_focus_target,
-        ensure_insert_session_available, foreground_matches_previous_window,
-        previous_window_has_strong_target, ForegroundWindowInfo, InsertSessionOwner,
-        InsertTargetIdentity, InsertTargetStrength, ShortcutGlobalState,
+        end_main_window_input_flow, ensure_insert_session_available,
+        foreground_matches_previous_window, previous_window_has_strong_target,
+        set_main_window_visibility, ForegroundWindowInfo, InsertSessionOwner, InsertTargetIdentity,
+        InsertTargetStrength, ShortcutGlobalState,
     };
     use crate::pi_trigger::DirectInsertListenerStatus;
     use crate::window::WindowBehaviorMode;
@@ -3761,6 +3781,7 @@ mod tests {
                 mode: "unavailable".to_string(),
                 detail: Some("Passive listener failed to start.".to_string()),
             },
+            PasteHotkeyMode::Standard,
         );
 
         assert_eq!(diagnostics.confirmation_scope, "application");
@@ -3783,6 +3804,7 @@ mod tests {
                 mode: "grab".to_string(),
                 detail: Some("Global keyboard grab is active.".to_string()),
             },
+            PasteHotkeyMode::Standard,
         );
 
         assert_eq!(diagnostics.confirmation_scope, "window");
@@ -3806,6 +3828,7 @@ mod tests {
                 mode: "listen".to_string(),
                 detail: Some("Passive listener is active.".to_string()),
             },
+            PasteHotkeyMode::Standard,
         );
 
         assert_eq!(diagnostics.confirmation_scope, "limited");
@@ -3924,6 +3947,55 @@ mod tests {
         assert!(active_insert_session(&state)
             .expect("active_insert_session should succeed")
             .is_none());
+    }
+
+    #[test]
+    fn end_main_window_input_flow_clears_session_and_visibility() {
+        let state = ShortcutGlobalState::new();
+        begin_insert_session(
+            &state,
+            InsertSessionOwner::MainWindow,
+            Some(InsertTargetIdentity {
+                key: "window:0x123".to_string(),
+                strength: InsertTargetStrength::Strong,
+            }),
+        )
+        .expect("begin_insert_session should succeed");
+        set_main_window_visibility(&state, true).expect("visibility update should succeed");
+
+        end_main_window_input_flow(&state).expect("main window flow cleanup should succeed");
+
+        assert!(active_insert_session(&state)
+            .expect("active_insert_session should succeed")
+            .is_none());
+        assert!(!*state
+            .is_window_visible
+            .lock()
+            .expect("visibility lock should succeed"));
+    }
+
+    #[test]
+    fn activate_main_window_input_flow_rolls_back_when_window_activation_fails() {
+        let state = ShortcutGlobalState::new();
+
+        let error = activate_main_window_input_flow(
+            &state,
+            Some(InsertTargetIdentity {
+                key: "window:0x123".to_string(),
+                strength: InsertTargetStrength::Strong,
+            }),
+            || Err("boom".to_string()),
+        )
+        .expect_err("window activation failure should bubble up");
+
+        assert_eq!(error, "boom");
+        assert!(active_insert_session(&state)
+            .expect("active_insert_session should succeed")
+            .is_none());
+        assert!(!*state
+            .is_window_visible
+            .lock()
+            .expect("visibility lock should succeed"));
     }
 
     #[cfg(not(windows))]
