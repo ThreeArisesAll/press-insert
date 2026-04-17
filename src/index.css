@@ -510,7 +510,7 @@
     hsl(var(--destructive) / 0) 100%
   );
   box-shadow: 0 0 0.5rem hsl(var(--destructive) / 0.35);
-  animation: reorder-block-shake 380ms ease-in-out infinite;
+  animation: reorder-block-shake 400ms ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
