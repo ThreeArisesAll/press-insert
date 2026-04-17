@@ -48,6 +48,23 @@ describe("ComboIndicator", () => {
     expect(screen.getByText("1 +")).toBeInTheDocument();
   });
 
+  it("shows the invalid display ID instead of the empty prompt when validation fails", () => {
+    render(
+      <ComboIndicator {...buildProps({ selectedIds: [], error: "Display ID 888 not found" })} />
+    );
+
+    expect(screen.getByText("888")).toBeInTheDocument();
+    expect(screen.queryByText("Type a Display ID to start")).not.toBeInTheDocument();
+  });
+
+  it("keeps the invalid display ID in the expression when confirmed items already exist", () => {
+    render(
+      <ComboIndicator {...buildProps({ selectedIds: [20], error: "Display ID 888 not found" })} />
+    );
+
+    expect(screen.getByText("20 + 888")).toBeInTheDocument();
+  });
+
   it("does not allow backdrop cancellation while inserting", () => {
     const cancel = vi.fn();
 
