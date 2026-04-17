@@ -54,8 +54,16 @@ function getStatusText(isError: boolean): string {
   return isError ? "Invalid ID" : "Combo Insert";
 }
 
-function getStatusSubtext(comboState: ComboState, isError: boolean, selectedCount: number): string {
+function getStatusSubtext(
+  comboState: ComboState,
+  isError: boolean,
+  selectedCount: number,
+  error: string | null
+): string {
   if (isError) {
+    if (error && error.toLowerCase().includes("not found")) {
+      return "NOT FOUND";
+    }
     return "ERROR";
   }
 
@@ -120,7 +128,7 @@ export function ComboIndicator({
   const canCancel = Boolean(cancel) && !isInserting && comboState !== "insert";
   const keyHints = canCancel ? getKeyHints(comboState) : [];
   const statusText = getStatusText(isError);
-  const statusSubtext = getStatusSubtext(comboState, isError, selectedIds.length);
+  const statusSubtext = getStatusSubtext(comboState, isError, selectedIds.length, error);
   const showPreview = (previewText || imageCount > 0) && !isError;
 
   return (

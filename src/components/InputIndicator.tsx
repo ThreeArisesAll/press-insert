@@ -13,6 +13,7 @@ import React, { useMemo, Fragment } from "react";
 import type { Content } from "../types";
 import type { LocateResult } from "../hooks/useQuickInsert";
 import { findContentByDisplayId } from "../utils/contentDisplayId";
+import { getContentPreview } from "../utils/textTruncation";
 
 // ============================================================================
 // Type Definitions
@@ -54,8 +55,6 @@ function findMatchedContent(inputBuffer: string, contents: Content[]): Content |
 
   return findContentByDisplayId(contents, targetId);
 }
-
-import { truncateText, getContentPreview } from "../utils/textTruncation";
 
 // ============================================================================
 // Component Implementation
@@ -101,6 +100,20 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
 
   // Get content type
   const contentType = actualMatchedContent?.content_type || null;
+  const mediaPath =
+    contentType === "image"
+      ? actualMatchedContent?.image_path
+      : contentType === "video"
+      ? actualMatchedContent?.video_path
+      : contentType === "audio"
+      ? actualMatchedContent?.audio_path
+      : null;
+  const mediaLabel =
+    contentType === "video"
+      ? "[Video Content]"
+      : contentType === "audio"
+      ? "[Audio Content]"
+      : "[Image Content]";
 
   const keyHints: KeyHint[] = [
     { key: "Esc", label: "CANCEL" },
@@ -173,38 +186,26 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
             transition-all duration-200 transition-safe
           `}
           >
-            {contentType === "image" || contentType === "video" || contentType === "audio" ? (
-              <div className="flex flex-col items-center">
-                <p className="text-sm text-foreground truncate max-w-full">
-                  {contentType === "video"
-                    ? "[Video Content]"
-                    : contentType === "audio"
-                    ? "[Audio Content]"
-                    : "[Image Content]"}
-                </p>
-                {contentType === "image" && actualMatchedContent?.image_path && (
-                  <p className="text-xs text-foreground-variant truncate max-w-full max-h-[400px] overflow-hidden">
-                    {actualMatchedContent.image_path}
-                  </p>
-                )}
-                {contentType === "video" && actualMatchedContent?.video_path && (
-                  <p className="text-xs text-foreground-variant truncate max-w-full max-h-[400px] overflow-hidden">
-                    {actualMatchedContent.video_path}
-                  </p>
-                )}
-                {contentType === "audio" && actualMatchedContent?.audio_path && (
-                  <p className="text-xs text-foreground-variant truncate max-w-full max-h-[400px] overflow-hidden">
-                    {actualMatchedContent.audio_path}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center">
-                <p className="text-sm text-foreground break-words max-w-full overflow-hidden line-clamp-8">
+            <div className="rounded-lg bg-surface p-4">
+              <p className="mb-4 text-xs uppercase tracking-wider text-foreground-variant">
+                Content Preview
+              </p>
+
+              {contentType === "image" || contentType === "video" || contentType === "audio" ? (
+                <div className="space-y-2">
+                  <p className="font-sans text-sm text-foreground">{mediaLabel}</p>
+                  {mediaPath && (
+                    <p className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground-variant">
+                      {mediaPath}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <pre className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground">
                   {previewText}
-                </p>
-              </div>
-            )}
+                </pre>
+              )}
+            </div>
           </div>
         )}
 
@@ -218,7 +219,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
           `}
           >
             <p className="text-sm text-destructive font-bold">
-              Cannot find content with ID {displayIndex}
+              Display ID {displayIndex} not found
             </p>
             <p className="text-xs text-foreground-variant">
               Press Escape to cancel, or continue typing
