@@ -228,9 +228,11 @@ const App = () => {
   const {
     handleDirectInsertToggle,
     handleLaunchAtStartupToggle,
+    handlePasteHotkeyModeChange,
     insertDiagnostics,
     isLaunchAtStartupAvailable,
     launchAtStartupEnabled,
+    pasteHotkeyMode,
   } = useDesktopSettings({ isSettingsCenterOpen, showAppNotice });
 
   const { reloadAllDataAfterImport, replaceLibraryContents, syncLibrariesContents } =
@@ -361,7 +363,7 @@ const App = () => {
     onInserted: (result) => {
       if (result.needs_manual_paste) {
         showAppNotice(
-          result.message || "Manual paste required. Press Ctrl/Cmd+V to paste.",
+          result.message || "Manual paste required. Press your configured paste shortcut to paste.",
           "info"
         );
       }
@@ -691,6 +693,8 @@ const App = () => {
               onToggleLaunchAtStartup={handleLaunchAtStartupToggle}
               windowBehavior={windowBehavior}
               onWindowBehaviorChange={handleWindowBehaviorChange}
+              pasteHotkeyMode={pasteHotkeyMode}
+              onPasteHotkeyModeChange={handlePasteHotkeyModeChange}
               directInsertEnabled={directInsertEnabled}
               onToggleDirectInsert={handleDirectInsertToggle}
               insertDiagnostics={insertDiagnostics}

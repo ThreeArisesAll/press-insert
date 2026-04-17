@@ -146,9 +146,11 @@ vi.mock("../hooks/useDesktopSettings", () => ({
   useDesktopSettings: () => ({
     handleDirectInsertToggle: () => {},
     handleLaunchAtStartupToggle: () => {},
+    handlePasteHotkeyModeChange: () => {},
     insertDiagnostics: null,
     isLaunchAtStartupAvailable: false,
     launchAtStartupEnabled: false,
+    pasteHotkeyMode: "ctrl-v",
   }),
 }));
 

@@ -326,7 +326,7 @@ fn lookup_direct_insert_parts(
     build_direct_insert_parts_from_contents(display_ids, &contents, auto_append_space)
 }
 
-fn paste_parts_with_restore(parts: &[DirectInsertPart]) -> Result<(), String> {
+fn paste_parts_with_restore(app_handle: &AppHandle, parts: &[DirectInsertPart]) -> Result<(), String> {
     let mut clipboard =
         arboard::Clipboard::new().map_err(|error| format!("Clipboard unavailable: {}", error))?;
     let previous_text = clipboard.get_text().ok();
@@ -334,7 +334,7 @@ fn paste_parts_with_restore(parts: &[DirectInsertPart]) -> Result<(), String> {
     for (index, part) in parts.iter().enumerate() {
         crate::shortcut::copy_insert_part_to_clipboard(part)?;
         thread::sleep(Duration::from_millis(12));
-        crate::shortcut::simulate_paste_internal()?;
+        crate::shortcut::simulate_paste_for_app(app_handle)?;
 
         if index + 1 < parts.len() {
             let inter_part_delay_ms = if matches!(
@@ -389,7 +389,7 @@ where
 
     simulate_backspace(token_length)?;
     thread::sleep(Duration::from_millis(20));
-    paste_parts_with_restore(&sequence_parts)?;
+    paste_parts_with_restore(app_handle, &sequence_parts)?;
 
     Ok(())
 }

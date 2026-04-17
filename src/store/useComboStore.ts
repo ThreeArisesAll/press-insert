@@ -564,7 +564,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
           // Paste simulation failed, but clipboard has content
           // Show informational message and exit combo insert mode
           resetComboFlow({
-            error: result.message, // "Content copied to clipboard - please paste manually (Ctrl+V)"
+            error: result.message, // e.g. "Content copied to clipboard - please paste manually (Ctrl+V)"
           });
 
           // Clear error after 3 seconds

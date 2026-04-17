@@ -35,6 +35,8 @@ function baseProps() {
     onToggleLaunchAtStartup: vi.fn(),
     windowBehavior: "normal" as const,
     onWindowBehaviorChange: vi.fn(),
+    pasteHotkeyMode: "ctrl-v" as const,
+    onPasteHotkeyModeChange: vi.fn(),
     directInsertEnabled: true,
     onToggleDirectInsert: vi.fn(),
     contentItemTooltipEnabled: true,
@@ -154,6 +156,8 @@ describe("SettingsCenterModal sync event", () => {
           window_confirmation_available: false,
           direct_insert_listener_ready: false,
           direct_insert_listener_mode: "unavailable",
+          paste_hotkey_mode: "ctrl-v",
+          paste_hotkey_label: "Ctrl+V",
           summary:
             "macOS currently confirms the frontmost application, but not a focused window title.",
           details: [
@@ -204,7 +208,17 @@ describe("SettingsCenterModal sync event", () => {
     render(<SettingsCenterModal {...props} />);
 
     expect(screen.getByText("Window Mode")).toHaveClass("text-sm", "text-foreground");
+    expect(screen.getByText("Paste Shortcut")).toHaveClass("text-sm", "text-foreground");
     expect(screen.getByText("Theme")).toHaveClass("text-sm", "text-foreground");
+  });
+
+  it("changes paste shortcut mode through the segmented control", () => {
+    const props = baseProps();
+    render(<SettingsCenterModal {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ctrl+Shift+V" }));
+
+    expect(props.onPasteHotkeyModeChange).toHaveBeenCalledWith("ctrl-shift-v");
   });
 
   it("uses AI subtitle styling for the writing tone label", () => {

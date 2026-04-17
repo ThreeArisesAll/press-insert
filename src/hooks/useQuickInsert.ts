@@ -271,7 +271,9 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
               });
               if (result?.needs_manual_paste) {
                 enqueueNotification({
-                  message: result.message || "Manual paste required. Press Ctrl/Cmd+V to paste.",
+                  message:
+                    result.message ||
+                    "Manual paste required. Press your configured paste shortcut to paste.",
                   type: "info",
                 });
               }

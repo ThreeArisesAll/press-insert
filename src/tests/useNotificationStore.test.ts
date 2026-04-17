@@ -24,7 +24,7 @@ describe("useNotificationStore", () => {
     let notificationId = "";
     act(() => {
       notificationId = enqueue({
-        message: "Manual paste required. Press Ctrl/Cmd+V to paste.",
+        message: "Manual paste required. Press your configured paste shortcut to paste.",
         type: "info",
         autoDismissMs: null,
       });
@@ -35,7 +35,7 @@ describe("useNotificationStore", () => {
     expect(queued[0]).toMatchObject({
       id: notificationId,
       type: "info",
-      message: "Manual paste required. Press Ctrl/Cmd+V to paste.",
+      message: "Manual paste required. Press your configured paste shortcut to paste.",
     });
 
     act(() => {

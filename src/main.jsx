@@ -30,7 +30,8 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         onContentInserted={(message, needsManualPaste) => {
           if (needsManualPaste) {
             useNotificationStore.getState().enqueue({
-              message: message || "Manual paste required. Press Ctrl/Cmd+V to paste.",
+              message:
+                message || "Manual paste required. Press your configured paste shortcut to paste.",
               type: "info",
             });
           }

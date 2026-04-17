@@ -48,6 +48,8 @@ pub struct InsertCapabilityDiagnostics {
     pub window_confirmation_available: bool,
     pub direct_insert_listener_ready: bool,
     pub direct_insert_listener_mode: String,
+    pub paste_hotkey_mode: String,
+    pub paste_hotkey_label: String,
     pub summary: String,
     pub details: Vec<String>,
 }
@@ -67,6 +69,68 @@ pub struct CopyPasteResult {
 /// Substring used to detect if a window belongs to this app.
 /// Must be lowercase since we do case-insensitive matching.
 const APP_WINDOW_TITLE_SUBSTR: &str = "press insert";
+const PASTE_HOTKEY_MODE_SETTING_KEY: &str = "pi_paste_hotkey_mode";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PasteHotkeyMode {
+    Standard,
+    CtrlShiftV,
+}
+
+impl PasteHotkeyMode {
+    fn from_setting_value(value: Option<&str>) -> Self {
+        match value.map(str::trim).filter(|value| !value.is_empty()) {
+            Some(value) if value.eq_ignore_ascii_case("ctrl-shift-v") => Self::CtrlShiftV,
+            _ => Self::Standard,
+        }
+    }
+
+    fn as_setting_value(self) -> &'static str {
+        match self {
+            Self::Standard => "ctrl-v",
+            Self::CtrlShiftV => "ctrl-shift-v",
+        }
+    }
+
+    fn setting_label(self) -> &'static str {
+        match self {
+            Self::Standard => "Ctrl+V",
+            Self::CtrlShiftV => "Ctrl+Shift+V",
+        }
+    }
+
+    #[cfg(windows)]
+    fn effective_paste_label(self) -> &'static str {
+        self.setting_label()
+    }
+
+    #[cfg(target_os = "macos")]
+    fn effective_paste_label(self) -> &'static str {
+        let _ = self;
+        "Cmd+V"
+    }
+
+    #[cfg(not(any(windows, target_os = "macos")))]
+    fn effective_paste_label(self) -> &'static str {
+        let _ = self;
+        "paste shortcut"
+    }
+}
+
+fn load_paste_hotkey_mode_from_db(app_handle: &AppHandle) -> PasteHotkeyMode {
+    let raw_value = crate::database::with_database(app_handle, |db| {
+        db.get_setting(PASTE_HOTKEY_MODE_SETTING_KEY)
+            .map_err(|error| error.to_string())
+    })
+    .ok()
+    .flatten();
+
+    PasteHotkeyMode::from_setting_value(raw_value.as_deref())
+}
+
+fn build_manual_paste_label(mode: PasteHotkeyMode) -> &'static str {
+    mode.effective_paste_label()
+}
 
 #[derive(Debug, Clone)]
 struct PasteCapabilities {
@@ -178,6 +242,7 @@ fn build_insert_capability_diagnostics(
     confirmation_scope: &str,
     window_confirmation_available: bool,
     direct_insert_listener: crate::pi_trigger::DirectInsertListenerStatus,
+    paste_hotkey_mode: PasteHotkeyMode,
 ) -> InsertCapabilityDiagnostics {
     let summary = match (platform, confirmation_scope) {
         ("windows", "window") => {
@@ -232,6 +297,18 @@ fn build_insert_capability_diagnostics(
         details.push(detail);
     }
 
+    details.push(format!(
+        "Paste shortcut is currently set to `{}`.",
+        paste_hotkey_mode.setting_label()
+    ));
+
+    #[cfg(target_os = "macos")]
+    if paste_hotkey_mode == PasteHotkeyMode::CtrlShiftV {
+        details.push(
+            "The Ctrl+Shift+V compatibility shortcut currently only changes Windows paste dispatch; macOS continues to use Cmd+V.".to_string(),
+        );
+    }
+
     InsertCapabilityDiagnostics {
         platform: platform.to_string(),
         runtime_context: runtime_context.to_string(),
@@ -239,6 +316,8 @@ fn build_insert_capability_diagnostics(
         window_confirmation_available,
         direct_insert_listener_ready: direct_insert_listener.ready,
         direct_insert_listener_mode: direct_insert_listener.mode,
+        paste_hotkey_mode: paste_hotkey_mode.as_setting_value().to_string(),
+        paste_hotkey_label: paste_hotkey_mode.effective_paste_label().to_string(),
         summary,
         details,
     }
@@ -2155,6 +2234,7 @@ async fn maybe_wait_for_focus_stability_for_part(
 
 async fn execute_combo_insert_sequence(
     sequence_parts: &[InsertPart],
+    app_handle: &AppHandle,
     state: &ShortcutGlobalState,
     focus_confirm_supported: bool,
 ) -> Option<String> {
@@ -2209,7 +2289,7 @@ async fn execute_combo_insert_sequence(
         )
         .await;
 
-        if let Err(error) = simulate_paste_internal() {
+        if let Err(error) = simulate_paste_for_app(app_handle) {
             return Some(format!(
                 "Failed to paste combo part {}: {}",
                 index + 1,
@@ -2230,19 +2310,28 @@ async fn execute_combo_insert_sequence(
     None
 }
 
-/// Simulate paste operation (Windows - Ctrl+V)
+pub fn simulate_paste_for_app(app_handle: &AppHandle) -> Result<(), String> {
+    simulate_paste_internal(load_paste_hotkey_mode_from_db(app_handle))
+}
+
+/// Simulate paste operation (Windows - configurable Ctrl+V family)
 #[cfg(windows)]
-pub fn simulate_paste_internal() -> Result<(), String> {
+pub fn simulate_paste_internal(mode: PasteHotkeyMode) -> Result<(), String> {
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         SendInput, INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VIRTUAL_KEY,
     };
 
-    // VK_CONTROL is 0x11, VK_V is 0x56
+    // VK_CONTROL is 0x11, VK_SHIFT is 0x10, VK_V is 0x56
     const VK_CONTROL_VAL: u16 = 0x11;
+    const VK_SHIFT_VAL: u16 = 0x10;
     const VK_V: VIRTUAL_KEY = VIRTUAL_KEY(0x56);
 
     unsafe {
-        let mut inputs: Vec<INPUT> = Vec::with_capacity(4);
+        let mut inputs: Vec<INPUT> = Vec::with_capacity(if mode == PasteHotkeyMode::CtrlShiftV {
+            6
+        } else {
+            4
+        });
 
         // Press Ctrl
         let kb_input = KEYBDINPUT {
@@ -2255,6 +2344,19 @@ pub fn simulate_paste_internal() -> Result<(), String> {
         };
         input.Anonymous.ki = kb_input;
         inputs.push(input);
+
+        if mode == PasteHotkeyMode::CtrlShiftV {
+            let kb_input = KEYBDINPUT {
+                wVk: VIRTUAL_KEY(VK_SHIFT_VAL),
+                ..Default::default()
+            };
+            let mut input = INPUT {
+                r#type: INPUT_KEYBOARD,
+                ..Default::default()
+            };
+            input.Anonymous.ki = kb_input;
+            inputs.push(input);
+        }
 
         // Press V
         let kb_input = KEYBDINPUT {
@@ -2281,6 +2383,20 @@ pub fn simulate_paste_internal() -> Result<(), String> {
         input.Anonymous.ki = kb_input;
         inputs.push(input);
 
+        if mode == PasteHotkeyMode::CtrlShiftV {
+            let kb_input = KEYBDINPUT {
+                wVk: VIRTUAL_KEY(VK_SHIFT_VAL),
+                dwFlags: KEYEVENTF_KEYUP,
+                ..Default::default()
+            };
+            let mut input = INPUT {
+                r#type: INPUT_KEYBOARD,
+                ..Default::default()
+            };
+            input.Anonymous.ki = kb_input;
+            inputs.push(input);
+        }
+
         // Release Ctrl
         let kb_input = KEYBDINPUT {
             wVk: VIRTUAL_KEY(VK_CONTROL_VAL),
@@ -2306,7 +2422,7 @@ pub fn simulate_paste_internal() -> Result<(), String> {
 
 /// Simulate paste operation (macOS - Cmd+V)
 #[cfg(target_os = "macos")]
-pub fn simulate_paste_internal() -> Result<(), String> {
+pub fn simulate_paste_internal(_mode: PasteHotkeyMode) -> Result<(), String> {
     // Use applescript to simulate Cmd+V on macOS
     use std::process::Command;
 
@@ -2324,7 +2440,7 @@ pub fn simulate_paste_internal() -> Result<(), String> {
 
 /// Simulate paste operation (unsupported platforms)
 #[cfg(not(any(windows, target_os = "macos")))]
-pub fn simulate_paste_internal() -> Result<(), String> {
+pub fn simulate_paste_internal(_mode: PasteHotkeyMode) -> Result<(), String> {
     Err("This platform is unsupported by Press Insert.".to_string())
 }
 
@@ -2515,9 +2631,11 @@ pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, St
 
 /// Get runtime diagnostics for target confirmation and Direct Insert listener readiness.
 #[tauri::command]
-pub async fn get_insert_capability_diagnostics_cmd() -> Result<InsertCapabilityDiagnostics, String>
-{
+pub async fn get_insert_capability_diagnostics_cmd(
+    app_handle: AppHandle,
+) -> Result<InsertCapabilityDiagnostics, String> {
     let listener_status = crate::pi_trigger::get_direct_insert_listener_status();
+    let paste_hotkey_mode = load_paste_hotkey_mode_from_db(&app_handle);
 
     #[cfg(windows)]
     {
@@ -2527,6 +2645,7 @@ pub async fn get_insert_capability_diagnostics_cmd() -> Result<InsertCapabilityD
             "window",
             true,
             listener_status,
+            paste_hotkey_mode,
         ));
     }
 
@@ -2543,6 +2662,7 @@ pub async fn get_insert_capability_diagnostics_cmd() -> Result<InsertCapabilityD
             },
             window_confirmation_available,
             listener_status,
+            paste_hotkey_mode,
         ));
     }
 
@@ -2554,6 +2674,7 @@ pub async fn get_insert_capability_diagnostics_cmd() -> Result<InsertCapabilityD
             "limited",
             false,
             listener_status,
+            paste_hotkey_mode,
         ))
     }
 }
@@ -2791,12 +2912,20 @@ pub async fn copy_and_paste_content(
         }
     }
 
+    let paste_hotkey_mode = load_paste_hotkey_mode_from_db(&app_handle);
+    let paste_hotkey_label = build_manual_paste_label(paste_hotkey_mode);
     if is_file_content {
-        eprintln!("[copy_and_paste_content] Paste strategy: Ctrl+V (global CF_HDROP file-list)");
+        eprintln!(
+            "[copy_and_paste_content] Paste strategy: {} (global CF_HDROP file-list)",
+            paste_hotkey_label
+        );
     } else {
-        eprintln!("[copy_and_paste_content] Paste strategy: Ctrl+V (text)");
+        eprintln!(
+            "[copy_and_paste_content] Paste strategy: {} (text)",
+            paste_hotkey_label
+        );
     }
-    let paste_result = simulate_paste_internal();
+    let paste_result = simulate_paste_internal(paste_hotkey_mode);
 
     eprintln!("[copy_and_paste_content] Paste completed");
     log_stage_timing(
@@ -2840,7 +2969,8 @@ pub async fn copy_and_paste_content(
             // Return fallback message with error details
             log_stage_timing("[copy_and_paste_content]", "total", op_started_at);
             Ok(build_manual_paste_result(format!(
-                    "\u{5df2}\u{590d}\u{5236}\u{5230}\u{526a}\u{8d34}\u{677f}\u{ff0c}\u{8bf7}\u{624b}\u{52a8}\u{7c98}\u{8d34} ({})",
+                    "\u{5df2}\u{590d}\u{5236}\u{5230}\u{526a}\u{8d34}\u{677f}\u{ff0c}\u{8bf7}\u{624b}\u{52a8}\u{4f7f}\u{7528} {} \u{7c98}\u{8d34}\u{3002} ({})",
+                    paste_hotkey_label,
                     e
                 )))
         }
@@ -2855,8 +2985,8 @@ pub async fn combo_write_clipboard(text: String) -> Result<(), String> {
 
 /// Simulate paste key press for combo insert
 #[tauri::command]
-pub async fn combo_simulate_paste() -> Result<(), String> {
-    simulate_paste_internal()
+pub async fn combo_simulate_paste(app_handle: AppHandle) -> Result<(), String> {
+    simulate_paste_for_app(&app_handle)
 }
 
 /// Return to previous window (the one active before combo insert mode)
@@ -2939,6 +3069,7 @@ pub async fn combo_perform_insert(
     let paste_dispatch_started_at = std::time::Instant::now();
     let paste_error = execute_combo_insert_sequence(
         &sequence_parts,
+        &app_handle,
         &state,
         prepared_insert.focus_confirm_supported,
     )
@@ -2966,10 +3097,14 @@ pub async fn combo_perform_insert(
 
     match paste_error {
         None => Ok(build_insert_success_result()),
-        Some(error) => Ok(build_manual_paste_result(format!(
-            "Content copied to clipboard - please paste manually (Ctrl+V). {}",
-            error
-        ))),
+        Some(error) => {
+            let paste_hotkey_mode = load_paste_hotkey_mode_from_db(&app_handle);
+            let paste_hotkey_label = build_manual_paste_label(paste_hotkey_mode);
+            Ok(build_manual_paste_result(format!(
+                "Content copied to clipboard - please paste manually ({}). {}",
+                paste_hotkey_label, error
+            )))
+        }
     }
 }
 
@@ -2986,7 +3121,7 @@ mod tests {
         is_clipboard_ready_for_content, preferred_clipboard_write_mode, prepare_combo_insert_parts,
         prepare_insert_part_from_combo_input, prepare_insert_part_from_content,
         update_previous_window_from_observed, ClipboardWriteMode, FocusRestorePlan, InsertFlowKind,
-        InsertPart, InsertPartInput,
+        InsertPart, InsertPartInput, PasteHotkeyMode,
     };
     #[cfg(not(windows))]
     use super::{has_previous_window_focus, is_focus_confirmation_supported};

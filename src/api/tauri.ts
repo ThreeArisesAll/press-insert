@@ -427,6 +427,8 @@ export interface InsertCapabilityDiagnostics {
   window_confirmation_available: boolean;
   direct_insert_listener_ready: boolean;
   direct_insert_listener_mode: string;
+  paste_hotkey_mode: string;
+  paste_hotkey_label: string;
   summary: string;
   details: string[];
 }

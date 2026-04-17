@@ -3,6 +3,7 @@ import {
   getAutostartEnabled as getAutostartEnabledApi,
   getDirectInsertEnabled as getDirectInsertEnabledApi,
   getInsertCapabilityDiagnostics as getInsertCapabilityDiagnosticsApi,
+  getSetting as getSettingApi,
   setAutostartEnabled as setAutostartEnabledApi,
   setDirectInsertEnabled as setDirectInsertEnabledApi,
   setSetting as setSettingApi,
@@ -10,9 +11,12 @@ import {
 } from "../api/tauri";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { applyThemeToDocument, useAppStore } from "../store";
+import type { PasteHotkeyMode } from "../types";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 
 const LAUNCH_AT_STARTUP_CACHE_KEY = "press-insert-launch-at-startup";
+const DEFAULT_PASTE_HOTKEY_MODE: PasteHotkeyMode = "ctrl-v";
+const PASTE_HOTKEY_MODE_SETTING_KEY = "pi_paste_hotkey_mode";
 
 interface UseDesktopSettingsOptions {
   isSettingsCenterOpen: boolean;
@@ -22,9 +26,11 @@ interface UseDesktopSettingsOptions {
 interface UseDesktopSettingsResult {
   handleDirectInsertToggle: () => void;
   handleLaunchAtStartupToggle: () => void;
+  handlePasteHotkeyModeChange: (mode: PasteHotkeyMode) => void;
   insertDiagnostics: InsertCapabilityDiagnostics | null;
   isLaunchAtStartupAvailable: boolean;
   launchAtStartupEnabled: boolean;
+  pasteHotkeyMode: PasteHotkeyMode;
 }
 
 function readStoredBoolean(key: string, fallbackValue: boolean): boolean {
@@ -34,6 +40,10 @@ function readStoredBoolean(key: string, fallbackValue: boolean): boolean {
   }
 
   return rawValue === "true";
+}
+
+function normalizePasteHotkeyMode(value: string | null | undefined): PasteHotkeyMode {
+  return value === "ctrl-shift-v" ? "ctrl-shift-v" : DEFAULT_PASTE_HOTKEY_MODE;
 }
 
 export function useDesktopSettings({
@@ -50,6 +60,8 @@ export function useDesktopSettings({
   const [insertDiagnostics, setInsertDiagnostics] = useState<InsertCapabilityDiagnostics | null>(
     null
   );
+  const [pasteHotkeyMode, setPasteHotkeyMode] =
+    useState<PasteHotkeyMode>(DEFAULT_PASTE_HOTKEY_MODE);
   const launchAtStartupToggleRequestSeqRef = useRef(0);
 
   const syncDirectInsertEnabledFromBackend = useCallback(() => {
@@ -93,6 +105,32 @@ export function useDesktopSettings({
         console.error("[useDesktopSettings] Failed to load Launch at Startup setting:", error);
         if (!cancelled) {
           setIsLaunchAtStartupAvailable(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const syncPasteHotkeyModeFromBackend = useCallback(() => {
+    if (!isTauriEnvironment()) {
+      setPasteHotkeyMode(DEFAULT_PASTE_HOTKEY_MODE);
+      return;
+    }
+
+    let cancelled = false;
+
+    void getSettingApi(PASTE_HOTKEY_MODE_SETTING_KEY)
+      .then((value) => {
+        if (!cancelled) {
+          setPasteHotkeyMode(normalizePasteHotkeyMode(value));
+        }
+      })
+      .catch((error) => {
+        console.error("[useDesktopSettings] Failed to load paste hotkey mode:", error);
+        if (!cancelled) {
+          setPasteHotkeyMode(DEFAULT_PASTE_HOTKEY_MODE);
         }
       });
 
@@ -147,6 +185,10 @@ export function useDesktopSettings({
   }, [syncLaunchAtStartupFromBackend]);
 
   useEffect(() => {
+    return syncPasteHotkeyModeFromBackend();
+  }, [syncPasteHotkeyModeFromBackend]);
+
+  useEffect(() => {
     localStorage.setItem(LAUNCH_AT_STARTUP_CACHE_KEY, String(launchAtStartupEnabled));
   }, [launchAtStartupEnabled]);
 
@@ -190,6 +232,18 @@ export function useDesktopSettings({
             error
           );
           setIsLaunchAtStartupAvailable(false);
+        });
+
+      void getSettingApi(PASTE_HOTKEY_MODE_SETTING_KEY)
+        .then((value) => {
+          setPasteHotkeyMode(normalizePasteHotkeyMode(value));
+        })
+        .catch((error) => {
+          console.error(
+            "[useDesktopSettings] Failed to sync paste hotkey mode after settings close:",
+            error
+          );
+          setPasteHotkeyMode(DEFAULT_PASTE_HOTKEY_MODE);
         });
     };
 
@@ -243,11 +297,31 @@ export function useDesktopSettings({
       });
   }, [launchAtStartupEnabled, showAppNotice]);
 
+  const handlePasteHotkeyModeChange = useCallback(
+    (mode: PasteHotkeyMode) => {
+      const previousMode = pasteHotkeyMode;
+      setPasteHotkeyMode(mode);
+
+      if (!isTauriEnvironment()) {
+        return;
+      }
+
+      void setSettingApi(PASTE_HOTKEY_MODE_SETTING_KEY, mode).catch((error) => {
+        console.error("[useDesktopSettings] Failed to update paste hotkey mode:", error);
+        setPasteHotkeyMode(previousMode);
+        showAppNotice("Failed to update paste shortcut mode.", "error");
+      });
+    },
+    [pasteHotkeyMode, showAppNotice]
+  );
+
   return {
     handleDirectInsertToggle,
     handleLaunchAtStartupToggle,
+    handlePasteHotkeyModeChange,
     insertDiagnostics,
     isLaunchAtStartupAvailable,
     launchAtStartupEnabled,
+    pasteHotkeyMode,
   };
 }

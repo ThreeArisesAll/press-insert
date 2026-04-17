@@ -3,6 +3,7 @@ import type { InsertCapabilityDiagnostics } from "../../api/tauri";
 import type {
   ThemeMode,
   WindowBehavior,
+  PasteHotkeyMode,
   AiEngineConfig,
   AiFunctionType,
   AiProviderConfig,
@@ -32,6 +33,11 @@ const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
   { value: "system", label: "System" },
   { value: "dark", label: "Dark" },
   { value: "light", label: "Light" },
+];
+
+const PASTE_HOTKEY_OPTIONS: Array<{ value: PasteHotkeyMode; label: string }> = [
+  { value: "ctrl-v", label: "Ctrl+V" },
+  { value: "ctrl-shift-v", label: "Ctrl+Shift+V" },
 ];
 
 const PROVIDER_TYPE_OPTIONS: Array<{ value: AiProviderType; label: string }> = [
@@ -185,17 +191,27 @@ function getSegmentButtonClass(isActive: boolean): string {
 
 function renderSegmentedControl<T extends string>(params: {
   label: string;
+  description?: string;
   labelClassName?: string;
   options: Array<{ value: T; label: string }>;
   value: T;
   onChange: (value: T) => void;
 }): React.JSX.Element {
-  const { label, labelClassName = "text-sm text-foreground", options, value, onChange } = params;
+  const {
+    label,
+    description,
+    labelClassName = "text-sm text-foreground",
+    options,
+    value,
+    onChange,
+  } = params;
+  const gridClassName = options.length === 2 ? "mt-2 grid grid-cols-2 gap-2" : SEGMENT_GRID_CLASS;
 
   return (
     <div className={PANEL_CLASS}>
       <p className={labelClassName}>{label}</p>
-      <div className={SEGMENT_GRID_CLASS}>
+      {description ? <p className="mt-1 text-xs text-foreground-variant">{description}</p> : null}
+      <div className={gridClassName}>
         {options.map((option) => (
           <button
             key={option.value}
@@ -412,6 +428,8 @@ export interface SettingsCenterModalProps {
   onToggleLaunchAtStartup: () => void;
   windowBehavior: WindowBehavior;
   onWindowBehaviorChange: (behavior: WindowBehavior) => void;
+  pasteHotkeyMode: PasteHotkeyMode;
+  onPasteHotkeyModeChange: (mode: PasteHotkeyMode) => void;
   directInsertEnabled: boolean;
   onToggleDirectInsert: () => void;
   insertDiagnostics?: InsertCapabilityDiagnostics | null;
@@ -438,6 +456,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   onToggleLaunchAtStartup,
   windowBehavior,
   onWindowBehaviorChange,
+  pasteHotkeyMode,
+  onPasteHotkeyModeChange,
   directInsertEnabled,
   onToggleDirectInsert,
   insertDiagnostics = null,
@@ -742,6 +762,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             options: WINDOW_BEHAVIOR_OPTIONS,
             value: windowBehavior,
             onChange: onWindowBehaviorChange,
+          })}
+          {renderSegmentedControl({
+            label: "Paste Shortcut",
+            description:
+              "Use Ctrl+Shift+V when the target input accepts paste through terminal-style shortcuts instead of standard Ctrl+V.",
+            options: PASTE_HOTKEY_OPTIONS,
+            value: pasteHotkeyMode,
+            onChange: onPasteHotkeyModeChange,
           })}
           <SettingsSwitchRow
             title="Auto-Space"
