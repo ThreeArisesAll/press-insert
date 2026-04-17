@@ -230,7 +230,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
             >
               Enter
             </kbd>
-            <span>CONFIRM</span>
+            <span>INSERT</span>
           </div>
         )}
       </div>
