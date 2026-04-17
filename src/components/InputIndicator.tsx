@@ -115,7 +115,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
       <div
         className={`
           fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50
-          bg-background border-y py-6
+          bg-background border-y py-4
           transition-all duration-200
           ${showAnimation ? "transition-safe" : ""}
           ${isError ? "border-destructive" : "border-secondary"}
@@ -128,20 +128,20 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
         aria-label={`Input ID: ${displayIndex}`}
       >
         {/* Title and input display */}
-        <div className="flex flex-col items-center gap-2 mb-2">
+        <div className="flex flex-col items-center gap-2 mb-4">
           <div
             className={`
-            flex-shrink-0 min-w-10 h-10 flex items-center justify-center rounded-lg text-lg font-bold
-            px-2
-            transition-all duration-200
-            ${isError ? "bg-destructive text-foreground" : "bg-secondary text-foreground"}
-          `}
+              flex-shrink-0 min-h-10 flex items-center justify-center rounded-lg p-4 mx-4
+              text-md font-bold
+              transition-all duration-200 text-foreground
+              ${isError ? "bg-destructive" : "bg-secondary"}
+            `}
           >
             {displayIndex}
           </div>
 
           <div className="text-center">
-            <p className="text-sm font-medium text-foreground">
+            <p className="text-sm text-foreground font-bold">
               {isError ? "Invalid ID" : "Quick Insert"}
             </p>
             <p className="text-xs text-foreground-variant">
@@ -158,13 +158,12 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
         {previewText && !isError && (
           <div
             className={`
-            my-3 p-4 border-t border-b border-border/20
+            my-4 p-4 border-y border-border/20
             transition-all duration-200 transition-safe
-            text-center
           `}
           >
             {contentType === "image" || contentType === "video" || contentType === "audio" ? (
-              <div className="flex flex-col items-center px-4">
+              <div className="flex flex-col items-center">
                 <p className="text-sm text-foreground truncate max-w-full">
                   {contentType === "video"
                     ? "[Video Content]"
@@ -189,7 +188,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
                 )}
               </div>
             ) : (
-              <div className="flex flex-col items-center px-4">
+              <div className="flex flex-col items-center">
                 <p className="text-sm text-foreground break-words max-w-full overflow-hidden line-clamp-8">
                   {previewText}
                 </p>
@@ -202,13 +201,15 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
         {isError && (
           <div
             className={`
-            my-3 p-4 border-t border-b border-border/20
-            transition-all duration-200 transition-safe
+            p-4 border-y border-border/20
+            transition-all duration-200 transition-safe bg-surface
             text-center
           `}
           >
-            <p className="text-sm text-destructive">Cannot find content with ID {displayIndex}</p>
-            <p className="text-xs text-foreground-variant mt-1">
+            <p className="text-sm text-destructive font-bold">
+              Cannot find content with ID {displayIndex}
+            </p>
+            <p className="text-xs text-foreground-variant">
               Press Escape to cancel, or continue typing
             </p>
           </div>
@@ -216,7 +217,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
 
         {/* Hint information */}
         {!isError && (
-          <div className="px-4 flex items-center justify-center gap-1 text-xs text-foreground-variant">
+          <div className="px-4 flex flex-wrap items-center justify-center gap-1 text-xs text-foreground-variant">
             <kbd
               className="px-1.5 py-0.5 bg-surface-variant rounded text-xs text-foreground font-semibold"
               style={{ fontFamily: "monospace" }}
