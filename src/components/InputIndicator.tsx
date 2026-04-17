@@ -29,6 +29,11 @@ interface InputIndicatorProps {
   showAnimation?: boolean;
 }
 
+interface KeyHint {
+  key: string;
+  label: string;
+}
+
 // ============================================================================
 // Helper Functions
 // ============================================================================
@@ -96,6 +101,12 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
 
   // Get content type
   const contentType = actualMatchedContent?.content_type || null;
+
+  const keyHints: KeyHint[] = [
+    { key: "Esc", label: "CANCEL" },
+    { key: "Backspace", label: "DELETE" },
+    { key: "Enter", label: "INSERT" },
+  ];
 
   return (
     <Fragment>
@@ -218,20 +229,19 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
         {/* Hint information */}
         {!isError && (
           <div className="px-4 flex flex-wrap items-center justify-center gap-1 text-xs text-foreground-variant">
-            <kbd
-              className="px-1.5 py-0.5 bg-surface-variant rounded text-xs text-foreground font-semibold"
-              style={{ fontFamily: "monospace" }}
-            >
-              Esc
-            </kbd>
-            <span>CANCEL</span>
-            <kbd
-              className="px-1.5 py-0.5 bg-surface-variant rounded text-xs text-foreground font-semibold ml-2"
-              style={{ fontFamily: "monospace" }}
-            >
-              Enter
-            </kbd>
-            <span>INSERT</span>
+            {keyHints.map((hint, index) => (
+              <Fragment key={`${hint.key}-${hint.label}`}>
+                <kbd
+                  className={`px-1.5 py-0.5 bg-surface-variant rounded text-xs text-foreground font-semibold ${
+                    index > 0 ? "ml-2" : ""
+                  }`}
+                  style={{ fontFamily: "monospace" }}
+                >
+                  {hint.key}
+                </kbd>
+                <span>{hint.label}</span>
+              </Fragment>
+            ))}
           </div>
         )}
       </div>

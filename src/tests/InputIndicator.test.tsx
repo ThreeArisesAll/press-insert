@@ -31,4 +31,13 @@ describe("InputIndicator", () => {
     fireEvent.click(screen.getByText("Quick Insert"));
     expect(cancel).not.toHaveBeenCalled();
   });
+
+  it("shows Backspace delete hint with other quick insert shortcuts", () => {
+    render(<InputIndicator locateResult={buildLocateResult()} contents={[]} />);
+
+    expect(screen.getByText("Backspace")).toBeInTheDocument();
+    expect(screen.getByText("DELETE")).toBeInTheDocument();
+    expect(screen.getByText("Esc")).toBeInTheDocument();
+    expect(screen.getByText("Enter")).toBeInTheDocument();
+  });
 });
