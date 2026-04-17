@@ -1,5 +1,9 @@
 # CHANGELOG.md
 
+- 修复：Combo Insert 空错误态按 Backspace 后退出且无法再次用 `-` 激活
+  - 根因：`useComboInsert.ts` 中部分退出路径只把 `comboState` 复位为 `normal`，未同步 `useAppStore.inputMode`；同时空错误态的 Backspace 分支没有区分“无可删内容”的情况
+  - 修复 ✅：空错误态下按 Backspace 仅清除错误并保持 combo 模式；当 combo 状态机回到 `normal` 时，同步把 `inputMode` 归零，恢复 `-` 激活能力
+  - 提交：`src/hooks/useComboInsert.ts`, `src/tests/useComboInsert.stateMachine.test.tsx`
 - 新增：Combo Insert 在键入 Display ID 时实时预览当前命中的内容
   - 变更：`combo-input` 状态下，`useComboInsert.ts` 会把当前 `currentIdBuffer` 命中的内容临时并入预览，不必等按 `+` 或 `Enter` 才看到 Combined Preview
   - UI 更新：`ComboIndicator.tsx` 在仅存在“待确认命中项”时也会显示预览区域

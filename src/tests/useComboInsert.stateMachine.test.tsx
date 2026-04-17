@@ -246,6 +246,30 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.error).toBe("Display ID 9 not found");
     });
 
+    it("keeps combo mode active when Backspace is pressed in an empty invalid state", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("9");
+        pressKey("+");
+      });
+
+      expect(result.current.comboState).toBe("combo-input");
+      expect(result.current.currentIdBuffer).toBe("");
+      expect(result.current.error).toBe("Display ID 9 not found");
+      expect(useAppStore.getState().inputMode).toBe("combo");
+
+      act(() => {
+        pressKey("Backspace");
+      });
+
+      expect(result.current.comboState).toBe("combo-input");
+      expect(result.current.currentIdBuffer).toBe("");
+      expect(result.current.error).toBeNull();
+      expect(useAppStore.getState().inputMode).toBe("combo");
+    });
+
     it("clears error when user starts typing new digit", () => {
       const { result } = renderHook(() => useComboInsert());
 
@@ -324,6 +348,34 @@ describe("useComboInsert complete state machine", () => {
 
       expect(result.current.selectedIds).toEqual([]);
       expect(result.current.comboState).toBe("normal");
+    });
+
+    it("restores inputMode to normal after Backspace removes the last confirmed item", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+      });
+
+      expect(result.current.selectedIds).toEqual([1]);
+      expect(useAppStore.getState().inputMode).toBe("combo");
+
+      act(() => {
+        pressKey("Backspace");
+      });
+
+      expect(result.current.selectedIds).toEqual([]);
+      expect(result.current.comboState).toBe("normal");
+      expect(useAppStore.getState().inputMode).toBe("normal");
+
+      act(() => {
+        pressKey("-");
+      });
+
+      expect(result.current.comboState).toBe("combo-input");
+      expect(useAppStore.getState().inputMode).toBe("combo");
     });
   });
 

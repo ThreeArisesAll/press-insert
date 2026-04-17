@@ -244,6 +244,17 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
           currentIdBufferRef.current = newBuffer;
           setCurrentIdBuffer(newBuffer);
         } else {
+          const comboStore = useComboStore.getState();
+
+          // In an empty error state there is nothing to delete, so keep combo
+          // mode active and just dismiss the error.
+          if (comboStore.selectedIds.length === 0) {
+            if (comboStore.error) {
+              comboStore.setError(null);
+            }
+            return;
+          }
+
           // Buffer empty: remove last selected ID
           removeLastSelectedId();
         }
@@ -403,8 +414,13 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       currentIdBufferRef.current = "";
       setCurrentIdBuffer("");
       isHandlingActionRef.current = false;
+
+      // Keep the app-level input mode in sync with the combo state machine.
+      if (useAppStore.getState().inputMode === "combo") {
+        setInputMode("normal");
+      }
     }
-  }, [comboState]);
+  }, [comboState, setInputMode]);
 
   useEffect(() => {
     if (lastLibraryIdRef.current === selectedLibraryId) {
