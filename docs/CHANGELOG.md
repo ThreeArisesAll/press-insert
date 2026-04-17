@@ -1,5 +1,9 @@
 # CHANGELOG.md
 
+- 新增：Combo Insert 在键入 Display ID 时实时预览当前命中的内容
+  - 变更：`combo-input` 状态下，`useComboInsert.ts` 会把当前 `currentIdBuffer` 命中的内容临时并入预览，不必等按 `+` 或 `Enter` 才看到 Combined Preview
+  - UI 更新：`ComboIndicator.tsx` 在仅存在“待确认命中项”时也会显示预览区域
+  - 提交：`src/hooks/useComboInsert.ts`, `src/components/ComboIndicator.tsx`, `src/tests/useComboInsert.stateMachine.test.tsx`, `src/tests/ComboIndicator.test.tsx`
 - 优化：Combo Insert 链路中按 Enter 直接插入内容，无需预览步骤
   - 变更：在 `combo-input` 状态下按 Enter 时，直接调用 `performInsert()` 执行插入，跳过原来的 `assemble` 预览状态
   - 修复 ✅：`useComboInsert.ts` 中 `combo-input` 状态的 Enter 处理逻辑调整为：flush buffer → 检查选择 → enterAssembleState 构建 comboResult → 直接执行插入

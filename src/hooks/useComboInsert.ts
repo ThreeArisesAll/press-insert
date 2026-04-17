@@ -13,8 +13,9 @@
  */
 
 import { useEffect, useCallback, useMemo, useRef, useState } from "react";
+import type { Content } from "../types";
 import { useAppStore } from "../store/useAppStore";
-import { useComboStore } from "../store/useComboStore";
+import { useComboStore, type ComboItem } from "../store/useComboStore";
 import { useModalStore } from "../store/useModalStore";
 import { joinComboTextParts } from "../utils/comboInsertText";
 import { findContentByDisplayId } from "../utils/contentDisplayId";
@@ -28,7 +29,48 @@ import {
   isPlusKey,
   MAX_ID_DIGITS,
 } from "../utils/comboInsertKeys";
-import { getMediaPlaceholder } from "../utils/contentType";
+import { getMediaPlaceholder, isMediaContent } from "../utils/contentType";
+
+function createComboPreviewItem(id: number, content: Content): ComboItem {
+  return {
+    id,
+    content,
+    isImage: isMediaContent(content),
+    preview:
+      content.content_type === "text"
+        ? content.text_value || ""
+        : getMediaPlaceholder(content.content_type),
+  };
+}
+
+function buildPreviewTextFromItems(comboItems: ComboItem[], autoAppendSpace: boolean): string {
+  const previewFromItemsParts: string[] = [];
+  const pendingTextParts: string[] = [];
+
+  const flushTextParts = () => {
+    if (pendingTextParts.length === 0) {
+      return;
+    }
+
+    previewFromItemsParts.push(joinComboTextParts(pendingTextParts, { autoAppendSpace }));
+    pendingTextParts.length = 0;
+  };
+
+  comboItems.forEach((item) => {
+    if (item.isImage) {
+      flushTextParts();
+      previewFromItemsParts.push(getMediaPlaceholder(item.content?.content_type));
+      return;
+    }
+
+    if (item.preview) {
+      pendingTextParts.push(item.preview);
+    }
+  });
+
+  flushTextParts();
+  return previewFromItemsParts.join("");
+}
 
 // ============================================================================
 // Type Definitions
@@ -380,37 +422,37 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     }
   }, [selectedLibraryId, comboState, returnToNormal, setInputMode, clearIdBuffer]);
 
+  const pendingPreviewItem = useMemo(() => {
+    if (comboState !== "combo-input" || !currentIdBuffer) {
+      return null;
+    }
+
+    const targetId = parseInt(currentIdBuffer, 10);
+    if (isNaN(targetId)) {
+      return null;
+    }
+
+    const content = findContentByDisplayId(indexedContents, targetId);
+    if (!content) {
+      return null;
+    }
+
+    return createComboPreviewItem(targetId, content);
+  }, [comboState, currentIdBuffer, indexedContents]);
+
+  const previewItems = useMemo(() => {
+    if (comboState !== "combo-input" || !pendingPreviewItem) {
+      return comboItems;
+    }
+
+    return [...comboItems, pendingPreviewItem];
+  }, [comboItems, comboState, pendingPreviewItem]);
+
   const previewText = useMemo(() => {
-    const previewFromItemsParts: string[] = [];
-    const pendingTextParts: string[] = [];
+    const previewFromItems = buildPreviewTextFromItems(previewItems, autoAppendComboSpace);
 
-    const flushTextParts = () => {
-      if (pendingTextParts.length === 0) {
-        return;
-      }
-      previewFromItemsParts.push(
-        joinComboTextParts(pendingTextParts, { autoAppendSpace: autoAppendComboSpace })
-      );
-      pendingTextParts.length = 0;
-    };
-
-    comboItems.forEach((item) => {
-      if (item.isImage) {
-        flushTextParts();
-        previewFromItemsParts.push(getMediaPlaceholder(item.content?.content_type));
-        return;
-      }
-
-      if (item.preview) {
-        pendingTextParts.push(item.preview);
-      }
-    });
-
-    flushTextParts();
-    const previewFromItems = previewFromItemsParts.join("");
-
-    // In combo input mode, preview should reflect currently confirmed items
-    // immediately after pressing '+'.
+    // In combo input mode, preview should reflect confirmed items and the
+    // currently typed display ID as soon as it resolves to a valid content item.
     if (comboState === "combo-input") {
       return previewFromItems;
     }
@@ -420,10 +462,12 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     }
 
     return previewFromItems;
-  }, [comboState, comboItems, comboResult, autoAppendComboSpace]);
+  }, [comboState, previewItems, comboResult, autoAppendComboSpace]);
 
-  // Memoize image count to avoid re-computing on every render
-  const imageCount = useMemo(() => comboItems.filter((item) => item.isImage).length, [comboItems]);
+  const imageCount = useMemo(
+    () => previewItems.filter((item) => item.isImage).length,
+    [previewItems]
+  );
 
   return {
     // State for ComboIndicator component

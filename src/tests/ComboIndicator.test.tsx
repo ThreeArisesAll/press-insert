@@ -35,4 +35,11 @@ describe("ComboIndicator", () => {
     fireEvent.click(screen.getByText("Combo Insert"));
     expect(cancel).not.toHaveBeenCalled();
   });
+
+  it("shows preview while a pending display ID is being typed", () => {
+    render(<ComboIndicator {...buildProps({ previewText: "Alpha" })} />);
+
+    expect(screen.getByText("Combined Preview")).toBeInTheDocument();
+    expect(screen.getByText("Alpha")).toBeInTheDocument();
+  });
 });

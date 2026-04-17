@@ -184,6 +184,33 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.currentIdBuffer).toBe("12");
     });
 
+    it("previews a matched content item while its display ID is still being typed", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+      });
+
+      expect(result.current.currentIdBuffer).toBe("1");
+      expect(result.current.previewText).toBe("Alpha");
+    });
+
+    it("merges confirmed items with the currently matched buffer preview", () => {
+      const { result } = renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+        pressKey("2");
+      });
+
+      expect(result.current.selectedIds).toEqual([1]);
+      expect(result.current.currentIdBuffer).toBe("2");
+      expect(result.current.previewText).toBe("Alpha Beta");
+    });
+
     it("enforces MAX_ID_DIGITS limit (6 digits)", () => {
       const { result } = renderHook(() => useComboInsert());
 

@@ -63,7 +63,6 @@ interface KeyHint {
 export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
   comboState,
   selectedIds,
-  comboItems,
   previewText,
   error,
   imageCount,
@@ -205,7 +204,7 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
         )}
 
         {/* Combined preview */}
-        {comboItems.length > 0 && !isError && (
+        {(previewText || imageCount > 0) && !isError && (
           <div
             className={`
               my-4 p-4 border-y border-border/20
