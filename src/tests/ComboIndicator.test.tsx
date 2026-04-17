@@ -42,4 +42,10 @@ describe("ComboIndicator", () => {
     expect(screen.getByText("Combined Preview")).toBeInTheDocument();
     expect(screen.getByText("Alpha")).toBeInTheDocument();
   });
+
+  it("keeps a trailing separator visible after confirming an ID", () => {
+    render(<ComboIndicator {...buildProps()} />);
+
+    expect(screen.getByText("1 +")).toBeInTheDocument();
+  });
 });

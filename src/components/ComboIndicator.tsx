@@ -89,10 +89,15 @@ export const ComboIndicator: React.FC<ComboIndicatorProps> = ({
   // Append current buffer if user is typing
   const confirmedPart = selectedIds.length > 0 ? selectedIds.join(" + ") : "";
   const bufferPart = currentIdBuffer || "";
-  const displayIds =
-    confirmedPart && bufferPart
+  const hasPendingSeparator =
+    comboState === "combo-input" && selectedIds.length > 0 && bufferPart.length === 0;
+  const displayIds = confirmedPart
+    ? bufferPart
       ? `${confirmedPart} + ${bufferPart}`
-      : confirmedPart || bufferPart || "";
+      : hasPendingSeparator
+      ? `${confirmedPart} +`
+      : confirmedPart
+    : bufferPart;
 
   // Whether it's an error state
   const isError = error !== null;
