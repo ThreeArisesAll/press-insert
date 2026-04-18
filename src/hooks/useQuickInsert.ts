@@ -17,8 +17,14 @@ import { useModalStore } from "../store/useModalStore";
 import { useNotificationStore } from "../store/useNotificationStore";
 import { setSelectedContentIdInStores } from "../store/selectedContentSync";
 import type { Content } from "../types";
-import { findContentByDisplayId, getContentDisplayId } from "../utils/contentDisplayId";
+import {
+  buildContentDisplayIdIndex,
+  findContentByDisplayId,
+  findContentByDisplayIdIndexed,
+  getContentDisplayId,
+} from "../utils/contentDisplayId";
 import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
+import { createDisplayIdBufferController } from "../utils/displayIdBuffer";
 import { executeContentInsert } from "../utils/insertExecution";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { useGlobalKeydown } from "./useGlobalKeydown";
@@ -97,7 +103,6 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const isLocateMode = useAppStore((state) => state.isLocateMode);
   const setInputMode = useAppStore((state) => state.setInputMode);
   const setInputBuffer = useAppStore((state) => state.setInputBuffer);
-  const clearInputBuffer = useAppStore((state) => state.clearInputBuffer);
   const setIsLocateMode = useAppStore((state) => state.setIsLocateMode);
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
 
@@ -112,14 +117,27 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const [isInvalidState, setIsInvalidState] = useState(false);
   const locateStateRef = useRef<LocateState>("idle");
   const contentIndex = useMemo(() => {
-    const index = new Map<number, Content>();
-    for (const content of contents) {
-      const displayId = getContentDisplayId(content);
-      index.set(displayId, content);
-    }
-    return index;
+    return buildContentDisplayIdIndex(contents);
   }, [contents]);
   const contentIndexRef = useRef(contentIndex);
+  const getLocateBuffer = useCallback((): string => {
+    return useAppStore.getState().inputBuffer;
+  }, []);
+  const setLocateBuffer = useCallback(
+    (nextBuffer: string): void => {
+      setInputBuffer(nextBuffer);
+    },
+    [setInputBuffer]
+  );
+  const idBuffer = useMemo(() => {
+    return createDisplayIdBufferController(
+      {
+        getValue: getLocateBuffer,
+        setValue: setLocateBuffer,
+      },
+      MAX_QUICK_INSERT_LENGTH
+    );
+  }, [getLocateBuffer, setLocateBuffer]);
 
   useEffect(() => {
     contentIndexRef.current = contentIndex;
@@ -181,14 +199,14 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
    */
   const resetLocateState = useCallback(() => {
     clearDebounceTimer();
-    clearInputBuffer();
+    idBuffer.clear();
     setIsLocateMode(false);
     updateLocateState("idle");
     setMatchedContentState(null);
     setIsInvalidState(false);
     // Reset inputMode to 'normal' when locate state is reset
     setInputMode("normal");
-  }, [clearDebounceTimer, clearInputBuffer, setInputMode, setIsLocateMode, updateLocateState]);
+  }, [clearDebounceTimer, idBuffer, setInputMode, setIsLocateMode, updateLocateState]);
 
   /**
    * Start debounce timer
@@ -213,8 +231,8 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
       isLocatingRef.current = true;
 
-      const { contents: latestContents, inputBuffer: latestInputBuffer } = useAppStore.getState();
-      const currentBuffer = latestInputBuffer;
+      const latestContents = useAppStore.getState().contents;
+      const currentBuffer = idBuffer.getValue();
 
       try {
         if (!currentBuffer) {
@@ -223,10 +241,8 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           return;
         }
 
-        // Try to parse as numeric ID
-        const targetId = parseInt(currentBuffer, 10);
-
-        if (isNaN(targetId)) {
+        const targetId = idBuffer.parseDisplayId();
+        if (targetId === null) {
           // Keep locate mode active and surface invalid state until user explicitly cancels or edits.
           setIsLocateMode(true);
           setInputMode("locate");
@@ -235,8 +251,11 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         }
 
         // Find matching content by user-visible ID using indexed lookup first.
-        const indexedMatch = contentIndexRef.current.get(targetId);
-        const matchedContent = indexedMatch ?? findContentByDisplayId(latestContents, targetId);
+        const matchedContent = findContentByDisplayIdIndexed(
+          contentIndexRef.current,
+          latestContents,
+          targetId
+        );
 
         if (matchedContent) {
           // Found matching content. Always sync selection first.
@@ -259,7 +278,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
             // Reset state first
             clearDebounceTimer();
-            clearInputBuffer();
+            idBuffer.clear();
             setInputMode("normal");
             updateLocateState("idle");
             setMatchedContentState(null);
@@ -304,9 +323,9 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
     },
     [
-      clearInputBuffer,
       clearDebounceTimer,
       enqueueNotification,
+      idBuffer,
       setInputMode,
       setIsLocateMode,
       setNotFoundState,
@@ -370,14 +389,11 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         // After a not-found result, the next digit should start a fresh ID
         // instead of extending the invalid one the user just typed.
         const digit = DIGIT_KEY_MAP[key];
-        const currentBuffer = useAppStore.getState().inputBuffer;
         const shouldReplaceBuffer =
           useAppStore.getState().isLocateMode && locateStateRef.current === "not-found";
-        const newBuffer = shouldReplaceBuffer ? digit : currentBuffer + digit;
+        const newBuffer = idBuffer.appendDigit(digit, { replace: shouldReplaceBuffer });
 
-        // Limit input length (max 6 digits)
-        if (newBuffer.length <= MAX_QUICK_INSERT_LENGTH) {
-          setInputBuffer(newBuffer);
+        if (newBuffer !== null) {
           setInputtingState(newBuffer);
 
           // Restart debounce timer
@@ -406,12 +422,10 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       // Handle Backspace key
       if (key === BACKSPACE_KEY && useAppStore.getState().isLocateMode) {
         e.preventDefault();
-        const currentBuffer = useAppStore.getState().inputBuffer;
+        const currentBuffer = idBuffer.getValue();
 
         if (currentBuffer.length > 1) {
-          // Remove last character
-          const newBuffer = currentBuffer.slice(0, -1);
-          setInputBuffer(newBuffer);
+          const newBuffer = idBuffer.backspace();
           setInputtingState(newBuffer);
 
           // Restart debounce timer
@@ -433,8 +447,8 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
     },
     [
+      idBuffer,
       setInputMode,
-      setInputBuffer,
       setInputtingState,
       performLocate,
       startDebounceTimer,
@@ -454,12 +468,12 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     const latestState = useAppStore.getState();
     if (
       latestState.isLocateMode ||
-      latestState.inputBuffer.length > 0 ||
+      idBuffer.hasValue() ||
       latestState.inputMode === "locate"
     ) {
       resetLocateState();
     }
-  }, [selectedLibraryId, resetLocateState]);
+  }, [idBuffer, selectedLibraryId, resetLocateState]);
 
   /**
    * Cleanup on component unmount

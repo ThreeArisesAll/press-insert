@@ -18,8 +18,12 @@ import { useAppStore } from "../store/useAppStore";
 import { useComboStore, type ComboItem } from "../store/useComboStore";
 import { useModalStore } from "../store/useModalStore";
 import { joinComboTextParts } from "../utils/comboInsertText";
-import { findContentByDisplayId } from "../utils/contentDisplayId";
+import {
+  buildContentDisplayIdIndex,
+  findContentByDisplayIdIndexed,
+} from "../utils/contentDisplayId";
 import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
+import { createDisplayIdBufferController } from "../utils/displayIdBuffer";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { EMPTY_TEMPLATE_VALUES, resolveTemplateValuesForText } from "../utils/templateInsert";
 import { useGlobalKeydown } from "./useGlobalKeydown";
@@ -99,8 +103,9 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   const setInputMode = useAppStore((state) => state.setInputMode);
   const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
 
-  // Display IDs are globally unique across libraries.
-  const indexedContents = useMemo(() => contents, [contents]);
+  const contentIndex = useMemo(() => {
+    return buildContentDisplayIdIndex(contents);
+  }, [contents]);
 
   // Get combo store actions and state
   const comboState = useComboStore((state) => state.comboState);
@@ -125,6 +130,22 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   const currentIdBufferRef = useRef("");
   const isHandlingActionRef = useRef(false);
   const lastLibraryIdRef = useRef<number | null>(selectedLibraryId);
+  const getCurrentIdBuffer = useCallback((): string => {
+    return currentIdBufferRef.current;
+  }, []);
+  const setCurrentIdBufferValue = useCallback((nextBuffer: string): void => {
+    currentIdBufferRef.current = nextBuffer;
+    setCurrentIdBuffer(nextBuffer);
+  }, []);
+  const idBuffer = useMemo(() => {
+    return createDisplayIdBufferController(
+      {
+        getValue: getCurrentIdBuffer,
+        setValue: setCurrentIdBufferValue,
+      },
+      MAX_ID_DIGITS
+    );
+  }, [getCurrentIdBuffer, setCurrentIdBufferValue]);
 
   // Callback refs
   const callbacksRef = useRef(callbacks);
@@ -136,9 +157,8 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
   /** Clear the ID buffer (both ref and state) */
   const clearIdBuffer = useCallback(() => {
-    currentIdBufferRef.current = "";
-    setCurrentIdBuffer("");
-  }, []);
+    idBuffer.clear();
+  }, [idBuffer]);
 
   /**
    * Check if keyboard action should be skipped due to ongoing action/insert
@@ -156,16 +176,16 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
    * Returns true if content was found and added, false otherwise.
    */
   const flushIdBuffer = useCallback(() => {
-    const buffer = currentIdBufferRef.current;
+    const buffer = idBuffer.getValue();
     if (!buffer) return false;
 
-    const targetId = parseInt(buffer, 10);
-    if (isNaN(targetId)) {
+    const targetId = idBuffer.parseDisplayId();
+    if (targetId === null) {
       return false;
     }
 
     // Find content by global user-visible ID.
-    const content = findContentByDisplayId(indexedContents, targetId);
+    const content = findContentByDisplayIdIndexed(contentIndex, contents, targetId);
 
     if (content) {
       clearIdBuffer();
@@ -177,7 +197,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       setError(`Display ID ${targetId} not found`);
       return false;
     }
-  }, [indexedContents, addSelectedId, clearIdBuffer]);
+  }, [idBuffer, contentIndex, contents, addSelectedId, clearIdBuffer]);
 
   const cancelCombo = useCallback(() => {
     clearIdBuffer();
@@ -236,11 +256,8 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       // Handle Backspace
       if (key === "Backspace") {
         e.preventDefault();
-        if (currentIdBufferRef.current.length > 0) {
-          // Remove last digit from buffer
-          const newBuffer = currentIdBufferRef.current.slice(0, -1);
-          currentIdBufferRef.current = newBuffer;
-          setCurrentIdBuffer(newBuffer);
+        if (idBuffer.hasValue()) {
+          idBuffer.backspace();
           useComboStore.getState().setError(null);
         } else {
           const comboStore = useComboStore.getState();
@@ -381,14 +398,10 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         e.stopPropagation();
 
         const digit = DIGIT_KEY_MAP[key];
-        if (currentIdBufferRef.current.length < MAX_ID_DIGITS) {
-          const comboStore = useComboStore.getState();
-          const shouldReplaceInvalidBuffer =
-            comboStore.error !== null && currentIdBufferRef.current.length > 0;
-          const newBuffer = shouldReplaceInvalidBuffer ? digit : currentIdBufferRef.current + digit;
-          currentIdBufferRef.current = newBuffer;
-          setCurrentIdBuffer(newBuffer);
-          // Clear any previous error when user starts typing.
+        const comboStore = useComboStore.getState();
+        const shouldReplaceInvalidBuffer = comboStore.error !== null && idBuffer.hasValue();
+        const newBuffer = idBuffer.appendDigit(digit, { replace: shouldReplaceInvalidBuffer });
+        if (newBuffer !== null) {
           comboStore.setError(null);
         }
       }
@@ -401,6 +414,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       removeLastSelectedId,
       performInsert,
       flushIdBuffer,
+      idBuffer,
       cancelCombo,
       clearIdBuffer,
       shouldSkipAction,
@@ -412,8 +426,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   // Reset buffer when exiting combo insert mode
   useEffect(() => {
     if (comboState === "normal") {
-      currentIdBufferRef.current = "";
-      setCurrentIdBuffer("");
+      clearIdBuffer();
       isHandlingActionRef.current = false;
 
       // Keep the app-level input mode in sync with the combo state machine.
@@ -421,7 +434,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         setInputMode("normal");
       }
     }
-  }, [comboState, setInputMode]);
+  }, [clearIdBuffer, comboState, setInputMode]);
 
   useEffect(() => {
     if (lastLibraryIdRef.current === selectedLibraryId) {
@@ -444,18 +457,18 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       return null;
     }
 
-    const targetId = parseInt(currentIdBuffer, 10);
-    if (isNaN(targetId)) {
+    const targetId = idBuffer.parseDisplayId();
+    if (targetId === null) {
       return null;
     }
 
-    const content = findContentByDisplayId(indexedContents, targetId);
+    const content = findContentByDisplayIdIndexed(contentIndex, contents, targetId);
     if (!content) {
       return null;
     }
 
     return createComboPreviewItem(targetId, content);
-  }, [comboState, currentIdBuffer, indexedContents]);
+  }, [idBuffer, comboState, currentIdBuffer, contentIndex, contents]);
 
   const previewItems = useMemo(() => {
     if (comboState !== "combo-input" || !pendingPreviewItem) {

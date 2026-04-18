@@ -40,7 +40,7 @@ describe("useComboInsert Combined Preview", () => {
     });
   });
 
-  it("updates preview immediately after pressing + to confirm an ID", () => {
+  it("shows preview while typing a valid ID and keeps it after confirmation", () => {
     const { result } = renderHook(() => useComboInsert());
 
     act(() => {
@@ -53,7 +53,7 @@ describe("useComboInsert Combined Preview", () => {
 
     expect(result.current.comboState).toBe("combo-input");
     expect(result.current.currentIdBuffer).toBe("1");
-    expect(result.current.previewText).toBe("");
+    expect(result.current.previewText).toBe("Alpha");
 
     act(() => {
       pressKey("+");
