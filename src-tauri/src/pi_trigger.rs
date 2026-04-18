@@ -277,13 +277,17 @@ fn build_direct_insert_parts_from_contents(
     contents: &[crate::database::Content],
     auto_append_space: bool,
 ) -> Result<Vec<DirectInsertPart>, String> {
+    let content_by_display_id: HashMap<i64, &crate::database::Content> = contents
+        .iter()
+        .map(|content| (content.display_id, content))
+        .collect();
     let mut sequence_parts: Vec<DirectInsertPart> = Vec::new();
     let mut pending_text_parts: Vec<String> = Vec::new();
 
     for display_id in display_ids {
-        let content = contents
-            .iter()
-            .find(|item| item.display_id == *display_id)
+        let content = content_by_display_id
+            .get(display_id)
+            .copied()
             .ok_or_else(|| format!("Content ID {} was not found.", display_id))?;
 
         match content.content_type {
@@ -374,10 +378,16 @@ where
 
     simulate_backspace(token_length)?;
     thread::sleep(Duration::from_millis(20));
-    tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence_for_direct_insert(
+    let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
         &sequence_parts,
         app_handle,
-    ))?;
+        shortcut_state.inner(),
+        "[pi_trigger]",
+        false,
+    ));
+    if let Some(error) = paste_error {
+        return Err(error);
+    }
 
     Ok(())
 }

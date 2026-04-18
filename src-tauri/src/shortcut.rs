@@ -2256,10 +2256,11 @@ async fn maybe_wait_for_focus_stability_for_part(
     }
 }
 
-async fn execute_combo_insert_sequence(
+pub(crate) async fn execute_insert_sequence(
     sequence_parts: &[InsertPart],
     app_handle: &AppHandle,
     state: &ShortcutGlobalState,
+    log_prefix: &str,
     focus_confirm_supported: bool,
 ) -> Option<String> {
     for (index, part) in sequence_parts.iter().enumerate() {
@@ -2270,7 +2271,7 @@ async fn execute_combo_insert_sequence(
             Ok(mode) => mode,
             Err(error) => {
                 return Some(format!(
-                    "Failed to copy combo part {} to clipboard: {}",
+                    "Failed to copy insert part {} to clipboard: {}",
                     index + 1,
                     error
                 ));
@@ -2282,7 +2283,8 @@ async fn execute_combo_insert_sequence(
             ClipboardWriteMode::FileList => "file-list clipboard",
         };
         eprintln!(
-            "[combo_perform_insert] Clipboard payload strategy for part {}: {}",
+            "{} Clipboard payload strategy for part {}: {}",
+            log_prefix,
             index + 1,
             clipboard_strategy
         );
@@ -2295,7 +2297,8 @@ async fn execute_combo_insert_sequence(
         .await;
         if !clipboard_ready {
             eprintln!(
-                "[combo_perform_insert] Clipboard readiness not fully confirmed for part {}",
+                "{} Clipboard readiness not fully confirmed for part {}",
+                log_prefix,
                 index + 1
             );
         }
@@ -2306,7 +2309,8 @@ async fn execute_combo_insert_sequence(
             part_is_file,
             part_thresholds,
             &format!(
-                "[combo_perform_insert] Focus stability wait timed out for file part {}",
+                "{} Focus stability wait timed out for file part {}",
+                log_prefix,
                 index + 1
             ),
             None,
@@ -2315,7 +2319,7 @@ async fn execute_combo_insert_sequence(
 
         if let Err(error) = simulate_paste_for_app(app_handle) {
             return Some(format!(
-                "Failed to paste combo part {}: {}",
+                "Failed to paste insert part {}: {}",
                 index + 1,
                 error
             ));
@@ -2332,18 +2336,6 @@ async fn execute_combo_insert_sequence(
     }
 
     None
-}
-
-pub(crate) async fn execute_insert_sequence_for_direct_insert(
-    sequence_parts: &[InsertPart],
-    app_handle: &AppHandle,
-) -> Result<(), String> {
-    let state = app_handle.state::<ShortcutGlobalState>();
-
-    match execute_combo_insert_sequence(sequence_parts, app_handle, state.inner(), false).await {
-        Some(error) => Err(error),
-        None => Ok(()),
-    }
 }
 
 pub fn simulate_paste_for_app(app_handle: &AppHandle) -> Result<(), String> {
@@ -3098,10 +3090,11 @@ pub async fn combo_perform_insert(
     timing.record_focus_restore(prepared_insert.focus_restore_started_at);
 
     let paste_dispatch_started_at = std::time::Instant::now();
-    let paste_error = execute_combo_insert_sequence(
+    let paste_error = execute_insert_sequence(
         &sequence_parts,
         &app_handle,
         &state,
+        "[combo_perform_insert]",
         prepared_insert.focus_confirm_supported,
     )
     .await;
