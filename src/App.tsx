@@ -270,7 +270,7 @@ const App = () => {
       const message =
         typeof event.payload === "string" && event.payload.trim().length > 0
           ? event.payload
-          : "Unable to resolve #- trigger content.";
+          : "Unable to resolve *- trigger content.";
       showAppNotice(message, "error");
     })
       .then((cleanup) => {

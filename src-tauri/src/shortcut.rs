@@ -284,7 +284,7 @@ fn build_insert_capability_diagnostics(
         ));
     } else {
         details.push(
-            "Direct Insert trigger listener is not ready. If #- does not fire globally, review platform permissions and restart the app."
+            "Direct Insert trigger listener is not ready. If *- does not fire globally, review platform permissions and restart the app."
                 .to_string(),
         );
     }

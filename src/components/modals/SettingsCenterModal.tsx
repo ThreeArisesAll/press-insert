@@ -779,7 +779,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           />
           <SettingsSwitchRow
             title="Direct Insert Mode"
-            description="Use #- as trigger."
+            description="Use *- as trigger."
             checked={directInsertEnabled}
             onToggle={onToggleDirectInsert}
           />

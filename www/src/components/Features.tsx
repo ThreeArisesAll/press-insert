@@ -38,7 +38,7 @@ const features = [
     icon: SparklesIcon,
     title: "Direct Insert",
     description:
-      "Type #-12 or #-12+57+309 in another app and let Press Insert expand the content automatically.",
+      "Type *-12 or *-12+57+309 in another app and let Press Insert expand the content automatically.",
     focus: "Automation",
     impact: "Keep flow inside current app",
   },

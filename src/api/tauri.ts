@@ -695,14 +695,14 @@ export async function setAutostartEnabled(enabled: boolean): Promise<boolean> {
 }
 
 /**
- * Get whether Direct Insert #- trigger is enabled
+ * Get whether Direct Insert *- trigger is enabled
  */
 export async function getDirectInsertEnabled(): Promise<boolean> {
   return invoke<boolean>("get_pi_direct_insert_enabled");
 }
 
 /**
- * Enable or disable Direct Insert #- trigger
+ * Enable or disable Direct Insert *- trigger
  */
 export async function setDirectInsertEnabled(enabled: boolean): Promise<void> {
   return invoke<void>("set_pi_direct_insert_enabled", { enabled });
@@ -1014,7 +1014,7 @@ export type TauriEvent =
   | "data-transfer://progress" // Import/export progress update
   | "data-transfer://completed" // Import/export completion
   | "data-transfer://failed" // Import/export failure
-  | "pi://lookup_failed" // #- lookup failed
+  | "pi://lookup_failed" // *- lookup failed
   | "theme://changed" // Theme changed
   | "shortcut://triggered" // Shortcut triggered
   | "insert_key_pressed" // Insert key pressed

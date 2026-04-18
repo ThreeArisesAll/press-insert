@@ -595,7 +595,7 @@ export const useWindowBehavior = () => useAppStore((state) => state.windowBehavi
 export const useAutoAppendComboSpace = () => useAppStore((state) => state.autoAppendComboSpace);
 
 /**
- * Get Direct Insert #- trigger toggle state
+ * Get Direct Insert *- trigger toggle state
  */
 export const useDirectInsertEnabled = () => useAppStore((state) => state.directInsertEnabled);
 

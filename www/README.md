@@ -12,7 +12,7 @@ Press Insert 以 Display ID 为统一入口，提供三条独创的插入路径�
 
 1. **Quick Insert（快速插入）**：在主窗口输入 Display ID，按 `Enter` 即可插入
 2. **Combo Insert（组合插入）**：用 `+` 连接多个 ID（如 `12+57+309`），一次组装并插入多条文本
-3. **Direct Insert（直接插入）**：在任意其他应用中输入 `#-ID` 或 `#-ID+ID+...`，按 `Enter` 直接触发替换
+3. **Direct Insert（直接插入）**：在任意其他应用中输入 `*-ID` 或 `*-ID+ID+...`，按 `Enter` 直接触发替换
 
 ### 核心价值主张与市场竞争力
 
@@ -30,7 +30,7 @@ Press Insert 以 Display ID 为统一入口，提供三条独创的插入路径�
 - 基于库（Library）的文本/图片内容管理
 - Quick Insert（按 ID 定位）
 - Combo Insert（多段文本组合）
-- Direct Insert（`#-ID` / `#-ID+ID+...`）
+- Direct Insert（`*-ID` / `*-ID+ID+...`）
 - 自定义库 JSON 导入导出
 
 许可证策略（当前）：

@@ -32,7 +32,7 @@ const heroCommands = [
   { input: "Insert", output: "Invoke Press Insert" },
   { input: "12", output: "Quick Insert content by ID" },
   { input: "-12+57+309", output: "Combo Insert snippets in one shot" },
-  { input: "#-12+57+309", output: "Direct Insert snippets from other apps" },
+  { input: "*-12+57+309", output: "Direct Insert snippets from other apps" },
 ];
 
 const roleOutcomeSignals = [

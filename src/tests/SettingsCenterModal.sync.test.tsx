@@ -162,7 +162,7 @@ describe("SettingsCenterModal sync event", () => {
             "macOS currently confirms the frontmost application, but not a focused window title.",
           details: [
             "Grant macOS Accessibility if you want focused-window title confirmation instead of application-level confirmation.",
-            "Direct Insert trigger listener is not ready. If #- does not fire globally, review platform permissions and restart the app.",
+            "Direct Insert trigger listener is not ready. If *- does not fire globally, review platform permissions and restart the app.",
           ],
         }}
       />

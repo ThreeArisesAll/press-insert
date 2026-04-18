@@ -115,8 +115,8 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         <div className="space-y-2">
           <p>
             Turn on Direct Insert in the navbar, then type tokens in other apps such as{" "}
-            <code className="px-1 rounded bg-surface-variant">#-12</code> or{" "}
-            <code className="px-1 rounded bg-surface-variant">#-12+57+309</code> and press Enter.
+            <code className="px-1 rounded bg-surface-variant">*-12</code> or{" "}
+            <code className="px-1 rounded bg-surface-variant">*-12+57+309</code> and press Enter.
           </p>
           <p>Press Insert will replace the token with matched content by global Display ID.</p>
           <p>

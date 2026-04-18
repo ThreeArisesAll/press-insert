@@ -12,9 +12,9 @@ const DIRECT_INSERT_ENABLED_SETTING_KEY: &str = "pi_direct_insert_enabled";
 const DIRECT_INSERT_ENABLED_DEFAULT: bool = true;
 const AUTO_APPEND_COMBO_SPACE_SETTING_KEY: &str = "pi_auto_append_combo_space";
 const AUTO_APPEND_COMBO_SPACE_DEFAULT: bool = true;
-const TRIGGER_PREFIX: &str = "#-";
+const TRIGGER_PREFIX: &str = "*-";
 const FOCUS_CHANGED_ERROR_MESSAGE: &str =
-    "Focus changed before insertion finished. Re-enter the #- trigger.";
+    "Focus changed before insertion finished. Re-enter the *- trigger.";
 const PI_TRIGGER_MAX_BUFFER_LEN: usize = 128;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -321,7 +321,7 @@ fn lookup_direct_insert_parts(
     display_ids: &[i64],
 ) -> Result<Vec<DirectInsertPart>, String> {
     if display_ids.is_empty() {
-        return Err("No content IDs found in #- trigger.".to_string());
+        return Err("No content IDs found in *- trigger.".to_string());
     }
 
     let auto_append_space = crate::database::with_database(app_handle, |db| {
@@ -364,7 +364,7 @@ where
         Err(error) => {
             if should_clear_invalid_direct_insert_input(&error) {
                 simulate_backspace(token_length).map_err(|clear_error| {
-                    format!("{error} Failed to clear invalid #- input: {clear_error}")
+                    format!("{error} Failed to clear invalid *- input: {clear_error}")
                 })?;
             }
             Err(error)
@@ -540,41 +540,41 @@ mod shared_tests {
 
     #[test]
     fn extract_trigger_parses_single_id() {
-        assert_eq!(extract_trigger_from_buffer("#-123"), Some((vec![123], 5)));
+        assert_eq!(extract_trigger_from_buffer("*-123"), Some((vec![123], 5)));
     }
 
     #[test]
     fn extract_trigger_parses_combo_ids() {
         assert_eq!(
-            extract_trigger_from_buffer("hello #-3+12+99"),
+            extract_trigger_from_buffer("hello *-3+12+99"),
             Some((vec![3, 12, 99], 9))
         );
     }
 
     #[test]
     fn extract_trigger_parses_inline_suffix_without_whitespace_boundary() {
-        assert_eq!(extract_trigger_from_buffer("333#-56"), Some((vec![56], 4)));
+        assert_eq!(extract_trigger_from_buffer("333*-56"), Some((vec![56], 4)));
         assert_eq!(
-            extract_trigger_from_buffer("333#-56+20"),
+            extract_trigger_from_buffer("333*-56+20"),
             Some((vec![56, 20], 7))
         );
     }
 
     #[test]
     fn extract_trigger_rejects_invalid_combo_expression() {
-        assert_eq!(extract_trigger_from_buffer("#-3++4"), None);
-        assert_eq!(extract_trigger_from_buffer("#-3+"), None);
-        assert_eq!(extract_trigger_from_buffer("#-3+a"), None);
+        assert_eq!(extract_trigger_from_buffer("*-3++4"), None);
+        assert_eq!(extract_trigger_from_buffer("*-3+"), None);
+        assert_eq!(extract_trigger_from_buffer("*-3+a"), None);
     }
 
     #[test]
     fn extract_trigger_accepts_runtime_plus_aliases() {
         assert_eq!(
-            extract_trigger_from_buffer("#-56=20"),
+            extract_trigger_from_buffer("*-56=20"),
             Some((vec![56, 20], 7))
         );
         assert_eq!(
-            extract_trigger_from_buffer("#-56＋20"),
+            extract_trigger_from_buffer("*-56＋20"),
             Some((vec![56, 20], 7))
         );
     }
@@ -582,7 +582,7 @@ mod shared_tests {
     #[test]
     fn runtime_buffer_capture_extracts_direct_insert_combo_expression() {
         assert_eq!(
-            extract_trigger_from_runtime_chars("#-56+20"),
+            extract_trigger_from_runtime_chars("*-56+20"),
             Some((vec![56, 20], 7))
         );
     }
@@ -590,11 +590,11 @@ mod shared_tests {
     #[test]
     fn runtime_buffer_capture_extracts_inline_suffix_expression() {
         assert_eq!(
-            extract_trigger_from_runtime_chars("333#-56"),
+            extract_trigger_from_runtime_chars("333*-56"),
             Some((vec![56], 4))
         );
         assert_eq!(
-            extract_trigger_from_runtime_chars("333#-56+20"),
+            extract_trigger_from_runtime_chars("333*-56+20"),
             Some((vec![56, 20], 7))
         );
     }
@@ -602,7 +602,7 @@ mod shared_tests {
     #[test]
     fn extract_trigger_uses_the_last_suffix_token_in_mixed_text() {
         assert_eq!(
-            extract_trigger_from_buffer("keep#-12 and replace#-34+55"),
+            extract_trigger_from_buffer("keep*-12 and replace*-34+55"),
             Some((vec![34, 55], 7))
         );
     }
@@ -653,7 +653,7 @@ mod shared_tests {
         assert_eq!(
             result,
             Err(
-                "Content ID 888 was not found. Failed to clear invalid #- input: backspace failed"
+                "Content ID 888 was not found. Failed to clear invalid *- input: backspace failed"
                     .to_string()
             )
         );
@@ -1080,7 +1080,7 @@ mod windows_impl {
                 "[pi_trigger] PI_ALLOW_INJECTED_DIRECT_INSERT enabled; accepting injected keyboard events for Direct Insert diagnostics"
             );
         }
-        eprintln!("[pi_trigger] Global #- trigger listener initialized");
+        eprintln!("[pi_trigger] Global *- trigger listener initialized");
     }
 
     fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), String> {
@@ -1147,7 +1147,7 @@ mod windows_impl {
         if sent as usize == inputs.len() {
             Ok(())
         } else {
-            Err("Failed to remove #- trigger text from target input".to_string())
+            Err("Failed to remove *- trigger text from target input".to_string())
         }
     }
 
@@ -1259,7 +1259,7 @@ mod windows_impl {
                         foreground_hwnd,
                     };
                     swallow_enter = runtime.sender.send(job).is_ok();
-                } else if captured_buffer.contains("#-") {
+                } else if captured_buffer.contains("*-") {
                     eprintln!(
                         "[pi_trigger] Enter did not match trigger buffer={:?}, injected={}",
                         captured_buffer, is_injected
@@ -1365,58 +1365,58 @@ mod windows_impl {
 
         #[test]
         fn extract_trigger_accepts_hash_dash_pattern() {
-            let result = extract_trigger_from_buffer("#-123");
+            let result = extract_trigger_from_buffer("*-123");
             assert_eq!(result, Some((vec![123], 5)));
         }
 
         #[test]
         fn extract_trigger_accepts_pattern_after_whitespace() {
-            let result = extract_trigger_from_buffer("hello #-42");
+            let result = extract_trigger_from_buffer("hello *-42");
             assert_eq!(result, Some((vec![42], 4)));
         }
 
         #[test]
         fn extract_trigger_accepts_pattern_without_whitespace_boundary() {
-            let result = extract_trigger_from_buffer("333#-42");
+            let result = extract_trigger_from_buffer("333*-42");
             assert_eq!(result, Some((vec![42], 4)));
         }
 
         #[test]
         fn extract_trigger_accepts_combo_pattern() {
-            let result = extract_trigger_from_buffer("#-12+57+309");
+            let result = extract_trigger_from_buffer("*-12+57+309");
             assert_eq!(result, Some((vec![12, 57, 309], 11)));
         }
 
         #[test]
         fn extract_trigger_uses_only_the_suffix_token_length() {
-            assert_eq!(extract_trigger_from_buffer("ab#-42"), Some((vec![42], 4)));
+            assert_eq!(extract_trigger_from_buffer("ab*-42"), Some((vec![42], 4)));
         }
 
         #[test]
         fn extract_trigger_rejects_non_numeric_id() {
-            assert_eq!(extract_trigger_from_buffer("#-abc"), None);
+            assert_eq!(extract_trigger_from_buffer("*-abc"), None);
         }
 
         #[test]
         fn extract_trigger_rejects_non_positive_id() {
-            assert_eq!(extract_trigger_from_buffer("#-0"), None);
+            assert_eq!(extract_trigger_from_buffer("*-0"), None);
         }
 
         #[test]
         fn extract_trigger_rejects_invalid_combo_segments() {
-            assert_eq!(extract_trigger_from_buffer("#-12+"), None);
-            assert_eq!(extract_trigger_from_buffer("#-12++3"), None);
-            assert_eq!(extract_trigger_from_buffer("#-12+a"), None);
+            assert_eq!(extract_trigger_from_buffer("*-12+"), None);
+            assert_eq!(extract_trigger_from_buffer("*-12++3"), None);
+            assert_eq!(extract_trigger_from_buffer("*-12+a"), None);
         }
 
         #[test]
         fn extract_trigger_accepts_runtime_plus_aliases() {
             assert_eq!(
-                extract_trigger_from_buffer("#-56=20"),
+                extract_trigger_from_buffer("*-56=20"),
                 Some((vec![56, 20], 7))
             );
             assert_eq!(
-                extract_trigger_from_buffer("#-56＋20"),
+                extract_trigger_from_buffer("*-56＋20"),
                 Some((vec![56, 20], 7))
             );
         }
@@ -1424,7 +1424,7 @@ mod windows_impl {
         #[test]
         fn runtime_buffer_capture_extracts_direct_insert_combo_expression() {
             assert_eq!(
-                extract_trigger_from_runtime_chars("#-56+20"),
+                extract_trigger_from_runtime_chars("*-56+20"),
                 Some((vec![56, 20], 7))
             );
         }
@@ -1432,7 +1432,7 @@ mod windows_impl {
         #[test]
         fn runtime_buffer_capture_extracts_inline_suffix_expression() {
             assert_eq!(
-                extract_trigger_from_runtime_chars("333#-42"),
+                extract_trigger_from_runtime_chars("333*-42"),
                 Some((vec![42], 4))
             );
         }
@@ -1440,7 +1440,7 @@ mod windows_impl {
         #[test]
         fn extract_trigger_prefers_last_suffix_token() {
             assert_eq!(
-                extract_trigger_from_buffer("keep#-12 and replace#-34+55"),
+                extract_trigger_from_buffer("keep*-12 and replace*-34+55"),
                 Some((vec![34, 55], 7))
             );
         }
@@ -1565,7 +1565,7 @@ mod unix_impl {
         thread::spawn(move || run_trigger_worker_loop(worker_app, receiver, process_trigger_job));
         thread::spawn(listener_loop);
 
-        eprintln!("[pi_trigger] Global #- trigger listener initialized (macOS)");
+        eprintln!("[pi_trigger] Global *- trigger listener initialized (macOS)");
     }
 
     fn listener_loop() {
