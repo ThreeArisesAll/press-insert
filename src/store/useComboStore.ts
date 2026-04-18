@@ -543,6 +543,12 @@ export const useComboStore = create<ComboStore>((set, get) => {
       const { parts } = state.comboResult;
 
       if (parts.length === 0) {
+        if (state.comboItems.length > 0) {
+          // All selected items resolved to non-insertable payloads (for example
+          // missing media files). Treat as a no-op success.
+          resetComboFlow();
+          return;
+        }
         setComboErrorState("Assembled content is empty");
         return;
       }

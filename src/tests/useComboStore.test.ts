@@ -235,4 +235,32 @@ describe("useComboStore", () => {
     ]);
     expect(useComboStore.getState().error).toBeNull();
   });
+
+  it("treats empty assembled media payload as silent success", async () => {
+    act(() => {
+      const store = useComboStore.getState();
+      store.addSelectedId(
+        1,
+        createContent({
+          id: 1,
+          content_type: "image",
+          text_value: null,
+          image_path: "   ",
+        })
+      );
+      store.enterAssembleState();
+    });
+
+    await act(async () => {
+      await useComboStore.getState().performInsert();
+    });
+
+    const state = useComboStore.getState();
+    expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
+    expect(state.comboState).toBe("normal");
+    expect(state.selectedIds).toEqual([]);
+    expect(state.comboItems).toEqual([]);
+    expect(state.comboResult).toBeNull();
+    expect(state.error).toBeNull();
+  });
 });

@@ -1099,6 +1099,24 @@ pub fn copy_insert_part_to_clipboard(part: &InsertPart) -> Result<(), String> {
     copy_insert_part_to_clipboard_with_mode(part).map(|_| ())
 }
 
+fn is_media_path_unavailable_error(error: &str) -> bool {
+    let error_lower = error.to_ascii_lowercase();
+    error_lower.contains("path is empty")
+        || error_lower.contains("no image path")
+        || error_lower.contains("no video path")
+        || error_lower.contains("no audio path")
+        || error_lower.contains("file not found")
+        || error_lower.contains("failed to resolve file path")
+}
+
+fn should_skip_media_prepare_error(content_type: &str, error: &str) -> bool {
+    matches!(content_type, "image" | "video" | "audio") && is_media_path_unavailable_error(error)
+}
+
+fn should_skip_insert_part_copy_error(part: &InsertPart, error: &str) -> bool {
+    part.is_file() && is_media_path_unavailable_error(error)
+}
+
 #[cfg(not(windows))]
 fn copy_file_path_to_file_list_clipboard_cross_platform(file_path: &str) -> Result<(), String> {
     let canonical_path = canonicalize_clipboard_file_path(file_path)?;
@@ -2247,6 +2265,9 @@ pub(crate) async fn execute_insert_sequence(
     error_part_label: &str,
     focus_confirm_supported: bool,
 ) -> Option<String> {
+    let mut pasted_parts = 0usize;
+    let mut skipped_parts = 0usize;
+
     for (index, part) in sequence_parts.iter().enumerate() {
         let part_is_file = part.is_file();
         let part_thresholds = get_insert_flow_thresholds(part_is_file);
@@ -2254,6 +2275,17 @@ pub(crate) async fn execute_insert_sequence(
         let clipboard_mode = match copy_insert_part_to_clipboard_with_mode(part) {
             Ok(mode) => mode,
             Err(error) => {
+                if should_skip_insert_part_copy_error(part, &error) {
+                    skipped_parts += 1;
+                    eprintln!(
+                        "{} Skipping {} {} due to unavailable media payload: {}",
+                        log_prefix,
+                        error_part_label,
+                        index + 1,
+                        error
+                    );
+                    continue;
+                }
                 return Some(format_insert_sequence_part_error(
                     "copy",
                     error_part_label,
@@ -2310,6 +2342,7 @@ pub(crate) async fn execute_insert_sequence(
                 &error.to_string(),
             ));
         }
+        pasted_parts += 1;
 
         if index + 1 < sequence_parts.len() {
             let inter_part_delay_ms = if part_is_file {
@@ -2319,6 +2352,18 @@ pub(crate) async fn execute_insert_sequence(
             };
             tokio::time::sleep(tokio::time::Duration::from_millis(inter_part_delay_ms)).await;
         }
+    }
+
+    if pasted_parts == 0 && skipped_parts > 0 {
+        eprintln!(
+            "{} All {} parts were skipped due to unavailable media payloads",
+            log_prefix, skipped_parts
+        );
+    } else if skipped_parts > 0 {
+        eprintln!(
+            "{} Completed sequence with {} pasted and {} skipped part(s)",
+            log_prefix, pasted_parts, skipped_parts
+        );
     }
 
     None
@@ -2838,15 +2883,38 @@ pub async fn copy_and_paste_content(
         content.content_type
     );
 
-    let insert_part = prepare_insert_part_from_content(&content, &template_values)?;
+    let insert_part = match prepare_insert_part_from_content(&content, &template_values) {
+        Ok(part) => part,
+        Err(error) => {
+            if should_skip_media_prepare_error(content.content_type.as_str(), &error) {
+                eprintln!(
+                    "[copy_and_paste_content] Skipping content {} (type={}) due to unavailable media payload: {}",
+                    content_id, content.content_type, error
+                );
+                return Ok(build_insert_success_result());
+            }
+            return Err(error);
+        }
+    };
     let is_file_content = insert_part.is_file();
     let thresholds = get_insert_flow_thresholds(is_file_content);
     timing.is_file_content = is_file_content;
 
     // Copy to clipboard FIRST
     let clipboard_write_started_at = std::time::Instant::now();
-    let clipboard_mode = copy_insert_part_to_clipboard_with_mode(&insert_part)
-        .map_err(|e| format!("Failed to copy to clipboard: {}", e))?;
+    let clipboard_mode = match copy_insert_part_to_clipboard_with_mode(&insert_part) {
+        Ok(mode) => mode,
+        Err(error) => {
+            if should_skip_insert_part_copy_error(&insert_part, &error) {
+                eprintln!(
+                    "[copy_and_paste_content] Skipping content {} (type={}) due to unavailable media payload: {}",
+                    content_id, content.content_type, error
+                );
+                return Ok(build_insert_success_result());
+            }
+            return Err(format!("Failed to copy to clipboard: {}", error));
+        }
+    };
     let clipboard_strategy = match clipboard_mode {
         ClipboardWriteMode::Text => "text clipboard",
         ClipboardWriteMode::ImageData => "image clipboard",
@@ -3129,8 +3197,10 @@ mod tests {
         activate_main_window_input_flow, build_focus_restore_plan,
         build_insert_capability_diagnostics, copy_image_to_clipboard_internal,
         format_insert_sequence_part_error, get_insert_flow_thresholds,
-        is_clipboard_ready_for_content, preferred_clipboard_write_mode, prepare_combo_insert_parts,
+        is_clipboard_ready_for_content, is_media_path_unavailable_error,
+        preferred_clipboard_write_mode, prepare_combo_insert_parts,
         prepare_insert_part_from_combo_input, prepare_insert_part_from_content,
+        should_skip_insert_part_copy_error, should_skip_media_prepare_error,
         update_previous_window_from_observed, ClipboardWriteMode, FocusRestorePlan, InsertFlowKind,
         InsertPart, InsertPartInput, PasteHotkeyMode,
     };
@@ -3461,6 +3531,89 @@ mod tests {
             format_insert_sequence_part_error("paste", "insert part", 1, "hotkey blocked"),
             "Failed to paste insert part 1: hotkey blocked"
         );
+    }
+
+    #[test]
+    fn media_payload_errors_match_skip_detection_rules() {
+        assert!(is_media_path_unavailable_error("Video path is empty"));
+        assert!(is_media_path_unavailable_error(
+            "Video file not found: C:/tmp/clip.mp4"
+        ));
+        assert!(is_media_path_unavailable_error(
+            "Failed to resolve file path: access denied"
+        ));
+        assert!(!is_media_path_unavailable_error(
+            "Failed to access clipboard: permission denied"
+        ));
+    }
+
+    #[test]
+    fn sequence_copy_rules_skip_media_errors_and_keep_supported_parts() {
+        let parts = vec![
+            InsertPart::Text("Alpha".to_string()),
+            InsertPart::VideoPath("C:/tmp/missing.mp4".to_string()),
+            InsertPart::ImagePath("C:/tmp/image.png".to_string()),
+            InsertPart::AudioPath("C:/tmp/missing.mp3".to_string()),
+        ];
+
+        let mut copied_part_indices: Vec<usize> = Vec::new();
+        let mut skipped_part_indices: Vec<usize> = Vec::new();
+
+        for (index, part) in parts.iter().enumerate() {
+            let copy_outcome: Result<ClipboardWriteMode, String> = match index {
+                0 => Ok(ClipboardWriteMode::Text),
+                1 => Err("Video file not found: C:/tmp/missing.mp4".to_string()),
+                2 => Ok(ClipboardWriteMode::FileList),
+                3 => Err("Audio path is empty".to_string()),
+                _ => unreachable!(),
+            };
+
+            match copy_outcome {
+                Ok(_) => copied_part_indices.push(index + 1),
+                Err(error) => {
+                    if should_skip_insert_part_copy_error(part, &error) {
+                        skipped_part_indices.push(index + 1);
+                        continue;
+                    }
+                    panic!("copy error should have been skippable for media part: {error}");
+                }
+            }
+        }
+
+        assert_eq!(copied_part_indices, vec![1, 3]);
+        assert_eq!(skipped_part_indices, vec![2, 4]);
+    }
+
+    #[test]
+    fn text_copy_failure_stays_non_skippable() {
+        let text_part = InsertPart::Text("Alpha".to_string());
+        let copy_error = "Failed to access clipboard: denied";
+
+        assert!(!should_skip_insert_part_copy_error(&text_part, copy_error));
+        assert_eq!(
+            format_insert_sequence_part_error("copy", "insert part", 1, copy_error),
+            "Failed to copy insert part 1: Failed to access clipboard: denied"
+        );
+    }
+
+    #[test]
+    fn media_prepare_failures_are_skippable_for_single_insert() {
+        assert!(should_skip_media_prepare_error(
+            "video",
+            "Content has no video path"
+        ));
+        assert!(should_skip_media_prepare_error(
+            "audio",
+            "Content has no audio path"
+        ));
+        assert!(should_skip_media_prepare_error(
+            "image",
+            "Content has no image path"
+        ));
+        assert!(!should_skip_media_prepare_error(
+            "text",
+            "Content has no text value"
+        ));
     }
 
     #[test]

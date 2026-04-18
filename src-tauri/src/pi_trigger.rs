@@ -313,10 +313,6 @@ fn build_direct_insert_parts_from_contents(
         &mut sequence_parts,
     )?;
 
-    if sequence_parts.is_empty() {
-        return Err("Assembled content is empty.".to_string());
-    }
-
     Ok(sequence_parts)
 }
 
@@ -760,6 +756,82 @@ mod shared_tests {
                 DirectInsertPart::Text("Gamma".to_string()),
             ]
         );
+    }
+
+    #[test]
+    fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
+        let contents = vec![
+            make_content(
+                20,
+                crate::database::ContentType::Text,
+                Some("Alpha"),
+                None,
+                None,
+                None,
+            ),
+            make_content(
+                84,
+                crate::database::ContentType::Video,
+                None,
+                None,
+                Some("   "),
+                None,
+            ),
+            make_content(
+                60,
+                crate::database::ContentType::Image,
+                None,
+                Some("C:/tmp/valid.png"),
+                None,
+                None,
+            ),
+            make_content(
+                80,
+                crate::database::ContentType::Audio,
+                None,
+                None,
+                None,
+                Some(""),
+            ),
+        ];
+
+        let parts = build_direct_insert_parts_from_contents(&[20, 84, 60, 80], &contents, true)
+            .expect("missing media payloads should be skipped");
+
+        assert_eq!(
+            parts,
+            vec![
+                DirectInsertPart::Text("Alpha".to_string()),
+                DirectInsertPart::ImagePath("C:/tmp/valid.png".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn build_direct_insert_parts_all_unavailable_media_returns_empty_sequence() {
+        let contents = vec![
+            make_content(
+                84,
+                crate::database::ContentType::Video,
+                None,
+                None,
+                Some("   "),
+                None,
+            ),
+            make_content(
+                80,
+                crate::database::ContentType::Audio,
+                None,
+                None,
+                None,
+                Some(""),
+            ),
+        ];
+
+        let parts = build_direct_insert_parts_from_contents(&[84, 80], &contents, true)
+            .expect("all unavailable media payloads should assemble as an empty no-op sequence");
+
+        assert!(parts.is_empty());
     }
 
     #[test]
