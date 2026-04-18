@@ -1516,47 +1516,34 @@ fn apply_pre_insert_window_transition(
     state: &ShortcutGlobalState,
     log_prefix: &str,
 ) -> Result<(), String> {
+    let _ = window.set_always_on_top(false);
+
     match behavior_mode {
         crate::window::WindowBehaviorMode::AlwaysOnTop => {
             eprintln!(
                 "{} Always-on-top mode: temporarily hiding to switch focus",
                 log_prefix
             );
-            let _ = window.set_always_on_top(false);
             window
                 .hide()
                 .map_err(|e| format!("Failed to hide window: {}", e))?;
             eprintln!("{} Window hidden", log_prefix);
-            *state
-                .is_window_visible
-                .lock()
-                .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = false;
         }
         crate::window::WindowBehaviorMode::Normal => {
-            let _ = window.set_always_on_top(false);
             window
                 .minimize()
                 .map_err(|e| format!("Failed to minimize window: {}", e))?;
             eprintln!("{} Window minimized to taskbar", log_prefix);
-            *state
-                .is_window_visible
-                .lock()
-                .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = false;
         }
         crate::window::WindowBehaviorMode::Minimize => {
-            let _ = window.set_always_on_top(false);
             window
                 .hide()
                 .map_err(|e| format!("Failed to hide window: {}", e))?;
             eprintln!("{} Window hidden to tray", log_prefix);
-            *state
-                .is_window_visible
-                .lock()
-                .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = false;
         }
     }
 
-    Ok(())
+    set_main_window_visibility(state, false)
 }
 
 struct InsertWindowSession {
@@ -2718,11 +2705,7 @@ pub async fn get_insert_capability_diagnostics_cmd(
 pub async fn get_previous_focus_anchor_rect(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorRect>, String> {
-    let previous_window = state
-        .previous_window
-        .lock()
-        .map_err(|e| format!("Failed to lock previous_window: {}", e))?
-        .clone();
+    let previous_window = previous_window_snapshot(&state)?;
 
     #[cfg(windows)]
     {
@@ -2754,11 +2737,7 @@ pub async fn get_previous_focus_anchor_rect(
 pub async fn get_previous_focus_anchor_context(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<Option<FocusAnchorContext>, String> {
-    let previous_window = state
-        .previous_window
-        .lock()
-        .map_err(|e| format!("Failed to lock previous_window: {}", e))?
-        .clone();
+    let previous_window = previous_window_snapshot(&state)?;
 
     #[cfg(windows)]
     {
@@ -3028,12 +3007,7 @@ pub async fn combo_simulate_paste(app_handle: AppHandle) -> Result<(), String> {
 pub async fn combo_return_to_previous_window(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<ForegroundWindowInfo, String> {
-    let previous = state
-        .previous_window
-        .lock()
-        .map_err(|e| format!("Failed to lock previous_window: {}", e))?;
-
-    if let Some(window_info) = previous.as_ref() {
+    if let Some(window_info) = previous_window_snapshot(&state)? {
         // Try to restore focus to the previous window
         // Note: Direct window focus restoration is platform-specific and may not always work
         // For now, we return the info and let the frontend handle the logic
@@ -3045,7 +3019,7 @@ pub async fn combo_return_to_previous_window(
             // For now, we'll rely on the paste simulation which works on focused window
         }
 
-        Ok(window_info.clone())
+        Ok(window_info)
     } else {
         Err("No previous window information available".to_string())
     }
