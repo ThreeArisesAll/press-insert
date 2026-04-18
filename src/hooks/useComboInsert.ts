@@ -194,7 +194,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     } else {
       // Show error for invalid display ID
       const { setError } = useComboStore.getState();
-      setError(`Display ID ${targetId} not found`);
+      setError(`Content not found`);
       return false;
     }
   }, [idBuffer, contentIndex, contents, addSelectedId, clearIdBuffer]);

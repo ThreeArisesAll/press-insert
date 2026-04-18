@@ -128,10 +128,6 @@ fn load_paste_hotkey_mode_from_db(app_handle: &AppHandle) -> PasteHotkeyMode {
     PasteHotkeyMode::from_setting_value(raw_value.as_deref())
 }
 
-fn build_manual_paste_label(mode: PasteHotkeyMode) -> &'static str {
-    mode.effective_paste_label()
-}
-
 #[derive(Debug, Clone)]
 struct PasteCapabilities {
     supports_global_shortcut: bool,
@@ -2951,7 +2947,7 @@ pub async fn copy_and_paste_content(
     }
 
     let paste_hotkey_mode = load_paste_hotkey_mode_from_db(&app_handle);
-    let paste_hotkey_label = build_manual_paste_label(paste_hotkey_mode);
+    let paste_hotkey_label = paste_hotkey_mode.effective_paste_label();
     if is_file_content {
         eprintln!(
             "[copy_and_paste_content] Paste strategy: {} (global CF_HDROP file-list)",
@@ -3139,7 +3135,7 @@ pub async fn combo_perform_insert(
         None => Ok(build_insert_success_result()),
         Some(error) => {
             let paste_hotkey_mode = load_paste_hotkey_mode_from_db(&app_handle);
-            let paste_hotkey_label = build_manual_paste_label(paste_hotkey_mode);
+            let paste_hotkey_label = paste_hotkey_mode.effective_paste_label();
             Ok(build_manual_paste_result(format!(
                 "Content copied to clipboard - please paste manually ({}). {}",
                 paste_hotkey_label, error
