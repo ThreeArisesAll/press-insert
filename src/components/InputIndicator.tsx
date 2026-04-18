@@ -218,9 +218,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
             text-center
           `}
           >
-            <p className="text-sm text-destructive font-bold">
-              Display ID {displayIndex} not found
-            </p>
+            <p className="text-sm text-destructive font-bold">Content not found</p>
             <p className="text-xs text-foreground-variant">
               Press Escape to cancel, or continue typing
             </p>

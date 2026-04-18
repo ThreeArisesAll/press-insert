@@ -44,7 +44,7 @@ describe("useComboStore", () => {
 
     const state = useComboStore.getState();
     expect(state.comboState).toBe("normal");
-    expect(state.error).toBe("Please select content to combine first");
+    expect(state.error).toBe("Content not found");
   });
 
   it("builds combo result with image parts included", () => {

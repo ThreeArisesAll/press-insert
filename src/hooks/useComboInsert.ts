@@ -294,7 +294,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
           if (latestSelectedIds.length === 0) {
             const { setError } = useComboStore.getState();
-            setError("Please select content to combine first");
+            setError("Content not found");
             isHandlingActionRef.current = false;
             return;
           }

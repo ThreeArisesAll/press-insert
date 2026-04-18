@@ -472,7 +472,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(useComboStore.getState().comboState).toBe("combo-input");
-      expect(result.current.error).toBe("Please select content to combine first");
+      expect(result.current.error).toBe("Content not found");
     });
 
     it("flushes buffer and directly inserts when Enter pressed with selections", async () => {

@@ -344,7 +344,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
     enterAssembleState: () => {
       const { comboItems } = get();
       if (comboItems.length === 0) {
-        setComboErrorState("Please select content to combine first");
+        setComboErrorState("Content not found");
         return;
       }
 
