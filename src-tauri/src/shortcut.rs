@@ -2261,6 +2261,7 @@ pub(crate) async fn execute_insert_sequence(
     app_handle: &AppHandle,
     state: &ShortcutGlobalState,
     log_prefix: &str,
+    error_part_label: &str,
     focus_confirm_supported: bool,
 ) -> Option<String> {
     for (index, part) in sequence_parts.iter().enumerate() {
@@ -2270,10 +2271,11 @@ pub(crate) async fn execute_insert_sequence(
         let clipboard_mode = match copy_insert_part_to_clipboard_with_mode(part) {
             Ok(mode) => mode,
             Err(error) => {
-                return Some(format!(
-                    "Failed to copy insert part {} to clipboard: {}",
+                return Some(format_insert_sequence_part_error(
+                    "copy",
+                    error_part_label,
                     index + 1,
-                    error
+                    &error.to_string(),
                 ));
             }
         };
@@ -2318,10 +2320,11 @@ pub(crate) async fn execute_insert_sequence(
         .await;
 
         if let Err(error) = simulate_paste_for_app(app_handle) {
-            return Some(format!(
-                "Failed to paste insert part {}: {}",
+            return Some(format_insert_sequence_part_error(
+                "paste",
+                error_part_label,
                 index + 1,
-                error
+                &error.to_string(),
             ));
         }
 
@@ -2336,6 +2339,18 @@ pub(crate) async fn execute_insert_sequence(
     }
 
     None
+}
+
+fn format_insert_sequence_part_error(
+    action: &str,
+    part_label: &str,
+    part_index: usize,
+    error: &str,
+) -> String {
+    format!(
+        "Failed to {} {} {}: {}",
+        action, part_label, part_index, error
+    )
 }
 
 pub fn simulate_paste_for_app(app_handle: &AppHandle) -> Result<(), String> {
@@ -3095,6 +3110,7 @@ pub async fn combo_perform_insert(
         &app_handle,
         &state,
         "[combo_perform_insert]",
+        "combo part",
         prepared_insert.focus_confirm_supported,
     )
     .await;
@@ -3142,10 +3158,11 @@ mod tests {
     use super::{
         activate_main_window_input_flow, build_focus_restore_plan,
         build_insert_capability_diagnostics, copy_image_to_clipboard_internal,
-        get_insert_flow_thresholds, is_clipboard_ready_for_content, preferred_clipboard_write_mode,
-        prepare_combo_insert_parts, prepare_insert_part_from_combo_input,
-        prepare_insert_part_from_content, update_previous_window_from_observed, ClipboardWriteMode,
-        FocusRestorePlan, InsertFlowKind, InsertPart, InsertPartInput, PasteHotkeyMode,
+        format_insert_sequence_part_error, get_insert_flow_thresholds,
+        is_clipboard_ready_for_content, preferred_clipboard_write_mode, prepare_combo_insert_parts,
+        prepare_insert_part_from_combo_input, prepare_insert_part_from_content,
+        update_previous_window_from_observed, ClipboardWriteMode, FocusRestorePlan, InsertFlowKind,
+        InsertPart, InsertPartInput, PasteHotkeyMode,
     };
     #[cfg(not(windows))]
     use super::{has_previous_window_focus, is_focus_confirmation_supported};
@@ -3462,6 +3479,18 @@ mod tests {
             .expect_err("blank fallback text should fail");
 
         assert!(error.contains("Assembled content is empty"));
+    }
+
+    #[test]
+    fn format_insert_sequence_part_error_preserves_caller_specific_wording() {
+        assert_eq!(
+            format_insert_sequence_part_error("copy", "combo part", 2, "clipboard denied"),
+            "Failed to copy combo part 2: clipboard denied"
+        );
+        assert_eq!(
+            format_insert_sequence_part_error("paste", "insert part", 1, "hotkey blocked"),
+            "Failed to paste insert part 1: hotkey blocked"
+        );
     }
 
     #[test]

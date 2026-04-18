@@ -383,6 +383,7 @@ where
         app_handle,
         shortcut_state.inner(),
         "[pi_trigger]",
+        "insert part",
         false,
     ));
     if let Some(error) = paste_error {
