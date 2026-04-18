@@ -100,15 +100,6 @@ fn run_trigger_worker_loop<T, F>(
 
 fn extract_trigger_from_buffer(buffer: &str) -> Option<(Vec<i64>, usize)> {
     let token_index = buffer.rfind(TRIGGER_PREFIX)?;
-
-    if token_index > 0 {
-        let left = &buffer[..token_index];
-        let boundary_ok = left.chars().last().map(char::is_whitespace).unwrap_or(true);
-        if !boundary_ok {
-            return None;
-        }
-    }
-
     let token = &buffer[token_index..];
     if token.len() <= TRIGGER_PREFIX.len() {
         return None;
@@ -561,6 +552,15 @@ mod shared_tests {
         assert_eq!(
             extract_trigger_from_buffer("hello #-3+12+99"),
             Some((vec![3, 12, 99], 9))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_parses_inline_suffix_without_whitespace_boundary() {
+        assert_eq!(extract_trigger_from_buffer("333#-56"), Some((vec![56], 4)));
+        assert_eq!(
+            extract_trigger_from_buffer("333#-56+20"),
+            Some((vec![56, 20], 7))
         );
     }
 
@@ -1284,14 +1284,20 @@ mod windows_impl {
         }
 
         #[test]
+        fn extract_trigger_accepts_pattern_without_whitespace_boundary() {
+            let result = extract_trigger_from_buffer("333#-42");
+            assert_eq!(result, Some((vec![42], 4)));
+        }
+
+        #[test]
         fn extract_trigger_accepts_combo_pattern() {
             let result = extract_trigger_from_buffer("#-12+57+309");
             assert_eq!(result, Some((vec![12, 57, 309], 11)));
         }
 
         #[test]
-        fn extract_trigger_rejects_missing_boundary() {
-            assert_eq!(extract_trigger_from_buffer("ab#-42"), None);
+        fn extract_trigger_uses_only_the_suffix_token_length() {
+            assert_eq!(extract_trigger_from_buffer("ab#-42"), Some((vec![42], 4)));
         }
 
         #[test]
