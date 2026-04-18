@@ -592,6 +592,26 @@ mod shared_tests {
     }
 
     #[test]
+    fn runtime_buffer_capture_extracts_inline_suffix_expression() {
+        assert_eq!(
+            extract_trigger_from_runtime_chars("333#-56"),
+            Some((vec![56], 4))
+        );
+        assert_eq!(
+            extract_trigger_from_runtime_chars("333#-56+20"),
+            Some((vec![56, 20], 7))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_uses_the_last_suffix_token_in_mixed_text() {
+        assert_eq!(
+            extract_trigger_from_buffer("keep#-12 and replace#-34+55"),
+            Some((vec![34, 55], 7))
+        );
+    }
+
+    #[test]
     fn missing_display_id_errors_clear_invalid_direct_insert_input() {
         let cleared = RefCell::new(Vec::new());
         let result = resolve_direct_insert_parts_or_clear_invalid_input(
@@ -1334,6 +1354,22 @@ mod windows_impl {
             assert_eq!(
                 extract_trigger_from_runtime_chars("#-56+20"),
                 Some((vec![56, 20], 7))
+            );
+        }
+
+        #[test]
+        fn runtime_buffer_capture_extracts_inline_suffix_expression() {
+            assert_eq!(
+                extract_trigger_from_runtime_chars("333#-42"),
+                Some((vec![42], 4))
+            );
+        }
+
+        #[test]
+        fn extract_trigger_prefers_last_suffix_token() {
+            assert_eq!(
+                extract_trigger_from_buffer("keep#-12 and replace#-34+55"),
+                Some((vec![34, 55], 7))
             );
         }
     }
