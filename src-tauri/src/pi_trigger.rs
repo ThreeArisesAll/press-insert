@@ -59,6 +59,9 @@ fn load_direct_insert_enabled_setting_from_db(app_handle: &AppHandle) -> bool {
 
 fn emit_lookup_failed_event(app_handle: &AppHandle, message: String) {
     eprintln!("[pi_trigger] lookup_failed: {}", message);
+    if should_suppress_lookup_failed_event(&message) {
+        return;
+    }
     if let Err(error) = app_handle.emit("pi://lookup_failed", message.clone()) {
         eprintln!(
             "[pi_trigger] Failed to emit pi://lookup_failed event ({}): {}",
@@ -357,6 +360,10 @@ fn should_clear_invalid_direct_insert_input(error: &str) -> bool {
     error.starts_with("Content ID ") && error.ends_with(" was not found.")
 }
 
+fn should_suppress_lookup_failed_event(error: &str) -> bool {
+    should_clear_invalid_direct_insert_input(error)
+}
+
 fn resolve_direct_insert_parts_or_clear_invalid_input<B>(
     lookup_result: Result<Vec<DirectInsertPart>, String>,
     token_length: usize,
@@ -511,7 +518,8 @@ mod shared_tests {
         build_direct_insert_parts_from_contents, derive_direct_insert_target,
         extract_trigger_from_buffer, extract_trigger_from_runtime_chars, join_combo_text_parts,
         resolve_direct_insert_parts_or_clear_invalid_input,
-        should_clear_invalid_direct_insert_input, DirectInsertPart,
+        should_clear_invalid_direct_insert_input, should_suppress_lookup_failed_event,
+        DirectInsertPart,
     };
     use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
     use std::cell::RefCell;
@@ -641,6 +649,16 @@ mod shared_tests {
             "Content ID 888 was not found."
         ));
         assert!(!should_clear_invalid_direct_insert_input(
+            "Failed to load contents by display ID: db unavailable"
+        ));
+    }
+
+    #[test]
+    fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
+        assert!(should_suppress_lookup_failed_event(
+            "Content ID 888 was not found."
+        ));
+        assert!(!should_suppress_lookup_failed_event(
             "Failed to load contents by display ID: db unavailable"
         ));
     }
