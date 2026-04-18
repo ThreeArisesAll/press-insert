@@ -353,6 +353,31 @@ fn lookup_direct_insert_parts(
     build_direct_insert_parts_from_contents(display_ids, &contents, auto_append_space)
 }
 
+fn should_clear_invalid_direct_insert_input(error: &str) -> bool {
+    error.starts_with("Content ID ") && error.ends_with(" was not found.")
+}
+
+fn resolve_direct_insert_parts_or_clear_invalid_input<B>(
+    lookup_result: Result<Vec<DirectInsertPart>, String>,
+    token_length: usize,
+    simulate_backspace: &B,
+) -> Result<Vec<DirectInsertPart>, String>
+where
+    B: Fn(usize) -> Result<(), String>,
+{
+    match lookup_result {
+        Ok(sequence_parts) => Ok(sequence_parts),
+        Err(error) => {
+            if should_clear_invalid_direct_insert_input(&error) {
+                simulate_backspace(token_length).map_err(|clear_error| {
+                    format!("{error} Failed to clear invalid #- input: {clear_error}")
+                })?;
+            }
+            Err(error)
+        }
+    }
+}
+
 fn execute_trigger_job<F, B>(
     app_handle: &AppHandle,
     display_ids: &[i64],
@@ -363,9 +388,8 @@ fn execute_trigger_job<F, B>(
 ) -> Result<(), String>
 where
     F: FnOnce() -> Result<(), String>,
-    B: FnOnce(usize) -> Result<(), String>,
+    B: Fn(usize) -> Result<(), String>,
 {
-    let sequence_parts = lookup_direct_insert_parts(app_handle, display_ids)?;
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
     let _session_guard = InsertSessionGuard::new(
         shortcut_state.inner(),
@@ -373,6 +397,11 @@ where
         target,
     )?;
     validate_focus()?;
+    let sequence_parts = resolve_direct_insert_parts_or_clear_invalid_input(
+        lookup_direct_insert_parts(app_handle, display_ids),
+        token_length,
+        &simulate_backspace,
+    )?;
 
     let _clipboard_guard = crate::shortcut::ClipboardMonitoringPauseGuard::pause("[pi_trigger]");
 
@@ -481,9 +510,11 @@ mod shared_tests {
     use super::{
         build_direct_insert_parts_from_contents, derive_direct_insert_target,
         extract_trigger_from_buffer, extract_trigger_from_runtime_chars, join_combo_text_parts,
-        DirectInsertPart,
+        resolve_direct_insert_parts_or_clear_invalid_input,
+        should_clear_invalid_direct_insert_input, DirectInsertPart,
     };
     use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
+    use std::cell::RefCell;
 
     fn make_content(
         display_id: i64,
@@ -550,6 +581,68 @@ mod shared_tests {
             extract_trigger_from_runtime_chars("#-56+20"),
             Some((vec![56, 20], 7))
         );
+    }
+
+    #[test]
+    fn missing_display_id_errors_clear_invalid_direct_insert_input() {
+        let cleared = RefCell::new(Vec::new());
+        let result = resolve_direct_insert_parts_or_clear_invalid_input(
+            Err("Content ID 888 was not found.".to_string()),
+            8,
+            &|count| {
+                cleared.borrow_mut().push(count);
+                Ok(())
+            },
+        );
+
+        assert_eq!(result, Err("Content ID 888 was not found.".to_string()));
+        assert_eq!(*cleared.borrow(), vec![8]);
+    }
+
+    #[test]
+    fn non_lookup_errors_do_not_clear_direct_insert_input() {
+        let cleared = RefCell::new(Vec::new());
+        let result = resolve_direct_insert_parts_or_clear_invalid_input(
+            Err("Failed to load contents by display ID: db unavailable".to_string()),
+            8,
+            &|count| {
+                cleared.borrow_mut().push(count);
+                Ok(())
+            },
+        );
+
+        assert_eq!(
+            result,
+            Err("Failed to load contents by display ID: db unavailable".to_string())
+        );
+        assert!(cleared.borrow().is_empty());
+    }
+
+    #[test]
+    fn clear_invalid_direct_insert_input_failures_keep_original_lookup_context() {
+        let result = resolve_direct_insert_parts_or_clear_invalid_input(
+            Err("Content ID 888 was not found.".to_string()),
+            8,
+            &|_| Err("backspace failed".to_string()),
+        );
+
+        assert_eq!(
+            result,
+            Err(
+                "Content ID 888 was not found. Failed to clear invalid #- input: backspace failed"
+                    .to_string()
+            )
+        );
+    }
+
+    #[test]
+    fn invalid_direct_insert_input_detection_matches_missing_display_id_errors() {
+        assert!(should_clear_invalid_direct_insert_input(
+            "Content ID 888 was not found."
+        ));
+        assert!(!should_clear_invalid_direct_insert_input(
+            "Failed to load contents by display ID: db unavailable"
+        ));
     }
 
     #[test]
