@@ -226,13 +226,33 @@ pub(crate) struct InsertSessionGuard<'a> {
     owner: InsertSessionOwner,
 }
 
+fn prepare_insert_session(
+    state: &ShortcutGlobalState,
+    owner: InsertSessionOwner,
+) -> Result<(), String> {
+    if owner == InsertSessionOwner::DirectInsert {
+        let active_session = active_insert_session(state)?;
+        if matches!(
+            active_session,
+            Some(InsertSession {
+                owner: InsertSessionOwner::MainWindow,
+                ..
+            })
+        ) {
+            end_main_window_input_flow(state)?;
+        }
+    }
+
+    ensure_insert_session_available(state, owner)
+}
+
 impl<'a> InsertSessionGuard<'a> {
     pub(crate) fn new(
         state: &'a ShortcutGlobalState,
         owner: InsertSessionOwner,
         target: Option<InsertTargetIdentity>,
     ) -> Result<Self, String> {
-        ensure_insert_session_available(state, owner)?;
+        prepare_insert_session(state, owner)?;
         begin_insert_session(state, owner, target)?;
         Ok(Self { state, owner })
     }

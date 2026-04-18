@@ -3142,8 +3142,8 @@ mod tests {
         build_macos_focus_handle, clear_insert_session, derive_focus_target,
         end_main_window_input_flow, ensure_insert_session_available,
         foreground_matches_previous_window, previous_window_has_strong_target,
-        set_main_window_visibility, ForegroundWindowInfo, InsertSessionOwner, InsertTargetIdentity,
-        InsertTargetStrength, ShortcutGlobalState,
+        set_main_window_visibility, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
+        InsertTargetIdentity, InsertTargetStrength, ShortcutGlobalState,
     };
     use crate::pi_trigger::DirectInsertListenerStatus;
     use crate::window::WindowBehaviorMode;
@@ -3900,6 +3900,46 @@ mod tests {
         let error = ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)
             .expect_err("main window flow should be blocked by direct insert");
         assert!(error.contains("Direct Insert is active"));
+    }
+
+    #[test]
+    fn direct_insert_guard_takes_over_main_window_input_flow() {
+        let state = ShortcutGlobalState::new();
+        begin_insert_session(
+            &state,
+            InsertSessionOwner::MainWindow,
+            Some(InsertTargetIdentity {
+                key: "window:0xmain".to_string(),
+                strength: InsertTargetStrength::Strong,
+            }),
+        )
+        .expect("begin_insert_session should succeed");
+        set_main_window_visibility(&state, true).expect("visibility update should succeed");
+
+        let guard = InsertSessionGuard::new(
+            &state,
+            InsertSessionOwner::DirectInsert,
+            Some(InsertTargetIdentity {
+                key: "window:0xdirect".to_string(),
+                strength: InsertTargetStrength::Strong,
+            }),
+        )
+        .expect("direct insert should take over main window input flow");
+
+        let active_session = active_insert_session(&state)
+            .expect("active_insert_session should succeed")
+            .expect("session should exist");
+        assert_eq!(active_session.owner, InsertSessionOwner::DirectInsert);
+        assert!(!*state
+            .is_window_visible
+            .lock()
+            .expect("visibility lock should succeed"));
+
+        drop(guard);
+
+        assert!(active_insert_session(&state)
+            .expect("active_insert_session should succeed")
+            .is_none());
     }
 
     #[test]
