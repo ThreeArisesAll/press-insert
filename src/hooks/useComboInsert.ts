@@ -288,9 +288,15 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         if (latestComboState === "combo-input") {
           isHandlingActionRef.current = true;
 
-          // Flush buffer and check synchronously
-          flushIdBuffer();
+          const hadPendingBuffer = idBuffer.hasValue();
+          const didFlushCurrentBuffer = hadPendingBuffer ? flushIdBuffer() : false;
           const latestSelectedIds = useComboStore.getState().selectedIds;
+
+          // Keep combo input interactive when the current Display ID is invalid.
+          if (hadPendingBuffer && !didFlushCurrentBuffer) {
+            isHandlingActionRef.current = false;
+            return;
+          }
 
           if (latestSelectedIds.length === 0) {
             const { setError } = useComboStore.getState();

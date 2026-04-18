@@ -495,6 +495,29 @@ describe("useComboInsert complete state machine", () => {
       expect(useComboStore.getState().selectedIds).toEqual([]);
     });
 
+    it("keeps interactive correction when Enter cannot resolve the current display ID", async () => {
+      const onAssemble = vi.fn();
+      renderHook(() => useComboInsert({ onAssemble }));
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+        pressKey("9");
+      });
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      expect(useComboStore.getState().comboState).toBe("combo-input");
+      expect(useComboStore.getState().selectedIds).toEqual([1]);
+      expect(useComboStore.getState().error).toBe("Content not found");
+      expect(useAppStore.getState().inputMode).toBe("combo");
+      expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
+      expect(onAssemble).not.toHaveBeenCalled();
+    });
+
     it("triggers onAssemble callback when entering assemble state", () => {
       const onAssemble = vi.fn();
       renderHook(() => useComboInsert({ onAssemble }));
