@@ -965,6 +965,7 @@ mod windows_impl {
     const VK_RWIN_CODE: i32 = 0x5C;
     const VK_SUBTRACT_CODE: u32 = 0x6D;
     const VK_ADD_CODE: u32 = 0x6B;
+    const VK_MULTIPLY_CODE: u32 = 0x6A;
     const VK_OEM_MINUS_CODE: u32 = 0xBD;
     const VK_OEM_PLUS_CODE: u32 = 0xBB;
 
@@ -1319,6 +1320,7 @@ mod windows_impl {
             0x60..=0x69 => Some((b'0' + (vk_code - 0x60) as u8) as char),
             VK_OEM_MINUS_CODE | VK_SUBTRACT_CODE => Some('-'),
             VK_ADD_CODE => Some('+'),
+            VK_MULTIPLY_CODE => Some('*'),
             VK_OEM_PLUS_CODE => Some(if shift_pressed { '+' } else { '=' }),
             VK_SPACE_CODE => Some(' '),
             _ => None,
@@ -1872,6 +1874,7 @@ mod unix_impl {
             Key::Space => Some(' '),
             Key::Minus | Key::KpMinus => Some('-'),
             Key::KpPlus => Some('+'),
+            Key::KpAsterisk => Some('*'),
             Key::Equal => Some(if shift_pressed { '+' } else { '=' }),
             _ => map_key_to_digit(key),
         }
