@@ -1,29 +1,5 @@
 # CHANGELOG.md
 
-- 修复：Combo Insert 空错误态按 Backspace 后退出且无法再次用 `-` 激活
-  - 根因：`useComboInsert.ts` 中部分退出路径只把 `comboState` 复位为 `normal`，未同步 `useAppStore.inputMode`；同时空错误态的 Backspace 分支没有区分“无可删内容”的情况
-  - 修复 ✅：空错误态下按 Backspace 仅清除错误并保持 combo 模式；当 combo 状态机回到 `normal` 时，同步把 `inputMode` 归零，恢复 `-` 激活能力
-  - 提交：`src/hooks/useComboInsert.ts`, `src/tests/useComboInsert.stateMachine.test.tsx`
-- 新增：Combo Insert 在键入 Display ID 时实时预览当前命中的内容
-  - 变更：`combo-input` 状态下，`useComboInsert.ts` 会把当前 `currentIdBuffer` 命中的内容临时并入预览，不必等按 `+` 或 `Enter` 才看到 Combined Preview
-  - UI 更新：`ComboIndicator.tsx` 在仅存在“待确认命中项”时也会显示预览区域
-  - 提交：`src/hooks/useComboInsert.ts`, `src/components/ComboIndicator.tsx`, `src/tests/useComboInsert.stateMachine.test.tsx`, `src/tests/ComboIndicator.test.tsx`
-- 优化：Combo Insert 链路中按 Enter 直接插入内容，无需预览步骤
-  - 变更：在 `combo-input` 状态下按 Enter 时，直接调用 `performInsert()` 执行插入，跳过原来的 `assemble` 预览状态
-  - 修复 ✅：`useComboInsert.ts` 中 `combo-input` 状态的 Enter 处理逻辑调整为：flush buffer → 检查选择 → enterAssembleState 构建 comboResult → 直接执行插入
-  - UI 更新：`ComboIndicator.tsx` 中 `combo-input` 状态的 Enter 提示从 "PREVIEW" 改为 "INSERT"
-  - 提交：`src/hooks/useComboInsert.ts`, `src/tests/useComboInsert.stateMachine.test.tsx`, `src/components/ComboIndicator.tsx`
-- 修复：Combo Insert 链路中按 "-" 键时错误触发 ID 确认逻辑
-  - 根因：`isComboSeparatorKey` 函数错误地将 `-`（activation key）包含为 separator key，导致在 `combo-input` 状态下按 `-` 时触发 `flushIdBuffer()`
-  - 修复 ✅：从 `isComboSeparatorKey` 中移除 `-` 和 numpad `-`，separator key 只保留 `+` 和 numpad `+`
-  - 提交：`src/utils/comboInsertKeys.ts`, `src/hooks/useComboInsert.ts`
-- 新增：当添加新内容项时，Combined Preview 预览区域自动滚动到底部
-  - 修复 ✅：在 ComboIndicator 中使用 `useRef` 引用 `<pre>` 元素，并通过 `useEffect` 监听 `previewText` 变化，自动设置 `scrollTop = scrollHeight`
-  - 提交：`src/components/ComboIndicator.tsx`
-- 修复：navbar 按钮点击后，在内容列表按 Enter 键会错误触发按钮点击而不是插入内容
-  - 根因：`useQuickInsertKeyHandler` 对 BUTTON 元素返回 early 时未阻止默认行为，且按钮点击后焦点未释放导致 Enter 键继续触发按钮
-  - 修复 ✅：在 NavBar 所有按钮上添加 `onFocus={blurOnFocus}` 和 `onMouseDown={blurAfterClick}`，双重机制确保按钮永远不会持有焦点（`onFocus` 在 focus 时立即 blur，`setTimeout(blur, 0)` 在点击序列完成后兜底）
-  - 提交：`src/components/NavBar.tsx`
 - 当窗口处于 Alway On Top 模式时，插入内容项后，焦点会回到 Press Insert，这不符合预期，预期是焦点回到被插入的应用
   - 修复 ✅：使用 Windows API `SetWindowPos(HWND_TOPMOST, ..., SWP_SHOWWINDOW | SWP_NOACTIVATE)` 显示窗口并置顶，但 `SWP_NOACTIVATE` 标志防止窗口被激活，从而不抢夺焦点。已验证修复有效
   - 提交：`src-tauri/src/shortcut.rs`
