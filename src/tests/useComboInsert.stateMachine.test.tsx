@@ -228,7 +228,7 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.currentIdBuffer).toBe("123456");
     });
 
-    it("shows error for invalid display ID on flush", () => {
+    it("shows the generic not-found error when flush cannot resolve the current ID", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
@@ -243,7 +243,7 @@ describe("useComboInsert complete state machine", () => {
         pressKey("+"); // Flush buffer
       });
 
-      expect(result.current.error).toBe("Display ID 9 not found");
+      expect(result.current.error).toBe("Content not found");
     });
 
     it("keeps the invalid ID in the buffer after a failed flush", () => {
@@ -258,7 +258,7 @@ describe("useComboInsert complete state machine", () => {
 
       expect(result.current.comboState).toBe("combo-input");
       expect(result.current.currentIdBuffer).toBe("99");
-      expect(result.current.error).toBe("Display ID 99 not found");
+      expect(result.current.error).toBe("Content not found");
       expect(useAppStore.getState().inputMode).toBe("combo");
     });
 
@@ -296,7 +296,7 @@ describe("useComboInsert complete state machine", () => {
 
       expect(result.current.selectedIds).toEqual([1]);
       expect(result.current.currentIdBuffer).toBe("99");
-      expect(result.current.error).toBe("Display ID 99 not found");
+      expect(result.current.error).toBe("Content not found");
 
       act(() => {
         pressKey("Backspace");
@@ -324,7 +324,7 @@ describe("useComboInsert complete state machine", () => {
         pressKey("+");
       });
 
-      expect(result.current.error).toBe("Display ID 9 not found");
+      expect(result.current.error).toBe("Content not found");
 
       act(() => {
         pressKey("1");
@@ -344,7 +344,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(result.current.currentIdBuffer).toBe("99");
-      expect(result.current.error).toBe("Display ID 99 not found");
+      expect(result.current.error).toBe("Content not found");
 
       act(() => {
         pressKey("1");

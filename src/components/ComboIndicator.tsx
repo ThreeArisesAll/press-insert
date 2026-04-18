@@ -32,23 +32,13 @@ const ASSEMBLE_KEY_HINTS: KeyHint[] = [
   { key: "Enter", label: "INSERT" },
 ];
 
-function getInvalidDisplayId(error: string | null): string {
-  if (!error) {
-    return "";
-  }
-
-  const match = error.match(/^Display ID (\d+) not found$/i);
-  return match?.[1] ?? "";
-}
-
 function getDisplayIds(
   comboState: ComboState,
   selectedIds: number[],
-  currentIdBuffer: string,
-  invalidDisplayId: string
+  currentIdBuffer: string
 ): string {
   const confirmedIds = selectedIds.join(" + ");
-  const pendingId = currentIdBuffer || invalidDisplayId;
+  const pendingId = currentIdBuffer;
 
   if (pendingId) {
     return confirmedIds ? `${confirmedIds} + ${pendingId}` : pendingId;
@@ -135,8 +125,7 @@ export function ComboIndicator({
   }
 
   const isError = error !== null;
-  const invalidDisplayId = getInvalidDisplayId(error);
-  const displayIds = getDisplayIds(comboState, selectedIds, currentIdBuffer, invalidDisplayId);
+  const displayIds = getDisplayIds(comboState, selectedIds, currentIdBuffer);
   const canCancel = Boolean(cancel) && !isInserting && comboState !== "insert";
   const keyHints = canCancel ? getKeyHints(comboState) : [];
   const statusText = getStatusText(isError);
