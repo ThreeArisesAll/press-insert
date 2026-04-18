@@ -113,17 +113,19 @@ fn extract_trigger_from_buffer(buffer: &str) -> Option<(Vec<i64>, usize)> {
 
     let expression = &token[TRIGGER_PREFIX.len()..];
     let ids = parse_trigger_expression(expression)?;
-    Some((ids, token.len()))
+    Some((ids, token.chars().count()))
 }
 
 fn parse_trigger_expression(expression: &str) -> Option<Vec<i64>> {
+    let normalized_expression = normalize_trigger_expression(expression);
     let mut ids = Vec::new();
-    for segment in expression.split('+') {
-        if segment.is_empty() || !segment.chars().all(|ch| ch.is_ascii_digit()) {
+    for segment in normalized_expression.split('+') {
+        let trimmed_segment = segment.trim();
+        if trimmed_segment.is_empty() || !trimmed_segment.chars().all(|ch| ch.is_ascii_digit()) {
             return None;
         }
 
-        let parsed = segment.parse::<i64>().ok()?;
+        let parsed = trimmed_segment.parse::<i64>().ok()?;
         if parsed <= 0 {
             return None;
         }
@@ -136,12 +138,33 @@ fn parse_trigger_expression(expression: &str) -> Option<Vec<i64>> {
     Some(ids)
 }
 
+fn normalize_trigger_expression(expression: &str) -> String {
+    expression
+        .chars()
+        .map(|ch| match ch {
+            '=' | '＋' => '+',
+            _ => ch,
+        })
+        .collect()
+}
+
 fn append_buffer_char_with_limit(buffer: &mut String, ch: char) {
     buffer.push(ch);
     if buffer.len() > PI_TRIGGER_MAX_BUFFER_LEN {
         let overflow = buffer.len() - PI_TRIGGER_MAX_BUFFER_LEN;
         buffer.drain(..overflow);
     }
+}
+
+#[cfg(test)]
+fn extract_trigger_from_runtime_chars(chars: &str) -> Option<(Vec<i64>, usize)> {
+    let mut buffer = String::new();
+
+    for ch in chars.chars() {
+        append_buffer_char_with_limit(&mut buffer, ch);
+    }
+
+    extract_trigger_from_buffer(&buffer)
 }
 
 fn clear_runtime_input_buffer<T>(
@@ -326,47 +349,6 @@ fn lookup_direct_insert_parts(
     build_direct_insert_parts_from_contents(display_ids, &contents, auto_append_space)
 }
 
-fn paste_parts_with_restore(
-    app_handle: &AppHandle,
-    parts: &[DirectInsertPart],
-) -> Result<(), String> {
-    let mut clipboard =
-        arboard::Clipboard::new().map_err(|error| format!("Clipboard unavailable: {}", error))?;
-    let previous_text = clipboard.get_text().ok();
-
-    for (index, part) in parts.iter().enumerate() {
-        crate::shortcut::copy_insert_part_to_clipboard(part)?;
-        thread::sleep(Duration::from_millis(12));
-        crate::shortcut::simulate_paste_for_app(app_handle)?;
-
-        if index + 1 < parts.len() {
-            let inter_part_delay_ms = if matches!(
-                part,
-                DirectInsertPart::ImagePath(_)
-                    | DirectInsertPart::VideoPath(_)
-                    | DirectInsertPart::AudioPath(_)
-            ) {
-                140
-            } else {
-                80
-            };
-            thread::sleep(Duration::from_millis(inter_part_delay_ms));
-        }
-    }
-
-    if let Some(previous_text) = previous_text {
-        thread::sleep(Duration::from_millis(120));
-        if let Err(error) = clipboard.set_text(previous_text) {
-            eprintln!(
-                "[pi_trigger] Failed to restore previous clipboard text after insertion: {}",
-                error
-            );
-        }
-    }
-
-    Ok(())
-}
-
 fn execute_trigger_job<F, B>(
     app_handle: &AppHandle,
     display_ids: &[i64],
@@ -392,7 +374,10 @@ where
 
     simulate_backspace(token_length)?;
     thread::sleep(Duration::from_millis(20));
-    paste_parts_with_restore(app_handle, &sequence_parts)?;
+    tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence_for_direct_insert(
+        &sequence_parts,
+        app_handle,
+    ))?;
 
     Ok(())
 }
@@ -484,7 +469,8 @@ pub fn get_direct_insert_listener_status() -> DirectInsertListenerStatus {
 mod shared_tests {
     use super::{
         build_direct_insert_parts_from_contents, derive_direct_insert_target,
-        extract_trigger_from_buffer, join_combo_text_parts, DirectInsertPart,
+        extract_trigger_from_buffer, extract_trigger_from_runtime_chars, join_combo_text_parts,
+        DirectInsertPart,
     };
     use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
 
@@ -533,6 +519,26 @@ mod shared_tests {
         assert_eq!(extract_trigger_from_buffer("#-3++4"), None);
         assert_eq!(extract_trigger_from_buffer("#-3+"), None);
         assert_eq!(extract_trigger_from_buffer("#-3+a"), None);
+    }
+
+    #[test]
+    fn extract_trigger_accepts_runtime_plus_aliases() {
+        assert_eq!(
+            extract_trigger_from_buffer("#-56=20"),
+            Some((vec![56, 20], 7))
+        );
+        assert_eq!(
+            extract_trigger_from_buffer("#-56＋20"),
+            Some((vec![56, 20], 7))
+        );
+    }
+
+    #[test]
+    fn runtime_buffer_capture_extracts_direct_insert_combo_expression() {
+        assert_eq!(
+            extract_trigger_from_runtime_chars("#-56+20"),
+            Some((vec![56, 20], 7))
+        );
     }
 
     #[test]
@@ -1140,6 +1146,7 @@ mod windows_impl {
 
     #[cfg(test)]
     mod tests {
+        use super::super::extract_trigger_from_runtime_chars;
         use super::extract_trigger_from_buffer;
 
         #[test]
@@ -1180,6 +1187,26 @@ mod windows_impl {
             assert_eq!(extract_trigger_from_buffer("#-12+"), None);
             assert_eq!(extract_trigger_from_buffer("#-12++3"), None);
             assert_eq!(extract_trigger_from_buffer("#-12+a"), None);
+        }
+
+        #[test]
+        fn extract_trigger_accepts_runtime_plus_aliases() {
+            assert_eq!(
+                extract_trigger_from_buffer("#-56=20"),
+                Some((vec![56, 20], 7))
+            );
+            assert_eq!(
+                extract_trigger_from_buffer("#-56＋20"),
+                Some((vec![56, 20], 7))
+            );
+        }
+
+        #[test]
+        fn runtime_buffer_capture_extracts_direct_insert_combo_expression() {
+            assert_eq!(
+                extract_trigger_from_runtime_chars("#-56+20"),
+                Some((vec![56, 20], 7))
+            );
         }
     }
 }

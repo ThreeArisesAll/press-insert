@@ -2334,6 +2334,18 @@ async fn execute_combo_insert_sequence(
     None
 }
 
+pub(crate) async fn execute_insert_sequence_for_direct_insert(
+    sequence_parts: &[InsertPart],
+    app_handle: &AppHandle,
+) -> Result<(), String> {
+    let state = app_handle.state::<ShortcutGlobalState>();
+
+    match execute_combo_insert_sequence(sequence_parts, app_handle, state.inner(), false).await {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
+}
+
 pub fn simulate_paste_for_app(app_handle: &AppHandle) -> Result<(), String> {
     simulate_paste_internal(load_paste_hotkey_mode_from_db(app_handle))
 }
