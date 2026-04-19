@@ -14,6 +14,10 @@ import { create } from "zustand";
 import type { Content } from "../types";
 import { comboPerformInsertSequence, type ComboInsertPart } from "../api/tauri";
 import { joinComboTextParts } from "../utils/comboInsertText";
+import {
+  buildContentDisplayIdIndex,
+  findContentByDisplayIdIndexed,
+} from "../utils/contentDisplayId";
 import { useAppStore } from "./useAppStore";
 import type { TemplateValues } from "../utils/templateInsert";
 import { getMediaPlaceholder, isMediaContent, MEDIA_PLACEHOLDERS } from "../utils/contentType";
@@ -74,14 +78,15 @@ function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
   const contentIds: number[] = [];
   const previewParts: string[] = [];
   const templateTextParts: string[] = [];
-  const autoAppendSpace = useAppStore.getState().autoAppendComboSpace;
+  const { autoAppendComboSpace, contents } = useAppStore.getState();
+  const contentIndex = buildContentDisplayIdIndex(contents);
 
   const flushTextParts = () => {
     if (pendingTextParts.length === 0) {
       return;
     }
 
-    const text = joinComboTextParts(pendingTextParts, { autoAppendSpace });
+    const text = joinComboTextParts(pendingTextParts, { autoAppendSpace: autoAppendComboSpace });
     pendingTextParts.length = 0;
 
     if (!text) {
@@ -94,26 +99,29 @@ function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
   };
 
   comboItems.forEach((item) => {
+    // Re-resolve by display ID so combo insert uses the latest content shape and payloads.
+    const content = findContentByDisplayIdIndexed(contentIndex, contents, item.id) ?? item.content;
+
     contentIds.push(item.id);
 
-    if (item.isImage && item.content) {
+    if (content && isMediaContent(content)) {
       flushTextParts();
-      const { content_type } = item.content;
+      const { content_type } = content;
 
       if (content_type === "image") {
-        const imagePath = item.content.image_path?.trim();
+        const imagePath = content.image_path?.trim();
         if (imagePath) {
           parts.push({ kind: "image", imagePath });
           previewParts.push(MEDIA_PLACEHOLDERS.IMAGE);
         }
       } else if (content_type === "video") {
-        const videoPath = item.content.video_path?.trim();
+        const videoPath = content.video_path?.trim();
         if (videoPath) {
           parts.push({ kind: "video", videoPath });
           previewParts.push(MEDIA_PLACEHOLDERS.VIDEO);
         }
       } else if (content_type === "audio") {
-        const audioPath = item.content.audio_path?.trim();
+        const audioPath = content.audio_path?.trim();
         if (audioPath) {
           parts.push({ kind: "audio", audioPath });
           previewParts.push(MEDIA_PLACEHOLDERS.AUDIO);
@@ -122,8 +130,8 @@ function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
       return;
     }
 
-    if (item.content?.text_value) {
-      pendingTextParts.push(item.content.text_value);
+    if (content?.text_value) {
+      pendingTextParts.push(content.text_value);
     }
   });
 

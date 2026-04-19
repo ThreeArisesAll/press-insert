@@ -13,6 +13,7 @@ vi.mock("../api/tauri", () => ({
 function createContent(overrides?: Partial<Content>): Content {
   return {
     id: overrides?.id ?? 1,
+    display_id: overrides?.display_id ?? overrides?.id ?? 1,
     library_id: overrides?.library_id ?? 1,
     content_type: overrides?.content_type ?? "text",
     text_value: overrides?.text_value ?? "Hello",
