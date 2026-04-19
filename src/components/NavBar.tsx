@@ -161,7 +161,7 @@ export const NavBar: React.FC<NavBarProps> = ({
         </Tooltip>
 
         <Tooltip
-          content={`Auto-Space in Combo Mode: ${autoAppendComboSpace ? "On" : "Off"}`}
+          content={`Auto-Space in Combo: ${autoAppendComboSpace ? "On" : "Off"}`}
           placement="bottom"
         >
           <button
