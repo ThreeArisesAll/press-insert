@@ -1192,7 +1192,7 @@ fn copy_file_path_to_file_list_clipboard_macos_native(
 
 #[cfg(windows)]
 fn copy_file_path_to_file_list_clipboard_windows(file_path: &str) -> Result<(), String> {
-    use clipboard_win::{raw, Clipboard};
+    use clipboard_win::{options, raw, Clipboard};
 
     if file_path.trim().is_empty() {
         return Err("File path is empty".to_string());
@@ -1211,7 +1211,7 @@ fn copy_file_path_to_file_list_clipboard_windows(file_path: &str) -> Result<(), 
     let _clipboard = Clipboard::new_attempts(10)
         .map_err(|e| format!("Failed to open Windows clipboard: {}", e))?;
 
-    raw::set_file_list(&file_list)
+    raw::set_file_list_with(&file_list, options::DoClear)
         .map_err(|e| format!("Failed to set CF_HDROP clipboard data: {}", e))?;
 
     Ok(())
@@ -3180,14 +3180,14 @@ pub fn init_shortcut_state() -> ShortcutGlobalState {
 mod tests {
     use super::{
         activate_main_window_input_flow, build_focus_restore_plan,
-        build_insert_capability_diagnostics, copy_image_to_clipboard_internal,
-        format_insert_sequence_part_error, get_insert_flow_thresholds,
-        is_clipboard_ready_for_content, is_media_path_unavailable_error,
-        preferred_clipboard_write_mode, prepare_combo_insert_parts,
-        prepare_insert_part_from_combo_input, prepare_insert_part_from_content,
-        should_skip_insert_part_copy_error, should_skip_media_prepare_error,
-        update_previous_window_from_observed, ClipboardWriteMode, FocusRestorePlan, InsertFlowKind,
-        InsertPart, InsertPartInput, PasteHotkeyMode,
+        build_insert_capability_diagnostics, copy_file_path_to_file_list_clipboard_windows,
+        copy_image_to_clipboard_internal, format_insert_sequence_part_error,
+        get_insert_flow_thresholds, is_clipboard_ready_for_content,
+        is_media_path_unavailable_error, preferred_clipboard_write_mode,
+        prepare_combo_insert_parts, prepare_insert_part_from_combo_input,
+        prepare_insert_part_from_content, should_skip_insert_part_copy_error,
+        should_skip_media_prepare_error, update_previous_window_from_observed, ClipboardWriteMode,
+        FocusRestorePlan, InsertFlowKind, InsertPart, InsertPartInput, PasteHotkeyMode,
     };
     #[cfg(not(windows))]
     use super::{has_previous_window_focus, is_focus_confirmation_supported};
@@ -4236,5 +4236,47 @@ mod tests {
         .expect("read file list");
         assert!(count >= 1);
         assert!(files[0].to_ascii_lowercase().contains("roundtrip.png"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn file_list_write_clears_stale_unicode_text_format() {
+        let _clipboard_guard = clipboard_test_lock();
+        use std::fs;
+        use tempfile::tempdir;
+
+        let dir = tempdir().expect("temp dir");
+        let media_path = dir.path().join("roundtrip.mp4");
+        fs::write(&media_path, b"not-a-real-video-but-valid-file").expect("write test file");
+        let path_str = media_path.to_string_lossy().to_string();
+
+        retry_clipboard_result(12, 30, || {
+            let _open_guard = clipboard_win::Clipboard::new_attempts(10)
+                .map_err(|error| format!("open clipboard: {}", error))?;
+            clipboard_win::set_clipboard_string("stale-text")
+                .map_err(|error| format!("seed stale unicode text: {}", error))
+        })
+        .expect("seed stale unicode text");
+
+        retry_clipboard_result(12, 30, || {
+            copy_file_path_to_file_list_clipboard_windows(&path_str)
+        })
+        .expect("copy file list to clipboard");
+
+        retry_clipboard_result(12, 30, || {
+            let _open_guard = clipboard_win::Clipboard::new_attempts(10)
+                .map_err(|error| format!("open clipboard: {}", error))?;
+
+            if !clipboard_win::raw::is_format_avail(clipboard_win::formats::CF_HDROP) {
+                return Err("CF_HDROP is not available yet".to_string());
+            }
+
+            if clipboard_win::raw::is_format_avail(clipboard_win::formats::CF_UNICODETEXT) {
+                return Err("CF_UNICODETEXT should be cleared when writing CF_HDROP".to_string());
+            }
+
+            Ok(())
+        })
+        .expect("verify file-list write clears stale unicode text format");
     }
 }

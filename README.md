@@ -185,6 +185,7 @@ npm run test:run
 npm run test:coverage
 npm run test:windows-insert
 npm run check:windows-insert
+npm run e2e:insert:notepad
 
 npm run version:sync
 npm run check:version-sync
