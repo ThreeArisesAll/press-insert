@@ -94,6 +94,7 @@ fn main() {
 
     // Initialize the shortcut state (lightweight operation)
     let shortcut_state = shortcut::init_shortcut_state();
+    let direct_insert_template_state = pi_trigger::init_direct_insert_template_state();
 
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -138,6 +139,7 @@ fn main() {
 
     let app = builder
         .manage(shortcut_state)
+        .manage(direct_insert_template_state)
         .manage(ai_engine::AiEngineState::new())
         .manage(Arc::clone(&perf_monitor))
         .setup(move |app| {
@@ -270,6 +272,7 @@ fn main() {
             autostart::set_autostart_enabled,
             pi_trigger::get_pi_direct_insert_enabled,
             pi_trigger::set_pi_direct_insert_enabled,
+            pi_trigger::resolve_pi_direct_insert_template_values,
             // Data exchange commands
             data_exchange::export_custom_libraries_json,
             data_exchange::export_custom_libraries_to_file,

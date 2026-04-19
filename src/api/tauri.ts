@@ -456,6 +456,11 @@ export interface CopyPasteResult {
 
 export type TemplateValues = Record<string, string>;
 
+export interface DirectInsertTemplateValuesRequest {
+  requestId: string;
+  variables: string[];
+}
+
 /**
  * Register global shortcut (Insert key)
  */
@@ -620,6 +625,20 @@ export async function renderTemplateText(text: string, values: TemplateValues): 
     input: {
       text,
       values,
+    },
+  });
+}
+
+export async function resolveDirectInsertTemplateValues(
+  requestId: string,
+  values: TemplateValues | null,
+  error?: string
+): Promise<void> {
+  return invoke<void>("resolve_pi_direct_insert_template_values", {
+    input: {
+      requestId,
+      values,
+      error,
     },
   });
 }
@@ -1015,6 +1034,7 @@ export type TauriEvent =
   | "data-transfer://completed" // Import/export completion
   | "data-transfer://failed" // Import/export failure
   | "pi://lookup_failed" // *- lookup failed
+  | "pi://template_values_requested" // Direct Insert template values requested
   | "theme://changed" // Theme changed
   | "shortcut://triggered" // Shortcut triggered
   | "insert_key_pressed" // Insert key pressed

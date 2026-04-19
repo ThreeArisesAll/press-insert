@@ -52,6 +52,7 @@ import {
   deleteLibrary as deleteLibraryApi,
   updateContentsPositions as updateContentsPositionsApi,
 } from "./api/tauri";
+import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
 import { hasTauriEventBridge, isTauriEnvironment } from "./utils/tauriEnvironment";
 import { Library, Content, ThemeMode, WindowBehavior } from "./types";
 
@@ -289,6 +290,35 @@ const App = () => {
       unlisten?.();
     };
   }, [showAppNotice]);
+
+  React.useEffect(() => {
+    if (!hasTauriEventBridge()) return;
+
+    let disposed = false;
+    let unlisten: (() => void) | null = null;
+
+    listen<{ requestId: string; variables: string[] }>(
+      "pi://template_values_requested",
+      (event) => {
+        void handleDirectInsertTemplateValuesRequest(event.payload);
+      }
+    )
+      .then((cleanup) => {
+        if (disposed) {
+          cleanup();
+          return;
+        }
+        unlisten = cleanup;
+      })
+      .catch((error) => {
+        console.error("[App] Failed to listen for pi://template_values_requested:", error);
+      });
+
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
 
   // ========================================================================
   // App Initialization

@@ -1,4 +1,8 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    mpsc, Mutex,
+};
 use std::thread;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
@@ -13,6 +17,10 @@ const DIRECT_INSERT_ENABLED_DEFAULT: bool = true;
 const AUTO_APPEND_COMBO_SPACE_SETTING_KEY: &str = "pi_auto_append_combo_space";
 const AUTO_APPEND_COMBO_SPACE_DEFAULT: bool = true;
 const TRIGGER_PREFIX: &str = "*-";
+const DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT: &str = "pi://template_values_requested";
+const DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE: &str =
+    "Direct Insert template input was cancelled.";
+const DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT: Duration = Duration::from_secs(300);
 const FOCUS_CHANGED_ERROR_MESSAGE: &str =
     "Focus changed before insertion finished. Re-enter the *- trigger.";
 const PI_TRIGGER_MAX_BUFFER_LEN: usize = 128;
@@ -22,6 +30,60 @@ pub struct DirectInsertListenerStatus {
     pub ready: bool,
     pub mode: String,
     pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DirectInsertTemplateValuesRequest {
+    pub request_id: String,
+    pub variables: Vec<String>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResolveDirectInsertTemplateValuesInput {
+    pub request_id: String,
+    pub values: Option<HashMap<String, String>>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug)]
+enum DirectInsertTemplateResolution {
+    Submitted(HashMap<String, String>),
+    Cancelled,
+    Failed(String),
+}
+
+type PendingDirectInsertTemplateRequestSender = mpsc::SyncSender<DirectInsertTemplateResolution>;
+
+pub struct DirectInsertTemplateState {
+    next_request_id: AtomicU64,
+    pending_requests: Mutex<HashMap<String, PendingDirectInsertTemplateRequestSender>>,
+}
+
+impl DirectInsertTemplateState {
+    pub fn new() -> Self {
+        Self {
+            next_request_id: AtomicU64::new(1),
+            pending_requests: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn allocate_request_id(&self) -> String {
+        format!(
+            "direct-insert-template-{}",
+            self.next_request_id.fetch_add(1, Ordering::Relaxed)
+        )
+    }
+}
+
+struct DirectInsertLookupContext {
+    contents: Vec<crate::database::Content>,
+    auto_append_space: bool,
+}
+
+pub fn init_direct_insert_template_state() -> DirectInsertTemplateState {
+    DirectInsertTemplateState::new()
 }
 
 fn parse_bool_setting(raw_value: Option<String>, default_value: bool) -> bool {
@@ -220,6 +282,7 @@ fn flush_pending_text_parts(
     pending_text_parts: &mut Vec<String>,
     auto_append_space: bool,
     sequence_parts: &mut Vec<DirectInsertPart>,
+    template_values: &HashMap<String, String>,
 ) -> Result<(), String> {
     if pending_text_parts.is_empty() {
         return Ok(());
@@ -232,7 +295,7 @@ fn flush_pending_text_parts(
         return Ok(());
     }
 
-    let rendered = crate::template::render_text(&combined_text, &HashMap::new())
+    let rendered = crate::template::render_text(&combined_text, template_values)
         .map_err(|error| format!("Template rendering failed: {}", error))?;
 
     if !rendered.is_empty() {
@@ -270,6 +333,7 @@ fn build_direct_insert_parts_from_contents(
     display_ids: &[i64],
     contents: &[crate::database::Content],
     auto_append_space: bool,
+    template_values: &HashMap<String, String>,
 ) -> Result<Vec<DirectInsertPart>, String> {
     let content_by_display_id: HashMap<i64, &crate::database::Content> = contents
         .iter()
@@ -299,6 +363,7 @@ fn build_direct_insert_parts_from_contents(
                     &mut pending_text_parts,
                     auto_append_space,
                     &mut sequence_parts,
+                    template_values,
                 )?;
                 if let Some(media_part) = build_direct_media_insert_part(content) {
                     sequence_parts.push(media_part);
@@ -311,15 +376,45 @@ fn build_direct_insert_parts_from_contents(
         &mut pending_text_parts,
         auto_append_space,
         &mut sequence_parts,
+        template_values,
     )?;
 
     Ok(sequence_parts)
 }
 
-fn lookup_direct_insert_parts(
+fn collect_direct_insert_template_variables(
+    display_ids: &[i64],
+    contents: &[crate::database::Content],
+) -> Result<Vec<String>, String> {
+    let content_by_display_id: HashMap<i64, &crate::database::Content> = contents
+        .iter()
+        .map(|content| (content.display_id, content))
+        .collect();
+    let mut variables = Vec::new();
+    let mut seen = HashSet::new();
+
+    for display_id in display_ids {
+        let content = content_by_display_id
+            .get(display_id)
+            .copied()
+            .ok_or_else(|| format!("Content ID {} was not found.", display_id))?;
+        let Some(text) = content.text_value.as_deref() else {
+            continue;
+        };
+        for variable in crate::template::extract_variables(text) {
+            if seen.insert(variable.clone()) {
+                variables.push(variable);
+            }
+        }
+    }
+
+    Ok(variables)
+}
+
+fn lookup_direct_insert_context(
     app_handle: &AppHandle,
     display_ids: &[i64],
-) -> Result<Vec<DirectInsertPart>, String> {
+) -> Result<DirectInsertLookupContext, String> {
     if display_ids.is_empty() {
         return Err("No content IDs found in *- trigger.".to_string());
     }
@@ -340,7 +435,19 @@ fn lookup_direct_insert_parts(
             .map_err(|error| format!("Failed to load contents by display ID: {}", error))
     })?;
 
-    build_direct_insert_parts_from_contents(display_ids, &contents, auto_append_space)
+    for display_id in display_ids {
+        if !contents
+            .iter()
+            .any(|content| content.display_id == *display_id)
+        {
+            return Err(format!("Content ID {} was not found.", display_id));
+        }
+    }
+
+    Ok(DirectInsertLookupContext {
+        contents,
+        auto_append_space,
+    })
 }
 
 fn should_clear_invalid_direct_insert_input(error: &str) -> bool {
@@ -349,13 +456,86 @@ fn should_clear_invalid_direct_insert_input(error: &str) -> bool {
 
 fn should_suppress_lookup_failed_event(error: &str) -> bool {
     should_clear_invalid_direct_insert_input(error)
+        || error == DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE
 }
 
-fn resolve_direct_insert_parts_or_clear_invalid_input<B>(
-    lookup_result: Result<Vec<DirectInsertPart>, String>,
+fn insert_pending_direct_insert_template_request(
+    state: &DirectInsertTemplateState,
+    request_id: &str,
+    sender: PendingDirectInsertTemplateRequestSender,
+) -> Result<(), String> {
+    state
+        .pending_requests
+        .lock()
+        .map_err(|error| format!("Failed to lock Direct Insert template requests: {}", error))?
+        .insert(request_id.to_string(), sender);
+    Ok(())
+}
+
+fn remove_pending_direct_insert_template_request(
+    state: &DirectInsertTemplateState,
+    request_id: &str,
+) -> Result<Option<PendingDirectInsertTemplateRequestSender>, String> {
+    Ok(state
+        .pending_requests
+        .lock()
+        .map_err(|error| format!("Failed to lock Direct Insert template requests: {}", error))?
+        .remove(request_id))
+}
+
+fn request_direct_insert_template_values(
+    app_handle: &AppHandle,
+    template_state: &DirectInsertTemplateState,
+    variables: Vec<String>,
+) -> Result<HashMap<String, String>, String> {
+    if variables.is_empty() {
+        return Ok(HashMap::new());
+    }
+
+    let request_id = template_state.allocate_request_id();
+    let (sender, receiver) = mpsc::sync_channel::<DirectInsertTemplateResolution>(1);
+    insert_pending_direct_insert_template_request(template_state, &request_id, sender)?;
+
+    let emit_result = app_handle.emit(
+        DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
+        DirectInsertTemplateValuesRequest {
+            request_id: request_id.clone(),
+            variables,
+        },
+    );
+    if let Err(error) = emit_result {
+        let _ = remove_pending_direct_insert_template_request(template_state, &request_id);
+        return Err(format!(
+            "Failed to request Direct Insert template values: {}",
+            error
+        ));
+    }
+
+    match receiver.recv_timeout(DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT) {
+        Ok(DirectInsertTemplateResolution::Submitted(values)) => Ok(values),
+        Ok(DirectInsertTemplateResolution::Cancelled) => {
+            Err(DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE.to_string())
+        }
+        Ok(DirectInsertTemplateResolution::Failed(error)) => Err(format!(
+            "Failed to resolve Direct Insert template values: {}",
+            error
+        )),
+        Err(mpsc::RecvTimeoutError::Timeout) => {
+            let _ = remove_pending_direct_insert_template_request(template_state, &request_id);
+            Err("Timed out waiting for Direct Insert template input.".to_string())
+        }
+        Err(mpsc::RecvTimeoutError::Disconnected) => {
+            let _ = remove_pending_direct_insert_template_request(template_state, &request_id);
+            Err("Direct Insert template input channel closed unexpectedly.".to_string())
+        }
+    }
+}
+
+fn resolve_direct_insert_lookup_or_clear_invalid_input<T, B>(
+    lookup_result: Result<T, String>,
     token_length: usize,
     simulate_backspace: &B,
-) -> Result<Vec<DirectInsertPart>, String>
+) -> Result<T, String>
 where
     B: Fn(usize) -> Result<(), String>,
 {
@@ -385,16 +565,28 @@ where
     B: Fn(usize) -> Result<(), String>,
 {
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
+    let template_state = app_handle.state::<DirectInsertTemplateState>();
     let _session_guard = InsertSessionGuard::new(
         shortcut_state.inner(),
         InsertSessionOwner::DirectInsert,
         target,
     )?;
     validate_focus()?;
-    let sequence_parts = resolve_direct_insert_parts_or_clear_invalid_input(
-        lookup_direct_insert_parts(app_handle, display_ids),
+    let lookup_context = resolve_direct_insert_lookup_or_clear_invalid_input(
+        lookup_direct_insert_context(app_handle, display_ids),
         token_length,
         &simulate_backspace,
+    )?;
+    let template_values = request_direct_insert_template_values(
+        app_handle,
+        template_state.inner(),
+        collect_direct_insert_template_variables(display_ids, &lookup_context.contents)?,
+    )?;
+    let sequence_parts = build_direct_insert_parts_from_contents(
+        display_ids,
+        &lookup_context.contents,
+        lookup_context.auto_append_space,
+        &template_values,
     )?;
 
     let _clipboard_guard = crate::shortcut::ClipboardMonitoringPauseGuard::pause("[pi_trigger]");
@@ -460,6 +652,33 @@ pub async fn set_pi_direct_insert_enabled(
     Ok(())
 }
 
+#[tauri::command]
+pub async fn resolve_pi_direct_insert_template_values(
+    input: ResolveDirectInsertTemplateValuesInput,
+    state: tauri::State<'_, DirectInsertTemplateState>,
+) -> Result<(), String> {
+    let Some(sender) =
+        remove_pending_direct_insert_template_request(state.inner(), &input.request_id)?
+    else {
+        return Ok(());
+    };
+
+    let resolution = if let Some(error) = input.error.map(|value| value.trim().to_string()) {
+        if error.is_empty() {
+            DirectInsertTemplateResolution::Cancelled
+        } else {
+            DirectInsertTemplateResolution::Failed(error)
+        }
+    } else if let Some(values) = input.values {
+        DirectInsertTemplateResolution::Submitted(values)
+    } else {
+        DirectInsertTemplateResolution::Cancelled
+    };
+
+    let _ = sender.send(resolution);
+    Ok(())
+}
+
 pub fn init_pi_trigger_listener(app_handle: &AppHandle) {
     #[cfg(windows)]
     windows_impl::init(app_handle);
@@ -502,14 +721,20 @@ pub fn get_direct_insert_listener_status() -> DirectInsertListenerStatus {
 #[cfg(test)]
 mod shared_tests {
     use super::{
-        build_direct_insert_parts_from_contents, derive_direct_insert_target,
-        extract_trigger_from_buffer, extract_trigger_from_runtime_chars, join_combo_text_parts,
-        resolve_direct_insert_parts_or_clear_invalid_input,
+        build_direct_insert_parts_from_contents, collect_direct_insert_template_variables,
+        derive_direct_insert_target, extract_trigger_from_buffer,
+        extract_trigger_from_runtime_chars, join_combo_text_parts,
+        resolve_direct_insert_lookup_or_clear_invalid_input,
         should_clear_invalid_direct_insert_input, should_suppress_lookup_failed_event,
-        DirectInsertPart,
+        DirectInsertPart, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
     };
     use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
     use std::cell::RefCell;
+    use std::collections::HashMap;
+
+    fn empty_template_values() -> HashMap<String, String> {
+        HashMap::new()
+    }
 
     fn make_content(
         display_id: i64,
@@ -610,7 +835,7 @@ mod shared_tests {
     #[test]
     fn missing_display_id_errors_clear_invalid_direct_insert_input() {
         let cleared = RefCell::new(Vec::new());
-        let result = resolve_direct_insert_parts_or_clear_invalid_input(
+        let result = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
             Err("Content ID 888 was not found.".to_string()),
             8,
             &|count| {
@@ -626,7 +851,7 @@ mod shared_tests {
     #[test]
     fn non_lookup_errors_do_not_clear_direct_insert_input() {
         let cleared = RefCell::new(Vec::new());
-        let result = resolve_direct_insert_parts_or_clear_invalid_input(
+        let result = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
             Err("Failed to load contents by display ID: db unavailable".to_string()),
             8,
             &|count| {
@@ -644,7 +869,7 @@ mod shared_tests {
 
     #[test]
     fn clear_invalid_direct_insert_input_failures_keep_original_lookup_context() {
-        let result = resolve_direct_insert_parts_or_clear_invalid_input(
+        let result = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
             Err("Content ID 888 was not found.".to_string()),
             8,
             &|_| Err("backspace failed".to_string()),
@@ -673,6 +898,9 @@ mod shared_tests {
     fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
         assert!(should_suppress_lookup_failed_event(
             "Content ID 888 was not found."
+        ));
+        assert!(should_suppress_lookup_failed_event(
+            DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE
         ));
         assert!(!should_suppress_lookup_failed_event(
             "Failed to load contents by display ID: db unavailable"
@@ -743,8 +971,14 @@ mod shared_tests {
             ),
         ];
 
-        let parts = build_direct_insert_parts_from_contents(&[1, 2, 3, 4, 5, 6], &contents, true)
-            .expect("mixed sequence should assemble");
+        let template_values = empty_template_values();
+        let parts = build_direct_insert_parts_from_contents(
+            &[1, 2, 3, 4, 5, 6],
+            &contents,
+            true,
+            &template_values,
+        )
+        .expect("mixed sequence should assemble");
 
         assert_eq!(
             parts,
@@ -795,8 +1029,14 @@ mod shared_tests {
             ),
         ];
 
-        let parts = build_direct_insert_parts_from_contents(&[20, 84, 60, 80], &contents, true)
-            .expect("missing media payloads should be skipped");
+        let template_values = empty_template_values();
+        let parts = build_direct_insert_parts_from_contents(
+            &[20, 84, 60, 80],
+            &contents,
+            true,
+            &template_values,
+        )
+        .expect("missing media payloads should be skipped");
 
         assert_eq!(
             parts,
@@ -828,8 +1068,12 @@ mod shared_tests {
             ),
         ];
 
-        let parts = build_direct_insert_parts_from_contents(&[84, 80], &contents, true)
-            .expect("all unavailable media payloads should assemble as an empty no-op sequence");
+        let template_values = empty_template_values();
+        let parts =
+            build_direct_insert_parts_from_contents(&[84, 80], &contents, true, &template_values)
+                .expect(
+                    "all unavailable media payloads should assemble as an empty no-op sequence",
+                );
 
         assert!(parts.is_empty());
     }
@@ -855,10 +1099,76 @@ mod shared_tests {
             ),
         ];
 
-        let parts = build_direct_insert_parts_from_contents(&[11, 12], &contents, false)
-            .expect("text-only sequence should assemble");
+        let template_values = empty_template_values();
+        let parts =
+            build_direct_insert_parts_from_contents(&[11, 12], &contents, false, &template_values)
+                .expect("text-only sequence should assemble");
 
         assert_eq!(parts, vec![DirectInsertPart::Text("AB".to_string())]);
+    }
+
+    #[test]
+    fn build_direct_insert_parts_renders_template_variables() {
+        let contents = vec![
+            make_content(
+                11,
+                crate::database::ContentType::Text,
+                Some("Hello {{name}}"),
+                None,
+                None,
+                None,
+            ),
+            make_content(
+                12,
+                crate::database::ContentType::Text,
+                Some("from {{team}}"),
+                None,
+                None,
+                None,
+            ),
+        ];
+        let template_values = HashMap::from([
+            ("name".to_string(), "Alice".to_string()),
+            ("team".to_string(), "Support".to_string()),
+        ]);
+
+        let parts =
+            build_direct_insert_parts_from_contents(&[11, 12], &contents, true, &template_values)
+                .expect("template text should render");
+
+        assert_eq!(
+            parts,
+            vec![DirectInsertPart::Text(
+                "Hello Alice from Support".to_string()
+            )]
+        );
+    }
+
+    #[test]
+    fn collect_direct_insert_template_variables_preserves_display_id_order() {
+        let contents = vec![
+            make_content(
+                11,
+                crate::database::ContentType::Text,
+                Some("{{name}} {{team}}"),
+                None,
+                None,
+                None,
+            ),
+            make_content(
+                12,
+                crate::database::ContentType::Text,
+                Some("{{team}} {{ticket}}"),
+                None,
+                None,
+                None,
+            ),
+        ];
+
+        let variables = collect_direct_insert_template_variables(&[12, 11], &contents)
+            .expect("variables should extract");
+
+        assert_eq!(variables, vec!["team", "ticket", "name"]);
     }
 
     #[test]
@@ -882,8 +1192,14 @@ mod shared_tests {
         );
         second.library_id = 2;
 
-        let parts = build_direct_insert_parts_from_contents(&[21, 22], &[first, second], true)
-            .expect("cross-library global IDs should assemble");
+        let template_values = empty_template_values();
+        let parts = build_direct_insert_parts_from_contents(
+            &[21, 22],
+            &[first, second],
+            true,
+            &template_values,
+        )
+        .expect("cross-library global IDs should assemble");
 
         assert_eq!(
             parts,
