@@ -263,4 +263,70 @@ describe("useComboStore", () => {
     expect(state.comboResult).toBeNull();
     expect(state.error).toBeNull();
   });
+
+  it("re-resolves selected media to latest text content before assemble", async () => {
+    mockComboPerformInsertSequence.mockResolvedValue({
+      success: true,
+      message: "ok",
+      needs_manual_paste: false,
+    });
+
+    const staleImage = createContent({
+      id: 1,
+      display_id: 20,
+      content_type: "image",
+      text_value: null,
+      image_path: "   ",
+    });
+
+    act(() => {
+      useAppStore.getState().setContents([staleImage]);
+      const store = useComboStore.getState();
+      store.addSelectedId(20, staleImage);
+      useAppStore.getState().updateContent(1, {
+        content_type: "text",
+        text_value: "Recovered",
+        image_path: null,
+      });
+      store.enterAssembleState();
+    });
+
+    await act(async () => {
+      await useComboStore.getState().performInsert();
+    });
+
+    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([
+      { kind: "text", text: "Recovered" },
+    ]);
+  });
+
+  it("drops a selected text item when latest content turns into unavailable media", async () => {
+    const staleText = createContent({
+      id: 1,
+      display_id: 21,
+      content_type: "text",
+      text_value: "Old text",
+    });
+
+    act(() => {
+      useAppStore.getState().setContents([staleText]);
+      const store = useComboStore.getState();
+      store.addSelectedId(21, staleText);
+      useAppStore.getState().updateContent(1, {
+        content_type: "image",
+        text_value: null,
+        image_path: "   ",
+      });
+      store.enterAssembleState();
+    });
+
+    await act(async () => {
+      await useComboStore.getState().performInsert();
+    });
+
+    const state = useComboStore.getState();
+    expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
+    expect(state.comboState).toBe("normal");
+    expect(state.error).toBeNull();
+  });
 });
