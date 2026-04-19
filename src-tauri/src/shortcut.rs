@@ -976,17 +976,7 @@ pub fn copy_to_clipboard_internal(text: &str) -> Result<(), String> {
 fn preferred_clipboard_write_mode(part: &InsertPart) -> ClipboardWriteMode {
     match part {
         InsertPart::Text(_) => ClipboardWriteMode::Text,
-        InsertPart::ImagePath(_) => {
-            #[cfg(windows)]
-            {
-                ClipboardWriteMode::FileList
-            }
-
-            #[cfg(not(windows))]
-            {
-                ClipboardWriteMode::ImageData
-            }
-        }
+        InsertPart::ImagePath(_) => ClipboardWriteMode::ImageData,
         InsertPart::VideoPath(_) | InsertPart::AudioPath(_) => ClipboardWriteMode::FileList,
     }
 }
@@ -1001,51 +991,48 @@ fn copy_image_to_clipboard_with_mode(image_path: &str) -> Result<ClipboardWriteM
         return Err(format!("Image file not found: {}", image_path));
     }
 
-    #[cfg(windows)]
-    {
-        copy_image_path_to_file_list_clipboard_windows(image_path)?;
-        Ok(ClipboardWriteMode::FileList)
-    }
+    use std::borrow::Cow;
 
-    #[cfg(not(windows))]
-    {
-        use std::borrow::Cow;
+    let image_result = (|| -> Result<(), String> {
+        let image = image::ImageReader::open(path)
+            .map_err(|e| format!("Failed to open image file: {}", e))?
+            .decode()
+            .map_err(|e| format!("Failed to decode image file: {}", e))?;
 
-        let image_result = (|| -> Result<(), String> {
-            let image = image::ImageReader::open(path)
-                .map_err(|e| format!("Failed to open image file: {}", e))?
-                .decode()
-                .map_err(|e| format!("Failed to decode image file: {}", e))?;
+        let width = image.width();
+        let height = image.height();
+        if width == 0 || height == 0 {
+            return Err("Image has invalid dimensions".to_string());
+        }
 
-            let width = image.width();
-            let height = image.height();
-            if width == 0 || height == 0 {
-                return Err("Image has invalid dimensions".to_string());
-            }
+        let rgba = image.to_rgba8();
+        let mut clipboard =
+            arboard::Clipboard::new().map_err(|e| format!("Failed to access clipboard: {}", e))?;
+        clipboard
+            .set_image(arboard::ImageData {
+                width: width as usize,
+                height: height as usize,
+                bytes: Cow::Owned(rgba.into_raw()),
+            })
+            .map_err(|e| format!("Failed to set clipboard image: {}", e))?;
+        Ok(())
+    })();
 
-            let rgba = image.to_rgba8();
-            let mut clipboard = arboard::Clipboard::new()
-                .map_err(|e| format!("Failed to access clipboard: {}", e))?;
-            clipboard
-                .set_image(arboard::ImageData {
-                    width: width as usize,
-                    height: height as usize,
-                    bytes: Cow::Owned(rgba.into_raw()),
-                })
-                .map_err(|e| format!("Failed to set clipboard image: {}", e))?;
-            Ok(())
-        })();
+    match image_result {
+        Ok(()) => Ok(ClipboardWriteMode::ImageData),
+        Err(error) => {
+            eprintln!(
+                "[copy_image_to_clipboard_internal] Falling back to file-list clipboard: {}",
+                error
+            );
 
-        match image_result {
-            Ok(()) => Ok(ClipboardWriteMode::ImageData),
-            Err(error) => {
-                eprintln!(
-                    "[copy_image_to_clipboard_internal] Falling back to file-list clipboard: {}",
-                    error
-                );
-                copy_file_path_to_file_list_clipboard_cross_platform(image_path)?;
-                Ok(ClipboardWriteMode::FileList)
-            }
+            #[cfg(windows)]
+            copy_image_path_to_file_list_clipboard_windows(image_path)?;
+
+            #[cfg(not(windows))]
+            copy_file_path_to_file_list_clipboard_cross_platform(image_path)?;
+
+            Ok(ClipboardWriteMode::FileList)
         }
     }
 }
@@ -2995,17 +2982,15 @@ pub async fn copy_and_paste_content(
 
     let paste_hotkey_mode = load_paste_hotkey_mode_from_db(&app_handle);
     let paste_hotkey_label = paste_hotkey_mode.effective_paste_label();
-    if is_file_content {
-        eprintln!(
-            "[copy_and_paste_content] Paste strategy: {} (global CF_HDROP file-list)",
-            paste_hotkey_label
-        );
-    } else {
-        eprintln!(
-            "[copy_and_paste_content] Paste strategy: {} (text)",
-            paste_hotkey_label
-        );
-    }
+    let payload_label = match clipboard_mode {
+        ClipboardWriteMode::Text => "text clipboard",
+        ClipboardWriteMode::ImageData => "image clipboard",
+        ClipboardWriteMode::FileList => "file-list clipboard",
+    };
+    eprintln!(
+        "[copy_and_paste_content] Paste strategy: {} ({})",
+        paste_hotkey_label, payload_label
+    );
     let paste_result = simulate_paste_internal(paste_hotkey_mode);
 
     eprintln!("[copy_and_paste_content] Paste completed");
@@ -3727,20 +3712,8 @@ mod tests {
         );
     }
 
-    #[cfg(windows)]
     #[test]
-    fn image_part_prefers_file_list_strategy_on_windows() {
-        assert_eq!(
-            preferred_clipboard_write_mode(&InsertPart::ImagePath(
-                "C:\\tmp\\image.png".to_string()
-            )),
-            ClipboardWriteMode::FileList
-        );
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn image_part_prefers_image_clipboard_strategy_off_windows() {
+    fn image_part_prefers_image_clipboard_strategy() {
         assert_eq!(
             preferred_clipboard_write_mode(&InsertPart::ImagePath("/tmp/image.png".to_string())),
             ClipboardWriteMode::ImageData
