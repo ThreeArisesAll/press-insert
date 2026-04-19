@@ -17,6 +17,7 @@ import { isTauriEnvironment } from "../utils/tauriEnvironment";
 const LAUNCH_AT_STARTUP_CACHE_KEY = "press-insert-launch-at-startup";
 const DEFAULT_PASTE_HOTKEY_MODE: PasteHotkeyMode = "ctrl-v";
 const PASTE_HOTKEY_MODE_SETTING_KEY = "pi_paste_hotkey_mode";
+const CONTENT_ITEM_TOOLTIP_SETTING_KEY = "pi_content_item_tooltip_enabled";
 
 interface UseDesktopSettingsOptions {
   isSettingsCenterOpen: boolean;
@@ -46,12 +47,26 @@ function normalizePasteHotkeyMode(value: string | null | undefined): PasteHotkey
   return value === "ctrl-shift-v" ? "ctrl-shift-v" : DEFAULT_PASTE_HOTKEY_MODE;
 }
 
+function normalizeStoredBoolean(value: string | null | undefined, fallbackValue: boolean): boolean {
+  if (value === "true") {
+    return true;
+  }
+
+  if (value === "false") {
+    return false;
+  }
+
+  return fallbackValue;
+}
+
 export function useDesktopSettings({
   isSettingsCenterOpen,
   showAppNotice,
 }: UseDesktopSettingsOptions): UseDesktopSettingsResult {
   const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
+  const contentItemTooltipEnabled = useAppStore((state) => state.contentItemTooltipEnabled);
   const directInsertEnabled = useAppStore((state) => state.directInsertEnabled);
+  const setContentItemTooltipEnabled = useAppStore((state) => state.setContentItemTooltipEnabled);
   const setDirectInsertEnabled = useAppStore((state) => state.setDirectInsertEnabled);
   const [launchAtStartupEnabled, setLaunchAtStartupEnabled] = useState(() =>
     readStoredBoolean(LAUNCH_AT_STARTUP_CACHE_KEY, false)
@@ -62,6 +77,7 @@ export function useDesktopSettings({
   );
   const [pasteHotkeyMode, setPasteHotkeyMode] =
     useState<PasteHotkeyMode>(DEFAULT_PASTE_HOTKEY_MODE);
+  const contentItemTooltipSyncReadyRef = useRef(false);
   const launchAtStartupToggleRequestSeqRef = useRef(0);
 
   const syncDirectInsertEnabledFromBackend = useCallback(() => {
@@ -150,6 +166,56 @@ export function useDesktopSettings({
       console.error("[useDesktopSettings] Failed to sync pi_auto_append_combo_space:", error);
     });
   }, [autoAppendComboSpace]);
+
+  useEffect(() => {
+    if (!isTauriEnvironment()) {
+      contentItemTooltipSyncReadyRef.current = false;
+      return;
+    }
+
+    let cancelled = false;
+    const fallbackEnabled = useAppStore.getState().contentItemTooltipEnabled;
+
+    void getSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY)
+      .then((value) => {
+        if (cancelled) {
+          return;
+        }
+
+        if (value === null) {
+          contentItemTooltipSyncReadyRef.current = true;
+          void setSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY, String(fallbackEnabled)).catch(
+            (error) => {
+              console.error("[useDesktopSettings] Failed to seed content tooltip setting:", error);
+            }
+          );
+          return;
+        }
+
+        setContentItemTooltipEnabled(normalizeStoredBoolean(value, fallbackEnabled));
+        contentItemTooltipSyncReadyRef.current = true;
+      })
+      .catch((error) => {
+        console.error("[useDesktopSettings] Failed to load content tooltip setting:", error);
+        contentItemTooltipSyncReadyRef.current = true;
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [setContentItemTooltipEnabled]);
+
+  useEffect(() => {
+    if (!isTauriEnvironment() || !contentItemTooltipSyncReadyRef.current) {
+      return;
+    }
+
+    void setSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY, String(contentItemTooltipEnabled)).catch(
+      (error) => {
+        console.error("[useDesktopSettings] Failed to sync content tooltip setting:", error);
+      }
+    );
+  }, [contentItemTooltipEnabled]);
 
   useEffect(() => {
     return syncDirectInsertEnabledFromBackend();
@@ -245,13 +311,38 @@ export function useDesktopSettings({
           );
           setPasteHotkeyMode(DEFAULT_PASTE_HOTKEY_MODE);
         });
+
+      void getSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY)
+        .then((value) => {
+          const fallbackEnabled = useAppStore.getState().contentItemTooltipEnabled;
+
+          if (value === null) {
+            void setSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY, String(fallbackEnabled)).catch(
+              (error) => {
+                console.error(
+                  "[useDesktopSettings] Failed to seed content tooltip setting after settings close:",
+                  error
+                );
+              }
+            );
+            return;
+          }
+
+          setContentItemTooltipEnabled(normalizeStoredBoolean(value, fallbackEnabled));
+        })
+        .catch((error) => {
+          console.error(
+            "[useDesktopSettings] Failed to sync content tooltip setting after settings close:",
+            error
+          );
+        });
     };
 
     window.addEventListener(SETTINGS_SYNC_EVENT, handleSettingsSync as EventListener);
     return () => {
       window.removeEventListener(SETTINGS_SYNC_EVENT, handleSettingsSync as EventListener);
     };
-  }, [setDirectInsertEnabled]);
+  }, [setContentItemTooltipEnabled, setDirectInsertEnabled]);
 
   const handleDirectInsertToggle = useCallback(() => {
     const nextEnabled = !directInsertEnabled;
