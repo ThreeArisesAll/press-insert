@@ -28,4 +28,19 @@ describe("UserGuideModal", () => {
     });
     expect(checkbox).toBeChecked();
   });
+
+  it("documents that target app content acceptance is not pre-judged", () => {
+    const onClose = vi.fn();
+
+    render(<UserGuideModal isOpen onClose={onClose} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(
+      screen.getByText(
+        /Whether the current target app accepts text, image, video, or audio is determined by that app, not by Press Insert\./i
+      )
+    ).toBeInTheDocument();
+  });
 });

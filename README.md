@@ -21,6 +21,7 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 - **Direct Insert**：在其他应用中输入 `*-Display ID` 或 `*-Display ID+Display ID+...`，按 `Enter` 直接触发插入
 - **Quick Insert**：在主窗口输入 `Display ID`，按 `Enter` 插入到其他应用
 - **Combo Insert**：使用 `Display ID+Display ID+Display ID` 表达式按顺序组合插入多个内容项到其他应用
+- 对于 `text`、`image`、`video`、`audio` 这几类内容，Press Insert 负责按内容本身准备剪贴板载荷并触发粘贴，不会预判目标应用“是否支持”该类型；最终是否能被接收，由目标应用自己决定
 
 ### 2. 内容与库管理
 

@@ -81,6 +81,11 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             If you typed the wrong ID, press{" "}
             <code className="px-1 rounded bg-surface-variant">Backspace</code> to correct and retry.
           </p>
+          <p>
+            In every insert flow, Press Insert sends the matched text or media payload as-is. Whether
+            the current target app accepts text, image, video, or audio is determined by that app,
+            not by Press Insert.
+          </p>
         </div>
       ),
     },
@@ -106,6 +111,11 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             Combo Insert mode supports text, image, video, and audio content, and inserts them in
             the same order.
           </p>
+          <p>
+            Press Insert does not pre-judge whether the receiving app supports those content types.
+            It assembles the requested payloads and lets the receiving app decide what it can
+            consume.
+          </p>
         </div>
       ),
     },
@@ -122,6 +132,11 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           <p>
             Direct Insert supports text, image, video, and audio content, and inserts matched items
             in order.
+          </p>
+          <p>
+            Press Insert does not pre-judge whether the receiving app supports those content types.
+            It replaces the token with the matched payloads and lets the receiving app decide what
+            it can consume.
           </p>
           <p>
             On macOS and other weaker-focus environments, Press Insert may fall back from

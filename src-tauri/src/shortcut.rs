@@ -128,65 +128,20 @@ fn load_paste_hotkey_mode_from_db(app_handle: &AppHandle) -> PasteHotkeyMode {
     PasteHotkeyMode::from_setting_value(raw_value.as_deref())
 }
 
-#[derive(Debug, Clone)]
-struct PasteCapabilities {
-    supports_global_shortcut: bool,
-    supports_native_input_simulation: bool,
-    supports_cli_input_simulation: bool,
-    supports_file_list_clipboard: bool,
-    supports_image_clipboard: bool,
-    runtime_context: String,
-}
-
-impl PasteCapabilities {
-    fn summary_for_logs(&self) -> String {
-        format!(
-            "context={}, global_shortcut={}, native_input={}, cli_input={}, file_list={}, image_clipboard={}",
-            self.runtime_context,
-            self.supports_global_shortcut,
-            self.supports_native_input_simulation,
-            self.supports_cli_input_simulation,
-            self.supports_file_list_clipboard,
-            self.supports_image_clipboard
-        )
-    }
-}
-
-fn detect_paste_capabilities() -> PasteCapabilities {
+fn detect_insert_runtime_context() -> &'static str {
     #[cfg(windows)]
     {
-        PasteCapabilities {
-            supports_global_shortcut: true,
-            supports_native_input_simulation: true,
-            supports_cli_input_simulation: false,
-            supports_file_list_clipboard: true,
-            supports_image_clipboard: true,
-            runtime_context: "windows".to_string(),
-        }
+        "windows"
     }
 
     #[cfg(target_os = "macos")]
     {
-        PasteCapabilities {
-            supports_global_shortcut: true,
-            supports_native_input_simulation: true,
-            supports_cli_input_simulation: true,
-            supports_file_list_clipboard: true,
-            supports_image_clipboard: true,
-            runtime_context: "macos".to_string(),
-        }
+        "macos"
     }
 
     #[cfg(not(any(windows, target_os = "macos")))]
     {
-        PasteCapabilities {
-            supports_global_shortcut: false,
-            supports_native_input_simulation: false,
-            supports_cli_input_simulation: false,
-            supports_file_list_clipboard: false,
-            supports_image_clipboard: false,
-            runtime_context: "unsupported".to_string(),
-        }
+        "unsupported"
     }
 }
 
@@ -1071,6 +1026,8 @@ fn copy_media_file_to_clipboard_internal(
 fn copy_insert_part_to_clipboard_with_mode(
     part: &InsertPart,
 ) -> Result<ClipboardWriteMode, String> {
+    // Choose clipboard transport from the payload shape only. The receiving app
+    // decides whether it can consume the pasted clipboard data.
     match part {
         InsertPart::Text(text) => {
             copy_to_clipboard_internal(text)?;
@@ -1234,6 +1191,8 @@ fn prepare_insert_part_from_content(
     content: &crate::database::Content,
     template_values: &HashMap<String, String>,
 ) -> Result<InsertPart, String> {
+    // Resolve the payload from the stored content only. The target app is not
+    // consulted to guess whether text/image/video/audio paste is "supported".
     match content.content_type.as_str() {
         "text" => {
             let text = content
@@ -2833,10 +2792,9 @@ pub async fn copy_and_paste_content(
     eprintln!("[copy_and_paste_content] *** Starting copy and paste operation ***");
     eprintln!("[copy_and_paste_content] content_id: {}", content_id);
     ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)?;
-    let capabilities = detect_paste_capabilities();
     eprintln!(
-        "[copy_and_paste_content] Capabilities: {}",
-        capabilities.summary_for_logs()
+        "[copy_and_paste_content] Runtime context: {}",
+        detect_insert_runtime_context()
     );
     let op_started_at = std::time::Instant::now();
     let mut timing = crate::performance::InsertTimingCollector::new(
@@ -3089,10 +3047,9 @@ pub async fn combo_perform_insert(
 ) -> Result<CopyPasteResult, String> {
     ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)?;
     let template_values = template_values.unwrap_or_default();
-    let capabilities = detect_paste_capabilities();
     eprintln!(
-        "[combo_perform_insert] Capabilities: {}",
-        capabilities.summary_for_logs()
+        "[combo_perform_insert] Runtime context: {}",
+        detect_insert_runtime_context()
     );
 
     let op_started_at = std::time::Instant::now();
@@ -3395,6 +3352,53 @@ mod tests {
         let error = prepare_insert_part_from_content(&content, &template_values)
             .expect_err("missing audio path should fail");
         assert!(error.contains("no audio path"));
+    }
+
+    #[test]
+    fn insert_part_resolution_stays_target_app_agnostic_for_all_supported_types() {
+        let template_values = make_template_values(&[("name", "world")]);
+        let cases = vec![
+            (
+                make_content(ContentType::Text, Some("hello {{name}}"), None, None, None),
+                InsertPart::Text("hello world".to_string()),
+            ),
+            (
+                make_content(
+                    ContentType::Image,
+                    None,
+                    Some("C:\\tmp\\image.png"),
+                    None,
+                    None,
+                ),
+                InsertPart::ImagePath("C:\\tmp\\image.png".to_string()),
+            ),
+            (
+                make_content(
+                    ContentType::Video,
+                    None,
+                    None,
+                    Some("C:\\tmp\\clip.mp4"),
+                    None,
+                ),
+                InsertPart::VideoPath("C:\\tmp\\clip.mp4".to_string()),
+            ),
+            (
+                make_content(
+                    ContentType::Audio,
+                    None,
+                    None,
+                    None,
+                    Some("C:\\tmp\\clip.mp3"),
+                ),
+                InsertPart::AudioPath("C:\\tmp\\clip.mp3".to_string()),
+            ),
+        ];
+
+        for (content, expected) in cases {
+            let part = prepare_insert_part_from_content(&content, &template_values)
+                .expect("supported content type should resolve without target-app gating");
+            assert_eq!(part, expected);
+        }
     }
 
     #[test]
