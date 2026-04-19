@@ -19,6 +19,24 @@ describe("useWindowBehaviorSync", () => {
     localStorage.clear();
   });
 
+  it("syncs the persisted window behavior from backend on mount", async () => {
+    mockListen.mockResolvedValue(vi.fn());
+    mockInvoke.mockResolvedValue("always-on-top");
+
+    const { useWindowBehaviorSync } = await import("../hooks/useWindowBehaviorSync");
+    const { useAppStore } = await import("../store/useAppStore");
+    useAppStore.setState({ windowBehavior: "minimize" });
+
+    renderHook(() => useWindowBehaviorSync());
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(mockInvoke).toHaveBeenCalledWith("get_window_behavior");
+    expect(useAppStore.getState().windowBehavior).toBe("always-on-top");
+  });
+
   it("cleans up late listener registration after unmount", async () => {
     const lateUnlisten = vi.fn();
     let resolveListen: ((unlisten: () => void) => void) | null = null;

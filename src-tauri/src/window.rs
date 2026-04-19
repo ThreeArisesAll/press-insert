@@ -54,6 +54,13 @@ pub struct WindowState {
     pub behavior_mode: Mutex<WindowBehaviorMode>,
 }
 
+const WINDOW_BEHAVIOR_SETTING_KEY: &str = "window_behavior";
+
+fn parse_persisted_window_behavior(value: &str) -> Option<WindowBehaviorMode> {
+    WindowBehaviorMode::from_str(value)
+        .or_else(|| serde_json::from_str::<WindowBehaviorMode>(value).ok())
+}
+
 // ============================================================================
 // Window Management Functions
 // ============================================================================
@@ -198,19 +205,14 @@ pub fn set_window_behavior_mode(
     // Apply the behavior
     apply_window_behavior(app_handle, &mode)?;
 
-    // Store in settings
-    let mode_json = serde_json::to_string(&mode).unwrap_or_else(|_| "normal".to_string());
-    tauri::async_runtime::block_on(async {
-        crate::database::set_setting(
-            app_handle.clone(),
-            crate::database::SetSettingInput {
-                key: "window_behavior".to_string(),
-                value: mode_json,
-            },
-        )
-        .await
-    })
-    .map_err(|e| e.to_string())?;
+    // Persist directly through the database state owned by the app.
+    crate::database::with_database(app_handle, |db| {
+        db.set_setting(crate::database::SetSettingInput {
+            key: WINDOW_BEHAVIOR_SETTING_KEY.to_string(),
+            value: mode.as_str().to_string(),
+        })
+        .map_err(|error| error.to_string())
+    })?;
 
     Ok(())
 }
@@ -310,20 +312,13 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
     app_handle.manage(WindowState::default());
 
     // Load saved behavior mode from settings
-    let saved_mode = tauri::async_runtime::block_on(async {
-        // Try to get saved setting from database
-        match crate::database::get_setting(app_handle.clone(), "window_behavior".to_string()).await
-        {
-            Ok(Some(setting_value)) => {
-                // Parse the saved value
-                match serde_json::from_str::<WindowBehaviorMode>(&setting_value) {
-                    Ok(mode) => mode,
-                    Err(_) => WindowBehaviorMode::Minimize,
-                }
-            }
-            _ => WindowBehaviorMode::Minimize,
-        }
-    });
+    let saved_mode = crate::database::with_database(app_handle, |db| {
+        db.get_setting(WINDOW_BEHAVIOR_SETTING_KEY)
+            .map_err(|error| error.to_string())
+    })?
+    .as_deref()
+    .and_then(parse_persisted_window_behavior)
+    .unwrap_or(WindowBehaviorMode::Minimize);
 
     // Store initial window behavior in memory without re-writing database state.
     {
@@ -443,7 +438,7 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::WindowBehaviorMode;
+    use super::{parse_persisted_window_behavior, WindowBehaviorMode};
 
     #[test]
     fn default_window_behavior_mode_is_minimize() {
@@ -472,5 +467,33 @@ mod tests {
         assert_eq!(WindowBehaviorMode::Normal.as_str(), "normal");
         assert_eq!(WindowBehaviorMode::Minimize.as_str(), "minimize");
         assert_eq!(WindowBehaviorMode::AlwaysOnTop.as_str(), "always-on-top");
+    }
+
+    #[test]
+    fn parse_persisted_window_behavior_accepts_plain_strings() {
+        assert_eq!(
+            parse_persisted_window_behavior("normal"),
+            Some(WindowBehaviorMode::Normal)
+        );
+        assert_eq!(
+            parse_persisted_window_behavior("minimize"),
+            Some(WindowBehaviorMode::Minimize)
+        );
+        assert_eq!(
+            parse_persisted_window_behavior("always-on-top"),
+            Some(WindowBehaviorMode::AlwaysOnTop)
+        );
+    }
+
+    #[test]
+    fn parse_persisted_window_behavior_accepts_legacy_json_strings() {
+        assert_eq!(
+            parse_persisted_window_behavior("\"normal\""),
+            Some(WindowBehaviorMode::Normal)
+        );
+        assert_eq!(
+            parse_persisted_window_behavior("\"always-on-top\""),
+            Some(WindowBehaviorMode::AlwaysOnTop)
+        );
     }
 }
