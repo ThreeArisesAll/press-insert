@@ -324,7 +324,7 @@ describe("DraggableContentList - Empty List Handling", () => {
         </DndContext>
       );
 
-      const textPreview = document.querySelector('[data-content-id="101"] p.text-sm.truncate');
+      const textPreview = document.querySelector('[data-content-id="101"] p.text-xs.truncate');
       expect(textPreview).toBeInTheDocument();
       expect(textPreview).not.toHaveAttribute("title");
 
@@ -358,7 +358,7 @@ describe("DraggableContentList - Empty List Handling", () => {
         </DndContext>
       );
 
-      const textPreview = document.querySelector('[data-content-id="104"] p.text-sm.truncate');
+      const textPreview = document.querySelector('[data-content-id="104"] p.text-xs.truncate');
       expect(textPreview).toBeInTheDocument();
 
       fireEvent.mouseEnter(textPreview as Element);
@@ -392,7 +392,7 @@ describe("DraggableContentList - Empty List Handling", () => {
           </DndContext>
         );
 
-        const textPreview = document.querySelector('[data-content-id="102"] p.text-sm.truncate');
+        const textPreview = document.querySelector('[data-content-id="102"] p.text-xs.truncate');
         expect(textPreview).toBeInTheDocument();
 
         fireEvent.mouseEnter(textPreview as Element);
@@ -647,7 +647,7 @@ describe("DraggableContentList - Empty List Handling", () => {
         </DndContext>
       );
 
-      const videoPreview = document.querySelector('[data-content-id="130"] p.text-sm.truncate');
+      const videoPreview = document.querySelector('[data-content-id="130"] p.text-xs.truncate');
       expect(videoPreview).toBeInTheDocument();
       expect(videoPreview).not.toHaveAttribute("title");
     });

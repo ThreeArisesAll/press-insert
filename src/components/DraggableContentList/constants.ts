@@ -19,7 +19,7 @@ import { Content } from "../../types";
 export const DRAG_ROW_GAP = 1;
 
 /** 文本内容项的高度 */
-export const DRAG_TEXT_ITEM_HEIGHT = 56;
+export const DRAG_TEXT_ITEM_HEIGHT = 48;
 
 /** 文本内容行的总高度（包括间隙） */
 export const DRAG_TEXT_ROW_HEIGHT = DRAG_TEXT_ITEM_HEIGHT + DRAG_ROW_GAP;
@@ -35,7 +35,7 @@ export const DRAG_IMAGE_ROW_HEIGHT = DRAG_TEXT_ITEM_HEIGHT * 2 + DRAG_ROW_GAP;
 export const CONTENT_PREVIEW_MAX_LENGTH = 320;
 
 /** 内容项 Tooltip 最大长度 */
-export const CONTENT_ITEM_TOOLTIP_MAX_LENGTH = 220;
+export const CONTENT_ITEM_TOOLTIP_MAX_LENGTH = 240;
 
 /** 内容项 Tooltip 最大行数 */
 export const CONTENT_ITEM_TOOLTIP_MAX_LINES = 2;

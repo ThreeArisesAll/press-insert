@@ -344,7 +344,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </button>
                 <div className="min-w-0 flex-1">
                   {noteTextPreview && (
-                    <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                    <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
                       {noteTextPreview}
                     </p>
                   )}
@@ -397,7 +397,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </button>
                 <div className="min-w-0 flex-1">
                   {noteTextPreview && (
-                    <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                    <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
                       {noteTextPreview}
                     </p>
                   )}
@@ -406,7 +406,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             ) : content.content_type === "video" ? (
               <div className="flex items-center gap-2 min-w-0">
                 {noteTextPreview && (
-                  <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                  <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
                     {noteTextPreview}
                   </p>
                 )}
@@ -453,7 +453,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </button>
                 <div className="min-w-0 flex-1">
                   {noteTextPreview && (
-                    <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                    <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
                       {noteTextPreview}
                     </p>
                   )}
@@ -462,7 +462,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             ) : content.content_type === "audio" ? (
               <div className="flex items-center gap-2 min-w-0">
                 {noteTextPreview && (
-                  <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                  <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
                     {noteTextPreview}
                   </p>
                 )}
@@ -490,7 +490,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     />
                   </button>
                 )}
-                <p className="text-sm truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
                   {truncatedPreview}
                 </p>
               </div>
