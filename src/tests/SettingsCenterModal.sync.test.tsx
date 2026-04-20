@@ -278,7 +278,7 @@ describe("SettingsCenterModal sync event", () => {
     );
   });
 
-  it("dispatches settings sync when opening JSON import/export from settings", () => {
+  it("keeps settings open when opening JSON import/export from settings", () => {
     const props = baseProps();
     const syncListener = vi.fn();
     window.addEventListener(SETTINGS_SYNC_EVENT, syncListener as EventListener);
@@ -287,15 +287,15 @@ describe("SettingsCenterModal sync event", () => {
       render(<SettingsCenterModal {...props} />);
       fireEvent.click(screen.getByRole("button", { name: /import\s*\/\s*export json/i }));
 
-      expect(props.onClose).toHaveBeenCalledTimes(1);
+      expect(props.onClose).not.toHaveBeenCalled();
       expect(props.onOpenImportExportWizard).toHaveBeenCalledTimes(1);
-      expect(syncListener).toHaveBeenCalledTimes(1);
+      expect(syncListener).not.toHaveBeenCalled();
     } finally {
       window.removeEventListener(SETTINGS_SYNC_EVENT, syncListener as EventListener);
     }
   });
 
-  it("dispatches settings sync when opening user guide from settings", () => {
+  it("keeps settings open when opening user guide from settings", () => {
     const props = baseProps();
     const syncListener = vi.fn();
     window.addEventListener(SETTINGS_SYNC_EVENT, syncListener as EventListener);
@@ -304,15 +304,15 @@ describe("SettingsCenterModal sync event", () => {
       render(<SettingsCenterModal {...props} />);
       fireEvent.click(screen.getByRole("button", { name: /user guide/i }));
 
-      expect(props.onClose).toHaveBeenCalledTimes(1);
+      expect(props.onClose).not.toHaveBeenCalled();
       expect(props.onOpenUserGuide).toHaveBeenCalledTimes(1);
-      expect(syncListener).toHaveBeenCalledTimes(1);
+      expect(syncListener).not.toHaveBeenCalled();
     } finally {
       window.removeEventListener(SETTINGS_SYNC_EVENT, syncListener as EventListener);
     }
   });
 
-  it("dispatches settings sync when opening license manager from settings", () => {
+  it("keeps settings open when opening license manager from settings", () => {
     const props = baseProps();
     const syncListener = vi.fn();
     window.addEventListener(SETTINGS_SYNC_EVENT, syncListener as EventListener);
@@ -321,9 +321,9 @@ describe("SettingsCenterModal sync event", () => {
       render(<SettingsCenterModal {...props} />);
       fireEvent.click(screen.getByRole("button", { name: /activate pro/i }));
 
-      expect(props.onClose).toHaveBeenCalledTimes(1);
+      expect(props.onClose).not.toHaveBeenCalled();
       expect(props.onOpenLicenseManager).toHaveBeenCalledTimes(1);
-      expect(syncListener).toHaveBeenCalledTimes(1);
+      expect(syncListener).not.toHaveBeenCalled();
     } finally {
       window.removeEventListener(SETTINGS_SYNC_EVENT, syncListener as EventListener);
     }

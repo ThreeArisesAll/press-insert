@@ -4234,7 +4234,7 @@ mod tests {
     }
 
     #[test]
-    fn direct_insert_guard_takes_over_main_window_input_flow() {
+    fn direct_insert_guard_takes_over_main_window_input_flow_and_replaces_target() {
         let state = ShortcutGlobalState::new();
         begin_insert_session(
             &state,
@@ -4261,6 +4261,103 @@ mod tests {
             .expect("active_insert_session should succeed")
             .expect("session should exist");
         assert_eq!(active_session.owner, InsertSessionOwner::DirectInsert);
+        assert_eq!(
+            active_session.target,
+            Some(InsertTargetIdentity {
+                key: "window:0xdirect".to_string(),
+                strength: InsertTargetStrength::Strong,
+            })
+        );
+        assert!(!*state
+            .is_window_visible
+            .lock()
+            .expect("visibility lock should succeed"));
+
+        drop(guard);
+
+        assert!(active_insert_session(&state)
+            .expect("active_insert_session should succeed")
+            .is_none());
+    }
+
+    #[test]
+    fn activate_main_window_input_flow_is_blocked_by_direct_insert_session() {
+        let state = ShortcutGlobalState::new();
+        begin_insert_session(
+            &state,
+            InsertSessionOwner::DirectInsert,
+            Some(InsertTargetIdentity {
+                key: "window:0xdirect".to_string(),
+                strength: InsertTargetStrength::Strong,
+            }),
+        )
+        .expect("begin_insert_session should succeed");
+
+        let error = activate_main_window_input_flow(
+            &state,
+            Some(InsertTargetIdentity {
+                key: "window:0xmain".to_string(),
+                strength: InsertTargetStrength::Strong,
+            }),
+            || Ok(()),
+        )
+        .expect_err("main window flow should be blocked while direct insert is active");
+
+        assert!(error.contains("Direct Insert is active"));
+        assert_eq!(
+            active_insert_session(&state)
+                .expect("active_insert_session should succeed")
+                .expect("direct insert session should remain active")
+                .target,
+            Some(InsertTargetIdentity {
+                key: "window:0xdirect".to_string(),
+                strength: InsertTargetStrength::Strong,
+            })
+        );
+        assert!(!*state
+            .is_window_visible
+            .lock()
+            .expect("visibility lock should succeed"));
+    }
+
+    #[test]
+    fn late_main_window_cleanup_does_not_clear_direct_insert_takeover_session() {
+        let state = ShortcutGlobalState::new();
+        begin_insert_session(
+            &state,
+            InsertSessionOwner::MainWindow,
+            Some(InsertTargetIdentity {
+                key: "window:0xmain".to_string(),
+                strength: InsertTargetStrength::Strong,
+            }),
+        )
+        .expect("begin_insert_session should succeed");
+        set_main_window_visibility(&state, true).expect("visibility update should succeed");
+
+        let guard = InsertSessionGuard::new(
+            &state,
+            InsertSessionOwner::DirectInsert,
+            Some(InsertTargetIdentity {
+                key: "window:0xdirect".to_string(),
+                strength: InsertTargetStrength::Strong,
+            }),
+        )
+        .expect("direct insert should take over main window input flow");
+
+        end_main_window_input_flow(&state)
+            .expect("late main window cleanup should still complete safely");
+
+        let active_session = active_insert_session(&state)
+            .expect("active_insert_session should succeed")
+            .expect("direct insert session should remain active");
+        assert_eq!(active_session.owner, InsertSessionOwner::DirectInsert);
+        assert_eq!(
+            active_session.target,
+            Some(InsertTargetIdentity {
+                key: "window:0xdirect".to_string(),
+                strength: InsertTargetStrength::Strong,
+            })
+        );
         assert!(!*state
             .is_window_visible
             .lock()
