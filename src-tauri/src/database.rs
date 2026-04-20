@@ -40,6 +40,7 @@ const CONTENT_VIDEO_DIR_NAME: &str = "content_videos";
 const CONTENT_AUDIO_DIR_NAME: &str = "content_audios";
 const DEFAULT_CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 const DEFAULT_CLIPBOARD_LIBRARY_TYPE: &str = "clipboard";
+pub(crate) const MAX_LIBRARY_CONTENT_ITEMS: usize = 1000;
 static CONTENT_IMAGE_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
 const SQLITE_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const CURRENT_SCHEMA_VERSION: i64 = 7;
@@ -67,6 +68,44 @@ impl From<rusqlite::Error> for LibraryError {
     fn from(e: rusqlite::Error) -> Self {
         LibraryError::Database(e)
     }
+}
+
+pub(crate) fn capped_library_item_limit(library_type: &str) -> Option<usize> {
+    match library_type {
+        DEFAULT_CLIPBOARD_LIBRARY_TYPE | "custom" => Some(MAX_LIBRARY_CONTENT_ITEMS),
+        _ => None,
+    }
+}
+
+pub(crate) fn enforce_library_item_limit_with_cleanup(
+    db: &Database,
+    library_id: i64,
+    app_data_dir: &Path,
+) -> Result<(), String> {
+    let library = db
+        .get_library(library_id)
+        .map_err(|error| format!("Failed to get library {}: {}", library_id, error))?;
+    let Some(limit) = capped_library_item_limit(&library.library_type) else {
+        return Ok(());
+    };
+
+    let content_count =
+        db.count_contents(library_id)
+            .map_err(|error| format!("Failed to count contents: {}", error))? as usize;
+    if content_count <= limit {
+        return Ok(());
+    }
+
+    let count_to_delete = content_count - limit;
+    let oldest_content_ids = db
+        .get_oldest_content_ids(library_id, count_to_delete)
+        .map_err(|error| format!("Failed to get oldest content IDs: {}", error))?;
+
+    for content_id in oldest_content_ids {
+        db.delete_content_with_image_cleanup(content_id, app_data_dir)?;
+    }
+
+    Ok(())
 }
 
 // ============================================================================
@@ -1235,6 +1274,63 @@ mod tests {
             note_image_path: None,
         });
         assert!(missing_audio_path.is_err());
+    }
+
+    #[test]
+    fn enforce_library_item_limit_with_cleanup_trims_oldest_custom_content() {
+        let db = setup_test_db();
+        let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Capped Custom".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("custom library should be created");
+
+        for idx in 0..=MAX_LIBRARY_CONTENT_ITEMS {
+            let content = db
+                .create_content(CreateContentInput {
+                    library_id: library.id,
+                    content_type: "text".to_string(),
+                    text_value: Some(format!("item-{idx}")),
+                    image_path: None,
+                    video_path: None,
+                    audio_path: None,
+                    note_text: None,
+                    note_image_path: None,
+                })
+                .expect("content should be created");
+            db.conn
+                .execute(
+                    "UPDATE contents SET created_at = ?1, updated_at = ?1 WHERE id = ?2",
+                    params![idx as i64, content.id],
+                )
+                .expect("content timestamp should be backdated");
+        }
+
+        enforce_library_item_limit_with_cleanup(&db, library.id, temp_dir.path())
+            .expect("custom library limit should be enforced");
+
+        let count = db
+            .count_contents(library.id)
+            .expect("content count should be queryable");
+        assert_eq!(count as usize, MAX_LIBRARY_CONTENT_ITEMS);
+
+        let remaining_contents = db
+            .get_contents(library.id)
+            .expect("remaining contents should be queryable");
+        assert!(
+            remaining_contents
+                .iter()
+                .all(|content| content.text_value.as_deref() != Some("item-0")),
+            "oldest custom-library item should be trimmed first"
+        );
+        assert!(
+            remaining_contents
+                .iter()
+                .any(|content| content.text_value.as_deref() == Some("item-1000")),
+            "newest custom-library item should be retained"
+        );
     }
 
     #[test]

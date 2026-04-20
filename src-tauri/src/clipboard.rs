@@ -13,7 +13,6 @@ use tauri::{AppHandle, Emitter, Manager};
 
 const CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 const CLIPBOARD_LIBRARY_TYPE: &str = "clipboard";
-const MAX_CLIPBOARD_ITEMS: usize = 1000;
 /// Maximum clipboard read size to prevent DoS attacks (100MB)
 const MAX_CLIPBOARD_READ_SIZE: usize = 100 * 1024 * 1024;
 /// Hard cap for decoded image pixels to avoid OOM on very large screenshots.
@@ -213,40 +212,6 @@ impl ClipboardManager {
         // Invalidate any in-flight worker to prevent stale worker overlap after quick restart.
         self.monitor_epoch.fetch_add(1, Ordering::SeqCst);
         Ok(())
-    }
-
-    /// Static version of enforce_max_items that can be called from threads.
-    /// Optimized to use database-level COUNT and LIMIT queries instead of
-    /// fetching all contents into memory.
-    pub(crate) fn enforce_max_items_static(
-        app_handle: &AppHandle,
-        library_id: i64,
-    ) -> Result<(), String> {
-        let app_data_dir = app_handle
-            .path()
-            .app_data_dir()
-            .map_err(|e| format!("Failed to get app data directory: {}", e))?;
-
-        crate::database::with_database(app_handle, |db| {
-            let count = db
-                .count_contents(library_id)
-                .map_err(|e| format!("Failed to count contents: {}", e))?
-                as usize;
-
-            if count > MAX_CLIPBOARD_ITEMS {
-                let count_to_delete = count - MAX_CLIPBOARD_ITEMS;
-                let to_delete_ids = db
-                    .get_oldest_content_ids(library_id, count_to_delete)
-                    .map_err(|e| format!("Failed to get oldest content IDs: {}", e))?;
-
-                for id in to_delete_ids {
-                    db.delete_content_with_image_cleanup(id, &app_data_dir)
-                        .map_err(|e| format!("Failed to delete content: {}", e))?;
-                }
-            }
-
-            Ok(())
-        })
     }
 
     /// Check if clipboard contains GIF data (Windows only)
@@ -917,6 +882,10 @@ impl ClipboardManager {
         app_handle: &AppHandle,
         content: ClipboardContent,
     ) -> Result<(), String> {
+        let app_data_dir = app_handle
+            .path()
+            .app_data_dir()
+            .map_err(|e| format!("Failed to get app data directory: {}", e))?;
         let saved_library_id = crate::database::with_database(app_handle, |db| {
             let lib_id = Self::get_clipboard_library_id(db)?;
 
@@ -925,14 +894,15 @@ impl ClipboardManager {
                     if text.trim().is_empty() {
                         return Ok(None);
                     }
-                    let app_data_dir = app_handle
-                        .path()
-                        .app_data_dir()
-                        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
                     db.create_text_content_replacing_duplicates(lib_id, &text, &app_data_dir)
                         .map_err(|e| {
                             format!("Failed to save deduplicated clipboard text: {}", e)
                         })?;
+                    crate::database::enforce_library_item_limit_with_cleanup(
+                        db,
+                        lib_id,
+                        &app_data_dir,
+                    )?;
 
                     return Ok(Some(lib_id));
                 }
@@ -1014,17 +984,18 @@ impl ClipboardManager {
             };
 
             if db.create_content(input).is_ok() {
+                crate::database::enforce_library_item_limit_with_cleanup(
+                    db,
+                    lib_id,
+                    &app_data_dir,
+                )?;
                 Ok(Some(lib_id))
             } else {
                 Ok(None)
             }
         })?;
 
-        if let Some(lib_id) = saved_library_id {
-            // IMPORTANT: keep follow-up work outside the database lock.
-            // enforce_max_items_static() also re-enters with_database(), so calling it inside the
-            // original closure deadlocks and leaves the frontend stuck on Loading....
-            let _ = Self::enforce_max_items_static(app_handle, lib_id);
+        if let Some(_lib_id) = saved_library_id {
             let _ = app_handle.emit("clipboard://new", ());
         }
 
@@ -1108,7 +1079,7 @@ pub async fn is_clipboard_monitoring_enabled() -> Result<bool, String> {
 
 #[tauri::command]
 pub async fn get_clipboard_max_items() -> Result<usize, String> {
-    Ok(MAX_CLIPBOARD_ITEMS)
+    Ok(crate::database::MAX_LIBRARY_CONTENT_ITEMS)
 }
 
 #[tauri::command]

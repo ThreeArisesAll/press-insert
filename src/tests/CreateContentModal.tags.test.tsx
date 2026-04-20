@@ -88,27 +88,32 @@ describe("CreateContentModal tags fallback", () => {
   it("keeps create flow successful when set_content_tags fails", async () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(invoke).mockImplementation(async (command: string) => {
+      const createdContent = {
+        id: 11,
+        display_id: 11,
+        library_id: 1,
+        content_type: "text",
+        text_value: "Created with tags",
+        image_path: null,
+        video_path: null,
+        audio_path: null,
+        note_text: null,
+        note_image_path: null,
+        tags: [],
+        is_starred: false,
+        position: 0,
+        created_at: 1,
+        updated_at: 1,
+      };
+
       if (command === "create_content") {
-        return {
-          id: 11,
-          display_id: 11,
-          library_id: 1,
-          content_type: "text",
-          text_value: "Created with tags",
-          image_path: null,
-          video_path: null,
-          audio_path: null,
-          note_text: null,
-          note_image_path: null,
-          tags: [],
-          is_starred: false,
-          position: 0,
-          created_at: 1,
-          updated_at: 1,
-        };
+        return createdContent;
       }
       if (command === "set_content_tags") {
         throw new Error("set tags failed");
+      }
+      if (command === "get_contents") {
+        return [createdContent];
       }
       return null;
     });
@@ -130,6 +135,7 @@ describe("CreateContentModal tags fallback", () => {
     expect(mocked.setLastAddedContentId).toHaveBeenCalledWith(11);
     expect(invoke).toHaveBeenCalledWith("create_content", expect.any(Object));
     expect(invoke).toHaveBeenCalledWith("set_content_tags", expect.any(Object));
+    expect(invoke).toHaveBeenCalledWith("get_contents", { libraryId: 1 });
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });

@@ -7,6 +7,7 @@ import type { Content } from "../types";
 
 const mockState = vi.hoisted(() => {
   const createContentMock = vi.fn();
+  const getContentsMock = vi.fn();
   const setContentStoreContentsMock = vi.fn();
   const setAppStoreContentsMock = vi.fn();
   const setLastAddedContentIdMock = vi.fn();
@@ -75,6 +76,7 @@ const mockState = vi.hoisted(() => {
 
   return {
     createContentMock,
+    getContentsMock,
     setContentStoreContentsMock,
     setAppStoreContentsMock,
     setLastAddedContentIdMock,
@@ -154,6 +156,7 @@ vi.mock("react-window", async () => {
 
 vi.mock("../api/tauri", () => ({
   createContent: (...args: unknown[]) => mockState.createContentMock(...args),
+  getContents: (...args: unknown[]) => mockState.getContentsMock(...args),
 }));
 
 vi.mock("../components/ContentItemAiActions", () => ({
@@ -284,10 +287,23 @@ describe("DraggableContentList - Save as New Content sync", () => {
       position: 1,
       text_value: "AI generated result",
     });
+    const refreshedContents = [
+      existingContents[0],
+      newContent,
+      createMockContent({
+        ...existingContents[1],
+        position: 2,
+      }),
+      createMockContent({
+        ...existingContents[2],
+        position: 3,
+      }),
+    ];
 
     mockState.contentStoreState.contents = [...existingContents];
     mockState.appStoreState.contents = [...existingContents];
     mockState.createContentMock.mockResolvedValue(newContent);
+    mockState.getContentsMock.mockResolvedValue(refreshedContents);
 
     render(
       <DndContext onDragEnd={vi.fn()}>
@@ -308,6 +324,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
         null,
         null
       );
+      expect(mockState.getContentsMock).toHaveBeenCalledWith(1);
     });
 
     await waitFor(() => {
@@ -365,11 +382,24 @@ describe("DraggableContentList - Save as New Content sync", () => {
       position: 1,
       text_value: "AI generated result",
     });
+    const refreshedContents = [
+      existingContents[0],
+      newContent,
+      createMockContent({
+        ...existingContents[1],
+        position: 2,
+      }),
+      createMockContent({
+        ...existingContents[2],
+        position: 3,
+      }),
+    ];
 
     mockState.contentStoreState.selectedContentId = 2;
     mockState.contentStoreState.contents = [...existingContents];
     mockState.appStoreState.contents = [...existingContents];
     mockState.createContentMock.mockResolvedValue(newContent);
+    mockState.getContentsMock.mockResolvedValue(refreshedContents);
 
     const { rerender } = render(
       <DndContext onDragEnd={vi.fn()}>

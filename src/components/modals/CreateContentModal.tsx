@@ -10,7 +10,7 @@ import AudioPreviewDialog from "./AudioPreviewDialog";
 import { TextareaWithExpandButton, InputWithExpandButton } from "./TextareaWithExpandButton";
 import type { Content } from "../../types";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
-import { setContentTags } from "../../api/tauri";
+import { getContents, setContentTags } from "../../api/tauri";
 import {
   revokeBlobUrl,
   saveContentAudioFile,
@@ -18,6 +18,7 @@ import {
   saveContentVideoFile,
 } from "../../utils/contentImage";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
+import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { parseTagsInput } from "../../utils/tags";
 
 /**
@@ -351,7 +352,20 @@ export const CreateContentModal: React.FC = () => {
           }
         }
 
-        insertContentToStores(contentWithTags);
+        try {
+          const refreshedContents = await getContents(selectedLibraryId);
+          const contentStoreState = useContentStore.getState();
+          const appStoreState = useAppStore.getState();
+          contentStoreState.setContents(
+            mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents)
+          );
+          appStoreState.setContents(
+            mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents)
+          );
+        } catch (refreshError) {
+          console.error("Failed to refresh library after content creation:", refreshError);
+          insertContentToStores(contentWithTags);
+        }
         setLastAddedContentId(contentWithTags.id);
         setSelectedContentIdInStores(contentWithTags.id);
         handleClose();

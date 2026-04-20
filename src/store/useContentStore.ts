@@ -11,6 +11,7 @@ import { create } from "zustand";
 import { getContentsBulk, moveContentToLibrary } from "../api/tauri";
 import { useAppStore } from "./useAppStore";
 import type { Content, Library } from "../types";
+import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
 
 export interface DragState {
   isLoading: boolean;
@@ -137,12 +138,10 @@ export async function moveContentBetweenLibraries(
 
     try {
       const refreshedContents = await getContentsBulk([fromLibraryId, toLibraryId]);
-      const currentContents = useAppStore.getState().contents;
-      finalContents = currentContents
-        .filter(
-          (content) => content.library_id !== fromLibraryId && content.library_id !== toLibraryId
-        )
-        .concat(refreshedContents);
+      finalContents = mergeRefreshedLibrariesContents(
+        useAppStore.getState().contents,
+        refreshedContents
+      );
     } catch (refreshError) {
       console.error("Failed to refresh libraries after move:", refreshError);
       finalContents = useAppStore

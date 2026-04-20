@@ -39,6 +39,7 @@ import {
 } from "../../store/selectedContentSync";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import { sortContentsForDisplay } from "../../utils/contentReorder";
+import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 
 // 子组件
 import { VirtualizedContentRow } from "./VirtualizedContentRow";
@@ -944,8 +945,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
 
   const handleSaveAsNewContent = useCallback(
     async (text: string, targetLibraryId: number) => {
-      const { createContent } = await import("../../api/tauri");
-      const { insertContentWithPositionShift } = await import("../../utils/contentPlacement");
+      const { createContent, getContents } = await import("../../api/tauri");
 
       const newContent = await createContent(
         targetLibraryId,
@@ -958,13 +958,30 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
         null // audioPath
       );
 
-      const contentStoreState = useContentStore.getState();
-      const appStoreState = useAppStore.getState();
+      try {
+        const refreshedContents = await getContents(targetLibraryId);
+        const contentStoreState = useContentStore.getState();
+        const appStoreState = useAppStore.getState();
 
-      contentStoreState.setContents(
-        insertContentWithPositionShift(contentStoreState.contents, newContent)
-      );
-      appStoreState.setContents(insertContentWithPositionShift(appStoreState.contents, newContent));
+        contentStoreState.setContents(
+          mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents)
+        );
+        appStoreState.setContents(
+          mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents)
+        );
+      } catch (refreshError) {
+        console.error("Failed to refresh library after save as new content:", refreshError);
+        const { insertContentWithPositionShift } = await import("../../utils/contentPlacement");
+        const contentStoreState = useContentStore.getState();
+        const appStoreState = useAppStore.getState();
+
+        contentStoreState.setContents(
+          insertContentWithPositionShift(contentStoreState.contents, newContent)
+        );
+        appStoreState.setContents(
+          insertContentWithPositionShift(appStoreState.contents, newContent)
+        );
+      }
       setLastAddedContentId(newContent.id);
       setSelectedContentIdInStores(newContent.id);
     },

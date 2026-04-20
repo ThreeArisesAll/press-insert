@@ -945,8 +945,21 @@ pub async fn create_content(
     app_handle: AppHandle,
     input: CreateContentInput,
 ) -> Result<Content, String> {
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("Failed to get app data directory: {}", error))?;
     crate::database::with_database(&app_handle, |db| {
-        db.create_content(input).map_err(|error| error.to_string())
+        let created_content = db
+            .create_content(input)
+            .map_err(|error| error.to_string())?;
+        crate::database::enforce_library_item_limit_with_cleanup(
+            db,
+            created_content.library_id,
+            &app_data_dir,
+        )?;
+        db.get_content(created_content.id)
+            .map_err(|error| error.to_string())
     })
 }
 
@@ -1040,28 +1053,20 @@ pub async fn move_content_to_library(
     app_handle: AppHandle,
     input: MoveContentInput,
 ) -> Result<Content, String> {
-    let moved_content = crate::database::with_database(&app_handle, |db| {
-        db.move_content_to_library(input)
-            .map_err(|error| error.to_string())
-    })?;
-
-    let target_is_clipboard_library = crate::database::with_database(&app_handle, |db| {
-        db.get_library(moved_content.library_id)
-            .map(|library| library.library_type == "clipboard")
-            .map_err(|error| error.to_string())
-    })?;
-
-    if target_is_clipboard_library {
-        crate::clipboard::ClipboardManager::enforce_max_items_static(
-            &app_handle,
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("Failed to get app data directory: {}", error))?;
+    crate::database::with_database(&app_handle, |db| {
+        let moved_content = db
+            .move_content_to_library(input)
+            .map_err(|error| error.to_string())?;
+        crate::database::enforce_library_item_limit_with_cleanup(
+            db,
             moved_content.library_id,
+            &app_data_dir,
         )?;
-
-        return crate::database::with_database(&app_handle, |db| {
-            db.get_content(moved_content.id)
-                .map_err(|error| error.to_string())
-        });
-    }
-
-    Ok(moved_content)
+        db.get_content(moved_content.id)
+            .map_err(|error| error.to_string())
+    })
 }

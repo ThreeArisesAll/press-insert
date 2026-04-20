@@ -3,7 +3,7 @@
 use rusqlite::{params, Connection, Result as SqliteResult};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const MAX_CLIPBOARD_ITEMS: usize = 1000;
+const MAX_LIBRARY_ITEMS: usize = 1000;
 
 #[derive(Debug, Clone)]
 struct Content {
@@ -172,13 +172,16 @@ fn count_contents_in_library(conn: &Connection, library_id: i64) -> SqliteResult
     )
 }
 
-fn is_clipboard_library(conn: &Connection, library_id: i64) -> SqliteResult<bool> {
+fn library_item_limit(conn: &Connection, library_id: i64) -> SqliteResult<Option<usize>> {
     conn.query_row(
-        "SELECT library_type = 'clipboard' FROM libraries WHERE id = ?1",
+        "SELECT library_type FROM libraries WHERE id = ?1",
         params![library_id],
-        |row| row.get::<_, i32>(0),
+        |row| row.get::<_, String>(0),
     )
-    .map(|value| value != 0)
+    .map(|library_type| match library_type.as_str() {
+        "clipboard" | "custom" => Some(MAX_LIBRARY_ITEMS),
+        _ => None,
+    })
 }
 
 fn get_oldest_content_ids(
@@ -201,16 +204,16 @@ fn get_oldest_content_ids(
 }
 
 fn enforce_clipboard_max_items(conn: &Connection, library_id: i64) -> SqliteResult<()> {
-    if !is_clipboard_library(conn, library_id)? {
+    let Some(limit) = library_item_limit(conn, library_id)? else {
         return Ok(());
-    }
+    };
 
     let count = count_contents_in_library(conn, library_id)? as usize;
-    if count <= MAX_CLIPBOARD_ITEMS {
+    if count <= limit {
         return Ok(());
     }
 
-    let overflow = count - MAX_CLIPBOARD_ITEMS;
+    let overflow = count - limit;
     let oldest_ids = get_oldest_content_ids(conn, library_id, overflow)?;
     for content_id in oldest_ids {
         conn.execute("DELETE FROM contents WHERE id = ?1", params![content_id])?;
@@ -519,7 +522,7 @@ fn move_into_clipboard_history_refreshes_created_at_and_trims_to_capacity() {
     let clipboard = insert_test_library(&conn, "Clipboard History", "clipboard", 1)
         .expect("Failed to create clipboard history");
 
-    for idx in 0..MAX_CLIPBOARD_ITEMS {
+    for idx in 0..MAX_LIBRARY_ITEMS {
         let id = insert_test_content(
             &conn,
             clipboard,
@@ -557,7 +560,7 @@ fn move_into_clipboard_history_refreshes_created_at_and_trims_to_capacity() {
 
     assert_eq!(
         count_contents_in_library(&conn, clipboard).unwrap() as usize,
-        MAX_CLIPBOARD_ITEMS
+        MAX_LIBRARY_ITEMS
     );
     assert_eq!(count_contents_in_library(&conn, src).unwrap(), 0);
     assert!(
@@ -579,5 +582,75 @@ fn move_into_clipboard_history_refreshes_created_at_and_trims_to_capacity() {
             .iter()
             .all(|content| content.text_value.as_deref() != Some("clipboard-0")),
         "Oldest clipboard item should be trimmed after overflow"
+    );
+}
+
+#[test]
+fn move_into_custom_library_refreshes_created_at_and_trims_to_capacity() {
+    let mut conn = create_test_database().expect("Failed to create test DB");
+
+    let src =
+        insert_test_library(&conn, "Source", "clipboard", 0).expect("Failed to create source");
+    let custom =
+        insert_test_library(&conn, "Custom", "custom", 1).expect("Failed to create custom library");
+
+    for idx in 0..MAX_LIBRARY_ITEMS {
+        let id = insert_test_content(
+            &conn,
+            custom,
+            &format!("custom-{idx}"),
+            false,
+            idx as i64,
+            Some((idx + 1) as i64),
+        )
+        .expect("Failed to seed custom content");
+
+        conn.execute(
+            "UPDATE contents SET created_at = ?1, updated_at = ?1 WHERE id = ?2",
+            params![2_000_i64 + idx as i64, id],
+        )
+        .expect("Failed to backdate custom content");
+    }
+
+    let source_content_id =
+        insert_test_content(&conn, src, "moved-into-custom", false, 0, Some(6_000))
+            .expect("Failed to insert source content");
+    conn.execute(
+        "UPDATE contents SET created_at = 10, updated_at = 10 WHERE id = ?1",
+        params![source_content_id],
+    )
+    .expect("Failed to backdate source content");
+
+    let moved = move_content_to_library(
+        &mut conn,
+        MoveContentInput {
+            content_id: source_content_id,
+            new_library_id: custom,
+        },
+    )
+    .expect("Move failed");
+
+    assert_eq!(
+        count_contents_in_library(&conn, custom).unwrap() as usize,
+        MAX_LIBRARY_ITEMS
+    );
+    assert_eq!(count_contents_in_library(&conn, src).unwrap(), 0);
+    assert!(
+        moved.created_at > 10,
+        "Moved content should receive a fresh created_at timestamp"
+    );
+
+    let custom_contents =
+        get_library_contents(&conn, custom).expect("Failed to query custom contents");
+    assert!(
+        custom_contents.iter().any(|content| content.id == moved.id
+            && content.text_value.as_deref() == Some("moved-into-custom")),
+        "Moved content should still exist after custom-library capacity enforcement"
+    );
+    assert!(
+        custom_contents
+            .iter()
+            .all(|content| content.text_value.as_deref() != Some("custom-0")),
+        "Oldest custom-library item should be trimmed after overflow"
     );
 }
