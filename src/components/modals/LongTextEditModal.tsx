@@ -52,7 +52,7 @@ export const LongTextEditModal: React.FC = () => {
             Cancel
           </ModalButton>
           <ModalButton variant="secondary" onClick={handleSave}>
-            Save (Ctrl+Enter)
+            Save
           </ModalButton>
         </ModalActions>
       }
