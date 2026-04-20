@@ -95,6 +95,22 @@ describe("MoveContentModal", () => {
     expect(closeMoveContentModal).toHaveBeenCalledTimes(1);
   });
 
+  it("moves content with Ctrl+Enter", async () => {
+    const onMoveContent = vi.fn().mockResolvedValue(undefined);
+
+    render(<MoveContentModal onMoveContent={onMoveContent} />);
+
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Move Content" }), {
+      key: "Enter",
+      ctrlKey: true,
+    });
+
+    await waitFor(() => {
+      expect(onMoveContent).toHaveBeenCalledWith(1, 1, 2);
+    });
+    expect(closeMoveContentModal).toHaveBeenCalledTimes(1);
+  });
+
   it("shows unavailable state when no other library exists", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
     mockAppState.libraries = [createLibrary(1, "Only Library")];
