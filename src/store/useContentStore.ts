@@ -8,7 +8,7 @@
  */
 
 import { create } from "zustand";
-import { moveContentToLibrary } from "../api/tauri";
+import { getContentsBulk, moveContentToLibrary } from "../api/tauri";
 import { useAppStore } from "./useAppStore";
 import type { Content, Library } from "../types";
 
@@ -133,9 +133,22 @@ export async function moveContentBetweenLibraries(
 
   try {
     const movedContent = await moveContentToLibrary(contentId, toLibraryId);
-    const finalContents = useAppStore
-      .getState()
-      .contents.map((content) => (content.id === contentId ? movedContent : content));
+    let finalContents: Content[];
+
+    try {
+      const refreshedContents = await getContentsBulk([fromLibraryId, toLibraryId]);
+      const currentContents = useAppStore.getState().contents;
+      finalContents = currentContents
+        .filter(
+          (content) => content.library_id !== fromLibraryId && content.library_id !== toLibraryId
+        )
+        .concat(refreshedContents);
+    } catch (refreshError) {
+      console.error("Failed to refresh libraries after move:", refreshError);
+      finalContents = useAppStore
+        .getState()
+        .contents.map((content) => (content.id === contentId ? movedContent : content));
+    }
 
     useAppStore.getState().setContents(finalContents);
     useAppStore

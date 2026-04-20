@@ -3,6 +3,8 @@
 use rusqlite::{params, Connection, Result as SqliteResult};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+const MAX_CLIPBOARD_ITEMS: usize = 1000;
+
 #[derive(Debug, Clone)]
 struct Content {
     id: i64,
@@ -170,6 +172,53 @@ fn count_contents_in_library(conn: &Connection, library_id: i64) -> SqliteResult
     )
 }
 
+fn is_clipboard_library(conn: &Connection, library_id: i64) -> SqliteResult<bool> {
+    conn.query_row(
+        "SELECT library_type = 'clipboard' FROM libraries WHERE id = ?1",
+        params![library_id],
+        |row| row.get::<_, i32>(0),
+    )
+    .map(|value| value != 0)
+}
+
+fn get_oldest_content_ids(
+    conn: &Connection,
+    library_id: i64,
+    count_to_delete: usize,
+) -> SqliteResult<Vec<i64>> {
+    let mut stmt = conn.prepare(
+        "SELECT id FROM contents
+         WHERE library_id = ?1
+         ORDER BY created_at ASC, id ASC
+         LIMIT ?2",
+    )?;
+
+    let ids = stmt.query_map(params![library_id, count_to_delete as i64], |row| {
+        row.get(0)
+    })?;
+
+    ids.collect()
+}
+
+fn enforce_clipboard_max_items(conn: &Connection, library_id: i64) -> SqliteResult<()> {
+    if !is_clipboard_library(conn, library_id)? {
+        return Ok(());
+    }
+
+    let count = count_contents_in_library(conn, library_id)? as usize;
+    if count <= MAX_CLIPBOARD_ITEMS {
+        return Ok(());
+    }
+
+    let overflow = count - MAX_CLIPBOARD_ITEMS;
+    let oldest_ids = get_oldest_content_ids(conn, library_id, overflow)?;
+    for content_id in oldest_ids {
+        conn.execute("DELETE FROM contents WHERE id = ?1", params![content_id])?;
+    }
+
+    Ok(())
+}
+
 fn move_content_to_library(
     conn: &mut Connection,
     input: MoveContentInput,
@@ -257,22 +306,17 @@ fn move_content_to_library(
             original.image_path,
             if original.is_starred { 1 } else { 0 },
             insertion_position,
-            original.created_at,
+            now,
             now
         ],
     )?;
 
     let moved_id = tx.last_insert_rowid();
-
-    let moved_content = tx.query_row(
-        "SELECT id, display_id, library_id, content_type, text_value, image_path, is_starred, position, created_at
-         FROM contents WHERE id = ?1",
-        params![moved_id],
-        map_content_row,
-    )?;
-
     tx.commit()?;
-    Ok(moved_content)
+
+    enforce_clipboard_max_items(conn, input.new_library_id)?;
+
+    get_content(conn, moved_id)
 }
 
 #[test]
@@ -464,5 +508,76 @@ fn move_reclaims_source_positions() {
     assert_eq!(
         src_contents[0].position, 0,
         "Source positions should be compact after move"
+    );
+}
+
+#[test]
+fn move_into_clipboard_history_refreshes_created_at_and_trims_to_capacity() {
+    let mut conn = create_test_database().expect("Failed to create test DB");
+
+    let src = insert_test_library(&conn, "Source", "custom", 0).expect("Failed to create source");
+    let clipboard = insert_test_library(&conn, "Clipboard History", "clipboard", 1)
+        .expect("Failed to create clipboard history");
+
+    for idx in 0..MAX_CLIPBOARD_ITEMS {
+        let id = insert_test_content(
+            &conn,
+            clipboard,
+            &format!("clipboard-{idx}"),
+            false,
+            idx as i64,
+            Some((idx + 1) as i64),
+        )
+        .expect("Failed to seed clipboard content");
+
+        conn.execute(
+            "UPDATE contents SET created_at = ?1, updated_at = ?1 WHERE id = ?2",
+            params![1_000_i64 + idx as i64, id],
+        )
+        .expect("Failed to backdate clipboard content");
+    }
+
+    let source_content_id =
+        insert_test_content(&conn, src, "moved-into-clipboard", false, 0, Some(5_000))
+            .expect("Failed to insert source content");
+    conn.execute(
+        "UPDATE contents SET created_at = 10, updated_at = 10 WHERE id = ?1",
+        params![source_content_id],
+    )
+    .expect("Failed to backdate source content");
+
+    let moved = move_content_to_library(
+        &mut conn,
+        MoveContentInput {
+            content_id: source_content_id,
+            new_library_id: clipboard,
+        },
+    )
+    .expect("Move failed");
+
+    assert_eq!(
+        count_contents_in_library(&conn, clipboard).unwrap() as usize,
+        MAX_CLIPBOARD_ITEMS
+    );
+    assert_eq!(count_contents_in_library(&conn, src).unwrap(), 0);
+    assert!(
+        moved.created_at > 10,
+        "Moved content should receive a fresh created_at timestamp"
+    );
+
+    let clipboard_contents =
+        get_library_contents(&conn, clipboard).expect("Failed to query clipboard contents");
+    assert!(
+        clipboard_contents
+            .iter()
+            .any(|content| content.id == moved.id
+                && content.text_value.as_deref() == Some("moved-into-clipboard")),
+        "Moved content should still exist after capacity enforcement"
+    );
+    assert!(
+        clipboard_contents
+            .iter()
+            .all(|content| content.text_value.as_deref() != Some("clipboard-0")),
+        "Oldest clipboard item should be trimmed after overflow"
     );
 }

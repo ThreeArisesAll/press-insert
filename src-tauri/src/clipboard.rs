@@ -218,7 +218,10 @@ impl ClipboardManager {
     /// Static version of enforce_max_items that can be called from threads.
     /// Optimized to use database-level COUNT and LIMIT queries instead of
     /// fetching all contents into memory.
-    fn enforce_max_items_static(app_handle: &AppHandle, library_id: i64) -> Result<(), String> {
+    pub(crate) fn enforce_max_items_static(
+        app_handle: &AppHandle,
+        library_id: i64,
+    ) -> Result<(), String> {
         let app_data_dir = app_handle
             .path()
             .app_data_dir()

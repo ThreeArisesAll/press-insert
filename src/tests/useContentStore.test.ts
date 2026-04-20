@@ -21,7 +21,7 @@ import type { Content } from "../types";
 // Mock Tauri invoke API
 const mockInvoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: () => mockInvoke(),
+  invoke: (command: string, args?: unknown) => mockInvoke(command, args),
 }));
 
 /**
@@ -273,14 +273,24 @@ describe("useContentStore", () => {
       // Backend returns content with same text_value (preserves all original fields)
       // but library_id and position are updated
       const movedContent = createMockContent({
-        id: 1,
+        id: 101,
         library_id: 2,
         text_value: "Content to move", // Preserved from original
         position: 0,
         updated_at: Date.now(),
       });
 
-      mockInvoke.mockResolvedValue(movedContent);
+      mockInvoke.mockImplementation((command: string) => {
+        if (command === "move_content_to_library") {
+          return Promise.resolve(movedContent);
+        }
+
+        if (command === "get_contents_bulk") {
+          return Promise.resolve([movedContent]);
+        }
+
+        return Promise.reject(new Error(`Unexpected command: ${command}`));
+      });
 
       act(() => {
         result.current.addContent(content);
@@ -294,9 +304,10 @@ describe("useContentStore", () => {
       expect(mockInvoke).toHaveBeenCalled();
 
       // Check content was moved in local state
-      const movedContentInStore = result.current.contents.find((c: Content) => c.id === 1);
+      const movedContentInStore = result.current.contents.find((c: Content) => c.id === 101);
       expect(movedContentInStore?.library_id).toBe(2);
       expect(movedContentInStore?.text_value).toBe("Content to move");
+      expect(result.current.contents.find((c: Content) => c.id === 1)).toBeUndefined();
       expect(result.current.dragState.isLoading).toBe(false);
       expect(result.current.dragState.errorMessage).toBeNull();
     });
@@ -306,12 +317,22 @@ describe("useContentStore", () => {
       const content = createMockContent({ id: 1, library_id: 1 });
 
       const movedContent = createMockContent({
-        id: 1,
+        id: 101,
         library_id: 2,
         position: 0,
       });
 
-      mockInvoke.mockResolvedValue(movedContent);
+      mockInvoke.mockImplementation((command: string) => {
+        if (command === "move_content_to_library") {
+          return Promise.resolve(movedContent);
+        }
+
+        if (command === "get_contents_bulk") {
+          return Promise.resolve([movedContent]);
+        }
+
+        return Promise.reject(new Error(`Unexpected command: ${command}`));
+      });
 
       act(() => {
         result.current.addContent(content);
@@ -323,7 +344,7 @@ describe("useContentStore", () => {
       });
 
       // Selected content ID should still point to moved content
-      expect(result.current.selectedContentId).toBe(1);
+      expect(result.current.selectedContentId).toBe(101);
     });
   });
 
@@ -429,12 +450,22 @@ describe("useContentStore", () => {
 
       // Second attempt succeeds
       const movedContent = createMockContent({
-        id: 1,
+        id: 101,
         library_id: 2,
         text_value: "Content to move",
         position: 0,
       });
-      mockInvoke.mockResolvedValue(movedContent);
+      mockInvoke.mockImplementation((command: string) => {
+        if (command === "move_content_to_library") {
+          return Promise.resolve(movedContent);
+        }
+
+        if (command === "get_contents_bulk") {
+          return Promise.resolve([movedContent]);
+        }
+
+        return Promise.reject(new Error(`Unexpected command: ${command}`));
+      });
 
       // Clear error and retry
       act(() => {
@@ -446,7 +477,7 @@ describe("useContentStore", () => {
       });
 
       // After retry succeeds, content should be moved
-      const movedContentInStore = result.current.contents.find((c: Content) => c.id === 1);
+      const movedContentInStore = result.current.contents.find((c: Content) => c.id === 101);
       expect(movedContentInStore?.library_id).toBe(2);
       expect(result.current.dragState.errorMessage).toBeNull();
       expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
