@@ -483,6 +483,25 @@
   transform: translateY(-1px);
 }
 
+.library-drop-line-indicator {
+  position: absolute;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    hsl(var(--foreground) / 0) 0%,
+    hsl(var(--foreground) / 0.35) 15%,
+    hsl(var(--foreground) / 0.95) 50%,
+    hsl(var(--foreground) / 0.35) 85%,
+    hsl(var(--foreground) / 0) 100%
+  );
+  box-shadow: 0 0 0.625rem hsl(var(--foreground) / 0.16);
+  pointer-events: none;
+  z-index: 15;
+  transform: translateX(-1px);
+}
+
 @keyframes reorder-block-shake {
   0%,
   100% {

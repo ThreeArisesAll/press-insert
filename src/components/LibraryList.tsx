@@ -44,6 +44,7 @@ interface SortableLibraryItemProps {
   onContextMenu?: (e: React.MouseEvent) => void;
   onRename?: () => void;
   onDelete?: () => void;
+  registerItemNode: (libraryId: string, node: HTMLDivElement | null) => void;
   /** Source library ID during drag (used to highlight valid drop targets) */
   dragSourceLibraryId: number | null;
   /** Current library ID hovered as drop target during content drag */
@@ -57,6 +58,7 @@ const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
   onContextMenu,
   onRename,
   onDelete,
+  registerItemNode,
   dragSourceLibraryId,
   dragOverLibraryId,
 }) => {
@@ -80,12 +82,19 @@ const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
 
   const parsedLibraryId = Number(library.id);
   const libraryIdNum = Number.isInteger(parsedLibraryId) ? parsedLibraryId : null;
+  const handleNodeRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      setNodeRef(node);
+      registerItemNode(library.id, node);
+    },
+    [library.id, registerItemNode, setNodeRef]
+  );
 
   // Prepare DnD props for LibraryItem (only for non-clipboard libraries)
   const dndProps = library.isClipboardHistory ? {} : { ...attributes, ...listeners };
 
   const item = (
-    <div ref={setNodeRef} style={style}>
+    <div ref={handleNodeRef} style={style}>
       <LibraryItem
         id={library.id}
         name={library.name}
@@ -132,13 +141,26 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   // Track source library ID during drag to highlight valid drop targets
   const [dragSourceLibraryId, setDragSourceLibraryId] = useState<number | null>(null);
   const [dragOverLibraryId, setDragOverLibraryId] = useState<number | null>(null);
+  const [libraryDropLine, setLibraryDropLine] = useState<{ visible: boolean; left: number }>({
+    visible: false,
+    left: 0,
+  });
+  const [libraryDragPreview, setLibraryDragPreview] = useState<{
+    activeLibraryId: string | null;
+    overLibraryId: string | null;
+  }>({
+    activeLibraryId: null,
+    overLibraryId: null,
+  });
   const [showLeftEdgeFade, setShowLeftEdgeFade] = useState(false);
   const [showRightEdgeFade, setShowRightEdgeFade] = useState(false);
   const [isAllLibrariesMenuOpen, setIsAllLibrariesMenuOpen] = useState(false);
   const [allLibrariesQuery, setAllLibrariesQuery] = useState("");
+  const stripViewportRef = useRef<HTMLDivElement>(null);
   const listStripRef = useRef<HTMLDivElement>(null);
   const allLibrariesMenuRef = useRef<HTMLDivElement>(null);
   const allLibrariesButtonRef = useRef<HTMLButtonElement>(null);
+  const sortableItemNodesRef = useRef(new Map<string, HTMLDivElement>());
 
   const parseLibraryOverId = (overId: string | null): number | null => {
     if (!overId) return null;
@@ -164,17 +186,63 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       if (activeData?.type === "content" && activeData?.libraryId !== undefined) {
         setDragSourceLibraryId(activeData.libraryId);
         setDragOverLibraryId(null);
+        setLibraryDragPreview({
+          activeLibraryId: null,
+          overLibraryId: null,
+        });
+        hideLibraryDropLine();
+      } else if (activeData?.type === "library") {
+        setDragSourceLibraryId(null);
+        setDragOverLibraryId(null);
+        setLibraryDragPreview({
+          activeLibraryId: String(event.active.id),
+          overLibraryId: null,
+        });
+        hideLibraryDropLine();
       } else {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
+        setLibraryDragPreview({
+          activeLibraryId: null,
+          overLibraryId: null,
+        });
+        hideLibraryDropLine();
       }
     },
     onDragMove: (event) => {
       const activeData = event.active.data.current as
         | { type?: string; libraryId?: number }
         | undefined;
+      if (activeData?.type === "library") {
+        setDragSourceLibraryId(null);
+        setDragOverLibraryId(null);
+        const overId = event.over?.id ? String(event.over.id) : null;
+        const overLibraryId = parseLibraryOverId(overId);
+        const nextOverLibraryId = overLibraryId === null ? null : String(overLibraryId);
+        setLibraryDragPreview((previous) => {
+          const nextActiveLibraryId = String(event.active.id);
+          if (
+            previous.activeLibraryId === nextActiveLibraryId &&
+            previous.overLibraryId === nextOverLibraryId
+          ) {
+            return previous;
+          }
+          return {
+            activeLibraryId: nextActiveLibraryId,
+            overLibraryId: nextOverLibraryId,
+          };
+        });
+        syncLibraryDropLine(String(event.active.id), nextOverLibraryId);
+        return;
+      }
+
       if (activeData?.type !== "content" || activeData?.libraryId == null) {
         setDragOverLibraryId(null);
+        setLibraryDragPreview({
+          activeLibraryId: null,
+          overLibraryId: null,
+        });
+        hideLibraryDropLine();
         return;
       }
 
@@ -182,20 +250,113 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       const overLibraryId = parseLibraryOverId(overId);
       const isCrossLibraryTarget = overLibraryId !== null && overLibraryId !== activeData.libraryId;
       setDragOverLibraryId(isCrossLibraryTarget ? overLibraryId : null);
+      setLibraryDragPreview({
+        activeLibraryId: null,
+        overLibraryId: null,
+      });
+      hideLibraryDropLine();
     },
     onDragEnd: () => {
       setDragSourceLibraryId(null);
       setDragOverLibraryId(null);
+      setLibraryDragPreview({
+        activeLibraryId: null,
+        overLibraryId: null,
+      });
+      hideLibraryDropLine();
     },
     onDragCancel: () => {
       setDragSourceLibraryId(null);
       setDragOverLibraryId(null);
+      setLibraryDragPreview({
+        activeLibraryId: null,
+        overLibraryId: null,
+      });
+      hideLibraryDropLine();
     },
   });
 
   const customLibraries = libraries.filter((lib) => !lib.isClipboardHistory);
   const clipboardLibrary = libraries.find((lib) => lib.isClipboardHistory);
   const normalizedAllLibrariesQuery = allLibrariesQuery.trim().toLowerCase();
+  const hideLibraryDropLine = useCallback(() => {
+    setLibraryDropLine((previous) => {
+      if (!previous.visible) {
+        return previous;
+      }
+      return {
+        ...previous,
+        visible: false,
+      };
+    });
+  }, []);
+  const registerItemNode = useCallback((libraryId: string, node: HTMLDivElement | null) => {
+    if (node) {
+      sortableItemNodesRef.current.set(libraryId, node);
+      return;
+    }
+    sortableItemNodesRef.current.delete(libraryId);
+  }, []);
+  const syncLibraryDropLine = useCallback(
+    (activeLibraryId: string | null, overLibraryId: string | null) => {
+      if (!activeLibraryId || !overLibraryId || activeLibraryId === overLibraryId) {
+        hideLibraryDropLine();
+        return;
+      }
+
+      const activeIndex = customLibraries.findIndex((library) => library.id === activeLibraryId);
+      const overIndex = customLibraries.findIndex((library) => library.id === overLibraryId);
+      if (activeIndex === -1 || overIndex === -1) {
+        hideLibraryDropLine();
+        return;
+      }
+
+      const viewportNode = stripViewportRef.current;
+      if (!viewportNode) {
+        hideLibraryDropLine();
+        return;
+      }
+
+      const viewportRect = viewportNode.getBoundingClientRect();
+      const insertionIndex = activeIndex < overIndex ? overIndex + 1 : overIndex;
+      const previousLibrary = customLibraries[insertionIndex - 1] ?? null;
+      const nextLibrary = customLibraries[insertionIndex] ?? null;
+      const previousNode = previousLibrary
+        ? sortableItemNodesRef.current.get(previousLibrary.id) ?? null
+        : null;
+      const nextNode = nextLibrary
+        ? sortableItemNodesRef.current.get(nextLibrary.id) ?? null
+        : null;
+      if (!previousNode && !nextNode) {
+        hideLibraryDropLine();
+        return;
+      }
+
+      let insertionX: number;
+      if (previousNode && nextNode) {
+        const previousRect = previousNode.getBoundingClientRect();
+        const nextRect = nextNode.getBoundingClientRect();
+        insertionX = (previousRect.right + nextRect.left) / 2;
+      } else if (previousNode) {
+        insertionX = previousNode.getBoundingClientRect().right;
+      } else {
+        insertionX = nextNode!.getBoundingClientRect().left;
+      }
+
+      const left = Math.max(0, insertionX - viewportRect.left);
+
+      setLibraryDropLine((previous) => {
+        if (previous.visible && Math.abs(previous.left - left) < 0.5) {
+          return previous;
+        }
+        return {
+          visible: true,
+          left,
+        };
+      });
+    },
+    [customLibraries, hideLibraryDropLine]
+  );
   const visibleAllLibraries = useMemo(() => {
     if (!normalizedAllLibrariesQuery) {
       return libraries;
@@ -327,6 +488,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   }, [libraries, syncEdgeFades]);
 
   useEffect(() => {
+    syncLibraryDropLine(libraryDragPreview.activeLibraryId, libraryDragPreview.overLibraryId);
+  }, [libraryDragPreview, syncLibraryDropLine]);
+
+  useEffect(() => {
     const strip = listStripRef.current;
     if (!strip) {
       return;
@@ -360,10 +525,33 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     };
   }, [syncEdgeFades]);
 
+  useEffect(() => {
+    if (!libraryDragPreview.activeLibraryId || !libraryDragPreview.overLibraryId) {
+      return;
+    }
+
+    const strip = listStripRef.current;
+    if (!strip) {
+      return;
+    }
+
+    const handleStripGeometryChange = () => {
+      syncLibraryDropLine(libraryDragPreview.activeLibraryId, libraryDragPreview.overLibraryId);
+    };
+
+    strip.addEventListener("scroll", handleStripGeometryChange, { passive: true });
+    window.addEventListener("resize", handleStripGeometryChange);
+
+    return () => {
+      strip.removeEventListener("scroll", handleStripGeometryChange);
+      window.removeEventListener("resize", handleStripGeometryChange);
+    };
+  }, [libraryDragPreview, syncLibraryDropLine]);
+
   return (
     <div className="flex items-center gap-2">
       {/* Library list */}
-      <div className="relative flex-1 min-w-0">
+      <div ref={stripViewportRef} className="relative flex-1 min-w-0">
         <div
           ref={listStripRef}
           className="flex-1 overflow-x-auto overflow-y-hidden scrollbar-hide h-10 flex items-center"
@@ -382,6 +570,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                   isSelected={selectedLibraryId === clipboardLibrary.id}
                   onSelect={() => onSelectLibrary(clipboardLibrary.id)}
                   onContextMenu={(e) => onLibraryContextMenu?.(clipboardLibrary.id, e)}
+                  registerItemNode={registerItemNode}
                   dragSourceLibraryId={dragSourceLibraryId}
                   dragOverLibraryId={dragOverLibraryId}
                 />
@@ -395,6 +584,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                   onContextMenu={(e) => onLibraryContextMenu?.(library.id, e)}
                   onRename={() => onRenameLibrary?.(library.id)}
                   onDelete={() => onDeleteLibrary?.(library.id)}
+                  registerItemNode={registerItemNode}
                   dragSourceLibraryId={dragSourceLibraryId}
                   dragOverLibraryId={dragOverLibraryId}
                 />
@@ -402,6 +592,16 @@ export const LibraryList: React.FC<LibraryListProps> = ({
             </div>
           </SortableContext>
         </div>
+
+        {libraryDropLine.visible && (
+          <div
+            data-testid="library-drop-line-indicator"
+            className="library-drop-line-indicator"
+            style={{
+              left: `${libraryDropLine.left}px`,
+            }}
+          />
+        )}
       </div>
 
       {/* Library actions */}

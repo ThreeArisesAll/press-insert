@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, act, fireEvent } from "@testing-library/react";
+import { render, act, fireEvent, screen } from "@testing-library/react";
 import { DndContext, useDndMonitor } from "@dnd-kit/core";
 import { LibraryList, type Library as LibraryListItem } from "../components/LibraryList";
 
@@ -29,6 +29,87 @@ describe("LibraryList drag cancel cleanup", () => {
       latestMonitorCallbacks = callbacks as Record<string, ((event: unknown) => void) | undefined>;
     });
   });
+
+  const mockLibraryStripGeometry = (container: HTMLElement) => {
+    const strip = container.querySelector(".overflow-x-auto") as HTMLDivElement;
+    const viewport = strip.parentElement as HTMLDivElement;
+    const sourceItem = container.querySelector('[data-library-item="1"]')
+      ?.parentElement as HTMLDivElement;
+    const targetItem = container.querySelector('[data-library-item="2"]')
+      ?.parentElement as HTMLDivElement;
+    const otherItem = container.querySelector('[data-library-item="3"]')
+      ?.parentElement as HTMLDivElement;
+
+    expect(strip).toBeTruthy();
+    expect(viewport).toBeTruthy();
+    expect(sourceItem).toBeTruthy();
+    expect(targetItem).toBeTruthy();
+    expect(otherItem).toBeTruthy();
+
+    Object.defineProperty(viewport, "getBoundingClientRect", {
+      configurable: true,
+      value: () =>
+        ({
+          x: 20,
+          y: 0,
+          left: 20,
+          top: 0,
+          right: 320,
+          bottom: 40,
+          width: 300,
+          height: 40,
+          toJSON: () => ({}),
+        } as DOMRect),
+    });
+
+    Object.defineProperty(sourceItem, "getBoundingClientRect", {
+      configurable: true,
+      value: () =>
+        ({
+          x: 20,
+          y: 0,
+          left: 20,
+          top: 0,
+          right: 90,
+          bottom: 40,
+          width: 70,
+          height: 40,
+          toJSON: () => ({}),
+        } as DOMRect),
+    });
+
+    Object.defineProperty(targetItem, "getBoundingClientRect", {
+      configurable: true,
+      value: () =>
+        ({
+          x: 102,
+          y: 0,
+          left: 102,
+          top: 0,
+          right: 182,
+          bottom: 40,
+          width: 80,
+          height: 40,
+          toJSON: () => ({}),
+        } as DOMRect),
+    });
+
+    Object.defineProperty(otherItem, "getBoundingClientRect", {
+      configurable: true,
+      value: () =>
+        ({
+          x: 194,
+          y: 0,
+          left: 194,
+          top: 0,
+          right: 284,
+          bottom: 40,
+          width: 90,
+          height: 40,
+          toJSON: () => ({}),
+        } as DOMRect),
+    });
+  };
 
   it("highlights only hovered target library and clears on drag cancel", () => {
     render(
@@ -90,6 +171,96 @@ describe("LibraryList drag cancel cleanup", () => {
 
     const targetZoneAfterCancel = document.querySelector('[data-library-zone="2"]');
     expect(targetZoneAfterCancel?.className).not.toContain("droppable-zone--can-drop");
+  });
+
+  it("shows a gradient drop line for library reordering and clears it on cancel", () => {
+    const { container } = render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    mockLibraryStripGeometry(container);
+
+    act(() => {
+      latestMonitorCallbacks?.onDragStart?.({
+        active: {
+          id: "1",
+          data: {
+            current: {
+              type: "library",
+            },
+          },
+        },
+      });
+    });
+
+    expect(screen.queryByTestId("library-drop-line-indicator")).toBeNull();
+
+    act(() => {
+      latestMonitorCallbacks?.onDragMove?.({
+        active: {
+          id: "1",
+          data: {
+            current: {
+              type: "library",
+            },
+          },
+        },
+        over: {
+          id: "2",
+        },
+      });
+    });
+
+    const dropLine = screen.getByTestId("library-drop-line-indicator");
+    expect(dropLine).toBeTruthy();
+    expect(dropLine.className).toContain("library-drop-line-indicator");
+    expect(dropLine).toHaveStyle({ left: "168px" });
+
+    act(() => {
+      latestMonitorCallbacks?.onDragCancel?.({});
+    });
+
+    expect(screen.queryByTestId("library-drop-line-indicator")).toBeNull();
+  });
+
+  it("flips the library drop line to the midpoint of the target gap when dragging backward", () => {
+    const { container } = render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    mockLibraryStripGeometry(container);
+
+    act(() => {
+      latestMonitorCallbacks?.onDragMove?.({
+        active: {
+          id: "3",
+          data: {
+            current: {
+              type: "library",
+            },
+          },
+        },
+        over: {
+          id: "2",
+        },
+      });
+    });
+
+    expect(screen.getByTestId("library-drop-line-indicator")).toHaveStyle({ left: "76px" });
   });
 
   it("keeps library tab strip vertical overflow hidden during drag", () => {
