@@ -2210,94 +2210,106 @@ pub(crate) async fn execute_insert_sequence(
     log_prefix: &str,
     error_part_label: &str,
     focus_confirm_supported: bool,
+    auto_append_space: bool,
 ) -> Option<String> {
     let mut pasted_parts = 0usize;
     let mut skipped_parts = 0usize;
+    let mut pending_text_parts: Vec<String> = Vec::new();
+    let mut pending_text_start_index: Option<usize> = None;
 
     for (index, part) in sequence_parts.iter().enumerate() {
-        let part_is_file = part.is_file();
-        let part_thresholds = get_insert_flow_thresholds(part_is_file);
+        let part_index = index + 1;
 
-        let clipboard_mode = match copy_insert_part_to_clipboard_with_mode(part) {
-            Ok(mode) => mode,
-            Err(error) => {
-                if should_skip_insert_part_copy_error(part, &error) {
-                    skipped_parts += 1;
-                    eprintln!(
-                        "{} Skipping {} {} due to unavailable media payload: {}",
-                        log_prefix,
-                        error_part_label,
-                        index + 1,
-                        error
-                    );
-                    continue;
-                }
-                return Some(format_insert_sequence_part_error(
-                    "copy",
-                    error_part_label,
-                    index + 1,
-                    &error.to_string(),
-                ));
+        if let InsertPart::Text(text) = part {
+            if pending_text_start_index.is_none() {
+                pending_text_start_index = Some(part_index);
             }
-        };
-        let clipboard_strategy = match clipboard_mode {
-            ClipboardWriteMode::Text => "text clipboard",
-            ClipboardWriteMode::ImageData => "image clipboard",
-            ClipboardWriteMode::FileList => "file-list clipboard",
-        };
-        eprintln!(
-            "{} Clipboard payload strategy for part {}: {}",
-            log_prefix,
-            index + 1,
-            clipboard_strategy
-        );
-
-        let clipboard_ready = wait_for_insert_part_clipboard_ready(
-            part,
-            clipboard_mode.uses_file_list_readiness(),
-            part_thresholds,
-        )
-        .await;
-        if !clipboard_ready {
-            eprintln!(
-                "{} Clipboard readiness not fully confirmed for part {}",
-                log_prefix,
-                index + 1
-            );
+            pending_text_parts.push(text.clone());
+            continue;
         }
 
-        maybe_wait_for_focus_stability_for_part(
-            state,
-            focus_confirm_supported,
-            part_is_file,
-            part_thresholds,
-            &format!(
-                "{} Focus stability wait timed out for file part {}",
-                log_prefix,
-                index + 1
-            ),
-            None,
-        )
-        .await;
+        if let Some(error) = detect_skippable_media_payload_error(part) {
+            if should_skip_insert_part_copy_error(part, &error) {
+                skipped_parts += 1;
+                eprintln!(
+                    "{} Skipping {} {} due to unavailable media payload: {}",
+                    log_prefix, error_part_label, part_index, error
+                );
+                continue;
+            }
+        }
 
-        if let Err(error) = simulate_paste_for_app(app_handle) {
-            return Some(format_insert_sequence_part_error(
-                "paste",
-                error_part_label,
-                index + 1,
-                &error.to_string(),
+        if !pending_text_parts.is_empty() {
+            let flush_index = pending_text_start_index.unwrap_or(part_index);
+            let pending_text_part = InsertPart::Text(crate::pi_trigger::join_combo_text_parts(
+                &pending_text_parts,
+                auto_append_space,
             ));
+            if let Err(error) = paste_sequence_part(
+                &pending_text_part,
+                app_handle,
+                state,
+                log_prefix,
+                error_part_label,
+                flush_index,
+                focus_confirm_supported,
+            )
+            .await
+            {
+                return Some(error);
+            }
+            pasted_parts += 1;
+            pending_text_parts.clear();
+            pending_text_start_index = None;
+
+            tokio::time::sleep(tokio::time::Duration::from_millis(INTER_PART_TEXT_DELAY_MS)).await;
+        }
+
+        if let Err(error) = paste_sequence_part(
+            part,
+            app_handle,
+            state,
+            log_prefix,
+            error_part_label,
+            part_index,
+            focus_confirm_supported,
+        )
+        .await
+        {
+            return Some(error);
         }
         pasted_parts += 1;
 
-        if index + 1 < sequence_parts.len() {
-            let inter_part_delay_ms = if part_is_file {
+        if part_index < sequence_parts.len() {
+            let inter_part_delay_ms = if part.is_file() {
                 INTER_PART_FILE_DELAY_MS
             } else {
                 INTER_PART_TEXT_DELAY_MS
             };
             tokio::time::sleep(tokio::time::Duration::from_millis(inter_part_delay_ms)).await;
         }
+    }
+
+    if !pending_text_parts.is_empty() {
+        let flush_index = pending_text_start_index.unwrap_or(sequence_parts.len());
+        let pending_text_part = InsertPart::Text(crate::pi_trigger::join_combo_text_parts(
+            &pending_text_parts,
+            auto_append_space,
+        ));
+        if let Err(error) = paste_sequence_part(
+            &pending_text_part,
+            app_handle,
+            state,
+            log_prefix,
+            error_part_label,
+            flush_index,
+            focus_confirm_supported,
+        )
+        .await
+        {
+            return Some(error);
+        }
+        pasted_parts += 1;
     }
 
     if pasted_parts == 0 && skipped_parts > 0 {
@@ -2325,6 +2337,125 @@ fn format_insert_sequence_part_error(
         "Failed to {} {} {}: {}",
         action, part_label, part_index, error
     )
+}
+
+fn detect_skippable_media_payload_error(part: &InsertPart) -> Option<String> {
+    match part {
+        InsertPart::ImagePath(path) => {
+            if path.trim().is_empty() {
+                return Some("Image path is empty".to_string());
+            }
+
+            let path_ref = Path::new(path);
+            if !path_ref.exists() {
+                return Some(format!("Image file not found: {}", path));
+            }
+
+            #[cfg(not(windows))]
+            {
+                if let Err(error) = fs::canonicalize(path_ref) {
+                    return Some(format!("Failed to resolve file path: {}", error));
+                }
+            }
+
+            None
+        }
+        InsertPart::VideoPath(path) => detect_skippable_file_media_error("Video", path),
+        InsertPart::AudioPath(path) => detect_skippable_file_media_error("Audio", path),
+        InsertPart::Text(_) => None,
+    }
+}
+
+fn detect_skippable_file_media_error(media_type: &str, path: &str) -> Option<String> {
+    if path.trim().is_empty() {
+        return Some(format!("{} path is empty", media_type));
+    }
+
+    let path_ref = Path::new(path);
+    if !path_ref.exists() {
+        return Some(format!("{} file not found: {}", media_type, path));
+    }
+
+    #[cfg(not(windows))]
+    {
+        if let Err(error) = fs::canonicalize(path_ref) {
+            return Some(format!("Failed to resolve file path: {}", error));
+        }
+    }
+
+    None
+}
+
+async fn paste_sequence_part(
+    part: &InsertPart,
+    app_handle: &AppHandle,
+    state: &ShortcutGlobalState,
+    log_prefix: &str,
+    error_part_label: &str,
+    part_index: usize,
+    focus_confirm_supported: bool,
+) -> Result<(), String> {
+    let part_is_file = part.is_file();
+    let part_thresholds = get_insert_flow_thresholds(part_is_file);
+
+    let clipboard_mode = match copy_insert_part_to_clipboard_with_mode(part) {
+        Ok(mode) => mode,
+        Err(error) => {
+            return Err(format_insert_sequence_part_error(
+                "copy",
+                error_part_label,
+                part_index,
+                &error.to_string(),
+            ));
+        }
+    };
+
+    let clipboard_strategy = match clipboard_mode {
+        ClipboardWriteMode::Text => "text clipboard",
+        ClipboardWriteMode::ImageData => "image clipboard",
+        ClipboardWriteMode::FileList => "file-list clipboard",
+    };
+    eprintln!(
+        "{} Clipboard payload strategy for part {}: {}",
+        log_prefix, part_index, clipboard_strategy
+    );
+
+    let clipboard_ready = wait_for_insert_part_clipboard_ready(
+        part,
+        clipboard_mode.uses_file_list_readiness(),
+        part_thresholds,
+    )
+    .await;
+    if !clipboard_ready {
+        eprintln!(
+            "{} Clipboard readiness not fully confirmed for part {}",
+            log_prefix, part_index
+        );
+    }
+
+    maybe_wait_for_focus_stability_for_part(
+        state,
+        focus_confirm_supported,
+        part_is_file,
+        part_thresholds,
+        &format!(
+            "{} Focus stability wait timed out for file part {}",
+            log_prefix, part_index
+        ),
+        None,
+    )
+    .await;
+
+    if let Err(error) = simulate_paste_for_app(app_handle) {
+        return Err(format_insert_sequence_part_error(
+            "paste",
+            error_part_label,
+            part_index,
+            &error.to_string(),
+        ));
+    }
+
+    Ok(())
 }
 
 pub fn simulate_paste_for_app(app_handle: &AppHandle) -> Result<(), String> {
@@ -3092,6 +3223,7 @@ pub async fn combo_perform_insert(
         "[combo_perform_insert]",
         "combo part",
         prepared_insert.focus_confirm_supported,
+        crate::pi_trigger::load_auto_append_combo_space_from_db(&app_handle),
     )
     .await;
     timing.record_paste_dispatch(paste_dispatch_started_at);
@@ -3138,13 +3270,14 @@ mod tests {
     use super::{
         activate_main_window_input_flow, build_focus_restore_plan,
         build_insert_capability_diagnostics, copy_file_path_to_file_list_clipboard_windows,
-        copy_image_to_clipboard_internal, format_insert_sequence_part_error,
-        get_insert_flow_thresholds, is_clipboard_ready_for_content,
-        is_media_path_unavailable_error, preferred_clipboard_write_mode,
-        prepare_combo_insert_parts, prepare_insert_part_from_combo_input,
-        prepare_insert_part_from_content, should_skip_insert_part_copy_error,
-        should_skip_media_prepare_error, update_previous_window_from_observed, ClipboardWriteMode,
-        FocusRestorePlan, InsertFlowKind, InsertPart, InsertPartInput, PasteHotkeyMode,
+        copy_image_to_clipboard_internal, detect_skippable_media_payload_error,
+        format_insert_sequence_part_error, get_insert_flow_thresholds,
+        is_clipboard_ready_for_content, is_media_path_unavailable_error,
+        preferred_clipboard_write_mode, prepare_combo_insert_parts,
+        prepare_insert_part_from_combo_input, prepare_insert_part_from_content,
+        should_skip_insert_part_copy_error, should_skip_media_prepare_error,
+        update_previous_window_from_observed, ClipboardWriteMode, FocusRestorePlan, InsertFlowKind,
+        InsertPart, InsertPartInput, PasteHotkeyMode,
     };
     #[cfg(not(windows))]
     use super::{has_previous_window_focus, is_focus_confirmation_supported};
@@ -3225,6 +3358,45 @@ mod tests {
             .collect()
     }
 
+    fn collapse_sequence_parts_after_skipped_media(
+        sequence_parts: &[InsertPart],
+        skipped_part_indices: &[usize],
+        auto_append_space: bool,
+    ) -> Vec<InsertPart> {
+        let mut collapsed_parts = Vec::new();
+        let mut pending_text_parts: Vec<String> = Vec::new();
+
+        for (index, part) in sequence_parts.iter().enumerate() {
+            if let InsertPart::Text(text) = part {
+                pending_text_parts.push(text.clone());
+                continue;
+            }
+
+            if skipped_part_indices.contains(&(index + 1)) {
+                continue;
+            }
+
+            if !pending_text_parts.is_empty() {
+                collapsed_parts.push(InsertPart::Text(crate::pi_trigger::join_combo_text_parts(
+                    &pending_text_parts,
+                    auto_append_space,
+                )));
+                pending_text_parts.clear();
+            }
+
+            collapsed_parts.push(part.clone());
+        }
+
+        if !pending_text_parts.is_empty() {
+            collapsed_parts.push(InsertPart::Text(crate::pi_trigger::join_combo_text_parts(
+                &pending_text_parts,
+                auto_append_space,
+            )));
+        }
+
+        collapsed_parts
+    }
+
     #[test]
     fn prepare_text_insert_part_from_content() {
         let content = make_content(ContentType::Text, Some("hello"), None, None, None);
@@ -3245,6 +3417,82 @@ mod tests {
             .expect("text insert part should render template values");
 
         assert_eq!(insert_part, InsertPart::Text("hello world".to_string()));
+    }
+
+    #[test]
+    fn skipped_media_precheck_matches_unavailable_payload_contract() {
+        assert_eq!(
+            detect_skippable_media_payload_error(&InsertPart::ImagePath("   ".to_string())),
+            Some("Image path is empty".to_string())
+        );
+        assert_eq!(
+            detect_skippable_media_payload_error(&InsertPart::VideoPath(
+                "C:/tmp/missing.mp4".to_string()
+            )),
+            Some("Video file not found: C:/tmp/missing.mp4".to_string())
+        );
+        assert_eq!(
+            detect_skippable_media_payload_error(&InsertPart::AudioPath("".to_string())),
+            Some("Audio path is empty".to_string())
+        );
+    }
+
+    #[test]
+    fn skipped_media_items_collapse_text_groups_with_auto_space() {
+        let collapsed = collapse_sequence_parts_after_skipped_media(
+            &[
+                InsertPart::Text("Alpha".to_string()),
+                InsertPart::ImagePath("C:/tmp/missing.png".to_string()),
+                InsertPart::Text("Beta".to_string()),
+                InsertPart::VideoPath("C:/tmp/missing.mp4".to_string()),
+                InsertPart::Text("Gamma".to_string()),
+            ],
+            &[2, 4],
+            true,
+        );
+
+        assert_eq!(
+            collapsed,
+            vec![InsertPart::Text("Alpha Beta Gamma".to_string())]
+        );
+    }
+
+    #[test]
+    fn skipped_media_items_respect_disabled_auto_space() {
+        let collapsed = collapse_sequence_parts_after_skipped_media(
+            &[
+                InsertPart::Text("Alpha".to_string()),
+                InsertPart::ImagePath("C:/tmp/missing.png".to_string()),
+                InsertPart::Text("Beta".to_string()),
+            ],
+            &[2],
+            false,
+        );
+
+        assert_eq!(collapsed, vec![InsertPart::Text("AlphaBeta".to_string())]);
+    }
+
+    #[test]
+    fn inserted_media_still_breaks_text_groups_when_other_media_is_skipped() {
+        let collapsed = collapse_sequence_parts_after_skipped_media(
+            &[
+                InsertPart::Text("Alpha".to_string()),
+                InsertPart::ImagePath("C:/tmp/kept.png".to_string()),
+                InsertPart::AudioPath("C:/tmp/missing.mp3".to_string()),
+                InsertPart::Text("Beta".to_string()),
+            ],
+            &[3],
+            true,
+        );
+
+        assert_eq!(
+            collapsed,
+            vec![
+                InsertPart::Text("Alpha".to_string()),
+                InsertPart::ImagePath("C:/tmp/kept.png".to_string()),
+                InsertPart::Text("Beta".to_string()),
+            ]
+        );
     }
 
     #[test]

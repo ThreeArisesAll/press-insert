@@ -119,6 +119,16 @@ fn load_direct_insert_enabled_setting_from_db(app_handle: &AppHandle) -> bool {
     parse_bool_setting(raw_value, DIRECT_INSERT_ENABLED_DEFAULT)
 }
 
+pub(crate) fn load_auto_append_combo_space_from_db(app_handle: &AppHandle) -> bool {
+    let raw_value = crate::database::with_database(app_handle, |db| {
+        db.get_setting(AUTO_APPEND_COMBO_SPACE_SETTING_KEY)
+            .map_err(|error| error.to_string())
+    })
+    .ok()
+    .flatten();
+    parse_bool_setting(raw_value, AUTO_APPEND_COMBO_SPACE_DEFAULT)
+}
+
 fn emit_lookup_failed_event(app_handle: &AppHandle, message: String) {
     eprintln!("[pi_trigger] lookup_failed: {}", message);
     if should_suppress_lookup_failed_event(&message) {
@@ -232,7 +242,7 @@ fn clear_runtime_input_buffer<T>(
     }
 }
 
-fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -> String {
+pub(crate) fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -> String {
     let mut combined = String::new();
 
     for part in parts {
@@ -419,16 +429,7 @@ fn lookup_direct_insert_context(
         return Err("No content IDs found in *- trigger.".to_string());
     }
 
-    let auto_append_space = crate::database::with_database(app_handle, |db| {
-        db.get_setting(AUTO_APPEND_COMBO_SPACE_SETTING_KEY)
-            .map(|value| parse_bool_setting(value, AUTO_APPEND_COMBO_SPACE_DEFAULT))
-            .map_err(|error| {
-                format!(
-                    "Failed to read Auto-Space in Combo Insert Mode setting: {}",
-                    error
-                )
-            })
-    })?;
+    let auto_append_space = load_auto_append_combo_space_from_db(app_handle);
 
     let contents = crate::database::with_database(app_handle, |db| {
         db.get_contents_by_display_ids(display_ids)
@@ -600,6 +601,7 @@ where
         "[pi_trigger]",
         "insert part",
         false,
+        lookup_context.auto_append_space,
     ));
     if let Some(error) = paste_error {
         return Err(error);
