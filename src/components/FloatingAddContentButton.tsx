@@ -23,7 +23,7 @@ export const FloatingAddContentButton: React.FC<FloatingAddContentButtonProps> =
     <button
       type="button"
       onClick={isDragging ? undefined : onCreateContent}
-      className={`absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center w-14 h-14 border-2 border-foreground/70 bg-secondary text-background rounded-full hover:text-foreground transition-colors duration-200 perfect-flat ${
+      className={`absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center w-14 h-14 border border-border/40 bg-secondary text-background rounded-full hover:text-foreground transition-colors duration-200 perfect-flat ${
         isDragging ? "pointer-events-none" : ""
       }`}
       aria-label="Add Content"
