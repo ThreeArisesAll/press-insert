@@ -671,12 +671,12 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                   placeholder="Search libraries..."
                   aria-label="Search all libraries"
                   autoFocus
-                  className="w-full px-3 py-2 rounded-md bg-background text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+                  className="w-full px-3 py-2 rounded-md bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
                 />
               </div>
 
               {visibleAllLibraries.length === 0 ? (
-                <p className="p-3 text-sm text-foreground-variant">No matching library.</p>
+                <p className="p-3 text-xs text-foreground-variant">No matching library.</p>
               ) : (
                 <ul className="max-h-64 overflow-y-auto scrollbar-hide">
                   {visibleAllLibraries.map((library) => {
@@ -687,7 +687,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                           type="button"
                           onClick={() => handleSelectLibraryFromMenu(library.id)}
                           className={`
-                            w-full px-3 py-2 text-left text-sm transition-colors duration-200 perfect-flat
+                            w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat
                             flex items-center justify-between gap-3
                             ${
                               isSelected
