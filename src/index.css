@@ -102,7 +102,7 @@
   font-size: 0.875rem;
   padding: 0.5rem 1rem;
   border-radius: 0.75rem;
-  transition: background-color 300ms ease, color 300ms ease;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 .button-secondary:hover {
@@ -118,7 +118,7 @@
   text-transform: uppercase;
   padding: 1rem 3rem;
   border-radius: 1rem;
-  transition: background-color 300ms ease, color 300ms ease;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 .button-secondary-large:hover {
@@ -242,11 +242,11 @@
 }
 
 .insert-toast {
-  animation: toast-slide-in 300ms ease-out;
+  animation: toast-slide-in 200ms ease-out;
 }
 
 .insert-toast.hiding {
-  animation: toast-slide-out 300ms ease-in forwards;
+  animation: toast-slide-out 200ms ease-in forwards;
 }
 
 .cursor-grab,
@@ -262,7 +262,7 @@
 .droppable-zone {
   position: relative;
   border-radius: var(--radius);
-  transition: background-color 300ms ease, border-color 300ms ease, opacity 300ms ease;
+  transition: background-color 200ms ease, border-color 200ms ease, opacity 200ms ease;
 }
 
 .droppable-zone--idle {
@@ -393,7 +393,7 @@
   word-break: break-word;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 300ms ease, visibility 300ms ease;
+  transition: opacity 200ms ease, visibility 200ms ease;
 }
 
 .content-item-tooltip-text {
@@ -422,7 +422,7 @@
 }
 
 .tooltip.tooltip-fade-in {
-  animation: tooltip-fade-in 300ms ease forwards;
+  animation: tooltip-fade-in 200ms ease forwards;
 }
 
 @keyframes tooltip-fade-out {
@@ -437,7 +437,7 @@
 }
 
 .tooltip.tooltip-fade-out {
-  animation: tooltip-fade-out 300ms ease forwards;
+  animation: tooltip-fade-out 200ms ease forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -496,7 +496,7 @@
     hsl(var(--foreground) / 0.35) 85%,
     hsl(var(--foreground) / 0) 100%
   );
-  box-shadow: 0 0 0.625rem hsl(var(--foreground) / 0.16);
+  box-shadow: 0 0 0.625rem hsl(var(--foreground) / 0.15);
   pointer-events: none;
   z-index: 15;
   transform: translateX(-1px);
@@ -523,13 +523,13 @@
   background: linear-gradient(
     90deg,
     hsl(var(--destructive) / 0) 0%,
-    hsl(var(--destructive) / 0.45) 12%,
+    hsl(var(--destructive) / 0.45) 15%,
     hsl(var(--destructive) / 1) 50%,
-    hsl(var(--destructive) / 0.45) 88%,
+    hsl(var(--destructive) / 0.45) 85%,
     hsl(var(--destructive) / 0) 100%
   );
-  box-shadow: 0 0 0.5rem hsl(var(--destructive) / 0.35);
-  animation: reorder-block-shake 400ms ease-in-out infinite;
+  box-shadow: 0 0 0.5rem hsl(var(--destructive) / 0.5);
+  animation: reorder-block-shake 200ms ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

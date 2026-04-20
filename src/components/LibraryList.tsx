@@ -642,7 +642,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 }
               `}
             >
-              ALL
+              LIBRARIES
             </button>
           </Tooltip>
 
