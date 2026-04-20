@@ -770,6 +770,22 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         </ModalSection>
 
         <ModalSection className={SECTION_CLASS}>
+          <h3 className="text-sm font-semibold text-foreground">Data Management</h3>
+          <div className="grid grid-cols-1">
+            <ModalButton
+              type="button"
+              variant="surface"
+              fullWidth
+              className={ACTION_BUTTON_CLASS}
+              onClick={handleOpenJsonWizard}
+            >
+              <Folder className="h-4 w-4" />
+              Import / Export JSON
+            </ModalButton>
+          </div>
+        </ModalSection>
+
+        <ModalSection className={SECTION_CLASS}>
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-semibold text-foreground">AI Engine</h3>
             <ModalButton
@@ -1527,22 +1543,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 );
               })
             )}
-          </div>
-        </ModalSection>
-
-        <ModalSection className={SECTION_CLASS}>
-          <h3 className="text-sm font-semibold text-foreground">Data Management</h3>
-          <div className="grid grid-cols-1">
-            <ModalButton
-              type="button"
-              variant="surface"
-              fullWidth
-              className={ACTION_BUTTON_CLASS}
-              onClick={handleOpenJsonWizard}
-            >
-              <Folder className="h-4 w-4" />
-              Import / Export JSON
-            </ModalButton>
           </div>
         </ModalSection>
 

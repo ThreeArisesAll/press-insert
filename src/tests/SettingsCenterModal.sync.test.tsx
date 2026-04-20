@@ -75,7 +75,7 @@ describe("SettingsCenterModal sync event", () => {
     vi.useRealTimers();
   });
 
-  it("renders section order with data management between appearance and help", () => {
+  it("renders section order with data management directly after appearance", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
     const sectionTitles = screen
@@ -86,8 +86,8 @@ describe("SettingsCenterModal sync event", () => {
       "General Settings",
       "Behavior",
       "Appearance",
-      "AI Engine",
       "Data Management",
+      "AI Engine",
     ]);
     expect(screen.queryByRole("heading", { name: "About & Help" })).not.toBeInTheDocument();
   });
