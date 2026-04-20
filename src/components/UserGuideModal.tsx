@@ -197,12 +197,12 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             </ModalButton>
           </ModalActions>
 
-          <label className="flex w-full cursor-pointer items-center justify-start gap-2 select-none text-left text-sm text-foreground-variant mt-4">
+          <label className="flex w-full cursor-pointer items-center justify-center gap-1.5 select-none text-left text-sm text-foreground-variant mt-4">
             <input
               type="checkbox"
               checked={hideOnStartup}
               onChange={(event) => setHideOnStartup(event.target.checked)}
-              className="h-3.5 w-3.5 appearance-none rounded-full border border-border checked:border-secondary checked:bg-secondary perfect-flat"
+              className="h-3 w-3 appearance-none rounded-full border-2 border-foreground-variant checked:border-foreground-variant checked:bg-primary perfect-flat"
             />
             <span>Don&apos;t show User Guide on next startup</span>
           </label>
