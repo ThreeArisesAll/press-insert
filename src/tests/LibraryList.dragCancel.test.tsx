@@ -230,6 +230,66 @@ describe("LibraryList drag cancel cleanup", () => {
     expect(screen.queryByTestId("library-drop-line-indicator")).toBeNull();
   });
 
+  it("disables hover background styling on other libraries while reordering libraries", () => {
+    render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    const targetLibraryItemBeforeDrag = document.querySelector(
+      '[data-library-item="2"]'
+    ) as HTMLDivElement | null;
+    const otherLibraryItemBeforeDrag = document.querySelector(
+      '[data-library-item="3"]'
+    ) as HTMLDivElement | null;
+
+    expect(targetLibraryItemBeforeDrag?.className).toContain("hover:bg-surface-variant");
+    expect(otherLibraryItemBeforeDrag?.className).toContain("hover:bg-surface-variant");
+
+    act(() => {
+      latestMonitorCallbacks?.onDragStart?.({
+        active: {
+          id: "1",
+          data: {
+            current: {
+              type: "library",
+            },
+          },
+        },
+      });
+    });
+
+    const targetLibraryItemDuringDrag = document.querySelector(
+      '[data-library-item="2"]'
+    ) as HTMLDivElement | null;
+    const otherLibraryItemDuringDrag = document.querySelector(
+      '[data-library-item="3"]'
+    ) as HTMLDivElement | null;
+
+    expect(targetLibraryItemDuringDrag?.className).not.toContain("hover:bg-surface-variant");
+    expect(otherLibraryItemDuringDrag?.className).not.toContain("hover:bg-surface-variant");
+
+    act(() => {
+      latestMonitorCallbacks?.onDragCancel?.({});
+    });
+
+    const targetLibraryItemAfterCancel = document.querySelector(
+      '[data-library-item="2"]'
+    ) as HTMLDivElement | null;
+    const otherLibraryItemAfterCancel = document.querySelector(
+      '[data-library-item="3"]'
+    ) as HTMLDivElement | null;
+
+    expect(targetLibraryItemAfterCancel?.className).toContain("hover:bg-surface-variant");
+    expect(otherLibraryItemAfterCancel?.className).toContain("hover:bg-surface-variant");
+  });
+
   it("flips the library drop line to the midpoint of the target gap when dragging backward", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>

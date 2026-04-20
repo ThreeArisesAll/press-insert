@@ -40,6 +40,7 @@ export interface LibraryListProps {
 interface SortableLibraryItemProps {
   library: Library;
   isSelected: boolean;
+  disableHoverStyle?: boolean;
   onSelect: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   onRename?: () => void;
@@ -54,6 +55,7 @@ interface SortableLibraryItemProps {
 const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
   library,
   isSelected,
+  disableHoverStyle = false,
   onSelect,
   onContextMenu,
   onRename,
@@ -101,6 +103,7 @@ const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
         contentCount={library.contentCount}
         isSelected={isSelected}
         isClipboardHistory={library.isClipboardHistory || false}
+        disableHoverStyle={disableHoverStyle}
         onSelect={onSelect}
         onContextMenu={onContextMenu}
         onRename={onRename}
@@ -278,6 +281,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
   const customLibraries = libraries.filter((lib) => !lib.isClipboardHistory);
   const clipboardLibrary = libraries.find((lib) => lib.isClipboardHistory);
+  const isReorderingLibraries = libraryDragPreview.activeLibraryId !== null;
   const normalizedAllLibrariesQuery = allLibrariesQuery.trim().toLowerCase();
   const hideLibraryDropLine = useCallback(() => {
     setLibraryDropLine((previous) => {
@@ -562,12 +566,13 @@ export const LibraryList: React.FC<LibraryListProps> = ({
             items={customLibraries.map((lib) => lib.id)}
             strategy={horizontalListSortingStrategy}
           >
-            <div className="flex items-center gap-2 min-w-max">
+            <div className="flex items-center min-w-max rounded-xl">
               {clipboardLibrary && (
                 <SortableLibraryItem
                   key={clipboardLibrary.id}
                   library={clipboardLibrary}
                   isSelected={selectedLibraryId === clipboardLibrary.id}
+                  disableHoverStyle={isReorderingLibraries}
                   onSelect={() => onSelectLibrary(clipboardLibrary.id)}
                   onContextMenu={(e) => onLibraryContextMenu?.(clipboardLibrary.id, e)}
                   registerItemNode={registerItemNode}
@@ -580,6 +585,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                   key={library.id}
                   library={library}
                   isSelected={selectedLibraryId === library.id}
+                  disableHoverStyle={isReorderingLibraries}
                   onSelect={() => onSelectLibrary(library.id)}
                   onContextMenu={(e) => onLibraryContextMenu?.(library.id, e)}
                   onRename={() => onRenameLibrary?.(library.id)}

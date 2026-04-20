@@ -8,6 +8,7 @@ export interface LibraryItemProps {
   contentCount: number;
   isSelected: boolean;
   isClipboardHistory?: boolean;
+  disableHoverStyle?: boolean;
   onSelect: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   onRename?: () => void;
@@ -37,6 +38,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
   contentCount,
   isSelected,
   isClipboardHistory = false,
+  disableHoverStyle = false,
   onSelect,
   onContextMenu,
   onRename,
@@ -56,7 +58,6 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
   const baseClasses = [
     "flex-shrink-0",
     "p-2",
-    "rounded-xl",
     "transition-colors",
     "duration-200",
     "perfect-flat",
@@ -66,15 +67,18 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
   ];
 
   if (isSelected) {
-    baseClasses.push("bg-secondary", "text-background", "font-semibold", "text-sm");
+    baseClasses.push("bg-secondary", "text-background", "font-semibold", "text-xs");
   } else {
     baseClasses.push(
       "bg-surface",
       "font-semibold",
-      "text-sm",
+      "text-xs",
       "text-foreground",
-      "hover:bg-surface-variant"
+      "bg-surface-variant"
     );
+    if (!disableHoverStyle) {
+      baseClasses.push("hover:text-primary");
+    }
   }
 
   // Add any additional classes passed in (e.g., for drag state)
@@ -119,7 +123,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
         {/* Action buttons - Only show when selected and not clipboard library */}
         {isSelected && !isClipboardHistory && (
           <div
-            className="flex items-center gap-1.5"
+            className="flex items-center gap-1"
             onPointerDown={(e) => {
               // Prevent drag event from propagating to parent element
               e.stopPropagation();
