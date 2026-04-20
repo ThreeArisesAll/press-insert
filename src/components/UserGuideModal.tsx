@@ -32,8 +32,10 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           </p>
           <p>
             Each library can store both{" "}
-            <code className="px-1 rounded bg-surface-variant">text</code> and{" "}
-            <code className="px-1 rounded bg-surface-variant">image / video / audio</code> content.
+            <code className="px-1 rounded bg-surface-variant">text</code>,{" "}
+            <code className="px-1 rounded bg-surface-variant">image</code>,{" "}
+            <code className="px-1 rounded bg-surface-variant">video</code>, and{" "}
+            <code className="px-1 rounded bg-surface-variant">audio</code> content.
           </p>
           <p>Star frequently used items to keep them visible at the top and reduce lookup time.</p>
           <p>Move content freely between libraries as your workflow changes.</p>
