@@ -117,3 +117,5 @@
 **/graphify-out/
 **/.graphify_python
 **/.workbuddy/
+
+**/*.cpq
