@@ -143,7 +143,6 @@ interface AppStore {
   theme: ThemeMode;
   windowBehavior: WindowBehavior;
   autoAppendComboSpace: boolean;
-  directInsertEnabled: boolean;
   contentItemTooltipEnabled: boolean;
 
   // ------------------------------------------------------------------------
@@ -183,7 +182,6 @@ interface AppStore {
   setTheme: (theme: ThemeMode) => void;
   setWindowBehavior: (behavior: WindowBehavior) => void;
   setAutoAppendComboSpace: (enabled: boolean) => void;
-  setDirectInsertEnabled: (enabled: boolean) => void;
   setContentItemTooltipEnabled: (enabled: boolean) => void;
 
   // ------------------------------------------------------------------------
@@ -312,7 +310,6 @@ export const useAppStore = create<AppStore>()(
       theme: "system",
       windowBehavior: "minimize",
       autoAppendComboSpace: true,
-      directInsertEnabled: true,
       contentItemTooltipEnabled: false,
 
       // Input state
@@ -433,7 +430,6 @@ export const useAppStore = create<AppStore>()(
       },
 
       setAutoAppendComboSpace: (autoAppendComboSpace) => set({ autoAppendComboSpace }),
-      setDirectInsertEnabled: (directInsertEnabled) => set({ directInsertEnabled }),
       setContentItemTooltipEnabled: (contentItemTooltipEnabled) =>
         set({ contentItemTooltipEnabled }),
 
@@ -532,7 +528,6 @@ export const useAppStore = create<AppStore>()(
         theme: state.theme,
         windowBehavior: state.windowBehavior,
         autoAppendComboSpace: state.autoAppendComboSpace,
-        directInsertEnabled: state.directInsertEnabled,
         contentItemTooltipEnabled: state.contentItemTooltipEnabled,
         license: state.license,
         isPremium: state.isPremium,
@@ -593,11 +588,6 @@ export const useWindowBehavior = () => useAppStore((state) => state.windowBehavi
  * Get Auto-Space in Combo Insert Mode toggle state
  */
 export const useAutoAppendComboSpace = () => useAppStore((state) => state.autoAppendComboSpace);
-
-/**
- * Get Direct Insert *- trigger toggle state
- */
-export const useDirectInsertEnabled = () => useAppStore((state) => state.directInsertEnabled);
 
 /**
  * Get content item tooltip toggle state
@@ -666,7 +656,6 @@ export const useUIActions = () =>
     setTheme: state.setTheme,
     setWindowBehavior: state.setWindowBehavior,
     setAutoAppendComboSpace: state.setAutoAppendComboSpace,
-    setDirectInsertEnabled: state.setDirectInsertEnabled,
     setContentItemTooltipEnabled: state.setContentItemTooltipEnabled,
   }));
 

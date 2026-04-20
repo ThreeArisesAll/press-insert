@@ -40,6 +40,7 @@ pub struct FocusAnchorContext {
 }
 
 /// Runtime diagnostics for how confidently the app can identify insertion targets.
+#[cfg(test)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct InsertCapabilityDiagnostics {
     pub platform: String,
@@ -85,6 +86,7 @@ impl PasteHotkeyMode {
         }
     }
 
+    #[cfg(test)]
     fn as_setting_value(self) -> &'static str {
         match self {
             Self::Standard => "ctrl-v",
@@ -187,6 +189,7 @@ impl ClipboardWriteMode {
     }
 }
 
+#[cfg(test)]
 fn build_insert_capability_diagnostics(
     platform: &str,
     runtime_context: &str,
@@ -2770,56 +2773,6 @@ pub async fn hide_insert_window(
 #[tauri::command]
 pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, String> {
     Ok(get_foreground_window_info_internal())
-}
-
-/// Get runtime diagnostics for target confirmation and Direct Insert listener readiness.
-#[tauri::command]
-pub async fn get_insert_capability_diagnostics_cmd(
-    app_handle: AppHandle,
-) -> Result<InsertCapabilityDiagnostics, String> {
-    let listener_status = crate::pi_trigger::get_direct_insert_listener_status();
-    let paste_hotkey_mode = load_paste_hotkey_mode_from_db(&app_handle);
-
-    #[cfg(windows)]
-    {
-        return Ok(build_insert_capability_diagnostics(
-            "windows",
-            "windows",
-            "window",
-            true,
-            listener_status,
-            paste_hotkey_mode,
-        ));
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        let window_confirmation_available = macos_accessibility_window_query_available();
-        return Ok(build_insert_capability_diagnostics(
-            "macos",
-            "macos",
-            if window_confirmation_available {
-                "window"
-            } else {
-                "application"
-            },
-            window_confirmation_available,
-            listener_status,
-            paste_hotkey_mode,
-        ));
-    }
-
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        Ok(build_insert_capability_diagnostics(
-            "unsupported",
-            "unsupported",
-            "limited",
-            false,
-            listener_status,
-            paste_hotkey_mode,
-        ))
-    }
 }
 
 /// Get the previous input/focus rectangle for positioning detached template dialogs.

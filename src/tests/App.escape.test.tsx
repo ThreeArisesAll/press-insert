@@ -144,10 +144,8 @@ vi.mock("../hooks/useInsertTimingLog", () => ({
 
 vi.mock("../hooks/useDesktopSettings", () => ({
   useDesktopSettings: () => ({
-    handleDirectInsertToggle: () => {},
     handleLaunchAtStartupToggle: () => {},
     handlePasteHotkeyModeChange: () => {},
-    insertDiagnostics: null,
     isLaunchAtStartupAvailable: false,
     launchAtStartupEnabled: false,
     pasteHotkeyMode: "ctrl-v",
@@ -203,11 +201,8 @@ vi.mock("../api/tauri", () => ({
   })),
   getAutostartEnabled: vi.fn(async () => false),
   getContentsBulk: vi.fn(async () => []),
-  getDirectInsertEnabled: vi.fn(async () => true),
-  getInsertCapabilityDiagnostics: vi.fn(async () => null),
   setAiEngineConfig: vi.fn(async () => undefined),
   setAutostartEnabled: vi.fn(async (enabled: boolean) => enabled),
-  setDirectInsertEnabled: vi.fn(),
   setSetting: vi.fn(),
   updateLibrary: vi.fn(),
   deleteLibrary: vi.fn(),
@@ -410,7 +405,6 @@ describe("App Escape handling", () => {
         theme: "light",
         windowBehavior: "always-on-top",
         autoAppendComboSpace: true,
-        directInsertEnabled: true,
         libraries: [],
         contents: [],
         selectedLibraryId: null,

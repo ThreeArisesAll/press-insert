@@ -8,13 +8,11 @@ function createNavBarProps(overrides: Partial<NavBarProps> = {}): NavBarProps {
     theme: "light",
     windowBehavior: "normal",
     autoAppendComboSpace: true,
-    directInsertEnabled: true,
     contentItemTooltipEnabled: true,
     isPremium: false,
     onThemeChange: vi.fn(),
     onWindowBehaviorChange: vi.fn(),
     onToggleAutoAppendComboSpace: vi.fn(),
-    onToggleDirectInsert: vi.fn(),
     onToggleContentItemTooltip: vi.fn(),
     onUserGuideClick: vi.fn(),
     onLicenseClick: vi.fn(),
@@ -35,7 +33,6 @@ describe("NavBar quick actions", () => {
     render(<NavBar {...props} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Auto-Space" }));
-    fireEvent.click(screen.getByRole("button", { name: "Toggle Direct Insert Mode" }));
     fireEvent.click(screen.getByRole("button", { name: "Toggle Content Tooltip" }));
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
     fireEvent.click(screen.getByRole("button", { name: "Open User Guide" }));
@@ -43,7 +40,6 @@ describe("NavBar quick actions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open Settings Center" }));
 
     expect(props.onToggleAutoAppendComboSpace).toHaveBeenCalledTimes(1);
-    expect(props.onToggleDirectInsert).toHaveBeenCalledTimes(1);
     expect(props.onToggleContentItemTooltip).toHaveBeenCalledTimes(1);
     expect(props.onWindowBehaviorChange).toHaveBeenCalledWith("minimize");
     expect(props.onUserGuideClick).toHaveBeenCalledTimes(1);

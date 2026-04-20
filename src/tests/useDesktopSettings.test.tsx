@@ -1,25 +1,14 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  getAutostartEnabled,
-  getDirectInsertEnabled,
-  getInsertCapabilityDiagnostics,
-  getSetting,
-  setAutostartEnabled,
-  setDirectInsertEnabled,
-  setSetting,
-} from "../api/tauri";
+import { getAutostartEnabled, getSetting, setAutostartEnabled, setSetting } from "../api/tauri";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { useDesktopSettings } from "../hooks/useDesktopSettings";
 import { useAppStore } from "../store";
 
 vi.mock("../api/tauri", () => ({
   getAutostartEnabled: vi.fn(),
-  getDirectInsertEnabled: vi.fn(),
-  getInsertCapabilityDiagnostics: vi.fn(),
   getSetting: vi.fn(),
   setAutostartEnabled: vi.fn(),
-  setDirectInsertEnabled: vi.fn(),
   setSetting: vi.fn(),
 }));
 
@@ -33,15 +22,11 @@ describe("useDesktopSettings", () => {
     useAppStore.setState({
       autoAppendComboSpace: true,
       contentItemTooltipEnabled: false,
-      directInsertEnabled: true,
       theme: "system",
     });
 
-    vi.mocked(getDirectInsertEnabled).mockResolvedValue(true);
     vi.mocked(getAutostartEnabled).mockResolvedValue(false);
-    vi.mocked(getInsertCapabilityDiagnostics).mockResolvedValue(null as never);
     vi.mocked(setAutostartEnabled).mockResolvedValue(false);
-    vi.mocked(setDirectInsertEnabled).mockResolvedValue(undefined as never);
     vi.mocked(setSetting).mockResolvedValue(undefined);
     vi.mocked(getSetting).mockImplementation(async (key: string) => {
       if (key === PASTE_HOTKEY_MODE_SETTING_KEY) {
@@ -67,7 +52,6 @@ describe("useDesktopSettings", () => {
 
     renderHook(() =>
       useDesktopSettings({
-        isSettingsCenterOpen: false,
         showAppNotice: vi.fn(),
       })
     );
@@ -82,7 +66,6 @@ describe("useDesktopSettings", () => {
 
     renderHook(() =>
       useDesktopSettings({
-        isSettingsCenterOpen: false,
         showAppNotice: vi.fn(),
       })
     );
@@ -108,7 +91,6 @@ describe("useDesktopSettings", () => {
 
     renderHook(() =>
       useDesktopSettings({
-        isSettingsCenterOpen: false,
         showAppNotice: vi.fn(),
       })
     );
@@ -143,7 +125,6 @@ describe("useDesktopSettings", () => {
 
     renderHook(() =>
       useDesktopSettings({
-        isSettingsCenterOpen: false,
         showAppNotice: vi.fn(),
       })
     );

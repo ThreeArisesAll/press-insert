@@ -162,7 +162,6 @@ export interface AppState {
   theme: ThemeMode;
   windowBehavior: WindowBehavior;
   autoAppendComboSpace: boolean;
-  directInsertEnabled: boolean;
 
   // Input state
   inputMode: InputMode;

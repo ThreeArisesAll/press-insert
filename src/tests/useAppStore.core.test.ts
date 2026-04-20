@@ -102,7 +102,6 @@ describe("useAppStore core state transitions", () => {
       theme: "system",
       windowBehavior: "minimize",
       autoAppendComboSpace: true,
-      directInsertEnabled: true,
       contentItemTooltipEnabled: false,
       inputMode: "normal",
       inputBuffer: "",

@@ -43,4 +43,19 @@ describe("UserGuideModal", () => {
       )
     ).toBeInTheDocument();
   });
+
+  it("documents Direct Insert without a separate enable step", () => {
+    const onClose = vi.fn();
+
+    render(<UserGuideModal isOpen onClose={onClose} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(screen.getByText(/In other apps, type tokens such as/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Turn on Direct Insert in the navbar/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Direct Insert diagnostics in Settings/i)).not.toBeInTheDocument();
+  });
 });

@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getAutostartEnabled as getAutostartEnabledApi,
-  getDirectInsertEnabled as getDirectInsertEnabledApi,
-  getInsertCapabilityDiagnostics as getInsertCapabilityDiagnosticsApi,
   getSetting as getSettingApi,
   setAutostartEnabled as setAutostartEnabledApi,
-  setDirectInsertEnabled as setDirectInsertEnabledApi,
   setSetting as setSettingApi,
-  type InsertCapabilityDiagnostics,
 } from "../api/tauri";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { applyThemeToDocument, useAppStore } from "../store";
@@ -20,15 +16,12 @@ const PASTE_HOTKEY_MODE_SETTING_KEY = "pi_paste_hotkey_mode";
 const CONTENT_ITEM_TOOLTIP_SETTING_KEY = "pi_content_item_tooltip_enabled";
 
 interface UseDesktopSettingsOptions {
-  isSettingsCenterOpen: boolean;
   showAppNotice: (message: string, type?: "info" | "error") => void;
 }
 
 interface UseDesktopSettingsResult {
-  handleDirectInsertToggle: () => void;
   handleLaunchAtStartupToggle: () => void;
   handlePasteHotkeyModeChange: (mode: PasteHotkeyMode) => void;
-  insertDiagnostics: InsertCapabilityDiagnostics | null;
   isLaunchAtStartupAvailable: boolean;
   launchAtStartupEnabled: boolean;
   pasteHotkeyMode: PasteHotkeyMode;
@@ -60,47 +53,19 @@ function normalizeStoredBoolean(value: string | null | undefined, fallbackValue:
 }
 
 export function useDesktopSettings({
-  isSettingsCenterOpen,
   showAppNotice,
 }: UseDesktopSettingsOptions): UseDesktopSettingsResult {
   const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
   const contentItemTooltipEnabled = useAppStore((state) => state.contentItemTooltipEnabled);
-  const directInsertEnabled = useAppStore((state) => state.directInsertEnabled);
   const setContentItemTooltipEnabled = useAppStore((state) => state.setContentItemTooltipEnabled);
-  const setDirectInsertEnabled = useAppStore((state) => state.setDirectInsertEnabled);
   const [launchAtStartupEnabled, setLaunchAtStartupEnabled] = useState(() =>
     readStoredBoolean(LAUNCH_AT_STARTUP_CACHE_KEY, false)
   );
   const [isLaunchAtStartupAvailable, setIsLaunchAtStartupAvailable] = useState(false);
-  const [insertDiagnostics, setInsertDiagnostics] = useState<InsertCapabilityDiagnostics | null>(
-    null
-  );
   const [pasteHotkeyMode, setPasteHotkeyMode] =
     useState<PasteHotkeyMode>(DEFAULT_PASTE_HOTKEY_MODE);
   const contentItemTooltipSyncReadyRef = useRef(false);
   const launchAtStartupToggleRequestSeqRef = useRef(0);
-
-  const syncDirectInsertEnabledFromBackend = useCallback(() => {
-    if (!isTauriEnvironment()) {
-      return;
-    }
-
-    let cancelled = false;
-
-    void getDirectInsertEnabledApi()
-      .then((enabled) => {
-        if (!cancelled) {
-          setDirectInsertEnabled(enabled);
-        }
-      })
-      .catch((error) => {
-        console.error("[useDesktopSettings] Failed to load Direct Insert setting:", error);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [setDirectInsertEnabled]);
 
   const syncLaunchAtStartupFromBackend = useCallback(() => {
     if (!isTauriEnvironment()) {
@@ -218,35 +183,6 @@ export function useDesktopSettings({
   }, [contentItemTooltipEnabled]);
 
   useEffect(() => {
-    return syncDirectInsertEnabledFromBackend();
-  }, [syncDirectInsertEnabledFromBackend]);
-
-  useEffect(() => {
-    if (!isTauriEnvironment() || !isSettingsCenterOpen) {
-      return;
-    }
-
-    let cancelled = false;
-
-    void getInsertCapabilityDiagnosticsApi()
-      .then((diagnostics) => {
-        if (!cancelled) {
-          setInsertDiagnostics(diagnostics);
-        }
-      })
-      .catch((error) => {
-        console.error("[useDesktopSettings] Failed to load insert capability diagnostics:", error);
-        if (!cancelled) {
-          setInsertDiagnostics(null);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isSettingsCenterOpen]);
-
-  useEffect(() => {
     return syncLaunchAtStartupFromBackend();
   }, [syncLaunchAtStartupFromBackend]);
 
@@ -275,17 +211,6 @@ export function useDesktopSettings({
           );
         }
       );
-
-      void getDirectInsertEnabledApi()
-        .then((enabled) => {
-          setDirectInsertEnabled(enabled);
-        })
-        .catch((error) => {
-          console.error(
-            "[useDesktopSettings] Failed to sync Direct Insert setting after settings close:",
-            error
-          );
-        });
 
       void getAutostartEnabledApi()
         .then((enabled) => {
@@ -342,22 +267,7 @@ export function useDesktopSettings({
     return () => {
       window.removeEventListener(SETTINGS_SYNC_EVENT, handleSettingsSync as EventListener);
     };
-  }, [setContentItemTooltipEnabled, setDirectInsertEnabled]);
-
-  const handleDirectInsertToggle = useCallback(() => {
-    const nextEnabled = !directInsertEnabled;
-    setDirectInsertEnabled(nextEnabled);
-
-    if (!isTauriEnvironment()) {
-      return;
-    }
-
-    void setDirectInsertEnabledApi(nextEnabled).catch((error) => {
-      console.error("[useDesktopSettings] Failed to toggle Direct Insert:", error);
-      setDirectInsertEnabled(!nextEnabled);
-      showAppNotice("Failed to update Direct Insert setting.", "error");
-    });
-  }, [directInsertEnabled, setDirectInsertEnabled, showAppNotice]);
+  }, [setContentItemTooltipEnabled]);
 
   const handleLaunchAtStartupToggle = useCallback(() => {
     const nextEnabled = !launchAtStartupEnabled;
@@ -407,10 +317,8 @@ export function useDesktopSettings({
   );
 
   return {
-    handleDirectInsertToggle,
     handleLaunchAtStartupToggle,
     handlePasteHotkeyModeChange,
-    insertDiagnostics,
     isLaunchAtStartupAvailable,
     launchAtStartupEnabled,
     pasteHotkeyMode,

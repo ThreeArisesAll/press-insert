@@ -37,8 +37,6 @@ function baseProps() {
     onWindowBehaviorChange: vi.fn(),
     pasteHotkeyMode: "ctrl-v" as const,
     onPasteHotkeyModeChange: vi.fn(),
-    directInsertEnabled: true,
-    onToggleDirectInsert: vi.fn(),
     contentItemTooltipEnabled: true,
     onToggleContentItemTooltip: vi.fn(),
     theme: "system" as const,
@@ -142,38 +140,6 @@ describe("SettingsCenterModal sync event", () => {
         name: /user guide/i,
       })
     ).not.toBeInTheDocument();
-  });
-
-  it("renders Direct Insert diagnostics when provided", () => {
-    const props = baseProps();
-    render(
-      <SettingsCenterModal
-        {...props}
-        insertDiagnostics={{
-          platform: "macos",
-          runtime_context: "macos",
-          confirmation_scope: "application",
-          window_confirmation_available: false,
-          direct_insert_listener_ready: false,
-          direct_insert_listener_mode: "unavailable",
-          paste_hotkey_mode: "ctrl-v",
-          paste_hotkey_label: "Ctrl+V",
-          summary:
-            "macOS currently confirms the frontmost application, but not a focused window title.",
-          details: [
-            "Grant macOS Accessibility if you want focused-window title confirmation instead of application-level confirmation.",
-            "Direct Insert trigger listener is not ready. If *- does not fire globally, review platform permissions and restart the app.",
-          ],
-        }}
-      />
-    );
-
-    expect(screen.getByText("Direct Insert Diagnostics")).toBeInTheDocument();
-    expect(screen.getByText("Application-level")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Trigger listener:\s*Unavailable \(unavailable\)/i)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/focused-window title confirmation/i)).toBeInTheDocument();
   });
 
   it("does not render backup record text in data management", () => {

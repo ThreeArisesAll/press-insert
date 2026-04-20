@@ -138,7 +138,6 @@ const App = () => {
   const isPremium = useIsPremium();
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
   const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
-  const directInsertEnabled = useAppStore((state) => state.directInsertEnabled);
   const contentItemTooltipEnabled = useAppStore((state) => state.contentItemTooltipEnabled);
   const selectedLibraryId = useAppStore((state) => state.selectedLibraryId);
 
@@ -227,14 +226,12 @@ const App = () => {
   });
 
   const {
-    handleDirectInsertToggle,
     handleLaunchAtStartupToggle,
     handlePasteHotkeyModeChange,
-    insertDiagnostics,
     isLaunchAtStartupAvailable,
     launchAtStartupEnabled,
     pasteHotkeyMode,
-  } = useDesktopSettings({ isSettingsCenterOpen, showAppNotice });
+  } = useDesktopSettings({ showAppNotice });
 
   const { reloadAllDataAfterImport, replaceLibraryContents, syncLibrariesContents } =
     useLibraryRefresh();
@@ -600,13 +597,11 @@ const App = () => {
           theme={theme}
           windowBehavior={windowBehavior}
           autoAppendComboSpace={autoAppendComboSpace}
-          directInsertEnabled={directInsertEnabled}
           contentItemTooltipEnabled={contentItemTooltipEnabled}
           isPremium={isPremium}
           onThemeChange={handleThemeChange}
           onWindowBehaviorChange={handleWindowBehaviorChange}
           onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
-          onToggleDirectInsert={handleDirectInsertToggle}
           onToggleContentItemTooltip={() =>
             setContentItemTooltipEnabled(!contentItemTooltipEnabled)
           }
@@ -725,9 +720,6 @@ const App = () => {
               onWindowBehaviorChange={handleWindowBehaviorChange}
               pasteHotkeyMode={pasteHotkeyMode}
               onPasteHotkeyModeChange={handlePasteHotkeyModeChange}
-              directInsertEnabled={directInsertEnabled}
-              onToggleDirectInsert={handleDirectInsertToggle}
-              insertDiagnostics={insertDiagnostics}
               contentItemTooltipEnabled={contentItemTooltipEnabled}
               onToggleContentItemTooltip={() =>
                 setContentItemTooltipEnabled(!contentItemTooltipEnabled)

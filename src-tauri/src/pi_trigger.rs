@@ -12,8 +12,6 @@ use crate::insert_session::{
     ShortcutGlobalState,
 };
 
-const DIRECT_INSERT_ENABLED_SETTING_KEY: &str = "pi_direct_insert_enabled";
-const DIRECT_INSERT_ENABLED_DEFAULT: bool = true;
 const AUTO_APPEND_COMBO_SPACE_SETTING_KEY: &str = "pi_auto_append_combo_space";
 const AUTO_APPEND_COMBO_SPACE_DEFAULT: bool = true;
 const TRIGGER_PREFIX: &str = "*-";
@@ -109,16 +107,6 @@ fn parse_bool_setting(raw_value: Option<String>, default_value: bool) -> bool {
     }
 }
 
-fn load_direct_insert_enabled_setting_from_db(app_handle: &AppHandle) -> bool {
-    let raw_value = crate::database::with_database(app_handle, |db| {
-        db.get_setting(DIRECT_INSERT_ENABLED_SETTING_KEY)
-            .map_err(|error| error.to_string())
-    })
-    .ok()
-    .flatten();
-    parse_bool_setting(raw_value, DIRECT_INSERT_ENABLED_DEFAULT)
-}
-
 pub(crate) fn load_auto_append_combo_space_from_db(app_handle: &AppHandle) -> bool {
     let raw_value = crate::database::with_database(app_handle, |db| {
         db.get_setting(AUTO_APPEND_COMBO_SPACE_SETTING_KEY)
@@ -140,20 +128,6 @@ fn emit_lookup_failed_event(app_handle: &AppHandle, message: String) {
             message, error
         );
     }
-}
-
-fn set_runtime_direct_insert_enabled<T>(
-    runtime: Option<&T>,
-    direct_insert_flag: impl Fn(&T) -> &std::sync::atomic::AtomicBool,
-    enabled: bool,
-) {
-    if let Some(runtime) = runtime {
-        direct_insert_flag(runtime).store(enabled, std::sync::atomic::Ordering::Relaxed);
-    }
-}
-
-fn create_initial_direct_insert_enabled(app_handle: &AppHandle) -> std::sync::atomic::AtomicBool {
-    std::sync::atomic::AtomicBool::new(load_direct_insert_enabled_setting_from_db(app_handle))
 }
 
 fn run_trigger_worker_loop<T, F>(
@@ -621,37 +595,6 @@ fn derive_direct_insert_target(
         key: format!("focus:{focus_token}"),
         strength,
     })
-}
-
-#[tauri::command]
-pub async fn get_pi_direct_insert_enabled(app_handle: AppHandle) -> Result<bool, String> {
-    let raw_value = crate::database::with_database(&app_handle, |db| {
-        db.get_setting(DIRECT_INSERT_ENABLED_SETTING_KEY)
-            .map_err(|error| error.to_string())
-    })?;
-    Ok(parse_bool_setting(raw_value, DIRECT_INSERT_ENABLED_DEFAULT))
-}
-
-#[tauri::command]
-pub async fn set_pi_direct_insert_enabled(
-    app_handle: AppHandle,
-    enabled: bool,
-) -> Result<(), String> {
-    crate::database::with_database(&app_handle, |db| {
-        db.set_setting(crate::database::SetSettingInput {
-            key: DIRECT_INSERT_ENABLED_SETTING_KEY.to_string(),
-            value: enabled.to_string(),
-        })
-        .map_err(|error| error.to_string())
-    })?;
-
-    #[cfg(windows)]
-    windows_impl::set_direct_insert_enabled(enabled);
-
-    #[cfg(target_os = "macos")]
-    unix_impl::set_direct_insert_enabled(enabled);
-
-    Ok(())
 }
 
 #[tauri::command]
@@ -1248,9 +1191,8 @@ mod shared_tests {
 #[cfg(windows)]
 mod windows_impl {
     use super::{
-        append_buffer_char_with_limit, clear_runtime_input_buffer,
-        create_initial_direct_insert_enabled, derive_direct_insert_target, execute_trigger_job,
-        extract_trigger_from_buffer, run_trigger_worker_loop, set_runtime_direct_insert_enabled,
+        append_buffer_char_with_limit, clear_runtime_input_buffer, derive_direct_insert_target,
+        execute_trigger_job, extract_trigger_from_buffer, run_trigger_worker_loop,
         DirectInsertListenerStatus, InsertTargetStrength, FOCUS_CHANGED_ERROR_MESSAGE,
     };
     use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -1298,7 +1240,6 @@ mod windows_impl {
         sender: Sender<TriggerJob>,
         input_buffer: Mutex<String>,
         last_foreground_hwnd: Mutex<isize>,
-        direct_insert_enabled: AtomicBool,
     }
 
     struct HookLoopState {
@@ -1339,14 +1280,6 @@ mod windows_impl {
         }
     }
 
-    pub(super) fn set_direct_insert_enabled(enabled: bool) {
-        set_runtime_direct_insert_enabled(
-            PI_RUNTIME.get(),
-            |runtime| &runtime.direct_insert_enabled,
-            enabled,
-        );
-    }
-
     pub(super) fn shutdown() {
         let state = hook_loop_state();
         state.shutdown_requested.store(true, Ordering::SeqCst);
@@ -1383,7 +1316,6 @@ mod windows_impl {
                 sender,
                 input_buffer: Mutex::new(String::new()),
                 last_foreground_hwnd: Mutex::new(0),
-                direct_insert_enabled: create_initial_direct_insert_enabled(app_handle),
             })
             .is_err()
         {
@@ -1547,11 +1479,6 @@ mod windows_impl {
             Some(runtime) => runtime,
             None => return CallNextHookEx(None, n_code, w_param, l_param),
         };
-
-        if !runtime.direct_insert_enabled.load(Ordering::Relaxed) {
-            clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
-            return CallNextHookEx(None, n_code, w_param, l_param);
-        }
 
         if is_current_process_foreground_window() {
             clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
@@ -1770,9 +1697,8 @@ mod windows_impl {
 #[cfg(target_os = "macos")]
 mod unix_impl {
     use super::{
-        append_buffer_char_with_limit, clear_runtime_input_buffer,
-        create_initial_direct_insert_enabled, execute_trigger_job, extract_trigger_from_buffer,
-        run_trigger_worker_loop, set_runtime_direct_insert_enabled, DirectInsertListenerStatus,
+        append_buffer_char_with_limit, clear_runtime_input_buffer, execute_trigger_job,
+        extract_trigger_from_buffer, run_trigger_worker_loop, DirectInsertListenerStatus,
         InsertTargetIdentity, InsertTargetStrength, FOCUS_CHANGED_ERROR_MESSAGE,
     };
     use rdev::{grab, listen, simulate, Event, EventType, Key};
@@ -1804,7 +1730,6 @@ mod unix_impl {
     struct PiTriggerRuntime {
         sender: Sender<TriggerJob>,
         input_buffer: Mutex<String>,
-        direct_insert_enabled: AtomicBool,
         capture_suspended: AtomicBool,
         modifiers: Mutex<ModifierState>,
         last_input_at: Mutex<Option<Instant>>,
@@ -1846,14 +1771,6 @@ mod unix_impl {
             })
     }
 
-    pub(super) fn set_direct_insert_enabled(enabled: bool) {
-        set_runtime_direct_insert_enabled(
-            PI_RUNTIME.get(),
-            |runtime| &runtime.direct_insert_enabled,
-            enabled,
-        );
-    }
-
     pub(super) fn init(app_handle: &AppHandle) {
         if PI_RUNTIME.get().is_some() {
             return;
@@ -1865,7 +1782,6 @@ mod unix_impl {
             .set(PiTriggerRuntime {
                 sender,
                 input_buffer: Mutex::new(String::new()),
-                direct_insert_enabled: create_initial_direct_insert_enabled(app_handle),
                 capture_suspended: AtomicBool::new(false),
                 modifiers: Mutex::new(ModifierState::default()),
                 last_input_at: Mutex::new(None),
@@ -1965,12 +1881,6 @@ mod unix_impl {
         }
 
         update_modifier_state(runtime, key, true);
-
-        if !runtime.direct_insert_enabled.load(Ordering::Relaxed) {
-            clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
-            touch_last_input(runtime);
-            return false;
-        }
 
         if is_current_process_foreground_window() {
             clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);

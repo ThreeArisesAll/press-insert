@@ -5,8 +5,6 @@ import {
   ContentTooltipOff,
   ContentTooltipOn,
   CrownIcon,
-  DirectInsertOff,
-  DirectInsertOn,
   KeyIcon,
   Monitor,
   Moon,
@@ -48,13 +46,11 @@ export interface NavBarProps {
   theme: ThemeMode;
   windowBehavior: WindowBehavior;
   autoAppendComboSpace: boolean;
-  directInsertEnabled: boolean;
   contentItemTooltipEnabled: boolean;
   isPremium: boolean;
   onThemeChange: (theme: ThemeMode) => void;
   onWindowBehaviorChange: (behavior: WindowBehavior) => void;
   onToggleAutoAppendComboSpace: () => void;
-  onToggleDirectInsert: () => void;
   onToggleContentItemTooltip: () => void;
   onUserGuideClick: () => void;
   onLicenseClick: () => void;
@@ -69,13 +65,11 @@ export const NavBar: React.FC<NavBarProps> = ({
   theme,
   windowBehavior,
   autoAppendComboSpace,
-  directInsertEnabled,
   contentItemTooltipEnabled,
   isPremium,
   onThemeChange,
   onWindowBehaviorChange,
   onToggleAutoAppendComboSpace,
-  onToggleDirectInsert,
   onToggleContentItemTooltip,
   onUserGuideClick,
   onLicenseClick,
@@ -137,29 +131,6 @@ export const NavBar: React.FC<NavBarProps> = ({
       </div>
 
       <div className="flex items-center gap-3">
-        <Tooltip
-          content={`Direct Insert Mode: ${directInsertEnabled ? "On" : "Off"}`}
-          placement="bottom"
-        >
-          <button
-            type="button"
-            onClick={onToggleDirectInsert}
-            onFocus={blurOnFocus}
-            onMouseDown={blurAfterClick}
-            className={`${NAV_ICON_BUTTON_CLASS} ${
-              directInsertEnabled ? "text-primary" : "text-foreground"
-            }`}
-            aria-label="Toggle Direct Insert Mode"
-            aria-pressed={directInsertEnabled}
-          >
-            {directInsertEnabled ? (
-              <DirectInsertOn className="w-4 h-4" />
-            ) : (
-              <DirectInsertOff className="w-4 h-4" />
-            )}
-          </button>
-        </Tooltip>
-
         <Tooltip
           content={`Auto-Space in Combo: ${autoAppendComboSpace ? "On" : "Off"}`}
           placement="bottom"

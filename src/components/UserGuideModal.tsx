@@ -82,9 +82,9 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             <code className="px-1 rounded bg-surface-variant">Backspace</code> to correct and retry.
           </p>
           <p>
-            In every insert flow, Press Insert sends the matched text or media payload as-is. Whether
-            the current target app accepts text, image, video, or audio is determined by that app,
-            not by Press Insert.
+            In every insert flow, Press Insert sends the matched text or media payload as-is.
+            Whether the current target app accepts text, image, video, or audio is determined by
+            that app, not by Press Insert.
           </p>
         </div>
       ),
@@ -124,7 +124,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       description: (
         <div className="space-y-2">
           <p>
-            Turn on Direct Insert in the navbar, then type tokens in other apps such as{" "}
+            In other apps, type tokens such as{" "}
             <code className="px-1 rounded bg-surface-variant">*-12</code> or{" "}
             <code className="px-1 rounded bg-surface-variant">*-12+57+309</code> and press Enter.
           </p>
@@ -140,8 +140,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           </p>
           <p>
             On macOS and other weaker-focus environments, Press Insert may fall back from
-            window-level confirmation to application-level confirmation. Review the Direct Insert
-            diagnostics in Settings if you need to understand the current confirmation scope.
+            window-level confirmation to application-level confirmation.
           </p>
         </div>
       ),

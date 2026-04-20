@@ -420,19 +420,6 @@ export interface ForegroundWindowInfo {
   focus_handle: string | null;
 }
 
-export interface InsertCapabilityDiagnostics {
-  platform: string;
-  runtime_context: string;
-  confirmation_scope: string;
-  window_confirmation_available: boolean;
-  direct_insert_listener_ready: boolean;
-  direct_insert_listener_mode: string;
-  paste_hotkey_mode: string;
-  paste_hotkey_label: string;
-  summary: string;
-  details: string[];
-}
-
 export interface FocusAnchorRect {
   x: number;
   y: number;
@@ -494,13 +481,6 @@ export async function hideInsertWindow(): Promise<boolean> {
  */
 export async function getForegroundWindowInfo(): Promise<ForegroundWindowInfo> {
   return invoke<ForegroundWindowInfo>("get_foreground_window_info_cmd");
-}
-
-/**
- * Get runtime diagnostics for current insertion confirmation and Direct Insert listener state.
- */
-export async function getInsertCapabilityDiagnostics(): Promise<InsertCapabilityDiagnostics> {
-  return invoke<InsertCapabilityDiagnostics>("get_insert_capability_diagnostics_cmd");
 }
 
 /**
@@ -711,20 +691,6 @@ export async function getAutostartEnabled(): Promise<boolean> {
  */
 export async function setAutostartEnabled(enabled: boolean): Promise<boolean> {
   return invoke<boolean>("set_autostart_enabled", { enabled });
-}
-
-/**
- * Get whether Direct Insert *- trigger is enabled
- */
-export async function getDirectInsertEnabled(): Promise<boolean> {
-  return invoke<boolean>("get_pi_direct_insert_enabled");
-}
-
-/**
- * Enable or disable Direct Insert *- trigger
- */
-export async function setDirectInsertEnabled(enabled: boolean): Promise<void> {
-  return invoke<void>("set_pi_direct_insert_enabled", { enabled });
 }
 
 // ============================================================================

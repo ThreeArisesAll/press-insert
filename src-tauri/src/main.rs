@@ -270,8 +270,6 @@ fn main() {
             ai_engine::ai_validate_provider,
             autostart::is_autostart_enabled,
             autostart::set_autostart_enabled,
-            pi_trigger::get_pi_direct_insert_enabled,
-            pi_trigger::set_pi_direct_insert_enabled,
             pi_trigger::resolve_pi_direct_insert_template_values,
             // Data exchange commands
             data_exchange::export_custom_libraries_json,
@@ -309,7 +307,6 @@ fn main() {
             shortcut::show_insert_window,
             shortcut::hide_insert_window,
             shortcut::get_foreground_window_info_cmd,
-            shortcut::get_insert_capability_diagnostics_cmd,
             shortcut::get_previous_focus_anchor_rect,
             shortcut::get_previous_focus_anchor_context,
             shortcut::copy_and_paste_content,

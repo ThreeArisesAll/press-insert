@@ -1,5 +1,4 @@
 ﻿import React, { useEffect, useMemo, useState } from "react";
-import type { InsertCapabilityDiagnostics } from "../../api/tauri";
 import type {
   ThemeMode,
   WindowBehavior,
@@ -114,25 +113,6 @@ const AI_DANGER_BUTTON_CLASS =
 const AI_SELECT_CLASS = "!rounded-sm bg-surface-variant px-3 py-2";
 const AI_TEXTAREA_CLASS = `${AI_INPUT_CLASS} min-h-32 resize-y`;
 const CUSTOM_TEMPLATE_VARIABLE_PATTERN = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
-
-function getConfirmationScopeLabel(scope: string): string {
-  switch (scope) {
-    case "window":
-      return "Window-level";
-    case "application":
-      return "Application-level";
-    case "limited":
-      return "Limited";
-    default:
-      return "Unknown";
-  }
-}
-
-function getDirectInsertListenerLabel(diagnostics: InsertCapabilityDiagnostics): string {
-  return diagnostics.direct_insert_listener_ready
-    ? `Ready (${diagnostics.direct_insert_listener_mode})`
-    : `Unavailable (${diagnostics.direct_insert_listener_mode})`;
-}
 
 const AI_SYSTEM_PROMPT_SECTIONS: Array<{
   functionType: AiFunctionType;
@@ -430,9 +410,6 @@ export interface SettingsCenterModalProps {
   onWindowBehaviorChange: (behavior: WindowBehavior) => void;
   pasteHotkeyMode: PasteHotkeyMode;
   onPasteHotkeyModeChange: (mode: PasteHotkeyMode) => void;
-  directInsertEnabled: boolean;
-  onToggleDirectInsert: () => void;
-  insertDiagnostics?: InsertCapabilityDiagnostics | null;
   contentItemTooltipEnabled: boolean;
   onToggleContentItemTooltip: () => void;
   theme: ThemeMode;
@@ -458,9 +435,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   onWindowBehaviorChange,
   pasteHotkeyMode,
   onPasteHotkeyModeChange,
-  directInsertEnabled,
-  onToggleDirectInsert,
-  insertDiagnostics = null,
   contentItemTooltipEnabled,
   onToggleContentItemTooltip,
   theme,
@@ -541,14 +515,17 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   };
 
   const handleOpenJsonWizard = () => {
+    handleModalClose();
     onOpenImportExportWizard();
   };
 
   const handleOpenUserGuideFromSettings = () => {
+    handleModalClose();
     onOpenUserGuide();
   };
 
   const handleOpenLicenseManagerFromSettings = () => {
+    handleModalClose();
     onOpenLicenseManager();
   };
 
@@ -777,34 +754,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             checked={autoAppendComboSpace}
             onToggle={onToggleAutoAppendComboSpace}
           />
-          <SettingsSwitchRow
-            title="Direct Insert Mode"
-            description="Use *- as trigger."
-            checked={directInsertEnabled}
-            onToggle={onToggleDirectInsert}
-          />
-          {insertDiagnostics && (
-            <div className="rounded-lg border border-border/20 bg-surface p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-foreground">Direct Insert Diagnostics</p>
-                <p className="text-xs uppercase tracking-wide text-foreground-variant">
-                  {getConfirmationScopeLabel(insertDiagnostics.confirmation_scope)}
-                </p>
-              </div>
-              <p className="text-xs text-foreground-variant">{insertDiagnostics.summary}</p>
-              <p className="text-xs text-foreground-variant">
-                Trigger listener: {getDirectInsertListenerLabel(insertDiagnostics)}
-              </p>
-              {insertDiagnostics.details.map((detail, index) => (
-                <p
-                  key={`${insertDiagnostics.runtime_context}-${index}`}
-                  className="text-xs text-foreground-variant"
-                >
-                  {detail}
-                </p>
-              ))}
-            </div>
-          )}
         </ModalSection>
 
         <ModalSection className={SECTION_CLASS}>
@@ -1368,7 +1317,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 variant="secondary"
                 fullWidth={false}
                 className="px-3 py-2 text-xs !rounded-sm"
-                onClick={handleAddProvider}
+                onClick={handleAddCustomFunction}
               >
                 Add Function
               </ModalButton>
