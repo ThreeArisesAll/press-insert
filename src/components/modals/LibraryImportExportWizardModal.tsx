@@ -12,6 +12,7 @@ import {
   type DataTransferProgressEvent,
   type DetectImportJsonFormatResult,
   type ExportCustomLibrariesToFileResult,
+  type ImportFilePayload,
   type ImportCustomLibrariesJsonResult,
   type ImportMode,
 } from "../../api/tauri";
@@ -50,6 +51,16 @@ function extractErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+function bytesToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    const chunk = bytes.subarray(index, index + chunkSize);
+    binary += String.fromCharCode(...chunk);
+  }
+  return btoa(binary);
+}
+
 export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardModalProps> = ({
   isOpen,
   onClose,
@@ -59,7 +70,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   const [operation, setOperation] = useState<WizardOperation>("export");
   const [importMode, setImportMode] = useState<ImportMode>("incremental");
   const [importFileName, setImportFileName] = useState("");
-  const [importJsonData, setImportJsonData] = useState("");
+  const [importPayload, setImportPayload] = useState<ImportFilePayload | null>(null);
   const [detectedFormat, setDetectedFormat] = useState<DetectImportJsonFormatResult | null>(null);
   const [progress, setProgress] = useState<DataTransferProgressEvent | null>(null);
   const [displayProgressPercent, setDisplayProgressPercent] = useState(0);
@@ -72,7 +83,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     setOperation("export");
     setImportMode("incremental");
     setImportFileName("");
-    setImportJsonData("");
+    setImportPayload(null);
     setDetectedFormat(null);
     setProgress(null);
     setDisplayProgressPercent(0);
@@ -259,26 +270,37 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     setError(null);
     setIsRunning(true);
     setImportFileName(file.name);
-    setImportJsonData("");
+    setImportPayload(null);
     setDetectedFormat(null);
     try {
-      const jsonText = await file.text();
-      const detection = await detectImportJsonFormat(jsonText);
+      const lowerName = file.name.toLowerCase();
+      const isJsonFile = lowerName.endsWith(".json") || file.type === "application/json";
+      const nextPayload: ImportFilePayload = isJsonFile
+        ? {
+            jsonData: await file.text(),
+            fileName: file.name,
+          }
+        : {
+            fileName: file.name,
+            fileDataBase64: bytesToBase64(new Uint8Array(await file.arrayBuffer())),
+          };
+
+      const detection = await detectImportJsonFormat(nextPayload);
       if (!detection.is_supported) {
         setError(
           detection.message ||
-            "Unsupported JSON format. Please choose a JSON file exported from Press Insert."
+            "Unsupported import format. Please choose a Press Insert JSON file or CopyQ .cpq export."
         );
         return;
       }
-      setImportJsonData(jsonText);
+      setImportPayload(nextPayload);
       setDetectedFormat(detection);
       setStep("import-mode");
     } catch (loadError) {
       setError(
         extractErrorMessage(
           loadError,
-          "Invalid JSON file. Please choose a JSON file exported from Press Insert."
+          "Invalid import file. Please choose a Press Insert JSON file or CopyQ .cpq export."
         )
       );
     } finally {
@@ -287,7 +309,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   }, []);
 
   const handleImport = useCallback(async () => {
-    if (!importJsonData) return;
+    if (!importPayload) return;
     setError(null);
     setProgress(null);
     setDisplayProgressPercent(0);
@@ -296,7 +318,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
 
     try {
       const importResult: ImportCustomLibrariesJsonResult = await importCustomLibrariesJson(
-        importJsonData,
+        importPayload,
         importMode
       );
       if (onImportFinished) {
@@ -319,7 +341,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     } finally {
       setIsRunning(false);
     }
-  }, [importJsonData, importMode, onImportFinished]);
+  }, [importMode, importPayload, onImportFinished]);
 
   const handleConfirmShortcut = useCallback(() => {
     if (step === "import-mode") {
@@ -377,10 +399,10 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
             >
               <div className="flex items-center gap-2 text-foreground">
                 <Upload className="w-5 h-5" />
-                Import JSON
+                Import File
               </div>
               <p className="mt-1 text-sm text-foreground-variant">
-                Auto-detect format, then choose incremental or overwrite
+                Auto-detect Press Insert JSON or CopyQ .cpq, then choose incremental or overwrite
               </p>
             </button>
           </div>
@@ -390,7 +412,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       {step === "import-file" && (
         <ModalSection>
           <p className="text-sm text-foreground-variant">
-            Choose a JSON file exported from Press Insert:
+            Choose a Press Insert JSON file or CopyQ .cpq export:
           </p>
           <div className="flex items-center gap-4 min-w-0">
             <label
@@ -409,7 +431,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           <input
             id="library-import-file-input"
             type="file"
-            accept=".json,application/json"
+            accept=".json,.cpq,application/json,application/octet-stream"
             className="sr-only"
             onChange={(event) => {
               const file = event.target.files?.[0];

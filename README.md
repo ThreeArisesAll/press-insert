@@ -28,7 +28,8 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 - 库类型：`clipboard`、`custom`
 - 内容类型：`text`、`image`、`video`、`audio`
 - 支持星标内容、拖拽排序、跨库移动
-- 自定义库支持 `JSON` 导入 / 导出
+- 自定义库支持 Press Insert `JSON` 导入 / 导出
+- 自定义库支持导入 CopyQ 经典导出文件 `*.cpq`，按 CopyQ tab 映射为新的自定义库
 
 ### 3. 剪贴板与全局交互
 

@@ -24,6 +24,15 @@ const FAILED_EVENT: &str = "data-transfer://failed";
 const MISSING_IMAGE_SENTINEL: &str = "missing-image";
 const MISSING_VIDEO_SENTINEL: &str = "missing-video";
 const MISSING_AUDIO_SENTINEL: &str = "missing-audio";
+const COPYQ_FORMAT: &str = "copyq";
+const COPYQ_V4_HEADER: &[u8] = b"CopyQ v4";
+const COPYQ_ITEM_VERSION_V2: i32 = -2;
+const COPYQ_VARIANT_MAP: u32 = 8;
+const COPYQ_VARIANT_STRING: u32 = 10;
+const COPYQ_VARIANT_STRING_LIST: u32 = 11;
+const COPYQ_VARIANT_BYTE_ARRAY: u32 = 12;
+const COPYQ_MIME_NOTES: &str = "application/x-copyq-item-notes";
+const COPYQ_FILE_PREFIX: &str = "FILE:";
 
 const MAX_IMPORT_SIZE: usize = 50 * 1024 * 1024;
 const MAX_LIBRARY_NAME: usize = 50;
@@ -185,9 +194,14 @@ pub struct SaveExportJsonFileInput {
     pub json_data: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Default)]
 pub struct DetectImportJsonFormatInput {
-    pub json_data: String,
+    #[serde(default)]
+    pub json_data: Option<String>,
+    #[serde(default)]
+    pub file_name: Option<String>,
+    #[serde(default)]
+    pub file_data_base64: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -203,7 +217,12 @@ pub struct DetectImportJsonFormatResult {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ImportCustomLibrariesJsonInput {
-    pub json_data: String,
+    #[serde(default)]
+    pub json_data: Option<String>,
+    #[serde(default)]
+    pub file_name: Option<String>,
+    #[serde(default)]
+    pub file_data_base64: Option<String>,
     pub mode: ImportMode,
 }
 
@@ -380,6 +399,15 @@ struct NormalizedImage {
     sha256: String,
 }
 
+#[allow(dead_code)]
+#[derive(Debug, Clone)]
+enum CopyQVariant {
+    String(String),
+    StringList(Vec<String>),
+    ByteArray(Vec<u8>),
+    Map(HashMap<String, CopyQVariant>),
+}
+
 #[derive(Debug, Clone, Default)]
 struct PayloadStats {
     library_count: usize,
@@ -461,6 +489,517 @@ fn normalize_missing_image_policy(value: Option<&str>) -> Result<MissingImagePol
     Err(format!(
         "Invalid missing_image_policy '{}'. Supported values: strict, best-effort",
         normalized
+    ))
+}
+
+struct CopyQReader<'a> {
+    bytes: &'a [u8],
+    offset: usize,
+}
+
+impl<'a> CopyQReader<'a> {
+    fn new(bytes: &'a [u8]) -> Self {
+        Self { bytes, offset: 0 }
+    }
+
+    fn remaining(&self) -> usize {
+        self.bytes.len().saturating_sub(self.offset)
+    }
+
+    fn read_u8(&mut self) -> Result<u8, String> {
+        let value = *self
+            .bytes
+            .get(self.offset)
+            .ok_or_else(|| "CopyQ payload ended unexpectedly".to_string())?;
+        self.offset += 1;
+        Ok(value)
+    }
+
+    fn read_u32(&mut self) -> Result<u32, String> {
+        let end = self.offset + 4;
+        let slice = self
+            .bytes
+            .get(self.offset..end)
+            .ok_or_else(|| "CopyQ payload ended unexpectedly while reading u32".to_string())?;
+        self.offset = end;
+        Ok(u32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]))
+    }
+
+    fn read_i32(&mut self) -> Result<i32, String> {
+        let end = self.offset + 4;
+        let slice = self
+            .bytes
+            .get(self.offset..end)
+            .ok_or_else(|| "CopyQ payload ended unexpectedly while reading i32".to_string())?;
+        self.offset = end;
+        Ok(i32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]))
+    }
+
+    fn read_bytes(&mut self, len: usize) -> Result<Vec<u8>, String> {
+        let end = self.offset + len;
+        let slice = self
+            .bytes
+            .get(self.offset..end)
+            .ok_or_else(|| "CopyQ payload ended unexpectedly while reading bytes".to_string())?;
+        self.offset = end;
+        Ok(slice.to_vec())
+    }
+
+    fn read_qbyte_array(&mut self) -> Result<Vec<u8>, String> {
+        let len = self.read_u32()? as usize;
+        self.read_bytes(len)
+    }
+
+    fn read_qstring(&mut self) -> Result<String, String> {
+        let len = self.read_u32()? as usize;
+        if len % 2 != 0 {
+            return Err("CopyQ QString length is invalid".to_string());
+        }
+
+        let bytes = self.read_bytes(len)?;
+        let mut units = Vec::with_capacity(bytes.len() / 2);
+        for chunk in bytes.chunks_exact(2) {
+            units.push(u16::from_be_bytes([chunk[0], chunk[1]]));
+        }
+
+        String::from_utf16(&units).map_err(|e| format!("CopyQ string decoding failed: {}", e))
+    }
+
+    fn read_qvariant(&mut self) -> Result<CopyQVariant, String> {
+        let variant_type = self.read_u32()?;
+        let is_null = self.read_u8()? != 0;
+        if is_null {
+            return Err("CopyQ import does not support null variant values".to_string());
+        }
+
+        match variant_type {
+            COPYQ_VARIANT_STRING => Ok(CopyQVariant::String(self.read_qstring()?)),
+            COPYQ_VARIANT_STRING_LIST => {
+                let count = self.read_u32()? as usize;
+                let mut values = Vec::with_capacity(count);
+                for _ in 0..count {
+                    values.push(self.read_qstring()?);
+                }
+                Ok(CopyQVariant::StringList(values))
+            }
+            COPYQ_VARIANT_BYTE_ARRAY => Ok(CopyQVariant::ByteArray(self.read_qbyte_array()?)),
+            COPYQ_VARIANT_MAP => Ok(CopyQVariant::Map(self.read_qvariant_map()?)),
+            other => Err(format!("Unsupported CopyQ QVariant type {}", other)),
+        }
+    }
+
+    fn read_qvariant_map(&mut self) -> Result<HashMap<String, CopyQVariant>, String> {
+        let count = self.read_u32()? as usize;
+        let mut map = HashMap::with_capacity(count);
+        for _ in 0..count {
+            let key = self.read_qstring()?;
+            let value = self.read_qvariant()?;
+            map.insert(key, value);
+        }
+        Ok(map)
+    }
+}
+
+fn copyq_variant_string(value: Option<&CopyQVariant>, key: &str) -> Result<String, String> {
+    match value {
+        Some(CopyQVariant::String(value)) => Ok(value.clone()),
+        Some(_) => Err(format!("CopyQ field '{}' has unexpected type", key)),
+        None => Err(format!("CopyQ field '{}' is missing", key)),
+    }
+}
+
+fn copyq_variant_string_list(
+    value: Option<&CopyQVariant>,
+    key: &str,
+) -> Result<Vec<String>, String> {
+    match value {
+        Some(CopyQVariant::StringList(value)) => Ok(value.clone()),
+        Some(_) => Err(format!("CopyQ field '{}' has unexpected type", key)),
+        None => Err(format!("CopyQ field '{}' is missing", key)),
+    }
+}
+
+fn copyq_variant_bytes(value: Option<&CopyQVariant>, key: &str) -> Result<Vec<u8>, String> {
+    match value {
+        Some(CopyQVariant::ByteArray(value)) => Ok(value.clone()),
+        Some(_) => Err(format!("CopyQ field '{}' has unexpected type", key)),
+        None => Err(format!("CopyQ field '{}' is missing", key)),
+    }
+}
+
+fn copyq_mime_prefix(id: u32) -> Option<&'static str> {
+    match id {
+        1 => Some("application/x-copyq-item-window-title"),
+        2 => Some(COPYQ_MIME_NOTES),
+        3 => Some("application/x-copyq-"),
+        4 => Some("text/plain"),
+        5 => Some("text/html"),
+        6 => Some("text/uri-list"),
+        7 => Some("image/"),
+        8 => Some("text/"),
+        9 => Some("application/"),
+        10 => Some("audio/"),
+        11 => Some("video/"),
+        _ => None,
+    }
+}
+
+fn copyq_decompress_mime(value: &str) -> Result<String, String> {
+    let mut chars = value.chars();
+    let prefix = chars
+        .next()
+        .ok_or_else(|| "CopyQ MIME entry is empty".to_string())?;
+    let prefix_id = prefix
+        .to_digit(16)
+        .ok_or_else(|| format!("CopyQ MIME entry '{}' has invalid prefix", value))?;
+
+    if prefix_id == 0 {
+        return Ok(chars.collect());
+    }
+
+    let base = copyq_mime_prefix(prefix_id)
+        .ok_or_else(|| format!("CopyQ MIME prefix '{}' is not supported", prefix))?;
+    Ok(format!("{}{}", base, chars.collect::<String>()))
+}
+
+fn decode_copyq_text(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).trim().to_string()
+}
+
+fn resolve_copyq_mime_payload(mime: &str, bytes: &[u8]) -> Result<(String, Vec<u8>), String> {
+    if !mime.starts_with(COPYQ_FILE_PREFIX) {
+        return Ok((mime.to_string(), bytes.to_vec()));
+    }
+
+    let normalized_mime = mime.trim_start_matches(COPYQ_FILE_PREFIX).to_string();
+    let path = String::from_utf8(bytes.to_vec()).map_err(|e| {
+        format!(
+            "CopyQ file-backed payload for '{}' has invalid UTF-8 path: {}",
+            normalized_mime, e
+        )
+    })?;
+    let resolved_path = PathBuf::from(path.trim());
+    let file_bytes = fs::read(&resolved_path).map_err(|e| {
+        format!(
+            "Failed to read CopyQ file-backed payload '{}': {}",
+            resolved_path.display(),
+            e
+        )
+    })?;
+
+    Ok((normalized_mime, file_bytes))
+}
+
+fn decode_copyq_text_field(item: &HashMap<String, Vec<u8>>) -> Option<String> {
+    let preferred_mimes = [
+        "text/plain",
+        "text/plain;charset=utf-8",
+        "text/plain;charset=UTF-8",
+    ];
+
+    for mime in preferred_mimes {
+        if let Some(bytes) = item.get(mime) {
+            let text = decode_copyq_text(bytes);
+            if !text.is_empty() {
+                return Some(text);
+            }
+        }
+    }
+
+    for (mime, bytes) in item {
+        if mime.starts_with("text/plain;") {
+            let text = decode_copyq_text(bytes);
+            if !text.is_empty() {
+                return Some(text);
+            }
+        }
+    }
+
+    for (mime, bytes) in item {
+        if mime.starts_with("text/") && mime != "text/html" && mime != "text/uri-list" {
+            let text = decode_copyq_text(bytes);
+            if !text.is_empty() {
+                return Some(text);
+            }
+        }
+    }
+
+    item.get("text/html").and_then(|bytes| {
+        let html = decode_copyq_text(bytes);
+        if html.is_empty() {
+            None
+        } else {
+            Some(html)
+        }
+    })
+}
+
+fn decode_copyq_note_text(item: &HashMap<String, Vec<u8>>) -> Option<String> {
+    item.get(COPYQ_MIME_NOTES).and_then(|bytes| {
+        let text = decode_copyq_text(bytes);
+        if text.is_empty() {
+            None
+        } else {
+            Some(text)
+        }
+    })
+}
+
+fn build_copyq_image(bytes: Vec<u8>, mime: &str) -> NormalizedImage {
+    NormalizedImage {
+        sha256: hash_hex(&bytes),
+        bytes,
+        mime: Some(mime.to_string()),
+    }
+}
+
+fn build_copyq_content(
+    item: &HashMap<String, Vec<u8>>,
+    position: usize,
+) -> Result<Option<NormalizedContent>, String> {
+    let note_text = decode_copyq_note_text(item);
+
+    for (mime, bytes) in item {
+        if mime.starts_with("image/") {
+            let image = build_copyq_image(bytes.clone(), mime);
+            return Ok(Some(NormalizedContent {
+                content_type: ContentType::Image,
+                text_value: None,
+                note_text,
+                tags: Vec::new(),
+                image: Some(image),
+                video: None,
+                audio: None,
+                note_image: None,
+                is_starred: false,
+                position: position as i64,
+                created_at: None,
+                updated_at: None,
+            }));
+        }
+    }
+
+    for (mime, bytes) in item {
+        if mime.starts_with("video/") {
+            let video = build_copyq_image(bytes.clone(), mime);
+            return Ok(Some(NormalizedContent {
+                content_type: ContentType::Video,
+                text_value: None,
+                note_text,
+                tags: Vec::new(),
+                image: None,
+                video: Some(video),
+                audio: None,
+                note_image: None,
+                is_starred: false,
+                position: position as i64,
+                created_at: None,
+                updated_at: None,
+            }));
+        }
+    }
+
+    for (mime, bytes) in item {
+        if mime.starts_with("audio/") {
+            let audio = build_copyq_image(bytes.clone(), mime);
+            return Ok(Some(NormalizedContent {
+                content_type: ContentType::Audio,
+                text_value: None,
+                note_text,
+                tags: Vec::new(),
+                image: None,
+                video: None,
+                audio: Some(audio),
+                note_image: None,
+                is_starred: false,
+                position: position as i64,
+                created_at: None,
+                updated_at: None,
+            }));
+        }
+    }
+
+    let text_value = decode_copyq_text_field(item);
+    let note_image = item
+        .iter()
+        .find(|(mime, _)| mime.starts_with("image/"))
+        .map(|(mime, bytes)| build_copyq_image(bytes.clone(), mime));
+
+    if text_value.is_none() && note_image.is_none() {
+        return Ok(None);
+    }
+
+    Ok(Some(NormalizedContent {
+        content_type: ContentType::Text,
+        text_value,
+        note_text: None,
+        tags: Vec::new(),
+        image: None,
+        video: None,
+        audio: None,
+        note_image,
+        is_starred: false,
+        position: position as i64,
+        created_at: None,
+        updated_at: None,
+    }))
+}
+
+fn parse_copyq_tab_model(bytes: &[u8]) -> Result<Vec<NormalizedContent>, String> {
+    let mut reader = CopyQReader::new(bytes);
+    let item_count = reader.read_i32()?;
+    if item_count < 0 {
+        return Err("CopyQ tab item count is invalid".to_string());
+    }
+
+    let mut contents = Vec::with_capacity(item_count as usize);
+    for position in 0..item_count as usize {
+        let version = reader.read_i32()?;
+        if version != COPYQ_ITEM_VERSION_V2 {
+            return Err(format!(
+                "Unsupported CopyQ item payload version {}",
+                version
+            ));
+        }
+
+        let mime_count = reader.read_i32()?;
+        if mime_count < 0 {
+            return Err("CopyQ item MIME count is invalid".to_string());
+        }
+
+        let mut item = HashMap::with_capacity(mime_count as usize);
+        for _ in 0..mime_count as usize {
+            let compressed_mime = reader.read_qstring()?;
+            let mime = copyq_decompress_mime(&compressed_mime)?;
+            let compressed = reader.read_u8()? != 0;
+            if compressed {
+                return Err(format!(
+                    "Compressed CopyQ MIME entry '{}' is not supported",
+                    mime
+                ));
+            }
+            let raw_bytes = reader.read_qbyte_array()?;
+            let (resolved_mime, resolved_bytes) = resolve_copyq_mime_payload(&mime, &raw_bytes)?;
+            item.insert(resolved_mime, resolved_bytes);
+        }
+
+        if let Some(content) = build_copyq_content(&item, position)? {
+            contents.push(content);
+        }
+    }
+
+    if reader.remaining() != 0 {
+        return Err("CopyQ tab payload contains unexpected trailing bytes".to_string());
+    }
+
+    Ok(contents)
+}
+
+fn detect_and_normalize_copyq_payload(bytes: &[u8]) -> Result<NormalizedPayload, String> {
+    if bytes.len() > MAX_IMPORT_SIZE {
+        return Err(format!(
+            "Import file is too large. Maximum supported size is {} MB",
+            MAX_IMPORT_SIZE / (1024 * 1024)
+        ));
+    }
+
+    let mut reader = CopyQReader::new(bytes);
+    let header = reader.read_qbyte_array()?;
+    if header.as_slice() != COPYQ_V4_HEADER {
+        return Err(
+            "Unsupported CopyQ export version. Only CopyQ v4 exports are supported.".to_string(),
+        );
+    }
+
+    let metadata = reader.read_qvariant_map()?;
+    let tab_names = copyq_variant_string_list(metadata.get("tabs"), "tabs")?;
+    let mut libraries = Vec::with_capacity(tab_names.len());
+
+    for (position, expected_tab_name) in tab_names.iter().enumerate() {
+        let tab_map = reader.read_qvariant_map()?;
+        let tab_name = copyq_variant_string(tab_map.get("name"), "name")?;
+        if &tab_name != expected_tab_name {
+            return Err(format!(
+                "CopyQ export is inconsistent: expected tab '{}' but found '{}'",
+                expected_tab_name, tab_name
+            ));
+        }
+
+        let contents = parse_copyq_tab_model(&copyq_variant_bytes(tab_map.get("data"), "data")?)?;
+        libraries.push(NormalizedLibrary {
+            name: tab_name,
+            position: position as i64,
+            created_at: None,
+            updated_at: None,
+            contents,
+        });
+    }
+
+    if reader.remaining() != 0 {
+        return Err("CopyQ export contains unexpected trailing data".to_string());
+    }
+
+    Ok(NormalizedPayload {
+        detected_format: COPYQ_FORMAT.to_string(),
+        version: Some(4),
+        libraries,
+    })
+}
+
+fn detect_copyq_header(bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut reader = CopyQReader::new(bytes);
+    reader.read_qbyte_array().ok()
+}
+
+fn detect_and_normalize_import_input(
+    json_data: Option<&str>,
+    file_name: Option<&str>,
+    file_data_base64: Option<&str>,
+) -> Result<NormalizedPayload, String> {
+    if let Some(encoded) = file_data_base64 {
+        let trimmed = encoded.trim();
+        if trimmed.is_empty() {
+            return Err("Import file data cannot be empty".to_string());
+        }
+
+        let approx_size = (trimmed.len() / 4) * 3;
+        if approx_size > MAX_IMPORT_SIZE {
+            return Err(format!(
+                "Import file is too large. Maximum supported size is {} MB",
+                MAX_IMPORT_SIZE / (1024 * 1024)
+            ));
+        }
+
+        let bytes = BASE64_ENGINE
+            .decode(trimmed.as_bytes())
+            .map_err(|e| format!("Invalid import file base64 content: {}", e))?;
+
+        if let Some(header) = detect_copyq_header(&bytes) {
+            if header.as_slice() == COPYQ_V4_HEADER {
+                return detect_and_normalize_copyq_payload(&bytes);
+            }
+            if header.starts_with(b"CopyQ v") {
+                return Err(
+                    "Unsupported CopyQ export version. Only CopyQ v4 exports are supported."
+                        .to_string(),
+                );
+            }
+        }
+
+        let json_text = std::str::from_utf8(&bytes)
+            .map_err(|e| format!("Unsupported import file encoding: {}", e))?;
+        return detect_and_normalize_payload(json_text);
+    }
+
+    if let Some(json_text) = json_data {
+        return detect_and_normalize_payload(json_text);
+    }
+
+    Err(format!(
+        "Import file content is required{}",
+        file_name
+            .map(|name| format!(" for '{}'", name))
+            .unwrap_or_default()
     ))
 }
 
@@ -3428,7 +3967,11 @@ pub async fn detect_import_json_format(
         1,
         "Detecting import format",
     );
-    let normalized = detect_and_normalize_payload(&input.json_data)?;
+    let normalized = detect_and_normalize_import_input(
+        input.json_data.as_deref(),
+        input.file_name.as_deref(),
+        input.file_data_base64.as_deref(),
+    )?;
     let stats = validate_payload(&normalized)?;
     emit_progress(
         &app_handle,
@@ -3459,7 +4002,11 @@ pub async fn import_custom_libraries_json(
     let mode = input.mode;
 
     emit_progress(&app_handle, "import", "parse", 0, 1, "Parsing import file");
-    let normalized = match detect_and_normalize_payload(&input.json_data) {
+    let normalized = match detect_and_normalize_import_input(
+        input.json_data.as_deref(),
+        input.file_name.as_deref(),
+        input.file_data_base64.as_deref(),
+    ) {
         Ok(value) => value,
         Err(error) => {
             emit_failed(&app_handle, "import", "DETECT_FAILED", &error);
@@ -3824,6 +4371,217 @@ mod tests {
                 &hash_hex(b"abc")
             ),
             "missing file should force rewrite"
+        );
+    }
+
+    #[derive(Clone)]
+    enum TestCopyQVariant {
+        String(String),
+        StringList(Vec<String>),
+        ByteArray(Vec<u8>),
+    }
+
+    fn copyq_test_write_u8(output: &mut Vec<u8>, value: u8) {
+        output.push(value);
+    }
+
+    fn copyq_test_write_u32(output: &mut Vec<u8>, value: u32) {
+        output.extend_from_slice(&value.to_be_bytes());
+    }
+
+    fn copyq_test_write_i32(output: &mut Vec<u8>, value: i32) {
+        output.extend_from_slice(&value.to_be_bytes());
+    }
+
+    fn copyq_test_write_qbyte_array(output: &mut Vec<u8>, bytes: &[u8]) {
+        copyq_test_write_u32(output, bytes.len() as u32);
+        output.extend_from_slice(bytes);
+    }
+
+    fn copyq_test_write_qstring(output: &mut Vec<u8>, value: &str) {
+        let utf16: Vec<u16> = value.encode_utf16().collect();
+        copyq_test_write_u32(output, (utf16.len() * 2) as u32);
+        for unit in utf16 {
+            output.extend_from_slice(&unit.to_be_bytes());
+        }
+    }
+
+    fn copyq_test_compress_mime(mime: &str) -> String {
+        let mappings = [
+            ("application/x-copyq-item-window-title", 1),
+            (COPYQ_MIME_NOTES, 2),
+            ("application/x-copyq-", 3),
+            ("text/plain", 4),
+            ("text/html", 5),
+            ("text/uri-list", 6),
+            ("image/", 7),
+            ("text/", 8),
+            ("application/", 9),
+            ("audio/", 10),
+            ("video/", 11),
+        ];
+
+        for (prefix, id) in mappings {
+            if let Some(suffix) = mime.strip_prefix(prefix) {
+                return format!("{:x}{}", id, suffix);
+            }
+        }
+
+        format!("0{}", mime)
+    }
+
+    fn copyq_test_write_qvariant(output: &mut Vec<u8>, value: &TestCopyQVariant) {
+        match value {
+            TestCopyQVariant::String(value) => {
+                copyq_test_write_u32(output, COPYQ_VARIANT_STRING);
+                copyq_test_write_u8(output, 0);
+                copyq_test_write_qstring(output, value);
+            }
+            TestCopyQVariant::StringList(values) => {
+                copyq_test_write_u32(output, COPYQ_VARIANT_STRING_LIST);
+                copyq_test_write_u8(output, 0);
+                copyq_test_write_u32(output, values.len() as u32);
+                for value in values {
+                    copyq_test_write_qstring(output, value);
+                }
+            }
+            TestCopyQVariant::ByteArray(bytes) => {
+                copyq_test_write_u32(output, COPYQ_VARIANT_BYTE_ARRAY);
+                copyq_test_write_u8(output, 0);
+                copyq_test_write_qbyte_array(output, bytes);
+            }
+        }
+    }
+
+    fn copyq_test_write_qvariant_map(output: &mut Vec<u8>, entries: &[(String, TestCopyQVariant)]) {
+        copyq_test_write_u32(output, entries.len() as u32);
+        for (key, value) in entries {
+            copyq_test_write_qstring(output, key);
+            copyq_test_write_qvariant(output, value);
+        }
+    }
+
+    fn build_copyq_test_model(items: &[Vec<(String, Vec<u8>)>]) -> Vec<u8> {
+        let mut output = Vec::new();
+        copyq_test_write_i32(&mut output, items.len() as i32);
+
+        for item in items {
+            copyq_test_write_i32(&mut output, COPYQ_ITEM_VERSION_V2);
+            copyq_test_write_i32(&mut output, item.len() as i32);
+            for (mime, bytes) in item {
+                copyq_test_write_qstring(&mut output, &copyq_test_compress_mime(mime));
+                copyq_test_write_u8(&mut output, 0);
+                copyq_test_write_qbyte_array(&mut output, bytes);
+            }
+        }
+
+        output
+    }
+
+    fn build_copyq_test_payload(tabs: &[(String, Vec<Vec<(String, Vec<u8>)>>)]) -> Vec<u8> {
+        let mut output = Vec::new();
+        copyq_test_write_qbyte_array(&mut output, COPYQ_V4_HEADER);
+        copyq_test_write_qvariant_map(
+            &mut output,
+            &[(
+                "tabs".to_string(),
+                TestCopyQVariant::StringList(tabs.iter().map(|(name, _)| name.clone()).collect()),
+            )],
+        );
+
+        for (tab_name, items) in tabs {
+            let tab_model = build_copyq_test_model(items);
+            copyq_test_write_qvariant_map(
+                &mut output,
+                &[
+                    (
+                        "data".to_string(),
+                        TestCopyQVariant::ByteArray(tab_model.clone()),
+                    ),
+                    (
+                        "name".to_string(),
+                        TestCopyQVariant::String(tab_name.clone()),
+                    ),
+                ],
+            );
+        }
+
+        output
+    }
+
+    #[test]
+    fn detect_and_normalize_copyq_v4_payload() {
+        let payload = build_copyq_test_payload(&[
+            (
+                "Snippets".to_string(),
+                vec![
+                    vec![
+                        ("text/plain".to_string(), b"hello from copyq".to_vec()),
+                        ("text/html".to_string(), b"<b>hello</b>".to_vec()),
+                    ],
+                    vec![
+                        ("image/png".to_string(), b"\x89PNG\r\n\x1a\nimage".to_vec()),
+                        (COPYQ_MIME_NOTES.to_string(), b"copied note".to_vec()),
+                    ],
+                ],
+            ),
+            (
+                "Links".to_string(),
+                vec![vec![(
+                    "text/plain;charset=utf-8".to_string(),
+                    "https://example.com".as_bytes().to_vec(),
+                )]],
+            ),
+        ]);
+
+        let normalized =
+            detect_and_normalize_copyq_payload(&payload).expect("CopyQ payload should parse");
+
+        assert_eq!(normalized.detected_format, COPYQ_FORMAT);
+        assert_eq!(normalized.version, Some(4));
+        assert_eq!(normalized.libraries.len(), 2);
+        assert_eq!(normalized.libraries[0].name, "Snippets");
+        assert_eq!(normalized.libraries[1].name, "Links");
+        assert_eq!(normalized.libraries[0].contents.len(), 2);
+        assert_eq!(normalized.libraries[1].contents.len(), 1);
+
+        let text_item = &normalized.libraries[0].contents[0];
+        assert_eq!(text_item.content_type, ContentType::Text);
+        assert_eq!(text_item.text_value.as_deref(), Some("hello from copyq"));
+
+        let image_item = &normalized.libraries[0].contents[1];
+        assert_eq!(image_item.content_type, ContentType::Image);
+        assert_eq!(image_item.note_text.as_deref(), Some("copied note"));
+        assert_eq!(
+            image_item
+                .image
+                .as_ref()
+                .and_then(|value| value.mime.as_deref()),
+            Some("image/png")
+        );
+
+        let link_item = &normalized.libraries[1].contents[0];
+        assert_eq!(link_item.content_type, ContentType::Text);
+        assert_eq!(link_item.text_value.as_deref(), Some("https://example.com"));
+    }
+
+    #[test]
+    fn detect_and_normalize_import_input_accepts_copyq_base64() {
+        let payload = build_copyq_test_payload(&[(
+            "Clipboard".to_string(),
+            vec![vec![("text/plain".to_string(), b"copied".to_vec())]],
+        )]);
+        let encoded = BASE64_ENGINE.encode(payload);
+
+        let normalized =
+            detect_and_normalize_import_input(None, Some("export.cpq"), Some(&encoded))
+                .expect("CopyQ base64 input should parse");
+
+        assert_eq!(normalized.detected_format, COPYQ_FORMAT);
+        assert_eq!(normalized.libraries.len(), 1);
+        assert_eq!(
+            normalized.libraries[0].contents[0].text_value.as_deref(),
+            Some("copied")
         );
     }
 }

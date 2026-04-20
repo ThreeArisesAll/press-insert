@@ -846,6 +846,12 @@ export async function setWindowBehavior(
 export type ImportMode = "incremental" | "overwrite";
 export type ExportMissingImagePolicy = "strict" | "best-effort";
 
+export interface ImportFilePayload {
+  jsonData?: string;
+  fileName?: string;
+  fileDataBase64?: string;
+}
+
 export interface ExportCustomLibrariesJsonResult {
   json_data: string;
   file_name: string;
@@ -953,11 +959,13 @@ export async function saveExportJsonFile(filePath: string, jsonData: string): Pr
  * Detect and validate import JSON format
  */
 export async function detectImportJsonFormat(
-  jsonData: string
+  payload: ImportFilePayload
 ): Promise<DetectImportJsonFormatResult> {
   return invoke<DetectImportJsonFormatResult>("detect_import_json_format", {
     input: {
-      json_data: jsonData,
+      json_data: payload.jsonData ?? null,
+      file_name: payload.fileName ?? null,
+      file_data_base64: payload.fileDataBase64 ?? null,
     },
   });
 }
@@ -966,12 +974,14 @@ export async function detectImportJsonFormat(
  * Import custom libraries from JSON payload
  */
 export async function importCustomLibrariesJson(
-  jsonData: string,
+  payload: ImportFilePayload,
   mode: ImportMode
 ): Promise<ImportCustomLibrariesJsonResult> {
   return invoke<ImportCustomLibrariesJsonResult>("import_custom_libraries_json", {
     input: {
-      json_data: jsonData,
+      json_data: payload.jsonData ?? null,
+      file_name: payload.fileName ?? null,
+      file_data_base64: payload.fileDataBase64 ?? null,
       mode,
     },
   });
