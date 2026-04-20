@@ -566,7 +566,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
             items={customLibraries.map((lib) => lib.id)}
             strategy={horizontalListSortingStrategy}
           >
-            <div className="flex items-center min-w-max rounded-xl">
+            <div className="flex items-center min-w-max rounded-md overflow-hidden">
               {clipboardLibrary && (
                 <SortableLibraryItem
                   key={clipboardLibrary.id}

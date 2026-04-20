@@ -57,7 +57,8 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
 
   const baseClasses = [
     "flex-shrink-0",
-    "p-2",
+    "px-2.5",
+    "py-2",
     "transition-colors",
     "duration-200",
     "perfect-flat",
