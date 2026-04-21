@@ -520,53 +520,51 @@ export const CreateContentModal: React.FC = () => {
         }
       >
         {/* Content type selection */}
-        <div className="flex gap-2">
+        <div className="flex">
           <button
             type="button"
             onClick={() => setContentType("text")}
             className={`
-            flex-1 flex items-center justify-center gap-1.5 p-4 rounded-xl
-            transition-colors duration-200 perfect-flat text-foreground
+            flex-1 flex items-center justify-center gap-1.5 p-4 rounded-l-xl
+            transition-colors duration-200 perfect-flat text-foreground uppercase text-sm
             ${contentType === "text" ? "bg-primary" : "bg-surface hover:bg-surface-variant"}
           `}
           >
-            <Type className="w-5 h-5" />
+            <Type className="w-4 h-4" />
             <span>Text</span>
           </button>
           <button
             type="button"
             onClick={() => setContentType("image")}
             className={`
-            flex-1 flex items-center justify-center gap-1.5 p-4 rounded-xl
-            transition-colors duration-200 perfect-flat text-foreground
+            flex-1 flex items-center justify-center gap-1.5 p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-sm
             ${contentType === "image" ? "bg-primary" : "bg-surface hover:bg-surface-variant"}
           `}
           >
-            <ImageIcon className="w-5 h-5" />
+            <ImageIcon className="w-4 h-4" />
             <span>Image</span>
           </button>
           <button
             type="button"
             onClick={() => setContentType("video")}
             className={`
-            flex-1 flex items-center justify-center gap-1.5 p-4 rounded-xl
-            transition-colors duration-200 perfect-flat text-foreground
+            flex-1 flex items-center justify-center gap-1.5 p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-sm
             ${contentType === "video" ? "bg-primary" : "bg-surface hover:bg-surface-variant"}
           `}
           >
-            <VideoIcon className="w-5 h-5" />
+            <VideoIcon className="w-4 h-4" />
             <span>Video</span>
           </button>
           <button
             type="button"
             onClick={() => setContentType("audio")}
             className={`
-            flex-1 flex items-center justify-center gap-1.5 p-4 rounded-xl
-            transition-colors duration-200 perfect-flat text-foreground
+            flex-1 flex items-center justify-center gap-1.5 p-4 rounded-r-xl
+            transition-colors duration-200 perfect-flat text-foreground uppercase text-sm
             ${contentType === "audio" ? "bg-primary" : "bg-surface hover:bg-surface-variant"}
           `}
           >
-            <AudioIcon className="w-5 h-5" />
+            <AudioIcon className="w-4 h-4" />
             <span>Audio</span>
           </button>
         </div>

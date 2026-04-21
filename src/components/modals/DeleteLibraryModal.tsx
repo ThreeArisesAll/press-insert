@@ -81,7 +81,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
             Cancel
           </ModalButton>
           <ModalButton variant="destructive" onClick={handleDelete} disabled={!canDelete}>
-            Confirm Delete
+            Confirm
           </ModalButton>
         </ModalActions>
       }

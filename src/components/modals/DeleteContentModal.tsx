@@ -85,7 +85,7 @@ export const DeleteContentModal: React.FC = () => {
             Cancel
           </ModalButton>
           <ModalButton variant="destructive" onClick={handleConfirm}>
-            Confirm Delete
+            Confirm
           </ModalButton>
         </ModalActions>
       }

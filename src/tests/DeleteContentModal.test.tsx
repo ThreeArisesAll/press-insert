@@ -70,7 +70,7 @@ describe("DeleteContentModal", () => {
 
     expect(screen.getByText("Delete Content")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirm Delete" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
     expect(
       screen.getByText("You are about to delete this content. This action cannot be undone!")
     ).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe("DeleteContentModal", () => {
   it("deletes content when confirm button is clicked", async () => {
     render(<DeleteContentModal />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Confirm Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith("delete_content", { id: 1 });
