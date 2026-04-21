@@ -56,7 +56,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     onAiOverlayVisibilityChange,
   }) => {
     const { onToggleStar, onEdit, onMove, onDelete, onApplyAiResult, onSaveAsNewContent } = actions;
-    const previewTextClassName = `text-xs truncate min-w-0 ${
+    const previewTextClassName = `text-xs font-medium truncate min-w-0 ${
       isSelected ? "text-background" : ""
     }`.trim();
 
