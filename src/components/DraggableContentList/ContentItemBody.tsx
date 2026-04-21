@@ -46,6 +46,7 @@ import type { BaseContentItemBodyProps } from "./types";
 export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.memo(
   ({
     content,
+    isSelected,
     idLabelClassName,
     actions,
     isStarUpdating,
@@ -535,7 +536,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             <ActionButtonTooltip content={content.is_starred ? "Unstar" : "Star"}>
               <button
                 type="button"
-                className={`${getButtonClassName()} ${
+                className={`${getButtonClassName(isSelected)} ${
                   isStarUpdating ? "opacity-50 cursor-not-allowed" : ""
                 }`.trim()}
                 onClick={(e) => onToggleStar(content.id, e)}
@@ -555,7 +556,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             <ActionButtonTooltip content="Edit">
               <button
                 type="button"
-                className={getButtonClassName()}
+                className={getButtonClassName(isSelected)}
                 onClick={(e) => {
                   e.stopPropagation();
                   onEdit(content.id);
@@ -570,7 +571,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             <ActionButtonTooltip content="Move to Another Library">
               <button
                 type="button"
-                className={getButtonClassName()}
+                className={getButtonClassName(isSelected)}
                 onClick={(e) => {
                   e.stopPropagation();
                   onMove(content.id);
@@ -583,7 +584,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
             <ContentItemAiActions
               content={content}
-              buttonClassName={getButtonClassName()}
+              buttonClassName={getButtonClassName(isSelected)}
               aiEngineConfig={aiEngineConfig}
               onApplyResult={onApplyAiResult}
               onOverlayVisibilityChange={onAiOverlayVisibilityChange}
@@ -594,7 +595,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             <ActionButtonTooltip content="Delete">
               <button
                 type="button"
-                className={getButtonClassName()}
+                className={getButtonClassName(isSelected)}
                 onClick={(e) => {
                   e.stopPropagation();
                   onDelete(content.id);
@@ -625,6 +626,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     // are memoized in the parent component (SortableContentItem).
     return (
       contentEquals &&
+      prev.isSelected === next.isSelected &&
       prev.idLabelClassName === next.idLabelClassName &&
       prev.isStarUpdating === next.isStarUpdating &&
       prev.showContentItemTooltip === next.showContentItemTooltip &&

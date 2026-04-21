@@ -90,6 +90,7 @@ export interface ActionButtonTooltipProps {
 
 export interface BaseContentItemBodyProps {
   content: Content;
+  isSelected: boolean;
   idLabelClassName: string;
   actions: ContentItemActions;
   isStarUpdating: boolean;

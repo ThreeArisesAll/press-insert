@@ -30,6 +30,7 @@ const mockOpenEditContentModal = vi.fn();
 const mockOpenMoveContentModal = vi.fn();
 const mockOpenDeleteContentModal = vi.fn();
 let mockInputMode: "normal" | "locate" | "combo" | "assemble" = "normal";
+let mockSelectedContentId: number | null = null;
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -63,7 +64,7 @@ vi.mock("../store", () => ({
       }) => unknown
     ) => {
       const state = {
-        selectedContentId: null,
+        selectedContentId: mockSelectedContentId,
         setSelectedContentId: vi.fn(),
         updateContent: vi.fn(),
         lastAddedContentId: null,
@@ -142,6 +143,7 @@ describe("DraggableContentList - Empty List Handling", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockInputMode = "normal";
+    mockSelectedContentId = null;
     vi.mocked(invoke).mockImplementation((command) => {
       if (command === "extract_template_variables") {
         return Promise.resolve([]);
@@ -687,6 +689,55 @@ describe("DraggableContentList - Empty List Handling", () => {
       expect(imageItem?.className).toContain("bg-surface");
       expect(textItem?.className).toContain("hover:bg-surface/80");
       expect(imageItem?.className).toContain("hover:bg-surface/80");
+    });
+
+    it("uses background-colored action button hover styles for selected content items", () => {
+      mockSelectedContentId = 4;
+
+      render(
+        <DndContext onDragEnd={vi.fn()}>
+          <DraggableContentList
+            contents={[
+              createMockContent({
+                id: 4,
+                content_type: "text",
+                text_value: "Selected item",
+              }),
+            ]}
+            libraryId={mockLibraryId}
+            height={mockHeight}
+          />
+        </DndContext>
+      );
+
+      const editButton = screen.getByRole("button", { name: "Edit" });
+
+      expect(editButton.className).toContain("hover:text-background");
+      expect(editButton.className).toContain("hover:[&_svg]:text-background");
+      expect(editButton.className).not.toContain("hover:text-primary");
+    });
+
+    it("keeps primary-colored action button hover styles for unselected content items", () => {
+      render(
+        <DndContext onDragEnd={vi.fn()}>
+          <DraggableContentList
+            contents={[
+              createMockContent({
+                id: 5,
+                content_type: "text",
+                text_value: "Unselected item",
+              }),
+            ]}
+            libraryId={mockLibraryId}
+            height={mockHeight}
+          />
+        </DndContext>
+      );
+
+      const editButton = screen.getByRole("button", { name: "Edit" });
+
+      expect(editButton.className).toContain("hover:text-primary");
+      expect(editButton.className).not.toContain("hover:text-background");
     });
 
     it("uses different left border colors for text, image, video and audio items", () => {

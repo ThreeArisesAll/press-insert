@@ -63,6 +63,7 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
     >
       <BaseContentItemBody
         content={content}
+        isSelected={isSelected}
         idLabelClassName={finalIdLabelClassName}
         actions={actions}
         isStarUpdating={isStarUpdating}
