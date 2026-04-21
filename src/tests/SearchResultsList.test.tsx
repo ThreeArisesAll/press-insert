@@ -84,6 +84,52 @@ describe("SearchResultsList", () => {
     expect(onSelectResult).toHaveBeenCalledWith(content);
   });
 
+  it("uses background-colored text and buttons for selected rows", () => {
+    const content = createContent({
+      id: 14,
+      display_id: 14,
+      content_type: "text",
+      text_value: "Selected snippet",
+    });
+
+    render(
+      <SearchResultsList
+        results={[content]}
+        selectedContentId={14}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Selected snippet").className).toContain("text-background");
+    expect(screen.getByRole("button", { name: "Edit" }).className).toContain("text-background");
+    expect(screen.getByRole("button", { name: "Edit" }).className).toContain("hover:text-foreground");
+  });
+
+  it("uses background-colored note text for selected media rows", () => {
+    const content = createContent({
+      id: 15,
+      display_id: 15,
+      content_type: "video",
+      note_text: "Selected note",
+    });
+
+    render(
+      <SearchResultsList
+        results={[content]}
+        selectedContentId={15}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Selected note").className).toContain("text-background");
+  });
+
   it("opens edit modal when clicking action button in search result row", () => {
     const content = createContent({
       id: 21,

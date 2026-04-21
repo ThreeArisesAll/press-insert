@@ -56,6 +56,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     onAiOverlayVisibilityChange,
   }) => {
     const { onToggleStar, onEdit, onMove, onDelete, onApplyAiResult, onSaveAsNewContent } = actions;
+    const previewTextClassName = `text-xs truncate min-w-0 ${
+      isSelected ? "text-background" : ""
+    }`.trim();
 
     // ============================================================
     // 预览文本计算
@@ -345,7 +348,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </button>
                 <div className="min-w-0 flex-1">
                   {noteTextPreview && (
-                    <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                    <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
                       {noteTextPreview}
                     </p>
                   )}
@@ -398,7 +401,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </button>
                 <div className="min-w-0 flex-1">
                   {noteTextPreview && (
-                    <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                    <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
                       {noteTextPreview}
                     </p>
                   )}
@@ -407,7 +410,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             ) : content.content_type === "video" ? (
               <div className="flex items-center gap-2 min-w-0">
                 {noteTextPreview && (
-                  <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                  <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
                     {noteTextPreview}
                   </p>
                 )}
@@ -454,7 +457,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </button>
                 <div className="min-w-0 flex-1">
                   {noteTextPreview && (
-                    <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                    <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
                       {noteTextPreview}
                     </p>
                   )}
@@ -463,7 +466,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             ) : content.content_type === "audio" ? (
               <div className="flex items-center gap-2 min-w-0">
                 {noteTextPreview && (
-                  <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                  <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
                     {noteTextPreview}
                   </p>
                 )}
@@ -491,7 +494,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     />
                   </button>
                 )}
-                <p className="text-xs truncate min-w-0" style={{ lineHeight: "1.25rem" }}>
+                <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
                   {truncatedPreview}
                 </p>
               </div>
@@ -545,7 +548,11 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 disabled={isStarUpdating}
               >
                 {content.is_starred ? (
-                  <StarFilled className="w-4 h-4 text-tertiary" />
+                  <StarFilled
+                    className={`w-4 h-4 ${
+                      isSelected ? "text-background group-hover:text-foreground" : "text-tertiary"
+                    }`.trim()}
+                  />
                 ) : (
                   <Star className="w-4 h-4" />
                 )}
