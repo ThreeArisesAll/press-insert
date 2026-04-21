@@ -61,7 +61,7 @@ export const LongTextEditModal: React.FC = () => {
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
         placeholder="Enter text content..."
-        className="block w-full h-[50vh] p-4 bg-surface rounded-xl resize-y overflow-y-auto scrollbar-hide transition-colors duration-200 perfect-flat"
+        className="block w-full h-[50vh] p-4 text-sm bg-surface rounded-xl resize-none overflow-y-auto scrollbar-hide transition-colors duration-200 perfect-flat"
         autoFocus
       />
     </ModalTemplate>
