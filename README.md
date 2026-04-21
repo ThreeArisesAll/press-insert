@@ -53,8 +53,7 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
   - `tiktok_script`
   - `x_post`
 - 支持自定义 AI function 与 provider 配置
-- 自定义 AI function 的 `user prompt template` 不能为空，且必须显式包含 `{{input}}`，避免请求静默丢掉当前内容文本
-- 缺少 `{{input}}` 的自定义 AI function 会在设置页保持 `DISABLED`，直到模板恢复引用当前内容文本
+- 自定义 AI function 的 `user prompt template` 需要包含 `{{input}}`；缺少时会在设置页保持 `DISABLED`，直到模板恢复引用当前内容文本
 - 当前 provider 类型覆盖：`openai`、`anthropic`、`openrouter`、`ollama`、`custom`
 
 ### 5. 许可与付费能力
@@ -62,7 +61,7 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 - Lemon Squeezy 许可激活与校验
 - 免费版当前限制为 **1 个自定义库**
 - 激活许可后可解锁无限自定义库
-- 当前产品策略为 **单设备生命周期绑定**，迁移 / 停用不对用户开放
+- 当前产品为 **单设备许可**，迁移 / 停用入口不开放
 
 ## 项目结构
 
