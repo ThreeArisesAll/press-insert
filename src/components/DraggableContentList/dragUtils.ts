@@ -333,7 +333,7 @@ export const getDefaultIdLabelClassName = (): string => {
  */
 export const getButtonClassName = (isSelected = false): string => {
   const hoverState = isSelected
-    ? "hover:text-background hover:[&_svg]:text-background"
+    ? "text-background hover:text-foreground hover:[&_svg]:text-foreground"
     : "hover:text-primary";
-  return `flex-shrink-0 p-1 rounded-md transition-all duration-200 bg-transparent ${hoverState} perfect-flat`;
+  return `group flex-shrink-0 p-1 rounded-md transition-all duration-200 bg-transparent ${hoverState} perfect-flat`;
 };
