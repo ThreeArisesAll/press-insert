@@ -35,7 +35,7 @@ export const DRAG_IMAGE_ROW_HEIGHT = DRAG_TEXT_ITEM_HEIGHT * 2 + DRAG_ROW_GAP;
 export const CONTENT_PREVIEW_MAX_LENGTH = 320;
 
 /** 内容项 Tooltip 最大长度 */
-export const CONTENT_ITEM_TOOLTIP_MAX_LENGTH = 240;
+export const CONTENT_ITEM_TOOLTIP_MAX_LENGTH = 320;
 
 /** 内容项 Tooltip 最大行数 */
 export const CONTENT_ITEM_TOOLTIP_MAX_LINES = 2;
