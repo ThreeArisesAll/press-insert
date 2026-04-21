@@ -331,6 +331,9 @@ export const getDefaultIdLabelClassName = (): string => {
 /**
  * 获取按钮基础类名
  */
-export const getButtonClassName = (): string => {
-  return "flex-shrink-0 p-1 rounded-md transition-all duration-200 bg-transparent hover:text-primary perfect-flat";
+export const getButtonClassName = (isSelected = false): string => {
+  const hoverState = isSelected
+    ? "hover:text-background hover:[&_svg]:text-background"
+    : "hover:text-primary";
+  return `flex-shrink-0 p-1 rounded-md transition-all duration-200 bg-transparent ${hoverState} perfect-flat`;
 };
