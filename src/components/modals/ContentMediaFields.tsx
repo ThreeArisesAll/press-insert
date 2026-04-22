@@ -1,0 +1,157 @@
+import React from "react";
+import { Upload } from "../icons";
+import { InputWithExpandButton } from "./TextareaWithExpandButton";
+
+type ModalFieldSource = "create" | "edit";
+
+type NoteImageFieldProps = {
+  inputId: string;
+  inputRef: React.RefObject<HTMLInputElement>;
+  onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  previewSrc: string;
+  previewAlt: string;
+  previewButtonAriaLabel: string;
+  onOpenPreview: () => void;
+  onOpenFilePicker: () => void;
+  emptyStateLabel: string;
+  removeAction?: React.JSX.Element;
+};
+
+type MediaContentFieldProps = {
+  inputId: string;
+  inputRef: React.RefObject<HTMLInputElement>;
+  accept: string;
+  onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  hasPreview: boolean;
+  renderPreviewTrigger: () => React.JSX.Element;
+  onOpenFilePicker: () => void;
+  uploadLabel: string;
+  changeButtonLabel?: string;
+  changeButtonAriaLabel?: string;
+  noteValue: string;
+  onNoteChange: (value: string) => void;
+  notePlaceholder: string;
+  source: ModalFieldSource;
+};
+
+export function NoteImageField({
+  inputId,
+  inputRef,
+  onFileChange,
+  previewSrc,
+  previewAlt,
+  previewButtonAriaLabel,
+  onOpenPreview,
+  onOpenFilePicker,
+  emptyStateLabel,
+  removeAction,
+}: NoteImageFieldProps): React.JSX.Element {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-foreground">Image Note (Optional)</p>
+        {removeAction}
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        onChange={onFileChange}
+        className="hidden"
+        id={inputId}
+      />
+      {previewSrc ? (
+        <div className="flex items-center justify-center gap-2 w-full h-20 rounded-xl bg-surface">
+          <button
+            type="button"
+            onClick={onOpenPreview}
+            aria-label={previewButtonAriaLabel}
+            className="rounded-sm perfect-flat"
+          >
+            <img src={previewSrc} alt={previewAlt} className="max-h-14 object-cover rounded-sm" />
+          </button>
+          <button
+            type="button"
+            onClick={onOpenFilePicker}
+            className="text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200"
+          >
+            Click to change
+          </button>
+        </div>
+      ) : (
+        <label
+          htmlFor={inputId}
+          className="flex items-center justify-center gap-2 text-center w-full h-20 rounded-xl bg-surface cursor-pointer"
+        >
+          <Upload className="w-5 h-5 text-foreground-variant" />
+          <span className="text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
+            {emptyStateLabel}
+          </span>
+        </label>
+      )}
+    </div>
+  );
+}
+
+export function MediaContentField({
+  inputId,
+  inputRef,
+  accept,
+  onFileChange,
+  hasPreview,
+  renderPreviewTrigger,
+  onOpenFilePicker,
+  uploadLabel,
+  changeButtonLabel = "Click to change",
+  changeButtonAriaLabel,
+  noteValue,
+  onNoteChange,
+  notePlaceholder,
+  source,
+}: MediaContentFieldProps): React.JSX.Element {
+  return (
+    <div className="space-y-4">
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        onChange={onFileChange}
+        className="hidden"
+        id={inputId}
+      />
+      {hasPreview ? (
+        <div className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface">
+          {renderPreviewTrigger()}
+          <button
+            type="button"
+            onClick={onOpenFilePicker}
+            aria-label={changeButtonAriaLabel}
+            className="text-sm mt-2 text-foreground-variant hover:text-foreground transition-colors duration-200"
+          >
+            {changeButtonLabel}
+          </button>
+        </div>
+      ) : (
+        <label
+          htmlFor={inputId}
+          className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface cursor-pointer"
+        >
+          <Upload className="w-10 h-10 text-foreground-variant" />
+          <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
+            {uploadLabel}
+          </span>
+        </label>
+      )}
+      <div className="space-y-2">
+        <p className="text-sm text-foreground">Text Note (Optional)</p>
+        <InputWithExpandButton
+          value={noteValue}
+          onChange={onNoteChange}
+          placeholder={notePlaceholder}
+          source={source}
+          className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+        />
+      </div>
+    </div>
+  );
+}

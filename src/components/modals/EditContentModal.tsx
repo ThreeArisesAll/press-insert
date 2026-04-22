@@ -1,12 +1,13 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentStore, useAppStore } from "../../store";
-import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, Upload } from "../icons";
+import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
-import { TextareaWithExpandButton, InputWithExpandButton } from "./TextareaWithExpandButton";
+import { TextareaWithExpandButton } from "./TextareaWithExpandButton";
+import { MediaContentField, NoteImageField } from "./ContentMediaFields";
 import type { Content } from "../../types";
 import { getContentDisplayId } from "../../utils/contentDisplayId";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
@@ -635,10 +636,18 @@ export function EditContentModal(): React.JSX.Element | null {
               placeholder="Enter text content..."
               source="edit"
             />
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-foreground">Image Note (Optional)</p>
-                {noteImagePreviewUrl && (
+            <NoteImageField
+              inputId="note-image-upload-edit"
+              inputRef={noteImageInputRef}
+              onFileChange={handleNoteImageSelect}
+              previewSrc={displayNoteImagePreviewSrc}
+              previewAlt="Note preview"
+              previewButtonAriaLabel="Open note image preview"
+              onOpenPreview={() => openImagePreview(displayNoteImagePreviewSrc)}
+              onOpenFilePicker={() => noteImageInputRef.current?.click()}
+              emptyStateLabel="Upload new note image"
+              removeAction={
+                noteImagePreviewUrl ? (
                   <button
                     type="button"
                     className="text-sm text-foreground hover:text-secondary transition-colors duration-200"
@@ -646,248 +655,148 @@ export function EditContentModal(): React.JSX.Element | null {
                   >
                     Remove
                   </button>
-                )}
-              </div>
-              <input
-                ref={noteImageInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleNoteImageSelect}
-                className="hidden"
-                id="note-image-upload-edit"
-              />
-              {noteImagePreviewUrl ? (
-                <div className="flex items-center justify-center gap-2 w-full h-20 rounded-xl bg-surface">
-                  <button
-                    type="button"
-                    onClick={() => openImagePreview(displayNoteImagePreviewSrc)}
-                    aria-label="Open note image preview"
-                    className="rounded-sm perfect-flat"
-                  >
-                    <img
-                      src={displayNoteImagePreviewSrc}
-                      alt="Note preview"
-                      className="max-h-14 object-cover rounded-sm"
-                    />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => noteImageInputRef.current?.click()}
-                    className="text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200"
-                  >
-                    Click to change
-                  </button>
-                </div>
-              ) : (
-                <label
-                  htmlFor="note-image-upload-edit"
-                  className="flex items-center justify-center gap-2 text-center w-full h-20 rounded-xl bg-surface cursor-pointer"
-                >
-                  <Upload className="w-5 h-5 text-foreground-variant" />
-                  <span className="text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
-                    Upload new note image
-                  </span>
-                </label>
-              )}
-            </div>
+                ) : undefined
+              }
+            />
           </div>
         )}
 
         {contentType !== "text" && (
-          <div className="space-y-4">
+          <>
             {contentType === "image" && (
-              <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                  id="image-upload-edit"
-                />
-                {imagePreviewUrl ? (
-                  <div className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface">
-                    <button
-                      type="button"
-                      onClick={() => openImagePreview(displayImagePreviewSrc)}
-                      aria-label="Open image preview"
-                      className="rounded-sm perfect-flat"
-                    >
-                      <img
-                        src={displayImagePreviewSrc}
-                        alt="Preview"
-                        className="max-h-24 object-contain rounded-sm"
-                      />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="mt-2 text-sm text-foreground-variant hover:text-foreground transition-colors duration-200"
-                    >
-                      Click to change
-                    </button>
-                  </div>
-                ) : (
-                  <label
-                    htmlFor="image-upload-edit"
-                    className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface cursor-pointer"
+              <MediaContentField
+                inputId="image-upload-edit"
+                inputRef={fileInputRef}
+                accept="image/*"
+                onFileChange={handleFileSelect}
+                hasPreview={Boolean(imagePreviewUrl)}
+                renderPreviewTrigger={() => (
+                  <button
+                    type="button"
+                    onClick={() => openImagePreview(displayImagePreviewSrc)}
+                    aria-label="Open image preview"
+                    className="rounded-sm perfect-flat"
                   >
-                    <Upload className="w-10 h-10 text-foreground-variant" />
-                    <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
-                      Upload new image
-                    </span>
-                  </label>
+                    <img
+                      src={displayImagePreviewSrc}
+                      alt="Preview"
+                      className="max-h-24 object-contain rounded-sm"
+                    />
+                  </button>
                 )}
-              </>
+                onOpenFilePicker={() => fileInputRef.current?.click()}
+                uploadLabel="Upload new image"
+                noteValue={noteText}
+                onNoteChange={setNoteText}
+                notePlaceholder={getNotePlaceholder(contentType)}
+                source="edit"
+              />
             )}
 
             {contentType === "video" && (
-              <>
-                <input
-                  ref={videoInputRef}
-                  type="file"
-                  accept="video/*"
-                  onChange={handleVideoSelect}
-                  className="hidden"
-                  id="video-upload-edit"
-                />
-                {displayVideoPreviewSrc ? (
-                  <div className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface">
-                    <button
-                      type="button"
-                      onClick={() => openVideoPreview(displayVideoPreviewSrc)}
-                      aria-label="Open video preview"
-                      className="group relative rounded-sm perfect-flat"
-                    >
-                      <video
-                        src={displayVideoPreviewSrc}
-                        muted
-                        playsInline
-                        preload="metadata"
-                        className="max-h-24 object-contain rounded-sm"
-                      />
-                      <span
-                        data-testid="edit-video-thumbnail-play-icon"
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                      >
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            className="h-6 w-6 translate-x-px"
-                          >
-                            <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                          </svg>
-                        </span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => videoInputRef.current?.click()}
-                      aria-label="Click to change video"
-                      className="text-sm mt-2 text-foreground-variant hover:text-foreground transition-colors duration-200"
-                    >
-                      Click to change
-                    </button>
-                  </div>
-                ) : (
-                  <label
-                    htmlFor="video-upload-edit"
-                    className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface cursor-pointer"
+              <MediaContentField
+                inputId="video-upload-edit"
+                inputRef={videoInputRef}
+                accept="video/*"
+                onFileChange={handleVideoSelect}
+                hasPreview={Boolean(displayVideoPreviewSrc)}
+                renderPreviewTrigger={() => (
+                  <button
+                    type="button"
+                    onClick={() => openVideoPreview(displayVideoPreviewSrc)}
+                    aria-label="Open video preview"
+                    className="group relative rounded-sm perfect-flat"
                   >
-                    <Upload className="w-10 h-10 text-foreground-variant" />
-                    <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
-                      Upload new video
+                    <video
+                      src={displayVideoPreviewSrc}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="max-h-24 object-contain rounded-sm"
+                    />
+                    <span
+                      data-testid="edit-video-thumbnail-play-icon"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                    >
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          className="h-6 w-6 translate-x-px"
+                        >
+                          <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                        </svg>
+                      </span>
                     </span>
-                  </label>
+                  </button>
                 )}
-              </>
+                onOpenFilePicker={() => videoInputRef.current?.click()}
+                uploadLabel="Upload new video"
+                changeButtonAriaLabel="Click to change video"
+                noteValue={noteText}
+                onNoteChange={setNoteText}
+                notePlaceholder={getNotePlaceholder(contentType)}
+                source="edit"
+              />
             )}
 
             {contentType === "audio" && (
-              <>
-                <input
-                  ref={audioInputRef}
-                  type="file"
-                  accept="audio/*"
-                  onChange={handleAudioSelect}
-                  className="hidden"
-                  id="audio-upload-edit"
-                />
-                {audioPath ? (
-                  <div className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface">
-                    <button
-                      type="button"
-                      onClick={() => openAudioPreview(displayAudioPreviewSrc)}
-                      aria-label="Open audio preview"
-                      className="group relative h-24 w-24 rounded-md overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.25)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.85)_70%,_rgba(0,0,0,0.95)_100%)]"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-0 flex items-center justify-center"
-                      >
-                        <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
-                      </span>
-                      <span
-                        data-testid="create-audio-thumbnail-play-icon"
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                      >
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            className="h-6 w-6 translate-x-px"
-                          >
-                            <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                          </svg>
-                        </span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => audioInputRef.current?.click()}
-                      className="text-sm mt-2 text-foreground-variant hover:text-foreground transition-colors duration-200"
-                    >
-                      Click to change
-                    </button>
-                  </div>
-                ) : (
-                  <label
-                    htmlFor="audio-upload-edit"
-                    className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface cursor-pointer"
+              <MediaContentField
+                inputId="audio-upload-edit"
+                inputRef={audioInputRef}
+                accept="audio/*"
+                onFileChange={handleAudioSelect}
+                hasPreview={Boolean(audioPath)}
+                renderPreviewTrigger={() => (
+                  <button
+                    type="button"
+                    onClick={() => openAudioPreview(displayAudioPreviewSrc)}
+                    aria-label="Open audio preview"
+                    className="group relative h-24 w-24 rounded-md overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
                   >
-                    <Upload className="w-10 h-10 text-foreground-variant" />
-                    <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
-                      Upload new audio
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.25)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.85)_70%,_rgba(0,0,0,0.95)_100%)]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 flex items-center justify-center"
+                    >
+                      <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
                     </span>
-                  </label>
+                    <span
+                      data-testid="create-audio-thumbnail-play-icon"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                    >
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          className="h-6 w-6 translate-x-px"
+                        >
+                          <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                        </svg>
+                      </span>
+                    </span>
+                  </button>
                 )}
-              </>
-            )}
-
-            <div className="space-y-2">
-              <p className="text-sm text-foreground">Text Note (Optional)</p>
-              <InputWithExpandButton
-                value={noteText}
-                onChange={setNoteText}
-                placeholder={getNotePlaceholder(contentType)}
+                onOpenFilePicker={() => audioInputRef.current?.click()}
+                uploadLabel="Upload new audio"
+                noteValue={noteText}
+                onNoteChange={setNoteText}
+                notePlaceholder={getNotePlaceholder(contentType)}
                 source="edit"
-                className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
               />
-            </div>
-          </div>
+            )}
+          </>
         )}
 
         <div className="space-y-2">
