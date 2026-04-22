@@ -56,8 +56,8 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
 
     const handleExpand = useCallback(() => {
       didOpenModalRef.current = true;
-      openFullTextEditorModal(value, source);
-    }, [value, source, openFullTextEditorModal]);
+      openFullTextEditorModal(value, source, placeholder);
+    }, [value, source, placeholder, openFullTextEditorModal]);
 
     const defaultClassName =
       inputType === "textarea"

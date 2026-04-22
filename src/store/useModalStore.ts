@@ -27,6 +27,7 @@ const INITIAL_MODAL_STATE = {
   isFullTextEditorModalOpen: false,
   longTextEditValue: "",
   longTextEditSource: null as "create" | "edit" | null,
+  longTextEditPlaceholder: "Enter text content...",
 } as const;
 
 export type LongTextEditSource = "create" | "edit";
@@ -59,6 +60,7 @@ export interface ModalStore {
   isFullTextEditorModalOpen: boolean;
   longTextEditValue: string;
   longTextEditSource: LongTextEditSource | null;
+  longTextEditPlaceholder: string;
 
   // Content modal operations
   openCreateContentModal: () => void;
@@ -87,7 +89,11 @@ export interface ModalStore {
   closeLicenseManager: () => void;
 
   // Long text editor modal operations
-  openFullTextEditorModal: (value: string, source: LongTextEditSource) => void;
+  openFullTextEditorModal: (
+    value: string,
+    source: LongTextEditSource,
+    placeholder?: string
+  ) => void;
   closeFullTextEditorModal: () => void;
   updateLongTextEditValue: (value: string) => void;
 
@@ -187,16 +193,18 @@ export const useModalStore = create<ModalStore>((set, get) => ({
   // Long Text Editor Modal Operations
   // ========================================================================
 
-  openFullTextEditorModal: (value, source) =>
+  openFullTextEditorModal: (value, source, placeholder) =>
     set({
       isFullTextEditorModalOpen: true,
       longTextEditValue: value,
       longTextEditSource: source,
+      longTextEditPlaceholder: placeholder ?? "Enter text content...",
     }),
   closeFullTextEditorModal: () =>
     set({
       isFullTextEditorModalOpen: false,
       longTextEditSource: null,
+      longTextEditPlaceholder: "Enter text content...",
       // Keep longTextEditValue so parent can read it after modal closes
     }),
   updateLongTextEditValue: (value) => set({ longTextEditValue: value }),

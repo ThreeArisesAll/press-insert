@@ -11,6 +11,7 @@ export const FullTextEditorModal: React.FC = () => {
     isFullTextEditorModalOpen,
     longTextEditValue,
     longTextEditSource,
+    longTextEditPlaceholder,
     closeFullTextEditorModal,
     updateLongTextEditValue,
   } = useModalStore();
@@ -60,7 +61,7 @@ export const FullTextEditorModal: React.FC = () => {
       <textarea
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
-        placeholder="Enter text content..."
+        placeholder={longTextEditPlaceholder}
         className="block w-full h-[60vh] p-4 text-sm bg-surface rounded-xl resize-none overflow-y-auto scrollbar-hide transition-colors duration-200 perfect-flat"
         autoFocus
       />

@@ -22,4 +22,15 @@ describe("FullTextEditorModal", () => {
     const textarea = screen.getByPlaceholderText("Enter text content...");
     expect(textarea).toHaveClass("block");
   });
+
+  it("uses the placeholder passed by expanded media note inputs", () => {
+    act(() => {
+      useModalStore.setState({
+        longTextEditPlaceholder: "Enter text note...",
+      });
+    });
+
+    render(<FullTextEditorModal />);
+    expect(screen.getByPlaceholderText("Enter text note...")).toBeInTheDocument();
+  });
 });
