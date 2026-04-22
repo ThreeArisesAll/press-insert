@@ -142,7 +142,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                     flex items-center gap-2 rounded-xl p-3 transition-colors duration-200
                     ${
                       targetLibraryId === library.id
-                        ? "bg-secondary/80"
+                        ? "bg-secondary"
                         : "bg-surface hover:bg-surface-variant"
                     }
                     ${isSubmitting ? "cursor-not-allowed opacity-50" : "cursor-pointer"}
@@ -156,7 +156,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                     checked={targetLibraryId === library.id}
                     onChange={() => setTargetLibraryId(library.id)}
                     disabled={isSubmitting}
-                    className="h-3.5 w-3.5 shrink-0 accent-primary"
+                    className="sr-only"
                   />
                   <span className="text-sm text-foreground">{library.name}</span>
                 </label>
