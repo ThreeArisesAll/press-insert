@@ -78,7 +78,7 @@ const LazyEditContentModal = lazyModal((module) => module.EditContentModal);
 const LazyDeleteContentModal = lazyModal((module) => module.DeleteContentModal);
 const LazyMoveContentModal = lazyModal((module) => module.MoveContentModal);
 const LazyTemplateVariablesModal = lazyModal((module) => module.TemplateVariablesModal);
-const LazyLongTextEditModal = lazyModal((module) => module.LongTextEditModal);
+const LazyFullTextEditorModal = lazyModal((module) => module.FullTextEditorModal);
 const LazySearchResultsList = React.lazy(async () => {
   const module = await import("./components/SearchResultsList");
   return { default: module.SearchResultsList };
@@ -180,7 +180,7 @@ const App = () => {
   const isLicenseManagerOpen = useModalStore((state) => state.isLicenseManagerOpen);
   const openLicenseManager = useModalStore((state) => state.openLicenseManager);
   const closeLicenseManager = useModalStore((state) => state.closeLicenseManager);
-  const isLongTextEditModalOpen = useModalStore((state) => state.isLongTextEditModalOpen);
+  const isFullTextEditorModalOpen = useModalStore((state) => state.isFullTextEditorModalOpen);
   const renamingLibraryId = useModalStore((state) => state.renamingLibraryId);
   const deletingLibraryId = useModalStore((state) => state.deletingLibraryId);
   const isTemplateVariablesModalOpen = useTemplateVariablesStore(
@@ -794,7 +794,7 @@ const App = () => {
           {isDeleteContentModalOpen && <LazyDeleteContentModal />}
           {isMoveContentModalOpen && <LazyMoveContentModal onMoveContent={handleMoveContent} />}
           {isTemplateVariablesModalOpen && <LazyTemplateVariablesModal />}
-          {isLongTextEditModalOpen && <LazyLongTextEditModal />}
+          {isFullTextEditorModalOpen && <LazyFullTextEditorModal />}
         </Suspense>
 
         {/* Quick Insert & Combo Insert indicators */}

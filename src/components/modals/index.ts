@@ -8,7 +8,7 @@ export { MoveContentModal } from "./MoveContentModal";
 export { LibraryImportExportWizardModal } from "./LibraryImportExportWizardModal";
 export { SettingsCenterModal } from "./SettingsCenterModal";
 export { TemplateVariablesModal } from "./TemplateVariablesModal";
-export { LongTextEditModal } from "./LongTextEditModal";
+export { FullTextEditorModal } from "./FullTextEditorModal";
 
 export type { CreateLibraryModalProps } from "./CreateLibraryModal";
 export type { RenameLibraryModalProps } from "./RenameLibraryModal";

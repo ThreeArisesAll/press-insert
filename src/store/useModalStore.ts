@@ -24,7 +24,7 @@ const INITIAL_MODAL_STATE = {
   isImportExportWizardOpen: false,
   renamingLibraryId: null,
   deletingLibraryId: null,
-  isLongTextEditModalOpen: false,
+  isFullTextEditorModalOpen: false,
   longTextEditValue: "",
   longTextEditSource: null as "create" | "edit" | null,
 } as const;
@@ -56,7 +56,7 @@ export interface ModalStore {
   deletingLibraryId: number | null;
 
   // Long text editor modal state
-  isLongTextEditModalOpen: boolean;
+  isFullTextEditorModalOpen: boolean;
   longTextEditValue: string;
   longTextEditSource: LongTextEditSource | null;
 
@@ -87,8 +87,8 @@ export interface ModalStore {
   closeLicenseManager: () => void;
 
   // Long text editor modal operations
-  openLongTextEditModal: (value: string, source: LongTextEditSource) => void;
-  closeLongTextEditModal: () => void;
+  openFullTextEditorModal: (value: string, source: LongTextEditSource) => void;
+  closeFullTextEditorModal: () => void;
   updateLongTextEditValue: (value: string) => void;
 
   // Close all modals
@@ -187,15 +187,15 @@ export const useModalStore = create<ModalStore>((set, get) => ({
   // Long Text Editor Modal Operations
   // ========================================================================
 
-  openLongTextEditModal: (value, source) =>
+  openFullTextEditorModal: (value, source) =>
     set({
-      isLongTextEditModalOpen: true,
+      isFullTextEditorModalOpen: true,
       longTextEditValue: value,
       longTextEditSource: source,
     }),
-  closeLongTextEditModal: () =>
+  closeFullTextEditorModal: () =>
     set({
-      isLongTextEditModalOpen: false,
+      isFullTextEditorModalOpen: false,
       longTextEditSource: null,
       // Keep longTextEditValue so parent can read it after modal closes
     }),
@@ -226,7 +226,7 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       state.isRenameLibraryModalOpen ||
       state.isDeleteLibraryModalOpen ||
       state.isImportExportWizardOpen ||
-      state.isLongTextEditModalOpen
+      state.isFullTextEditorModalOpen
     );
   },
 

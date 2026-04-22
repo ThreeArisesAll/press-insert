@@ -38,26 +38,26 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
   ({ value, onChange, placeholder, className, source, inputType }) => {
     // Individual selectors - only re-renders when these specific values change
     // (following project pattern from useAppStore.ts to avoid TypeScript type issues with shallow)
-    const openLongTextEditModal = useModalStore((s) => s.openLongTextEditModal);
+    const openFullTextEditorModal = useModalStore((s) => s.openFullTextEditorModal);
     const longTextEditValue = useModalStore((s) => s.longTextEditValue);
-    const isLongTextEditModalOpen = useModalStore((s) => s.isLongTextEditModalOpen);
+    const isFullTextEditorModalOpen = useModalStore((s) => s.isFullTextEditorModalOpen);
 
     const didOpenModalRef = React.useRef(false);
 
     // When modal closes and we opened it, apply the edited value
     useEffect(() => {
-      if (!isLongTextEditModalOpen && didOpenModalRef.current) {
+      if (!isFullTextEditorModalOpen && didOpenModalRef.current) {
         if (longTextEditValue !== value) {
           onChange(longTextEditValue);
         }
         didOpenModalRef.current = false;
       }
-    }, [isLongTextEditModalOpen, longTextEditValue, value, onChange]);
+    }, [isFullTextEditorModalOpen, longTextEditValue, value, onChange]);
 
     const handleExpand = useCallback(() => {
       didOpenModalRef.current = true;
-      openLongTextEditModal(value, source);
-    }, [value, source, openLongTextEditModal]);
+      openFullTextEditorModal(value, source);
+    }, [value, source, openFullTextEditorModal]);
 
     const defaultClassName =
       inputType === "textarea"

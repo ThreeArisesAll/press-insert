@@ -322,7 +322,7 @@ vi.mock("../components/modals", () => ({
   DeleteContentModal: () => null,
   MoveContentModal: () => null,
   TemplateVariablesModal: () => null,
-  LongTextEditModal: () => null,
+  FullTextEditorModal: () => null,
 }));
 
 vi.mock("../components/InputIndicator", () => ({

@@ -3,15 +3,15 @@ import { useModalStore } from "../../store";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 
 /**
- * LongTextEditModal Component
+ * FullTextEditorModal Component
  * Modal for editing long text content with a larger, more comfortable textarea
  */
-export const LongTextEditModal: React.FC = () => {
+export const FullTextEditorModal: React.FC = () => {
   const {
-    isLongTextEditModalOpen,
+    isFullTextEditorModalOpen,
     longTextEditValue,
     longTextEditSource,
-    closeLongTextEditModal,
+    closeFullTextEditorModal,
     updateLongTextEditValue,
   } = useModalStore();
 
@@ -20,15 +20,15 @@ export const LongTextEditModal: React.FC = () => {
 
   // Reset local value when modal opens with new value
   useEffect(() => {
-    if (isLongTextEditModalOpen) {
+    if (isFullTextEditorModalOpen) {
       setLocalValue(longTextEditValue);
     }
-  }, [isLongTextEditModalOpen, longTextEditValue]);
+  }, [isFullTextEditorModalOpen, longTextEditValue]);
 
   const handleClose = useCallback(() => {
     setLocalValue("");
-    closeLongTextEditModal();
-  }, [closeLongTextEditModal]);
+    closeFullTextEditorModal();
+  }, [closeFullTextEditorModal]);
 
   const handleSave = useCallback(() => {
     updateLongTextEditValue(localValue);
@@ -41,7 +41,7 @@ export const LongTextEditModal: React.FC = () => {
 
   return (
     <ModalTemplate
-      isOpen={isLongTextEditModalOpen}
+      isOpen={isFullTextEditorModalOpen}
       onClose={handleClose}
       onConfirmShortcut={handleSave}
       title="Edit Text"

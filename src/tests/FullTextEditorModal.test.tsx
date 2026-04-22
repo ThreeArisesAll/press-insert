@@ -1,15 +1,15 @@
 import React from "react";
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { LongTextEditModal } from "../components/modals/LongTextEditModal";
+import { FullTextEditorModal } from "../components/modals/FullTextEditorModal";
 import { useModalStore } from "../store/useModalStore";
 
-describe("LongTextEditModal", () => {
+describe("FullTextEditorModal", () => {
   beforeEach(() => {
     act(() => {
       useModalStore.getState().closeAllModals();
       useModalStore.setState({
-        isLongTextEditModalOpen: true,
+        isFullTextEditorModalOpen: true,
         longTextEditValue: "Sample text",
         longTextEditSource: "create",
       });
@@ -17,7 +17,7 @@ describe("LongTextEditModal", () => {
   });
 
   it("renders textarea as a block-level element to avoid extra baseline spacing before footer", () => {
-    render(<LongTextEditModal />);
+    render(<FullTextEditorModal />);
 
     const textarea = screen.getByPlaceholderText("Enter text content...");
     expect(textarea).toHaveClass("block");
