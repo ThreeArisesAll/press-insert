@@ -146,7 +146,7 @@ describe("EditContentModal image preview", () => {
       expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Click to change note image" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to change" }));
     expect(noteInputClickSpy).toHaveBeenCalledTimes(1);
   });
 

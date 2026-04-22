@@ -565,7 +565,7 @@ export const EditContentModal: React.FC = () => {
                     onClick={() => noteImageInputRef.current?.click()}
                     className="text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200"
                   >
-                    Click to change note image
+                    Click to change
                   </button>
                 </div>
               ) : (
