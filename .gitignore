@@ -119,3 +119,6 @@
 **/.workbuddy/
 
 **/*.cpq
+
+**/.claude/
+**/.codex/
