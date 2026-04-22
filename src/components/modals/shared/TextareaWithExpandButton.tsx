@@ -89,8 +89,8 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
           type="button"
           onClick={handleExpand}
           className={`absolute ${buttonPositionClass} p-1.5 rounded-sm bg-surface-variant hover:bg-secondary text-foreground transition-colors duration-200 perfect-flat`}
-          aria-label="Expand to larger editor"
-          title="Expand to larger editor"
+          aria-label="Expand to full editor"
+          title="Expand to full editor"
         >
           <ExpandIcon />
         </button>
