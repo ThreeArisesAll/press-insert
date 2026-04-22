@@ -21,6 +21,7 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 - **Direct Insert**：在其他应用中输入 `*-Rapid ID` 或 `*-Rapid ID+Rapid ID+...`，按 `Enter` 直接触发插入
 - **Quick Insert**：在主窗口输入 `Rapid ID`，按 `Enter` 插入到其他应用
 - **Combo Insert**：使用 `Rapid ID+Rapid ID+Rapid ID` 表达式按顺序组合插入多个内容项到其他应用
+- 在内容列表与搜索结果中，鼠标中键点击内容项可直接触发单项插入（仅 `normal` 输入模式生效；在按钮、输入框等交互控件上不会触发该插入）
 - 对于 `text`、`image`、`video`、`audio` 这几类内容，Press Insert 负责按内容本身准备剪贴板载荷并触发粘贴，不会预判目标应用“是否支持”该类型；最终是否能被接收，由目标应用自己决定
 
 ### 2. 内容与库管理
@@ -28,6 +29,7 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 - 库类型：`clipboard`、`custom`
 - 内容类型：`text`、`image`、`video`、`audio`
 - 支持星标内容、拖拽排序、跨库移动
+- 按住 `Shift` 拖拽内容时，同库重排会被临时抑制，以减少内容列表滚动或行间碰撞对跨库操作的干扰
 - 自定义库支持 Press Insert `JSON` 导入 / 导出
 - 自定义库支持导入 CopyQ 经典导出文件 `*.cpq`，按 CopyQ tab 映射为新的自定义库
 - 剪贴板历史库与每个自定义库当前均保留最多 `1000` 条内容，超限时自动淘汰最旧条目
