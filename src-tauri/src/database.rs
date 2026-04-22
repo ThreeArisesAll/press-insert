@@ -43,7 +43,7 @@ const DEFAULT_CLIPBOARD_LIBRARY_TYPE: &str = "clipboard";
 pub(crate) const MAX_LIBRARY_CONTENT_ITEMS: usize = 1000;
 static CONTENT_IMAGE_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
 const SQLITE_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
-const CURRENT_SCHEMA_VERSION: i64 = 7;
+const CURRENT_SCHEMA_VERSION: i64 = 8;
 const SCHEMA_META_KEY_VERSION: &str = "schema_version";
 const MAX_IMAGE_DATA_URL_FILE_BYTES: u64 = 12 * 1024 * 1024;
 const MAX_VIDEO_FILE_BYTES: u64 = 500 * 1024 * 1024;
@@ -862,6 +862,137 @@ mod tests {
             )
             .expect("fingerprint should be queryable");
         assert_eq!(fingerprint, None);
+    }
+
+    #[test]
+    fn migrate_v7_display_id_schema_renames_column_to_rapid_id() {
+        let (_temp_dir, db_path) = setup_file_test_db();
+        drop(std::fs::remove_file(&db_path));
+
+        let db = open_file_test_db(&db_path);
+        db.conn
+            .execute_batch(
+                "CREATE TABLE libraries (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    library_type TEXT NOT NULL,
+                    position INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL
+                );
+                CREATE TABLE contents (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    display_id INTEGER NOT NULL,
+                    library_id INTEGER NOT NULL,
+                    content_type TEXT NOT NULL,
+                    text_value TEXT,
+                    image_path TEXT,
+                    video_path TEXT,
+                    audio_path TEXT,
+                    note_text TEXT,
+                    note_image_path TEXT,
+                    tags TEXT NOT NULL DEFAULT '[]',
+                    content_fingerprint TEXT,
+                    is_starred BOOLEAN NOT NULL DEFAULT 0,
+                    position INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL,
+                    FOREIGN KEY (library_id) REFERENCES libraries(id) ON DELETE CASCADE
+                );
+                CREATE TABLE schema_meta (
+                    key TEXT PRIMARY KEY,
+                    value INTEGER NOT NULL
+                );
+                CREATE UNIQUE INDEX idx_contents_display_id ON contents(display_id);",
+            )
+            .expect("legacy display_id schema should be created");
+
+        db.conn
+            .execute(
+                "INSERT INTO libraries (name, library_type, position, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params!["Legacy", "custom", 0_i64, 1_i64, 1_i64],
+            )
+            .expect("legacy library should be inserted");
+        db.conn
+            .execute(
+                "INSERT INTO contents (
+                    display_id, library_id, content_type, text_value, image_path, video_path,
+                    audio_path, note_text, note_image_path, tags, content_fingerprint,
+                    is_starred, position, created_at, updated_at
+                 ) VALUES (?1, ?2, ?3, ?4, NULL, NULL, NULL, NULL, NULL, ?5, NULL, 0, ?6, ?7, ?8)",
+                params![
+                    42_i64,
+                    1_i64,
+                    "text",
+                    "legacy text",
+                    "[]",
+                    0_i64,
+                    1_i64,
+                    1_i64
+                ],
+            )
+            .expect("legacy content should be inserted");
+        db.conn
+            .execute(
+                "INSERT INTO schema_meta (key, value) VALUES (?1, ?2)",
+                params![SCHEMA_META_KEY_VERSION, 7_i64],
+            )
+            .expect("legacy schema version should be seeded");
+
+        db.run_migrations()
+            .expect("display_id schema should migrate to rapid_id");
+
+        let schema_version = db
+            .get_schema_version()
+            .expect("schema version should be queryable after migration");
+        assert_eq!(schema_version, CURRENT_SCHEMA_VERSION);
+
+        let columns: Vec<String> = db
+            .conn
+            .prepare("SELECT name FROM pragma_table_info('contents') ORDER BY cid ASC")
+            .expect("column introspection query should prepare")
+            .query_map([], |row| row.get(0))
+            .expect("column introspection should execute")
+            .collect::<SqliteResult<Vec<String>>>()
+            .expect("column names should collect");
+        assert!(
+            columns.iter().any(|column| column == "rapid_id"),
+            "migrated schema should expose rapid_id"
+        );
+        assert!(
+            !columns.iter().any(|column| column == "display_id"),
+            "migrated schema should drop display_id"
+        );
+
+        let rapid_id: i64 = db
+            .conn
+            .query_row("SELECT rapid_id FROM contents WHERE id = 1", [], |row| {
+                row.get(0)
+            })
+            .expect("migrated rapid_id should be queryable");
+        assert_eq!(rapid_id, 42);
+
+        let index_names: Vec<String> = db
+            .conn
+            .prepare("SELECT name FROM pragma_index_list('contents') ORDER BY name ASC")
+            .expect("index introspection query should prepare")
+            .query_map([], |row| row.get(0))
+            .expect("index introspection should execute")
+            .collect::<SqliteResult<Vec<String>>>()
+            .expect("index names should collect");
+        assert!(
+            index_names
+                .iter()
+                .any(|name| name == "idx_contents_rapid_id"),
+            "rapid_id index should exist after migration"
+        );
+        assert!(
+            !index_names
+                .iter()
+                .any(|name| name == "idx_contents_display_id"),
+            "legacy display_id index should be removed after migration"
+        );
     }
 
     #[test]

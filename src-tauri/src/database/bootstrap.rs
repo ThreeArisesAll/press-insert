@@ -217,7 +217,7 @@ impl Database {
         let mut schema_version = self.get_schema_version()?;
         if schema_version < 1 {
             self.migrate_license_table()?;
-            self.migrate_contents_table()?;
+            self.migrate_contents_rapid_id_column()?;
             self.ensure_content_rapid_ids()?;
             self.set_schema_version(1)?;
             schema_version = 1;
@@ -257,6 +257,13 @@ impl Database {
             self.ensure_content_rapid_ids()?;
             self.set_schema_version(7)?;
             schema_version = 7;
+        }
+
+        if schema_version < 8 {
+            self.migrate_contents_rapid_id_column()?;
+            self.ensure_content_rapid_ids()?;
+            self.set_schema_version(8)?;
+            schema_version = 8;
         }
 
         self.create_content_indexes()?;
@@ -395,7 +402,7 @@ impl Database {
         Ok(())
     }
 
-    fn migrate_contents_table(&self) -> SqliteResult<()> {
+    fn migrate_contents_rapid_id_column(&self) -> SqliteResult<()> {
         let has_rapid_id: i64 = self
             .conn
             .query_row(
@@ -405,9 +412,30 @@ impl Database {
             )
             .unwrap_or(0);
 
+        let has_display_id: i64 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('contents') WHERE name='display_id'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap_or(0);
+
+        self.conn
+            .execute("DROP INDEX IF EXISTS idx_contents_display_id", [])?;
+        self.conn
+            .execute("DROP INDEX IF EXISTS idx_contents_library_display_id", [])?;
+
         if has_rapid_id == 0 {
-            self.conn
-                .execute("ALTER TABLE contents ADD COLUMN rapid_id INTEGER", [])?;
+            if has_display_id > 0 {
+                self.conn.execute(
+                    "ALTER TABLE contents RENAME COLUMN display_id TO rapid_id",
+                    [],
+                )?;
+            } else {
+                self.conn
+                    .execute("ALTER TABLE contents ADD COLUMN rapid_id INTEGER", [])?;
+            }
         }
 
         Ok(())
