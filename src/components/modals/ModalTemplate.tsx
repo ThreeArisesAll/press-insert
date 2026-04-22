@@ -8,7 +8,7 @@ import {
   MODAL_CONTENT_STATE_CLASS,
   MODAL_OVERLAY_BASE_CLASS,
   MODAL_OVERLAY_STATE_CLASS,
-} from "./modalStyles";
+} from "./common/modalStyles";
 
 export interface ModalTemplateProps {
   isOpen: boolean;
