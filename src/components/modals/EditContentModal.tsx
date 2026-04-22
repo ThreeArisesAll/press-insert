@@ -575,7 +575,7 @@ export const EditContentModal: React.FC = () => {
                 >
                   <Upload className="w-5 h-5 text-foreground-variant" />
                   <span className="text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
-                    Click to upload note image
+                    Upload new note image
                   </span>
                 </label>
               )}
@@ -613,7 +613,7 @@ export const EditContentModal: React.FC = () => {
                   onClick={() => fileInputRef.current?.click()}
                   className="mt-2 text-sm text-foreground-variant hover:text-foreground transition-colors duration-200"
                 >
-                  Click to change image
+                  Click to change
                 </button>
               </div>
             ) : (
@@ -688,7 +688,7 @@ export const EditContentModal: React.FC = () => {
                   onClick={() => videoInputRef.current?.click()}
                   className="text-sm mt-2 text-foreground-variant hover:text-foreground transition-colors duration-200"
                 >
-                  Click to change video
+                  Click to change
                 </button>
               </div>
             ) : (
@@ -698,7 +698,7 @@ export const EditContentModal: React.FC = () => {
               >
                 <Upload className="w-10 h-10 text-foreground-variant" />
                 <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
-                  Upload video
+                  Upload new video
                 </span>
               </label>
             )}
@@ -770,7 +770,7 @@ export const EditContentModal: React.FC = () => {
                   onClick={() => audioInputRef.current?.click()}
                   className="text-sm mt-2 text-foreground-variant hover:text-foreground transition-colors duration-200"
                 >
-                  Click to change audio
+                  Click to change
                 </button>
               </div>
             ) : (
@@ -780,7 +780,7 @@ export const EditContentModal: React.FC = () => {
               >
                 <Upload className="w-10 h-10 text-foreground-variant" />
                 <span className="mt-2 text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
-                  Upload audio
+                  Upload new audio
                 </span>
               </label>
             )}
