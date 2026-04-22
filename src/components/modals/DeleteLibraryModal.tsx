@@ -4,7 +4,7 @@ import ModalTemplate, {
   ModalButton,
   ModalSection,
   ModalFieldGroup,
-} from "./ModalTemplate";
+} from "./common/ModalTemplate";
 
 export interface DeleteLibraryModalProps {
   isOpen: boolean;

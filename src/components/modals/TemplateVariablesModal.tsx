@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup } from "./ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup } from "./common/ModalTemplate";
 import { useModalStore } from "../../store/useModalStore";
 import { useTemplateVariablesStore } from "../../store/useTemplateVariablesStore";
 

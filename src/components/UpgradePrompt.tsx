@@ -6,7 +6,11 @@
 
 import React, { useState } from "react";
 import { CrownIcon, CheckIcon } from "./icons";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./modals/ModalTemplate";
+import ModalTemplate, {
+  ModalActions,
+  ModalButton,
+  ModalSection,
+} from "./modals/common/ModalTemplate";
 import { openPurchasePage } from "../utils/externalLinks";
 
 // ============================================================================

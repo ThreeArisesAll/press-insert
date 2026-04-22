@@ -7,7 +7,7 @@ import ModalTemplate, {
   ModalButton,
   ModalFieldGroup,
   ModalSection,
-} from "./ModalTemplate";
+} from "./common/ModalTemplate";
 
 export interface MoveContentModalProps {
   onMoveContent: (contentId: number, fromLibraryId: number, toLibraryId: number) => Promise<void>;

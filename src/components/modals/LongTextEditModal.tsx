@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from "react";
 import { useModalStore } from "../../store";
-import ModalTemplate, { ModalActions, ModalButton } from "./ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 
 /**
  * LongTextEditModal Component

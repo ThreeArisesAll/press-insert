@@ -20,7 +20,7 @@ import { getDefaultAiSystemPrompt, getEffectiveAiSystemPrompt } from "../../type
 import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
 import { UserGuide, KeyIcon, CrownIcon, Folder } from "../icons";
 import CustomSelect from "../CustomSelect";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 
 const WINDOW_BEHAVIOR_OPTIONS: Array<{ value: WindowBehavior; label: string }> = [
   { value: "normal", label: "Normal" },

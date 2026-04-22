@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, memo } from "react";
-import { useModalStore, type LongTextEditSource } from "../../store";
+import { useModalStore, type LongTextEditSource } from "../../../store";
 
 // Memoized expand icon component
 const ExpandIcon = memo(() => (

@@ -18,7 +18,7 @@ import {
 } from "../../api/tauri";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { Folder, Upload } from "../icons";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 
 type WizardStep = "select" | "import-file" | "import-mode" | "running" | "result";
 type WizardOperation = "export" | "import";

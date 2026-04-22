@@ -6,7 +6,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
-import ModalTemplate, { ModalButton } from "./modals/ModalTemplate";
+import ModalTemplate, { ModalButton } from "./modals/common/ModalTemplate";
 import { useAppStore } from "../store";
 import type { License } from "../types";
 

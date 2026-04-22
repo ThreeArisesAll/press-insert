@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import ModalTemplate, { ModalButton } from "../components/modals/ModalTemplate";
+import ModalTemplate, { ModalButton } from "../components/modals/common/ModalTemplate";
 
 describe("ModalButton", () => {
   it("uses centered row layout for icon + label content", () => {

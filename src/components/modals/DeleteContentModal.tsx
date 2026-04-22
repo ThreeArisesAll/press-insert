@@ -1,7 +1,7 @@
 import React, { useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentStore, useAppStore } from "../../store";
-import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import { getContentDisplayId } from "../../utils/contentDisplayId";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 

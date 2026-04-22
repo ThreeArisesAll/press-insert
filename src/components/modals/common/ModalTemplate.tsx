@@ -1,6 +1,6 @@
 import React, { ReactNode, useCallback, useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "../icons";
+import { X } from "../../icons";
 import {
   MODAL_CENTERED_WRAPPER_CLASS,
   MODAL_CLOSE_BUTTON_CLASS,
@@ -8,7 +8,7 @@ import {
   MODAL_CONTENT_STATE_CLASS,
   MODAL_OVERLAY_BASE_CLASS,
   MODAL_OVERLAY_STATE_CLASS,
-} from "./common/modalStyles";
+} from "./modalStyles";
 
 export interface ModalTemplateProps {
   isOpen: boolean;
