@@ -8,7 +8,7 @@ import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
 import { TextareaWithExpandButton } from "./TextareaWithExpandButton";
-import { MediaContentField, NoteImageField } from "./ContentMediaFields";
+import { MediaContentField, NoteImageField } from "./shared/ContentMediaFields";
 import type { Content } from "../../types";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { getContents, setContentTags } from "../../api/tauri";

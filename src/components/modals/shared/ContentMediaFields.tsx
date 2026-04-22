@@ -1,6 +1,6 @@
 import React from "react";
-import { Upload } from "../icons";
-import { InputWithExpandButton } from "./TextareaWithExpandButton";
+import { Upload } from "../../icons";
+import { InputWithExpandButton } from "../TextareaWithExpandButton";
 
 type ModalFieldSource = "create" | "edit";
 
