@@ -180,14 +180,8 @@ function getContentTypeMeta(contentType: Content["content_type"]): {
 }
 
 function getNotePlaceholder(contentType: Exclude<Content["content_type"], "text">): string {
-  switch (contentType) {
-    case "image":
-      return "Enter image note...";
-    case "video":
-      return "Enter video note...";
-    case "audio":
-      return "Enter audio note...";
-  }
+  void contentType;
+  return "Enter text note...";
 }
 
 function resolvePreviewSource(path: string): string {

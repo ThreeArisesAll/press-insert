@@ -146,14 +146,8 @@ function buildLocalContent(
 }
 
 function getNotePlaceholder(contentType: Exclude<ContentType, "text">): string {
-  switch (contentType) {
-    case "image":
-      return "Enter image note...";
-    case "video":
-      return "Enter video note...";
-    case "audio":
-      return "Enter audio note...";
-  }
+  void contentType;
+  return "Enter text note...";
 }
 
 export function CreateContentModal(): React.JSX.Element {
