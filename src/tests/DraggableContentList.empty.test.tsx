@@ -691,7 +691,7 @@ describe("DraggableContentList - Empty List Handling", () => {
       expect(imageItem?.className).toContain("hover:bg-surface/80");
     });
 
-    it("uses background-colored action button hover styles for selected content items", () => {
+    it("uses foreground-colored action button hover styles for selected content items", () => {
       mockSelectedContentId = 4;
 
       render(
@@ -712,8 +712,8 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       const editButton = screen.getByRole("button", { name: "Edit" });
 
-      expect(editButton.className).toContain("hover:text-background");
-      expect(editButton.className).toContain("hover:[&_svg]:text-background");
+      expect(editButton.className).toContain("hover:text-foreground");
+      expect(editButton.className).toContain("hover:[&_svg]:text-foreground");
       expect(editButton.className).not.toContain("hover:text-primary");
     });
 
