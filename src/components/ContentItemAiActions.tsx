@@ -434,9 +434,9 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
   const menuButtonClasses = useMemo(
     () => ({
       active:
-        "block h-8 w-full px-2 text-left text-xs transition-colors duration-200 bg-secondary text-foreground perfect-flat",
+        "block h-8 w-full bg-secondary px-2 text-left text-xs text-foreground transition-colors duration-200 perfect-flat",
       inactive:
-        "block h-8 w-full px-2 text-left text-xs transition-colors duration-200 text-foreground hover:bg-primary perfect-flat",
+        "block h-8 w-full px-2 text-left text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat",
       first: "rounded-t-sm",
       last: "rounded-b-sm",
     }),
@@ -465,7 +465,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
 
   const panelContainerClassName = useMemo(
     () =>
-      `fixed z-[1200] ${PANEL_WIDTH_CLASS} rounded-xl border border-border/20 bg-surface-variant p-3 overflow-y-auto scrollbar-hide ${
+      `fixed z-[1200] ${PANEL_WIDTH_CLASS} overflow-y-auto rounded-xl border border-border/20 bg-surface-variant p-3 scrollbar-hide ${
         panelDirection === "down" ? "origin-top-right" : "origin-bottom-right"
       }`,
     [panelDirection]
@@ -1104,7 +1104,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
       aria-label="AI actions"
     >
       <span className="flex items-center justify-center">
-        <Sparkles className="w-5 h-5" />
+        <Sparkles className="h-5 w-5" />
       </span>
     </button>
   );
@@ -1125,7 +1125,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
             <div
               ref={handleMenuScrollContainerRef}
               data-testid="content-item-ai-menu-scroll"
-              className="overflow-y-auto scrollbar-hide p-1"
+              className="overflow-y-auto p-1 scrollbar-hide"
               style={{ maxHeight: `${menuLayout.maxHeight}px` }}
             >
               {menuOptions.map((option, index, array) => {
@@ -1250,7 +1250,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
                 {showLibrarySelector ? (
                   <>
                     <select
-                      className="h-8 rounded-sm bg-background px-2 text-xs text-foreground border border-border/20 perfect-flat cursor-pointer"
+                      className="h-8 cursor-pointer rounded-sm border border-border/20 bg-background px-2 text-xs text-foreground perfect-flat"
                       value={selectedSaveLibraryId ?? ""}
                       onChange={(e) => {
                         setSelectedSaveLibraryId(e.target.value ? Number(e.target.value) : null);
@@ -1267,8 +1267,8 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
                       type="button"
                       className={`h-8 rounded-sm px-3 text-xs text-foreground transition-colors duration-200 perfect-flat ${
                         !isSelectedLibraryValid() && selectedSaveLibraryId !== null
-                          ? "bg-destructive/20 text-destructive cursor-not-allowed"
-                          : "bg-primary hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+                          ? "cursor-not-allowed bg-destructive/20 text-destructive"
+                          : "bg-primary hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
                       }`}
                       onClick={() => {
                         void handleSaveAsNewContent();
@@ -1298,7 +1298,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
                   <>
                     <button
                       type="button"
-                      className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                      className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat"
                       onClick={() => {
                         void handleSaveAsNewContent();
                       }}
@@ -1308,7 +1308,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
                     </button>
                     <button
                       type="button"
-                      className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                      className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat"
                       onClick={() => {
                         void handleApplyResult();
                       }}

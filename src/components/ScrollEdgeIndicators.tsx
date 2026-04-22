@@ -86,7 +86,7 @@ export const MoreContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
   return (
     <div
       data-testid="more-content-indicator"
-      className="absolute bottom-0 left-0 right-0 z-[90] pointer-events-none transition-opacity duration-200"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-[90] transition-opacity duration-200"
       style={{ height: `${height}px` }}
       aria-hidden="true"
     >
@@ -156,7 +156,7 @@ export const TopContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
   return (
     <div
       data-testid="top-content-indicator"
-      className="absolute top-0 left-0 right-0 z-[90] pointer-events-none transition-opacity duration-200"
+      className="pointer-events-none absolute inset-x-0 top-0 z-[90] transition-opacity duration-200"
       style={{ height: `${height}px` }}
       aria-hidden="true"
     >

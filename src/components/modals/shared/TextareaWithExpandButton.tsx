@@ -11,7 +11,7 @@ const ExpandIcon = memo(() => (
     strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className="w-4 h-4"
+    className="h-4 w-4"
   >
     <polyline points="15 3 21 3 21 9" />
     <polyline points="9 21 3 21 3 15" />
@@ -61,8 +61,8 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
 
     const defaultClassName =
       inputType === "textarea"
-        ? "w-full h-32 p-4 text-sm bg-surface rounded-xl resize-none overflow-y-auto scrollbar-hide transition-colors duration-200 perfect-flat"
-        : "w-full p-4 text-sm bg-surface rounded-xl transition-colors duration-200 perfect-flat";
+        ? "h-32 w-full resize-none overflow-y-auto rounded-xl bg-surface p-4 text-sm transition-colors duration-200 scrollbar-hide perfect-flat"
+        : "w-full rounded-xl bg-surface p-4 text-sm transition-colors duration-200 perfect-flat";
 
     const buttonPositionClass =
       inputType === "textarea" ? "top-4 right-4" : "top-1/2 right-4 -translate-y-1/2";
@@ -88,7 +88,7 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
         <button
           type="button"
           onClick={handleExpand}
-          className={`absolute ${buttonPositionClass} p-1.5 rounded-sm bg-foreground/80 hover:bg-secondary text-background hover:text-foreground transition-colors duration-200 perfect-flat`}
+          className={`absolute ${buttonPositionClass} rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-secondary hover:text-foreground perfect-flat`}
           aria-label="Expand to full editor"
           title="Expand to full editor"
         >

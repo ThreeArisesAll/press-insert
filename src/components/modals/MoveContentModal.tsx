@@ -130,12 +130,12 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
       }
     >
       <ModalSection>
-        <div className="p-4 bg-surface rounded-xl">
-          <p className="text-sm truncate" title={previewText}>
+        <div className="rounded-xl bg-surface p-4">
+          <p className="truncate text-sm" title={previewText}>
             {previewText.slice(0, 100)}
             {previewText.length > 100 ? "..." : ""}
           </p>
-          <p className="text-sm text-foreground-variant mt-2">
+          <p className="mt-2 text-sm text-foreground-variant">
             Rapid ID: {getContentRapidId(movingContent)}
           </p>
         </div>
@@ -145,7 +145,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
             Target library
           </label>
           {availableTargetLibraries.length > 0 ? (
-            <div className="relative rounded-xl overflow-hidden">
+            <div className="relative overflow-hidden rounded-xl">
               <TopContentIndicator
                 scrollContainer={resolveActiveTargetLibrariesScrollContainer()}
                 isEmpty={false}
@@ -156,7 +156,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                 ref={targetLibrariesScrollContainerRef}
                 role="radiogroup"
                 aria-labelledby="move-content-target-library-label"
-                className="max-h-60 overflow-y-auto scrollbar-hide rounded-xl"
+                className="max-h-60 overflow-y-auto rounded-xl scrollbar-hide"
               >
                 {availableTargetLibraries.map((library) => {
                   const itemCount = contentCountsByLibrary.get(library.id) ?? 0;
@@ -170,12 +170,11 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                       onClick={() => setTargetLibraryId(library.id)}
                       disabled={isSubmitting}
                       className={`
-                        w-full p-3 text-left text-sm transition-colors duration-200 perfect-flat
-                        flex items-center justify-between gap-2
+                        flex w-full items-center justify-between gap-2 p-3 text-left text-sm transition-colors duration-200 perfect-flat
                         ${
                           targetLibraryId === library.id
-                            ? "bg-secondary text-foreground font-bold"
-                            : "text-foreground/70 bg-surface hover:bg-primary"
+                            ? "bg-secondary font-bold text-foreground"
+                            : "bg-surface text-foreground/70 hover:bg-primary"
                         }
                         ${isSubmitting ? "cursor-not-allowed opacity-50" : "cursor-pointer"}
                       `}
@@ -185,8 +184,8 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                         aria-hidden="true"
                         className={
                           targetLibraryId === library.id
-                            ? "text-foreground font-bold"
-                            : "text-foreground/70 text-sm"
+                            ? "font-bold text-foreground"
+                            : "text-sm text-foreground/70"
                         }
                       >
                         ({itemCount})
@@ -203,14 +202,14 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
               />
             </div>
           ) : (
-            <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-sm font-semibold text-destructive">
+            <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-sm font-semibold text-destructive">
               No other library available
             </div>
           )}
         </ModalFieldGroup>
 
         {errorMessage && (
-          <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-sm font-semibold text-destructive">
+          <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-sm font-semibold text-destructive">
             {errorMessage}
           </div>
         )}
