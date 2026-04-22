@@ -52,7 +52,7 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Expanded preview playback for selected video
+            Video preview for selected file
           </Dialog.Description>
 
           <Dialog.Close asChild>

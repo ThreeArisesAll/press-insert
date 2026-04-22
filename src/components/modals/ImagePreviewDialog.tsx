@@ -46,7 +46,7 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Expanded preview for selected image
+            Image preview for selected file
           </Dialog.Description>
 
           <Dialog.Close asChild>

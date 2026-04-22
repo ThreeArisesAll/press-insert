@@ -44,7 +44,7 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Expanded preview playback for selected audio
+            Audio preview for selected file
           </Dialog.Description>
 
           <Dialog.Close asChild>
