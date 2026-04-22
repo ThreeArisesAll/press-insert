@@ -35,10 +35,10 @@ const Workflow = () => {
       <div className="relative z-10 mx-auto max-w-7xl">
         <motion.div {...landingRevealProps(0)} className="section-intro">
           <p className="mb-6 inline-flex items-center rounded-full bg-background/70 px-4 py-2 font-space-grotesk text-xs font-semibold uppercase tracking-[0.15em] text-foreground">
-            How It Works
+            Rapid ID Workflow
           </p>
           <h2 className="section-title section-title-measure mx-auto">
-            From install to first accurate insert with an ID-First workflow.
+            From install to first accurate insert with a Rapid ID workflow.
           </h2>
           <p className="section-lead mx-auto max-w-3xl">
             This section mirrors the in-product path so you can see how Rapid IDs make retrieval

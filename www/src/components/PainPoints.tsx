@@ -46,7 +46,7 @@ const PainPoints = () => {
       <div className="relative z-10 mx-auto max-w-7xl">
         <motion.div {...landingRevealProps(0)} className="section-intro section-intro-center">
           <p className="mb-6 inline-flex items-center rounded-full bg-background/70 px-4 py-2 font-space-grotesk text-xs font-semibold uppercase tracking-[0.15em] text-foreground">
-            Primary Workflow Fit
+            Rapid ID Workflow Fit
           </p>
           <h2 className="section-title section-title-measure mx-auto">
             Built for support-heavy teams that type at high volume and cannot afford errors.

@@ -8,12 +8,13 @@ const FAQ = () => {
     <section id="faq" className="section-shell section-divider-top bg-background">
       <div className="mx-auto max-w-6xl">
         <motion.div {...landingRevealProps(0)} className="section-intro section-intro-center">
-          <p className="section-eyebrow">Questions Before You Install</p>
+          <p className="section-eyebrow">Rapid ID Questions Before You Install</p>
           <h2 className="section-title section-title-measure mx-auto">
-            Text Expander FAQ: Download, Platforms, Pricing, Offline, and Licensing.
+            Rapid ID FAQ: Download, Platforms, Pricing, Offline, and Licensing.
           </h2>
           <p className="section-lead mx-auto max-w-3xl">
-            Straight answers to the most common blockers before installation or purchase.
+            Straight answers to the most common blockers before installation or purchase, including
+            how Rapid ID retrieval fits the workflow.
           </p>
         </motion.div>
 

@@ -41,7 +41,7 @@ const UseCases = () => {
       <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-secondary/20 blur-3xl" />
       <div className="relative z-10 mx-auto max-w-7xl">
         <motion.div {...landingRevealProps(0)} className="section-intro section-intro-center">
-          <p className="section-eyebrow">Use Cases</p>
+          <p className="section-eyebrow">Rapid ID Use Cases</p>
           <h2 className="section-title section-title-measure mx-auto">
             Snippet manager workflows where precise retrieval actually matters.
           </h2>
