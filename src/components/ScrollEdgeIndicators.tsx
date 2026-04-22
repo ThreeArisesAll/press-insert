@@ -28,7 +28,7 @@ const SCROLL_THRESHOLD = 8;
 export const MoreContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
   scrollContainer,
   isEmpty,
-  height = 48,
+  height = 64,
   backgroundColor = "hsl(var(--background))",
 }) => {
   const [hasMoreContent, setHasMoreContent] = useState(false);
@@ -108,7 +108,7 @@ export const MoreContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
 export const TopContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
   scrollContainer,
   isEmpty,
-  height = 24,
+  height = 64,
   backgroundColor = "hsl(var(--background))",
 }) => {
   const [hasScrolledDown, setHasScrolledDown] = useState(false);

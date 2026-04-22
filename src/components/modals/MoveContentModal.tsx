@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppStore, useContentStore, useLibraryStore, useModalStore } from "../../store";
 import { getContentRapidId } from "../../utils/contentRapidId";
+import { MoreContentIndicator, TopContentIndicator } from "../ScrollEdgeIndicators";
 import ModalTemplate, {
   ModalActions,
   ModalButton,
@@ -20,6 +21,8 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
   const [targetLibraryId, setTargetLibraryId] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [targetLibrariesScrollContainer, setTargetLibrariesScrollContainer] =
+    useState<HTMLDivElement | null>(null);
 
   const libraries = appLibraries.length > 0 ? appLibraries : libraryStoreLibraries;
   const movingContent = useMemo(
@@ -32,6 +35,19 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     }
     return libraries.filter((library) => library.id !== movingContent.library_id);
   }, [libraries, movingContent]);
+  const contentCountsByLibrary = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const content of contents) {
+      counts.set(content.library_id, (counts.get(content.library_id) ?? 0) + 1);
+    }
+    return counts;
+  }, [contents]);
+  const targetLibrariesScrollContainerRef = useCallback((node: HTMLDivElement | null) => {
+    setTargetLibrariesScrollContainer((previous) => (previous === node ? previous : node));
+  }, []);
+  const resolveActiveTargetLibrariesScrollContainer = useCallback(() => {
+    return targetLibrariesScrollContainer?.isConnected ? targetLibrariesScrollContainer : null;
+  }, [targetLibrariesScrollContainer]);
 
   useEffect(() => {
     if (!isMoveContentModalOpen) {
@@ -129,38 +145,67 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
             Target library
           </label>
           {availableTargetLibraries.length > 0 ? (
-            <div
-              role="radiogroup"
-              aria-labelledby="move-content-target-library-label"
-              className="space-y-1.5 max-h-60 overflow-y-auto scrollbar-hide"
-            >
-              {availableTargetLibraries.map((library) => (
-                <label
-                  key={library.id}
-                  htmlFor={`move-content-target-library-${library.id}`}
-                  className={`
-                    flex items-center gap-2 rounded-xl p-3 transition-colors duration-200
-                    ${
-                      targetLibraryId === library.id
-                        ? "bg-secondary"
-                        : "bg-surface hover:bg-surface-variant"
-                    }
-                    ${isSubmitting ? "cursor-not-allowed opacity-50" : "cursor-pointer"}
-                  `}
-                >
-                  <input
-                    id={`move-content-target-library-${library.id}`}
-                    type="radio"
-                    name="move-content-target-library"
-                    value={library.id}
-                    checked={targetLibraryId === library.id}
-                    onChange={() => setTargetLibraryId(library.id)}
-                    disabled={isSubmitting}
-                    className="sr-only"
-                  />
-                  <span className="text-sm text-foreground">{library.name}</span>
-                </label>
-              ))}
+            <div className="relative rounded-xl overflow-hidden">
+              <TopContentIndicator
+                scrollContainer={resolveActiveTargetLibrariesScrollContainer()}
+                isEmpty={false}
+                height={80}
+                backgroundColor="hsl(var(--surface))"
+              />
+              <div
+                ref={targetLibrariesScrollContainerRef}
+                role="radiogroup"
+                aria-labelledby="move-content-target-library-label"
+                className="max-h-60 overflow-y-auto scrollbar-hide rounded-xl"
+              >
+                {availableTargetLibraries.map((library) => {
+                  const itemCount = contentCountsByLibrary.get(library.id) ?? 0;
+                  return (
+                    <label
+                      key={library.id}
+                      htmlFor={`move-content-target-library-${library.id}`}
+                      className={`
+                        w-full p-3 text-left text-sm transition-colors duration-200 perfect-flat
+                        flex items-center justify-between gap-2
+                        ${
+                          targetLibraryId === library.id
+                            ? "bg-secondary text-foreground font-bold"
+                            : "text-foreground/70 bg-surface hover:bg-primary"
+                        }
+                        ${isSubmitting ? "cursor-not-allowed opacity-50" : "cursor-pointer"}
+                      `}
+                    >
+                      <input
+                        id={`move-content-target-library-${library.id}`}
+                        type="radio"
+                        name="move-content-target-library"
+                        value={library.id}
+                        checked={targetLibraryId === library.id}
+                        onChange={() => setTargetLibraryId(library.id)}
+                        disabled={isSubmitting}
+                        className="sr-only"
+                      />
+                      <span className="truncate text-foreground">{library.name}</span>
+                      <span
+                        aria-hidden="true"
+                        className={
+                          targetLibraryId === library.id
+                            ? "text-foreground font-bold"
+                            : "text-foreground/70 text-sm"
+                        }
+                      >
+                        ({itemCount})
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              <MoreContentIndicator
+                scrollContainer={resolveActiveTargetLibrariesScrollContainer()}
+                isEmpty={false}
+                height={80}
+                backgroundColor="hsl(var(--surface))"
+              />
             </div>
           ) : (
             <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-sm font-semibold text-destructive">

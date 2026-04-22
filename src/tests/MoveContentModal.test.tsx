@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MoveContentModal } from "../components/modals/MoveContentModal";
 import type { Content, Library } from "../types";
 
@@ -119,6 +119,79 @@ describe("MoveContentModal", () => {
 
     expect(screen.getByText("No other library available")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Move" })).toBeDisabled();
+  });
+
+  it("shows item counts for each target library", () => {
+    const onMoveContent = vi.fn().mockResolvedValue(undefined);
+    mockContentState.contents = [
+      createContent({ id: 1, library_id: 1, text_value: "Text to move" }),
+      createContent({ id: 2, library_id: 2, text_value: "B-1" }),
+      createContent({ id: 3, library_id: 2, text_value: "B-2" }),
+      createContent({ id: 4, library_id: 3, text_value: "C-1" }),
+    ];
+    mockAppState.libraries = [
+      createLibrary(1, "Library A"),
+      createLibrary(2, "Library B"),
+      createLibrary(3, "Library C"),
+    ];
+
+    render(<MoveContentModal onMoveContent={onMoveContent} />);
+
+    const libraryBRow = screen.getByText("Library B").closest("label");
+    const libraryCRow = screen.getByText("Library C").closest("label");
+
+    expect(libraryBRow).not.toBeNull();
+    expect(libraryCRow).not.toBeNull();
+    expect(within(libraryBRow as HTMLLabelElement).getByText("(2)")).toBeInTheDocument();
+    expect(within(libraryCRow as HTMLLabelElement).getByText("(1)")).toBeInTheDocument();
+  });
+
+  it("shows top and bottom gradient indicators when the target list is scrollable", async () => {
+    const onMoveContent = vi.fn().mockResolvedValue(undefined);
+    mockAppState.libraries = [
+      createLibrary(1, "Library A"),
+      createLibrary(2, "Library B"),
+      createLibrary(3, "Library C"),
+      createLibrary(4, "Library D"),
+      createLibrary(5, "Library E"),
+      createLibrary(6, "Library F"),
+      createLibrary(7, "Library G"),
+      createLibrary(8, "Library H"),
+      createLibrary(9, "Library I"),
+      createLibrary(10, "Library J"),
+    ];
+
+    render(<MoveContentModal onMoveContent={onMoveContent} />);
+
+    const scrollContainer = screen.getByRole("radiogroup");
+    let scrollTop = 0;
+
+    Object.defineProperty(scrollContainer, "scrollTop", {
+      configurable: true,
+      get: () => scrollTop,
+    });
+    Object.defineProperty(scrollContainer, "scrollHeight", {
+      configurable: true,
+      get: () => 500,
+    });
+    Object.defineProperty(scrollContainer, "clientHeight", {
+      configurable: true,
+      get: () => 220,
+    });
+
+    fireEvent.scroll(scrollContainer);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("more-content-indicator")).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId("top-content-indicator")).not.toBeInTheDocument();
+
+    scrollTop = 32;
+    fireEvent.scroll(scrollContainer);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("top-content-indicator")).toBeInTheDocument();
+    });
   });
 
   it("shows error message when move fails", async () => {
