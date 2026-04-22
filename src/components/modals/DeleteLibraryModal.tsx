@@ -62,7 +62,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
         }
       >
         <p className="text-sm text-foreground-variant">
-          The Clipboard History library is built-in library and cannot be deleted.
+          Clipboard History is a built-in library and cannot be deleted.
         </p>
       </ModalTemplate>
     );
