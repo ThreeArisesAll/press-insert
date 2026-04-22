@@ -103,7 +103,7 @@ export const DeleteContentModal: React.FC = () => {
             {contentPreview.length > 100 ? "..." : ""}
           </p>
           <p className="text-sm text-foreground-variant mt-2">
-            ID: {getContentRapidId(deletingContent)}
+            Rapid ID: {getContentRapidId(deletingContent)}
           </p>
         </div>
 
