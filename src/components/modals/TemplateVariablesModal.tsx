@@ -90,7 +90,7 @@ export const TemplateVariablesModal: React.FC = () => {
       }
     >
       <p className="text-sm text-foreground-variant">
-        Provide values for variables. Leave blank to insert empty.
+        Fill in the variables below. Leave blank to insert an empty string.
       </p>
 
       {variables.map((variable, index) => (
