@@ -161,9 +161,14 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                 {availableTargetLibraries.map((library) => {
                   const itemCount = contentCountsByLibrary.get(library.id) ?? 0;
                   return (
-                    <label
+                    <button
                       key={library.id}
-                      htmlFor={`move-content-target-library-${library.id}`}
+                      type="button"
+                      role="radio"
+                      aria-checked={targetLibraryId === library.id}
+                      aria-label={library.name}
+                      onClick={() => setTargetLibraryId(library.id)}
+                      disabled={isSubmitting}
                       className={`
                         w-full p-3 text-left text-sm transition-colors duration-200 perfect-flat
                         flex items-center justify-between gap-2
@@ -175,16 +180,6 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                         ${isSubmitting ? "cursor-not-allowed opacity-50" : "cursor-pointer"}
                       `}
                     >
-                      <input
-                        id={`move-content-target-library-${library.id}`}
-                        type="radio"
-                        name="move-content-target-library"
-                        value={library.id}
-                        checked={targetLibraryId === library.id}
-                        onChange={() => setTargetLibraryId(library.id)}
-                        disabled={isSubmitting}
-                        className="sr-only"
-                      />
                       <span className="truncate text-foreground">{library.name}</span>
                       <span
                         aria-hidden="true"
@@ -196,7 +191,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                       >
                         ({itemCount})
                       </span>
-                    </label>
+                    </button>
                   );
                 })}
               </div>

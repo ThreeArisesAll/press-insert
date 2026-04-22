@@ -137,13 +137,13 @@ describe("MoveContentModal", () => {
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    const libraryBRow = screen.getByText("Library B").closest("label");
-    const libraryCRow = screen.getByText("Library C").closest("label");
+    const libraryBRow = screen.getByText("Library B").closest("button");
+    const libraryCRow = screen.getByText("Library C").closest("button");
 
     expect(libraryBRow).not.toBeNull();
     expect(libraryCRow).not.toBeNull();
-    expect(within(libraryBRow as HTMLLabelElement).getByText("(2)")).toBeInTheDocument();
-    expect(within(libraryCRow as HTMLLabelElement).getByText("(1)")).toBeInTheDocument();
+    expect(within(libraryBRow as HTMLButtonElement).getByText("(2)")).toBeInTheDocument();
+    expect(within(libraryCRow as HTMLButtonElement).getByText("(1)")).toBeInTheDocument();
   });
 
   it("shows top and bottom gradient indicators when the target list is scrollable", async () => {
