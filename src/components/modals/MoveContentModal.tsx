@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppStore, useContentStore, useLibraryStore, useModalStore } from "../../store";
 import { getContentRapidId } from "../../utils/contentRapidId";
-import CustomSelect from "../CustomSelect";
 import ModalTemplate, {
   ModalActions,
   ModalButton,
@@ -126,23 +125,48 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
         </div>
 
         <ModalFieldGroup className="!space-y-2">
-          <label htmlFor="move-content-target-library" className="text-sm text-foreground">
+          <label id="move-content-target-library-label" className="text-sm text-foreground">
             Target library
           </label>
-          <CustomSelect
-            id="move-content-target-library"
-            value={targetLibraryId}
-            onChange={(selectedValue) => setTargetLibraryId(Number(selectedValue))}
-            options={availableTargetLibraries.map((library) => ({
-              value: library.id,
-              label: library.name,
-            }))}
-            emptyLabel="No other library available"
-            searchable
-            searchPlaceholder="Search libraries..."
-            noResultsLabel="No matching library."
-            disabled={isSubmitting || availableTargetLibraries.length === 0}
-          />
+          {availableTargetLibraries.length > 0 ? (
+            <div
+              role="radiogroup"
+              aria-labelledby="move-content-target-library-label"
+              className="space-y-1.5 max-h-60 overflow-y-auto scrollbar-hide"
+            >
+              {availableTargetLibraries.map((library) => (
+                <label
+                  key={library.id}
+                  htmlFor={`move-content-target-library-${library.id}`}
+                  className={`
+                    flex items-center gap-2 rounded-xl p-3 transition-colors duration-200
+                    ${
+                      targetLibraryId === library.id
+                        ? "bg-secondary/80"
+                        : "bg-surface hover:bg-surface-variant"
+                    }
+                    ${isSubmitting ? "cursor-not-allowed opacity-50" : "cursor-pointer"}
+                  `}
+                >
+                  <input
+                    id={`move-content-target-library-${library.id}`}
+                    type="radio"
+                    name="move-content-target-library"
+                    value={library.id}
+                    checked={targetLibraryId === library.id}
+                    onChange={() => setTargetLibraryId(library.id)}
+                    disabled={isSubmitting}
+                    className="h-3.5 w-3.5 shrink-0 accent-primary"
+                  />
+                  <span className="text-sm text-foreground">{library.name}</span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-sm font-semibold text-destructive">
+              No other library available
+            </div>
+          )}
         </ModalFieldGroup>
 
         {errorMessage && (

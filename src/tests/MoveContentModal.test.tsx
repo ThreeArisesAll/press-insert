@@ -81,11 +81,11 @@ describe("MoveContentModal", () => {
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    const targetLibrarySelect = screen.getByRole("combobox");
-    expect(targetLibrarySelect).toHaveTextContent("Library B");
+    const targetLibraryGroup = screen.getByRole("radiogroup", { name: "Target library" });
+    expect(targetLibraryGroup).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Library B" })).toBeChecked();
 
-    fireEvent.click(targetLibrarySelect);
-    fireEvent.click(screen.getByRole("option", { name: "Library C" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Library C" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Move" }));
 
