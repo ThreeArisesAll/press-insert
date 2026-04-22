@@ -1119,6 +1119,91 @@ describe("ContentItemAiActions", () => {
     }
   });
 
+  it("shows scroll edge indicators when the AI menu overflows", async () => {
+    const originalInnerHeight = window.innerHeight;
+    const requestAnimationFrameSpy = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((callback: FrameRequestCallback) => {
+        callback(0);
+        return 1;
+      });
+    const overflowConfig: AiEngineConfig = {
+      ...config,
+      custom_functions: Array.from({ length: 12 }, (_, index) => ({
+        id: `cf-overflow-${index}`,
+        name: `Custom ${index + 1}`,
+        description: "Overflow test item",
+        enabled: true,
+        provider_instance_id: "p1",
+        system_prompt_template: "You are concise.",
+        user_prompt_template: "Summarize {{input}}",
+      })),
+    };
+
+    try {
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 140 });
+
+      render(
+        <ContentItemAiActions
+          content={makeContent({
+            content_type: "text",
+            text_value: "hello world",
+          })}
+          buttonClassName="btn"
+          aiEngineConfig={overflowConfig}
+          onApplyResult={vi.fn().mockResolvedValue(undefined)}
+        />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+
+      await screen.findByTestId("content-item-ai-menu");
+      const menu = await screen.findByTestId("content-item-ai-menu-scroll");
+      let scrollTop = 0;
+      Object.defineProperty(menu, "scrollTop", {
+        configurable: true,
+        get: () => scrollTop,
+        set: (value: number) => {
+          scrollTop = value;
+        },
+      });
+      Object.defineProperty(menu, "scrollHeight", {
+        configurable: true,
+        get: () => 480,
+      });
+      Object.defineProperty(menu, "clientHeight", {
+        configurable: true,
+        get: () => 120,
+      });
+
+      await act(async () => {
+        fireEvent.scroll(menu);
+        await Promise.resolve();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("more-content-indicator")).toBeInTheDocument();
+      });
+      expect(screen.queryByTestId("top-content-indicator")).not.toBeInTheDocument();
+
+      scrollTop = 32;
+      await act(async () => {
+        fireEvent.scroll(menu);
+        await Promise.resolve();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("top-content-indicator")).toBeInTheDocument();
+      });
+    } finally {
+      requestAnimationFrameSpy.mockRestore();
+      Object.defineProperty(window, "innerHeight", {
+        configurable: true,
+        value: originalInnerHeight,
+      });
+    }
+  });
+
   it("renders AI panel in a body portal with fixed positioning", async () => {
     render(
       <ContentItemAiActions

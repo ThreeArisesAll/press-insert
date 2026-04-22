@@ -7,6 +7,7 @@ import {
   renderTemplateText as renderTemplateTextApi,
   startAiTask,
 } from "../api/tauri";
+import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
 import { Tooltip } from "./Tooltip";
 import type {
   AiCompletedEvent,
@@ -389,6 +390,9 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
   });
   const [showLibrarySelector, setShowLibrarySelector] = useState(false);
   const [selectedSaveLibraryId, setSelectedSaveLibraryId] = useState<number | null>(null);
+  const [activeMenuScrollContainer, setActiveMenuScrollContainer] = useState<HTMLDivElement | null>(
+    null
+  );
   const rootRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -453,7 +457,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
 
   const menuContainerClassName = useMemo(
     () =>
-      `fixed z-[1200] w-40 rounded-xl border border-border/20 bg-surface-variant p-1 overflow-y-auto scrollbar-hide ${
+      `fixed z-[1200] w-40 overflow-hidden rounded-xl border border-border/20 bg-surface-variant ${
         menuDirection === "down" ? "origin-top-right" : "origin-bottom-right"
       }`,
     [menuDirection]
@@ -488,6 +492,14 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
   useEffect(() => {
     activeTaskIdRef.current = activeTaskId;
   }, [activeTaskId]);
+
+  const handleMenuRef = useCallback((node: HTMLDivElement | null) => {
+    menuRef.current = node;
+  }, []);
+
+  const handleMenuScrollContainerRef = useCallback((node: HTMLDivElement | null) => {
+    setActiveMenuScrollContainer((previous) => (previous === node ? previous : node));
+  }, []);
 
   useEffect(() => {
     onOverlayVisibilityChange?.(isOverlayOpen);
@@ -1104,41 +1116,58 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
       {isMenuOpen &&
         createPortal(
           <div
-            ref={menuRef}
+            ref={handleMenuRef}
             data-testid="content-item-ai-menu"
             className={menuContainerClassName}
             style={menuContainerStyle}
             onMouseDown={(event) => event.stopPropagation()}
           >
-            {menuOptions.map((option, index, array) => {
-              const isFirst = index === 0;
-              const isLast = index === array.length - 1;
-              const isActive = activeMenuOptionId === option.id;
-              const baseClass = isActive ? menuButtonClasses.active : menuButtonClasses.inactive;
-              const positionClass = isFirst
-                ? menuButtonClasses.first
-                : isLast
-                ? menuButtonClasses.last
-                : "";
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={`${baseClass} ${positionClass}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    void runAiTask(option);
-                  }}
-                >
-                  <span className="flex items-center gap-1">
-                    <span data-testid={option.iconTestId} className="shrink-0">
-                      <option.icon className="h-4 w-4 shrink-0" />
+            <div
+              ref={handleMenuScrollContainerRef}
+              data-testid="content-item-ai-menu-scroll"
+              className="overflow-y-auto scrollbar-hide p-1"
+              style={{ maxHeight: `${menuLayout.maxHeight}px` }}
+            >
+              {menuOptions.map((option, index, array) => {
+                const isFirst = index === 0;
+                const isLast = index === array.length - 1;
+                const isActive = activeMenuOptionId === option.id;
+                const baseClass = isActive ? menuButtonClasses.active : menuButtonClasses.inactive;
+                const positionClass = isFirst
+                  ? menuButtonClasses.first
+                  : isLast
+                  ? menuButtonClasses.last
+                  : "";
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    className={`${baseClass} ${positionClass}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void runAiTask(option);
+                    }}
+                  >
+                    <span className="flex items-center gap-1">
+                      <span data-testid={option.iconTestId} className="shrink-0">
+                        <option.icon className="h-4 w-4 shrink-0" />
+                      </span>
+                      <span className="truncate">{option.label}</span>
                     </span>
-                    <span className="truncate">{option.label}</span>
-                  </span>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
+            </div>
+            <TopContentIndicator
+              scrollContainer={activeMenuScrollContainer}
+              isEmpty={menuOptions.length === 0}
+              backgroundColor="hsl(var(--surface-variant))"
+            />
+            <MoreContentIndicator
+              scrollContainer={activeMenuScrollContainer}
+              isEmpty={menuOptions.length === 0}
+              backgroundColor="hsl(var(--surface-variant))"
+            />
           </div>,
           document.body
         )}
