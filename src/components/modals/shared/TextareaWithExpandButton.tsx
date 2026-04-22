@@ -88,7 +88,7 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
         <button
           type="button"
           onClick={handleExpand}
-          className={`absolute ${buttonPositionClass} p-1.5 rounded-sm bg-primary/80 hover:bg-secondary text-foreground transition-colors duration-200 perfect-flat`}
+          className={`absolute ${buttonPositionClass} p-1.5 rounded-sm bg-foreground/80 hover:bg-secondary text-background hover:text-foreground transition-colors duration-200 perfect-flat`}
           aria-label="Expand to full editor"
           title="Expand to full editor"
         >
