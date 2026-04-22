@@ -720,7 +720,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             title="Launch at Startup"
             description={
               isLaunchAtStartupAvailable
-                ? "Start Press Insert in the background when you sign in your OS."
+                ? "Start Press Insert in the background when you sign in to your OS."
                 : "Launch at startup is not available in this OS."
             }
             checked={launchAtStartupEnabled}
@@ -1484,7 +1484,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                         {!hasInputPlaceholder && (
                           <div className="space-y-1 text-xs text-destructive">
                             <p>
-                              User template does not reference <code>{"{{input}}"}</code>.
+                              User template doesn't reference <code>{"{{input}}"}</code>.
                             </p>
                             <p>
                               This function stays disabled until the template references{" "}
