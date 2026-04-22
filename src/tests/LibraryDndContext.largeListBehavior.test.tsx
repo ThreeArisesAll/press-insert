@@ -201,6 +201,55 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(collisions?.[0]?.id).toBe("library-2");
   });
 
+  it("should prioritize cross-library library targets while Shift is held", () => {
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: "Clipboard History", library_type: "clipboard" }),
+      createMockLibrary({ id: 2, name: "Custom" }),
+    ];
+    const largeContents: Content[] = Array.from({ length: 220 }, (_, index) =>
+      createMockContent({
+        id: index + 1,
+        library_id: 1,
+        position: index,
+      })
+    );
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={largeContents}
+        onMoveContent={vi.fn()}
+        onReorderContent={vi.fn()}
+      >
+        <div data-testid="children">Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedCollisionDetection).toBeTypeOf("function");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+    });
+
+    vi.mocked(pointerWithin).mockReturnValueOnce([{ id: "10-1" }, { id: "library-2" }] as any);
+    vi.mocked(rectIntersection).mockReturnValueOnce([{ id: "10-1" }] as any);
+
+    const collisions = capturedCollisionDetection?.({
+      active: {
+        id: "1-1",
+        data: { current: { type: "content" } },
+      },
+      pointerCoordinates: { x: 100, y: 100 },
+      droppableRects: new Map(),
+    });
+
+    expect(collisions?.[0]?.id).toBe("library-2");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+    });
+  });
+
   it("should keep pointer, touch, and keyboard sensors enabled for large libraries", () => {
     const libraries: Library[] = [createMockLibrary({ id: 1 })];
     const largeContents: Content[] = Array.from({ length: 220 }, (_, index) =>
@@ -490,6 +539,54 @@ describe("LibraryDndContext - Large List Behavior", () => {
         },
         over: {
           id: "library-2",
+        },
+      });
+    });
+
+    expect(onMoveContent).toHaveBeenCalledTimes(1);
+    expect(onMoveContent).toHaveBeenCalledWith(1, 1, 2);
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+    });
+  });
+
+  it("should resolve destination library from composite over id while Shift is pressed", async () => {
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: "Source" }),
+      createMockLibrary({ id: 2, name: "Target" }),
+    ];
+    const contents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0 }),
+      createMockContent({ id: 99, library_id: 2, position: 0 }),
+    ];
+    const onMoveContent = vi.fn();
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={contents}
+        onMoveContent={onMoveContent}
+        onReorderContent={vi.fn()}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf("function");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+    });
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: "1-1",
+          data: { current: { type: "content" } },
+        },
+        over: {
+          id: "99-2",
         },
       });
     });

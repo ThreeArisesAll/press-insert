@@ -273,6 +273,15 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         return libraries.some((lib) => lib.id === parsed) ? parsed : null;
       }
 
+      // Content sortable IDs use "contentId-libraryId". If a different
+      // library content row is reported as drop target, resolve the library
+      // from the trailing segment so cross-library moves still route correctly.
+      if (id.includes("-")) {
+        const segments = id.split("-");
+        const parsed = Number(segments[segments.length - 1]);
+        return Number.isNaN(parsed) || !libraries.some((lib) => lib.id === parsed) ? null : parsed;
+      }
+
       return null;
     },
     [libraries]
@@ -503,7 +512,21 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       return id.includes("-") && !id.startsWith("library-");
     });
 
-    if (isContentDrag && pointerContentDroppables.length > 0) {
+    const isShiftPressed = isShiftPressedRef.current;
+
+    if (isContentDrag && isShiftPressed && pointerLibraryDroppables.length > 0) {
+      const crossLibraryPointerTargets = pointerLibraryDroppables.filter((collision) => {
+        const id = String(collision.id);
+        const parsed = Number(id.replace("library-", ""));
+        if (Number.isNaN(parsed) || activeSourceLibraryId == null) return false;
+        return parsed !== activeSourceLibraryId;
+      });
+      return crossLibraryPointerTargets.length > 0
+        ? crossLibraryPointerTargets
+        : pointerLibraryDroppables;
+    }
+
+    if (isContentDrag && !isShiftPressed && pointerContentDroppables.length > 0) {
       return pointerContentDroppables;
     }
 
@@ -519,7 +542,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       return id.includes("-") && !id.startsWith("library-");
     });
 
-    if (isContentDrag && rectContentDroppables.length > 0) {
+    if (isContentDrag && !isShiftPressed && rectContentDroppables.length > 0) {
       // If pointer is already over a different library zone, preserve cross-library intent.
       // Otherwise, keep rect-content priority to support same-library row-gap reorder.
       const hasPointerCrossLibraryTarget = pointerLibraryDroppables.some((collision) => {
@@ -544,7 +567,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       return pointerLibraryDroppables;
     }
 
-    if (pointerCollisions.length > 0) {
+    if (pointerCollisions.length > 0 && !(isContentDrag && isShiftPressed)) {
       return pointerCollisions;
     }
 
