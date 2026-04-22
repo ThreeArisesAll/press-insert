@@ -17,6 +17,10 @@ interface ScrollEdgeIndicatorProps {
    * Indicator height, default 48px
    */
   height?: number;
+  /**
+   * Background color used by the fade overlay
+   */
+  backgroundColor?: string;
 }
 
 const SCROLL_THRESHOLD = 8;
@@ -25,6 +29,7 @@ export const MoreContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
   scrollContainer,
   isEmpty,
   height = 48,
+  backgroundColor = "hsl(var(--background))",
 }) => {
   const [hasMoreContent, setHasMoreContent] = useState(false);
   const rafRef = useRef<number | undefined>(undefined);
@@ -89,7 +94,7 @@ export const MoreContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
       <div
         className="absolute inset-0"
         style={{
-          background: "linear-gradient(to bottom, transparent, hsl(var(--background)))",
+          background: `linear-gradient(to bottom, transparent, ${backgroundColor})`,
         }}
       />
     </div>
@@ -104,6 +109,7 @@ export const TopContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
   scrollContainer,
   isEmpty,
   height = 24,
+  backgroundColor = "hsl(var(--background))",
 }) => {
   const [hasScrolledDown, setHasScrolledDown] = useState(false);
   const rafRef = useRef<number | undefined>(undefined);
@@ -157,7 +163,7 @@ export const TopContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
       <div
         className="absolute inset-0"
         style={{
-          background: "linear-gradient(to bottom, hsl(var(--background)), transparent)",
+          background: `linear-gradient(to bottom, ${backgroundColor}, transparent)`,
         }}
       />
     </div>

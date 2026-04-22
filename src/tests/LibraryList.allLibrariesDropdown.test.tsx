@@ -1,7 +1,12 @@
-import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { DndContext } from "@dnd-kit/core";
 import { LibraryList, type Library as LibraryListItem } from "../components/LibraryList";
+
+class ResizeObserverMock {
+  observe = vi.fn();
+  disconnect = vi.fn();
+}
 
 function renderLibraryList(
   overrides?: Partial<{
@@ -32,6 +37,14 @@ function renderLibraryList(
 }
 
 describe("LibraryList all libraries dropdown", () => {
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", ResizeObserverMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("calls onCreateLibrary when create button is clicked", () => {
     const onCreateLibrary = vi.fn();
 
@@ -82,6 +95,60 @@ describe("LibraryList all libraries dropdown", () => {
     expect(within(dialog).getByText("Work Snippets")).toBeInTheDocument();
     expect(within(dialog).queryByText("Clipboard History")).toBeNull();
     expect(within(dialog).queryByText("Personal")).toBeNull();
+  });
+
+  it("shows top and bottom scroll fades in the all libraries dropdown when the list overflows", async () => {
+    const libraries: LibraryListItem[] = Array.from({ length: 12 }, (_, index) => ({
+      id: String(index + 1),
+      name: `Library ${index + 1}`,
+      contentCount: index + 1,
+      isClipboardHistory: index === 0,
+    }));
+
+    render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Show all libraries" }));
+
+    const dialog = screen.getByRole("dialog", { name: "All libraries" });
+    const scrollContainer = within(dialog).getByRole("list");
+    let scrollTop = 0;
+
+    Object.defineProperty(scrollContainer, "scrollTop", {
+      get: () => scrollTop,
+      set: (value: number) => {
+        scrollTop = value;
+      },
+      configurable: true,
+    });
+    Object.defineProperty(scrollContainer, "scrollHeight", {
+      value: 480,
+      configurable: true,
+    });
+    Object.defineProperty(scrollContainer, "clientHeight", {
+      value: 160,
+      configurable: true,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("more-content-indicator")).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId("top-content-indicator")).not.toBeInTheDocument();
+
+    scrollTop = 40;
+    fireEvent.scroll(scrollContainer);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("top-content-indicator")).toBeInTheDocument();
+    });
   });
 
   it("selects library from dropdown and closes menu", () => {

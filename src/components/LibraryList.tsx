@@ -3,6 +3,7 @@ import { useDndMonitor } from "@dnd-kit/core";
 import { SortableContext, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { LibraryItem } from "./LibraryItem";
 import { DroppableLibraryZone } from "./DroppableLibraryZone";
+import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
 import { Tooltip } from "./Tooltip";
 import { Library as LibraryType } from "../types";
 
@@ -159,10 +160,13 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const [showRightEdgeFade, setShowRightEdgeFade] = useState(false);
   const [isAllLibrariesMenuOpen, setIsAllLibrariesMenuOpen] = useState(false);
   const [allLibrariesQuery, setAllLibrariesQuery] = useState("");
+  const [allLibrariesScrollContainer, setAllLibrariesScrollContainer] =
+    useState<HTMLUListElement | null>(null);
   const stripViewportRef = useRef<HTMLDivElement>(null);
   const listStripRef = useRef<HTMLDivElement>(null);
   const allLibrariesMenuRef = useRef<HTMLDivElement>(null);
   const allLibrariesButtonRef = useRef<HTMLButtonElement>(null);
+  const allLibrariesListRef = useRef<HTMLUListElement>(null);
   const sortableItemNodesRef = useRef(new Map<string, HTMLDivElement>());
 
   const parseLibraryOverId = (overId: string | null): number | null => {
@@ -370,9 +374,17 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     );
   }, [libraries, normalizedAllLibrariesQuery]);
 
+  const resolveActiveAllLibrariesScrollContainer = useCallback(() => {
+    if (allLibrariesScrollContainer?.isConnected) {
+      return allLibrariesScrollContainer;
+    }
+    return allLibrariesListRef.current;
+  }, [allLibrariesScrollContainer]);
+
   useEffect(() => {
     if (!isAllLibrariesMenuOpen) {
       setAllLibrariesQuery("");
+      setAllLibrariesScrollContainer(null);
       return;
     }
 
@@ -394,6 +406,23 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       document.removeEventListener("touchstart", handlePointerDown);
     };
   }, [isAllLibrariesMenuOpen]);
+
+  useEffect(() => {
+    if (!isAllLibrariesMenuOpen) {
+      return;
+    }
+
+    const syncScrollContainer = () => {
+      const nextNode = allLibrariesListRef.current;
+      setAllLibrariesScrollContainer((previous) => (previous === nextNode ? previous : nextNode));
+    };
+
+    syncScrollContainer();
+    const rafId = window.requestAnimationFrame(syncScrollContainer);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [isAllLibrariesMenuOpen, visibleAllLibraries.length]);
 
   const handleSelectLibraryFromMenu = useCallback(
     (libraryId: string) => {
@@ -678,39 +707,51 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               {visibleAllLibraries.length === 0 ? (
                 <p className="p-3 text-xs text-foreground-variant">No matching library.</p>
               ) : (
-                <ul className="max-h-64 overflow-y-auto scrollbar-hide">
-                  {visibleAllLibraries.map((library) => {
-                    const isSelected = selectedLibraryId === library.id;
-                    return (
-                      <li key={`all-libraries-item-${library.id}`}>
-                        <button
-                          type="button"
-                          onClick={() => handleSelectLibraryFromMenu(library.id)}
-                          className={`
-                            w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat
-                            flex items-center justify-between gap-3
-                            ${
-                              isSelected
-                                ? "bg-secondary font-bold"
-                                : "text-foreground/70 hover:bg-primary"
-                            }
-                          `}
-                        >
-                          <span className="truncate">{library.name}</span>
-                          <span
-                            className={
-                              isSelected
-                                ? "text-foreground font-bold"
-                                : "text-foreground/70 text-xs"
-                            }
+                <div className="relative">
+                  <TopContentIndicator
+                    scrollContainer={resolveActiveAllLibrariesScrollContainer()}
+                    isEmpty={false}
+                    backgroundColor="hsl(var(--surface-variant))"
+                  />
+                  <ul ref={allLibrariesListRef} className="max-h-64 overflow-y-auto scrollbar-hide">
+                    {visibleAllLibraries.map((library) => {
+                      const isSelected = selectedLibraryId === library.id;
+                      return (
+                        <li key={`all-libraries-item-${library.id}`}>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectLibraryFromMenu(library.id)}
+                            className={`
+                              w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat
+                              flex items-center justify-between gap-3
+                              ${
+                                isSelected
+                                  ? "bg-secondary font-bold"
+                                  : "text-foreground/70 hover:bg-primary"
+                              }
+                            `}
                           >
-                            ({library.contentCount})
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                            <span className="truncate">{library.name}</span>
+                            <span
+                              className={
+                                isSelected
+                                  ? "text-foreground font-bold"
+                                  : "text-foreground/70 text-xs"
+                              }
+                            >
+                              ({library.contentCount})
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <MoreContentIndicator
+                    scrollContainer={resolveActiveAllLibrariesScrollContainer()}
+                    isEmpty={false}
+                    backgroundColor="hsl(var(--surface-variant))"
+                  />
+                </div>
               )}
             </div>
           )}
