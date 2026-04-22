@@ -27,7 +27,7 @@ const Download = () => {
   usePageSeo({
     title: "Download Text Expander for Windows and macOS | Press Insert",
     description:
-      "Download Press Insert for Windows and macOS. Install first, use the Free plan immediately, and upgrade to Pro later if needed.",
+      "Download Press Insert for Windows and macOS. Install first, start using Rapid ID retrieval immediately, and upgrade to Pro later if needed.",
     path: "/download",
   });
 
@@ -40,8 +40,8 @@ const Download = () => {
           </div>
           <h1 className="text-3xl font-bold text-foreground mb-2">Download Press Insert</h1>
           <p className="text-foreground-variant">
-            Install first and use the Free plan immediately. No checkout is required for
-            installation.
+            Install first and start using Rapid ID retrieval immediately. No checkout is required
+            for installation.
           </p>
         </div>
 
@@ -97,6 +97,10 @@ const Download = () => {
               ? "Both platform buttons open direct installer files."
               : "Some direct installer links are still being prepared."}
           </p>
+          <p className="mt-2 text-sm text-foreground-variant">
+            After install, you can test Quick Insert, Combo Insert, and Direct Insert on the Free
+            plan before deciding whether you need unlimited libraries.
+          </p>
           <a
             href={releaseFallbackUrl}
             target="_blank"
@@ -145,7 +149,7 @@ const Download = () => {
 
         <div className="border-t border-border pt-6">
           <p className="text-sm text-foreground-variant mb-4 text-center">
-            Need unlimited libraries? Upgrade once to Pro.
+            Need unlimited libraries after validating the Rapid ID workflow? Upgrade once to Pro.
           </p>
           <BuyNowButton
             className="w-full bg-tertiary text-foreground py-3 px-6 rounded-lg hover:bg-primary transition-colors duration-200 perfect-flat"

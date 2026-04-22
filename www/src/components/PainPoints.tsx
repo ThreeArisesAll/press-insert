@@ -10,13 +10,15 @@ const painCards = [
   {
     icon: ClockIcon,
     title: "Typing the same text every day",
-    description: "Replies, templates, and instructions keep stealing focus from actual work.",
+    description:
+      "Replies, templates, and instructions keep stealing focus from actual work, especially when teams must keep locating the same approved blocks.",
     signal: "Impact: queue handling slows down under load",
   },
   {
     icon: ExclamationTriangleIcon,
     title: "Inconsistent messaging and mistakes",
-    description: "Manual copy/paste causes wording drift and wrong content under time pressure.",
+    description:
+      "Manual copy/paste and last-used memory cause wording drift and wrong content under time pressure.",
     signal: "Impact: brand and policy inconsistency",
   },
   {
@@ -51,7 +53,8 @@ const PainPoints = () => {
           </h2>
           <p className="section-lead mx-auto max-w-3xl">
             The product is strongest when teams send repeated, high-stakes messages all day and need
-            both speed and consistency.
+            both speed and consistency. That is where stable Rapid IDs matter: they turn retrieval
+            into a repeatable step instead of a search habit.
           </p>
         </motion.div>
 

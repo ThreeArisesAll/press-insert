@@ -9,8 +9,9 @@ const steps = [
   },
   {
     label: "Step 2",
-    title: "Open from any app and locate by ID",
-    description: "Use the Insert key and numeric IDs to reach the exact snippet without searching.",
+    title: "Open from any app and locate by Rapid ID",
+    description:
+      "Use the Insert key and stable Rapid IDs to reach the exact snippet without searching or second-guessing.",
   },
   {
     label: "Step 3",
@@ -40,7 +41,8 @@ const Workflow = () => {
             From install to first accurate insert with an ID-First workflow.
           </h2>
           <p className="section-lead mx-auto max-w-3xl">
-            This section mirrors the in-product path so you can verify fit before installing.
+            This section mirrors the in-product path so you can see how Rapid IDs make retrieval
+            predictable before installing.
           </p>
         </motion.div>
 

@@ -13,8 +13,9 @@ import { landingRevealProps } from "@/lib/landingMotion";
 const differentiators = [
   {
     icon: HashtagIcon,
-    title: "ID Quick Insert precision",
-    description: "Jump straight to the right content by ID without looking up long lists.",
+    title: "Rapid ID retrieval",
+    description:
+      "Give each snippet a stable Rapid ID so people can reach the right content without searching long lists.",
   },
   {
     icon: CommandLineIcon,
@@ -30,7 +31,7 @@ const differentiators = [
 
 const heroCommands = [
   { input: "Insert", output: "Invoke Press Insert" },
-  { input: "12", output: "Quick Insert content by ID" },
+  { input: "12", output: "Quick Insert content by Rapid ID" },
   { input: "-12+57+309", output: "Combo Insert snippets in one shot" },
   { input: "*-12+57+309", output: "Direct Insert snippets from other apps" },
 ];
@@ -95,8 +96,9 @@ const Hero = () => {
               </h1>
 
               <p className="mx-auto max-w-3xl text-center text-foreground/80 text-lg md:mx-0 md:text-left">
-                The first-ever Direct Insert, Quick Insert and Combo Insert features, well-organized
-                content libraries. Built for high-volume typing and repetitive input workflows.
+                Rapid IDs give every snippet a stable handle, so Quick Insert, Combo Insert, and
+                Direct Insert all start from the same precise retrieval model. Built for high-volume
+                typing and repetitive input workflows.
               </p>
 
               <div className="grid gap-4 md:grid-cols-3">
@@ -163,7 +165,7 @@ const Hero = () => {
               <div className="pointer-events-none absolute right-4 top-8 h-24 w-24 rounded-full bg-primary/20 blur-3xl" />
               <div className="flex items-center justify-between border-b border-border/20 p-6">
                 <p className="font-space-grotesk text-sm font-semibold uppercase tracking-[0.15em] text-foreground">
-                  ID-First Workflow Preview
+                  Rapid ID Workflow Preview
                 </p>
               </div>
               <div className="space-y-4 p-6">
@@ -194,7 +196,7 @@ const Hero = () => {
                 <source srcSet={heroImageSrc} type="image/webp" />
                 <img
                   src={heroImageSrc}
-                  alt="Press Insert text expander interface with reusable snippets and Quick Insert by ID"
+                  alt="Press Insert text expander interface with reusable snippets and Quick Insert by Rapid ID"
                   width={1280}
                   height={872}
                   fetchPriority="high"

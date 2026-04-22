@@ -5,28 +5,28 @@ const useCases = [
   {
     title: "Customer support teams",
     description:
-      "Handle ticket surges with consistent macros, escalation paths, and troubleshooting instructions.",
+      "Map common replies, escalation paths, and troubleshooting instructions to Rapid IDs so agents can retrieve approved content under load.",
     proof: "Typical tasks: canned responses, escalation templates, and policy-safe wording.",
     metric: "High-volume replies",
   },
   {
     title: "Sales and operations",
     description:
-      "Reuse follow-up sequences, qualification responses, and process updates without hunting templates.",
+      "Give follow-up sequences, qualification responses, and process updates stable Rapid IDs instead of hunting through saved templates.",
     proof: "Typical tasks: follow-ups, qualification snippets, and handoff templates.",
     metric: "Repeatable outreach",
   },
   {
     title: "Developers and QA",
     description:
-      "Store command snippets, issue templates, and release messages where work already happens.",
+      "Keep command snippets, issue templates, and release messages behind predictable Rapid IDs where technical work already happens.",
     proof: "Typical tasks: issue templates, release notes, and repeated technical responses.",
     metric: "Technical templates",
   },
   {
     title: "Founders and knowledge workers",
     description:
-      "Use reusable text blocks for outreach, proposals, planning prompts, and internal communication.",
+      "Use a small set of remembered Rapid IDs for outreach, proposals, planning prompts, and recurring internal communication.",
     proof: "Typical tasks: proposals, outbound messaging, and recurring internal updates.",
     metric: "Solo operations",
   },
@@ -43,11 +43,11 @@ const UseCases = () => {
         <motion.div {...landingRevealProps(0)} className="section-intro section-intro-center">
           <p className="section-eyebrow">Use Cases</p>
           <h2 className="section-title section-title-measure mx-auto">
-            Snippet manager workflows across support, sales, and engineering.
+            Snippet manager workflows where precise retrieval actually matters.
           </h2>
           <p className="section-lead mx-auto max-w-3xl">
-            Start with support workflows, then extend to sales and engineering if your team also
-            depends on repeated high-quality responses.
+            Start with teams that reuse approved responses all day. Rapid IDs pay off most when
+            people need the right block quickly, not just any saved template.
           </p>
         </motion.div>
 
@@ -75,7 +75,7 @@ const UseCases = () => {
           {...landingRevealProps(5)}
           className="mt-12 flex flex-wrap items-center justify-center gap-2"
         >
-          {["Support-ready", "Sales-ready", "Engineering-ready"].map((item) => (
+          {["Rapid retrieval", "Approved wording", "Cross-app workflow"].map((item) => (
             <span key={item} className="metric-chip">
               {item}
             </span>

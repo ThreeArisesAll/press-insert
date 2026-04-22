@@ -11,7 +11,7 @@ export const landingFaqs: FaqItem[] = [
   {
     question: "Can Press Insert insert both text snippets and images?",
     answer:
-      "Yes. Press Insert supports both text and image content insertion. Combo insert assembles text items by ID for fast multi-snippet output.",
+      "Yes. Press Insert supports both text and image content insertion. Combo Insert assembles text items by Rapid ID for fast multi-snippet output.",
   },
   {
     question: "Is Press Insert local-first, and where is my snippet data stored?",
@@ -26,7 +26,7 @@ export const landingFaqs: FaqItem[] = [
   {
     question: "How do Quick Insert and Combo Insert work?",
     answer:
-      "Quick Insert jumps to content by Rapid ID. Combo Insert lets you combine multiple text IDs in one action, including Direct Inserts like *-12+57+309.",
+      "Quick Insert jumps to content by Rapid ID. Combo Insert lets you combine multiple text Rapid IDs in one action, and Direct Insert uses that same retrieval model in flows like *-12+57+309.",
   },
   {
     question: "What is included in Free vs Pro Lifetime?",

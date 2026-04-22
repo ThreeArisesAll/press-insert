@@ -34,7 +34,7 @@ const Footer: React.FC<FooterProps> = ({ onPrivacyClick, onTermsClick }) => {
                 </span>
               </a>
               <p className="mt-2 text-sm text-foreground/80">
-                ID-First text expander and snippet manager for FAST, FLEXIBLE input
+                Rapid ID text expander and snippet manager for fast, flexible input
               </p>
             </motion.div>
 

@@ -2,7 +2,7 @@ import { usePageSeo, getAbsoluteUrl } from "@/lib/seo";
 import { trackEvent } from "@/lib/analytics";
 
 const salesBenchmarkPlan = [
-  "Pick one pipeline stage (discovery follow-up or objection handling) and compare old flow vs ID-First flow.",
+  "Pick one pipeline stage (discovery follow-up or objection handling) and compare the old flow vs the Rapid ID workflow.",
   "Track median time from lead update to first outbound response across at least 30 repeated actions.",
   "Track approval edits needed before a response can be sent.",
 ];
@@ -15,7 +15,7 @@ const salesErrorExamples = [
 
 const salesMigrationModel = [
   "Start with the top recurring snippets: follow-ups, objection replies, and proposal handoff blocks.",
-  "Assign stable IDs by funnel stage and enforce ownership of approved wording.",
+  "Assign stable Rapid IDs by funnel stage and enforce ownership of approved wording.",
   "Roll out in one pod first, then scale after quality review on live deals.",
 ];
 
@@ -40,7 +40,7 @@ const TextExpanderForSalesTeams = () => {
   usePageSeo({
     title: "Text Expander for Sales Teams | Press Insert",
     description:
-      "Use an ID-First text expander for sales teams to standardize follow-up quality, reduce response delays, and keep messaging consistent.",
+      "Use a Rapid ID text expander for sales teams to standardize follow-up quality, reduce response delays, and keep messaging consistent.",
     path: "/text-expander-for-sales-teams",
     type: "article",
     schema: articleSchema,
@@ -96,14 +96,15 @@ const TextExpanderForSalesTeams = () => {
 
         <section className="card-soft p-6 sm:p-8" data-analytics-section="sales_execution">
           <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
-            ID-First sales execution
+            Rapid ID sales execution
           </h2>
           <ol className="mt-4 space-y-3 text-foreground/80">
             <li>
               Build a sales library for discovery, objection handling, and follow-up sequences.
             </li>
             <li>
-              Use Quick Insert by ID to retrieve approved wording quickly under pipeline pressure.
+              Use Quick Insert by Rapid ID to retrieve approved wording quickly under pipeline
+              pressure.
             </li>
             <li>Use Combo Insert for multi-block replies and handoff messages.</li>
             <li>
@@ -156,7 +157,7 @@ const TextExpanderForSalesTeams = () => {
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
               <h3 className="text-lg font-semibold text-foreground">Faster follow-up loops</h3>
               <p className="mt-2 text-foreground/80">
-                ID lookup reduces response delay for repeated deal scenarios.
+                Rapid ID lookup reduces response delay for repeated deal scenarios.
               </p>
             </article>
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">

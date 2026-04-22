@@ -2,7 +2,7 @@ import { usePageSeo, getAbsoluteUrl } from "@/lib/seo";
 import { trackEvent } from "@/lib/analytics";
 
 const supportBenchmarkPlan = [
-  "Use one recurring queue category and compare old retrieval flow vs ID-First flow.",
+  "Use one recurring queue category and compare the old retrieval flow vs the Rapid ID workflow.",
   "Track median time-to-first-draft and median time-to-final-send per ticket batch.",
   "Track first-pass acceptance rate from QA/reviewer feedback.",
 ];
@@ -15,7 +15,7 @@ const supportErrorExamples = [
 
 const supportMigrationModel = [
   "Prioritize top recurring intents first (refund, shipping, account access, escalation).",
-  "Assign stable IDs and enforce approved snippet ownership.",
+  "Assign stable Rapid IDs and enforce approved snippet ownership.",
   "Run a pilot with a small agent group, then roll out to wider teams.",
 ];
 
@@ -40,7 +40,7 @@ const TextExpanderForSupportTeams = () => {
   usePageSeo({
     title: "Text Expander for Support Teams | Press Insert",
     description:
-      "Use an ID-First text expander for support teams to handle high-volume replies with consistent wording, faster lookup, and less context switching.",
+      "Use a Rapid ID text expander for support teams to handle high-volume replies with consistent wording, faster retrieval, and less context switching.",
     path: "/text-expander-for-support-teams",
     type: "article",
     schema: articleSchema,
@@ -100,11 +100,11 @@ const TextExpanderForSupportTeams = () => {
 
         <section className="card-soft p-6 sm:p-8" data-analytics-section="support_execution">
           <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
-            ID-First support execution
+            Rapid ID support execution
           </h2>
           <ol className="mt-4 space-y-3 text-foreground/80">
             <li>Build a support-focused library with approved snippets and escalation blocks.</li>
-            <li>Use Quick Insert by ID for rapid, deterministic retrieval.</li>
+            <li>Use Quick Insert by Rapid ID for rapid, deterministic retrieval.</li>
             <li>Use Combo Insert to assemble multi-part replies in one action.</li>
             <li>Use Direct Insert in other tools to keep agents in-flow during live handling.</li>
           </ol>
@@ -158,7 +158,7 @@ const TextExpanderForSupportTeams = () => {
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
               <h3 className="text-lg font-semibold text-foreground">Lower retrieval time</h3>
               <p className="mt-2 text-foreground/80">
-                IDs remove repeated searching under ticket load.
+                Rapid IDs remove repeated searching under ticket load.
               </p>
             </article>
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">

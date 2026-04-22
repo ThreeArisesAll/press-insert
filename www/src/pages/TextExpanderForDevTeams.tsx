@@ -2,7 +2,7 @@ import { usePageSeo, getAbsoluteUrl } from "@/lib/seo";
 import { trackEvent } from "@/lib/analytics";
 
 const devBenchmarkPlan = [
-  "Pick a repeated workflow (incident update, release note handoff, or support escalation) and compare old flow vs ID-First flow.",
+  "Pick a repeated workflow (incident update, release note handoff, or support escalation) and compare the old flow vs the Rapid ID workflow.",
   "Track median time from request arrival to first complete response block on at least 30 repeated tasks.",
   "Track missing required sections before/after snippet standardization.",
 ];
@@ -15,7 +15,7 @@ const devErrorExamples = [
 
 const devMigrationModel = [
   "Prioritize high-frequency snippets: status updates, runbook steps, and handoff templates.",
-  "Assign stable IDs by workflow domain (incident, release, support escalation).",
+  "Assign stable Rapid IDs by workflow domain (incident, release, support escalation).",
   "Pilot with one technical squad and expand after QA confirms repeatable accuracy.",
 ];
 
@@ -40,7 +40,7 @@ const TextExpanderForDevTeams = () => {
   usePageSeo({
     title: "Text Expander for Dev Teams | Press Insert",
     description:
-      "Use an ID-First text expander for dev teams to standardize runbook communication, speed incident updates, and reduce omission errors.",
+      "Use a Rapid ID text expander for dev teams to standardize runbook communication, speed incident updates, and reduce omission errors.",
     path: "/text-expander-for-dev-teams",
     type: "article",
     schema: articleSchema,
@@ -96,14 +96,15 @@ const TextExpanderForDevTeams = () => {
 
         <section className="card-soft p-6 sm:p-8" data-analytics-section="dev_execution">
           <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">
-            ID-First dev/ops execution
+            Rapid ID dev/ops execution
           </h2>
           <ol className="mt-4 space-y-3 text-foreground/80">
             <li>
               Build libraries for incident updates, release notes, escalation, and handoff blocks.
             </li>
             <li>
-              Use Quick Insert by ID to retrieve approved response units without searching notes.
+              Use Quick Insert by Rapid ID to retrieve approved response units without searching
+              notes.
             </li>
             <li>Use Combo Insert to assemble multi-part technical responses in one action.</li>
             <li>Use Direct Insert from external tools to stay focused during operational work.</li>
@@ -160,7 +161,7 @@ const TextExpanderForDevTeams = () => {
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
               <h3 className="text-lg font-semibold text-foreground">Higher runbook consistency</h3>
               <p className="mt-2 text-foreground/80">
-                Shared IDs keep critical steps and language consistent across operators.
+                Shared Rapid IDs keep critical steps and language consistent across operators.
               </p>
             </article>
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">

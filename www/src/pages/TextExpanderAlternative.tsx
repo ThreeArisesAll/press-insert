@@ -10,7 +10,7 @@ const benchmarkChecklist = [
 const consistencyChecks = [
   "Count policy wording edits required after first draft.",
   "Count reopen or clarification loops tied to snippet inconsistency.",
-  "Review whether approved wording is reused by ID instead of ad-hoc copy.",
+  "Review whether approved wording is reused by Rapid ID instead of ad-hoc copy.",
 ];
 
 const migrationEstimateModel = [
@@ -23,7 +23,7 @@ const TextExpanderAlternative = () => {
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "Article",
-    headline: "Text Expander Alternative: Why ID-First Workflows Beat Search-and-Paste",
+    headline: "Text Expander Alternative: Why Rapid ID Workflows Beat Search-and-Paste",
     description:
       "Press Insert is a text expander alternative for teams that need fast, accurate insertion without subscription lock-in.",
     author: {
@@ -40,7 +40,7 @@ const TextExpanderAlternative = () => {
   usePageSeo({
     title: "Text Expander Alternative for Fast, Accurate Insertion | Press Insert",
     description:
-      "Looking for a text expander alternative? Compare ID-First insertion, one-time Pro upgrade, and local-first workflow benefits for support-heavy teams.",
+      "Looking for a text expander alternative? Compare Rapid ID retrieval, one-time Pro upgrade, and local-first workflow benefits for support-heavy teams.",
     path: "/text-expander-alternative",
     type: "article",
     schema: articleSchema,
@@ -56,8 +56,8 @@ const TextExpanderAlternative = () => {
           </h1>
           <p className="section-lead max-w-4xl">
             Most text expansion tools optimize for broad automation suites. Press Insert focuses on
-            one mission: getting the right content into the right place fast, using stable IDs and
-            minimal context switching.
+            one mission: getting the right content into the right place fast, using stable Rapid IDs
+            and minimal context switching.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <a
@@ -109,10 +109,10 @@ const TextExpanderAlternative = () => {
           </h2>
           <div className="mt-5 grid gap-4 md:grid-cols-2">
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
-              <h3 className="text-lg font-semibold text-foreground">ID-First retrieval</h3>
+              <h3 className="text-lg font-semibold text-foreground">Rapid ID retrieval</h3>
               <p className="mt-2 text-foreground/80">
                 Quick Insert, Combo Insert, and Direct Insert share the same Rapid ID model. Teams
-                memorize IDs once and reuse reliably.
+                learn one retrieval model and reuse it reliably.
               </p>
             </article>
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
@@ -148,7 +148,7 @@ const TextExpanderAlternative = () => {
           </h2>
           <p className="mt-3 text-foreground/80">
             This page is strongest when paired with your own measurements. Use a short pilot and
-            compare the old flow vs ID-First flow on real tasks.
+            compare the old flow vs the Rapid ID workflow on real tasks.
           </p>
 
           <div className="mt-5 grid gap-4 md:grid-cols-3">

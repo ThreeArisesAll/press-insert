@@ -95,7 +95,7 @@ const Index = () => {
     downloadUrl: getAbsoluteUrl("/download"),
     softwareHelp: "https://github.com/tritrk/PressInsert/blob/main/docs/USER_GUIDE.md",
     description:
-      "Press Insert is an ID-First text expander and snippet manager for fast, accurate insertion. Use Quick Insert by ID, Combo Insert, and easy library management across Windows and macOS.",
+      "Press Insert is an ID-First text expander and snippet manager for fast, accurate insertion. Use stable Rapid IDs for Quick Insert, Combo Insert, and organized library workflows across Windows and macOS.",
     url: getAbsoluteUrl("/"),
     image: getAbsoluteUrl("/og-image.png"),
     offers: softwareOffers,
@@ -118,7 +118,7 @@ const Index = () => {
   usePageSeo({
     title: "ID-First Text Expander for Windows and macOS | Press Insert",
     description:
-      "ID-First text expander and snippet manager for fast, accurate insertion on Windows and macOS. Quick Insert by ID, Combo Insert, easy library management, and an optional one-time Pro upgrade.",
+      "ID-First text expander and snippet manager for fast, accurate insertion on Windows and macOS. Quick Insert by Rapid ID, Combo Insert, easy library management, and an optional one-time Pro upgrade.",
     path: "/",
     schema: [softwareSchema, faqSchema],
   });

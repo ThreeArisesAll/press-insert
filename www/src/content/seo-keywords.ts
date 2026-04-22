@@ -17,7 +17,7 @@ export const longTailKeywords = [
   "insert reusable text and images with keyboard shortcut",
   "text expander alternative with one time purchase",
   "offline snippet manager with global hotkey",
-  "Quick Insert snippets by id and combo insert",
+  "Quick Insert snippets by Rapid ID and combo insert",
   "how to insert reusable text snippets in any app",
   "snippet manager for support and sales teams",
 ];

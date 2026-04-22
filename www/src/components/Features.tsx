@@ -75,7 +75,8 @@ const Features = () => {
             </h2>
             <p className="section-lead mx-auto max-w-3xl">
               Press Insert focuses on one job: getting the right snippet into the right place with
-              minimum delay and fewer mistakes. Every feature supports that workflow.
+              minimum delay and fewer mistakes. Rapid IDs anchor retrieval, and every feature builds
+              on that same workflow.
             </p>
           </div>
         </motion.div>

@@ -16,7 +16,7 @@ const CTA = () => {
             Ready to test workflow fit in your real tools
           </p>
           <h2 className="section-title section-title-measure mx-auto text-center md:text-5xl">
-            Install Press Insert and test ID-level precision on live work.
+            Install Press Insert and test Rapid ID precision on live work.
           </h2>
 
           <p className="section-lead mx-auto max-w-3xl text-center">
