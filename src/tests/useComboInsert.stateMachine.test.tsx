@@ -9,7 +9,7 @@
  *
  * Edge cases:
  * - Empty selection handling
- * - Invalid display ID handling
+ * - Invalid Rapid ID handling
  * - MAX_ID_DIGITS buffer limit
  * - Concurrent operation protection
  * - Modal blocking
@@ -38,7 +38,7 @@ vi.mock("../utils/templateInsert", () => ({
 function createContent(overrides?: Partial<Content>): Content {
   return {
     id: overrides?.id ?? 1,
-    display_id: overrides?.display_id ?? 1,
+    rapid_id: overrides?.rapid_id ?? 1,
     library_id: overrides?.library_id ?? 1,
     content_type: overrides?.content_type ?? "text",
     text_value: overrides?.text_value ?? "Test",
@@ -72,9 +72,9 @@ describe("useComboInsert complete state machine", () => {
       useAppStore
         .getState()
         .setContents([
-          createContent({ id: 1, display_id: 1, text_value: "Alpha" }),
-          createContent({ id: 2, display_id: 2, text_value: "Beta" }),
-          createContent({ id: 3, display_id: 3, text_value: "Gamma" }),
+          createContent({ id: 1, rapid_id: 1, text_value: "Alpha" }),
+          createContent({ id: 2, rapid_id: 2, text_value: "Beta" }),
+          createContent({ id: 3, rapid_id: 3, text_value: "Gamma" }),
         ]);
       useAppStore.getState().setInputMode("normal");
       useAppStore.getState().setInputBuffer("");
@@ -184,7 +184,7 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.currentIdBuffer).toBe("12");
     });
 
-    it("previews a matched content item while its display ID is still being typed", () => {
+    it("previews a matched content item while its Rapid ID is still being typed", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
@@ -333,7 +333,7 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.error).toBeNull();
     });
 
-    it("replaces an invalid display ID buffer when typing a new digit after the error", () => {
+    it("replaces an invalid Rapid ID buffer when typing a new digit after the error", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
@@ -495,7 +495,7 @@ describe("useComboInsert complete state machine", () => {
       expect(useComboStore.getState().selectedIds).toEqual([]);
     });
 
-    it("keeps interactive correction when Enter cannot resolve the current display ID", async () => {
+    it("keeps interactive correction when Enter cannot resolve the current Rapid ID", async () => {
       const onAssemble = vi.fn();
       renderHook(() => useComboInsert({ onAssemble }));
 

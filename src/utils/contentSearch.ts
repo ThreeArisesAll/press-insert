@@ -1,5 +1,5 @@
 import type { Content } from "../types";
-import { getContentDisplayId } from "./contentDisplayId";
+import { getContentRapidId } from "./contentRapidId";
 import { normalizeTag } from "./tags";
 
 export type SearchScope = "global" | "current";
@@ -33,7 +33,7 @@ export interface ContentSearchFilters {
   contentTypes: SearchContentType[];
   selectedTags: string[];
   selectedLibraryId: number | null;
-  matchDisplayId?: boolean;
+  matchRapidId?: boolean;
 }
 
 export function hasActiveContentSearch(filters: ContentSearchFilters): boolean {
@@ -69,7 +69,7 @@ export function filterContentsForSearch(
   libraryNamesById: Map<number, string>
 ): Content[] {
   const normalizedQuery = filters.query.trim().toLowerCase();
-  const shouldMatchDisplayId = filters.matchDisplayId ?? true;
+  const shouldMatchRapidId = filters.matchRapidId ?? true;
   const normalizedContentTypes = normalizeSearchContentTypes(filters.contentTypes);
   const normalizedSelectedTags = filters.selectedTags
     .map((tag) => normalizeTag(tag))
@@ -110,8 +110,8 @@ export function filterContentsForSearch(
     if (shouldMatchLibraryName) {
       querySources.push(libraryNamesById.get(content.library_id) ?? "");
     }
-    if (shouldMatchDisplayId) {
-      querySources.push(String(getContentDisplayId(content)));
+    if (shouldMatchRapidId) {
+      querySources.push(String(getContentRapidId(content)));
     }
 
     return querySources.some((value) => value.toLowerCase().includes(normalizedQuery));

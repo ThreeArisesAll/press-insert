@@ -14,10 +14,7 @@ import { create } from "zustand";
 import type { Content } from "../types";
 import { comboPerformInsertSequence, type ComboInsertPart } from "../api/tauri";
 import { joinComboTextParts } from "../utils/comboInsertText";
-import {
-  buildContentDisplayIdIndex,
-  findContentByDisplayIdIndexed,
-} from "../utils/contentDisplayId";
+import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
 import { useAppStore } from "./useAppStore";
 import type { TemplateValues } from "../utils/templateInsert";
 import { getMediaPlaceholder, isMediaContent, MEDIA_PLACEHOLDERS } from "../utils/contentType";
@@ -39,7 +36,7 @@ export type ComboState =
  * Combo insert content item
  */
 export interface ComboItem {
-  /** User-visible display ID */
+  /** User-visible Rapid ID */
   id: number;
   /** Content data (if available) */
   content: Content | null;
@@ -57,7 +54,7 @@ export interface ComboResult {
   text: string;
   /** Text used for template variable extraction */
   templateText: string;
-  /** List of included display IDs */
+  /** List of included Rapid IDs */
   contentIds: number[];
   /** Ordered sequence to insert */
   parts: ComboInsertPart[];
@@ -79,7 +76,7 @@ function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
   const previewParts: string[] = [];
   const templateTextParts: string[] = [];
   const { autoAppendComboSpace, contents } = useAppStore.getState();
-  const contentIndex = buildContentDisplayIdIndex(contents);
+  const contentIndex = buildContentRapidIdIndex(contents);
 
   const flushTextParts = () => {
     if (pendingTextParts.length === 0) {
@@ -99,8 +96,8 @@ function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
   };
 
   comboItems.forEach((item) => {
-    // Re-resolve by display ID so combo insert uses the latest content shape and payloads.
-    const content = findContentByDisplayIdIndexed(contentIndex, contents, item.id) ?? item.content;
+    // Re-resolve by Rapid ID so combo insert uses the latest content shape and payloads.
+    const content = findContentByRapidIdIndexed(contentIndex, contents, item.id) ?? item.content;
 
     contentIds.push(item.id);
 

@@ -11,8 +11,8 @@ function renderSearchPanel(overrides: Partial<React.ComponentProps<typeof Search
     onScopeChange: vi.fn(),
     contentTypes: [],
     onContentTypesChange: vi.fn(),
-    matchDisplayId: true,
-    onMatchDisplayIdChange: vi.fn(),
+    matchRapidId: true,
+    onMatchRapidIdChange: vi.fn(),
     availableTags: ["work", "urgent"],
     selectedTags: [],
     onToggleTag: vi.fn(),
@@ -97,26 +97,26 @@ describe("SearchPanel", () => {
     expect(props.onClearTags).toHaveBeenCalled();
   });
 
-  it("toggles display ID matching in filters", () => {
-    const { props } = renderSearchPanel({ matchDisplayId: true });
+  it("toggles Rapid ID matching in filters", () => {
+    const { props } = renderSearchPanel({ matchRapidId: true });
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Match Display ID" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Match Rapid ID" }));
 
-    expect(props.onMatchDisplayIdChange).toHaveBeenCalledWith(false);
+    expect(props.onMatchRapidIdChange).toHaveBeenCalledWith(false);
   });
 
-  it("resets display ID matching when it is disabled", () => {
+  it("resets Rapid ID matching when it is disabled", () => {
     const { props } = renderSearchPanel({
       query: "",
-      matchDisplayId: false,
+      matchRapidId: false,
       isSearchActive: false,
     });
 
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
 
-    expect(props.onMatchDisplayIdChange).toHaveBeenCalledWith(true);
+    expect(props.onMatchRapidIdChange).toHaveBeenCalledWith(true);
   });
 
   it("shows reset button when only scope is current and search is inactive", () => {
@@ -142,10 +142,10 @@ describe("SearchPanel", () => {
     expect(filterButton).toHaveClass("bg-secondary");
   });
 
-  it("highlights filters button when display ID matching is disabled without query", () => {
+  it("highlights filters button when Rapid ID matching is disabled without query", () => {
     renderSearchPanel({
       query: "",
-      matchDisplayId: false,
+      matchRapidId: false,
       isSearchActive: false,
     });
 
@@ -185,7 +185,7 @@ describe("SearchPanel", () => {
       scope: "current",
       contentTypes: ["image"],
       selectedTags: ["urgent"],
-      matchDisplayId: false,
+      matchRapidId: false,
       isSearchActive: true,
     });
 

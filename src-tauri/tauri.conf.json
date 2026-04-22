@@ -60,7 +60,7 @@
     "copyright": "Copyright (c) 2025 Press Insert. All rights reserved.",
     "category": "Productivity",
     "shortDescription": "ID-first text and image insertion with global shortcuts",
-    "longDescription": "Press Insert is an ID-first productivity app for instant text and image insertion using global shortcuts. Organize reusable content in libraries, insert by display IDs, and speed up repetitive input workflows.",
+    "longDescription": "Press Insert is an ID-first productivity app for instant text and image insertion using global shortcuts. Organize reusable content in libraries, insert by Rapid IDs, and speed up repetitive input workflows.",
     "macOS": {
       "frameworks": [],
       "minimumSystemVersion": "10.13",

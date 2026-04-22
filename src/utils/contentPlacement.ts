@@ -1,13 +1,13 @@
 /**
  * Content placement utilities for cross-library drag and drop.
  *
- * These utilities handle display ID recalculation and position normalization when
+ * These utilities handle Rapid ID recalculation and position normalization when
  * content is moved between libraries, ensuring each library maintains its own
- * isolated display ID space.
+ * isolated Rapid ID space.
  */
 
 import { Content } from "../types";
-import { getContentDisplayId } from "./contentDisplayId";
+import { getContentRapidId } from "./contentRapidId";
 
 /**
  * Calculates a new content ID based on the destination library's existing content
@@ -25,7 +25,7 @@ export function calculateNewContentId(destinationContents: Content[]): number {
   if (destinationContents.length === 0) {
     return 1;
   }
-  const maxId = Math.max(...destinationContents.map((c) => getContentDisplayId(c)));
+  const maxId = Math.max(...destinationContents.map((c) => getContentRapidId(c)));
   return maxId + 1;
 }
 
@@ -40,7 +40,7 @@ export function calculateNewContentId(destinationContents: Content[]): number {
  * isContentIdUnique(2, [{id: 1}, {id: 2}]) // returns false
  */
 export function isContentIdUnique(id: number, contents: Content[]): boolean {
-  return !contents.some((c) => getContentDisplayId(c) === id);
+  return !contents.some((c) => getContentRapidId(c) === id);
 }
 
 /**

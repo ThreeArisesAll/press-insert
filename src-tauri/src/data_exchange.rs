@@ -109,7 +109,7 @@ struct ExistingFingerprintRecord {
 #[derive(Clone, Copy)]
 struct InsertContentRowMeta<'a> {
     content_fingerprint: &'a str,
-    display_id: i64,
+    rapid_id: i64,
     position: i64,
     now: i64,
 }
@@ -264,7 +264,7 @@ struct ExportLibrary {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct ExportContent {
-    display_id: i64,
+    rapid_id: i64,
     content_type: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     text_value: Option<String>,
@@ -1017,7 +1017,7 @@ fn push_export_warning(warnings: &mut Vec<String>, warning: String) {
 
 fn resolve_export_media_content(
     library_name: &str,
-    display_id: i64,
+    rapid_id: i64,
     media_kind: &str,
     media_path: Option<&str>,
     max_bytes: usize,
@@ -1028,7 +1028,7 @@ fn resolve_export_media_content(
         _ => {
             let warning = format!(
                 "Skipped {} content {} in library '{}': {} path is missing",
-                media_kind, display_id, library_name, media_kind
+                media_kind, rapid_id, library_name, media_kind
             );
             return match policy {
                 MissingImagePolicy::Strict => Err(warning),
@@ -1042,7 +1042,7 @@ fn resolve_export_media_content(
         Err(error) => {
             let warning = format!(
                 "Skipped {} content {} in library '{}': failed to read '{}': {}",
-                media_kind, display_id, library_name, path, error
+                media_kind, rapid_id, library_name, path, error
             );
             return match policy {
                 MissingImagePolicy::Strict => Err(warning),
@@ -1054,7 +1054,7 @@ fn resolve_export_media_content(
     if bytes.len() > max_bytes {
         let warning = format!(
             "Skipped {} content {} in library '{}': '{}' exceeds max size ({} bytes)",
-            media_kind, display_id, library_name, path, max_bytes
+            media_kind, rapid_id, library_name, path, max_bytes
         );
         return match policy {
             MissingImagePolicy::Strict => Err(warning),
@@ -1071,13 +1071,13 @@ fn resolve_export_media_content(
 
 fn resolve_export_image_content(
     library_name: &str,
-    display_id: i64,
+    rapid_id: i64,
     image_path: Option<&str>,
     policy: MissingImagePolicy,
 ) -> Result<ExportImageResolution, String> {
     resolve_export_media_content(
         library_name,
-        display_id,
+        rapid_id,
         "image",
         image_path,
         MAX_IMAGE_BYTES,
@@ -1087,13 +1087,13 @@ fn resolve_export_image_content(
 
 fn resolve_export_video_content(
     library_name: &str,
-    display_id: i64,
+    rapid_id: i64,
     video_path: Option<&str>,
     policy: MissingImagePolicy,
 ) -> Result<ExportImageResolution, String> {
     resolve_export_media_content(
         library_name,
-        display_id,
+        rapid_id,
         "video",
         video_path,
         MAX_VIDEO_BYTES,
@@ -1103,13 +1103,13 @@ fn resolve_export_video_content(
 
 fn resolve_export_audio_content(
     library_name: &str,
-    display_id: i64,
+    rapid_id: i64,
     audio_path: Option<&str>,
     policy: MissingImagePolicy,
 ) -> Result<ExportImageResolution, String> {
     resolve_export_media_content(
         library_name,
-        display_id,
+        rapid_id,
         "audio",
         audio_path,
         MAX_AUDIO_BYTES,
@@ -2179,11 +2179,11 @@ fn insert_content_row(
         .map_err(|e| format!("Failed to serialize content tags: {}", e))?;
     tx.execute(
         "INSERT INTO contents (
-            display_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, content_fingerprint,
+            rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, content_fingerprint,
             is_starred, position, created_at, updated_at
          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         params![
-            meta.display_id,
+            meta.rapid_id,
             library_id,
             content.content_type,
             if content.content_type == ContentType::Text {
@@ -2343,13 +2343,13 @@ fn run_import(
 
             counters.libraries_processed += 1;
 
-            let mut next_display_id: i64 = tx
+            let mut next_rapid_id: i64 = tx
                 .query_row(
-                    "SELECT COALESCE(MAX(display_id), 0) + 1 FROM contents",
+                    "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
                     [],
                     |row| row.get(0),
                 )
-                .map_err(|e| format!("Failed to get next display_id: {}", e))?;
+                .map_err(|e| format!("Failed to get next rapid_id: {}", e))?;
 
             let mut next_position: i64 = tx
                 .query_row(
@@ -2788,7 +2788,7 @@ fn run_import(
                             content,
                             InsertContentRowMeta {
                                 content_fingerprint: &fingerprint,
-                                display_id: next_display_id,
+                                rapid_id: next_rapid_id,
                                 position: next_position,
                                 now,
                             },
@@ -2800,7 +2800,7 @@ fn run_import(
                             },
                         )?;
 
-                        next_display_id += 1;
+                        next_rapid_id += 1;
                         next_position += 1;
                         counters.contents_added += 1;
                     }
@@ -2879,7 +2879,7 @@ fn run_import(
                         content,
                         InsertContentRowMeta {
                             content_fingerprint: &fingerprint,
-                            display_id: next_display_id,
+                            rapid_id: next_rapid_id,
                             position: next_position,
                             now,
                         },
@@ -2891,7 +2891,7 @@ fn run_import(
                         },
                     )?;
 
-                    next_display_id += 1;
+                    next_rapid_id += 1;
                     next_position += 1;
                     counters.contents_added += 1;
                 }
@@ -3123,7 +3123,7 @@ fn export_custom_libraries_to_file_internal(
 
             let mut content_stmt = conn
                 .prepare(
-                    "SELECT display_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+                    "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
                      FROM contents
                      WHERE library_id = ?1
                      ORDER BY position ASC, id ASC",
@@ -3153,7 +3153,7 @@ fn export_custom_libraries_to_file_internal(
             let mut content_index = 0usize;
             for row in rows {
                 let (
-                    display_id,
+                    rapid_id,
                     content_type,
                     text_value,
                     image_path,
@@ -3172,7 +3172,7 @@ fn export_custom_libraries_to_file_internal(
                 let resolved_image = if content_type == "image" {
                     Some(resolve_export_image_content(
                         library_name,
-                        display_id,
+                        rapid_id,
                         image_path.as_deref(),
                         missing_image_policy,
                     )?)
@@ -3182,7 +3182,7 @@ fn export_custom_libraries_to_file_internal(
                 let resolved_video = if content_type == "video" {
                     Some(resolve_export_video_content(
                         library_name,
-                        display_id,
+                        rapid_id,
                         video_path.as_deref(),
                         missing_image_policy,
                     )?)
@@ -3192,7 +3192,7 @@ fn export_custom_libraries_to_file_internal(
                 let resolved_audio = if content_type == "audio" {
                     Some(resolve_export_audio_content(
                         library_name,
-                        display_id,
+                        rapid_id,
                         audio_path.as_deref(),
                         missing_image_policy,
                     )?)
@@ -3261,7 +3261,7 @@ fn export_custom_libraries_to_file_internal(
                     {
                         Some(resolve_export_image_content(
                             library_name,
-                            display_id,
+                            rapid_id,
                             Some(note_path),
                             missing_image_policy,
                         )?)
@@ -3301,7 +3301,7 @@ fn export_custom_libraries_to_file_internal(
                     .write_all(b"{")
                     .map_err(|e| format!("Failed to write export JSON: {}", e))?;
                 let mut content_first = true;
-                write_json_field(&mut writer, &mut content_first, "display_id", &display_id)?;
+                write_json_field(&mut writer, &mut content_first, "rapid_id", &rapid_id)?;
                 write_json_field(
                     &mut writer,
                     &mut content_first,
@@ -3574,7 +3574,7 @@ fn build_export_payload(
     for (library_id, library_name, position, created_at, updated_at) in library_rows {
         let mut content_stmt = conn
             .prepare(
-                "SELECT display_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+                "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
                  FROM contents
                  WHERE library_id = ?1
                  ORDER BY position ASC, id ASC",
@@ -3605,7 +3605,7 @@ fn build_export_payload(
 
         let mut contents = Vec::with_capacity(rows.len());
         for (
-            display_id,
+            rapid_id,
             content_type,
             text_value,
             image_path,
@@ -3624,7 +3624,7 @@ fn build_export_payload(
             let image = if content_type == "image" {
                 match resolve_export_image_content(
                     &library_name,
-                    display_id,
+                    rapid_id,
                     image_path.as_deref(),
                     missing_image_policy,
                 )? {
@@ -3657,7 +3657,7 @@ fn build_export_payload(
             let video = if content_type == "video" {
                 match resolve_export_video_content(
                     &library_name,
-                    display_id,
+                    rapid_id,
                     video_path.as_deref(),
                     missing_image_policy,
                 )? {
@@ -3690,7 +3690,7 @@ fn build_export_payload(
             let audio = if content_type == "audio" {
                 match resolve_export_audio_content(
                     &library_name,
-                    display_id,
+                    rapid_id,
                     audio_path.as_deref(),
                     missing_image_policy,
                 )? {
@@ -3727,7 +3727,7 @@ fn build_export_payload(
                 {
                     match resolve_export_image_content(
                         &library_name,
-                        display_id,
+                        rapid_id,
                         Some(note_path),
                         missing_image_policy,
                     )? {
@@ -3777,7 +3777,7 @@ fn build_export_payload(
             );
 
             contents.push(ExportContent {
-                display_id,
+                rapid_id,
                 content_type,
                 text_value,
                 image,
@@ -4082,7 +4082,7 @@ mod tests {
                     "updated_at": 1700000000,
                     "contents": [
                         {
-                            "display_id": 1,
+                            "rapid_id": 1,
                             "content_type": "text",
                             "text_value": "hello",
                             "is_starred": false,
@@ -4126,7 +4126,7 @@ mod tests {
                     "updated_at": 1700000000,
                     "contents": [
                         {
-                            "display_id": 1,
+                            "rapid_id": 1,
                             "content_type": "text",
                             "text_value": "hello",
                             "tags": [" Work ", "#urgent", "work"],
@@ -4271,7 +4271,7 @@ mod tests {
                     "updated_at": 1700000000,
                     "contents": [
                         {
-                            "display_id": 1,
+                            "rapid_id": 1,
                             "content_type": "video",
                             "video": {
                                 "base64": BASE64_ENGINE.encode(b"hello-video"),

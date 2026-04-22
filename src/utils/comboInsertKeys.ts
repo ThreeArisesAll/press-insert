@@ -20,7 +20,7 @@ export const COMBO_SEPARATOR_KEY = "+";
 /** Combo insert separator key (numpad) */
 export const COMBO_SEPARATOR_KEY_NUMPAD = "Add";
 
-/** Max digits for a single display ID */
+/** Max digits for a single Rapid ID */
 export const MAX_ID_DIGITS = 6;
 
 // ============================================================================

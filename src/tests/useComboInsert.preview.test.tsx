@@ -8,7 +8,7 @@ import type { Content } from "../types";
 
 const createContent = (overrides: Partial<Content> = {}): Content => ({
   id: overrides.id ?? 1,
-  display_id: overrides.display_id,
+  rapid_id: overrides.rapid_id,
   library_id: overrides.library_id ?? 1,
   content_type: overrides.content_type ?? "text",
   text_value: overrides.text_value ?? "Test content",
@@ -28,8 +28,8 @@ describe("useComboInsert Combined Preview", () => {
     act(() => {
       const app = useAppStore.getState();
       app.setContents([
-        createContent({ id: 1, display_id: 1, text_value: "Alpha", library_id: 1 }),
-        createContent({ id: 2, display_id: 2, text_value: "Beta", library_id: 1 }),
+        createContent({ id: 1, rapid_id: 1, text_value: "Alpha", library_id: 1 }),
+        createContent({ id: 2, rapid_id: 2, text_value: "Beta", library_id: 1 }),
       ]);
       app.setAutoAppendComboSpace(true);
       app.setSelectedLibraryId(1);
@@ -93,12 +93,12 @@ describe("useComboInsert Combined Preview", () => {
     expect(result.current.previewText).toBe("Alpha Beta");
   });
 
-  it("resolves display IDs globally across libraries", () => {
+  it("resolves Rapid IDs globally across libraries", () => {
     act(() => {
       const app = useAppStore.getState();
       app.setContents([
-        createContent({ id: 1, display_id: 1, text_value: "Alpha", library_id: 1 }),
-        createContent({ id: 2, display_id: 9, text_value: "Cross Library", library_id: 2 }),
+        createContent({ id: 1, rapid_id: 1, text_value: "Alpha", library_id: 1 }),
+        createContent({ id: 2, rapid_id: 9, text_value: "Cross Library", library_id: 2 }),
       ]);
       app.setSelectedLibraryId(1);
       app.setInputMode("normal");

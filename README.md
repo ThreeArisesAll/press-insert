@@ -2,7 +2,7 @@
 
 Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率工具，核心理念是 **ID-First content reuse**：
 
-- 每条可复用内容都有稳定的 `Display ID`
+- 每条可复用内容都有稳定的 `Rapid ID`
 - 用户可以通过输入 ID，而不是搜索内容，完成快速插入
 - 支持文本与媒体内容的统一管理、组合插入与跨应用触发插入
 
@@ -18,9 +18,9 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 
 ### 1. ID 驱动插入
 
-- **Direct Insert**：在其他应用中输入 `*-Display ID` 或 `*-Display ID+Display ID+...`，按 `Enter` 直接触发插入
-- **Quick Insert**：在主窗口输入 `Display ID`，按 `Enter` 插入到其他应用
-- **Combo Insert**：使用 `Display ID+Display ID+Display ID` 表达式按顺序组合插入多个内容项到其他应用
+- **Direct Insert**：在其他应用中输入 `*-Rapid ID` 或 `*-Rapid ID+Rapid ID+...`，按 `Enter` 直接触发插入
+- **Quick Insert**：在主窗口输入 `Rapid ID`，按 `Enter` 插入到其他应用
+- **Combo Insert**：使用 `Rapid ID+Rapid ID+Rapid ID` 表达式按顺序组合插入多个内容项到其他应用
 - 对于 `text`、`image`、`video`、`audio` 这几类内容，Press Insert 负责按内容本身准备剪贴板载荷并触发粘贴，不会预判目标应用“是否支持”该类型；最终是否能被接收，由目标应用自己决定
 
 ### 2. 内容与库管理

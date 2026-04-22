@@ -329,7 +329,7 @@ export async function searchContents(query: string, libraryId?: number): Promise
         contentTypes: [],
         selectedTags: [],
         selectedLibraryId: libraryId,
-        matchDisplayId: true,
+        matchRapidId: true,
       },
       new Map()
     );
@@ -347,7 +347,7 @@ export async function searchContents(query: string, libraryId?: number): Promise
       contentTypes: [],
       selectedTags: [],
       selectedLibraryId: null,
-      matchDisplayId: true,
+      matchRapidId: true,
     },
     libraryNamesById
   );

@@ -32,7 +32,7 @@ const ASSEMBLE_KEY_HINTS: KeyHint[] = [
   { key: "Enter", label: "INSERT" },
 ];
 
-function getDisplayIds(
+function getRapidIds(
   comboState: ComboState,
   selectedIds: number[],
   currentIdBuffer: string
@@ -125,7 +125,7 @@ export function ComboIndicator({
   }
 
   const isError = error !== null;
-  const displayIds = getDisplayIds(comboState, selectedIds, currentIdBuffer);
+  const rapidIds = getRapidIds(comboState, selectedIds, currentIdBuffer);
   const canCancel = Boolean(cancel) && !isInserting && comboState !== "insert";
   const keyHints = canCancel ? getKeyHints(comboState) : [];
   const statusText = getStatusText(isError);
@@ -153,7 +153,7 @@ export function ComboIndicator({
         `}
         role="status"
         aria-live="polite"
-        aria-label={`Combo Insert Mode: ${displayIds}`}
+        aria-label={`Combo Insert Mode: ${rapidIds}`}
       >
         <div className="mb-4 flex flex-col items-center gap-2">
           <div
@@ -164,7 +164,7 @@ export function ComboIndicator({
               ${isError ? "bg-destructive" : "bg-secondary"}
             `}
           >
-            {displayIds || "Type a Display ID to start"}
+            {rapidIds || "Type a Rapid ID to start"}
           </div>
 
           <div className="text-center">

@@ -355,7 +355,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                         handleItemKeyDown(event, content),
                       role: "button",
                       tabIndex: 0,
-                      "aria-label": `Search result ${content.display_id ?? content.id}`,
+                      "aria-label": `Search result ${content.rapid_id ?? content.id}`,
                     },
                   }}
                   actions={actions}

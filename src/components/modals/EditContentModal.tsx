@@ -9,7 +9,7 @@ import AudioPreviewDialog from "./AudioPreviewDialog";
 import { TextareaWithExpandButton } from "./shared/TextareaWithExpandButton";
 import { MediaContentField, NoteImageField } from "./shared/ContentMediaFields";
 import type { Content } from "../../types";
-import { getContentDisplayId } from "../../utils/contentDisplayId";
+import { getContentRapidId } from "../../utils/contentRapidId";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import {
   revokeBlobUrl,
@@ -624,7 +624,7 @@ export function EditContentModal(): React.JSX.Element | null {
           <ContentTypeIcon className="w-5 h-5 text-secondary" />
           <span className="text-sm font-semibold">{contentTypeLabel}</span>
           <span className="ml-auto text-sm text-foreground-variant">
-            ID: {getContentDisplayId(editingContent)}
+            Rapid ID: {getContentRapidId(editingContent)}
           </span>
         </div>
 

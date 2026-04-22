@@ -9,7 +9,7 @@
  */
 
 import React, { useMemo } from "react";
-import { getContentDisplayId } from "../../utils/contentDisplayId";
+import { getContentRapidId } from "../../utils/contentRapidId";
 import { getDragOverlayDisplayText } from "./contentUtils";
 import type { DragOverlayItemProps } from "./types";
 
@@ -28,7 +28,7 @@ export const DragOverlayItem: React.FC<DragOverlayItemProps> = ({ content, sourc
   return (
     <div className="flex items-center gap-3 p-3 rounded-lg bg-surface border-2 border-secondary">
       <div className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-md text-sm font-semibold bg-surface-variant">
-        {getContentDisplayId(content)}
+        {getContentRapidId(content)}
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm truncate">{displayText}</p>

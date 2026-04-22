@@ -22,13 +22,13 @@ interface UseContentSearchResult {
   handleToggleSearchTag: (tag: string) => void;
   isSearchActive: boolean;
   searchContentTypes: SearchContentType[];
-  searchMatchDisplayId: boolean;
+  searchMatchRapidId: boolean;
   searchQuery: string;
   searchResults: Content[];
   searchScope: SearchScope;
   selectedSearchTags: string[];
   setSearchContentTypes: Dispatch<SetStateAction<SearchContentType[]>>;
-  setSearchMatchDisplayId: Dispatch<SetStateAction<boolean>>;
+  setSearchMatchRapidId: Dispatch<SetStateAction<boolean>>;
   setSearchQuery: Dispatch<SetStateAction<string>>;
   setSearchScope: Dispatch<SetStateAction<SearchScope>>;
 }
@@ -42,7 +42,7 @@ export function useContentSearch({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchScope, setSearchScope] = useState<SearchScope>("global");
   const [searchContentTypes, setSearchContentTypes] = useState<SearchContentType[]>([]);
-  const [searchMatchDisplayId, setSearchMatchDisplayId] = useState(true);
+  const [searchMatchRapidId, setSearchMatchRapidId] = useState(true);
   const [selectedSearchTags, setSelectedSearchTags] = useState<string[]>([]);
 
   const libraryNamesById = useMemo(() => {
@@ -76,13 +76,13 @@ export function useContentSearch({
       query: searchQuery,
       scope: searchScope,
       contentTypes: searchContentTypes,
-      matchDisplayId: searchMatchDisplayId,
+      matchRapidId: searchMatchRapidId,
       selectedTags: selectedSearchTags,
       selectedLibraryId,
     });
   }, [
     searchContentTypes,
-    searchMatchDisplayId,
+    searchMatchRapidId,
     searchQuery,
     searchScope,
     selectedLibraryId,
@@ -100,7 +100,7 @@ export function useContentSearch({
         query: searchQuery,
         scope: searchScope,
         contentTypes: searchContentTypes,
-        matchDisplayId: searchMatchDisplayId,
+        matchRapidId: searchMatchRapidId,
         selectedTags: selectedSearchTags,
         selectedLibraryId,
       },
@@ -111,7 +111,7 @@ export function useContentSearch({
     libraryNamesById,
     scopeContents,
     searchContentTypes,
-    searchMatchDisplayId,
+    searchMatchRapidId,
     searchQuery,
     searchScope,
     selectedLibraryId,
@@ -138,13 +138,13 @@ export function useContentSearch({
     handleToggleSearchTag,
     isSearchActive,
     searchContentTypes,
-    searchMatchDisplayId,
+    searchMatchRapidId,
     searchQuery,
     searchResults,
     searchScope,
     selectedSearchTags,
     setSearchContentTypes,
-    setSearchMatchDisplayId,
+    setSearchMatchRapidId,
     setSearchQuery,
     setSearchScope,
   };

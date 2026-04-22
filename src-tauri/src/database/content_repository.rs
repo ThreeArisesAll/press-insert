@@ -59,17 +59,17 @@ impl Database {
                 params![now, input.library_id, insertion_position],
             )?;
 
-            let next_display_id: i64 = self.conn.query_row(
-                "SELECT COALESCE(MAX(display_id), 0) + 1 FROM contents",
+            let next_rapid_id: i64 = self.conn.query_row(
+                "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
                 [],
                 |row| row.get(0),
             )?;
 
             self.conn.execute(
-                "INSERT INTO contents (display_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, is_starred, position, created_at, updated_at)
+                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, is_starred, position, created_at, updated_at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
                 params![
-                    next_display_id,
+                    next_rapid_id,
                     input.library_id,
                     normalized_content_type,
                     text_value,
@@ -102,7 +102,7 @@ impl Database {
 
     pub fn get_contents(&self, library_id: i64) -> SqliteResult<Vec<Content>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, display_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
              FROM contents
              WHERE library_id = ?1
              ORDER BY position ASC, id ASC",
@@ -111,7 +111,7 @@ impl Database {
         let contents = stmt.query_map(params![library_id], |row| {
             Ok(Content {
                 id: row.get(0)?,
-                display_id: row.get(1)?,
+                rapid_id: row.get(1)?,
                 library_id: row.get(2)?,
                 content_type: row.get(3)?,
                 text_value: row.get(4)?,
@@ -248,10 +248,10 @@ impl Database {
                 )
                 .map_err(|e| e.to_string())?;
 
-            let next_display_id: i64 = self
+            let next_rapid_id: i64 = self
                 .conn
                 .query_row(
-                    "SELECT COALESCE(MAX(display_id), 0) + 1 FROM contents",
+                    "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
                     [],
                     |row| row.get(0),
                 )
@@ -259,10 +259,10 @@ impl Database {
 
             self.conn
                 .execute(
-                    "INSERT INTO contents (display_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, is_starred, position, created_at, updated_at)
+                    "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, is_starred, position, created_at, updated_at)
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
                     params![
-                        next_display_id,
+                        next_rapid_id,
                         library_id,
                         ContentType::Text,
                         text_value,
@@ -309,7 +309,7 @@ impl Database {
 
         let placeholders = vec!["?"; library_ids.len()].join(", ");
         let sql = format!(
-            "SELECT id, display_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
              FROM contents
              WHERE library_id IN ({})
              ORDER BY library_id ASC, position ASC, id ASC",
@@ -319,7 +319,7 @@ impl Database {
         let contents = stmt.query_map(params_from_iter(library_ids.iter().copied()), |row| {
             Ok(Content {
                 id: row.get(0)?,
-                display_id: row.get(1)?,
+                rapid_id: row.get(1)?,
                 library_id: row.get(2)?,
                 content_type: row.get(3)?,
                 text_value: row.get(4)?,
@@ -342,24 +342,24 @@ impl Database {
         contents.collect()
     }
 
-    pub fn get_contents_by_display_ids(&self, display_ids: &[i64]) -> SqliteResult<Vec<Content>> {
-        if display_ids.is_empty() {
+    pub fn get_contents_by_rapid_ids(&self, rapid_ids: &[i64]) -> SqliteResult<Vec<Content>> {
+        if rapid_ids.is_empty() {
             return Ok(Vec::new());
         }
 
-        let placeholders = vec!["?"; display_ids.len()].join(", ");
+        let placeholders = vec!["?"; rapid_ids.len()].join(", ");
         let sql = format!(
-            "SELECT id, display_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
              FROM contents
-             WHERE display_id IN ({})
-             ORDER BY display_id ASC, id ASC",
+             WHERE rapid_id IN ({})
+             ORDER BY rapid_id ASC, id ASC",
             placeholders
         );
         let mut stmt = self.conn.prepare(&sql)?;
-        let contents = stmt.query_map(params_from_iter(display_ids.iter().copied()), |row| {
+        let contents = stmt.query_map(params_from_iter(rapid_ids.iter().copied()), |row| {
             Ok(Content {
                 id: row.get(0)?,
-                display_id: row.get(1)?,
+                rapid_id: row.get(1)?,
                 library_id: row.get(2)?,
                 content_type: row.get(3)?,
                 text_value: row.get(4)?,
@@ -384,13 +384,13 @@ impl Database {
 
     pub fn get_content(&self, id: i64) -> SqliteResult<Content> {
         self.conn.query_row(
-            "SELECT id, display_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
              FROM contents WHERE id = ?1",
             params![id],
             |row| {
                 Ok(Content {
                     id: row.get(0)?,
-                    display_id: row.get(1)?,
+                    rapid_id: row.get(1)?,
                     library_id: row.get(2)?,
                     content_type: row.get(3)?,
                     text_value: row.get(4)?,
@@ -754,10 +754,10 @@ impl Database {
         let tags_json =
             serde_json::to_string(&original_content.tags).unwrap_or_else(|_| "[]".to_string());
         tx.execute(
-        "INSERT INTO contents (display_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at)
+        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
-                original_content.display_id,
+                original_content.rapid_id,
                 input.new_library_id,
                 original_content.content_type,
                 original_content.text_value,
@@ -776,13 +776,13 @@ impl Database {
 
         let new_content_id = tx.last_insert_rowid();
         let new_content = tx.query_row(
-            "SELECT id, display_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
              FROM contents WHERE id = ?1",
             params![new_content_id],
             |row| {
                 Ok(Content {
                     id: row.get(0)?,
-                    display_id: row.get(1)?,
+                    rapid_id: row.get(1)?,
                     library_id: row.get(2)?,
                     content_type: row.get(3)?,
                     text_value: row.get(4)?,
@@ -807,9 +807,9 @@ impl Database {
         Ok(new_content)
     }
 
-    pub(super) fn ensure_content_display_ids(&self) -> SqliteResult<()> {
+    pub(super) fn ensure_content_rapid_ids(&self) -> SqliteResult<()> {
         let mut row_stmt = self.conn.prepare(
-            "SELECT id, display_id
+            "SELECT id, rapid_id
              FROM contents
              ORDER BY created_at ASC, id ASC",
         )?;
@@ -817,37 +817,37 @@ impl Database {
             .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
             .collect::<SqliteResult<Vec<(i64, Option<i64>)>>>()?;
 
-        let mut seen_display_ids: HashSet<i64> = HashSet::new();
-        let mut max_display_id = 0_i64;
+        let mut seen_rapid_ids: HashSet<i64> = HashSet::new();
+        let mut max_rapid_id = 0_i64;
         let mut pending_assignments: Vec<i64> = Vec::new();
 
-        for (content_id, current_display_id) in &rows {
-            match current_display_id {
-                Some(value) if *value > 0 && seen_display_ids.insert(*value) => {
-                    if *value > max_display_id {
-                        max_display_id = *value;
+        for (content_id, current_rapid_id) in &rows {
+            match current_rapid_id {
+                Some(value) if *value > 0 && seen_rapid_ids.insert(*value) => {
+                    if *value > max_rapid_id {
+                        max_rapid_id = *value;
                     }
                 }
                 _ => pending_assignments.push(*content_id),
             }
         }
 
-        let mut next_display_id = if seen_display_ids.is_empty() {
+        let mut next_rapid_id = if seen_rapid_ids.is_empty() {
             1
         } else {
-            max_display_id + 1
+            max_rapid_id + 1
         };
 
         for content_id in pending_assignments {
-            while seen_display_ids.contains(&next_display_id) {
-                next_display_id += 1;
+            while seen_rapid_ids.contains(&next_rapid_id) {
+                next_rapid_id += 1;
             }
             self.conn.execute(
-                "UPDATE contents SET display_id = ?1 WHERE id = ?2",
-                params![next_display_id, content_id],
+                "UPDATE contents SET rapid_id = ?1 WHERE id = ?2",
+                params![next_rapid_id, content_id],
             )?;
-            seen_display_ids.insert(next_display_id);
-            next_display_id += 1;
+            seen_rapid_ids.insert(next_rapid_id);
+            next_rapid_id += 1;
         }
 
         Ok(())
@@ -855,10 +855,10 @@ impl Database {
 
     pub(super) fn create_content_indexes(&self) -> SqliteResult<()> {
         self.conn
-            .execute("DROP INDEX IF EXISTS idx_contents_library_display_id", [])?;
+            .execute("DROP INDEX IF EXISTS idx_contents_library_rapid_id", [])?;
         self.conn.execute(
-            "CREATE UNIQUE INDEX IF NOT EXISTS idx_contents_display_id
-             ON contents(display_id)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_contents_rapid_id
+             ON contents(rapid_id)",
             [],
         )?;
         self.conn.execute(

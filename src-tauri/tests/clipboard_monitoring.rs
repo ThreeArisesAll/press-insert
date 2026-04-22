@@ -35,7 +35,7 @@ fn create_test_database() -> SqliteResult<Connection> {
     conn.execute(
         "CREATE TABLE contents (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            display_id INTEGER NOT NULL,
+            rapid_id INTEGER NOT NULL,
             library_id INTEGER NOT NULL,
             content_type TEXT NOT NULL,
             text_value TEXT,
@@ -90,7 +90,7 @@ fn insert_clipboard_content(
 ) -> SqliteResult<()> {
     let now = now_ts();
     conn.execute(
-        "INSERT INTO contents (display_id, library_id, content_type, text_value, image_path, is_starred, position, created_at, updated_at)
+        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, is_starred, position, created_at, updated_at)
          VALUES (?1, ?2, 'text', ?3, NULL, 0, ?4, ?5, ?6)",
         params![position + 1, library_id, text, position, now, now],
     )?;

@@ -2,8 +2,8 @@
  * Unit tests for content placement utilities
  *
  * Tests cover:
- * - calculateNewContentId: display ID recalculation for cross-library moves
- * - isContentIdUnique: display ID uniqueness validation
+ * - calculateNewContentId: Rapid ID recalculation for cross-library moves
+ * - isContentIdUnique: Rapid ID uniqueness validation
  * - calculatePosition: Position calculation for starred/non-starred content
  * - shiftPositions: Position shifting for content insertion
  * - normalizePositions: Position normalization after moves

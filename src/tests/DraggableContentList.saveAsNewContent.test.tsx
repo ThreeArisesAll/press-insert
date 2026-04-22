@@ -226,7 +226,7 @@ vi.mock("@dnd-kit/sortable", async () => {
 function createMockContent(overrides?: Partial<Content>): Content {
   return {
     id: overrides?.id ?? 1,
-    display_id: overrides?.display_id ?? overrides?.id ?? 1,
+    rapid_id: overrides?.rapid_id ?? overrides?.id ?? 1,
     library_id: overrides?.library_id ?? 1,
     content_type: overrides?.content_type ?? "text",
     text_value: overrides?.text_value ?? "Test content",
@@ -256,7 +256,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
     const existingContents = [
       createMockContent({
         id: 1,
-        display_id: 1,
+        rapid_id: 1,
         library_id: 1,
         is_starred: true,
         position: 0,
@@ -264,7 +264,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
       }),
       createMockContent({
         id: 2,
-        display_id: 2,
+        rapid_id: 2,
         library_id: 1,
         is_starred: false,
         position: 1,
@@ -272,7 +272,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
       }),
       createMockContent({
         id: 3,
-        display_id: 3,
+        rapid_id: 3,
         library_id: 1,
         is_starred: false,
         position: 2,
@@ -281,7 +281,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
     ];
     const newContent = createMockContent({
       id: 99,
-      display_id: 99,
+      rapid_id: 99,
       library_id: 1,
       is_starred: false,
       position: 1,
@@ -351,7 +351,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
     const existingContents = [
       createMockContent({
         id: 1,
-        display_id: 1,
+        rapid_id: 1,
         library_id: 1,
         is_starred: true,
         position: 0,
@@ -359,7 +359,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
       }),
       createMockContent({
         id: 2,
-        display_id: 2,
+        rapid_id: 2,
         library_id: 1,
         is_starred: false,
         position: 1,
@@ -367,7 +367,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
       }),
       createMockContent({
         id: 3,
-        display_id: 3,
+        rapid_id: 3,
         library_id: 1,
         is_starred: false,
         position: 2,
@@ -376,7 +376,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
     ];
     const newContent = createMockContent({
       id: 99,
-      display_id: 99,
+      rapid_id: 99,
       library_id: 1,
       is_starred: false,
       position: 1,
@@ -455,14 +455,14 @@ describe("DraggableContentList - Save as New Content sync", () => {
     const existingContents = [
       createMockContent({
         id: 10,
-        display_id: 10,
+        rapid_id: 10,
         library_id: 1,
         position: 0,
         text_value: "old A",
       }),
       createMockContent({
         id: 11,
-        display_id: 11,
+        rapid_id: 11,
         library_id: 1,
         position: 1,
         text_value: "old B",

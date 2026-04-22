@@ -3287,7 +3287,7 @@ mod tests {
     ) -> Content {
         Content {
             id: 1,
-            display_id: 1,
+            rapid_id: 1,
             library_id: 1,
             content_type,
             text_value: text_value.map(|v| v.to_string()),

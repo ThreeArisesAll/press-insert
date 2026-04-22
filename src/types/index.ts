@@ -25,7 +25,7 @@ export interface Content {
   /** Unique identifier for the content */
   id: number;
   /** User-visible ID (global incremental ID across libraries) */
-  display_id?: number;
+  rapid_id?: number;
   /** ID of the library this content belongs to */
   library_id: number;
   /** Content type: text, image, video or audio */

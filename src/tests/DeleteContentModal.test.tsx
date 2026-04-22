@@ -45,7 +45,7 @@ vi.mock("../store", () => ({
 
 const createContent = (overrides: Partial<Content> = {}): Content => ({
   id: overrides.id ?? 1,
-  display_id: overrides.display_id ?? 10,
+  rapid_id: overrides.rapid_id ?? 10,
   library_id: overrides.library_id ?? 1,
   content_type: overrides.content_type ?? "text",
   text_value: overrides.text_value ?? "Delete me",

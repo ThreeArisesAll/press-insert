@@ -56,8 +56,8 @@ const TextExpanderForSalesTeams = () => {
           </h1>
           <p className="section-lead max-w-4xl">
             Sales velocity drops when reps hunt old notes, rewrite common objections, and send
-            inconsistent follow-ups. Press Insert uses stable Display IDs so teams can reuse
-            approved language in seconds.
+            inconsistent follow-ups. Press Insert uses stable Rapid IDs so teams can reuse approved
+            language in seconds.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <a

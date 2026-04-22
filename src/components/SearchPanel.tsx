@@ -10,8 +10,8 @@ interface SearchPanelProps {
   onScopeChange: (scope: SearchScope) => void;
   contentTypes: SearchContentType[];
   onContentTypesChange: (contentTypes: SearchContentType[]) => void;
-  matchDisplayId: boolean;
-  onMatchDisplayIdChange: (enabled: boolean) => void;
+  matchRapidId: boolean;
+  onMatchRapidIdChange: (enabled: boolean) => void;
   availableTags: string[];
   selectedTags: string[];
   onToggleTag: (tag: string) => void;
@@ -34,8 +34,8 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   onScopeChange,
   contentTypes = [],
   onContentTypesChange,
-  matchDisplayId,
-  onMatchDisplayIdChange,
+  matchRapidId,
+  onMatchRapidIdChange,
   availableTags,
   selectedTags,
   onToggleTag,
@@ -47,13 +47,13 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   const panelRef = useRef<HTMLDivElement | null>(null);
 
   const hasActiveScopeFilter = scope !== "global";
-  const hasActiveDisplayIdFilter = !matchDisplayId;
+  const hasActiveRapidIdFilter = !matchRapidId;
   const hasActiveContentTypeFilter = contentTypes.length > 0;
   const hasActiveFilters =
     hasActiveScopeFilter ||
     hasActiveContentTypeFilter ||
     selectedTags.length > 0 ||
-    hasActiveDisplayIdFilter;
+    hasActiveRapidIdFilter;
 
   const selectedTagsSet = useMemo(() => new Set(selectedTags), [selectedTags]);
 
@@ -88,8 +88,8 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   const handleResetFilters = () => {
     onScopeChange("global");
     onContentTypesChange([]);
-    if (!matchDisplayId) {
-      onMatchDisplayIdChange(true);
+    if (!matchRapidId) {
+      onMatchRapidIdChange(true);
     }
     onClearTags();
   };
@@ -232,21 +232,21 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
 
         <div className="mt-4 flex items-center justify-between rounded-lg bg-surface pl-3 pr-2 py-2 perfect-flat">
           <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
-            Match Display ID
+            Match Rapid ID
           </p>
           <button
             type="button"
             role="switch"
-            aria-checked={matchDisplayId}
-            aria-label="Match Display ID"
-            onClick={() => onMatchDisplayIdChange(!matchDisplayId)}
+            aria-checked={matchRapidId}
+            aria-label="Match Rapid ID"
+            onClick={() => onMatchRapidIdChange(!matchRapidId)}
             className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
-              matchDisplayId
+              matchRapidId
                 ? "bg-secondary text-background hover:bg-secondary"
                 : "bg-surface-variant text-foreground hover:bg-primary"
             }`}
           >
-            {matchDisplayId ? "On" : "Off"}
+            {matchRapidId ? "On" : "Off"}
           </button>
         </div>
 

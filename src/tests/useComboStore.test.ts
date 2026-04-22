@@ -13,7 +13,7 @@ vi.mock("../api/tauri", () => ({
 function createContent(overrides?: Partial<Content>): Content {
   return {
     id: overrides?.id ?? 1,
-    display_id: overrides?.display_id ?? overrides?.id ?? 1,
+    rapid_id: overrides?.rapid_id ?? overrides?.id ?? 1,
     library_id: overrides?.library_id ?? 1,
     content_type: overrides?.content_type ?? "text",
     text_value: overrides?.text_value ?? "Hello",
@@ -274,7 +274,7 @@ describe("useComboStore", () => {
 
     const staleImage = createContent({
       id: 1,
-      display_id: 20,
+      rapid_id: 20,
       content_type: "image",
       text_value: null,
       image_path: "   ",
@@ -304,7 +304,7 @@ describe("useComboStore", () => {
   it("drops a selected text item when latest content turns into unavailable media", async () => {
     const staleText = createContent({
       id: 1,
-      display_id: 21,
+      rapid_id: 21,
       content_type: "text",
       text_value: "Old text",
     });

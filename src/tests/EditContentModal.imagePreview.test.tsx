@@ -16,7 +16,7 @@ const mockModalState = {
 
 const mockImageContent: Content = {
   id: 7,
-  display_id: 7,
+  rapid_id: 7,
   library_id: 1,
   content_type: "image",
   text_value: null,
@@ -32,7 +32,7 @@ const mockImageContent: Content = {
 
 const mockTextContent: Content = {
   id: 8,
-  display_id: 8,
+  rapid_id: 8,
   library_id: 1,
   content_type: "text",
   text_value: "hello",
@@ -48,7 +48,7 @@ const mockTextContent: Content = {
 
 const mockVideoContent: Content = {
   id: 9,
-  display_id: 9,
+  rapid_id: 9,
   library_id: 1,
   content_type: "video",
   text_value: null,

@@ -20,7 +20,7 @@ const features = [
   },
   {
     icon: HashtagIcon,
-    title: "Quick Insert by Display ID",
+    title: "Quick Insert by Rapid ID",
     description:
       "Jump directly to snippet IDs instead of scrolling, ideal for high-volume support and operations queues.",
     focus: "Precision",

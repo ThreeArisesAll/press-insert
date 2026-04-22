@@ -2,7 +2,7 @@ import React, { useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentStore, useAppStore } from "../../store";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
-import { getContentDisplayId } from "../../utils/contentDisplayId";
+import { getContentRapidId } from "../../utils/contentRapidId";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 
 /**
@@ -103,7 +103,7 @@ export const DeleteContentModal: React.FC = () => {
             {contentPreview.length > 100 ? "..." : ""}
           </p>
           <p className="text-sm text-foreground-variant mt-2">
-            ID: {getContentDisplayId(deletingContent)}
+            ID: {getContentRapidId(deletingContent)}
           </p>
         </div>
 

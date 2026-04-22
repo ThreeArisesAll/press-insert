@@ -11,7 +11,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 function createContent(overrides: Partial<Content>): Content {
   return {
     id: overrides.id ?? 1,
-    display_id: overrides.display_id ?? overrides.id ?? 1,
+    rapid_id: overrides.rapid_id ?? overrides.id ?? 1,
     library_id: overrides.library_id ?? 1,
     content_type: overrides.content_type ?? "text",
     text_value: overrides.text_value ?? null,
@@ -51,10 +51,10 @@ describe("tauri API searchContents", () => {
     expect(mockInvoke).not.toHaveBeenCalled();
   });
 
-  it("matches by display ID when searching within one library", async () => {
+  it("matches by Rapid ID when searching within one library", async () => {
     mockInvoke.mockResolvedValueOnce([
-      createContent({ id: 1, display_id: 42, library_id: 10, text_value: "Alpha" }),
-      createContent({ id: 2, display_id: 99, library_id: 10, text_value: "Beta" }),
+      createContent({ id: 1, rapid_id: 42, library_id: 10, text_value: "Alpha" }),
+      createContent({ id: 2, rapid_id: 99, library_id: 10, text_value: "Beta" }),
     ] as Content[]);
 
     const result = await searchContents("42", 10);
@@ -63,9 +63,9 @@ describe("tauri API searchContents", () => {
     expect(result.map((content) => content.id)).toEqual([1]);
   });
 
-  it("matches by fallback ID when display_id is missing", async () => {
+  it("matches by fallback ID when rapid_id is missing", async () => {
     const legacyItem = createContent({ id: 7, library_id: 3, text_value: "Legacy content" });
-    delete legacyItem.display_id;
+    delete legacyItem.rapid_id;
     mockInvoke.mockResolvedValueOnce([legacyItem] as Content[]);
 
     const result = await searchContents("7", 3);
@@ -80,10 +80,10 @@ describe("tauri API searchContents", () => {
         createLibrary({ id: 2, name: "B" }),
       ] as Library[])
       .mockResolvedValueOnce([
-        createContent({ id: 11, display_id: 11, library_id: 1, text_value: "Nope" }),
+        createContent({ id: 11, rapid_id: 11, library_id: 1, text_value: "Nope" }),
       ] as Content[])
       .mockResolvedValueOnce([
-        createContent({ id: 21, display_id: 256, library_id: 2, text_value: "Also nope" }),
+        createContent({ id: 21, rapid_id: 256, library_id: 2, text_value: "Also nope" }),
       ] as Content[]);
 
     const result = await searchContents("256");
@@ -101,10 +101,10 @@ describe("tauri API searchContents", () => {
         createLibrary({ id: 2, name: "Assets" }),
       ] as Library[])
       .mockResolvedValueOnce([
-        createContent({ id: 11, display_id: 11, library_id: 1, text_value: "No match text" }),
+        createContent({ id: 11, rapid_id: 11, library_id: 1, text_value: "No match text" }),
       ] as Content[])
       .mockResolvedValueOnce([
-        createContent({ id: 21, display_id: 21, library_id: 2, text_value: "No match text" }),
+        createContent({ id: 21, rapid_id: 21, library_id: 2, text_value: "No match text" }),
       ] as Content[]);
 
     const result = await searchContents("assets");

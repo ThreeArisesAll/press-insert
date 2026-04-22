@@ -121,14 +121,14 @@ function buildCreateInput(
 
 function buildLocalContent(
   now: number,
-  displayId: number,
+  rapidId: number,
   position: number,
   tags: string[],
   input: CreateContentInput
 ): Content {
   return {
     id: now,
-    display_id: displayId,
+    rapid_id: rapidId,
     library_id: input.library_id,
     content_type: input.content_type,
     text_value: input.text_value,
@@ -540,15 +540,15 @@ export function CreateContentModal(): React.JSX.Element {
 
     const now = Date.now();
     const existingContents = useContentStore.getState().contents;
-    const nextDisplayId =
+    const nextRapidId =
       existingContents.reduce(
-        (maxId, content) => Math.max(maxId, content.display_id ?? content.id),
+        (maxId, content) => Math.max(maxId, content.rapid_id ?? content.id),
         0
       ) + 1;
     const insertionPosition = getHeadInsertionPosition(existingContents, selectedLibraryId);
     const newContent = buildLocalContent(
       now,
-      nextDisplayId,
+      nextRapidId,
       insertionPosition,
       parsedTags,
       createInput

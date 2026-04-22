@@ -9,7 +9,7 @@
  * - Backspace to delete last buffer digit, or remove last selection if buffer empty
  * - Enter to directly insert combined content (no preview step)
  *
- * Number keys in combo insert mode resolve global Display IDs across libraries.
+ * Number keys in combo insert mode resolve global Rapid IDs across libraries.
  */
 
 import { useEffect, useCallback, useMemo, useRef, useState } from "react";
@@ -18,12 +18,9 @@ import { useAppStore } from "../store/useAppStore";
 import { useComboStore, type ComboItem } from "../store/useComboStore";
 import { useModalStore } from "../store/useModalStore";
 import { joinComboTextParts } from "../utils/comboInsertText";
-import {
-  buildContentDisplayIdIndex,
-  findContentByDisplayIdIndexed,
-} from "../utils/contentDisplayId";
+import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
 import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
-import { createDisplayIdBufferController } from "../utils/displayIdBuffer";
+import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { EMPTY_TEMPLATE_VALUES, resolveTemplateValuesForText } from "../utils/templateInsert";
 import { useGlobalKeydown } from "./useGlobalKeydown";
@@ -104,7 +101,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
 
   const contentIndex = useMemo(() => {
-    return buildContentDisplayIdIndex(contents);
+    return buildContentRapidIdIndex(contents);
   }, [contents]);
 
   // Get combo store actions and state
@@ -138,7 +135,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     setCurrentIdBuffer(nextBuffer);
   }, []);
   const idBuffer = useMemo(() => {
-    return createDisplayIdBufferController(
+    return createRapidIdBufferController(
       {
         getValue: getCurrentIdBuffer,
         setValue: setCurrentIdBufferValue,
@@ -172,27 +169,27 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   }, []);
 
   /**
-   * Flush the current ID buffer: resolve to display ID, add to selection, clear buffer.
+   * Flush the current ID buffer: resolve to Rapid ID, add to selection, clear buffer.
    * Returns true if content was found and added, false otherwise.
    */
   const flushIdBuffer = useCallback(() => {
     const buffer = idBuffer.getValue();
     if (!buffer) return false;
 
-    const targetId = idBuffer.parseDisplayId();
+    const targetId = idBuffer.parseRapidId();
     if (targetId === null) {
       return false;
     }
 
     // Find content by global user-visible ID.
-    const content = findContentByDisplayIdIndexed(contentIndex, contents, targetId);
+    const content = findContentByRapidIdIndexed(contentIndex, contents, targetId);
 
     if (content) {
       clearIdBuffer();
       addSelectedId(targetId, content);
       return true;
     } else {
-      // Show error for invalid display ID
+      // Show error for invalid Rapid ID
       const { setError } = useComboStore.getState();
       setError(`Content not found`);
       return false;
@@ -292,7 +289,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
           const didFlushCurrentBuffer = hadPendingBuffer ? flushIdBuffer() : false;
           const latestSelectedIds = useComboStore.getState().selectedIds;
 
-          // Keep combo input interactive when the current Display ID is invalid.
+          // Keep combo input interactive when the current Rapid ID is invalid.
           if (hadPendingBuffer && !didFlushCurrentBuffer) {
             isHandlingActionRef.current = false;
             return;
@@ -463,12 +460,12 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       return null;
     }
 
-    const targetId = idBuffer.parseDisplayId();
+    const targetId = idBuffer.parseRapidId();
     if (targetId === null) {
       return null;
     }
 
-    const content = findContentByDisplayIdIndexed(contentIndex, contents, targetId);
+    const content = findContentByRapidIdIndexed(contentIndex, contents, targetId);
     if (!content) {
       return null;
     }
@@ -488,7 +485,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     const previewFromItems = buildPreviewTextFromItems(previewItems, autoAppendComboSpace);
 
     // In combo input mode, preview should reflect confirmed items and the
-    // currently typed display ID as soon as it resolves to a valid content item.
+    // currently typed Rapid ID as soon as it resolves to a valid content item.
     if (comboState === "combo-input") {
       return previewFromItems;
     }

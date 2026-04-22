@@ -8,7 +8,7 @@ const MAX_LIBRARY_ITEMS: usize = 1000;
 #[derive(Debug, Clone)]
 struct Content {
     id: i64,
-    display_id: i64,
+    rapid_id: i64,
     library_id: i64,
     content_type: String,
     text_value: Option<String>,
@@ -50,7 +50,7 @@ fn create_test_database() -> SqliteResult<Connection> {
     conn.execute(
         "CREATE TABLE contents (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            display_id INTEGER NOT NULL,
+            rapid_id INTEGER NOT NULL,
             library_id INTEGER NOT NULL,
             content_type TEXT NOT NULL DEFAULT 'text',
             text_value TEXT,
@@ -65,8 +65,8 @@ fn create_test_database() -> SqliteResult<Connection> {
     )?;
 
     conn.execute(
-        "CREATE UNIQUE INDEX idx_contents_display_id
-         ON contents(display_id)",
+        "CREATE UNIQUE INDEX idx_contents_rapid_id
+         ON contents(rapid_id)",
         [],
     )?;
 
@@ -88,9 +88,9 @@ fn insert_test_library(
     Ok(conn.last_insert_rowid())
 }
 
-fn next_display_id(conn: &Connection) -> SqliteResult<i64> {
+fn next_rapid_id(conn: &Connection) -> SqliteResult<i64> {
     conn.query_row(
-        "SELECT COALESCE(MAX(display_id), 0) + 1 FROM contents",
+        "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
         [],
         |row| row.get(0),
     )
@@ -102,19 +102,19 @@ fn insert_test_content(
     text_value: &str,
     is_starred: bool,
     position: i64,
-    display_id: Option<i64>,
+    rapid_id: Option<i64>,
 ) -> SqliteResult<i64> {
     let now = now_ts();
-    let resolved_display_id = match display_id {
+    let resolved_rapid_id = match rapid_id {
         Some(value) => value,
-        None => next_display_id(conn)?,
+        None => next_rapid_id(conn)?,
     };
 
     conn.execute(
-        "INSERT INTO contents (display_id, library_id, content_type, text_value, is_starred, position, created_at, updated_at)
+        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, is_starred, position, created_at, updated_at)
          VALUES (?1, ?2, 'text', ?3, ?4, ?5, ?6, ?7)",
         params![
-            resolved_display_id,
+            resolved_rapid_id,
             library_id,
             text_value,
             if is_starred { 1 } else { 0 },
@@ -129,7 +129,7 @@ fn insert_test_content(
 fn map_content_row(row: &rusqlite::Row<'_>) -> SqliteResult<Content> {
     Ok(Content {
         id: row.get(0)?,
-        display_id: row.get(1)?,
+        rapid_id: row.get(1)?,
         library_id: row.get(2)?,
         content_type: row.get(3)?,
         text_value: row.get(4)?,
@@ -142,7 +142,7 @@ fn map_content_row(row: &rusqlite::Row<'_>) -> SqliteResult<Content> {
 
 fn get_content(conn: &Connection, content_id: i64) -> SqliteResult<Content> {
     conn.query_row(
-        "SELECT id, display_id, library_id, content_type, text_value, image_path, is_starred, position, created_at
+        "SELECT id, rapid_id, library_id, content_type, text_value, image_path, is_starred, position, created_at
          FROM contents WHERE id = ?1",
         params![content_id],
         map_content_row,
@@ -151,7 +151,7 @@ fn get_content(conn: &Connection, content_id: i64) -> SqliteResult<Content> {
 
 fn get_library_contents(conn: &Connection, library_id: i64) -> SqliteResult<Vec<Content>> {
     let mut stmt = conn.prepare(
-        "SELECT id, display_id, library_id, content_type, text_value, image_path, is_starred, position, created_at
+        "SELECT id, rapid_id, library_id, content_type, text_value, image_path, is_starred, position, created_at
          FROM contents
          WHERE library_id = ?1
          ORDER BY position ASC, id ASC",
@@ -299,10 +299,10 @@ fn move_content_to_library(
     )?;
 
     tx.execute(
-        "INSERT INTO contents (display_id, library_id, content_type, text_value, image_path, is_starred, position, created_at, updated_at)
+        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, is_starred, position, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
-            original.display_id,
+            original.rapid_id,
             input.new_library_id,
             original.content_type,
             original.text_value,
@@ -323,7 +323,7 @@ fn move_content_to_library(
 }
 
 #[test]
-fn move_to_empty_library_keeps_original_display_id() {
+fn move_to_empty_library_keeps_original_rapid_id() {
     let mut conn = create_test_database().expect("Failed to create test DB");
 
     let src = insert_test_library(&conn, "Source", "custom", 0).expect("Failed to create source");
@@ -346,8 +346,8 @@ fn move_to_empty_library_keeps_original_display_id() {
         "Cross-library move should create a new row"
     );
     assert_eq!(
-        moved.display_id, 5,
-        "Cross-library move should preserve display_id"
+        moved.rapid_id, 5,
+        "Cross-library move should preserve rapid_id"
     );
     assert_eq!(moved.library_id, dst);
     assert_eq!(moved.position, 0);
@@ -382,8 +382,8 @@ fn move_non_starred_to_top_of_normal_section() {
     .expect("Move failed");
 
     assert_eq!(
-        moved.display_id, 10,
-        "display_id should be preserved after move"
+        moved.rapid_id, 10,
+        "rapid_id should be preserved after move"
     );
     assert_eq!(
         moved.position, 1,
@@ -434,8 +434,8 @@ fn move_starred_content_stays_above_normal() {
 
     assert!(moved.is_starred);
     assert_eq!(
-        moved.display_id, 20,
-        "display_id should be preserved after move"
+        moved.rapid_id, 20,
+        "rapid_id should be preserved after move"
     );
     assert_eq!(
         moved.position, 0,
@@ -477,7 +477,7 @@ fn move_within_same_library_is_noop() {
     .expect("Move failed");
 
     assert_eq!(moved.id, before.id);
-    assert_eq!(moved.display_id, before.display_id);
+    assert_eq!(moved.rapid_id, before.rapid_id);
     assert_eq!(moved.position, before.position);
     assert_eq!(count_contents_in_library(&conn, lib).unwrap(), 1);
 }

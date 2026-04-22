@@ -11,7 +11,7 @@ const updateAppContent = vi.fn();
 
 const baseContent: Content = {
   id: 9,
-  display_id: 9,
+  rapid_id: 9,
   library_id: 1,
   content_type: "text",
   text_value: "initial text",

@@ -96,7 +96,7 @@ async function waitForAiCompletedListener() {
 function makeContent(overrides: Partial<Content> = {}): Content {
   return {
     id: 1,
-    display_id: 1,
+    rapid_id: 1,
     library_id: 1,
     content_type: "video",
     text_value: null,

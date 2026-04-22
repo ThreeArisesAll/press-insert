@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppStore, useContentStore, useLibraryStore, useModalStore } from "../../store";
-import { getContentDisplayId } from "../../utils/contentDisplayId";
+import { getContentRapidId } from "../../utils/contentRapidId";
 import CustomSelect from "../CustomSelect";
 import ModalTemplate, {
   ModalActions,
@@ -121,7 +121,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
             {previewText.length > 100 ? "..." : ""}
           </p>
           <p className="text-sm text-foreground-variant mt-2">
-            ID: {getContentDisplayId(movingContent)}
+            ID: {getContentRapidId(movingContent)}
           </p>
         </div>
 

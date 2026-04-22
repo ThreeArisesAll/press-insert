@@ -11,7 +11,7 @@ const updateAppContent = vi.fn();
 
 const mockTextContent: Content = {
   id: 7,
-  display_id: 7,
+  rapid_id: 7,
   library_id: 1,
   content_type: "text",
   text_value: "hello",

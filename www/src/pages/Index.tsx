@@ -23,7 +23,7 @@ const Index = () => {
   const proPrice = import.meta.env.VITE_PRO_PRICE;
   const softwareVersion = import.meta.env.VITE_APP_VERSION || import.meta.env.VITE_DESKTOP_VERSION;
   const featureList = [
-    "Quick Insert by Display ID",
+    "Quick Insert by Rapid ID",
     "Combo Insert multi-snippet composition",
     "Direct Insert from other apps",
     "Text and image snippet libraries",

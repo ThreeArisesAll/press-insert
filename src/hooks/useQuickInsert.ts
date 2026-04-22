@@ -18,13 +18,13 @@ import { useNotificationStore } from "../store/useNotificationStore";
 import { setSelectedContentIdInStores } from "../store/selectedContentSync";
 import type { Content } from "../types";
 import {
-  buildContentDisplayIdIndex,
-  findContentByDisplayId,
-  findContentByDisplayIdIndexed,
-  getContentDisplayId,
-} from "../utils/contentDisplayId";
+  buildContentRapidIdIndex,
+  findContentByRapidId,
+  findContentByRapidIdIndexed,
+  getContentRapidId,
+} from "../utils/contentRapidId";
 import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
-import { createDisplayIdBufferController } from "../utils/displayIdBuffer";
+import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { executeContentInsert } from "../utils/insertExecution";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { useGlobalKeydown } from "./useGlobalKeydown";
@@ -117,7 +117,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const [isInvalidState, setIsInvalidState] = useState(false);
   const locateStateRef = useRef<LocateState>("idle");
   const contentIndex = useMemo(() => {
-    return buildContentDisplayIdIndex(contents);
+    return buildContentRapidIdIndex(contents);
   }, [contents]);
   const contentIndexRef = useRef(contentIndex);
   const getLocateBuffer = useCallback((): string => {
@@ -130,7 +130,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     [setInputBuffer]
   );
   const idBuffer = useMemo(() => {
-    return createDisplayIdBufferController(
+    return createRapidIdBufferController(
       {
         getValue: getLocateBuffer,
         setValue: setLocateBuffer,
@@ -241,7 +241,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           return;
         }
 
-        const targetId = idBuffer.parseDisplayId();
+        const targetId = idBuffer.parseRapidId();
         if (targetId === null) {
           // Keep locate mode active and surface invalid state until user explicitly cancels or edits.
           setIsLocateMode(true);
@@ -251,7 +251,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         }
 
         // Find matching content by user-visible ID using indexed lookup first.
-        const matchedContent = findContentByDisplayIdIndexed(
+        const matchedContent = findContentByRapidIdIndexed(
           contentIndexRef.current,
           latestContents,
           targetId
@@ -466,11 +466,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
     lastLibraryIdRef.current = selectedLibraryId;
     const latestState = useAppStore.getState();
-    if (
-      latestState.isLocateMode ||
-      idBuffer.hasValue() ||
-      latestState.inputMode === "locate"
-    ) {
+    if (latestState.isLocateMode || idBuffer.hasValue() || latestState.inputMode === "locate") {
       resetLocateState();
     }
   }, [idBuffer, selectedLibraryId, resetLocateState]);
@@ -502,14 +498,14 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
  * Check if valid content ID
  */
 export function isValidContentId(id: number, contents: Content[]): boolean {
-  return contents.some((c) => getContentDisplayId(c) === id);
+  return contents.some((c) => getContentRapidId(c) === id);
 }
 
 /**
  * Get content by user-visible ID
  */
 export function getContentByIndex(index: number, contents: Content[]): Content | null {
-  return findContentByDisplayId(contents, index);
+  return findContentByRapidId(contents, index);
 }
 
 /**

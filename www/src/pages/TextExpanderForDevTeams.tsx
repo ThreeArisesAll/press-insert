@@ -56,7 +56,7 @@ const TextExpanderForDevTeams = () => {
           </h1>
           <p className="section-lead max-w-4xl">
             Engineering and operations workflows slow down when repeated updates are rebuilt from
-            scratch. Press Insert uses stable Display IDs so teams can insert approved technical
+            scratch. Press Insert uses stable Rapid IDs so teams can insert approved technical
             language quickly and consistently.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">

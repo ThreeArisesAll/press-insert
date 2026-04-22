@@ -6,7 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 #[derive(Debug, Clone)]
 struct Content {
     id: i64,
-    display_id: i64,
+    rapid_id: i64,
     library_id: i64,
     text_value: Option<String>,
     image_path: Option<String>,
@@ -40,7 +40,7 @@ fn create_test_database() -> SqliteResult<Connection> {
     conn.execute(
         "CREATE TABLE contents (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            display_id INTEGER NOT NULL,
+            rapid_id INTEGER NOT NULL,
             library_id INTEGER NOT NULL,
             content_type TEXT NOT NULL,
             text_value TEXT,
@@ -55,8 +55,8 @@ fn create_test_database() -> SqliteResult<Connection> {
     )?;
 
     conn.execute(
-        "CREATE UNIQUE INDEX idx_contents_display_id
-         ON contents(display_id)",
+        "CREATE UNIQUE INDEX idx_contents_rapid_id
+         ON contents(rapid_id)",
         [],
     )?;
 
@@ -81,7 +81,7 @@ fn insert_library(
 fn map_content_row(row: &rusqlite::Row<'_>) -> SqliteResult<Content> {
     Ok(Content {
         id: row.get(0)?,
-        display_id: row.get(1)?,
+        rapid_id: row.get(1)?,
         library_id: row.get(2)?,
         text_value: row.get(3)?,
         image_path: row.get(4)?,
@@ -104,17 +104,17 @@ fn create_content(
         |row| row.get(0),
     )?;
 
-    let next_display_id: i64 = conn.query_row(
-        "SELECT COALESCE(MAX(display_id), 0) + 1 FROM contents",
+    let next_rapid_id: i64 = conn.query_row(
+        "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
         [],
         |row| row.get(0),
     )?;
 
     conn.execute(
-        "INSERT INTO contents (display_id, library_id, content_type, text_value, image_path, is_starred, position, created_at, updated_at)
+        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, is_starred, position, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?7, ?8)",
         params![
-            next_display_id,
+            next_rapid_id,
             library_id,
             content_type,
             text_value,
@@ -130,7 +130,7 @@ fn create_content(
 
 fn get_content(conn: &Connection, id: i64) -> SqliteResult<Content> {
     conn.query_row(
-        "SELECT id, display_id, library_id, text_value, image_path, is_starred, position
+        "SELECT id, rapid_id, library_id, text_value, image_path, is_starred, position
          FROM contents WHERE id = ?1",
         params![id],
         map_content_row,
@@ -139,7 +139,7 @@ fn get_content(conn: &Connection, id: i64) -> SqliteResult<Content> {
 
 fn get_contents(conn: &Connection, library_id: i64) -> SqliteResult<Vec<Content>> {
     let mut stmt = conn.prepare(
-        "SELECT id, display_id, library_id, text_value, image_path, is_starred, position
+        "SELECT id, rapid_id, library_id, text_value, image_path, is_starred, position
          FROM contents
          WHERE library_id = ?1
          ORDER BY position ASC, id ASC",
@@ -197,7 +197,7 @@ fn count_contents(conn: &Connection, library_id: i64) -> SqliteResult<i64> {
 }
 
 #[test]
-fn create_content_assigns_incremental_display_id_and_position() {
+fn create_content_assigns_incremental_rapid_id_and_position() {
     let conn = create_test_database().expect("Failed to create DB");
     let lib_id = insert_library(&conn, "Main", "custom", 0).expect("Failed to create library");
 
@@ -206,17 +206,17 @@ fn create_content_assigns_incremental_display_id_and_position() {
     let second =
         create_content(&conn, lib_id, "text", Some("B"), None).expect("Failed to create second");
 
-    assert_eq!(first.display_id, 1);
+    assert_eq!(first.rapid_id, 1);
     assert_eq!(first.position, 0);
     assert!(!first.is_starred);
 
-    assert_eq!(second.display_id, 2);
+    assert_eq!(second.rapid_id, 2);
     assert_eq!(second.position, 1);
     assert!(!second.is_starred);
 }
 
 #[test]
-fn create_content_uses_global_display_id_sequence_across_libraries() {
+fn create_content_uses_global_rapid_id_sequence_across_libraries() {
     let conn = create_test_database().expect("Failed to create DB");
     let lib_a = insert_library(&conn, "A", "custom", 0).expect("Failed to create A");
     let lib_b = insert_library(&conn, "B", "custom", 1).expect("Failed to create B");
@@ -225,11 +225,11 @@ fn create_content_uses_global_display_id_sequence_across_libraries() {
     let a2 = create_content(&conn, lib_a, "text", Some("A2"), None).expect("Failed to create A2");
     let b1 = create_content(&conn, lib_b, "text", Some("B1"), None).expect("Failed to create B1");
 
-    assert_eq!(a1.display_id, 1);
-    assert_eq!(a2.display_id, 2);
+    assert_eq!(a1.rapid_id, 1);
+    assert_eq!(a2.rapid_id, 2);
     assert_eq!(
-        b1.display_id, 3,
-        "display_id should be globally incremental across libraries"
+        b1.rapid_id, 3,
+        "rapid_id should be globally incremental across libraries"
     );
 }
 
@@ -266,7 +266,7 @@ fn update_content_text_and_image_keeps_identity_fields() {
         .expect("Failed to update");
 
     assert_eq!(updated.id, original.id);
-    assert_eq!(updated.display_id, original.display_id);
+    assert_eq!(updated.rapid_id, original.rapid_id);
     assert_eq!(updated.library_id, original.library_id);
     assert_eq!(updated.position, original.position);
     assert_eq!(updated.text_value.as_deref(), Some("New"));
@@ -284,11 +284,11 @@ fn update_content_starred_only_toggles_star_state() {
     let unstarred = update_content_starred(&conn, original.id, false).expect("Failed to unstar");
 
     assert!(starred.is_starred);
-    assert_eq!(starred.display_id, original.display_id);
+    assert_eq!(starred.rapid_id, original.rapid_id);
     assert_eq!(starred.position, original.position);
 
     assert!(!unstarred.is_starred);
-    assert_eq!(unstarred.display_id, original.display_id);
+    assert_eq!(unstarred.rapid_id, original.rapid_id);
     assert_eq!(unstarred.position, original.position);
 }
 

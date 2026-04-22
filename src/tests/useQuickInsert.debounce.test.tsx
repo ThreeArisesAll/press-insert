@@ -18,7 +18,7 @@ vi.mock("../utils/templateInsert", () => ({
 
 const createContent = (overrides: Partial<Content> = {}): Content => ({
   id: overrides.id ?? 1,
-  display_id: overrides.display_id ?? overrides.id ?? 1,
+  rapid_id: overrides.rapid_id ?? overrides.id ?? 1,
   library_id: overrides.library_id ?? 1,
   content_type: overrides.content_type ?? "text",
   text_value: overrides.text_value ?? "Test content",
@@ -46,7 +46,7 @@ describe("useQuickInsert debounce locate", () => {
 
     act(() => {
       const store = useAppStore.getState();
-      store.setContents([createContent({ id: 1, display_id: 1, library_id: 1 })]);
+      store.setContents([createContent({ id: 1, rapid_id: 1, library_id: 1 })]);
       store.setSelectedLibraryId(1);
       store.setInputMode("normal");
       store.setInputBuffer("");
@@ -185,7 +185,7 @@ describe("useQuickInsert debounce locate", () => {
     expect(result.current.isInvalid).toBe(false);
   });
 
-  it("restarts the display ID buffer after a not-found result", async () => {
+  it("restarts the Rapid ID buffer after a not-found result", async () => {
     const { result } = renderHook(() => useQuickInsert());
 
     act(() => {
@@ -226,12 +226,12 @@ describe("useQuickInsert debounce locate", () => {
     });
   });
 
-  it("matches global display ID even when content belongs to another library", async () => {
+  it("matches global Rapid ID even when content belongs to another library", async () => {
     act(() => {
       const store = useAppStore.getState();
       store.setContents([
-        createContent({ id: 1, display_id: 1, library_id: 1 }),
-        createContent({ id: 2, display_id: 9, library_id: 2 }),
+        createContent({ id: 1, rapid_id: 1, library_id: 1 }),
+        createContent({ id: 2, rapid_id: 9, library_id: 2 }),
       ]);
       store.setSelectedLibraryId(1);
       store.setInputMode("normal");

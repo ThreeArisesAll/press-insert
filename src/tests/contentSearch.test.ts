@@ -9,7 +9,7 @@ import {
 function createContent(overrides: Partial<Content>): Content {
   return {
     id: overrides.id ?? 1,
-    display_id: overrides.display_id ?? overrides.id ?? 1,
+    rapid_id: overrides.rapid_id ?? overrides.id ?? 1,
     library_id: overrides.library_id ?? 1,
     content_type: overrides.content_type ?? "text",
     text_value: overrides.text_value ?? "example",
@@ -155,12 +155,12 @@ describe("contentSearch utils", () => {
     expect(result.map((content) => content.id)).toEqual([2]);
   });
 
-  it("matches query by explicit display ID", () => {
+  it("matches query by explicit Rapid ID", () => {
     const result = filterContentsForSearch(
       [
         createContent({
           id: 3,
-          display_id: 42,
+          rapid_id: 42,
           library_id: 1,
           content_type: "text",
           text_value: "Unrelated text",
@@ -169,7 +169,7 @@ describe("contentSearch utils", () => {
         }),
         createContent({
           id: 4,
-          display_id: 108,
+          rapid_id: 108,
           library_id: 1,
           content_type: "text",
           text_value: "Also unrelated",
@@ -190,7 +190,7 @@ describe("contentSearch utils", () => {
     expect(result.map((content) => content.id)).toEqual([3]);
   });
 
-  it("matches query by fallback ID when display ID is missing", () => {
+  it("matches query by fallback ID when Rapid ID is missing", () => {
     const legacyContent = createContent({
       id: 5,
       library_id: 1,
@@ -199,7 +199,7 @@ describe("contentSearch utils", () => {
       tags: [],
       updated_at: 13,
     });
-    delete legacyContent.display_id;
+    delete legacyContent.rapid_id;
 
     const result = filterContentsForSearch(
       [legacyContent],
@@ -216,12 +216,12 @@ describe("contentSearch utils", () => {
     expect(result.map((content) => content.id)).toEqual([5]);
   });
 
-  it("does not match by display ID when display ID matching is disabled", () => {
+  it("does not match by Rapid ID when Rapid ID matching is disabled", () => {
     const result = filterContentsForSearch(
       [
         createContent({
           id: 6,
-          display_id: 33,
+          rapid_id: 33,
           library_id: 1,
           content_type: "text",
           text_value: "No number in text",
@@ -233,7 +233,7 @@ describe("contentSearch utils", () => {
         query: "33",
         scope: "global",
         contentTypes: [],
-        matchDisplayId: false,
+        matchRapidId: false,
         selectedTags: [],
         selectedLibraryId: 1,
       },

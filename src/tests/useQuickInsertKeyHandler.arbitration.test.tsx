@@ -41,7 +41,7 @@ function createContent(overrides?: Partial<Content>): Content {
     video_path: overrides?.video_path ?? null,
     audio_path: overrides?.audio_path ?? null,
     note_text: overrides?.note_text ?? null,
-    display_id: overrides?.display_id ?? 1,
+    rapid_id: overrides?.rapid_id ?? 1,
     tags: overrides?.tags ?? [],
     position: overrides?.position ?? 0,
     is_starred: overrides?.is_starred ?? false,
@@ -65,8 +65,8 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
       useAppStore
         .getState()
         .setContents([
-          createContent({ id: 1, display_id: 1 }),
-          createContent({ id: 2, display_id: 2 }),
+          createContent({ id: 1, rapid_id: 1 }),
+          createContent({ id: 2, rapid_id: 2 }),
         ]);
       useContentStore.getState().setSelectedContentId(1);
       useComboStore.getState().resetComboState();
@@ -309,8 +309,8 @@ describe("quick insert vs combo insert priority", () => {
       useAppStore
         .getState()
         .setContents([
-          createContent({ id: 1, display_id: 1 }),
-          createContent({ id: 2, display_id: 2 }),
+          createContent({ id: 1, rapid_id: 1 }),
+          createContent({ id: 2, rapid_id: 2 }),
         ]);
       useContentStore.getState().setSelectedContentId(null);
       useComboStore.getState().resetComboState();

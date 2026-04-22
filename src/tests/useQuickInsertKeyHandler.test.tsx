@@ -48,7 +48,7 @@ describe("useQuickInsertKeyHandler", () => {
       video_path: overrides?.video_path ?? null,
       audio_path: overrides?.audio_path ?? null,
       note_text: overrides?.note_text ?? null,
-      display_id: overrides?.display_id ?? 1,
+      rapid_id: overrides?.rapid_id ?? 1,
       tags: overrides?.tags ?? [],
       position: overrides?.position ?? 0,
       is_starred: overrides?.is_starred ?? false,

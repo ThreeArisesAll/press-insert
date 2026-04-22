@@ -67,11 +67,11 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       ),
     },
     {
-      title: "Quick Insert by Display ID",
+      title: "Quick Insert by Rapid ID",
       description: (
         <div className="space-y-2">
           <p>
-            Every item has a display ID. Type IDs with{" "}
+            Every item has a Rapid ID. Type IDs with{" "}
             <code className="px-1 rounded bg-surface-variant">0-9</code> to locate content without
             lookup.
           </p>
@@ -130,7 +130,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             <code className="px-1 rounded bg-surface-variant">*-12</code> or{" "}
             <code className="px-1 rounded bg-surface-variant">*-12+57+309</code> and press Enter.
           </p>
-          <p>Press Insert will replace the token with matched content by global Display ID.</p>
+          <p>Press Insert will replace the token with matched content by global Rapid ID.</p>
           <p>
             Direct Insert supports text, image, video, and audio content, and inserts matched items
             in order.

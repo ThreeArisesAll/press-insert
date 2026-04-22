@@ -35,7 +35,7 @@ describe("ComboIndicator", () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it("shows preview while a pending display ID is being typed", () => {
+  it("shows preview while a pending Rapid ID is being typed", () => {
     render(<ComboIndicator {...buildProps({ previewText: "Alpha" })} />);
 
     expect(screen.getByText("Combined Preview")).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe("ComboIndicator", () => {
     );
 
     expect(screen.getByText("888")).toBeInTheDocument();
-    expect(screen.queryByText("Type a Display ID to start")).not.toBeInTheDocument();
+    expect(screen.queryByText("Type a Rapid ID to start")).not.toBeInTheDocument();
   });
 
   it("keeps the current invalid buffer in the expression when confirmed items already exist", () => {

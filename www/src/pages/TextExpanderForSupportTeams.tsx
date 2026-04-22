@@ -56,8 +56,8 @@ const TextExpanderForSupportTeams = () => {
           </h1>
           <p className="section-lead max-w-4xl">
             Support operations break when agents search too much, copy manually, and send
-            inconsistent wording. Press Insert uses stable Display IDs so teams can retrieve
-            approved content in seconds.
+            inconsistent wording. Press Insert uses stable Rapid IDs so teams can retrieve approved
+            content in seconds.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <a

@@ -69,7 +69,7 @@ impl Database {
         self.conn.execute(
             "CREATE TABLE IF NOT EXISTS contents (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                display_id INTEGER NOT NULL,
+                rapid_id INTEGER NOT NULL,
                 library_id INTEGER NOT NULL,
                 content_type TEXT NOT NULL,
                 text_value TEXT,
@@ -218,7 +218,7 @@ impl Database {
         if schema_version < 1 {
             self.migrate_license_table()?;
             self.migrate_contents_table()?;
-            self.ensure_content_display_ids()?;
+            self.ensure_content_rapid_ids()?;
             self.set_schema_version(1)?;
             schema_version = 1;
         }
@@ -254,7 +254,7 @@ impl Database {
         }
 
         if schema_version < 7 {
-            self.ensure_content_display_ids()?;
+            self.ensure_content_rapid_ids()?;
             self.set_schema_version(7)?;
             schema_version = 7;
         }
@@ -396,18 +396,18 @@ impl Database {
     }
 
     fn migrate_contents_table(&self) -> SqliteResult<()> {
-        let has_display_id: i64 = self
+        let has_rapid_id: i64 = self
             .conn
             .query_row(
-                "SELECT COUNT(*) FROM pragma_table_info('contents') WHERE name='display_id'",
+                "SELECT COUNT(*) FROM pragma_table_info('contents') WHERE name='rapid_id'",
                 [],
                 |row| row.get(0),
             )
             .unwrap_or(0);
 
-        if has_display_id == 0 {
+        if has_rapid_id == 0 {
             self.conn
-                .execute("ALTER TABLE contents ADD COLUMN display_id INTEGER", [])?;
+                .execute("ALTER TABLE contents ADD COLUMN rapid_id INTEGER", [])?;
         }
 
         Ok(())

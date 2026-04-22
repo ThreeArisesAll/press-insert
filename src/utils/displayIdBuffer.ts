@@ -1,27 +1,27 @@
-export interface DisplayIdBufferAccess {
+export interface RapidIdBufferAccess {
   getValue: () => string;
   setValue: (nextValue: string) => void;
 }
 
-export interface DisplayIdBufferController {
-  appendDigit: (digit: string, options?: DisplayIdBufferAppendOptions) => string | null;
+export interface RapidIdBufferController {
+  appendDigit: (digit: string, options?: RapidIdBufferAppendOptions) => string | null;
   backspace: () => string;
   clear: () => void;
   getValue: () => string;
   hasValue: () => boolean;
-  parseDisplayId: () => number | null;
+  parseRapidId: () => number | null;
   setValue: (nextValue: string) => void;
 }
 
-export interface DisplayIdBufferAppendOptions {
+export interface RapidIdBufferAppendOptions {
   replace?: boolean;
 }
 
-export function appendDisplayIdDigit(
+export function appendRapidIdDigit(
   buffer: string,
   digit: string,
   maxDigits: number,
-  options: DisplayIdBufferAppendOptions = {}
+  options: RapidIdBufferAppendOptions = {}
 ): string | null {
   const nextValue = options.replace ? digit : buffer + digit;
 
@@ -32,19 +32,19 @@ export function appendDisplayIdDigit(
   return nextValue;
 }
 
-export function parseDisplayIdBuffer(buffer: string): number | null {
+export function parseRapidIdBuffer(buffer: string): number | null {
   if (!buffer) {
     return null;
   }
 
-  const displayId = parseInt(buffer, 10);
-  return Number.isNaN(displayId) ? null : displayId;
+  const rapidId = parseInt(buffer, 10);
+  return Number.isNaN(rapidId) ? null : rapidId;
 }
 
-export function createDisplayIdBufferController(
-  access: DisplayIdBufferAccess,
+export function createRapidIdBufferController(
+  access: RapidIdBufferAccess,
   maxDigits: number
-): DisplayIdBufferController {
+): RapidIdBufferController {
   function setValue(nextValue: string): void {
     access.setValue(nextValue);
   }
@@ -61,11 +61,8 @@ export function createDisplayIdBufferController(
     return getValue().length > 0;
   }
 
-  function appendDigit(
-    digit: string,
-    options: DisplayIdBufferAppendOptions = {}
-  ): string | null {
-    const nextValue = appendDisplayIdDigit(getValue(), digit, maxDigits, options);
+  function appendDigit(digit: string, options: RapidIdBufferAppendOptions = {}): string | null {
+    const nextValue = appendRapidIdDigit(getValue(), digit, maxDigits, options);
 
     if (nextValue === null) {
       return null;
@@ -81,8 +78,8 @@ export function createDisplayIdBufferController(
     return nextValue;
   }
 
-  function parseDisplayId(): number | null {
-    return parseDisplayIdBuffer(getValue());
+  function parseRapidId(): number | null {
+    return parseRapidIdBuffer(getValue());
   }
 
   return {
@@ -91,7 +88,7 @@ export function createDisplayIdBufferController(
     clear,
     getValue,
     hasValue,
-    parseDisplayId,
+    parseRapidId,
     setValue,
   };
 }

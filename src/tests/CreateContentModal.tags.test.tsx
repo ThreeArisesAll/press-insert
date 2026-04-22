@@ -90,7 +90,7 @@ describe("CreateContentModal tags fallback", () => {
     vi.mocked(invoke).mockImplementation(async (command: string) => {
       const createdContent = {
         id: 11,
-        display_id: 11,
+        rapid_id: 11,
         library_id: 1,
         content_type: "text",
         text_value: "Created with tags",

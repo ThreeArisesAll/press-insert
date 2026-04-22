@@ -282,7 +282,7 @@ pub struct Library {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Content {
     pub id: i64,
-    pub display_id: i64,
+    pub rapid_id: i64,
     pub library_id: i64,
     pub content_type: ContentType,
     pub text_value: Option<String>,
@@ -865,7 +865,7 @@ mod tests {
     }
 
     #[test]
-    fn create_content_is_concurrency_safe_for_display_id_position_and_count() {
+    fn create_content_is_concurrency_safe_for_rapid_id_position_and_count() {
         let (_temp_dir, db_path) = setup_file_test_db();
         let setup_db = open_file_test_db(&db_path);
 
@@ -917,18 +917,18 @@ mod tests {
             "total created records should match request count"
         );
 
-        let mut display_ids: Vec<i64> = contents.iter().map(|content| content.display_id).collect();
-        let display_id_set: HashSet<i64> = display_ids.iter().copied().collect();
+        let mut rapid_ids: Vec<i64> = contents.iter().map(|content| content.rapid_id).collect();
+        let rapid_id_set: HashSet<i64> = rapid_ids.iter().copied().collect();
         assert_eq!(
-            display_id_set.len(),
+            rapid_id_set.len(),
             request_count,
-            "display_id should have no duplicates"
+            "rapid_id should have no duplicates"
         );
-        display_ids.sort_unstable();
+        rapid_ids.sort_unstable();
         assert_eq!(
-            display_ids,
+            rapid_ids,
             (1..=request_count as i64).collect::<Vec<_>>(),
-            "display_id should be continuous starting from 1"
+            "rapid_id should be continuous starting from 1"
         );
 
         let mut positions: Vec<i64> = contents.iter().map(|content| content.position).collect();

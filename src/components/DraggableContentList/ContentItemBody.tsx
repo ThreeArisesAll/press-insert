@@ -18,7 +18,7 @@ import ImagePreviewDialog from "../modals/ImagePreviewDialog";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
 import AudioPreviewDialog from "../modals/AudioPreviewDialog";
 import ContentItemAiActions from "../ContentItemAiActions";
-import { getContentDisplayId } from "../../utils/contentDisplayId";
+import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { smartTruncate } from "../../utils/textTruncation";
 import { ContentItemTooltip, ActionButtonTooltip } from "./TooltipComponents";
@@ -317,7 +317,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     return (
       <>
         {/* ID label - displays actual content ID */}
-        <div className={idLabelClassName}>{getContentDisplayId(content)}</div>
+        <div className={idLabelClassName}>{getContentRapidId(content)}</div>
 
         {/* Content preview with note support */}
         <ContentItemTooltip

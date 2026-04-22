@@ -12,7 +12,7 @@
 import React, { useMemo, Fragment } from "react";
 import type { Content } from "../types";
 import type { LocateResult } from "../hooks/useQuickInsert";
-import { findContentByDisplayId } from "../utils/contentDisplayId";
+import { findContentByRapidId } from "../utils/contentRapidId";
 import { getContentPreview } from "../utils/textTruncation";
 
 // ============================================================================
@@ -53,7 +53,7 @@ function findMatchedContent(inputBuffer: string, contents: Content[]): Content |
     return null;
   }
 
-  return findContentByDisplayId(contents, targetId);
+  return findContentByRapidId(contents, targetId);
 }
 
 // ============================================================================

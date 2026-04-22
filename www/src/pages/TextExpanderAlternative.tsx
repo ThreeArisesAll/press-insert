@@ -15,7 +15,7 @@ const consistencyChecks = [
 
 const migrationEstimateModel = [
   "Content prep: remove outdated snippets and define approved wording.",
-  "ID mapping: assign stable display IDs for top repeated replies first.",
+  "ID mapping: assign stable Rapid IDs for top repeated replies first.",
   "QA and enablement: test in live-like tasks and train teams on quick lookup patterns.",
 ];
 
@@ -111,7 +111,7 @@ const TextExpanderAlternative = () => {
             <article className="rounded-2xl border border-border/25 bg-background/70 p-5">
               <h3 className="text-lg font-semibold text-foreground">ID-First retrieval</h3>
               <p className="mt-2 text-foreground/80">
-                Quick Insert, Combo Insert, and Direct Insert share the same Display ID model. Teams
+                Quick Insert, Combo Insert, and Direct Insert share the same Rapid ID model. Teams
                 memorize IDs once and reuse reliably.
               </p>
             </article>

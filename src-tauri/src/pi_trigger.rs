@@ -314,23 +314,23 @@ fn build_direct_media_insert_part(content: &crate::database::Content) -> Option<
 }
 
 fn build_direct_insert_parts_from_contents(
-    display_ids: &[i64],
+    rapid_ids: &[i64],
     contents: &[crate::database::Content],
     auto_append_space: bool,
     template_values: &HashMap<String, String>,
 ) -> Result<Vec<DirectInsertPart>, String> {
-    let content_by_display_id: HashMap<i64, &crate::database::Content> = contents
+    let content_by_rapid_id: HashMap<i64, &crate::database::Content> = contents
         .iter()
-        .map(|content| (content.display_id, content))
+        .map(|content| (content.rapid_id, content))
         .collect();
     let mut sequence_parts: Vec<DirectInsertPart> = Vec::new();
     let mut pending_text_parts: Vec<String> = Vec::new();
 
-    for display_id in display_ids {
-        let content = content_by_display_id
-            .get(display_id)
+    for rapid_id in rapid_ids {
+        let content = content_by_rapid_id
+            .get(rapid_id)
             .copied()
-            .ok_or_else(|| format!("Content ID {} was not found.", display_id))?;
+            .ok_or_else(|| format!("Content ID {} was not found.", rapid_id))?;
 
         match content.content_type {
             crate::database::ContentType::Text => {
@@ -367,21 +367,21 @@ fn build_direct_insert_parts_from_contents(
 }
 
 fn collect_direct_insert_template_variables(
-    display_ids: &[i64],
+    rapid_ids: &[i64],
     contents: &[crate::database::Content],
 ) -> Result<Vec<String>, String> {
-    let content_by_display_id: HashMap<i64, &crate::database::Content> = contents
+    let content_by_rapid_id: HashMap<i64, &crate::database::Content> = contents
         .iter()
-        .map(|content| (content.display_id, content))
+        .map(|content| (content.rapid_id, content))
         .collect();
     let mut variables = Vec::new();
     let mut seen = HashSet::new();
 
-    for display_id in display_ids {
-        let content = content_by_display_id
-            .get(display_id)
+    for rapid_id in rapid_ids {
+        let content = content_by_rapid_id
+            .get(rapid_id)
             .copied()
-            .ok_or_else(|| format!("Content ID {} was not found.", display_id))?;
+            .ok_or_else(|| format!("Content ID {} was not found.", rapid_id))?;
         let Some(text) = content.text_value.as_deref() else {
             continue;
         };
@@ -397,25 +397,22 @@ fn collect_direct_insert_template_variables(
 
 fn lookup_direct_insert_context(
     app_handle: &AppHandle,
-    display_ids: &[i64],
+    rapid_ids: &[i64],
 ) -> Result<DirectInsertLookupContext, String> {
-    if display_ids.is_empty() {
+    if rapid_ids.is_empty() {
         return Err("No content IDs found in *- trigger.".to_string());
     }
 
     let auto_append_space = load_auto_append_combo_space_from_db(app_handle);
 
     let contents = crate::database::with_database(app_handle, |db| {
-        db.get_contents_by_display_ids(display_ids)
-            .map_err(|error| format!("Failed to load contents by display ID: {}", error))
+        db.get_contents_by_rapid_ids(rapid_ids)
+            .map_err(|error| format!("Failed to load contents by Rapid ID: {}", error))
     })?;
 
-    for display_id in display_ids {
-        if !contents
-            .iter()
-            .any(|content| content.display_id == *display_id)
-        {
-            return Err(format!("Content ID {} was not found.", display_id));
+    for rapid_id in rapid_ids {
+        if !contents.iter().any(|content| content.rapid_id == *rapid_id) {
+            return Err(format!("Content ID {} was not found.", rapid_id));
         }
     }
 
@@ -529,7 +526,7 @@ where
 
 fn execute_trigger_job<F, B>(
     app_handle: &AppHandle,
-    display_ids: &[i64],
+    rapid_ids: &[i64],
     token_length: usize,
     target: Option<InsertTargetIdentity>,
     validate_focus: F,
@@ -548,17 +545,17 @@ where
     )?;
     validate_focus()?;
     let lookup_context = resolve_direct_insert_lookup_or_clear_invalid_input(
-        lookup_direct_insert_context(app_handle, display_ids),
+        lookup_direct_insert_context(app_handle, rapid_ids),
         token_length,
         &simulate_backspace,
     )?;
     let template_values = request_direct_insert_template_values(
         app_handle,
         template_state.inner(),
-        collect_direct_insert_template_variables(display_ids, &lookup_context.contents)?,
+        collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents)?,
     )?;
     let sequence_parts = build_direct_insert_parts_from_contents(
-        display_ids,
+        rapid_ids,
         &lookup_context.contents,
         lookup_context.auto_append_space,
         &template_values,
@@ -682,7 +679,7 @@ mod shared_tests {
     }
 
     fn make_content(
-        display_id: i64,
+        rapid_id: i64,
         content_type: crate::database::ContentType,
         text_value: Option<&str>,
         image_path: Option<&str>,
@@ -690,8 +687,8 @@ mod shared_tests {
         audio_path: Option<&str>,
     ) -> crate::database::Content {
         crate::database::Content {
-            id: display_id,
-            display_id,
+            id: rapid_id,
+            rapid_id,
             library_id: 1,
             content_type,
             text_value: text_value.map(|v| v.to_string()),
@@ -702,7 +699,7 @@ mod shared_tests {
             note_image_path: None,
             tags: vec![],
             is_starred: false,
-            position: display_id,
+            position: rapid_id,
             created_at: 0,
             updated_at: 0,
         }
@@ -778,7 +775,7 @@ mod shared_tests {
     }
 
     #[test]
-    fn missing_display_id_errors_clear_invalid_direct_insert_input() {
+    fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
         let cleared = RefCell::new(Vec::new());
         let result = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
             Err("Content ID 888 was not found.".to_string()),
@@ -797,7 +794,7 @@ mod shared_tests {
     fn non_lookup_errors_do_not_clear_direct_insert_input() {
         let cleared = RefCell::new(Vec::new());
         let result = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
-            Err("Failed to load contents by display ID: db unavailable".to_string()),
+            Err("Failed to load contents by Rapid ID: db unavailable".to_string()),
             8,
             &|count| {
                 cleared.borrow_mut().push(count);
@@ -807,7 +804,7 @@ mod shared_tests {
 
         assert_eq!(
             result,
-            Err("Failed to load contents by display ID: db unavailable".to_string())
+            Err("Failed to load contents by Rapid ID: db unavailable".to_string())
         );
         assert!(cleared.borrow().is_empty());
     }
@@ -830,12 +827,12 @@ mod shared_tests {
     }
 
     #[test]
-    fn invalid_direct_insert_input_detection_matches_missing_display_id_errors() {
+    fn invalid_direct_insert_input_detection_matches_missing_rapid_id_errors() {
         assert!(should_clear_invalid_direct_insert_input(
             "Content ID 888 was not found."
         ));
         assert!(!should_clear_invalid_direct_insert_input(
-            "Failed to load contents by display ID: db unavailable"
+            "Failed to load contents by Rapid ID: db unavailable"
         ));
     }
 
@@ -848,7 +845,7 @@ mod shared_tests {
             DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE
         ));
         assert!(!should_suppress_lookup_failed_event(
-            "Failed to load contents by display ID: db unavailable"
+            "Failed to load contents by Rapid ID: db unavailable"
         ));
     }
 
@@ -1090,7 +1087,7 @@ mod shared_tests {
     }
 
     #[test]
-    fn collect_direct_insert_template_variables_preserves_display_id_order() {
+    fn collect_direct_insert_template_variables_preserves_rapid_id_order() {
         let contents = vec![
             make_content(
                 11,
@@ -1231,7 +1228,7 @@ mod windows_impl {
 
     #[derive(Debug, Clone)]
     struct TriggerJob {
-        display_ids: Vec<i64>,
+        rapid_ids: Vec<i64>,
         token_length: usize,
         foreground_hwnd: isize,
     }
@@ -1336,19 +1333,19 @@ mod windows_impl {
 
     fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), String> {
         let TriggerJob {
-            display_ids,
+            rapid_ids,
             token_length,
             foreground_hwnd,
         } = job;
 
         eprintln!(
             "[pi_trigger] Processing trigger job ids={:?}, token_length={}, foreground_hwnd=0x{:x}",
-            display_ids, token_length, foreground_hwnd
+            rapid_ids, token_length, foreground_hwnd
         );
 
         execute_trigger_job(
             app_handle,
-            &display_ids,
+            &rapid_ids,
             token_length,
             derive_direct_insert_target(
                 Some(&foreground_hwnd.to_string()),
@@ -1494,13 +1491,13 @@ mod windows_impl {
             let mut swallow_enter = false;
             if let Ok(mut buffer) = runtime.input_buffer.lock() {
                 let captured_buffer = buffer.clone();
-                if let Some((display_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
+                if let Some((rapid_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
                     eprintln!(
                         "[pi_trigger] Enter matched trigger buffer={:?}, ids={:?}, token_length={}, injected={}",
-                        captured_buffer, display_ids, token_length, is_injected
+                        captured_buffer, rapid_ids, token_length, is_injected
                     );
                     let job = TriggerJob {
-                        display_ids,
+                        rapid_ids,
                         token_length,
                         foreground_hwnd,
                     };
@@ -1714,7 +1711,7 @@ mod unix_impl {
 
     #[derive(Debug, Clone)]
     struct TriggerJob {
-        display_ids: Vec<i64>,
+        rapid_ids: Vec<i64>,
         token_length: usize,
         focus_target: Option<InsertTargetIdentity>,
     }
@@ -1893,9 +1890,9 @@ mod unix_impl {
         if matches!(key, Key::Return | Key::KpReturn) {
             let mut swallow_enter = false;
             if let Ok(mut buffer) = runtime.input_buffer.lock() {
-                if let Some((display_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
+                if let Some((rapid_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
                     let job = TriggerJob {
-                        display_ids,
+                        rapid_ids,
                         token_length,
                         focus_target: current_focus_target(),
                     };
@@ -1933,7 +1930,7 @@ mod unix_impl {
 
     fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), String> {
         let TriggerJob {
-            display_ids,
+            rapid_ids,
             token_length,
             focus_target,
         } = job;
@@ -1941,7 +1938,7 @@ mod unix_impl {
         let _capture_guard = InputCaptureSuspendGuard::new();
         execute_trigger_job(
             app_handle,
-            &display_ids,
+            &rapid_ids,
             token_length,
             focus_target.clone(),
             move || {

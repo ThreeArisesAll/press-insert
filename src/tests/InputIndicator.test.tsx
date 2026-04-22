@@ -45,7 +45,7 @@ describe("InputIndicator", () => {
   it("renders content preview with the same titled surface layout as combo preview", () => {
     const matchedContent: Content = {
       id: 1,
-      display_id: 12,
+      rapid_id: 12,
       library_id: 1,
       content_type: "text",
       text_value: "Alpha preview text",

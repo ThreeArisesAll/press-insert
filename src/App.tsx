@@ -209,13 +209,13 @@ const App = () => {
     handleToggleSearchTag,
     isSearchActive,
     searchContentTypes,
-    searchMatchDisplayId,
+    searchMatchRapidId,
     searchQuery,
     searchResults,
     searchScope,
     selectedSearchTags,
     setSearchContentTypes,
-    setSearchMatchDisplayId,
+    setSearchMatchRapidId,
     setSearchQuery,
     setSearchScope,
   } = useContentSearch({
@@ -634,8 +634,8 @@ const App = () => {
             onScopeChange={setSearchScope}
             contentTypes={searchContentTypes}
             onContentTypesChange={setSearchContentTypes}
-            matchDisplayId={searchMatchDisplayId}
-            onMatchDisplayIdChange={setSearchMatchDisplayId}
+            matchRapidId={searchMatchRapidId}
+            onMatchRapidIdChange={setSearchMatchRapidId}
             availableTags={availableSearchTags}
             selectedTags={selectedSearchTags}
             onToggleTag={handleToggleSearchTag}
