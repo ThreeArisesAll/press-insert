@@ -412,7 +412,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       {step === "import-file" && (
         <ModalSection>
           <p className="text-sm text-foreground-variant">
-            Choose a Press Insert JSON file or CopyQ .cpq export:
+            Choose a Press Insert JSON file or CopyQ .cpq export file:
           </p>
           <div className="flex items-center gap-4 min-w-0">
             <label
