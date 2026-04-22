@@ -201,7 +201,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
           {/* Description for upgrade prompt */}
           <p className="text-sm font-semibold text-destructive">
             You have reached the free plan limit ({maxFreeLibraries} custom{" "}
-            {maxFreeLibraries === 1 ? "library" : "libraries"}). Activate license to create
+            {maxFreeLibraries === 1 ? "library" : "libraries"}). Activate your license to create
             unlimited libraries.
           </p>
 
@@ -215,7 +215,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
               onClick={handleUpgradeClick}
               className="whitespace-nowrap min-w-0"
             >
-              Get License Key
+              Get a License Key
             </ModalButton>
           </ModalActions>
         </>
