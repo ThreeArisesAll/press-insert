@@ -41,6 +41,20 @@ export interface LibraryListProps {
   onDeleteLibrary?: (libraryId: string) => void;
 }
 
+interface ContentDragRuntime {
+  sourceLibraryId: number | null;
+  pointerClientX: number | null;
+  pointerClientY: number | null;
+}
+
+function createEmptyContentDragRuntime(): ContentDragRuntime {
+  return {
+    sourceLibraryId: null,
+    pointerClientX: null,
+    pointerClientY: null,
+  };
+}
+
 /**
  * SortableLibraryItem - A library item that can be reordered within the list
  *
@@ -178,15 +192,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const allLibrariesButtonRef = useRef<HTMLButtonElement>(null);
   const allLibrariesListRef = useRef<HTMLUListElement>(null);
   const sortableItemNodesRef = useRef(new Map<string, HTMLDivElement>());
-  const contentDragRuntimeRef = useRef<{
-    sourceLibraryId: number | null;
-    pointerClientX: number | null;
-    pointerClientY: number | null;
-  }>({
-    sourceLibraryId: null,
-    pointerClientX: null,
-    pointerClientY: null,
-  });
+  const contentDragRuntimeRef = useRef<ContentDragRuntime>(createEmptyContentDragRuntime());
   const libraryDragRuntimeRef = useRef<{
     activeLibraryId: string | null;
     dragCenterX: number | null;
@@ -203,6 +209,19 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   );
   const clearProjectedLibraryReorderPlacement = useProjectedLibraryReorderStore(
     (state) => state.clearProjectedLibraryReorderPlacement
+  );
+  const resetContentDragRuntime = useCallback(() => {
+    contentDragRuntimeRef.current = createEmptyContentDragRuntime();
+  }, []);
+  const setContentDragRuntimeFromActivator = useCallback(
+    (sourceLibraryId: number, activatorEvent: Event | null | undefined) => {
+      contentDragRuntimeRef.current = {
+        sourceLibraryId,
+        pointerClientX: getPointerClientXFromActivatorEvent(activatorEvent),
+        pointerClientY: getPointerClientYFromActivatorEvent(activatorEvent),
+      };
+    },
+    []
   );
 
   useEffect(() => {
@@ -262,20 +281,12 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       if (activeData?.type === "content" && activeData?.libraryId !== undefined) {
         setDragSourceLibraryId(activeData.libraryId);
         setDragOverLibraryId(null);
-        contentDragRuntimeRef.current = {
-          sourceLibraryId: activeData.libraryId,
-          pointerClientX: getPointerClientXFromActivatorEvent(event.activatorEvent),
-          pointerClientY: getPointerClientYFromActivatorEvent(event.activatorEvent),
-        };
+        setContentDragRuntimeFromActivator(activeData.libraryId, event.activatorEvent);
         clearLibraryReorderProjection();
       } else if (activeData?.type === "library") {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
-        contentDragRuntimeRef.current = {
-          sourceLibraryId: null,
-          pointerClientX: null,
-          pointerClientY: null,
-        };
+        resetContentDragRuntime();
         const initialDragCenterX = getDraggedCenterX(event.active.rect?.current, 0);
         const initialPointerClientX = getPointerClientXFromActivatorEvent(event.activatorEvent);
         libraryDragRuntimeRef.current = {
@@ -295,11 +306,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       } else {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
-        contentDragRuntimeRef.current = {
-          sourceLibraryId: null,
-          pointerClientX: null,
-          pointerClientY: null,
-        };
+        resetContentDragRuntime();
         clearLibraryReorderProjection();
       }
     },
@@ -331,11 +338,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
       if (activeData?.type !== "content" || activeData?.libraryId == null) {
         setDragOverLibraryId(null);
-        contentDragRuntimeRef.current = {
-          sourceLibraryId: null,
-          pointerClientX: null,
-          pointerClientY: null,
-        };
+        resetContentDragRuntime();
         clearLibraryReorderProjection();
         return;
       }
@@ -349,21 +352,13 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     onDragEnd: () => {
       setDragSourceLibraryId(null);
       setDragOverLibraryId(null);
-      contentDragRuntimeRef.current = {
-        sourceLibraryId: null,
-        pointerClientX: null,
-        pointerClientY: null,
-      };
+      resetContentDragRuntime();
       resetLibraryReorderUi();
     },
     onDragCancel: () => {
       setDragSourceLibraryId(null);
       setDragOverLibraryId(null);
-      contentDragRuntimeRef.current = {
-        sourceLibraryId: null,
-        pointerClientX: null,
-        pointerClientY: null,
-      };
+      resetContentDragRuntime();
       clearLibraryReorderProjection();
     },
   });
@@ -989,14 +984,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
   useEffect(() => {
     return () => {
-      contentDragRuntimeRef.current = {
-        sourceLibraryId: null,
-        pointerClientX: null,
-        pointerClientY: null,
-      };
+      resetContentDragRuntime();
       clearLibraryReorderProjection();
     };
-  }, [clearLibraryReorderProjection]);
+  }, [clearLibraryReorderProjection, resetContentDragRuntime]);
 
   return (
     <div className="flex items-center gap-4">
