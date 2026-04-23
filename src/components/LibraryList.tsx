@@ -582,7 +582,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   }, [libraryDragPreview, syncLibraryDropLine]);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-4">
       {/* Library list */}
       <div ref={stripViewportRef} className="relative flex-1 min-w-0">
         <div
