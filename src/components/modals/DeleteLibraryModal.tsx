@@ -109,7 +109,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
             type="text"
             value={confirmName}
             onChange={(e) => setConfirmName(e.target.value)}
-            placeholder={`Enter "${libraryName}"`}
+            placeholder={`${libraryName}`}
             className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
             autoFocus
           />
