@@ -17,7 +17,8 @@ use tauri::{AppHandle, Emitter, Manager};
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
 
 const EXPORT_FORMAT: &str = "press-insert";
-const EXPORT_VERSION: u32 = 1;
+const EXPORT_VERSION: u32 = 2;
+const MIN_SUPPORTED_EXPORT_VERSION: u32 = 1;
 const PROGRESS_EVENT: &str = "data-transfer://progress";
 const COMPLETED_EVENT: &str = "data-transfer://completed";
 const FAILED_EVENT: &str = "data-transfer://failed";
@@ -1018,7 +1019,6 @@ fn parse_zip_bundle_payload(bytes: &[u8]) -> Result<(String, HashMap<String, Vec
     let cursor = Cursor::new(bytes);
     let mut archive = ZipArchive::new(cursor).map_err(|e| format!("Invalid ZIP archive: {}", e))?;
     let mut manifest_json: Option<String> = None;
-    let mut manifest_name: Option<String> = None;
     let mut assets: HashMap<String, Vec<u8>> = HashMap::new();
 
     for index in 0..archive.len() {
@@ -1036,6 +1036,18 @@ fn parse_zip_bundle_payload(bytes: &[u8]) -> Result<(String, HashMap<String, Vec
             .map_err(|e| format!("Failed to read ZIP entry '{}': {}", entry_name, e))?;
 
         if entry_name.to_ascii_lowercase().ends_with(".json") {
+            if entry_name != EXPORT_BUNDLE_MANIFEST_FILE {
+                return Err(format!(
+                    "ZIP contains unsupported JSON entry '{}'. Only '{}' is allowed",
+                    entry_name, EXPORT_BUNDLE_MANIFEST_FILE
+                ));
+            }
+            if manifest_json.is_some() {
+                return Err(format!(
+                    "ZIP contains duplicate manifest entry '{}'",
+                    EXPORT_BUNDLE_MANIFEST_FILE
+                ));
+            }
             let json_text = String::from_utf8(data).map_err(|e| {
                 format!(
                     "ZIP manifest '{}' is not valid UTF-8 JSON: {}",
@@ -1048,17 +1060,7 @@ fn parse_zip_bundle_payload(bytes: &[u8]) -> Result<(String, HashMap<String, Vec
                     MAX_IMPORT_SIZE / (1024 * 1024)
                 ));
             }
-
-            let should_replace = manifest_json.is_none()
-                || entry_name == EXPORT_BUNDLE_MANIFEST_FILE
-                || manifest_name
-                    .as_deref()
-                    .map(|name| name != EXPORT_BUNDLE_MANIFEST_FILE)
-                    .unwrap_or(true);
-            if should_replace {
-                manifest_name = Some(entry_name);
-                manifest_json = Some(json_text);
-            }
+            manifest_json = Some(json_text);
             continue;
         }
 
@@ -1698,10 +1700,10 @@ fn detect_and_normalize_payload_with_assets(
     if format == EXPORT_FORMAT {
         let parsed: ExportPayload = serde_json::from_value(value)
             .map_err(|e| format!("Invalid {} payload: {}", EXPORT_FORMAT, e))?;
-        if parsed.version != EXPORT_VERSION {
+        if parsed.version < MIN_SUPPORTED_EXPORT_VERSION || parsed.version > EXPORT_VERSION {
             return Err(format!(
-                "Unsupported JSON version: {}. Supported version is {}",
-                parsed.version, EXPORT_VERSION
+                "Unsupported JSON version: {}. Supported versions are {}-{}",
+                parsed.version, MIN_SUPPORTED_EXPORT_VERSION, EXPORT_VERSION
             ));
         }
 
@@ -3313,6 +3315,21 @@ fn resolve_export_output_file_name(output_path: &Path) -> String {
         .unwrap_or_else(build_export_file_name)
 }
 
+fn ensure_zip_output_path(path: &Path) -> PathBuf {
+    let is_zip = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(|ext| ext.eq_ignore_ascii_case("zip"))
+        .unwrap_or(false);
+    if is_zip {
+        return path.to_path_buf();
+    }
+
+    let mut normalized = path.to_path_buf();
+    normalized.set_extension("zip");
+    normalized
+}
+
 fn write_export_json_atomic(path: &Path, json_data: &str) -> Result<(), String> {
     ensure_export_parent_dir(path)?;
     let temp_path = build_temp_export_path(path);
@@ -4315,17 +4332,7 @@ pub async fn export_custom_libraries_to_file(
         1,
         "Preparing ZIP export",
     );
-    let output_path = PathBuf::from(trimmed_path);
-    let is_zip = output_path
-        .extension()
-        .and_then(|value| value.to_str())
-        .map(|ext| ext.eq_ignore_ascii_case("zip"))
-        .unwrap_or(false);
-    if !is_zip {
-        let error = "Export file must use a .zip extension".to_string();
-        emit_failed(&app_handle, "export", "INVALID_PATH", &error);
-        return Err(error);
-    }
+    let output_path = ensure_zip_output_path(&PathBuf::from(trimmed_path));
     match export_custom_libraries_to_file_internal(&app_handle, &output_path, missing_image_policy)
     {
         Ok(result) => {
@@ -4515,6 +4522,36 @@ mod tests {
         .to_string()
     }
 
+    fn sample_v2_json() -> String {
+        serde_json::json!({
+            "format": "press-insert",
+            "version": 2,
+            "exported_at": 1700000000,
+            "app": { "name": "Press Insert", "version": "0.2.0" },
+            "libraries": [
+                {
+                    "name": "Snippets",
+                    "library_type": "custom",
+                    "position": 0,
+                    "created_at": 1700000000,
+                    "updated_at": 1700000000,
+                    "contents": [
+                        {
+                            "rapid_id": 1,
+                            "content_type": "text",
+                            "text_value": "hello-v2",
+                            "is_starred": false,
+                            "position": 0,
+                            "created_at": 1700000000,
+                            "updated_at": 1700000000
+                        }
+                    ]
+                }
+            ]
+        })
+        .to_string()
+    }
+
     #[test]
     fn detect_and_validate_v1_payload() {
         let normalized =
@@ -4529,6 +4566,35 @@ mod tests {
         assert_eq!(stats.video_count, 0);
         assert_eq!(stats.audio_count, 0);
         assert_eq!(stats.note_image_count, 0);
+    }
+
+    #[test]
+    fn detect_and_validate_v2_payload() {
+        let normalized =
+            detect_and_normalize_payload(&sample_v2_json()).expect("v2 payload should be detected");
+        let stats = validate_payload(&normalized).expect("payload should be valid");
+
+        assert_eq!(normalized.detected_format, "press-insert");
+        assert_eq!(normalized.version, Some(2));
+        assert_eq!(stats.library_count, 1);
+        assert_eq!(stats.content_count, 1);
+    }
+
+    #[test]
+    fn reject_unsupported_press_insert_version() {
+        let json = serde_json::json!({
+            "format": "press-insert",
+            "version": 3,
+            "exported_at": 1700000000,
+            "app": { "name": "Press Insert", "version": "0.3.0" },
+            "libraries": []
+        })
+        .to_string();
+
+        let error =
+            detect_and_normalize_payload(&json).expect_err("unsupported version should fail");
+        assert!(error.contains("Unsupported JSON version"));
+        assert!(error.contains("1-2"));
     }
 
     #[test]
@@ -4753,6 +4819,18 @@ mod tests {
         writer.finish().expect("finalize ZIP bundle").into_inner()
     }
 
+    fn build_test_zip_entries(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let cursor = Cursor::new(Vec::<u8>::new());
+        let mut writer = ZipWriter::new(cursor);
+        for (name, bytes) in entries {
+            writer
+                .start_file(*name, zip_file_options())
+                .expect("start ZIP entry");
+            writer.write_all(bytes).expect("write ZIP entry");
+        }
+        writer.finish().expect("finalize ZIP bundle").into_inner()
+    }
+
     #[test]
     fn detect_and_normalize_import_input_accepts_zip_bundle_media_references() {
         let image_bytes = b"zip-image-content".to_vec();
@@ -4847,6 +4925,42 @@ mod tests {
         let error = detect_and_normalize_import_input(None, Some("bundle.zip"), Some(&encoded))
             .expect_err("missing asset should fail");
         assert!(error.contains("missing ZIP entry"));
+    }
+
+    #[test]
+    fn detect_and_normalize_import_input_rejects_zip_with_non_manifest_json_entry() {
+        let zip_bytes = build_test_zip_bundle(&sample_v1_json(), &[("other.json", b"{}")]);
+        let encoded = BASE64_ENGINE.encode(zip_bytes);
+
+        let error = detect_and_normalize_import_input(None, Some("bundle.zip"), Some(&encoded))
+            .expect_err("unexpected JSON entry should fail");
+        assert!(error.contains("unsupported JSON entry"));
+    }
+
+    #[test]
+    fn detect_and_normalize_import_input_rejects_zip_without_manifest_entry() {
+        let zip_bytes = build_test_zip_entries(&[("media/asset.bin", b"payload")]);
+        let encoded = BASE64_ENGINE.encode(zip_bytes);
+
+        let error = detect_and_normalize_import_input(None, Some("bundle.zip"), Some(&encoded))
+            .expect_err("missing manifest should fail");
+        assert!(error.contains("missing manifest JSON"));
+    }
+
+    #[test]
+    fn ensure_zip_output_path_adds_zip_extension() {
+        assert_eq!(
+            ensure_zip_output_path(Path::new("C:\\exports\\bundle")).as_path(),
+            Path::new("C:\\exports\\bundle.zip")
+        );
+        assert_eq!(
+            ensure_zip_output_path(Path::new("C:\\exports\\bundle.json")).as_path(),
+            Path::new("C:\\exports\\bundle.zip")
+        );
+        assert_eq!(
+            ensure_zip_output_path(Path::new("C:\\exports\\bundle.zip")).as_path(),
+            Path::new("C:\\exports\\bundle.zip")
+        );
     }
 
     #[test]
