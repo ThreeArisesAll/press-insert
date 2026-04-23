@@ -3,10 +3,8 @@ import { listen } from "@tauri-apps/api/event";
 import { save } from "@tauri-apps/plugin-dialog";
 import {
   detectImportJsonFormat,
-  exportCustomLibrariesJson,
   exportCustomLibrariesToFile,
   importCustomLibrariesJson,
-  saveExportJsonFile,
   type DataTransferCompletedEvent,
   type DataTransferFailedEvent,
   type DataTransferProgressEvent,
@@ -216,34 +214,10 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         throw new Error("Export is only available in Tauri environment.");
       }
 
-      let exportResult: ExportCustomLibrariesToFileResult;
-      let usedFallback = false;
-      try {
-        exportResult = await exportCustomLibrariesToFile(selectedPath, "best-effort");
-      } catch (streamError) {
-        const payload = await exportCustomLibrariesJson(true, "best-effort");
-        await saveExportJsonFile(selectedPath, payload.json_data);
-        exportResult = {
-          file_path: selectedPath,
-          file_name: payload.file_name,
-          library_count: payload.library_count,
-          content_count: payload.content_count,
-          image_count: payload.image_count,
-          video_count: payload.video_count,
-          audio_count: payload.audio_count,
-          note_image_count: payload.note_image_count,
-          skipped_image_count: payload.skipped_image_count,
-          skipped_video_count: payload.skipped_video_count,
-          skipped_audio_count: payload.skipped_audio_count,
-          skipped_note_image_count: payload.skipped_note_image_count,
-          warnings: payload.warnings,
-        };
-        usedFallback = true;
-        console.warn(
-          "[LibraryImportExportWizardModal] Streaming export failed, used JSON fallback:",
-          streamError
-        );
-      }
+      const exportResult: ExportCustomLibrariesToFileResult = await exportCustomLibrariesToFile(
+        selectedPath,
+        "best-effort"
+      );
 
       const details = [
         `Libraries: ${exportResult.library_count}`,
@@ -264,7 +238,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
 
       setResult({
         operation: "export",
-        summary: usedFallback
+        summary: exportResult.used_fallback
           ? "Export completed successfully (fallback mode)."
           : "Export completed successfully.",
         details,

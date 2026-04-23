@@ -871,6 +871,7 @@ export interface ExportCustomLibrariesJsonResult {
 export interface ExportCustomLibrariesToFileResult {
   file_path: string;
   file_name: string;
+  used_fallback: boolean;
   library_count: number;
   content_count: number;
   image_count: number;

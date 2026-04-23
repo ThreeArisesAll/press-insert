@@ -187,6 +187,7 @@ pub struct ExportCustomLibrariesToFileInput {
 pub struct ExportCustomLibrariesToFileResult {
     pub file_path: String,
     pub file_name: String,
+    pub used_fallback: bool,
     pub library_count: usize,
     pub content_count: usize,
     pub image_count: usize,
@@ -3016,6 +3017,44 @@ fn build_temp_export_path(path: &Path) -> PathBuf {
     path.with_file_name(format!("{}.tmp", file_name))
 }
 
+fn resolve_export_output_file_name(output_path: &Path) -> String {
+    output_path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .map(|value| value.to_string())
+        .unwrap_or_else(build_export_file_name)
+}
+
+fn write_export_json_atomic(path: &Path, json_data: &str) -> Result<(), String> {
+    ensure_export_parent_dir(path)?;
+    let temp_path = build_temp_export_path(path);
+    fs::write(&temp_path, json_data.as_bytes()).map_err(|e| {
+        format!(
+            "Failed to write temporary export file '{}': {}",
+            temp_path.display(),
+            e
+        )
+    })?;
+    if path.exists() {
+        fs::remove_file(path).map_err(|e| {
+            format!(
+                "Failed to replace existing export file '{}': {}",
+                path.display(),
+                e
+            )
+        })?;
+    }
+    fs::rename(&temp_path, path).map_err(|e| {
+        format!(
+            "Failed to finalize export file '{}' -> '{}': {}",
+            temp_path.display(),
+            path.display(),
+            e
+        )
+    })?;
+    Ok(())
+}
+
 fn build_export_file_name() -> String {
     format!(
         "press-insert-custom-libraries-{}.json",
@@ -3074,11 +3113,7 @@ fn export_custom_libraries_to_file_internal(
 
     ensure_export_parent_dir(output_path)?;
     let temp_path = build_temp_export_path(output_path);
-    let export_file_name = output_path
-        .file_name()
-        .and_then(|value| value.to_str())
-        .map(|value| value.to_string())
-        .unwrap_or_else(build_export_file_name);
+    let export_file_name = resolve_export_output_file_name(output_path);
 
     let export_result: Result<
         (
@@ -3566,6 +3601,7 @@ fn export_custom_libraries_to_file_internal(
     Ok(ExportCustomLibrariesToFileResult {
         file_path: output_path.to_string_lossy().to_string(),
         file_name: export_file_name,
+        used_fallback: false,
         library_count,
         content_count: exported_content_count,
         image_count,
@@ -3998,9 +4034,81 @@ pub async fn export_custom_libraries_to_file(
             );
             Ok(result)
         }
-        Err(error) => {
-            emit_failed(&app_handle, "export", "EXPORT_FAILED", &error);
-            Err(error)
+        Err(stream_error) => {
+            emit_progress(
+                &app_handle,
+                "export",
+                "fallback",
+                0,
+                1,
+                "Streaming export failed, trying in-memory fallback",
+            );
+            match build_export_payload(&app_handle, false, missing_image_policy) {
+                Ok(payload) => {
+                    if let Err(save_error) =
+                        write_export_json_atomic(&output_path, &payload.json_data)
+                    {
+                        let error = format!(
+                            "Streaming export failed: {}. Fallback save failed: {}",
+                            stream_error, save_error
+                        );
+                        emit_failed(&app_handle, "export", "EXPORT_FAILED", &error);
+                        return Err(error);
+                    }
+
+                    let mut warnings = payload.warnings;
+                    push_export_warning(
+                        &mut warnings,
+                        format!(
+                            "Streaming export failed and fallback was used: {}",
+                            stream_error
+                        ),
+                    );
+
+                    let result = ExportCustomLibrariesToFileResult {
+                        file_path: output_path.to_string_lossy().to_string(),
+                        file_name: resolve_export_output_file_name(&output_path),
+                        used_fallback: true,
+                        library_count: payload.library_count,
+                        content_count: payload.content_count,
+                        image_count: payload.image_count,
+                        video_count: payload.video_count,
+                        audio_count: payload.audio_count,
+                        note_image_count: payload.note_image_count,
+                        skipped_image_count: payload.skipped_image_count,
+                        skipped_video_count: payload.skipped_video_count,
+                        skipped_audio_count: payload.skipped_audio_count,
+                        skipped_note_image_count: payload.skipped_note_image_count,
+                        warnings,
+                    };
+
+                    emit_progress(
+                        &app_handle,
+                        "export",
+                        "finalize",
+                        1,
+                        1,
+                        "Finalizing export file",
+                    );
+                    emit_completed(
+                        &app_handle,
+                        "export",
+                        format!(
+                            "Export completed with fallback: {} libraries, {} contents",
+                            result.library_count, result.content_count
+                        ),
+                    );
+                    Ok(result)
+                }
+                Err(fallback_error) => {
+                    let error = format!(
+                        "Streaming export failed: {}. Fallback export failed: {}",
+                        stream_error, fallback_error
+                    );
+                    emit_failed(&app_handle, "export", "EXPORT_FAILED", &error);
+                    Err(error)
+                }
+            }
         }
     }
 }
@@ -4013,21 +4121,7 @@ pub async fn save_export_json_file(input: SaveExportJsonFileInput) -> Result<(),
     }
 
     let path = PathBuf::from(trimmed_path);
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            fs::create_dir_all(parent).map_err(|e| {
-                format!(
-                    "Failed to create export directory '{}': {}",
-                    parent.display(),
-                    e
-                )
-            })?;
-        }
-    }
-
-    fs::write(&path, input.json_data.as_bytes())
-        .map_err(|e| format!("Failed to write export file '{}': {}", path.display(), e))?;
-    Ok(())
+    write_export_json_atomic(&path, &input.json_data)
 }
 
 #[tauri::command]

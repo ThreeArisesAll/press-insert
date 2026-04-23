@@ -4,10 +4,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { LibraryImportExportWizardModal } from "../components/modals/LibraryImportExportWizardModal";
 
 const mockExportCustomLibrariesToFile = vi.fn();
-const mockExportCustomLibrariesJson = vi.fn();
 const mockDetectImportJsonFormat = vi.fn();
 const mockImportCustomLibrariesJson = vi.fn();
-const mockSaveExportJsonFile = vi.fn();
 const mockListen = vi.fn();
 const mockDialogSave = vi.fn();
 
@@ -21,8 +19,6 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
 
 vi.mock("../api/tauri", () => ({
   exportCustomLibrariesToFile: (...args: unknown[]) => mockExportCustomLibrariesToFile(...args),
-  exportCustomLibrariesJson: (...args: unknown[]) => mockExportCustomLibrariesJson(...args),
-  saveExportJsonFile: (...args: unknown[]) => mockSaveExportJsonFile(...args),
   detectImportJsonFormat: (...args: unknown[]) => mockDetectImportJsonFormat(...args),
   importCustomLibrariesJson: (...args: unknown[]) => mockImportCustomLibrariesJson(...args),
 }));
@@ -34,6 +30,7 @@ describe("LibraryImportExportWizardModal", () => {
     mockExportCustomLibrariesToFile.mockResolvedValue({
       file_path: "C:\\exports\\export.json",
       file_name: "export.json",
+      used_fallback: false,
       library_count: 1,
       content_count: 2,
       image_count: 0,
@@ -46,22 +43,6 @@ describe("LibraryImportExportWizardModal", () => {
       skipped_note_image_count: 0,
       warnings: [],
     });
-    mockExportCustomLibrariesJson.mockResolvedValue({
-      json_data: '{"format":"press-insert","version":1,"libraries":[]}',
-      file_name: "export.json",
-      library_count: 1,
-      content_count: 2,
-      image_count: 0,
-      video_count: 0,
-      audio_count: 0,
-      note_image_count: 0,
-      skipped_image_count: 0,
-      skipped_video_count: 0,
-      skipped_audio_count: 0,
-      skipped_note_image_count: 0,
-      warnings: [],
-    });
-    mockSaveExportJsonFile.mockResolvedValue(undefined);
     mockDialogSave.mockResolvedValue("C:\\exports\\export.json");
     mockDetectImportJsonFormat.mockResolvedValue({
       is_supported: true,
@@ -134,9 +115,23 @@ describe("LibraryImportExportWizardModal", () => {
     expect(await screen.findByText("Export cancelled. No file was saved.")).toBeInTheDocument();
   });
 
-  it("falls back to JSON export when streaming export fails", async () => {
-    const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    mockExportCustomLibrariesToFile.mockRejectedValueOnce({ message: "command failed" });
+  it("shows fallback mode summary when backend reports fallback", async () => {
+    mockExportCustomLibrariesToFile.mockResolvedValueOnce({
+      file_path: "C:\\exports\\export.json",
+      file_name: "export.json",
+      used_fallback: true,
+      library_count: 1,
+      content_count: 2,
+      image_count: 0,
+      video_count: 0,
+      audio_count: 0,
+      note_image_count: 0,
+      skipped_image_count: 0,
+      skipped_video_count: 0,
+      skipped_audio_count: 0,
+      skipped_note_image_count: 0,
+      warnings: ["Streaming export failed and fallback was used"],
+    });
 
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
 
@@ -144,18 +139,11 @@ describe("LibraryImportExportWizardModal", () => {
 
     await waitFor(() => {
       expect(mockExportCustomLibrariesToFile).toHaveBeenCalledTimes(1);
-      expect(mockExportCustomLibrariesJson).toHaveBeenCalledTimes(1);
-      expect(mockSaveExportJsonFile).toHaveBeenCalledWith(
-        "C:\\exports\\export.json",
-        '{"format":"press-insert","version":1,"libraries":[]}'
-      );
     });
 
     expect(
       await screen.findByText("Export completed successfully (fallback mode).")
     ).toBeInTheDocument();
-    expect(consoleWarnSpy).toHaveBeenCalled();
-    consoleWarnSpy.mockRestore();
   });
 
   it("runs import flow from file detection to import", async () => {
