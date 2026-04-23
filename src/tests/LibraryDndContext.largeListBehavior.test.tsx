@@ -8,15 +8,17 @@ import { pointerWithin, rectIntersection } from "@dnd-kit/core";
 let capturedCollisionDetection: ((args: any) => any) | null = null;
 let capturedSensors: any = null;
 let capturedOnDragEnd: ((event: any) => Promise<void> | void) | null = null;
+let capturedOnDragOver: ((event: any) => void) | null = null;
 
 vi.mock("@dnd-kit/core", async () => {
   const actual = await vi.importActual<typeof import("@dnd-kit/core")>("@dnd-kit/core");
   return {
     ...actual,
-    DndContext: ({ children, collisionDetection, sensors, onDragEnd }: any) => {
+    DndContext: ({ children, collisionDetection, sensors, onDragEnd, onDragOver }: any) => {
       capturedCollisionDetection = collisionDetection;
       capturedSensors = sensors;
       capturedOnDragEnd = onDragEnd;
+      capturedOnDragOver = onDragOver;
       return <div data-testid="dnd-context">{children}</div>;
     },
     DragOverlay: ({ children }: any) => <div data-testid="drag-overlay">{children}</div>,
@@ -55,6 +57,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     capturedCollisionDetection = null;
     capturedSensors = null;
     capturedOnDragEnd = null;
+    capturedOnDragOver = null;
     vi.clearAllMocks();
     useProjectedDropPlacementStore.getState().clearAllProjectedDropPlacements();
   });
@@ -98,6 +101,109 @@ describe("LibraryDndContext - Large List Behavior", () => {
 
     expect(pointerWithin).toHaveBeenCalled();
     expect(collisions?.[0]?.id).toBe("10-1");
+  });
+
+  it("should keep the last library as drop target when pointer moves past the right edge", () => {
+    vi.mocked(pointerWithin).mockReturnValue([]);
+    vi.mocked(rectIntersection).mockReturnValue([]);
+
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: "Clipboard History", library_type: "clipboard" }),
+      createMockLibrary({ id: 2, name: "Work" }),
+      createMockLibrary({ id: 3, name: "Personal" }),
+    ];
+
+    render(
+      <LibraryDndContext libraries={libraries} contents={[]} onMoveContent={vi.fn()}>
+        <div data-testid="children">Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedCollisionDetection).toBeTypeOf("function");
+
+    const collisions = capturedCollisionDetection?.({
+      active: {
+        id: "2",
+        data: { current: { type: "library" } },
+      },
+      pointerCoordinates: { x: 420, y: 20 },
+      droppableRects: new Map([
+        [
+          "1",
+          {
+            left: 0,
+            right: 100,
+            top: 0,
+            bottom: 40,
+          },
+        ],
+        [
+          "2",
+          {
+            left: 110,
+            right: 210,
+            top: 0,
+            bottom: 40,
+          },
+        ],
+        [
+          "3",
+          {
+            left: 220,
+            right: 320,
+            top: 0,
+            bottom: 40,
+          },
+        ],
+      ]),
+      droppableContainers: [],
+      collisionRect: {
+        left: 360,
+        right: 420,
+        top: 0,
+        bottom: 40,
+      },
+    });
+
+    expect(collisions?.[0]?.id).toBe("3");
+  });
+
+  it("should ignore active-library self collisions and still resolve the rightmost library", () => {
+    vi.mocked(pointerWithin).mockReturnValue([{ id: "2" }]);
+    vi.mocked(rectIntersection).mockReturnValue([]);
+
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: "Clipboard History", library_type: "clipboard" }),
+      createMockLibrary({ id: 2, name: "Work" }),
+      createMockLibrary({ id: 3, name: "Personal" }),
+    ];
+
+    render(
+      <LibraryDndContext libraries={libraries} contents={[]} onMoveContent={vi.fn()}>
+        <div data-testid="children">Children</div>
+      </LibraryDndContext>
+    );
+
+    const collisions = capturedCollisionDetection?.({
+      active: {
+        id: "2",
+        data: { current: { type: "library" } },
+      },
+      pointerCoordinates: { x: 420, y: 20 },
+      droppableRects: new Map([
+        ["2", { left: 110, right: 210, top: 0, bottom: 40 }],
+        ["3", { left: 220, right: 320, top: 0, bottom: 40 }],
+      ]),
+      droppableContainers: [],
+      collisionRect: {
+        left: 360,
+        right: 420,
+        top: 0,
+        bottom: 40,
+      },
+    });
+
+    expect(collisions?.[0]?.id).toBe("3");
   });
 
   it("should prefer rect content targets over pointer library target for same-library gap drags", () => {
@@ -746,5 +852,78 @@ describe("LibraryDndContext - Large List Behavior", () => {
     });
 
     expect(onReorderLibraries).not.toHaveBeenCalled();
+  });
+
+  it("should reorder to the end using the last valid library target when drop loses over", async () => {
+    const libraries: Library[] = [
+      createMockLibrary({
+        id: 1,
+        name: "Clipboard History",
+        library_type: "clipboard",
+        position: 0,
+      }),
+      createMockLibrary({ id: 2, name: "Work", position: 1 }),
+      createMockLibrary({ id: 3, name: "Personal", position: 2 }),
+    ];
+    const onReorderLibraries = vi.fn();
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={[]}
+        onMoveContent={vi.fn()}
+        onReorderLibraries={onReorderLibraries}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragOver).toBeTypeOf("function");
+    expect(capturedOnDragEnd).toBeTypeOf("function");
+
+    act(() => {
+      capturedOnDragOver?.({
+        active: {
+          id: "2",
+          data: { current: { type: "library" } },
+        },
+        over: {
+          id: "3",
+          rect: {
+            left: 220,
+            right: 320,
+            top: 0,
+            bottom: 40,
+          },
+        },
+      });
+    });
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: "2",
+          rect: {
+            current: {
+              initial: null,
+              translated: {
+                left: 330,
+                right: 390,
+              },
+            },
+          },
+          data: { current: { type: "library" } },
+        },
+        over: null,
+        delta: {
+          x: 0,
+          y: 0,
+        },
+      });
+    });
+
+    expect(onReorderLibraries).toHaveBeenCalledTimes(1);
+    const reorderedLibraries = onReorderLibraries.mock.calls[0][0] as Library[];
+    expect(reorderedLibraries.map((library) => library.id)).toEqual([1, 3, 2]);
   });
 });

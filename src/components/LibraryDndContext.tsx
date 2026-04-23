@@ -153,6 +153,10 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
   const isShiftPressedRef = useRef(false);
   // Prevent duplicate reorder calls during RAF callbacks
   const isReorderingRef = useRef(false);
+  const lastLibraryDragOverRef = useRef<{
+    id: string;
+    rect: DragEndEvent["over"] extends { rect: infer R } ? R : never;
+  } | null>(null);
 
   useEffect(() => {
     const capabilities = detectDeviceCapabilities();
@@ -323,10 +327,25 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 
       // Check if this is a library reorder operation
       const activeData = active.data.current as { type?: string; libraryId?: number } | undefined;
-      if (activeData?.type === "library" && onReorderLibraries && over && active.id !== over.id) {
+      if (activeData?.type === "library" && onReorderLibraries) {
+        const effectiveOver =
+          over ??
+          (lastLibraryDragOverRef.current
+            ? {
+                id: lastLibraryDragOverRef.current.id,
+                rect: lastLibraryDragOverRef.current.rect,
+              }
+            : null);
+
+        lastLibraryDragOverRef.current = null;
+
+        if (!effectiveOver || active.id === effectiveOver.id) {
+          return;
+        }
+
         // Normalize library IDs from both sortable ids ("2") and droppable zone ids ("library-2")
         const activeLibraryId = parseLibraryTargetId(String(active.id));
-        const overLibraryId = parseLibraryTargetId(String(over.id));
+        const overLibraryId = parseLibraryTargetId(String(effectiveOver.id));
 
         if (activeLibraryId == null || overLibraryId == null || activeLibraryId === overLibraryId) {
           return;
@@ -342,7 +361,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
             overIndex,
             itemCount: libraries.length,
             dragCenterX: getDraggedCenterX(active.rect?.current, event.delta?.x ?? 0),
-            overRect: over.rect,
+            overRect: effectiveOver.rect,
           });
           const newIndex = resolveDestinationIndexFromInsertion(
             insertionIndex,
@@ -357,6 +376,8 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         }
         return;
       }
+
+      lastLibraryDragOverRef.current = null;
 
       // Content move operation
       // Parse source library ID from event (not from state) to avoid race conditions
@@ -500,155 +521,254 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
    * - Previous implementation only considered horizontal distance, which could cause
    *   incorrect selection when libraries had equal horizontal center but different Y positions
    */
-  const customCollisionDetection: CollisionDetection = useCallback((args) => {
-    const { pointerCoordinates, droppableRects } = args;
-    const activeType = args.active.data.current?.type;
-    const isContentDrag = activeType === "content";
-    const activeId = String(args.active.id);
-    const activeSourceLibraryId = (() => {
-      if (activeId.includes("-")) {
-        const parts = activeId.split("-");
-        const parsed = Number(parts[parts.length - 1]);
-        return Number.isNaN(parsed) ? null : parsed;
+  const customCollisionDetection: CollisionDetection = useCallback(
+    (args) => {
+      const { pointerCoordinates, droppableRects } = args;
+      const activeType = args.active.data.current?.type;
+      const isContentDrag = activeType === "content";
+      const activeId = String(args.active.id);
+      const activeLibraryDragId = !isContentDrag ? parseLibraryTargetId(activeId) : null;
+      const activeSourceLibraryId = (() => {
+        if (activeId.includes("-")) {
+          const parts = activeId.split("-");
+          const parsed = Number(parts[parts.length - 1]);
+          return Number.isNaN(parsed) ? null : parsed;
+        }
+        const dataLibraryId = Number(args.active.data.current?.libraryId);
+        return Number.isNaN(dataLibraryId) ? null : dataLibraryId;
+      })();
+
+      // Pointer collisions are the most precise, use them first.
+      const pointerCollisions = pointerWithin(args);
+
+      const pointerLibraryDroppables = pointerCollisions.filter((collision) => {
+        const id = String(collision.id);
+        return id.startsWith("library-");
+      });
+      const pointerLibraryReorderDroppables = pointerCollisions.filter((collision) => {
+        const targetLibraryId = parseLibraryTargetId(String(collision.id));
+        return targetLibraryId !== null && targetLibraryId !== activeLibraryDragId;
+      });
+
+      const pointerContentDroppables = pointerCollisions.filter((collision) => {
+        const id = String(collision.id);
+        return id.includes("-") && !id.startsWith("library-");
+      });
+
+      const isShiftPressed = isShiftPressedRef.current;
+      const getNearestLibraryFallbackCollision = () => {
+        if (!pointerCoordinates) {
+          return [] as { id: string }[];
+        }
+
+        const libraryTargets = Array.from(droppableRects.entries())
+          .map(([id, rect]) => ({
+            id: String(id),
+            rect,
+            parsedLibraryId: parseLibraryTargetId(String(id)),
+          }))
+          .filter((target) => target.parsedLibraryId !== null) as Array<{
+          id: string;
+          rect: {
+            left: number;
+            right: number;
+            top: number;
+            bottom: number;
+          };
+          parsedLibraryId: number;
+        }>;
+
+        if (libraryTargets.length === 0) {
+          return [] as { id: string }[];
+        }
+
+        const verticalBandTargets = libraryTargets.filter(
+          ({ rect }) => pointerCoordinates.y >= rect.top && pointerCoordinates.y <= rect.bottom
+        );
+        if (verticalBandTargets.length === 0) {
+          return [] as { id: string }[];
+        }
+
+        verticalBandTargets.sort((a, b) => {
+          const aDx =
+            pointerCoordinates.x < a.rect.left
+              ? a.rect.left - pointerCoordinates.x
+              : pointerCoordinates.x > a.rect.right
+              ? pointerCoordinates.x - a.rect.right
+              : 0;
+          const bDx =
+            pointerCoordinates.x < b.rect.left
+              ? b.rect.left - pointerCoordinates.x
+              : pointerCoordinates.x > b.rect.right
+              ? pointerCoordinates.x - b.rect.right
+              : 0;
+          const aDy =
+            pointerCoordinates.y < a.rect.top
+              ? a.rect.top - pointerCoordinates.y
+              : pointerCoordinates.y > a.rect.bottom
+              ? pointerCoordinates.y - a.rect.bottom
+              : 0;
+          const bDy =
+            pointerCoordinates.y < b.rect.top
+              ? b.rect.top - pointerCoordinates.y
+              : pointerCoordinates.y > b.rect.bottom
+              ? pointerCoordinates.y - b.rect.bottom
+              : 0;
+          const aDistSq = aDx * aDx + aDy * aDy;
+          const bDistSq = bDx * bDx + bDy * bDy;
+
+          return aDistSq - bDistSq;
+        });
+
+        return [{ id: verticalBandTargets[0]!.id }];
+      };
+
+      if (isContentDrag && isShiftPressed && pointerLibraryDroppables.length > 0) {
+        const crossLibraryPointerTargets = pointerLibraryDroppables.filter((collision) => {
+          const id = String(collision.id);
+          const parsed = Number(id.replace("library-", ""));
+          if (Number.isNaN(parsed) || activeSourceLibraryId == null) return false;
+          return parsed !== activeSourceLibraryId;
+        });
+        return crossLibraryPointerTargets.length > 0
+          ? crossLibraryPointerTargets
+          : pointerLibraryDroppables;
       }
-      const dataLibraryId = Number(args.active.data.current?.libraryId);
-      return Number.isNaN(dataLibraryId) ? null : dataLibraryId;
-    })();
 
-    // Pointer collisions are the most precise, use them first.
-    const pointerCollisions = pointerWithin(args);
+      if (isContentDrag && !isShiftPressed && pointerContentDroppables.length > 0) {
+        return pointerContentDroppables;
+      }
 
-    const pointerLibraryDroppables = pointerCollisions.filter((collision) => {
-      const id = String(collision.id);
-      return id.startsWith("library-");
-    });
+      // For library reorder, ignore collisions that only point back to the active item.
+      if (!isContentDrag && pointerLibraryReorderDroppables.length > 0) {
+        return pointerLibraryReorderDroppables;
+      }
 
-    const pointerContentDroppables = pointerCollisions.filter((collision) => {
-      const id = String(collision.id);
-      return id.includes("-") && !id.startsWith("library-");
-    });
-
-    const isShiftPressed = isShiftPressedRef.current;
-
-    if (isContentDrag && isShiftPressed && pointerLibraryDroppables.length > 0) {
-      const crossLibraryPointerTargets = pointerLibraryDroppables.filter((collision) => {
+      // Pointer can be in row gaps; rect intersection keeps sorting stable in those gaps.
+      const rectCollisions = rectIntersection(args);
+      const rectContentDroppables = rectCollisions.filter((collision) => {
         const id = String(collision.id);
-        const parsed = Number(id.replace("library-", ""));
-        if (Number.isNaN(parsed) || activeSourceLibraryId == null) return false;
-        return parsed !== activeSourceLibraryId;
-      });
-      return crossLibraryPointerTargets.length > 0
-        ? crossLibraryPointerTargets
-        : pointerLibraryDroppables;
-    }
-
-    if (isContentDrag && !isShiftPressed && pointerContentDroppables.length > 0) {
-      return pointerContentDroppables;
-    }
-
-    // For non-content drags (library reorder), pointer collisions are enough.
-    if (!isContentDrag && pointerCollisions.length > 0) {
-      return pointerCollisions;
-    }
-
-    // Pointer can be in row gaps; rect intersection keeps sorting stable in those gaps.
-    const rectCollisions = rectIntersection(args);
-    const rectContentDroppables = rectCollisions.filter((collision) => {
-      const id = String(collision.id);
-      return id.includes("-") && !id.startsWith("library-");
-    });
-
-    if (isContentDrag && !isShiftPressed && rectContentDroppables.length > 0) {
-      // If pointer is already over a different library zone, preserve cross-library intent.
-      // Otherwise, keep rect-content priority to support same-library row-gap reorder.
-      const hasPointerCrossLibraryTarget = pointerLibraryDroppables.some((collision) => {
-        const id = String(collision.id);
-        if (!id.startsWith("library-")) return false;
-        const parsed = Number(id.replace("library-", ""));
-        if (Number.isNaN(parsed) || activeSourceLibraryId == null) return false;
-        return parsed !== activeSourceLibraryId;
+        return id.includes("-") && !id.startsWith("library-");
       });
 
-      if (hasPointerCrossLibraryTarget) {
+      if (isContentDrag && !isShiftPressed && rectContentDroppables.length > 0) {
+        // If pointer is already over a different library zone, preserve cross-library intent.
+        // Otherwise, keep rect-content priority to support same-library row-gap reorder.
+        const hasPointerCrossLibraryTarget = pointerLibraryDroppables.some((collision) => {
+          const id = String(collision.id);
+          if (!id.startsWith("library-")) return false;
+          const parsed = Number(id.replace("library-", ""));
+          if (Number.isNaN(parsed) || activeSourceLibraryId == null) return false;
+          return parsed !== activeSourceLibraryId;
+        });
+
+        if (hasPointerCrossLibraryTarget) {
+          return pointerLibraryDroppables;
+        }
+
+        return rectContentDroppables;
+      }
+
+      // When pointer is in a same-library row gap, it may only hit the library
+      // zone while the dragged rect still intersects nearby content rows.
+      // Keep library fallback after rect-content fallback to preserve reorder.
+      if (isContentDrag && pointerLibraryDroppables.length > 0) {
         return pointerLibraryDroppables;
       }
 
-      return rectContentDroppables;
-    }
+      if (isContentDrag && pointerCollisions.length > 0 && !isShiftPressed) {
+        return pointerCollisions;
+      }
 
-    // When pointer is in a same-library row gap, it may only hit the library
-    // zone while the dragged rect still intersects nearby content rows.
-    // Keep library fallback after rect-content fallback to preserve reorder.
-    if (isContentDrag && pointerLibraryDroppables.length > 0) {
-      return pointerLibraryDroppables;
-    }
-
-    if (pointerCollisions.length > 0 && !(isContentDrag && isShiftPressed)) {
-      return pointerCollisions;
-    }
-
-    // Filter to only library droppable zones
-    const libraryRectCollisions = rectCollisions.filter((collision) => {
-      const id = String(collision.id);
-      return id.startsWith("library-");
-    });
-
-    if (libraryRectCollisions.length > 0) {
-      // Find the closest library droppable using Euclidean distance
-      // This considers both X and Y coordinates for better accuracy when libraries
-      // are stacked vertically (common UI pattern)
-      if (pointerCoordinates) {
-        // Get rects from droppableRects Map
-        const validCollisions = libraryRectCollisions.filter(
-          (c) => droppableRects.get(c.id) != null
-        );
-
-        if (validCollisions.length > 0) {
-          validCollisions.sort((a, b) => {
-            const aRect = droppableRects.get(a.id)!;
-            const bRect = droppableRects.get(b.id)!;
-
-            // Calculate center points for both libraries (considering both X and Y)
-            const aCenter = {
-              x: (aRect.left + aRect.right) / 2,
-              y: (aRect.top + aRect.bottom) / 2,
-            };
-            const bCenter = {
-              x: (bRect.left + bRect.right) / 2,
-              y: (bRect.top + bRect.bottom) / 2,
-            };
-
-            // Compare squared Euclidean distances to avoid sqrt cost.
-            const aDx = pointerCoordinates.x - aCenter.x;
-            const aDy = pointerCoordinates.y - aCenter.y;
-            const bDx = pointerCoordinates.x - bCenter.x;
-            const bDy = pointerCoordinates.y - bCenter.y;
-            const aDistSq = aDx * aDx + aDy * aDy;
-            const bDistSq = bDx * bDx + bDy * bDy;
-
-            return aDistSq - bDistSq;
-          });
-
-          // Return only the closest library droppable
-          return [validCollisions[0]];
+      if (!isContentDrag) {
+        const nearestLibraryFallbackCollision = getNearestLibraryFallbackCollision();
+        if (nearestLibraryFallbackCollision.length > 0) {
+          return nearestLibraryFallbackCollision;
         }
       }
 
-      return libraryRectCollisions;
-    }
+      // Filter to only library droppable zones
+      const libraryRectCollisions = rectCollisions.filter((collision) => {
+        const id = String(collision.id);
+        return id.startsWith("library-");
+      });
 
-    return rectCollisions.length > 0 ? rectCollisions : [];
-  }, []);
+      if (libraryRectCollisions.length > 0) {
+        // Find the closest library droppable using Euclidean distance
+        // This considers both X and Y coordinates for better accuracy when libraries
+        // are stacked vertically (common UI pattern)
+        if (pointerCoordinates) {
+          // Get rects from droppableRects Map
+          const validCollisions = libraryRectCollisions.filter(
+            (c) => droppableRects.get(c.id) != null
+          );
+
+          if (validCollisions.length > 0) {
+            validCollisions.sort((a, b) => {
+              const aRect = droppableRects.get(a.id)!;
+              const bRect = droppableRects.get(b.id)!;
+
+              // Calculate center points for both libraries (considering both X and Y)
+              const aCenter = {
+                x: (aRect.left + aRect.right) / 2,
+                y: (aRect.top + aRect.bottom) / 2,
+              };
+              const bCenter = {
+                x: (bRect.left + bRect.right) / 2,
+                y: (bRect.top + bRect.bottom) / 2,
+              };
+
+              // Compare squared Euclidean distances to avoid sqrt cost.
+              const aDx = pointerCoordinates.x - aCenter.x;
+              const aDy = pointerCoordinates.y - aCenter.y;
+              const bDx = pointerCoordinates.x - bCenter.x;
+              const bDy = pointerCoordinates.y - bCenter.y;
+              const aDistSq = aDx * aDx + aDy * aDy;
+              const bDistSq = bDx * bDx + bDy * bDy;
+
+              return aDistSq - bDistSq;
+            });
+
+            // Return only the closest library droppable
+            return [validCollisions[0]];
+          }
+        }
+
+        return libraryRectCollisions;
+      }
+
+      return rectCollisions.length > 0 ? rectCollisions : [];
+    },
+    [parseLibraryTargetId]
+  );
 
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={customCollisionDetection}
       onDragStart={() => {
+        lastLibraryDragOverRef.current = null;
         setDraggingCursor(true);
+      }}
+      onDragOver={(event) => {
+        const activeData = event.active.data.current as { type?: string } | undefined;
+        if (activeData?.type !== "library" || !event.over || event.active.id === event.over.id) {
+          return;
+        }
+
+        const overLibraryId = parseLibraryTargetId(String(event.over.id));
+        if (overLibraryId == null) {
+          return;
+        }
+
+        lastLibraryDragOverRef.current = {
+          id: String(event.over.id),
+          rect: event.over.rect,
+        };
       }}
       onDragEnd={handleDragEnd}
       onDragCancel={() => {
+        lastLibraryDragOverRef.current = null;
         setDraggingCursor(false);
       }}
       autoScroll
