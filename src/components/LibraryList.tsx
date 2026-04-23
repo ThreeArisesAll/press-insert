@@ -178,10 +178,14 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const sortableItemNodesRef = useRef(new Map<string, HTMLDivElement>());
   const libraryDragRuntimeRef = useRef<{
     activeLibraryId: string | null;
+    dragCenterX: number | null;
     pointerClientX: number | null;
+    pointerToCenterOffsetX: number | null;
   }>({
     activeLibraryId: null,
+    dragCenterX: null,
     pointerClientX: null,
+    pointerToCenterOffsetX: null,
   });
   const setProjectedLibraryReorderPlacement = useProjectedLibraryReorderStore(
     (state) => state.setProjectedLibraryReorderPlacement
@@ -218,11 +222,16 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       } else if (activeData?.type === "library") {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
+        const initialDragCenterX = getDraggedCenterX(event.active.rect?.current, 0);
+        const initialPointerClientX = getPointerClientXFromActivatorEvent(event.activatorEvent);
         libraryDragRuntimeRef.current = {
           activeLibraryId: String(event.active.id),
-          pointerClientX:
-            getPointerClientXFromActivatorEvent(event.activatorEvent) ??
-            getDraggedCenterX(event.active.rect?.current, 0),
+          dragCenterX: initialDragCenterX,
+          pointerClientX: initialPointerClientX,
+          pointerToCenterOffsetX:
+            initialPointerClientX != null && initialDragCenterX != null
+              ? initialDragCenterX - initialPointerClientX
+              : null,
         };
         setLibraryDragPreview({
           activeLibraryId: String(event.active.id),
@@ -242,12 +251,20 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       if (activeData?.type === "library") {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
-        const fallbackPointerClientX =
-          getPointerClientXFromActivatorEvent(event.activatorEvent) ??
-          getDraggedCenterX(event.active.rect?.current, event.delta?.x ?? 0);
+        const fallbackDragCenterX = getDraggedCenterX(
+          event.active.rect?.current,
+          event.delta?.x ?? 0
+        );
+        const { pointerClientX, pointerToCenterOffsetX } = libraryDragRuntimeRef.current;
+        const adjustedPointerDragCenterX =
+          pointerClientX != null && pointerToCenterOffsetX != null
+            ? pointerClientX + pointerToCenterOffsetX
+            : null;
         libraryDragRuntimeRef.current = {
           activeLibraryId: String(event.active.id),
-          pointerClientX: libraryDragRuntimeRef.current.pointerClientX ?? fallbackPointerClientX,
+          dragCenterX: adjustedPointerDragCenterX ?? fallbackDragCenterX,
+          pointerClientX,
+          pointerToCenterOffsetX,
         };
         computeAndApplyLibraryReorderProjection();
         return;
@@ -295,7 +312,9 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const resetLibraryReorderUi = useCallback(() => {
     libraryDragRuntimeRef.current = {
       activeLibraryId: null,
+      dragCenterX: null,
       pointerClientX: null,
+      pointerToCenterOffsetX: null,
     };
     setLibraryDragPreview({
       activeLibraryId: null,
@@ -332,18 +351,22 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
     libraryDragRuntimeRef.current = {
       ...libraryDragRuntimeRef.current,
+      dragCenterX:
+        libraryDragRuntimeRef.current.pointerToCenterOffsetX != null
+          ? clientX + libraryDragRuntimeRef.current.pointerToCenterOffsetX
+          : clientX,
       pointerClientX: clientX,
     };
   }, []);
   const computeLibraryInsertionIndex = useCallback(
-    (activeLibraryId: string | null, pointerClientX: number | null): number | null => {
+    (activeLibraryId: string | null, dragCenterX: number | null): number | null => {
       if (!activeLibraryId) {
         return null;
       }
 
       return resolveLibraryInsertionIndexFromDraggedCenter({
         activeLibraryId,
-        dragCenterX: pointerClientX,
+        dragCenterX,
         orderedLibraryIds: customLibraries.map((library) => library.id),
         getItemRect: (libraryId) => {
           return sortableItemNodesRef.current.get(libraryId)?.getBoundingClientRect() ?? null;
@@ -353,7 +376,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     [customLibraries]
   );
   const computeAndApplyLibraryReorderProjection = useCallback(() => {
-    const { activeLibraryId, pointerClientX } = libraryDragRuntimeRef.current;
+    const { activeLibraryId, dragCenterX } = libraryDragRuntimeRef.current;
     if (!activeLibraryId) {
       clearProjectedLibraryReorderPlacement();
       hideLibraryDropLine();
@@ -366,7 +389,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     }
 
     const stripRect = strip.getBoundingClientRect();
-    const autoScrollDelta = getLibraryAutoScrollDelta(pointerClientX, stripRect);
+    const autoScrollDelta = getLibraryAutoScrollDelta(dragCenterX, stripRect);
     if (autoScrollDelta !== 0) {
       const maxScrollLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
       const nextScrollLeft = Math.max(
@@ -378,7 +401,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       }
     }
 
-    const insertionIndex = computeLibraryInsertionIndex(activeLibraryId, pointerClientX);
+    const insertionIndex = computeLibraryInsertionIndex(activeLibraryId, dragCenterX);
     if (insertionIndex == null) {
       clearProjectedLibraryReorderPlacement();
       hideLibraryDropLine();

@@ -411,6 +411,175 @@ describe("LibraryList drag cancel cleanup", () => {
     expect(screen.getByTestId("library-drop-line-indicator")).toHaveStyle({ left: "264px" });
   });
 
+  it("preserves the dragged tab center when the pointer starts off-center", () => {
+    const { container } = render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    mockLibraryStripGeometry(container);
+
+    act(() => {
+      latestMonitorCallbacks?.onDragStart?.({
+        active: {
+          id: "1",
+          rect: {
+            current: {
+              initial: {
+                left: 20,
+                right: 90,
+              },
+              translated: null,
+            },
+          },
+          data: {
+            current: {
+              type: "library",
+            },
+          },
+        },
+        activatorEvent: new MouseEvent("mousedown", {
+          clientX: 25,
+          clientY: 20,
+        }),
+      });
+    });
+
+    fireEvent.mouseMove(window, {
+      clientX: 125,
+      clientY: 20,
+    });
+
+    act(() => {
+      latestMonitorCallbacks?.onDragMove?.({
+        active: {
+          id: "1",
+          rect: {
+            current: {
+              initial: {
+                left: 20,
+                right: 90,
+              },
+              translated: {
+                left: 120,
+                right: 190,
+              },
+            },
+          },
+          data: {
+            current: {
+              type: "library",
+            },
+          },
+        },
+        activatorEvent: new MouseEvent("mousedown", {
+          clientX: 25,
+          clientY: 20,
+        }),
+        over: null,
+        delta: {
+          x: 100,
+          y: 0,
+        },
+      });
+    });
+
+    expect(
+      useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()
+    ).toEqual({
+      activeLibraryId: "1",
+      insertionIndex: 2,
+    });
+    expect(screen.getByTestId("library-drop-line-indicator")).toHaveStyle({ left: "168px" });
+  });
+
+  it("keeps advancing library reorder projection for keyboard drags", () => {
+    const { container } = render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    mockLibraryStripGeometry(container);
+
+    act(() => {
+      latestMonitorCallbacks?.onDragStart?.({
+        active: {
+          id: "1",
+          rect: {
+            current: {
+              initial: {
+                left: 20,
+                right: 90,
+              },
+              translated: null,
+            },
+          },
+          data: {
+            current: {
+              type: "library",
+            },
+          },
+        },
+        activatorEvent: new KeyboardEvent("keydown", {
+          key: " ",
+        }),
+      });
+    });
+
+    act(() => {
+      latestMonitorCallbacks?.onDragMove?.({
+        active: {
+          id: "1",
+          rect: {
+            current: {
+              initial: {
+                left: 20,
+                right: 90,
+              },
+              translated: {
+                left: 214,
+                right: 284,
+              },
+            },
+          },
+          data: {
+            current: {
+              type: "library",
+            },
+          },
+        },
+        activatorEvent: new KeyboardEvent("keydown", {
+          key: "ArrowRight",
+        }),
+        over: null,
+        delta: {
+          x: 194,
+          y: 0,
+        },
+      });
+    });
+
+    expect(
+      useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()
+    ).toEqual({
+      activeLibraryId: "1",
+      insertionIndex: 3,
+    });
+    expect(screen.getByTestId("library-drop-line-indicator")).toHaveStyle({ left: "264px" });
+  });
+
   it("keeps the drop line hidden until the drag crosses the hovered library midpoint", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
