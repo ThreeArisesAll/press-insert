@@ -9,11 +9,12 @@ use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use std::fs;
-use std::io::{BufWriter, Write};
+use std::io::{BufWriter, Cursor, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
+use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
 
 const EXPORT_FORMAT: &str = "press-insert";
 const EXPORT_VERSION: u32 = 1;
@@ -33,6 +34,8 @@ const COPYQ_VARIANT_STRING_LIST: u32 = 11;
 const COPYQ_VARIANT_BYTE_ARRAY: u32 = 12;
 const COPYQ_MIME_NOTES: &str = "application/x-copyq-item-notes";
 const COPYQ_FILE_PREFIX: &str = "FILE:";
+const EXPORT_BUNDLE_MANIFEST_FILE: &str = "press-insert-custom-libraries.json";
+const EXPORT_BUNDLE_MEDIA_DIR: &str = "media";
 
 const MAX_IMPORT_SIZE: usize = 50 * 1024 * 1024;
 const MAX_LIBRARY_NAME: usize = 50;
@@ -304,11 +307,16 @@ struct ExportContent {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct ExportImage {
-    base64: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    base64: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    file: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     mime: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sha256: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    original_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -413,6 +421,7 @@ struct NormalizedImage {
     bytes: Vec<u8>,
     mime: Option<String>,
     sha256: String,
+    restore_path: Option<String>,
 }
 
 #[allow(dead_code)]
@@ -461,6 +470,20 @@ pub enum ImportMode {
 #[derive(Debug, Clone)]
 enum ExportImageResolution {
     Include(ExportImage),
+    Skip(String),
+}
+
+#[derive(Debug, Clone)]
+struct ExportMediaAsset {
+    bytes: Vec<u8>,
+    mime: Option<String>,
+    sha256: String,
+    original_path: String,
+}
+
+#[derive(Debug, Clone)]
+enum ExportMediaAssetResolution {
+    Include(ExportMediaAsset),
     Skip(String),
 }
 
@@ -769,6 +792,7 @@ fn build_copyq_image(bytes: Vec<u8>, mime: &str) -> NormalizedImage {
         sha256: hash_hex(&bytes),
         bytes,
         mime: Some(mime.to_string()),
+        restore_path: None,
     }
 }
 
@@ -970,6 +994,86 @@ fn detect_copyq_header(bytes: &[u8]) -> Option<Vec<u8>> {
     reader.read_qbyte_array().ok()
 }
 
+fn looks_like_zip_payload(bytes: &[u8]) -> bool {
+    matches!(
+        bytes.get(0..4),
+        Some([0x50, 0x4B, 0x03, 0x04])
+            | Some([0x50, 0x4B, 0x05, 0x06])
+            | Some([0x50, 0x4B, 0x07, 0x08])
+    )
+}
+
+fn normalize_bundle_entry_key(name: &str) -> Result<String, String> {
+    let normalized = name.replace('\\', "/");
+    if normalized.trim().is_empty() {
+        return Err("ZIP contains an empty entry name".to_string());
+    }
+    if normalized.starts_with('/') || normalized.contains("..") {
+        return Err(format!("ZIP entry '{}' is not allowed", name));
+    }
+    Ok(normalized)
+}
+
+fn parse_zip_bundle_payload(bytes: &[u8]) -> Result<(String, HashMap<String, Vec<u8>>), String> {
+    let cursor = Cursor::new(bytes);
+    let mut archive = ZipArchive::new(cursor).map_err(|e| format!("Invalid ZIP archive: {}", e))?;
+    let mut manifest_json: Option<String> = None;
+    let mut manifest_name: Option<String> = None;
+    let mut assets: HashMap<String, Vec<u8>> = HashMap::new();
+
+    for index in 0..archive.len() {
+        let mut entry = archive
+            .by_index(index)
+            .map_err(|e| format!("Failed to read ZIP entry {}: {}", index, e))?;
+        if entry.is_dir() {
+            continue;
+        }
+
+        let entry_name = normalize_bundle_entry_key(entry.name())?;
+        let mut data = Vec::new();
+        entry
+            .read_to_end(&mut data)
+            .map_err(|e| format!("Failed to read ZIP entry '{}': {}", entry_name, e))?;
+
+        if entry_name.to_ascii_lowercase().ends_with(".json") {
+            let json_text = String::from_utf8(data).map_err(|e| {
+                format!(
+                    "ZIP manifest '{}' is not valid UTF-8 JSON: {}",
+                    entry_name, e
+                )
+            })?;
+            if json_text.len() > MAX_IMPORT_SIZE {
+                return Err(format!(
+                    "Import JSON is too large. Maximum supported size is {} MB",
+                    MAX_IMPORT_SIZE / (1024 * 1024)
+                ));
+            }
+
+            let should_replace = manifest_json.is_none()
+                || entry_name == EXPORT_BUNDLE_MANIFEST_FILE
+                || manifest_name
+                    .as_deref()
+                    .map(|name| name != EXPORT_BUNDLE_MANIFEST_FILE)
+                    .unwrap_or(true);
+            if should_replace {
+                manifest_name = Some(entry_name);
+                manifest_json = Some(json_text);
+            }
+            continue;
+        }
+
+        if assets.insert(entry_name.clone(), data).is_some() {
+            return Err(format!("ZIP contains duplicate entry '{}'", entry_name));
+        }
+    }
+
+    let json_data = manifest_json.ok_or_else(|| {
+        "ZIP import missing manifest JSON file. Expected a Press Insert export manifest."
+            .to_string()
+    })?;
+    Ok((json_data, assets))
+}
+
 fn detect_and_normalize_import_input(
     json_data: Option<&str>,
     file_name: Option<&str>,
@@ -1003,6 +1107,11 @@ fn detect_and_normalize_import_input(
                         .to_string(),
                 );
             }
+        }
+
+        if looks_like_zip_payload(&bytes) {
+            let (json_text, assets) = parse_zip_bundle_payload(&bytes)?;
+            return detect_and_normalize_payload_with_assets(&json_text, Some(&assets));
         }
 
         let json_text = std::str::from_utf8(&bytes)
@@ -1082,9 +1191,66 @@ fn resolve_export_media_content(
     }
 
     Ok(ExportImageResolution::Include(ExportImage {
-        base64: BASE64_ENGINE.encode(bytes.as_slice()),
+        base64: Some(BASE64_ENGINE.encode(bytes.as_slice())),
+        file: None,
         mime: infer_mime(path),
         sha256: Some(hash_hex(&bytes)),
+        original_path: Some(path.to_string()),
+    }))
+}
+
+fn resolve_export_media_asset(
+    library_name: &str,
+    rapid_id: i64,
+    media_kind: &str,
+    media_path: Option<&str>,
+    max_bytes: usize,
+    policy: MissingImagePolicy,
+) -> Result<ExportMediaAssetResolution, String> {
+    let path = match media_path {
+        Some(value) if !value.trim().is_empty() => value,
+        _ => {
+            let warning = format!(
+                "Skipped {} content {} in library '{}': {} path is missing",
+                media_kind, rapid_id, library_name, media_kind
+            );
+            return match policy {
+                MissingImagePolicy::Strict => Err(warning),
+                MissingImagePolicy::BestEffort => Ok(ExportMediaAssetResolution::Skip(warning)),
+            };
+        }
+    };
+
+    let bytes = match fs::read(path) {
+        Ok(value) => value,
+        Err(error) => {
+            let warning = format!(
+                "Skipped {} content {} in library '{}': failed to read '{}': {}",
+                media_kind, rapid_id, library_name, path, error
+            );
+            return match policy {
+                MissingImagePolicy::Strict => Err(warning),
+                MissingImagePolicy::BestEffort => Ok(ExportMediaAssetResolution::Skip(warning)),
+            };
+        }
+    };
+
+    if bytes.len() > max_bytes {
+        let warning = format!(
+            "Skipped {} content {} in library '{}': '{}' exceeds max size ({} bytes)",
+            media_kind, rapid_id, library_name, path, max_bytes
+        );
+        return match policy {
+            MissingImagePolicy::Strict => Err(warning),
+            MissingImagePolicy::BestEffort => Ok(ExportMediaAssetResolution::Skip(warning)),
+        };
+    }
+
+    Ok(ExportMediaAssetResolution::Include(ExportMediaAsset {
+        sha256: hash_hex(&bytes),
+        bytes,
+        mime: infer_mime(path),
+        original_path: path.to_string(),
     }))
 }
 
@@ -1351,32 +1517,20 @@ fn ext_from_mime(mime: Option<&str>) -> &'static str {
         _ => "bin",
     }
 }
-fn decode_binary_payload(
-    base64_data: &str,
+fn decode_binary_bytes(
+    bytes: Vec<u8>,
     expected_sha: Option<&str>,
     mime: Option<String>,
     max_bytes: usize,
     kind: &str,
+    restore_path: Option<String>,
 ) -> Result<NormalizedImage, String> {
-    if base64_data.trim().is_empty() {
-        return Err(format!("{} base64 data cannot be empty", kind));
+    if bytes.is_empty() {
+        return Err(format!("{} data cannot be empty", kind));
     }
-
-    let approx_size = (base64_data.len() / 4) * 3;
-    if approx_size > max_bytes {
-        return Err(format!(
-            "{} too large. Maximum supported {} size is {} bytes",
-            kind, kind, max_bytes
-        ));
-    }
-
-    let bytes = BASE64_ENGINE
-        .decode(base64_data.as_bytes())
-        .map_err(|e| format!("Invalid {} base64 content: {}", kind, e))?;
-
     if bytes.len() > max_bytes {
         return Err(format!(
-            "{} too large after decoding. Maximum supported {} size is {} bytes",
+            "{} too large. Maximum supported {} size is {} bytes",
             kind, kind, max_bytes
         ));
     }
@@ -1395,34 +1549,129 @@ fn decode_binary_payload(
         bytes,
         mime,
         sha256: sha,
+        restore_path,
     })
 }
 
-fn decode_image_payload(
+fn decode_binary_payload(
     base64_data: &str,
     expected_sha: Option<&str>,
     mime: Option<String>,
+    max_bytes: usize,
+    kind: &str,
+    restore_path: Option<String>,
 ) -> Result<NormalizedImage, String> {
-    decode_binary_payload(base64_data, expected_sha, mime, MAX_IMAGE_BYTES, "Image")
+    if base64_data.trim().is_empty() {
+        return Err(format!("{} base64 data cannot be empty", kind));
+    }
+
+    let approx_size = (base64_data.len() / 4) * 3;
+    if approx_size > max_bytes {
+        return Err(format!(
+            "{} too large. Maximum supported {} size is {} bytes",
+            kind, kind, max_bytes
+        ));
+    }
+
+    let bytes = BASE64_ENGINE
+        .decode(base64_data.as_bytes())
+        .map_err(|e| format!("Invalid {} base64 content: {}", kind, e))?;
+
+    decode_binary_bytes(bytes, expected_sha, mime, max_bytes, kind, restore_path)
+}
+
+fn decode_binary_bundle_file(
+    file_path: &str,
+    expected_sha: Option<&str>,
+    mime: Option<String>,
+    max_bytes: usize,
+    kind: &str,
+    restore_path: Option<String>,
+    bundle_assets: Option<&HashMap<String, Vec<u8>>>,
+) -> Result<NormalizedImage, String> {
+    let assets = bundle_assets.ok_or_else(|| {
+        format!(
+            "{} payload references external file '{}', but no ZIP bundle was provided",
+            kind, file_path
+        )
+    })?;
+    let normalized_path = normalize_bundle_entry_key(file_path)?;
+    let bytes = assets.get(&normalized_path).cloned().ok_or_else(|| {
+        format!(
+            "{} payload references missing ZIP entry '{}'",
+            kind, normalized_path
+        )
+    })?;
+    decode_binary_bytes(bytes, expected_sha, mime, max_bytes, kind, restore_path)
+}
+
+fn decode_media_payload(
+    media: ExportImage,
+    max_bytes: usize,
+    kind: &str,
+    bundle_assets: Option<&HashMap<String, Vec<u8>>>,
+) -> Result<NormalizedImage, String> {
+    let restore_path = media
+        .original_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|path| !path.is_empty())
+        .map(|path| path.to_string());
+
+    if let Some(base64_data) = media.base64 {
+        return decode_binary_payload(
+            &base64_data,
+            media.sha256.as_deref(),
+            media.mime,
+            max_bytes,
+            kind,
+            restore_path,
+        );
+    }
+
+    if let Some(file_path) = media.file {
+        return decode_binary_bundle_file(
+            &file_path,
+            media.sha256.as_deref(),
+            media.mime,
+            max_bytes,
+            kind,
+            restore_path,
+            bundle_assets,
+        );
+    }
+
+    Err(format!(
+        "{} payload is invalid: expected 'base64' or 'file'",
+        kind
+    ))
+}
+
+fn decode_image_payload(
+    media: ExportImage,
+    bundle_assets: Option<&HashMap<String, Vec<u8>>>,
+) -> Result<NormalizedImage, String> {
+    decode_media_payload(media, MAX_IMAGE_BYTES, "Image", bundle_assets)
 }
 
 fn decode_video_payload(
-    base64_data: &str,
-    expected_sha: Option<&str>,
-    mime: Option<String>,
+    media: ExportImage,
+    bundle_assets: Option<&HashMap<String, Vec<u8>>>,
 ) -> Result<NormalizedImage, String> {
-    decode_binary_payload(base64_data, expected_sha, mime, MAX_VIDEO_BYTES, "Video")
+    decode_media_payload(media, MAX_VIDEO_BYTES, "Video", bundle_assets)
 }
 
 fn decode_audio_payload(
-    base64_data: &str,
-    expected_sha: Option<&str>,
-    mime: Option<String>,
+    media: ExportImage,
+    bundle_assets: Option<&HashMap<String, Vec<u8>>>,
 ) -> Result<NormalizedImage, String> {
-    decode_binary_payload(base64_data, expected_sha, mime, MAX_AUDIO_BYTES, "Audio")
+    decode_media_payload(media, MAX_AUDIO_BYTES, "Audio", bundle_assets)
 }
 
-fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, String> {
+fn detect_and_normalize_payload_with_assets(
+    json_data: &str,
+    bundle_assets: Option<&HashMap<String, Vec<u8>>>,
+) -> Result<NormalizedPayload, String> {
     if json_data.len() > MAX_IMPORT_SIZE {
         return Err(format!(
             "Import file is too large. Maximum supported size is {} MB",
@@ -1477,11 +1726,7 @@ fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, St
                         video: None,
                         audio: None,
                         note_image: match content.note_image {
-                            Some(image) => Some(decode_image_payload(
-                                &image.base64,
-                                image.sha256.as_deref(),
-                                image.mime,
-                            )?),
+                            Some(image) => Some(decode_image_payload(image, bundle_assets)?),
                             None => None,
                         },
                         is_starred: content.is_starred,
@@ -1496,11 +1741,7 @@ fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, St
                                 lib_idx, content_idx
                             )
                         })?;
-                        let decoded = decode_image_payload(
-                            &image.base64,
-                            image.sha256.as_deref(),
-                            image.mime,
-                        )?;
+                        let decoded = decode_image_payload(image, bundle_assets)?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::Image,
                             text_value: None,
@@ -1523,11 +1764,7 @@ fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, St
                                 lib_idx, content_idx
                             )
                         })?;
-                        let decoded = decode_video_payload(
-                            &video.base64,
-                            video.sha256.as_deref(),
-                            video.mime,
-                        )?;
+                        let decoded = decode_video_payload(video, bundle_assets)?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::Video,
                             text_value: None,
@@ -1550,11 +1787,7 @@ fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, St
                                 lib_idx, content_idx
                             )
                         })?;
-                        let decoded = decode_audio_payload(
-                            &audio.base64,
-                            audio.sha256.as_deref(),
-                            audio.mime,
-                        )?;
+                        let decoded = decode_audio_payload(audio, bundle_assets)?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::Audio,
                             text_value: None,
@@ -1622,11 +1855,7 @@ fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, St
                         video: None,
                         audio: None,
                         note_image: match content.note_image {
-                            Some(image) => Some(decode_image_payload(
-                                &image.base64,
-                                image.sha256.as_deref(),
-                                image.mime,
-                            )?),
+                            Some(image) => Some(decode_image_payload(image, bundle_assets)?),
                             None => None,
                         },
                         is_starred: content.is_starred.unwrap_or(false),
@@ -1635,22 +1864,23 @@ fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, St
                         updated_at: content.updated_at,
                     }),
                     "image" => {
-                        let (base64_data, mime, sha) = if let Some(image) = content.image {
-                            (image.base64, image.mime, image.sha256)
+                        let image = if let Some(image) = content.image {
+                            image
                         } else {
-                            (
-                                content.image_base64.ok_or_else(|| {
+                            ExportImage {
+                                base64: Some(content.image_base64.ok_or_else(|| {
                                     format!(
                                         "Missing image payload at library {}, content {}",
                                         lib_idx, content_idx
                                     )
-                                })?,
-                                content.image_mime,
-                                content.image_sha256,
-                            )
+                                })?),
+                                file: None,
+                                mime: content.image_mime,
+                                sha256: content.image_sha256,
+                                original_path: None,
+                            }
                         };
-
-                        let decoded = decode_image_payload(&base64_data, sha.as_deref(), mime)?;
+                        let decoded = decode_image_payload(image, bundle_assets)?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::Image,
                             text_value: None,
@@ -1667,22 +1897,23 @@ fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, St
                         });
                     }
                     "video" => {
-                        let (base64_data, mime, sha) = if let Some(video) = content.video {
-                            (video.base64, video.mime, video.sha256)
+                        let video = if let Some(video) = content.video {
+                            video
                         } else {
-                            (
-                                content.video_base64.ok_or_else(|| {
+                            ExportImage {
+                                base64: Some(content.video_base64.ok_or_else(|| {
                                     format!(
                                         "Missing video payload at library {}, content {}",
                                         lib_idx, content_idx
                                     )
-                                })?,
-                                content.video_mime,
-                                content.video_sha256,
-                            )
+                                })?),
+                                file: None,
+                                mime: content.video_mime,
+                                sha256: content.video_sha256,
+                                original_path: None,
+                            }
                         };
-
-                        let decoded = decode_video_payload(&base64_data, sha.as_deref(), mime)?;
+                        let decoded = decode_video_payload(video, bundle_assets)?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::Video,
                             text_value: None,
@@ -1699,22 +1930,23 @@ fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, St
                         });
                     }
                     "audio" => {
-                        let (base64_data, mime, sha) = if let Some(audio) = content.audio {
-                            (audio.base64, audio.mime, audio.sha256)
+                        let audio = if let Some(audio) = content.audio {
+                            audio
                         } else {
-                            (
-                                content.audio_base64.ok_or_else(|| {
+                            ExportImage {
+                                base64: Some(content.audio_base64.ok_or_else(|| {
                                     format!(
                                         "Missing audio payload at library {}, content {}",
                                         lib_idx, content_idx
                                     )
-                                })?,
-                                content.audio_mime,
-                                content.audio_sha256,
-                            )
+                                })?),
+                                file: None,
+                                mime: content.audio_mime,
+                                sha256: content.audio_sha256,
+                                original_path: None,
+                            }
                         };
-
-                        let decoded = decode_audio_payload(&base64_data, sha.as_deref(), mime)?;
+                        let decoded = decode_audio_payload(audio, bundle_assets)?;
                         contents.push(NormalizedContent {
                             content_type: ContentType::Audio,
                             text_value: None,
@@ -1756,6 +1988,10 @@ fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, St
     }
 
     Err("Unsupported import format. Expected Press Insert JSON export".to_string())
+}
+
+fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, String> {
+    detect_and_normalize_payload_with_assets(json_data, None)
 }
 
 fn validate_payload(payload: &NormalizedPayload) -> Result<PayloadStats, String> {
@@ -2097,6 +2333,26 @@ fn should_reuse_existing_image_path(
     }
 }
 
+fn should_reuse_existing_path_for_import_media(
+    hash_cache: &mut FileHashCache,
+    existing_path: &str,
+    media: &NormalizedImage,
+) -> bool {
+    if let Some(restore_path) = media
+        .restore_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|path| !path.is_empty())
+    {
+        let existing_normalized = normalize_path_key(Path::new(existing_path));
+        let restore_normalized = normalize_path_key(Path::new(restore_path));
+        if existing_normalized != restore_normalized {
+            return false;
+        }
+    }
+    should_reuse_existing_image_path(hash_cache, existing_path, &media.sha256)
+}
+
 fn write_import_image(
     image_dir: &Path,
     image: &NormalizedImage,
@@ -2105,6 +2361,38 @@ fn write_import_image(
 ) -> Result<String, String> {
     if let Some(cached) = cached_paths.get(&image.sha256) {
         return Ok(cached.clone());
+    }
+
+    if let Some(restore_path) = image
+        .restore_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|path| !path.is_empty())
+    {
+        let target_path = PathBuf::from(restore_path);
+        if let Some(parent) = target_path.parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent).map_err(|e| {
+                    format!(
+                        "Failed to create restore directory '{}' for imported media: {}",
+                        parent.display(),
+                        e
+                    )
+                })?;
+            }
+        }
+        fs::write(&target_path, &image.bytes).map_err(|e| {
+            format!(
+                "Failed to restore imported media to '{}': {}",
+                target_path.display(),
+                e
+            )
+        })?;
+        written_files.push(target_path.clone());
+
+        let final_path = target_path.to_string_lossy().to_string();
+        cached_paths.insert(image.sha256.clone(), final_path.clone());
+        return Ok(final_path);
     }
 
     let short_hash = &image.sha256[..16.min(image.sha256.len())];
@@ -2530,10 +2818,10 @@ fn run_import(
                                 "Image payload missing for import content".to_string()
                             })?;
                             if let Some(path) = existing_image_path {
-                                if should_reuse_existing_image_path(
+                                if should_reuse_existing_path_for_import_media(
                                     &mut file_hash_cache,
                                     &path,
-                                    &image.sha256,
+                                    image,
                                 ) {
                                     Some(path)
                                 } else {
@@ -2567,10 +2855,10 @@ fn run_import(
                                 "Video payload missing for import content".to_string()
                             })?;
                             if let Some(path) = existing_video_path {
-                                if should_reuse_existing_image_path(
+                                if should_reuse_existing_path_for_import_media(
                                     &mut file_hash_cache,
                                     &path,
-                                    &video.sha256,
+                                    video,
                                 ) {
                                     Some(path)
                                 } else {
@@ -2604,10 +2892,10 @@ fn run_import(
                                 "Audio payload missing for import content".to_string()
                             })?;
                             if let Some(path) = existing_audio_path {
-                                if should_reuse_existing_image_path(
+                                if should_reuse_existing_path_for_import_media(
                                     &mut file_hash_cache,
                                     &path,
-                                    &audio.sha256,
+                                    audio,
                                 ) {
                                     Some(path)
                                 } else {
@@ -2639,10 +2927,10 @@ fn run_import(
                         let note_image_path = if content.content_type == ContentType::Text {
                             if let Some(note_image) = content.note_image.as_ref() {
                                 if let Some(path) = existing_note_image_path {
-                                    if should_reuse_existing_image_path(
+                                    if should_reuse_existing_path_for_import_media(
                                         &mut file_hash_cache,
                                         &path,
-                                        &note_image.sha256,
+                                        note_image,
                                     ) {
                                         Some(path)
                                     } else {
@@ -3013,7 +3301,7 @@ fn build_temp_export_path(path: &Path) -> PathBuf {
     let file_name = path
         .file_name()
         .and_then(|value| value.to_str())
-        .unwrap_or("press-insert-export.json");
+        .unwrap_or("press-insert-export.zip");
     path.with_file_name(format!("{}.tmp", file_name))
 }
 
@@ -3057,9 +3345,47 @@ fn write_export_json_atomic(path: &Path, json_data: &str) -> Result<(), String> 
 
 fn build_export_file_name() -> String {
     format!(
-        "press-insert-custom-libraries-{}.json",
+        "press-insert-custom-libraries-{}.zip",
         Utc::now().format("%Y%m%d-%H%M%S")
     )
+}
+
+fn build_bundle_media_entry_path(asset: &ExportMediaAsset) -> String {
+    let ext = ext_from_mime(asset.mime.as_deref());
+    format!("{}/{}.{}", EXPORT_BUNDLE_MEDIA_DIR, asset.sha256, ext)
+}
+
+fn zip_file_options() -> SimpleFileOptions {
+    SimpleFileOptions::default().compression_method(CompressionMethod::Deflated)
+}
+
+fn write_export_media_asset_to_zip(
+    zip_writer: &mut ZipWriter<BufWriter<fs::File>>,
+    asset: &ExportMediaAsset,
+    cached_entries: &mut HashMap<String, String>,
+) -> Result<ExportImage, String> {
+    let cache_key = format!("{}:{}", asset.sha256, ext_from_mime(asset.mime.as_deref()));
+    let entry_path = if let Some(existing) = cached_entries.get(&cache_key) {
+        existing.clone()
+    } else {
+        let next_entry = build_bundle_media_entry_path(asset);
+        zip_writer
+            .start_file(next_entry.clone(), zip_file_options())
+            .map_err(|e| format!("Failed to create ZIP entry '{}': {}", next_entry, e))?;
+        zip_writer
+            .write_all(&asset.bytes)
+            .map_err(|e| format!("Failed to write ZIP entry '{}': {}", next_entry, e))?;
+        cached_entries.insert(cache_key, next_entry.clone());
+        next_entry
+    };
+
+    Ok(ExportImage {
+        base64: None,
+        file: Some(entry_path),
+        mime: asset.mime.clone(),
+        sha256: Some(asset.sha256.clone()),
+        original_path: Some(asset.original_path.clone()),
+    })
 }
 
 fn export_custom_libraries_to_file_internal(
@@ -3137,7 +3463,7 @@ fn export_custom_libraries_to_file_internal(
                 e
             )
         })?;
-        let mut writer = BufWriter::new(file);
+        let mut zip_writer = ZipWriter::new(BufWriter::new(file));
         let mut image_count = 0usize;
         let mut video_count = 0usize;
         let mut audio_count = 0usize;
@@ -3150,28 +3476,30 @@ fn export_custom_libraries_to_file_internal(
         let mut warnings: Vec<String> = Vec::new();
         let mut processed_contents = 0usize;
         let exported_at = Utc::now().timestamp();
+        let mut media_entry_cache: HashMap<String, String> = HashMap::new();
+        let mut manifest = Vec::<u8>::new();
 
-        writer
+        manifest
             .write_all(b"{")
             .map_err(|e| format!("Failed to write export JSON: {}", e))?;
         let mut root_first = true;
-        write_json_field(&mut writer, &mut root_first, "format", &EXPORT_FORMAT)?;
-        write_json_field(&mut writer, &mut root_first, "version", &EXPORT_VERSION)?;
-        write_json_field(&mut writer, &mut root_first, "exported_at", &exported_at)?;
+        write_json_field(&mut manifest, &mut root_first, "format", &EXPORT_FORMAT)?;
+        write_json_field(&mut manifest, &mut root_first, "version", &EXPORT_VERSION)?;
+        write_json_field(&mut manifest, &mut root_first, "exported_at", &exported_at)?;
 
-        writer
+        manifest
             .write_all(b",\"app\":{")
             .map_err(|e| format!("Failed to write export JSON: {}", e))?;
         let mut app_first = true;
         let app_name = "Press Insert";
         let app_version = env!("CARGO_PKG_VERSION");
-        write_json_field(&mut writer, &mut app_first, "name", &app_name)?;
-        write_json_field(&mut writer, &mut app_first, "version", &app_version)?;
-        writer
+        write_json_field(&mut manifest, &mut app_first, "name", &app_name)?;
+        write_json_field(&mut manifest, &mut app_first, "version", &app_version)?;
+        manifest
             .write_all(b"}")
             .map_err(|e| format!("Failed to write export JSON: {}", e))?;
 
-        writer
+        manifest
             .write_all(b",\"libraries\":[")
             .map_err(|e| format!("Failed to write export JSON: {}", e))?;
 
@@ -3179,22 +3507,22 @@ fn export_custom_libraries_to_file_internal(
             library_rows.iter().enumerate()
         {
             if library_index > 0 {
-                writer
+                manifest
                     .write_all(b",")
                     .map_err(|e| format!("Failed to write export JSON: {}", e))?;
             }
 
-            writer
+            manifest
                 .write_all(b"{")
                 .map_err(|e| format!("Failed to write export JSON: {}", e))?;
             let mut library_first = true;
-            write_json_field(&mut writer, &mut library_first, "name", library_name)?;
-            write_json_field(&mut writer, &mut library_first, "library_type", &"custom")?;
-            write_json_field(&mut writer, &mut library_first, "position", position)?;
-            write_json_field(&mut writer, &mut library_first, "created_at", created_at)?;
-            write_json_field(&mut writer, &mut library_first, "updated_at", updated_at)?;
+            write_json_field(&mut manifest, &mut library_first, "name", library_name)?;
+            write_json_field(&mut manifest, &mut library_first, "library_type", &"custom")?;
+            write_json_field(&mut manifest, &mut library_first, "position", position)?;
+            write_json_field(&mut manifest, &mut library_first, "created_at", created_at)?;
+            write_json_field(&mut manifest, &mut library_first, "updated_at", updated_at)?;
 
-            writer
+            manifest
                 .write_all(b",\"contents\":[")
                 .map_err(|e| format!("Failed to write export JSON: {}", e))?;
 
@@ -3247,44 +3575,50 @@ fn export_custom_libraries_to_file_internal(
                 let tags = parse_db_tags(tags_json.as_deref());
 
                 let resolved_image = if content_type == "image" {
-                    Some(resolve_export_image_content(
+                    Some(resolve_export_media_asset(
                         library_name,
                         rapid_id,
+                        "image",
                         image_path.as_deref(),
+                        MAX_IMAGE_BYTES,
                         missing_image_policy,
                     )?)
                 } else {
                     None
                 };
                 let resolved_video = if content_type == "video" {
-                    Some(resolve_export_video_content(
+                    Some(resolve_export_media_asset(
                         library_name,
                         rapid_id,
+                        "video",
                         video_path.as_deref(),
+                        MAX_VIDEO_BYTES,
                         missing_image_policy,
                     )?)
                 } else {
                     None
                 };
                 let resolved_audio = if content_type == "audio" {
-                    Some(resolve_export_audio_content(
+                    Some(resolve_export_media_asset(
                         library_name,
                         rapid_id,
+                        "audio",
                         audio_path.as_deref(),
+                        MAX_AUDIO_BYTES,
                         missing_image_policy,
                     )?)
                 } else {
                     None
                 };
 
-                if let Some(ExportImageResolution::Skip(warning)) = resolved_image.as_ref() {
+                if let Some(ExportMediaAssetResolution::Skip(warning)) = resolved_image.as_ref() {
                     skipped_image_count += 1;
                     push_export_warning(&mut warnings, warning.clone());
                     processed_contents += 1;
                     emit_progress(
                         app_handle,
                         "export",
-                        "stream-write",
+                        "bundle-write",
                         processed_contents,
                         total_content_count.max(1),
                         format!(
@@ -3295,14 +3629,14 @@ fn export_custom_libraries_to_file_internal(
                     );
                     continue;
                 }
-                if let Some(ExportImageResolution::Skip(warning)) = resolved_video.as_ref() {
+                if let Some(ExportMediaAssetResolution::Skip(warning)) = resolved_video.as_ref() {
                     skipped_video_count += 1;
                     push_export_warning(&mut warnings, warning.clone());
                     processed_contents += 1;
                     emit_progress(
                         app_handle,
                         "export",
-                        "stream-write",
+                        "bundle-write",
                         processed_contents,
                         total_content_count.max(1),
                         format!(
@@ -3313,14 +3647,14 @@ fn export_custom_libraries_to_file_internal(
                     );
                     continue;
                 }
-                if let Some(ExportImageResolution::Skip(warning)) = resolved_audio.as_ref() {
+                if let Some(ExportMediaAssetResolution::Skip(warning)) = resolved_audio.as_ref() {
                     skipped_audio_count += 1;
                     push_export_warning(&mut warnings, warning.clone());
                     processed_contents += 1;
                     emit_progress(
                         app_handle,
                         "export",
-                        "stream-write",
+                        "bundle-write",
                         processed_contents,
                         total_content_count.max(1),
                         format!(
@@ -3336,10 +3670,12 @@ fn export_custom_libraries_to_file_internal(
                         .as_deref()
                         .filter(|path| !path.trim().is_empty())
                     {
-                        Some(resolve_export_image_content(
+                        Some(resolve_export_media_asset(
                             library_name,
                             rapid_id,
+                            "image",
                             Some(note_path),
+                            MAX_IMAGE_BYTES,
                             missing_image_policy,
                         )?)
                     } else {
@@ -3348,14 +3684,16 @@ fn export_custom_libraries_to_file_internal(
                 } else {
                     None
                 };
-                if let Some(ExportImageResolution::Skip(warning)) = resolved_note_image.as_ref() {
+                if let Some(ExportMediaAssetResolution::Skip(warning)) =
+                    resolved_note_image.as_ref()
+                {
                     skipped_note_image_count += 1;
                     push_export_warning(&mut warnings, warning.clone());
                     processed_contents += 1;
                     emit_progress(
                         app_handle,
                         "export",
-                        "stream-write",
+                        "bundle-write",
                         processed_contents,
                         total_content_count.max(1),
                         format!(
@@ -3368,136 +3706,101 @@ fn export_custom_libraries_to_file_internal(
                 }
 
                 if content_index > 0 {
-                    writer
+                    manifest
                         .write_all(b",")
                         .map_err(|e| format!("Failed to write export JSON: {}", e))?;
                 }
                 content_index += 1;
 
-                writer
+                manifest
                     .write_all(b"{")
                     .map_err(|e| format!("Failed to write export JSON: {}", e))?;
                 let mut content_first = true;
-                write_json_field(&mut writer, &mut content_first, "rapid_id", &rapid_id)?;
+                write_json_field(&mut manifest, &mut content_first, "rapid_id", &rapid_id)?;
                 write_json_field(
-                    &mut writer,
+                    &mut manifest,
                     &mut content_first,
                     "content_type",
                     &content_type,
                 )?;
                 if !tags.is_empty() {
-                    write_json_field(&mut writer, &mut content_first, "tags", &tags)?;
+                    write_json_field(&mut manifest, &mut content_first, "tags", &tags)?;
                 }
 
                 if content_type == "text" {
-                    write_json_field(&mut writer, &mut content_first, "text_value", &text_value)?;
-                    if let Some(value) = note_text {
-                        write_json_field(&mut writer, &mut content_first, "note_text", &value)?;
+                    write_json_field(&mut manifest, &mut content_first, "text_value", &text_value)?;
+                    if let Some(value) = note_text.as_ref() {
+                        write_json_field(&mut manifest, &mut content_first, "note_text", value)?;
                     }
-                    if let Some(ExportImageResolution::Include(image)) = resolved_note_image {
+                    if let Some(ExportMediaAssetResolution::Include(image)) = resolved_note_image {
                         note_image_count += 1;
-                        writer
-                            .write_all(b",\"note_image\":{")
-                            .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-                        let mut note_image_first = true;
-                        write_json_field(
-                            &mut writer,
-                            &mut note_image_first,
-                            "base64",
-                            &image.base64,
+                        let exported = write_export_media_asset_to_zip(
+                            &mut zip_writer,
+                            &image,
+                            &mut media_entry_cache,
                         )?;
-                        if let Some(value) = image.mime {
-                            write_json_field(&mut writer, &mut note_image_first, "mime", &value)?;
-                        }
-                        if let Some(value) = image.sha256 {
-                            write_json_field(&mut writer, &mut note_image_first, "sha256", &value)?;
-                        }
-                        writer
-                            .write_all(b"}")
-                            .map_err(|e| format!("Failed to write export JSON: {}", e))?;
+                        write_json_field(
+                            &mut manifest,
+                            &mut content_first,
+                            "note_image",
+                            &exported,
+                        )?;
                     }
-                } else if let Some(ExportImageResolution::Include(image)) = resolved_image {
+                } else if let Some(ExportMediaAssetResolution::Include(image)) = resolved_image {
                     image_count += 1;
-
-                    writer
-                        .write_all(b",\"image\":{")
-                        .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-                    let mut image_first = true;
-                    write_json_field(&mut writer, &mut image_first, "base64", &image.base64)?;
-                    if let Some(value) = image.mime {
-                        write_json_field(&mut writer, &mut image_first, "mime", &value)?;
+                    let exported = write_export_media_asset_to_zip(
+                        &mut zip_writer,
+                        &image,
+                        &mut media_entry_cache,
+                    )?;
+                    write_json_field(&mut manifest, &mut content_first, "image", &exported)?;
+                    if let Some(value) = note_text.as_ref() {
+                        write_json_field(&mut manifest, &mut content_first, "note_text", value)?;
                     }
-                    if let Some(value) = image.sha256 {
-                        write_json_field(&mut writer, &mut image_first, "sha256", &value)?;
-                    }
-                    writer
-                        .write_all(b"}")
-                        .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-                    if let Some(value) = note_text {
-                        write_json_field(&mut writer, &mut content_first, "note_text", &value)?;
-                    }
-                } else if let Some(ExportImageResolution::Include(video)) = resolved_video {
+                } else if let Some(ExportMediaAssetResolution::Include(video)) = resolved_video {
                     video_count += 1;
-
-                    writer
-                        .write_all(b",\"video\":{")
-                        .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-                    let mut video_first = true;
-                    write_json_field(&mut writer, &mut video_first, "base64", &video.base64)?;
-                    if let Some(value) = video.mime {
-                        write_json_field(&mut writer, &mut video_first, "mime", &value)?;
+                    let exported = write_export_media_asset_to_zip(
+                        &mut zip_writer,
+                        &video,
+                        &mut media_entry_cache,
+                    )?;
+                    write_json_field(&mut manifest, &mut content_first, "video", &exported)?;
+                    if let Some(value) = note_text.as_ref() {
+                        write_json_field(&mut manifest, &mut content_first, "note_text", value)?;
                     }
-                    if let Some(value) = video.sha256 {
-                        write_json_field(&mut writer, &mut video_first, "sha256", &value)?;
-                    }
-                    writer
-                        .write_all(b"}")
-                        .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-                    if let Some(value) = note_text {
-                        write_json_field(&mut writer, &mut content_first, "note_text", &value)?;
-                    }
-                } else if let Some(ExportImageResolution::Include(audio)) = resolved_audio {
+                } else if let Some(ExportMediaAssetResolution::Include(audio)) = resolved_audio {
                     audio_count += 1;
-
-                    writer
-                        .write_all(b",\"audio\":{")
-                        .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-                    let mut audio_first = true;
-                    write_json_field(&mut writer, &mut audio_first, "base64", &audio.base64)?;
-                    if let Some(value) = audio.mime {
-                        write_json_field(&mut writer, &mut audio_first, "mime", &value)?;
-                    }
-                    if let Some(value) = audio.sha256 {
-                        write_json_field(&mut writer, &mut audio_first, "sha256", &value)?;
-                    }
-                    writer
-                        .write_all(b"}")
-                        .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-                    if let Some(value) = note_text {
-                        write_json_field(&mut writer, &mut content_first, "note_text", &value)?;
+                    let exported = write_export_media_asset_to_zip(
+                        &mut zip_writer,
+                        &audio,
+                        &mut media_entry_cache,
+                    )?;
+                    write_json_field(&mut manifest, &mut content_first, "audio", &exported)?;
+                    if let Some(value) = note_text.as_ref() {
+                        write_json_field(&mut manifest, &mut content_first, "note_text", value)?;
                     }
                 }
 
-                write_json_field(&mut writer, &mut content_first, "is_starred", &is_starred)?;
+                write_json_field(&mut manifest, &mut content_first, "is_starred", &is_starred)?;
                 write_json_field(
-                    &mut writer,
+                    &mut manifest,
                     &mut content_first,
                     "position",
                     &content_position,
                 )?;
                 write_json_field(
-                    &mut writer,
+                    &mut manifest,
                     &mut content_first,
                     "created_at",
                     &content_created,
                 )?;
                 write_json_field(
-                    &mut writer,
+                    &mut manifest,
                     &mut content_first,
                     "updated_at",
                     &content_updated,
                 )?;
-                writer
+                manifest
                     .write_all(b"}")
                     .map_err(|e| format!("Failed to write export JSON: {}", e))?;
 
@@ -3506,7 +3809,7 @@ fn export_custom_libraries_to_file_internal(
                 emit_progress(
                     app_handle,
                     "export",
-                    "stream-write",
+                    "bundle-write",
                     processed_contents,
                     total_content_count.max(1),
                     format!(
@@ -3517,35 +3820,33 @@ fn export_custom_libraries_to_file_internal(
                 );
             }
 
-            writer
+            manifest
                 .write_all(b"]}")
                 .map_err(|e| format!("Failed to write export JSON: {}", e))?;
         }
 
-        writer
+        manifest
             .write_all(b"]}")
             .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-        writer.flush().map_err(|e| {
-            format!(
-                "Failed to flush export file '{}': {}",
-                temp_path.display(),
-                e
-            )
-        })?;
-        let file = writer.into_inner().map_err(|e| {
-            format!(
-                "Failed to finalize export file '{}': {}",
-                temp_path.display(),
-                e
-            )
-        })?;
-        file.sync_all().map_err(|e| {
-            format!(
-                "Failed to sync export file '{}': {}",
-                temp_path.display(),
-                e
-            )
-        })?;
+
+        zip_writer
+            .start_file(EXPORT_BUNDLE_MANIFEST_FILE, zip_file_options())
+            .map_err(|e| format!("Failed to create ZIP manifest entry: {}", e))?;
+        zip_writer
+            .write_all(&manifest)
+            .map_err(|e| format!("Failed to write ZIP manifest entry: {}", e))?;
+
+        let mut writer = zip_writer
+            .finish()
+            .map_err(|e| format!("Failed to finalize ZIP archive: {}", e))?;
+        writer
+            .flush()
+            .map_err(|e| format!("Failed to flush ZIP export file: {}", e))?;
+        let file = writer
+            .into_inner()
+            .map_err(|e| format!("Failed to finalize ZIP export file: {}", e))?;
+        file.sync_all()
+            .map_err(|e| format!("Failed to sync ZIP export file: {}", e))?;
 
         Ok((
             image_count,
@@ -4012,9 +4313,19 @@ pub async fn export_custom_libraries_to_file(
         "prepare",
         0,
         1,
-        "Preparing streaming export",
+        "Preparing ZIP export",
     );
     let output_path = PathBuf::from(trimmed_path);
+    let is_zip = output_path
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(|ext| ext.eq_ignore_ascii_case("zip"))
+        .unwrap_or(false);
+    if !is_zip {
+        let error = "Export file must use a .zip extension".to_string();
+        emit_failed(&app_handle, "export", "INVALID_PATH", &error);
+        return Err(error);
+    }
     match export_custom_libraries_to_file_internal(&app_handle, &output_path, missing_image_policy)
     {
         Ok(result) => {
@@ -4036,81 +4347,9 @@ pub async fn export_custom_libraries_to_file(
             );
             Ok(result)
         }
-        Err(stream_error) => {
-            emit_progress(
-                &app_handle,
-                "export",
-                "fallback",
-                0,
-                1,
-                "Streaming export failed, trying in-memory fallback",
-            );
-            match build_export_payload(&app_handle, false, missing_image_policy) {
-                Ok(payload) => {
-                    if let Err(save_error) =
-                        write_export_json_atomic(&output_path, &payload.json_data)
-                    {
-                        let error = format!(
-                            "Streaming export failed: {}. Fallback save failed: {}",
-                            stream_error, save_error
-                        );
-                        emit_failed(&app_handle, "export", "EXPORT_FAILED", &error);
-                        return Err(error);
-                    }
-
-                    let mut warnings = payload.warnings;
-                    push_export_warning(
-                        &mut warnings,
-                        format!(
-                            "Streaming export failed and fallback was used: {}",
-                            stream_error
-                        ),
-                    );
-
-                    let result = ExportCustomLibrariesToFileResult {
-                        file_path: output_path.to_string_lossy().to_string(),
-                        file_name: resolve_export_output_file_name(&output_path),
-                        used_fallback: true,
-                        library_count: payload.library_count,
-                        content_count: payload.content_count,
-                        image_count: payload.image_count,
-                        video_count: payload.video_count,
-                        audio_count: payload.audio_count,
-                        note_image_count: payload.note_image_count,
-                        skipped_image_count: payload.skipped_image_count,
-                        skipped_video_count: payload.skipped_video_count,
-                        skipped_audio_count: payload.skipped_audio_count,
-                        skipped_note_image_count: payload.skipped_note_image_count,
-                        warnings,
-                    };
-
-                    emit_progress(
-                        &app_handle,
-                        "export",
-                        "finalize",
-                        1,
-                        1,
-                        "Finalizing export file",
-                    );
-                    emit_completed(
-                        &app_handle,
-                        "export",
-                        format!(
-                            "Export completed with fallback: {} libraries, {} contents",
-                            result.library_count, result.content_count
-                        ),
-                    );
-                    Ok(result)
-                }
-                Err(fallback_error) => {
-                    let error = format!(
-                        "Streaming export failed: {}. Fallback export failed: {}",
-                        stream_error, fallback_error
-                    );
-                    emit_failed(&app_handle, "export", "EXPORT_FAILED", &error);
-                    Err(error)
-                }
-            }
+        Err(error) => {
+            emit_failed(&app_handle, "export", "EXPORT_FAILED", &error);
+            Err(error)
         }
     }
 }
@@ -4244,6 +4483,7 @@ mod tests {
     use super::*;
     use std::collections::HashSet;
     use std::fs;
+    use std::io::Write;
 
     fn sample_v1_json() -> String {
         serde_json::json!({
@@ -4495,6 +4735,120 @@ mod tests {
         assert!(error.contains("text_value"));
     }
 
+    fn build_test_zip_bundle(manifest_json: &str, assets: &[(&str, &[u8])]) -> Vec<u8> {
+        let cursor = Cursor::new(Vec::<u8>::new());
+        let mut writer = ZipWriter::new(cursor);
+        for (name, bytes) in assets {
+            writer
+                .start_file(*name, zip_file_options())
+                .expect("start ZIP asset entry");
+            writer.write_all(bytes).expect("write ZIP asset entry");
+        }
+        writer
+            .start_file(EXPORT_BUNDLE_MANIFEST_FILE, zip_file_options())
+            .expect("start ZIP manifest entry");
+        writer
+            .write_all(manifest_json.as_bytes())
+            .expect("write ZIP manifest entry");
+        writer.finish().expect("finalize ZIP bundle").into_inner()
+    }
+
+    #[test]
+    fn detect_and_normalize_import_input_accepts_zip_bundle_media_references() {
+        let image_bytes = b"zip-image-content".to_vec();
+        let image_sha = hash_hex(&image_bytes);
+        let manifest = serde_json::json!({
+            "format": "press-insert",
+            "version": 1,
+            "exported_at": 1700000000,
+            "app": { "name": "Press Insert", "version": "0.1.0" },
+            "libraries": [
+                {
+                    "name": "Media",
+                    "library_type": "custom",
+                    "position": 0,
+                    "created_at": 1700000000,
+                    "updated_at": 1700000000,
+                    "contents": [
+                        {
+                            "rapid_id": 1,
+                            "content_type": "image",
+                            "image": {
+                                "file": "media/custom/image-1.png",
+                                "sha256": image_sha,
+                                "mime": "image/png",
+                                "original_path": "C:\\restore\\image-1.png"
+                            },
+                            "is_starred": false,
+                            "position": 0,
+                            "created_at": 1700000000,
+                            "updated_at": 1700000000
+                        }
+                    ]
+                }
+            ]
+        })
+        .to_string();
+        let zip_bytes =
+            build_test_zip_bundle(&manifest, &[("media/custom/image-1.png", &image_bytes)]);
+        let encoded = BASE64_ENGINE.encode(zip_bytes);
+
+        let normalized =
+            detect_and_normalize_import_input(None, Some("bundle.zip"), Some(&encoded))
+                .expect("ZIP payload should parse");
+
+        assert_eq!(normalized.detected_format, EXPORT_FORMAT);
+        let image = normalized.libraries[0].contents[0]
+            .image
+            .as_ref()
+            .expect("image payload should exist");
+        assert_eq!(image.bytes, image_bytes);
+        assert_eq!(
+            image.restore_path.as_deref(),
+            Some("C:\\restore\\image-1.png")
+        );
+    }
+
+    #[test]
+    fn detect_and_normalize_import_input_rejects_zip_when_media_file_is_missing() {
+        let manifest = serde_json::json!({
+            "format": "press-insert",
+            "version": 1,
+            "exported_at": 1700000000,
+            "app": { "name": "Press Insert", "version": "0.1.0" },
+            "libraries": [
+                {
+                    "name": "Media",
+                    "library_type": "custom",
+                    "position": 0,
+                    "created_at": 1700000000,
+                    "updated_at": 1700000000,
+                    "contents": [
+                        {
+                            "rapid_id": 1,
+                            "content_type": "image",
+                            "image": {
+                                "file": "media/missing.png",
+                                "sha256": hash_hex(b"missing")
+                            },
+                            "is_starred": false,
+                            "position": 0,
+                            "created_at": 1700000000,
+                            "updated_at": 1700000000
+                        }
+                    ]
+                }
+            ]
+        })
+        .to_string();
+        let zip_bytes = build_test_zip_bundle(&manifest, &[]);
+        let encoded = BASE64_ENGINE.encode(zip_bytes);
+
+        let error = detect_and_normalize_import_input(None, Some("bundle.zip"), Some(&encoded))
+            .expect_err("missing asset should fail");
+        assert!(error.contains("missing ZIP entry"));
+    }
+
     #[test]
     fn remove_unreferenced_files_keeps_referenced_and_deletes_orphans() {
         let dir = tempfile::tempdir().expect("create temp dir");
@@ -4552,6 +4906,42 @@ mod tests {
                 &hash_hex(b"abc")
             ),
             "missing file should force rewrite"
+        );
+    }
+
+    #[test]
+    fn should_reuse_existing_path_for_import_media_respects_restore_path() {
+        let dir = tempfile::tempdir().expect("create temp dir");
+        let image_path = dir.path().join("image.bin");
+        fs::write(&image_path, b"abc").expect("write image file");
+        let image_path_string = image_path.to_string_lossy().to_string();
+        let mut hash_cache = FileHashCache::new();
+
+        let matching_restore = NormalizedImage {
+            bytes: b"abc".to_vec(),
+            mime: Some("image/png".to_string()),
+            sha256: hash_hex(b"abc"),
+            restore_path: Some(image_path_string.clone()),
+        };
+        assert!(should_reuse_existing_path_for_import_media(
+            &mut hash_cache,
+            &image_path_string,
+            &matching_restore
+        ));
+
+        let different_restore = NormalizedImage {
+            bytes: b"abc".to_vec(),
+            mime: Some("image/png".to_string()),
+            sha256: hash_hex(b"abc"),
+            restore_path: Some(dir.path().join("other.bin").to_string_lossy().to_string()),
+        };
+        assert!(
+            !should_reuse_existing_path_for_import_media(
+                &mut hash_cache,
+                &image_path_string,
+                &different_restore
+            ),
+            "different restore path should force rewrite"
         );
     }
 

@@ -197,9 +197,9 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
 
     try {
       const selectedPath = await save({
-        title: "Export JSON Data",
-        defaultPath: "press-insert-custom-libraries.json",
-        filters: [{ name: "JSON", extensions: ["json"] }],
+        title: "Export ZIP Bundle",
+        defaultPath: "press-insert-custom-libraries.zip",
+        filters: [{ name: "ZIP", extensions: ["zip"] }],
       });
       if (typeof selectedPath !== "string" || !selectedPath.trim()) {
         setResult({
@@ -275,7 +275,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       if (!detection.is_supported) {
         setError(
           detection.message ||
-            "Unsupported import format. Please choose a Press Insert JSON file or CopyQ .cpq export."
+            "Unsupported import format. Please choose a Press Insert ZIP/JSON file or CopyQ .cpq export."
         );
         return;
       }
@@ -286,7 +286,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       setError(
         extractErrorMessage(
           loadError,
-          "Invalid import file. Please choose a Press Insert JSON file or CopyQ .cpq export."
+          "Invalid import file. Please choose a Press Insert ZIP/JSON file or CopyQ .cpq export."
         )
       );
     } finally {
@@ -354,8 +354,8 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       {step === "select" && (
         <ModalSection>
           <p className="text-sm text-foreground-variant">
-            Export all custom libraries as JSON, or import JSON and apply incremental updates or
-            full overwrite.
+            Export all custom libraries as a ZIP bundle (JSON + media files), or import ZIP/JSON and
+            apply incremental updates or full overwrite.
           </p>
           <div className="grid grid-cols-1 gap-2">
             <button
@@ -368,10 +368,10 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
             >
               <div className="flex items-center gap-2 text-foreground">
                 <Folder className="w-5 h-5" />
-                Export JSON
+                Export ZIP
               </div>
               <p className="mt-1 text-sm text-foreground-variant">
-                Full export of all custom libraries
+                Full export bundle of all custom libraries and media
               </p>
             </button>
             <button
@@ -388,7 +388,8 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
                 Import File
               </div>
               <p className="mt-1 text-sm text-foreground-variant">
-                Auto-detect Press Insert JSON or CopyQ .cpq, then choose incremental or overwrite
+                Auto-detect Press Insert ZIP/JSON or CopyQ .cpq, then choose incremental or
+                overwrite
               </p>
             </button>
           </div>
@@ -398,7 +399,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       {step === "import-file" && (
         <ModalSection>
           <p className="text-sm text-foreground-variant">
-            Choose a Press Insert JSON file or CopyQ .cpq export file:
+            Choose a Press Insert ZIP/JSON file or CopyQ .cpq export file:
           </p>
           <div className="flex items-center gap-4 min-w-0">
             <label
@@ -417,7 +418,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           <input
             id="library-import-file-input"
             type="file"
-            accept=".json,.cpq,application/json,application/octet-stream"
+            accept=".zip,.json,.cpq,application/zip,application/json,application/octet-stream"
             className="sr-only"
             onChange={(event) => {
               const file = event.target.files?.[0];

@@ -945,8 +945,8 @@ async function exportCustomLibrariesJsonInternal(
 }
 
 /**
- * Export all custom libraries directly to a JSON file on disk.
- * This avoids transferring the full payload over IPC and reduces memory spikes.
+ * Export all custom libraries directly to a ZIP bundle on disk.
+ * The ZIP contains a JSON manifest and referenced media files.
  */
 export async function exportCustomLibrariesToFile(
   filePath: string,
@@ -974,7 +974,7 @@ async function saveExportJsonFileInternal(filePath: string, jsonData: string): P
 }
 
 /**
- * Detect and validate import JSON format
+ * Detect and validate import file format
  */
 export async function detectImportJsonFormat(
   payload: ImportFilePayload
@@ -989,7 +989,7 @@ export async function detectImportJsonFormat(
 }
 
 /**
- * Import custom libraries from JSON payload
+ * Import custom libraries from ZIP/JSON/CopyQ payload
  */
 export async function importCustomLibrariesJson(
   payload: ImportFilePayload,

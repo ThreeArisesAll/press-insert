@@ -28,8 +28,8 @@ describe("LibraryImportExportWizardModal", () => {
     vi.clearAllMocks();
     mockListen.mockResolvedValue(() => {});
     mockExportCustomLibrariesToFile.mockResolvedValue({
-      file_path: "C:\\exports\\export.json",
-      file_name: "export.json",
+      file_path: "C:\\exports\\export.zip",
+      file_name: "export.zip",
       used_fallback: false,
       library_count: 1,
       content_count: 2,
@@ -43,7 +43,7 @@ describe("LibraryImportExportWizardModal", () => {
       skipped_note_image_count: 0,
       warnings: [],
     });
-    mockDialogSave.mockResolvedValue("C:\\exports\\export.json");
+    mockDialogSave.mockResolvedValue("C:\\exports\\export.zip");
     mockDetectImportJsonFormat.mockResolvedValue({
       is_supported: true,
       detected_format: "press-insert",
@@ -76,14 +76,14 @@ describe("LibraryImportExportWizardModal", () => {
   it("runs export flow and shows summary", async () => {
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /export json/i }));
+    fireEvent.click(screen.getByRole("button", { name: /export zip/i }));
 
     await waitFor(() => {
       expect(mockExportCustomLibrariesToFile).toHaveBeenCalledTimes(1);
     });
     expect(mockDialogSave).toHaveBeenCalledTimes(1);
     expect(mockExportCustomLibrariesToFile).toHaveBeenCalledWith(
-      "C:\\exports\\export.json",
+      "C:\\exports\\export.zip",
       "best-effort"
     );
 
@@ -98,14 +98,14 @@ describe("LibraryImportExportWizardModal", () => {
     expect(screen.getByText("Skipped videos: 0")).toBeInTheDocument();
     expect(screen.getByText("Skipped audios: 0")).toBeInTheDocument();
     expect(screen.getByText("Skipped note images: 0")).toBeInTheDocument();
-    expect(screen.getByText("File: C:\\exports\\export.json")).toBeInTheDocument();
+    expect(screen.getByText("File: C:\\exports\\export.zip")).toBeInTheDocument();
   });
 
   it("shows cancelled result when export path selection is cancelled", async () => {
     mockDialogSave.mockResolvedValueOnce(null);
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /export json/i }));
+    fireEvent.click(screen.getByRole("button", { name: /export zip/i }));
 
     await waitFor(() => {
       expect(mockDialogSave).toHaveBeenCalledTimes(1);
@@ -117,8 +117,8 @@ describe("LibraryImportExportWizardModal", () => {
 
   it("shows fallback mode summary when backend reports fallback", async () => {
     mockExportCustomLibrariesToFile.mockResolvedValueOnce({
-      file_path: "C:\\exports\\export.json",
-      file_name: "export.json",
+      file_path: "C:\\exports\\export.zip",
+      file_name: "export.zip",
       used_fallback: true,
       library_count: 1,
       content_count: 2,
@@ -135,7 +135,7 @@ describe("LibraryImportExportWizardModal", () => {
 
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /export json/i }));
+    fireEvent.click(screen.getByRole("button", { name: /export zip/i }));
 
     await waitFor(() => {
       expect(mockExportCustomLibrariesToFile).toHaveBeenCalledTimes(1);
@@ -349,7 +349,7 @@ describe("LibraryImportExportWizardModal", () => {
     mockDialogSave.mockImplementationOnce(() => new Promise(() => {}));
 
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /export json/i }));
+    fireEvent.click(screen.getByRole("button", { name: /export zip/i }));
 
     await screen.findByText("Exporting data...");
     expect(progressListeners.length).toBe(1);
