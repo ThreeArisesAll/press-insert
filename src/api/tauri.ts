@@ -852,7 +852,7 @@ export interface ImportFilePayload {
   fileDataBase64?: string;
 }
 
-export interface ExportCustomLibrariesJsonResult {
+interface ExportCustomLibrariesJsonResult {
   json_data: string;
   file_name: string;
   library_count: number;
@@ -929,9 +929,10 @@ export interface DataTransferFailedEvent {
 }
 
 /**
- * Export all custom libraries to JSON payload
+ * Internal debug/migration helper.
+ * Do not use this in feature UI flows; prefer `exportCustomLibrariesToFile`.
  */
-export async function exportCustomLibrariesJson(
+async function exportCustomLibrariesJsonInternal(
   pretty = true,
   missingImagePolicy: ExportMissingImagePolicy = "strict"
 ): Promise<ExportCustomLibrariesJsonResult> {
@@ -960,9 +961,10 @@ export async function exportCustomLibrariesToFile(
 }
 
 /**
- * Save exported JSON payload to selected path
+ * Internal debug/migration helper.
+ * Do not use this in feature UI flows; prefer `exportCustomLibrariesToFile`.
  */
-export async function saveExportJsonFile(filePath: string, jsonData: string): Promise<void> {
+async function saveExportJsonFileInternal(filePath: string, jsonData: string): Promise<void> {
   return invoke<void>("save_export_json_file", {
     input: {
       file_path: filePath,

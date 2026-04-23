@@ -3949,6 +3949,8 @@ fn build_export_payload(
 }
 
 #[tauri::command]
+/// Internal debug/migration command.
+/// Production UI flows should call `export_custom_libraries_to_file`.
 pub async fn export_custom_libraries_json(
     app_handle: AppHandle,
     input: Option<ExportCustomLibrariesJsonInput>,
@@ -4114,6 +4116,8 @@ pub async fn export_custom_libraries_to_file(
 }
 
 #[tauri::command]
+/// Internal debug/migration command.
+/// Production UI flows should call `export_custom_libraries_to_file`.
 pub async fn save_export_json_file(input: SaveExportJsonFileInput) -> Result<(), String> {
     let trimmed_path = input.file_path.trim();
     if trimmed_path.is_empty() {
