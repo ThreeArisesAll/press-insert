@@ -592,25 +592,37 @@ impl Database {
     }
 
     fn has_references_to_image_path(&self, target_path: &Path) -> SqliteResult<bool> {
+        self.has_references_to_image_path_except_content(target_path, None)
+    }
+
+    fn has_references_to_image_path_except_content(
+        &self,
+        target_path: &Path,
+        excluded_content_id: Option<i64>,
+    ) -> SqliteResult<bool> {
         let target_key = crate::file_utils::normalize_path_key(target_path);
 
         let mut stmt = self.conn.prepare(
-            "SELECT image_path, video_path, audio_path, note_image_path
+            "SELECT id, image_path, video_path, audio_path, note_image_path
              FROM contents
              WHERE image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL OR note_image_path IS NOT NULL",
         )?;
 
         let rows = stmt.query_map([], |row| {
             Ok((
-                row.get::<_, Option<String>>(0)?,
+                row.get::<_, i64>(0)?,
                 row.get::<_, Option<String>>(1)?,
                 row.get::<_, Option<String>>(2)?,
                 row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<String>>(4)?,
             ))
         })?;
 
         for row in rows {
-            let (image_path, video_path, audio_path, note_image_path) = row?;
+            let (content_id, image_path, video_path, audio_path, note_image_path) = row?;
+            if excluded_content_id.is_some_and(|id| id == content_id) {
+                continue;
+            }
             if Self::path_matches(&target_key, &image_path)
                 || Self::path_matches(&target_key, &video_path)
                 || Self::path_matches(&target_key, &audio_path)
@@ -678,133 +690,187 @@ impl Database {
         }
     }
 
-    pub fn move_content_to_library(&self, input: MoveContentInput) -> SqliteResult<Content> {
+    pub fn move_content_to_library(
+        &self,
+        input: MoveContentInput,
+        app_data_dir: &Path,
+    ) -> Result<Content, String> {
         let now = chrono::Utc::now().timestamp();
-        let original_content = self.get_content(input.content_id)?;
+        let original_content = self
+            .get_content(input.content_id)
+            .map_err(|e| e.to_string())?;
 
         if original_content.library_id == input.new_library_id {
             return Ok(original_content);
         }
+        let source_library = self
+            .get_library(original_content.library_id)
+            .map_err(|e| e.to_string())?;
+        let target_library = self
+            .get_library(input.new_library_id)
+            .map_err(|e| e.to_string())?;
+
+        let mut rollback_actions = Vec::new();
+        let image_path = relocate_moved_content_media_path(
+            self,
+            &original_content.image_path,
+            original_content.id,
+            &source_library.library_type,
+            &target_library.library_type,
+            MediaKind::Image,
+            app_data_dir,
+            &mut rollback_actions,
+        )?;
+        let video_path = relocate_moved_content_media_path(
+            self,
+            &original_content.video_path,
+            original_content.id,
+            &source_library.library_type,
+            &target_library.library_type,
+            MediaKind::Video,
+            app_data_dir,
+            &mut rollback_actions,
+        )?;
+        let audio_path = relocate_moved_content_media_path(
+            self,
+            &original_content.audio_path,
+            original_content.id,
+            &source_library.library_type,
+            &target_library.library_type,
+            MediaKind::Audio,
+            app_data_dir,
+            &mut rollback_actions,
+        )?;
 
         let original_position = original_content.position;
         let original_library_id = original_content.library_id;
-        let tx = self.conn.unchecked_transaction()?;
+        let operation_result: SqliteResult<Content> = (|| {
+            let tx = self.conn.unchecked_transaction()?;
 
-        let insertion_position: i64 = if original_content.is_starred {
-            let first_starred_position: Option<i64> = tx.query_row(
-                "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 1",
-                params![input.new_library_id],
-                |row| row.get(0),
-            )?;
-
-            match first_starred_position {
-                Some(position) => position,
-                None => {
-                    let first_normal_position: Option<i64> = tx.query_row(
-                        "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
-                        params![input.new_library_id],
-                        |row| row.get(0),
-                    )?;
-
-                    match first_normal_position {
-                        Some(position) => position,
-                        None => tx.query_row(
-                            "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
-                            params![input.new_library_id],
-                            |row| row.get(0),
-                        )?,
-                    }
-                }
-            }
-        } else {
-            let first_normal_position: Option<i64> = tx.query_row(
-                "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
-                params![input.new_library_id],
-                |row| row.get(0),
-            )?;
-
-            match first_normal_position {
-                Some(position) => position,
-                None => tx.query_row(
-                    "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
+            let insertion_position: i64 = if original_content.is_starred {
+                let first_starred_position: Option<i64> = tx.query_row(
+                    "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 1",
                     params![input.new_library_id],
                     |row| row.get(0),
-                )?,
+                )?;
+
+                match first_starred_position {
+                    Some(position) => position,
+                    None => {
+                        let first_normal_position: Option<i64> = tx.query_row(
+                            "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
+                            params![input.new_library_id],
+                            |row| row.get(0),
+                        )?;
+
+                        match first_normal_position {
+                            Some(position) => position,
+                            None => tx.query_row(
+                                "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
+                                params![input.new_library_id],
+                                |row| row.get(0),
+                            )?,
+                        }
+                    }
+                }
+            } else {
+                let first_normal_position: Option<i64> = tx.query_row(
+                    "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
+                    params![input.new_library_id],
+                    |row| row.get(0),
+                )?;
+
+                match first_normal_position {
+                    Some(position) => position,
+                    None => tx.query_row(
+                        "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
+                        params![input.new_library_id],
+                        |row| row.get(0),
+                    )?,
+                }
+            };
+
+            tx.execute(
+                "UPDATE contents
+                 SET position = position + 1, updated_at = ?1
+                 WHERE library_id = ?2 AND position >= ?3",
+                params![now, input.new_library_id, insertion_position],
+            )?;
+
+            tx.execute(
+                "DELETE FROM contents WHERE id = ?1",
+                params![input.content_id],
+            )?;
+
+            tx.execute(
+                "UPDATE contents SET position = position - 1, updated_at = ?1
+                 WHERE library_id = ?2 AND position > ?3",
+                params![now, original_library_id, original_position],
+            )?;
+
+            let tags_json =
+                serde_json::to_string(&original_content.tags).unwrap_or_else(|_| "[]".to_string());
+            tx.execute(
+                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                params![
+                    original_content.rapid_id,
+                    input.new_library_id,
+                    original_content.content_type,
+                    original_content.text_value,
+                    image_path,
+                    video_path,
+                    audio_path,
+                    original_content.note_text,
+                    original_content.note_image_path,
+                    tags_json,
+                    original_content.is_starred,
+                    insertion_position,
+                    now,
+                    now,
+                ],
+            )?;
+
+            let new_content_id = tx.last_insert_rowid();
+            let new_content = tx.query_row(
+                "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+                 FROM contents WHERE id = ?1",
+                params![new_content_id],
+                |row| {
+                    Ok(Content {
+                        id: row.get(0)?,
+                        rapid_id: row.get(1)?,
+                        library_id: row.get(2)?,
+                        content_type: row.get(3)?,
+                        text_value: row.get(4)?,
+                        image_path: row.get(5)?,
+                        video_path: row.get(6)?,
+                        audio_path: row.get(7)?,
+                        note_text: row.get(8)?,
+                        note_image_path: row.get(9)?,
+                        tags: parse_tags_json(
+                            &row.get::<_, Option<String>>(10)?
+                                .unwrap_or_else(|| "[]".to_string()),
+                        ),
+                        is_starred: row.get::<_, i32>(11)? == 1,
+                        position: row.get(12)?,
+                        created_at: row.get(13)?,
+                        updated_at: row.get(14)?,
+                    })
+                },
+            )?;
+
+            tx.commit()?;
+            Ok(new_content)
+        })();
+
+        match operation_result {
+            Ok(new_content) => Ok(new_content),
+            Err(err) => {
+                rollback_media_relocation(&rollback_actions);
+                Err(err.to_string())
             }
-        };
-
-        tx.execute(
-            "UPDATE contents
-             SET position = position + 1, updated_at = ?1
-             WHERE library_id = ?2 AND position >= ?3",
-            params![now, input.new_library_id, insertion_position],
-        )?;
-
-        tx.execute(
-            "DELETE FROM contents WHERE id = ?1",
-            params![input.content_id],
-        )?;
-
-        tx.execute(
-            "UPDATE contents SET position = position - 1, updated_at = ?1
-             WHERE library_id = ?2 AND position > ?3",
-            params![now, original_library_id, original_position],
-        )?;
-
-        let tags_json =
-            serde_json::to_string(&original_content.tags).unwrap_or_else(|_| "[]".to_string());
-        tx.execute(
-        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
-        params![
-                original_content.rapid_id,
-                input.new_library_id,
-                original_content.content_type,
-                original_content.text_value,
-                original_content.image_path,
-                original_content.video_path,
-                original_content.audio_path,
-                original_content.note_text,
-            original_content.note_image_path,
-            tags_json,
-            original_content.is_starred,
-            insertion_position,
-            now,
-            now,
-        ],
-    )?;
-
-        let new_content_id = tx.last_insert_rowid();
-        let new_content = tx.query_row(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
-             FROM contents WHERE id = ?1",
-            params![new_content_id],
-            |row| {
-                Ok(Content {
-                    id: row.get(0)?,
-                    rapid_id: row.get(1)?,
-                    library_id: row.get(2)?,
-                    content_type: row.get(3)?,
-                    text_value: row.get(4)?,
-                    image_path: row.get(5)?,
-                    video_path: row.get(6)?,
-                    audio_path: row.get(7)?,
-                    note_text: row.get(8)?,
-                    note_image_path: row.get(9)?,
-                    tags: parse_tags_json(
-                        &row.get::<_, Option<String>>(10)?
-                            .unwrap_or_else(|| "[]".to_string()),
-                    ),
-                    is_starred: row.get::<_, i32>(11)? == 1,
-                    position: row.get(12)?,
-                    created_at: row.get(13)?,
-                    updated_at: row.get(14)?,
-                })
-            },
-        )?;
-
-        tx.commit()?;
-        Ok(new_content)
+        }
     }
 
     pub(super) fn ensure_content_rapid_ids(&self) -> SqliteResult<()> {
@@ -891,6 +957,235 @@ fn collect_content_image_paths(content: &Content) -> HashSet<String> {
     insert_non_empty_path(&mut paths, &content.audio_path);
     insert_non_empty_path(&mut paths, &content.note_image_path);
     paths
+}
+
+#[derive(Clone, Copy)]
+enum MediaKind {
+    Image,
+    Video,
+    Audio,
+}
+
+enum MediaRelocationRollbackAction {
+    DeleteCopiedPath {
+        copied_path: PathBuf,
+    },
+    RestoreMovedPath {
+        original_path: PathBuf,
+        moved_path: PathBuf,
+    },
+}
+
+fn media_dir_name_for_library_type(
+    library_type: &str,
+    media_kind: MediaKind,
+) -> Option<&'static str> {
+    match (library_type, media_kind) {
+        ("clipboard", MediaKind::Image) => Some("clipboard_images"),
+        ("clipboard", MediaKind::Video) => Some("clipboard_videos"),
+        ("clipboard", MediaKind::Audio) => Some("clipboard_audios"),
+        ("custom", MediaKind::Image) => Some(CONTENT_IMAGE_DIR_NAME),
+        ("custom", MediaKind::Video) => Some(CONTENT_VIDEO_DIR_NAME),
+        ("custom", MediaKind::Audio) => Some(CONTENT_AUDIO_DIR_NAME),
+        _ => None,
+    }
+}
+
+fn relocate_moved_content_media_path(
+    db: &Database,
+    original_path: &Option<String>,
+    moving_content_id: i64,
+    source_library_type: &str,
+    target_library_type: &str,
+    media_kind: MediaKind,
+    app_data_dir: &Path,
+    rollback_actions: &mut Vec<MediaRelocationRollbackAction>,
+) -> Result<Option<String>, String> {
+    let Some(raw_path) = original_path.as_deref() else {
+        return Ok(None);
+    };
+    if raw_path.trim().is_empty() {
+        return Ok(original_path.clone());
+    }
+
+    let Some(source_dir_name) = media_dir_name_for_library_type(source_library_type, media_kind)
+    else {
+        return Ok(original_path.clone());
+    };
+    let Some(target_dir_name) = media_dir_name_for_library_type(target_library_type, media_kind)
+    else {
+        return Ok(original_path.clone());
+    };
+    if source_dir_name == target_dir_name {
+        return Ok(original_path.clone());
+    }
+
+    let canonical_source_path = match fs::canonicalize(raw_path) {
+        Ok(path) => path,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(original_path.clone()),
+        Err(err) => {
+            return Err(format!(
+                "Failed to resolve media path '{}' before library move: {}",
+                raw_path, err
+            ));
+        }
+    };
+
+    let canonical_app_data_dir =
+        fs::canonicalize(app_data_dir).unwrap_or_else(|_| app_data_dir.to_path_buf());
+    if !super::media_store::is_allowed_content_image_path(
+        &canonical_source_path,
+        &canonical_app_data_dir,
+    ) {
+        return Ok(original_path.clone());
+    }
+
+    let expected_source_dir = canonical_app_data_dir.join(source_dir_name);
+    if !canonical_source_path.starts_with(&expected_source_dir) {
+        return Ok(original_path.clone());
+    }
+
+    let target_dir = app_data_dir.join(target_dir_name);
+    fs::create_dir_all(&target_dir).map_err(|err| {
+        format!(
+            "Failed to create target media directory '{}' during library move: {}",
+            target_dir.display(),
+            err
+        )
+    })?;
+
+    let destination_path = build_unique_destination_path(&target_dir, &canonical_source_path);
+    let has_other_references = db
+        .has_references_to_image_path_except_content(
+            &canonical_source_path,
+            Some(moving_content_id),
+        )
+        .map_err(|e| e.to_string())?;
+
+    if has_other_references {
+        fs::copy(&canonical_source_path, &destination_path).map_err(|err| {
+            format!(
+                "Failed to copy shared media '{}' to '{}' during library move: {}",
+                canonical_source_path.display(),
+                destination_path.display(),
+                err
+            )
+        })?;
+        rollback_actions.push(MediaRelocationRollbackAction::DeleteCopiedPath {
+            copied_path: destination_path.clone(),
+        });
+    } else {
+        move_file_with_fallback(&canonical_source_path, &destination_path)?;
+        rollback_actions.push(MediaRelocationRollbackAction::RestoreMovedPath {
+            original_path: canonical_source_path,
+            moved_path: destination_path.clone(),
+        });
+    }
+
+    Ok(Some(destination_path.to_string_lossy().to_string()))
+}
+
+fn build_unique_destination_path(target_dir: &Path, source_path: &Path) -> PathBuf {
+    let file_name = source_path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| format!("moved_{}", chrono::Utc::now().timestamp_millis()));
+    let file_path = Path::new(&file_name);
+    let stem = file_path
+        .file_stem()
+        .map(|value| value.to_string_lossy().to_string())
+        .unwrap_or_else(|| "moved".to_string());
+    let extension = file_path
+        .extension()
+        .map(|value| value.to_string_lossy().to_string());
+
+    let mut counter: u64 = 0;
+    loop {
+        let candidate_name = if counter == 0 {
+            file_name.clone()
+        } else if let Some(ext) = extension.as_deref() {
+            format!("{}_{}.{}", stem, counter, ext)
+        } else {
+            format!("{}_{}", stem, counter)
+        };
+
+        let candidate_path = target_dir.join(candidate_name);
+        if !candidate_path.exists() {
+            return candidate_path;
+        }
+        counter += 1;
+    }
+}
+
+fn move_file_with_fallback(source_path: &Path, destination_path: &Path) -> Result<(), String> {
+    match fs::rename(source_path, destination_path) {
+        Ok(_) => Ok(()),
+        Err(rename_error) => {
+            fs::copy(source_path, destination_path).map_err(|copy_error| {
+                format!(
+                    "Failed to move media '{}' to '{}': rename error: {}, copy fallback error: {}",
+                    source_path.display(),
+                    destination_path.display(),
+                    rename_error,
+                    copy_error
+                )
+            })?;
+            fs::remove_file(source_path).map_err(|remove_error| {
+                let _ = fs::remove_file(destination_path);
+                format!(
+                    "Failed to remove source media '{}' after copy fallback while moving to '{}': {}",
+                    source_path.display(),
+                    destination_path.display(),
+                    remove_error
+                )
+            })?;
+            Ok(())
+        }
+    }
+}
+
+fn rollback_media_relocation(actions: &[MediaRelocationRollbackAction]) {
+    for action in actions.iter().rev() {
+        match action {
+            MediaRelocationRollbackAction::DeleteCopiedPath { copied_path } => {
+                if let Err(err) = fs::remove_file(copied_path) {
+                    if err.kind() != std::io::ErrorKind::NotFound {
+                        eprintln!(
+                            "[move_content_to_library] Failed to rollback copied media '{}': {}",
+                            copied_path.display(),
+                            err
+                        );
+                    }
+                }
+            }
+            MediaRelocationRollbackAction::RestoreMovedPath {
+                original_path,
+                moved_path,
+            } => {
+                if !moved_path.exists() {
+                    continue;
+                }
+                if let Some(parent_dir) = original_path.parent() {
+                    if let Err(err) = fs::create_dir_all(parent_dir) {
+                        eprintln!(
+                            "[move_content_to_library] Failed to recreate rollback directory '{}': {}",
+                            parent_dir.display(),
+                            err
+                        );
+                        continue;
+                    }
+                }
+                if let Err(err) = move_file_with_fallback(moved_path, original_path) {
+                    eprintln!(
+                        "[move_content_to_library] Failed to rollback moved media '{}' -> '{}': {}",
+                        moved_path.display(),
+                        original_path.display(),
+                        err
+                    );
+                }
+            }
+        }
+    }
 }
 
 pub(super) fn remove_content_image_file_if_unreferenced(
@@ -1058,9 +1353,7 @@ pub async fn move_content_to_library(
         .app_data_dir()
         .map_err(|error| format!("Failed to get app data directory: {}", error))?;
     crate::database::with_database(&app_handle, |db| {
-        let moved_content = db
-            .move_content_to_library(input)
-            .map_err(|error| error.to_string())?;
+        let moved_content = db.move_content_to_library(input, &app_data_dir)?;
         crate::database::enforce_library_item_limit_with_cleanup(
             db,
             moved_content.library_id,

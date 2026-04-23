@@ -1989,6 +1989,116 @@ mod tests {
     }
 
     #[test]
+    fn move_content_to_custom_library_relocates_clipboard_media_files() {
+        let db = setup_test_db();
+        let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+        let app_data_dir = temp_dir.path();
+
+        let clipboard = db
+            .create_library(CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: "clipboard".to_string(),
+            })
+            .expect("clipboard library should be created");
+        let custom = db
+            .create_library(CreateLibraryInput {
+                name: "Custom".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("custom library should be created");
+
+        for (content_type, source_dir_name, target_dir_name, file_name) in [
+            (
+                "image",
+                "clipboard_images",
+                CONTENT_IMAGE_DIR_NAME,
+                "source-image.png",
+            ),
+            (
+                "video",
+                "clipboard_videos",
+                CONTENT_VIDEO_DIR_NAME,
+                "source-video.mp4",
+            ),
+            (
+                "audio",
+                "clipboard_audios",
+                CONTENT_AUDIO_DIR_NAME,
+                "source-audio.wav",
+            ),
+        ] {
+            let source_dir = app_data_dir.join(source_dir_name);
+            fs::create_dir_all(&source_dir).expect("source media directory should be created");
+            let source_path = source_dir.join(file_name);
+            fs::write(&source_path, format!("{content_type}-payload").as_bytes())
+                .expect("source media file should be created");
+
+            let (image_path, video_path, audio_path) = match content_type {
+                "image" => (Some(source_path.to_string_lossy().to_string()), None, None),
+                "video" => (None, Some(source_path.to_string_lossy().to_string()), None),
+                "audio" => (None, None, Some(source_path.to_string_lossy().to_string())),
+                _ => unreachable!("unsupported media type in test setup"),
+            };
+
+            let content = db
+                .create_content(CreateContentInput {
+                    library_id: clipboard.id,
+                    content_type: content_type.to_string(),
+                    text_value: None,
+                    image_path,
+                    video_path,
+                    audio_path,
+                    note_text: None,
+                    note_image_path: None,
+                })
+                .expect("media content should be created in clipboard library");
+
+            let moved = db
+                .move_content_to_library(
+                    MoveContentInput {
+                        content_id: content.id,
+                        new_library_id: custom.id,
+                    },
+                    app_data_dir,
+                )
+                .expect("move should succeed");
+
+            let moved_path = match content_type {
+                "image" => moved.image_path.expect("moved image path should exist"),
+                "video" => moved.video_path.expect("moved video path should exist"),
+                "audio" => moved.audio_path.expect("moved audio path should exist"),
+                _ => unreachable!("unsupported media type in assertion"),
+            };
+
+            let moved_path_buf = PathBuf::from(&moved_path);
+            let target_dir = app_data_dir.join(target_dir_name);
+            assert!(
+                moved_path_buf.starts_with(&target_dir),
+                "moved {} file should be relocated to '{}' (actual '{}')",
+                content_type,
+                target_dir.display(),
+                moved_path_buf.display()
+            );
+            assert!(
+                !source_path.exists(),
+                "source {} file should be moved out of clipboard directory",
+                content_type
+            );
+            assert!(
+                moved_path_buf.exists(),
+                "target {} file should exist after move",
+                content_type
+            );
+            assert_eq!(
+                fs::read(&moved_path_buf).expect("moved file should be readable"),
+                format!("{content_type}-payload").as_bytes(),
+                "moved {} file bytes should be preserved",
+                content_type
+            );
+        }
+    }
+
+    #[test]
     fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
         let db = setup_test_db();
         let temp_dir = tempfile::tempdir().expect("temp dir should be created");
