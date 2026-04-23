@@ -37,6 +37,7 @@
           "$APPDATA/clipboard_images/**",
           "$APPDATA/clipboard_videos/**",
           "$APPDATA/clipboard_audios/**",
+          "$APPDATA/imported_media/**",
           "$APPDATA/imported_images/**"
         ]
       },

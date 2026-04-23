@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use std::fs;
 use std::io::{BufWriter, Cursor, Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
@@ -37,6 +37,20 @@ const COPYQ_MIME_NOTES: &str = "application/x-copyq-item-notes";
 const COPYQ_FILE_PREFIX: &str = "FILE:";
 const EXPORT_BUNDLE_MANIFEST_FILE: &str = "press-insert-custom-libraries.json";
 const EXPORT_BUNDLE_MEDIA_DIR: &str = "media";
+const IMPORTED_MEDIA_DIR_NAME: &str = "imported_media";
+const ZIP_MEMORY_LIMIT_RATIO_NUMERATOR: u64 = 30;
+const ZIP_MEMORY_LIMIT_RATIO_DENOMINATOR: u64 = 100;
+const FALLBACK_ZIP_MEMORY_LIMIT_BYTES: usize = 256 * 1024 * 1024;
+const ZIP_READ_CHUNK_BYTES: usize = 64 * 1024;
+const ALLOWED_RESTORE_MEDIA_DIR_NAMES: [&str; 7] = [
+    "clipboard_audios",
+    "clipboard_images",
+    "clipboard_videos",
+    "content_audios",
+    "content_images",
+    "content_videos",
+    IMPORTED_MEDIA_DIR_NAME,
+];
 
 const MAX_IMPORT_SIZE: usize = 50 * 1024 * 1024;
 const MAX_LIBRARY_NAME: usize = 50;
@@ -1015,11 +1029,84 @@ fn normalize_bundle_entry_key(name: &str) -> Result<String, String> {
     Ok(normalized)
 }
 
-fn parse_zip_bundle_payload(bytes: &[u8]) -> Result<(String, HashMap<String, Vec<u8>>), String> {
+#[cfg(target_os = "windows")]
+fn detect_device_memory_bytes() -> Option<u64> {
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+
+    let mut status = MEMORYSTATUSEX {
+        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: GlobalMemoryStatusEx requires a valid mutable pointer to MEMORYSTATUSEX.
+    // `status` is fully initialized and lives for the duration of the call.
+    let ok = unsafe { GlobalMemoryStatusEx(&mut status) }.is_ok();
+    if ok {
+        Some(status.ullTotalPhys)
+    } else {
+        None
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn detect_device_memory_bytes() -> Option<u64> {
+    None
+}
+
+fn zip_total_uncompressed_limit_bytes() -> usize {
+    let detected = detect_device_memory_bytes().and_then(|total| {
+        total
+            .checked_mul(ZIP_MEMORY_LIMIT_RATIO_NUMERATOR)
+            .and_then(|value| value.checked_div(ZIP_MEMORY_LIMIT_RATIO_DENOMINATOR))
+    });
+    detected
+        .and_then(|value| usize::try_from(value).ok())
+        .unwrap_or(FALLBACK_ZIP_MEMORY_LIMIT_BYTES)
+}
+
+fn format_megabytes(bytes: usize) -> String {
+    format!("{:.1}", bytes as f64 / (1024.0 * 1024.0))
+}
+
+fn read_zip_entry_with_total_limit<R: Read>(
+    reader: &mut R,
+    entry_name: &str,
+    total_uncompressed: &mut usize,
+    max_total_uncompressed: usize,
+) -> Result<Vec<u8>, String> {
+    let mut data = Vec::new();
+    let mut chunk = [0u8; ZIP_READ_CHUNK_BYTES];
+    loop {
+        let read = reader
+            .read(&mut chunk)
+            .map_err(|e| format!("Failed to read ZIP entry '{}': {}", entry_name, e))?;
+        if read == 0 {
+            break;
+        }
+
+        *total_uncompressed = total_uncompressed.saturating_add(read);
+        if *total_uncompressed > max_total_uncompressed {
+            return Err(format!(
+                "This import ZIP expands to {} MB, which exceeds the safe limit of {} MB for this device. Please reduce the import size and try again.",
+                format_megabytes(*total_uncompressed),
+                format_megabytes(max_total_uncompressed)
+            ));
+        }
+
+        data.extend_from_slice(&chunk[..read]);
+    }
+
+    Ok(data)
+}
+
+fn parse_zip_bundle_payload_with_limit(
+    bytes: &[u8],
+    max_total_uncompressed: usize,
+) -> Result<(String, HashMap<String, Vec<u8>>), String> {
     let cursor = Cursor::new(bytes);
     let mut archive = ZipArchive::new(cursor).map_err(|e| format!("Invalid ZIP archive: {}", e))?;
     let mut manifest_json: Option<String> = None;
     let mut assets: HashMap<String, Vec<u8>> = HashMap::new();
+    let mut total_uncompressed = 0usize;
 
     for index in 0..archive.len() {
         let mut entry = archive
@@ -1030,10 +1117,12 @@ fn parse_zip_bundle_payload(bytes: &[u8]) -> Result<(String, HashMap<String, Vec
         }
 
         let entry_name = normalize_bundle_entry_key(entry.name())?;
-        let mut data = Vec::new();
-        entry
-            .read_to_end(&mut data)
-            .map_err(|e| format!("Failed to read ZIP entry '{}': {}", entry_name, e))?;
+        let data = read_zip_entry_with_total_limit(
+            &mut entry,
+            &entry_name,
+            &mut total_uncompressed,
+            max_total_uncompressed,
+        )?;
 
         if entry_name.to_ascii_lowercase().ends_with(".json") {
             if entry_name != EXPORT_BUNDLE_MANIFEST_FILE {
@@ -1076,6 +1165,10 @@ fn parse_zip_bundle_payload(bytes: &[u8]) -> Result<(String, HashMap<String, Vec
     Ok((json_data, assets))
 }
 
+fn parse_zip_bundle_payload(bytes: &[u8]) -> Result<(String, HashMap<String, Vec<u8>>), String> {
+    parse_zip_bundle_payload_with_limit(bytes, zip_total_uncompressed_limit_bytes())
+}
+
 fn detect_and_normalize_import_input(
     json_data: Option<&str>,
     file_name: Option<&str>,
@@ -1085,14 +1178,6 @@ fn detect_and_normalize_import_input(
         let trimmed = encoded.trim();
         if trimmed.is_empty() {
             return Err("Import file data cannot be empty".to_string());
-        }
-
-        let approx_size = (trimmed.len() / 4) * 3;
-        if approx_size > MAX_IMPORT_SIZE {
-            return Err(format!(
-                "Import file is too large. Maximum supported size is {} MB",
-                MAX_IMPORT_SIZE / (1024 * 1024)
-            ));
         }
 
         let bytes = BASE64_ENGINE
@@ -1674,7 +1759,7 @@ fn detect_and_normalize_payload_with_assets(
     json_data: &str,
     bundle_assets: Option<&HashMap<String, Vec<u8>>>,
 ) -> Result<NormalizedPayload, String> {
-    if json_data.len() > MAX_IMPORT_SIZE {
+    if bundle_assets.is_none() && json_data.len() > MAX_IMPORT_SIZE {
         return Err(format!(
             "Import file is too large. Maximum supported size is {} MB",
             MAX_IMPORT_SIZE / (1024 * 1024)
@@ -2145,7 +2230,7 @@ fn resolve_import_image_dir(app_handle: &AppHandle) -> Result<PathBuf, String> {
         .path()
         .app_data_dir()
         .map_err(|e| format!("Failed to resolve app data directory: {}", e))?;
-    Ok(app_data_dir.join("imported_images"))
+    Ok(app_data_dir.join(IMPORTED_MEDIA_DIR_NAME))
 }
 
 fn ensure_import_image_dir(app_handle: &AppHandle) -> Result<PathBuf, String> {
@@ -2153,6 +2238,48 @@ fn ensure_import_image_dir(app_handle: &AppHandle) -> Result<PathBuf, String> {
     fs::create_dir_all(&image_dir)
         .map_err(|e| format!("Failed to create import image directory: {}", e))?;
     Ok(image_dir)
+}
+
+fn build_allowed_restore_media_dirs(app_data_dir: &Path) -> Vec<PathBuf> {
+    ALLOWED_RESTORE_MEDIA_DIR_NAMES
+        .iter()
+        .map(|dir_name| app_data_dir.join(dir_name))
+        .collect()
+}
+
+fn has_unsafe_path_components(path: &Path) -> bool {
+    path.components()
+        .any(|component| matches!(component, Component::ParentDir | Component::CurDir))
+}
+
+fn resolve_allowed_restore_path(restore_path: &str, fallback_dir: &Path) -> Option<PathBuf> {
+    let trimmed = restore_path.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    let candidate = PathBuf::from(trimmed);
+    if !candidate.is_absolute() || has_unsafe_path_components(&candidate) {
+        return None;
+    }
+
+    let parent = candidate.parent()?;
+    let file_name = candidate.file_name().and_then(|value| value.to_str())?;
+    if file_name.trim().is_empty() {
+        return None;
+    }
+
+    let app_data_dir = fallback_dir.parent()?;
+    let allowed_dirs = build_allowed_restore_media_dirs(app_data_dir);
+    let parent_key = normalize_path_key(parent);
+    if allowed_dirs
+        .iter()
+        .any(|allowed| normalize_path_key(allowed) == parent_key)
+    {
+        return Some(parent.join(file_name));
+    }
+
+    None
 }
 
 fn collect_referenced_image_paths(conn: &Connection) -> Result<HashSet<String>, String> {
@@ -2339,6 +2466,7 @@ fn should_reuse_existing_path_for_import_media(
     hash_cache: &mut FileHashCache,
     existing_path: &str,
     media: &NormalizedImage,
+    fallback_dir: &Path,
 ) -> bool {
     if let Some(restore_path) = media
         .restore_path
@@ -2346,8 +2474,12 @@ fn should_reuse_existing_path_for_import_media(
         .map(str::trim)
         .filter(|path| !path.is_empty())
     {
+        let Some(allowed_restore_path) = resolve_allowed_restore_path(restore_path, fallback_dir)
+        else {
+            return false;
+        };
         let existing_normalized = normalize_path_key(Path::new(existing_path));
-        let restore_normalized = normalize_path_key(Path::new(restore_path));
+        let restore_normalized = normalize_path_key(&allowed_restore_path);
         if existing_normalized != restore_normalized {
             return false;
         }
@@ -2365,52 +2497,59 @@ fn write_import_image(
         return Ok(cached.clone());
     }
 
+    let mut target_path: Option<PathBuf> = None;
     if let Some(restore_path) = image
         .restore_path
         .as_deref()
         .map(str::trim)
         .filter(|path| !path.is_empty())
     {
-        let target_path = PathBuf::from(restore_path);
-        if let Some(parent) = target_path.parent() {
-            if !parent.as_os_str().is_empty() {
-                fs::create_dir_all(parent).map_err(|e| {
-                    format!(
-                        "Failed to create restore directory '{}' for imported media: {}",
-                        parent.display(),
-                        e
-                    )
-                })?;
-            }
+        if let Some(resolved) = resolve_allowed_restore_path(restore_path, image_dir) {
+            target_path = Some(resolved);
+        } else {
+            eprintln!(
+                "[data_exchange] Unsafe original_path '{}' is outside allowed media directories; falling back to '{}'",
+                restore_path,
+                image_dir.display()
+            );
         }
-        fs::write(&target_path, &image.bytes).map_err(|e| {
-            format!(
-                "Failed to restore imported media to '{}': {}",
-                target_path.display(),
-                e
-            )
-        })?;
-        written_files.push(target_path.clone());
-
-        let final_path = target_path.to_string_lossy().to_string();
-        cached_paths.insert(image.sha256.clone(), final_path.clone());
-        return Ok(final_path);
     }
 
-    let short_hash = &image.sha256[..16.min(image.sha256.len())];
-    let file_name = format!(
-        "imported_{}_{}.{}",
-        Utc::now().timestamp_millis(),
-        short_hash,
-        ext_from_mime(image.mime.as_deref())
-    );
-    let file_path = image_dir.join(file_name);
+    let target_path = if let Some(path) = target_path {
+        path
+    } else {
+        let short_hash = &image.sha256[..16.min(image.sha256.len())];
+        let file_name = format!(
+            "imported_{}_{}.{}",
+            Utc::now().timestamp_millis(),
+            short_hash,
+            ext_from_mime(image.mime.as_deref())
+        );
+        image_dir.join(file_name)
+    };
 
-    fs::write(&file_path, &image.bytes)
-        .map_err(|e| format!("Failed to write imported image file: {}", e))?;
-    written_files.push(file_path.clone());
+    if let Some(parent) = target_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent).map_err(|e| {
+                format!(
+                    "Failed to create restore directory '{}' for imported media: {}",
+                    parent.display(),
+                    e
+                )
+            })?;
+        }
+    }
 
-    let final_path = file_path.to_string_lossy().to_string();
+    fs::write(&target_path, &image.bytes).map_err(|e| {
+        format!(
+            "Failed to write imported media file '{}': {}",
+            target_path.display(),
+            e
+        )
+    })?;
+    written_files.push(target_path.clone());
+
+    let final_path = target_path.to_string_lossy().to_string();
     cached_paths.insert(image.sha256.clone(), final_path.clone());
     Ok(final_path)
 }
@@ -2824,6 +2963,9 @@ fn run_import(
                                     &mut file_hash_cache,
                                     &path,
                                     image,
+                                    import_image_dir.as_ref().ok_or_else(|| {
+                                        "Import image directory is unavailable".to_string()
+                                    })?,
                                 ) {
                                     Some(path)
                                 } else {
@@ -2861,6 +3003,9 @@ fn run_import(
                                     &mut file_hash_cache,
                                     &path,
                                     video,
+                                    import_image_dir.as_ref().ok_or_else(|| {
+                                        "Import image directory is unavailable".to_string()
+                                    })?,
                                 ) {
                                     Some(path)
                                 } else {
@@ -2898,6 +3043,9 @@ fn run_import(
                                     &mut file_hash_cache,
                                     &path,
                                     audio,
+                                    import_image_dir.as_ref().ok_or_else(|| {
+                                        "Import image directory is unavailable".to_string()
+                                    })?,
                                 ) {
                                     Some(path)
                                 } else {
@@ -2933,6 +3081,9 @@ fn run_import(
                                         &mut file_hash_cache,
                                         &path,
                                         note_image,
+                                        import_image_dir.as_ref().ok_or_else(|| {
+                                            "Import image directory is unavailable".to_string()
+                                        })?,
                                     ) {
                                         Some(path)
                                     } else {
@@ -4964,6 +5115,63 @@ mod tests {
     }
 
     #[test]
+    fn parse_zip_bundle_payload_with_limit_rejects_when_uncompressed_bytes_exceed_limit() {
+        let zip_bytes =
+            build_test_zip_bundle(&sample_v1_json(), &[("media/asset.bin", b"1234567890")]);
+        let error = parse_zip_bundle_payload_with_limit(&zip_bytes, 8)
+            .expect_err("ZIP over configured limit should fail");
+        assert!(error.contains("exceeds the safe limit"));
+    }
+
+    #[test]
+    fn resolve_allowed_restore_path_only_accepts_whitelist_dirs() {
+        let dir = tempfile::tempdir().expect("create temp dir");
+        let app_data_dir = dir.path().join("app-data");
+        let fallback_dir = app_data_dir.join(IMPORTED_MEDIA_DIR_NAME);
+        fs::create_dir_all(&fallback_dir).expect("create fallback dir");
+
+        let allowed_path = app_data_dir.join("content_images").join("image.png");
+        let resolved = resolve_allowed_restore_path(&allowed_path.to_string_lossy(), &fallback_dir)
+            .expect("allowed path should pass whitelist");
+        assert_eq!(resolved, allowed_path);
+
+        let outside_path = dir.path().join("outside").join("image.png");
+        assert!(
+            resolve_allowed_restore_path(&outside_path.to_string_lossy(), &fallback_dir).is_none(),
+            "outside path should be rejected"
+        );
+    }
+
+    #[test]
+    fn write_import_image_falls_back_when_restore_path_is_not_whitelisted() {
+        let dir = tempfile::tempdir().expect("create temp dir");
+        let fallback_dir = dir.path().join("app-data").join(IMPORTED_MEDIA_DIR_NAME);
+        fs::create_dir_all(&fallback_dir).expect("create fallback dir");
+        let unsafe_restore = dir.path().join("outside").join("unsafe.png");
+
+        let image = NormalizedImage {
+            bytes: b"abc".to_vec(),
+            mime: Some("image/png".to_string()),
+            sha256: hash_hex(b"abc"),
+            restore_path: Some(unsafe_restore.to_string_lossy().to_string()),
+        };
+
+        let mut cache = HashMap::new();
+        let mut written_files = Vec::new();
+        let path = write_import_image(&fallback_dir, &image, &mut cache, &mut written_files)
+            .expect("fallback write should succeed");
+
+        assert!(
+            Path::new(&path).starts_with(&fallback_dir),
+            "unsafe restore path should fall back to imported media dir"
+        );
+        assert!(
+            !unsafe_restore.exists(),
+            "unsafe restore target should not be written"
+        );
+    }
+
+    #[test]
     fn remove_unreferenced_files_keeps_referenced_and_deletes_orphans() {
         let dir = tempfile::tempdir().expect("create temp dir");
         let keep_path = dir.path().join("keep.png");
@@ -5026,7 +5234,12 @@ mod tests {
     #[test]
     fn should_reuse_existing_path_for_import_media_respects_restore_path() {
         let dir = tempfile::tempdir().expect("create temp dir");
-        let image_path = dir.path().join("image.bin");
+        let app_data_dir = dir.path().join("app-data");
+        let fallback_dir = app_data_dir.join(IMPORTED_MEDIA_DIR_NAME);
+        fs::create_dir_all(&fallback_dir).expect("create fallback dir");
+        let image_path = app_data_dir.join("content_images").join("image.bin");
+        fs::create_dir_all(image_path.parent().expect("image parent"))
+            .expect("create allowed media dir");
         fs::write(&image_path, b"abc").expect("write image file");
         let image_path_string = image_path.to_string_lossy().to_string();
         let mut hash_cache = FileHashCache::new();
@@ -5040,7 +5253,8 @@ mod tests {
         assert!(should_reuse_existing_path_for_import_media(
             &mut hash_cache,
             &image_path_string,
-            &matching_restore
+            &matching_restore,
+            &fallback_dir
         ));
 
         let different_restore = NormalizedImage {
@@ -5053,7 +5267,8 @@ mod tests {
             !should_reuse_existing_path_for_import_media(
                 &mut hash_cache,
                 &image_path_string,
-                &different_restore
+                &different_restore,
+                &fallback_dir
             ),
             "different restore path should force rewrite"
         );
