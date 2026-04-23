@@ -10,6 +10,7 @@ import { resolveDestinationIndexFromInsertion } from "../utils/contentReorder";
 import { useProjectedLibraryReorderStore } from "../store";
 import {
   getDraggedCenterX,
+  getPointerClientXFromActivatorEvent,
   getLibraryAutoScrollDelta,
   resolveLibraryInsertionIndexFromDraggedCenter,
 } from "../utils/libraryReorder";
@@ -177,10 +178,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const sortableItemNodesRef = useRef(new Map<string, HTMLDivElement>());
   const libraryDragRuntimeRef = useRef<{
     activeLibraryId: string | null;
-    dragCenterX: number | null;
+    pointerClientX: number | null;
   }>({
     activeLibraryId: null,
-    dragCenterX: null,
+    pointerClientX: null,
   });
   const setProjectedLibraryReorderPlacement = useProjectedLibraryReorderStore(
     (state) => state.setProjectedLibraryReorderPlacement
@@ -219,7 +220,9 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         setDragOverLibraryId(null);
         libraryDragRuntimeRef.current = {
           activeLibraryId: String(event.active.id),
-          dragCenterX: getDraggedCenterX(event.active.rect?.current, 0),
+          pointerClientX:
+            getPointerClientXFromActivatorEvent(event.activatorEvent) ??
+            getDraggedCenterX(event.active.rect?.current, 0),
         };
         setLibraryDragPreview({
           activeLibraryId: String(event.active.id),
@@ -239,9 +242,12 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       if (activeData?.type === "library") {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
+        const fallbackPointerClientX =
+          getPointerClientXFromActivatorEvent(event.activatorEvent) ??
+          getDraggedCenterX(event.active.rect?.current, event.delta?.x ?? 0);
         libraryDragRuntimeRef.current = {
           activeLibraryId: String(event.active.id),
-          dragCenterX: getDraggedCenterX(event.active.rect?.current, event.delta?.x ?? 0),
+          pointerClientX: libraryDragRuntimeRef.current.pointerClientX ?? fallbackPointerClientX,
         };
         computeAndApplyLibraryReorderProjection();
         return;
@@ -289,7 +295,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const resetLibraryReorderUi = useCallback(() => {
     libraryDragRuntimeRef.current = {
       activeLibraryId: null,
-      dragCenterX: null,
+      pointerClientX: null,
     };
     setLibraryDragPreview({
       activeLibraryId: null,
@@ -308,15 +314,36 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     }
     sortableItemNodesRef.current.delete(libraryId);
   }, []);
+  const updateLibraryDragPointerClientX = useCallback((clientX: number) => {
+    if (Number.isNaN(clientX)) {
+      return;
+    }
+
+    if (!libraryDragRuntimeRef.current.activeLibraryId) {
+      return;
+    }
+
+    if (
+      libraryDragRuntimeRef.current.pointerClientX != null &&
+      Math.abs(libraryDragRuntimeRef.current.pointerClientX - clientX) < 0.5
+    ) {
+      return;
+    }
+
+    libraryDragRuntimeRef.current = {
+      ...libraryDragRuntimeRef.current,
+      pointerClientX: clientX,
+    };
+  }, []);
   const computeLibraryInsertionIndex = useCallback(
-    (activeLibraryId: string | null, dragCenterX: number | null): number | null => {
+    (activeLibraryId: string | null, pointerClientX: number | null): number | null => {
       if (!activeLibraryId) {
         return null;
       }
 
       return resolveLibraryInsertionIndexFromDraggedCenter({
         activeLibraryId,
-        dragCenterX,
+        dragCenterX: pointerClientX,
         orderedLibraryIds: customLibraries.map((library) => library.id),
         getItemRect: (libraryId) => {
           return sortableItemNodesRef.current.get(libraryId)?.getBoundingClientRect() ?? null;
@@ -326,7 +353,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     [customLibraries]
   );
   const computeAndApplyLibraryReorderProjection = useCallback(() => {
-    const { activeLibraryId, dragCenterX } = libraryDragRuntimeRef.current;
+    const { activeLibraryId, pointerClientX } = libraryDragRuntimeRef.current;
     if (!activeLibraryId) {
       clearProjectedLibraryReorderPlacement();
       hideLibraryDropLine();
@@ -339,7 +366,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     }
 
     const stripRect = strip.getBoundingClientRect();
-    const autoScrollDelta = getLibraryAutoScrollDelta(dragCenterX, stripRect);
+    const autoScrollDelta = getLibraryAutoScrollDelta(pointerClientX, stripRect);
     if (autoScrollDelta !== 0) {
       const maxScrollLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
       const nextScrollLeft = Math.max(
@@ -351,7 +378,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       }
     }
 
-    const insertionIndex = computeLibraryInsertionIndex(activeLibraryId, dragCenterX);
+    const insertionIndex = computeLibraryInsertionIndex(activeLibraryId, pointerClientX);
     if (insertionIndex == null) {
       clearProjectedLibraryReorderPlacement();
       hideLibraryDropLine();
@@ -380,6 +407,39 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     hideLibraryDropLine,
     setProjectedLibraryReorderPlacement,
   ]);
+
+  useEffect(() => {
+    if (!libraryDragPreview.activeLibraryId) {
+      return;
+    }
+
+    // DnD Kit's move delta is already modifier-adjusted. Track the raw pointer so
+    // library projection can still reach the last gap when the dragged tab is
+    // visually clamped by the scroll container edge.
+    const handlePointerMove = (event: PointerEvent) => {
+      updateLibraryDragPointerClientX(event.clientX);
+    };
+    const handleMouseMove = (event: MouseEvent) => {
+      updateLibraryDragPointerClientX(event.clientX);
+    };
+    const handleTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0] || event.changedTouches[0];
+      if (!touch) {
+        return;
+      }
+      updateLibraryDragPointerClientX(touch.clientX);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: true });
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("touchmove", handleTouchMove);
+    };
+  }, [libraryDragPreview.activeLibraryId, updateLibraryDragPointerClientX]);
   const syncLibraryDropLine = useCallback(
     (activeLibraryId: string | null, insertionIndex: number | null) => {
       if (!activeLibraryId || insertionIndex === null) {

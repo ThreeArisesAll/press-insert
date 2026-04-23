@@ -243,6 +243,174 @@ describe("LibraryList drag cancel cleanup", () => {
     expect(screen.queryByTestId("library-drop-line-indicator")).toBeNull();
   });
 
+  it("uses the raw pointer X when the dragged tab is clamped at the strip edge", () => {
+    const { container } = render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    const strip = container.querySelector(".overflow-x-auto") as HTMLDivElement;
+    const viewport = strip.parentElement as HTMLDivElement;
+    const sourceItem = container.querySelector('[data-library-item="1"]')
+      ?.parentElement as HTMLDivElement;
+    const targetItem = container.querySelector('[data-library-item="2"]')
+      ?.parentElement as HTMLDivElement;
+    const otherItem = container.querySelector('[data-library-item="3"]')
+      ?.parentElement as HTMLDivElement;
+
+    Object.defineProperty(strip, "scrollWidth", {
+      configurable: true,
+      value: 264,
+    });
+    Object.defineProperty(strip, "clientWidth", {
+      configurable: true,
+      value: 264,
+    });
+
+    Object.defineProperty(viewport, "getBoundingClientRect", {
+      configurable: true,
+      value: () =>
+        ({
+          x: 20,
+          y: 0,
+          left: 20,
+          top: 0,
+          right: 284,
+          bottom: 40,
+          width: 264,
+          height: 40,
+          toJSON: () => ({}),
+        } as DOMRect),
+    });
+
+    Object.defineProperty(sourceItem, "getBoundingClientRect", {
+      configurable: true,
+      value: () =>
+        ({
+          x: 20,
+          y: 0,
+          left: 20,
+          top: 0,
+          right: 120,
+          bottom: 40,
+          width: 100,
+          height: 40,
+          toJSON: () => ({}),
+        } as DOMRect),
+    });
+
+    Object.defineProperty(targetItem, "getBoundingClientRect", {
+      configurable: true,
+      value: () =>
+        ({
+          x: 132,
+          y: 0,
+          left: 132,
+          top: 0,
+          right: 212,
+          bottom: 40,
+          width: 80,
+          height: 40,
+          toJSON: () => ({}),
+        } as DOMRect),
+    });
+
+    Object.defineProperty(otherItem, "getBoundingClientRect", {
+      configurable: true,
+      value: () =>
+        ({
+          x: 226,
+          y: 0,
+          left: 226,
+          top: 0,
+          right: 284,
+          bottom: 40,
+          width: 58,
+          height: 40,
+          toJSON: () => ({}),
+        } as DOMRect),
+    });
+
+    act(() => {
+      latestMonitorCallbacks?.onDragStart?.({
+        active: {
+          id: "1",
+          rect: {
+            current: {
+              initial: {
+                left: 20,
+                right: 120,
+              },
+              translated: null,
+            },
+          },
+          data: {
+            current: {
+              type: "library",
+            },
+          },
+        },
+        activatorEvent: new MouseEvent("mousedown", {
+          clientX: 70,
+          clientY: 20,
+        }),
+      });
+    });
+
+    fireEvent.mouseMove(window, {
+      clientX: 330,
+      clientY: 20,
+    });
+
+    act(() => {
+      latestMonitorCallbacks?.onDragMove?.({
+        active: {
+          id: "1",
+          rect: {
+            current: {
+              initial: {
+                left: 20,
+                right: 120,
+              },
+              translated: {
+                left: 184,
+                right: 284,
+              },
+            },
+          },
+          data: {
+            current: {
+              type: "library",
+            },
+          },
+        },
+        activatorEvent: new MouseEvent("mousedown", {
+          clientX: 70,
+          clientY: 20,
+        }),
+        over: null,
+        delta: {
+          x: 164,
+          y: 0,
+        },
+      });
+    });
+
+    expect(
+      useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()
+    ).toEqual({
+      activeLibraryId: "1",
+      insertionIndex: 3,
+    });
+    expect(screen.getByTestId("library-drop-line-indicator")).toHaveStyle({ left: "264px" });
+  });
+
   it("keeps the drop line hidden until the drag crosses the hovered library midpoint", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>

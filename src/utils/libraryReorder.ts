@@ -1,4 +1,5 @@
 import type { ClientRect } from "@dnd-kit/core";
+import { getEventCoordinates } from "@dnd-kit/utilities";
 
 const LIBRARY_AUTO_SCROLL_EDGE_PX = 56;
 const LIBRARY_AUTO_SCROLL_MAX_STEP_PX = 22;
@@ -24,6 +25,21 @@ export const getDraggedCenterX = (
   }
 
   return null;
+};
+
+export const getPointerClientXFromActivatorEvent = (
+  event: Event | null | undefined
+): number | null => {
+  if (!event) {
+    return null;
+  }
+
+  const coordinates = getEventCoordinates(event);
+  if (!coordinates || Number.isNaN(coordinates.x)) {
+    return null;
+  }
+
+  return coordinates.x;
 };
 
 export const resolveLibraryInsertionIndex = ({
