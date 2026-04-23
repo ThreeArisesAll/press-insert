@@ -658,11 +658,12 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         // If pointer is already over a different library zone, preserve cross-library intent.
         // Otherwise, keep rect-content priority to support same-library row-gap reorder.
         const hasPointerCrossLibraryTarget = pointerLibraryDroppables.some((collision) => {
-          const id = String(collision.id);
-          if (!id.startsWith("library-")) return false;
-          const parsed = Number(id.replace("library-", ""));
-          if (Number.isNaN(parsed) || activeSourceLibraryId == null) return false;
-          return parsed !== activeSourceLibraryId;
+          const targetLibraryId = parseLibraryTargetId(String(collision.id));
+          return (
+            targetLibraryId !== null &&
+            activeSourceLibraryId != null &&
+            targetLibraryId !== activeSourceLibraryId
+          );
         });
 
         if (hasPointerCrossLibraryTarget) {

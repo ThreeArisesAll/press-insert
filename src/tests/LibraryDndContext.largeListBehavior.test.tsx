@@ -305,6 +305,37 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(collisions?.[0]?.id).toBe("library-2");
   });
 
+  it("should preserve cross-library pointer intent for raw sortable library ids", () => {
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: "Clipboard History", library_type: "clipboard" }),
+      createMockLibrary({ id: 2, name: "Custom" }),
+    ];
+
+    render(
+      <LibraryDndContext libraries={libraries} contents={[]} onMoveContent={vi.fn()}>
+        <div data-testid="children">Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedCollisionDetection).toBeTypeOf("function");
+
+    // Pointer indicates the sortable library tab item rather than the outer droppable wrapper.
+    vi.mocked(pointerWithin).mockReturnValueOnce([{ id: "2" }] as any);
+    // Drag rect still overlaps source-library content rows near the boundary.
+    vi.mocked(rectIntersection).mockReturnValueOnce([{ id: "2-1" }] as any);
+
+    const collisions = capturedCollisionDetection?.({
+      active: {
+        id: "1-1",
+        data: { current: { type: "content" } },
+      },
+      pointerCoordinates: { x: 100, y: 100 },
+      droppableRects: new Map(),
+    });
+
+    expect(collisions?.[0]?.id).toBe("2");
+  });
+
   it("should prioritize cross-library library targets while Shift is held", () => {
     const libraries: Library[] = [
       createMockLibrary({ id: 1, name: "Clipboard History", library_type: "clipboard" }),
