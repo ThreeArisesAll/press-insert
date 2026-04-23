@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, act, fireEvent, screen } from "@testing-library/react";
 import { DndContext, useDndMonitor } from "@dnd-kit/core";
 import { LibraryList, type Library as LibraryListItem } from "../components/LibraryList";
+import { useProjectedLibraryReorderStore } from "../store";
 
 let latestMonitorCallbacks: Record<string, ((event: unknown) => void) | undefined> | null = null;
 
@@ -25,6 +26,7 @@ describe("LibraryList drag cancel cleanup", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     latestMonitorCallbacks = null;
+    useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
     vi.mocked(useDndMonitor).mockImplementation((callbacks) => {
       latestMonitorCallbacks = callbacks as Record<string, ((event: unknown) => void) | undefined>;
     });
@@ -206,14 +208,25 @@ describe("LibraryList drag cancel cleanup", () => {
       latestMonitorCallbacks?.onDragMove?.({
         active: {
           id: "1",
+          rect: {
+            current: {
+              initial: null,
+              translated: {
+                left: 150,
+                right: 210,
+              },
+            },
+          },
           data: {
             current: {
               type: "library",
             },
           },
         },
-        over: {
-          id: "2",
+        over: null,
+        delta: {
+          x: 0,
+          y: 0,
         },
       });
     });
@@ -299,8 +312,8 @@ describe("LibraryList drag cancel cleanup", () => {
       '[data-library-item="3"]'
     ) as HTMLDivElement | null;
 
-    expect(targetLibraryItemBeforeDrag?.className).toContain("hover:bg-surface-variant");
-    expect(otherLibraryItemBeforeDrag?.className).toContain("hover:bg-surface-variant");
+    expect(targetLibraryItemBeforeDrag?.className).toContain("hover:text-primary");
+    expect(otherLibraryItemBeforeDrag?.className).toContain("hover:text-primary");
 
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({
@@ -322,8 +335,8 @@ describe("LibraryList drag cancel cleanup", () => {
       '[data-library-item="3"]'
     ) as HTMLDivElement | null;
 
-    expect(targetLibraryItemDuringDrag?.className).not.toContain("hover:bg-surface-variant");
-    expect(otherLibraryItemDuringDrag?.className).not.toContain("hover:bg-surface-variant");
+    expect(targetLibraryItemDuringDrag?.className).not.toContain("hover:text-primary");
+    expect(otherLibraryItemDuringDrag?.className).not.toContain("hover:text-primary");
 
     act(() => {
       latestMonitorCallbacks?.onDragCancel?.({});
@@ -336,8 +349,8 @@ describe("LibraryList drag cancel cleanup", () => {
       '[data-library-item="3"]'
     ) as HTMLDivElement | null;
 
-    expect(targetLibraryItemAfterCancel?.className).toContain("hover:bg-surface-variant");
-    expect(otherLibraryItemAfterCancel?.className).toContain("hover:bg-surface-variant");
+    expect(targetLibraryItemAfterCancel?.className).toContain("hover:text-primary");
+    expect(otherLibraryItemAfterCancel?.className).toContain("hover:text-primary");
   });
 
   it("flips the library drop line to the midpoint of the target gap when dragging backward", () => {
@@ -358,14 +371,25 @@ describe("LibraryList drag cancel cleanup", () => {
       latestMonitorCallbacks?.onDragMove?.({
         active: {
           id: "3",
+          rect: {
+            current: {
+              initial: null,
+              translated: {
+                left: 60,
+                right: 120,
+              },
+            },
+          },
           data: {
             current: {
               type: "library",
             },
           },
         },
-        over: {
-          id: "2",
+        over: null,
+        delta: {
+          x: 0,
+          y: 0,
         },
       });
     });

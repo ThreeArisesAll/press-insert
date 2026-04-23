@@ -42,13 +42,12 @@ import {
 import { arrayMove } from "@dnd-kit/sortable";
 import { restrictToFirstScrollableAncestor } from "@dnd-kit/modifiers";
 import { Content, Library } from "../types";
-import { useProjectedDropPlacementStore } from "../store";
+import { useProjectedDropPlacementStore, useProjectedLibraryReorderStore } from "../store";
 import {
   evaluateStarGroupReorder,
   resolveDestinationIndexFromInsertion,
   sortContentsForDisplay,
 } from "../utils/contentReorder";
-import { getDraggedCenterX, resolveLibraryInsertionIndex } from "../utils/libraryReorder";
 
 const DRAGGING_CURSOR_CLASS = "dragging-cursor-grabbing";
 
@@ -153,10 +152,6 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
   const isShiftPressedRef = useRef(false);
   // Prevent duplicate reorder calls during RAF callbacks
   const isReorderingRef = useRef(false);
-  const lastLibraryDragOverRef = useRef<{
-    id: string;
-    rect: DragEndEvent["over"] extends { rect: infer R } ? R : never;
-  } | null>(null);
 
   useEffect(() => {
     const capabilities = detectDeviceCapabilities();
@@ -328,56 +323,49 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       // Check if this is a library reorder operation
       const activeData = active.data.current as { type?: string; libraryId?: number } | undefined;
       if (activeData?.type === "library" && onReorderLibraries) {
-        const effectiveOver =
-          over ??
-          (lastLibraryDragOverRef.current
-            ? {
-                id: lastLibraryDragOverRef.current.id,
-                rect: lastLibraryDragOverRef.current.rect,
-              }
-            : null);
+        const projectedLibraryReorderPlacement = useProjectedLibraryReorderStore
+          .getState()
+          .getProjectedLibraryReorderPlacement();
+        useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
 
-        lastLibraryDragOverRef.current = null;
-
-        if (!effectiveOver || active.id === effectiveOver.id) {
+        if (
+          !projectedLibraryReorderPlacement ||
+          projectedLibraryReorderPlacement.activeLibraryId !== String(active.id)
+        ) {
           return;
         }
 
-        // Normalize library IDs from both sortable ids ("2") and droppable zone ids ("library-2")
         const activeLibraryId = parseLibraryTargetId(String(active.id));
-        const overLibraryId = parseLibraryTargetId(String(effectiveOver.id));
-
-        if (activeLibraryId == null || overLibraryId == null || activeLibraryId === overLibraryId) {
+        if (activeLibraryId == null) {
           return;
         }
 
-        // Find and reorder libraries
-        const oldIndex = libraries.findIndex((lib) => lib.id === activeLibraryId);
-        const overIndex = libraries.findIndex((lib) => lib.id === overLibraryId);
-
-        if (oldIndex !== -1 && overIndex !== -1) {
-          const insertionIndex = resolveLibraryInsertionIndex({
-            activeIndex: oldIndex,
-            overIndex,
-            itemCount: libraries.length,
-            dragCenterX: getDraggedCenterX(active.rect?.current, event.delta?.x ?? 0),
-            overRect: effectiveOver.rect,
-          });
-          const newIndex = resolveDestinationIndexFromInsertion(
-            insertionIndex,
-            oldIndex,
-            libraries.length
-          );
-          if (newIndex === oldIndex) {
-            return;
-          }
-          const reorderedLibraries = arrayMove(libraries, oldIndex, newIndex);
-          onReorderLibraries(reorderedLibraries);
+        const clipboardLibraries = libraries.filter(
+          (library) => library.library_type === "clipboard"
+        );
+        const customLibraries = libraries.filter((library) => library.library_type !== "clipboard");
+        const oldIndex = customLibraries.findIndex((library) => library.id === activeLibraryId);
+        if (oldIndex === -1) {
+          return;
         }
+
+        const newIndex = resolveDestinationIndexFromInsertion(
+          projectedLibraryReorderPlacement.insertionIndex,
+          oldIndex,
+          customLibraries.length
+        );
+        if (newIndex === oldIndex) {
+          return;
+        }
+
+        const reorderedLibraries = [
+          ...clipboardLibraries,
+          ...arrayMove(customLibraries, oldIndex, newIndex),
+        ];
+        onReorderLibraries(reorderedLibraries);
         return;
       }
-
-      lastLibraryDragOverRef.current = null;
+      useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
 
       // Content move operation
       // Parse source library ID from event (not from state) to avoid race conditions
@@ -747,28 +735,12 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       sensors={sensors}
       collisionDetection={customCollisionDetection}
       onDragStart={() => {
-        lastLibraryDragOverRef.current = null;
+        useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
         setDraggingCursor(true);
-      }}
-      onDragOver={(event) => {
-        const activeData = event.active.data.current as { type?: string } | undefined;
-        if (activeData?.type !== "library" || !event.over || event.active.id === event.over.id) {
-          return;
-        }
-
-        const overLibraryId = parseLibraryTargetId(String(event.over.id));
-        if (overLibraryId == null) {
-          return;
-        }
-
-        lastLibraryDragOverRef.current = {
-          id: String(event.over.id),
-          rect: event.over.rect,
-        };
       }}
       onDragEnd={handleDragEnd}
       onDragCancel={() => {
-        lastLibraryDragOverRef.current = null;
+        useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
         setDraggingCursor(false);
       }}
       autoScroll

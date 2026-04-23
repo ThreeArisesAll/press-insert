@@ -12,6 +12,7 @@ export { useModalStore } from "./useModalStore";
 export type { LongTextEditSource } from "./useModalStore";
 export { useAppStore } from "./useAppStore";
 export { useProjectedDropPlacementStore } from "./useProjectedDropPlacementStore";
+export { useProjectedLibraryReorderStore } from "./useProjectedLibraryReorderStore";
 export { useNotificationStore } from "./useNotificationStore";
 export { useTemplateVariablesStore } from "./useTemplateVariablesStore";
 

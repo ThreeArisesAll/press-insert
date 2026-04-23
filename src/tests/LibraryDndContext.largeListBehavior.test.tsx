@@ -2,23 +2,21 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { LibraryDndContext } from "../components/LibraryDndContext";
 import type { Content, Library } from "../types";
-import { useProjectedDropPlacementStore } from "../store";
+import { useProjectedDropPlacementStore, useProjectedLibraryReorderStore } from "../store";
 import { pointerWithin, rectIntersection } from "@dnd-kit/core";
 
 let capturedCollisionDetection: ((args: any) => any) | null = null;
 let capturedSensors: any = null;
 let capturedOnDragEnd: ((event: any) => Promise<void> | void) | null = null;
-let capturedOnDragOver: ((event: any) => void) | null = null;
 
 vi.mock("@dnd-kit/core", async () => {
   const actual = await vi.importActual<typeof import("@dnd-kit/core")>("@dnd-kit/core");
   return {
     ...actual,
-    DndContext: ({ children, collisionDetection, sensors, onDragEnd, onDragOver }: any) => {
+    DndContext: ({ children, collisionDetection, sensors, onDragEnd }: any) => {
       capturedCollisionDetection = collisionDetection;
       capturedSensors = sensors;
       capturedOnDragEnd = onDragEnd;
-      capturedOnDragOver = onDragOver;
       return <div data-testid="dnd-context">{children}</div>;
     },
     DragOverlay: ({ children }: any) => <div data-testid="drag-overlay">{children}</div>,
@@ -57,9 +55,9 @@ describe("LibraryDndContext - Large List Behavior", () => {
     capturedCollisionDetection = null;
     capturedSensors = null;
     capturedOnDragEnd = null;
-    capturedOnDragOver = null;
     vi.clearAllMocks();
     useProjectedDropPlacementStore.getState().clearAllProjectedDropPlacements();
+    useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
   });
 
   it("should keep content-level collision in large libraries (no library-only fallback)", () => {
@@ -753,7 +751,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     rafSpy.mockRestore();
   });
 
-  it("should reorder libraries when drag over target is a library-zone id", async () => {
+  it("should reorder libraries using projected geometry placement", async () => {
     const libraries: Library[] = [
       createMockLibrary({
         id: 1,
@@ -778,6 +776,10 @@ describe("LibraryDndContext - Large List Behavior", () => {
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
+    useProjectedLibraryReorderStore.getState().setProjectedLibraryReorderPlacement({
+      activeLibraryId: "2",
+      insertionIndex: 2,
+    });
 
     await act(async () => {
       await capturedOnDragEnd?.({
@@ -785,9 +787,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
           id: "2",
           data: { current: { type: "library" } },
         },
-        over: {
-          id: "library-3",
-        },
+        over: null,
       });
     });
 
@@ -821,33 +821,18 @@ describe("LibraryDndContext - Large List Behavior", () => {
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
+    useProjectedLibraryReorderStore.getState().setProjectedLibraryReorderPlacement({
+      activeLibraryId: "2",
+      insertionIndex: 1,
+    });
 
     await act(async () => {
       await capturedOnDragEnd?.({
         active: {
           id: "2",
-          rect: {
-            current: {
-              initial: null,
-              translated: {
-                left: 90,
-                right: 150,
-              },
-            },
-          },
           data: { current: { type: "library" } },
         },
-        over: {
-          id: "3",
-          rect: {
-            left: 102,
-            right: 182,
-          },
-        },
-        delta: {
-          x: 0,
-          y: 0,
-        },
+        over: null,
       });
     });
 
@@ -878,47 +863,19 @@ describe("LibraryDndContext - Large List Behavior", () => {
       </LibraryDndContext>
     );
 
-    expect(capturedOnDragOver).toBeTypeOf("function");
     expect(capturedOnDragEnd).toBeTypeOf("function");
-
-    act(() => {
-      capturedOnDragOver?.({
-        active: {
-          id: "2",
-          data: { current: { type: "library" } },
-        },
-        over: {
-          id: "3",
-          rect: {
-            left: 220,
-            right: 320,
-            top: 0,
-            bottom: 40,
-          },
-        },
-      });
+    useProjectedLibraryReorderStore.getState().setProjectedLibraryReorderPlacement({
+      activeLibraryId: "2",
+      insertionIndex: 2,
     });
 
     await act(async () => {
       await capturedOnDragEnd?.({
         active: {
           id: "2",
-          rect: {
-            current: {
-              initial: null,
-              translated: {
-                left: 330,
-                right: 390,
-              },
-            },
-          },
           data: { current: { type: "library" } },
         },
         over: null,
-        delta: {
-          x: 0,
-          y: 0,
-        },
       });
     });
 

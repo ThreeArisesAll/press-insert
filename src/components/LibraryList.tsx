@@ -7,7 +7,12 @@ import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicator
 import { Tooltip } from "./Tooltip";
 import { Library as LibraryType } from "../types";
 import { resolveDestinationIndexFromInsertion } from "../utils/contentReorder";
-import { getDraggedCenterX, resolveLibraryInsertionIndex } from "../utils/libraryReorder";
+import { useProjectedLibraryReorderStore } from "../store";
+import {
+  getDraggedCenterX,
+  getLibraryAutoScrollDelta,
+  resolveLibraryInsertionIndexFromDraggedCenter,
+} from "../utils/libraryReorder";
 
 /**
  * Simplified library interface for LibraryList component
@@ -170,6 +175,19 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const allLibrariesButtonRef = useRef<HTMLButtonElement>(null);
   const allLibrariesListRef = useRef<HTMLUListElement>(null);
   const sortableItemNodesRef = useRef(new Map<string, HTMLDivElement>());
+  const libraryDragRuntimeRef = useRef<{
+    activeLibraryId: string | null;
+    dragCenterX: number | null;
+  }>({
+    activeLibraryId: null,
+    dragCenterX: null,
+  });
+  const setProjectedLibraryReorderPlacement = useProjectedLibraryReorderStore(
+    (state) => state.setProjectedLibraryReorderPlacement
+  );
+  const clearProjectedLibraryReorderPlacement = useProjectedLibraryReorderStore(
+    (state) => state.clearProjectedLibraryReorderPlacement
+  );
 
   const parseLibraryOverId = (overId: string | null): number | null => {
     if (!overId) return null;
@@ -195,27 +213,23 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       if (activeData?.type === "content" && activeData?.libraryId !== undefined) {
         setDragSourceLibraryId(activeData.libraryId);
         setDragOverLibraryId(null);
-        setLibraryDragPreview({
-          activeLibraryId: null,
-          insertionIndex: null,
-        });
-        hideLibraryDropLine();
+        clearLibraryReorderProjection();
       } else if (activeData?.type === "library") {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
+        libraryDragRuntimeRef.current = {
+          activeLibraryId: String(event.active.id),
+          dragCenterX: getDraggedCenterX(event.active.rect?.current, 0),
+        };
         setLibraryDragPreview({
           activeLibraryId: String(event.active.id),
           insertionIndex: null,
         });
-        hideLibraryDropLine();
+        computeAndApplyLibraryReorderProjection();
       } else {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
-        setLibraryDragPreview({
-          activeLibraryId: null,
-          insertionIndex: null,
-        });
-        hideLibraryDropLine();
+        clearLibraryReorderProjection();
       }
     },
     onDragMove: (event) => {
@@ -225,47 +239,17 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       if (activeData?.type === "library") {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
-        const overId = event.over?.id ? String(event.over.id) : null;
-        const overLibraryId = parseLibraryOverId(overId);
-        const nextActiveLibraryId = String(event.active.id);
-        const activeIndex = customLibraries.findIndex((library) => library.id === nextActiveLibraryId);
-        const overIndex =
-          overLibraryId === null
-            ? -1
-            : customLibraries.findIndex((library) => Number(library.id) === overLibraryId);
-        const insertionIndex =
-          activeIndex === -1 || overIndex === -1
-            ? null
-            : resolveLibraryInsertionIndex({
-                activeIndex,
-                overIndex,
-                itemCount: customLibraries.length,
-                dragCenterX: getDraggedCenterX(event.active.rect?.current, event.delta?.x ?? 0),
-                overRect: event.over?.rect,
-              });
-        setLibraryDragPreview((previous) => {
-          if (
-            previous.activeLibraryId === nextActiveLibraryId &&
-            previous.insertionIndex === insertionIndex
-          ) {
-            return previous;
-          }
-          return {
-            activeLibraryId: nextActiveLibraryId,
-            insertionIndex,
-          };
-        });
-        syncLibraryDropLine(nextActiveLibraryId, insertionIndex);
+        libraryDragRuntimeRef.current = {
+          activeLibraryId: String(event.active.id),
+          dragCenterX: getDraggedCenterX(event.active.rect?.current, event.delta?.x ?? 0),
+        };
+        computeAndApplyLibraryReorderProjection();
         return;
       }
 
       if (activeData?.type !== "content" || activeData?.libraryId == null) {
         setDragOverLibraryId(null);
-        setLibraryDragPreview({
-          activeLibraryId: null,
-          insertionIndex: null,
-        });
-        hideLibraryDropLine();
+        clearLibraryReorderProjection();
         return;
       }
 
@@ -273,29 +257,17 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       const overLibraryId = parseLibraryOverId(overId);
       const isCrossLibraryTarget = overLibraryId !== null && overLibraryId !== activeData.libraryId;
       setDragOverLibraryId(isCrossLibraryTarget ? overLibraryId : null);
-      setLibraryDragPreview({
-        activeLibraryId: null,
-        insertionIndex: null,
-      });
-      hideLibraryDropLine();
+      clearLibraryReorderProjection();
     },
     onDragEnd: () => {
       setDragSourceLibraryId(null);
       setDragOverLibraryId(null);
-      setLibraryDragPreview({
-        activeLibraryId: null,
-        insertionIndex: null,
-      });
-      hideLibraryDropLine();
+      resetLibraryReorderUi();
     },
     onDragCancel: () => {
       setDragSourceLibraryId(null);
       setDragOverLibraryId(null);
-      setLibraryDragPreview({
-        activeLibraryId: null,
-        insertionIndex: null,
-      });
-      hideLibraryDropLine();
+      clearLibraryReorderProjection();
     },
   });
 
@@ -314,6 +286,21 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       };
     });
   }, []);
+  const resetLibraryReorderUi = useCallback(() => {
+    libraryDragRuntimeRef.current = {
+      activeLibraryId: null,
+      dragCenterX: null,
+    };
+    setLibraryDragPreview({
+      activeLibraryId: null,
+      insertionIndex: null,
+    });
+    hideLibraryDropLine();
+  }, [hideLibraryDropLine]);
+  const clearLibraryReorderProjection = useCallback(() => {
+    resetLibraryReorderUi();
+    clearProjectedLibraryReorderPlacement();
+  }, [clearProjectedLibraryReorderPlacement, resetLibraryReorderUi]);
   const registerItemNode = useCallback((libraryId: string, node: HTMLDivElement | null) => {
     if (node) {
       sortableItemNodesRef.current.set(libraryId, node);
@@ -321,6 +308,78 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     }
     sortableItemNodesRef.current.delete(libraryId);
   }, []);
+  const computeLibraryInsertionIndex = useCallback(
+    (activeLibraryId: string | null, dragCenterX: number | null): number | null => {
+      if (!activeLibraryId) {
+        return null;
+      }
+
+      return resolveLibraryInsertionIndexFromDraggedCenter({
+        activeLibraryId,
+        dragCenterX,
+        orderedLibraryIds: customLibraries.map((library) => library.id),
+        getItemRect: (libraryId) => {
+          return sortableItemNodesRef.current.get(libraryId)?.getBoundingClientRect() ?? null;
+        },
+      });
+    },
+    [customLibraries]
+  );
+  const computeAndApplyLibraryReorderProjection = useCallback(() => {
+    const { activeLibraryId, dragCenterX } = libraryDragRuntimeRef.current;
+    if (!activeLibraryId) {
+      clearProjectedLibraryReorderPlacement();
+      hideLibraryDropLine();
+      return;
+    }
+
+    const strip = listStripRef.current;
+    if (!strip) {
+      return;
+    }
+
+    const stripRect = strip.getBoundingClientRect();
+    const autoScrollDelta = getLibraryAutoScrollDelta(dragCenterX, stripRect);
+    if (autoScrollDelta !== 0) {
+      const maxScrollLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
+      const nextScrollLeft = Math.max(
+        0,
+        Math.min(strip.scrollLeft + autoScrollDelta, maxScrollLeft)
+      );
+      if (nextScrollLeft !== strip.scrollLeft) {
+        strip.scrollLeft = nextScrollLeft;
+      }
+    }
+
+    const insertionIndex = computeLibraryInsertionIndex(activeLibraryId, dragCenterX);
+    if (insertionIndex == null) {
+      clearProjectedLibraryReorderPlacement();
+      hideLibraryDropLine();
+      return;
+    }
+
+    setProjectedLibraryReorderPlacement({
+      activeLibraryId,
+      insertionIndex,
+    });
+    setLibraryDragPreview((previous) => {
+      if (
+        previous.activeLibraryId === activeLibraryId &&
+        previous.insertionIndex === insertionIndex
+      ) {
+        return previous;
+      }
+      return {
+        activeLibraryId,
+        insertionIndex,
+      };
+    });
+  }, [
+    clearProjectedLibraryReorderPlacement,
+    computeLibraryInsertionIndex,
+    hideLibraryDropLine,
+    setProjectedLibraryReorderPlacement,
+  ]);
   const syncLibraryDropLine = useCallback(
     (activeLibraryId: string | null, insertionIndex: number | null) => {
       if (!activeLibraryId || insertionIndex === null) {
@@ -561,6 +620,34 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   }, [libraries, syncEdgeFades]);
 
   useEffect(() => {
+    if (!libraryDragPreview.activeLibraryId) {
+      return;
+    }
+
+    computeAndApplyLibraryReorderProjection();
+
+    let frameId = 0;
+    let cancelled = false;
+
+    const updateFrame = () => {
+      if (cancelled) {
+        return;
+      }
+      computeAndApplyLibraryReorderProjection();
+      frameId = requestAnimationFrame(updateFrame);
+    };
+
+    frameId = requestAnimationFrame(updateFrame);
+
+    return () => {
+      cancelled = true;
+      if (frameId) {
+        cancelAnimationFrame(frameId);
+      }
+    };
+  }, [computeAndApplyLibraryReorderProjection, libraryDragPreview.activeLibraryId]);
+
+  useEffect(() => {
     syncLibraryDropLine(libraryDragPreview.activeLibraryId, libraryDragPreview.insertionIndex);
   }, [libraryDragPreview, syncLibraryDropLine]);
 
@@ -620,6 +707,12 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       window.removeEventListener("resize", handleStripGeometryChange);
     };
   }, [libraryDragPreview, syncLibraryDropLine]);
+
+  useEffect(() => {
+    return () => {
+      clearLibraryReorderProjection();
+    };
+  }, [clearLibraryReorderProjection]);
 
   return (
     <div className="flex items-center gap-4">
