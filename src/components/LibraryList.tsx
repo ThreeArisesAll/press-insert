@@ -11,6 +11,7 @@ import { useProjectedLibraryReorderStore } from "../store";
 import {
   getDraggedCenterX,
   getPointerClientXFromActivatorEvent,
+  getPointerClientYFromActivatorEvent,
   getLibraryAutoScrollDelta,
   resolveLibraryInsertionIndexFromDraggedCenter,
 } from "../utils/libraryReorder";
@@ -168,6 +169,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const [showRightEdgeFade, setShowRightEdgeFade] = useState(false);
   const [isAllLibrariesMenuOpen, setIsAllLibrariesMenuOpen] = useState(false);
   const [allLibrariesQuery, setAllLibrariesQuery] = useState("");
+  const [isShiftPressed, setIsShiftPressed] = useState(false);
   const [allLibrariesScrollContainer, setAllLibrariesScrollContainer] =
     useState<HTMLUListElement | null>(null);
   const stripViewportRef = useRef<HTMLDivElement>(null);
@@ -176,6 +178,15 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const allLibrariesButtonRef = useRef<HTMLButtonElement>(null);
   const allLibrariesListRef = useRef<HTMLUListElement>(null);
   const sortableItemNodesRef = useRef(new Map<string, HTMLDivElement>());
+  const contentDragRuntimeRef = useRef<{
+    sourceLibraryId: number | null;
+    pointerClientX: number | null;
+    pointerClientY: number | null;
+  }>({
+    sourceLibraryId: null,
+    pointerClientX: null,
+    pointerClientY: null,
+  });
   const libraryDragRuntimeRef = useRef<{
     activeLibraryId: string | null;
     dragCenterX: number | null;
@@ -193,6 +204,39 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const clearProjectedLibraryReorderPlacement = useProjectedLibraryReorderStore(
     (state) => state.clearProjectedLibraryReorderPlacement
   );
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Shift") {
+        setIsShiftPressed(true);
+      }
+    };
+
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.key === "Shift") {
+        setIsShiftPressed(false);
+      }
+    };
+
+    const handleWindowBlur = () => {
+      setIsShiftPressed(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleWindowBlur);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleWindowBlur);
+      setIsShiftPressed(false);
+    };
+  }, []);
 
   const parseLibraryOverId = (overId: string | null): number | null => {
     if (!overId) return null;
@@ -218,10 +262,20 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       if (activeData?.type === "content" && activeData?.libraryId !== undefined) {
         setDragSourceLibraryId(activeData.libraryId);
         setDragOverLibraryId(null);
+        contentDragRuntimeRef.current = {
+          sourceLibraryId: activeData.libraryId,
+          pointerClientX: getPointerClientXFromActivatorEvent(event.activatorEvent),
+          pointerClientY: getPointerClientYFromActivatorEvent(event.activatorEvent),
+        };
         clearLibraryReorderProjection();
       } else if (activeData?.type === "library") {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
+        contentDragRuntimeRef.current = {
+          sourceLibraryId: null,
+          pointerClientX: null,
+          pointerClientY: null,
+        };
         const initialDragCenterX = getDraggedCenterX(event.active.rect?.current, 0);
         const initialPointerClientX = getPointerClientXFromActivatorEvent(event.activatorEvent);
         libraryDragRuntimeRef.current = {
@@ -241,6 +295,11 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       } else {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
+        contentDragRuntimeRef.current = {
+          sourceLibraryId: null,
+          pointerClientX: null,
+          pointerClientY: null,
+        };
         clearLibraryReorderProjection();
       }
     },
@@ -272,6 +331,11 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
       if (activeData?.type !== "content" || activeData?.libraryId == null) {
         setDragOverLibraryId(null);
+        contentDragRuntimeRef.current = {
+          sourceLibraryId: null,
+          pointerClientX: null,
+          pointerClientY: null,
+        };
         clearLibraryReorderProjection();
         return;
       }
@@ -285,11 +349,21 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     onDragEnd: () => {
       setDragSourceLibraryId(null);
       setDragOverLibraryId(null);
+      contentDragRuntimeRef.current = {
+        sourceLibraryId: null,
+        pointerClientX: null,
+        pointerClientY: null,
+      };
       resetLibraryReorderUi();
     },
     onDragCancel: () => {
       setDragSourceLibraryId(null);
       setDragOverLibraryId(null);
+      contentDragRuntimeRef.current = {
+        sourceLibraryId: null,
+        pointerClientX: null,
+        pointerClientY: null,
+      };
       clearLibraryReorderProjection();
     },
   });
@@ -358,6 +432,63 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       pointerClientX: clientX,
     };
   }, []);
+  const updateContentDragPointer = useCallback((clientX: number, clientY: number) => {
+    if (contentDragRuntimeRef.current.sourceLibraryId == null) {
+      return;
+    }
+
+    const nextPointerClientX = Number.isNaN(clientX)
+      ? contentDragRuntimeRef.current.pointerClientX
+      : clientX;
+    const nextPointerClientY = Number.isNaN(clientY)
+      ? contentDragRuntimeRef.current.pointerClientY
+      : clientY;
+
+    if (
+      contentDragRuntimeRef.current.pointerClientX != null &&
+      contentDragRuntimeRef.current.pointerClientY != null &&
+      nextPointerClientX != null &&
+      nextPointerClientY != null &&
+      Math.abs(contentDragRuntimeRef.current.pointerClientX - nextPointerClientX) < 0.5 &&
+      Math.abs(contentDragRuntimeRef.current.pointerClientY - nextPointerClientY) < 0.5
+    ) {
+      return;
+    }
+
+    contentDragRuntimeRef.current = {
+      ...contentDragRuntimeRef.current,
+      pointerClientX: nextPointerClientX,
+      pointerClientY: nextPointerClientY,
+    };
+  }, []);
+  const autoScrollLibraryStrip = useCallback(
+    (pointerClientX: number | null, pointerClientY: number | null) => {
+      const strip = listStripRef.current;
+      if (!strip || pointerClientX == null || pointerClientY == null) {
+        return;
+      }
+
+      const stripRect = strip.getBoundingClientRect();
+      if (pointerClientY < stripRect.top || pointerClientY > stripRect.bottom) {
+        return;
+      }
+
+      const autoScrollDelta = getLibraryAutoScrollDelta(pointerClientX, stripRect);
+      if (autoScrollDelta === 0) {
+        return;
+      }
+
+      const maxScrollLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
+      const nextScrollLeft = Math.max(
+        0,
+        Math.min(strip.scrollLeft + autoScrollDelta, maxScrollLeft)
+      );
+      if (nextScrollLeft !== strip.scrollLeft) {
+        strip.scrollLeft = nextScrollLeft;
+      }
+    },
+    []
+  );
   const computeLibraryInsertionIndex = useCallback(
     (activeLibraryId: string | null, dragCenterX: number | null): number | null => {
       if (!activeLibraryId) {
@@ -430,6 +561,36 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     hideLibraryDropLine,
     setProjectedLibraryReorderPlacement,
   ]);
+
+  useEffect(() => {
+    if (dragSourceLibraryId == null) {
+      return;
+    }
+
+    const handlePointerMove = (event: PointerEvent) => {
+      updateContentDragPointer(event.clientX, event.clientY);
+    };
+    const handleMouseMove = (event: MouseEvent) => {
+      updateContentDragPointer(event.clientX, event.clientY);
+    };
+    const handleTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0] || event.changedTouches[0];
+      if (!touch) {
+        return;
+      }
+      updateContentDragPointer(touch.clientX, touch.clientY);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: true });
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("touchmove", handleTouchMove);
+    };
+  }, [dragSourceLibraryId, updateContentDragPointer]);
 
   useEffect(() => {
     if (!libraryDragPreview.activeLibraryId) {
@@ -731,6 +892,41 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   }, [computeAndApplyLibraryReorderProjection, libraryDragPreview.activeLibraryId]);
 
   useEffect(() => {
+    if (dragSourceLibraryId == null || !isShiftPressed || libraryDragPreview.activeLibraryId) {
+      return;
+    }
+
+    let frameId = 0;
+    let cancelled = false;
+
+    const updateFrame = () => {
+      if (cancelled) {
+        return;
+      }
+
+      autoScrollLibraryStrip(
+        contentDragRuntimeRef.current.pointerClientX,
+        contentDragRuntimeRef.current.pointerClientY
+      );
+      frameId = requestAnimationFrame(updateFrame);
+    };
+
+    frameId = requestAnimationFrame(updateFrame);
+
+    return () => {
+      cancelled = true;
+      if (frameId) {
+        cancelAnimationFrame(frameId);
+      }
+    };
+  }, [
+    autoScrollLibraryStrip,
+    dragSourceLibraryId,
+    isShiftPressed,
+    libraryDragPreview.activeLibraryId,
+  ]);
+
+  useEffect(() => {
     syncLibraryDropLine(libraryDragPreview.activeLibraryId, libraryDragPreview.insertionIndex);
   }, [libraryDragPreview, syncLibraryDropLine]);
 
@@ -793,6 +989,11 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
   useEffect(() => {
     return () => {
+      contentDragRuntimeRef.current = {
+        sourceLibraryId: null,
+        pointerClientX: null,
+        pointerClientY: null,
+      };
       clearLibraryReorderProjection();
     };
   }, [clearLibraryReorderProjection]);

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, act, fireEvent, screen } from "@testing-library/react";
 import { DndContext, useDndMonitor } from "@dnd-kit/core";
 import { LibraryList, type Library as LibraryListItem } from "../components/LibraryList";
@@ -30,6 +30,10 @@ describe("LibraryList drag cancel cleanup", () => {
     vi.mocked(useDndMonitor).mockImplementation((callbacks) => {
       latestMonitorCallbacks = callbacks as Record<string, ((event: unknown) => void) | undefined>;
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   const mockLibraryStripGeometry = (container: HTMLElement) => {
@@ -875,5 +879,94 @@ describe("LibraryList drag cancel cleanup", () => {
 
     fireEvent.scroll(strip);
     expect(strip.style.maskImage).toBeFalsy();
+  });
+
+  it("auto-scrolls the library strip during Shift-held content drag", () => {
+    const rafCallbacks: FrameRequestCallback[] = [];
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn((callback: FrameRequestCallback) => {
+        rafCallbacks.push(callback);
+        return rafCallbacks.length;
+      })
+    );
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
+    const { container } = render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    const strip = container.querySelector(".overflow-x-auto") as HTMLDivElement;
+    expect(strip).toBeTruthy();
+
+    Object.defineProperty(strip, "scrollWidth", {
+      configurable: true,
+      value: 600,
+    });
+    Object.defineProperty(strip, "clientWidth", {
+      configurable: true,
+      value: 200,
+    });
+    Object.defineProperty(strip, "getBoundingClientRect", {
+      configurable: true,
+      value: () =>
+        ({
+          x: 20,
+          y: 0,
+          left: 20,
+          top: 0,
+          right: 220,
+          bottom: 40,
+          width: 200,
+          height: 40,
+          toJSON: () => ({}),
+        } as DOMRect),
+    });
+
+    let currentScrollLeft = 100;
+    Object.defineProperty(strip, "scrollLeft", {
+      configurable: true,
+      get: () => currentScrollLeft,
+      set: (value: number) => {
+        currentScrollLeft = value;
+      },
+    });
+
+    act(() => {
+      latestMonitorCallbacks?.onDragStart?.({
+        active: {
+          id: "1-1",
+          data: {
+            current: {
+              type: "content",
+              libraryId: 1,
+            },
+          },
+        },
+        activatorEvent: new MouseEvent("mousedown", {
+          clientX: 214,
+          clientY: 20,
+        }),
+      });
+    });
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+    });
+
+    expect(rafCallbacks.length).toBeGreaterThan(0);
+
+    act(() => {
+      rafCallbacks.shift()?.(16);
+    });
+
+    expect(currentScrollLeft).toBeGreaterThan(100);
   });
 });

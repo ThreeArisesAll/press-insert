@@ -42,6 +42,21 @@ export const getPointerClientXFromActivatorEvent = (
   return coordinates.x;
 };
 
+export const getPointerClientYFromActivatorEvent = (
+  event: Event | null | undefined
+): number | null => {
+  if (!event) {
+    return null;
+  }
+
+  const coordinates = getEventCoordinates(event);
+  if (!coordinates || Number.isNaN(coordinates.y)) {
+    return null;
+  }
+
+  return coordinates.y;
+};
+
 export const resolveLibraryInsertionIndex = ({
   activeIndex,
   overIndex,
