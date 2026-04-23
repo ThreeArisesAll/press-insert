@@ -1,8 +1,8 @@
 /**
  * LibraryDndContext Modifiers Tests
  *
- * Tests verify that scroll lock modifiers are properly configured
- * to prevent scroll penetration issues during drag operations.
+ * Tests verify that the drag context stays scoped to the nearest
+ * scrollable ancestor while still allowing edge auto-scroll.
  *
  * @see https://docs.dndkit.com/api-documentation/modifiers
  */
@@ -17,6 +17,7 @@ let capturedContextModifiers: any[] | undefined;
 let capturedOnDragStart: ((event: any) => void) | undefined;
 let capturedOnDragEnd: ((event: any) => void) | undefined;
 let capturedOnDragCancel: ((event: any) => void) | undefined;
+let capturedAutoScroll: boolean | undefined;
 
 // ============================================================================
 // Mocks
@@ -26,11 +27,19 @@ vi.mock("@dnd-kit/core", async () => {
   const actual = await vi.importActual("@dnd-kit/core");
   return {
     ...actual,
-    DndContext: ({ children, modifiers, onDragStart, onDragEnd, onDragCancel }: any) => {
+    DndContext: ({
+      children,
+      modifiers,
+      onDragStart,
+      onDragEnd,
+      onDragCancel,
+      autoScroll,
+    }: any) => {
       capturedContextModifiers = modifiers;
       capturedOnDragStart = onDragStart;
       capturedOnDragEnd = onDragEnd;
       capturedOnDragCancel = onDragCancel;
+      capturedAutoScroll = autoScroll;
       return <div data-testid="dnd-context">{children}</div>;
     },
     DragOverlay: ({ children }: any) => <div data-testid="drag-overlay">{children}</div>,
@@ -88,6 +97,7 @@ describe("LibraryDndContext - Scroll Lock Modifiers", () => {
     capturedOnDragStart = undefined;
     capturedOnDragEnd = undefined;
     capturedOnDragCancel = undefined;
+    capturedAutoScroll = undefined;
     document.documentElement.classList.remove("dragging-cursor-grabbing");
     document.body.classList.remove("dragging-cursor-grabbing");
     vi.clearAllMocks();
@@ -151,6 +161,21 @@ describe("LibraryDndContext - Scroll Lock Modifiers", () => {
       expect(capturedContextModifiers?.[0]).toBe(restrictToFirstScrollableAncestor);
     });
 
+    it("should keep DnD Kit auto-scroll enabled for edge scrolling during drag", () => {
+      render(
+        <LibraryDndContext
+          libraries={mockLibraries}
+          contents={mockContents}
+          onMoveContent={mockOnMoveContent}
+        >
+          <div data-testid="test-children">Test Content</div>
+        </LibraryDndContext>
+      );
+
+      expect(screen.getByTestId("dnd-context")).toBeInTheDocument();
+      expect(capturedAutoScroll).toBe(true);
+    });
+
     it("should keep DragOverlay disabled during drag context rendering", () => {
       render(
         <LibraryDndContext
@@ -167,9 +192,8 @@ describe("LibraryDndContext - Scroll Lock Modifiers", () => {
     });
 
     it("should have restrictToFirstScrollableAncestor modifier applied", () => {
-      // This test verifies that the component is configured with
-      // restrictToFirstScrollableAncestor modifier to prevent infinite scroll issues
-      // @see https://github.com/clauderic/dnd-kit/issues/1098
+      // Keep drag calculations bound to the active scroll container so
+      // horizontal strip dragging does not leak into unrelated ancestors.
       render(
         <LibraryDndContext
           libraries={mockLibraries}

@@ -641,22 +641,6 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
       {/* Library actions */}
       <div className="flex items-center flex-shrink-0">
-        {onCreateLibrary && (
-          <Tooltip content="Create New Library" placement="bottom">
-            <button
-              type="button"
-              aria-label="Create library"
-              onClick={onCreateLibrary}
-              className="
-                h-10 min-w-[104px] px-3 rounded-l-xl text-sm font-semibold perfect-flat transition-colors duration-200
-                border-y border-l border-border/20 bg-surface text-foreground hover:bg-surface-variant
-              "
-            >
-              CREATE
-            </button>
-          </Tooltip>
-        )}
-
         {/* All libraries dropdown */}
         <div className="relative" onPointerDown={(event) => event.stopPropagation()}>
           <Tooltip content="All Libraries" placement="bottom">
@@ -668,7 +652,9 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               aria-expanded={isAllLibrariesMenuOpen}
               onClick={() => setIsAllLibrariesMenuOpen((open) => !open)}
               className={`
-                h-10 min-w-[104px] px-3 rounded-r-xl text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 min-w-[104px] px-3 ${
+                  onCreateLibrary ? "rounded-l-xl" : "rounded-xl"
+                } text-sm font-semibold perfect-flat transition-colors duration-200
                 border border-border/20
                 ${
                   isAllLibrariesMenuOpen
@@ -756,6 +742,22 @@ export const LibraryList: React.FC<LibraryListProps> = ({
             </div>
           )}
         </div>
+
+        {onCreateLibrary && (
+          <Tooltip content="Create New Library" placement="bottom">
+            <button
+              type="button"
+              aria-label="Create library"
+              onClick={onCreateLibrary}
+              className="
+                h-10 min-w-[104px] px-3 rounded-r-xl text-sm font-semibold perfect-flat transition-colors duration-200
+                border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
+              "
+            >
+              CREATE
+            </button>
+          </Tooltip>
+        )}
       </div>
     </div>
   );

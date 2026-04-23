@@ -635,9 +635,10 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       onDragCancel={() => {
         setDraggingCursor(false);
       }}
-      autoScroll={false}
+      autoScroll
       modifiers={[
-        // Prevent dragging outside first scrollable ancestor (fixes infinite scroll issue)
+        // Keep drag movement scoped to the nearest scrollable container while
+        // still allowing DnD Kit to auto-scroll that container at the edges.
         restrictToFirstScrollableAncestor,
       ]}
     >

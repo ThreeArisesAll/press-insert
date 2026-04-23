@@ -69,6 +69,34 @@ describe("LibraryList all libraries dropdown", () => {
     expect(onCreateLibrary).toHaveBeenCalledTimes(1);
   });
 
+  it("renders the libraries button before the create button", () => {
+    const onCreateLibrary = vi.fn();
+
+    const libraries: LibraryListItem[] = [
+      { id: "1", name: "Clipboard History", contentCount: 7, isClipboardHistory: true },
+      { id: "2", name: "Work Snippets", contentCount: 3 },
+    ];
+
+    render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+          onCreateLibrary={onCreateLibrary}
+        />
+      </DndContext>
+    );
+
+    const librariesButton = screen.getByRole("button", { name: "Show all libraries" });
+    const createButton = screen.getByRole("button", { name: "Create library" });
+
+    expect(
+      librariesButton.compareDocumentPosition(createButton) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it("opens dropdown and displays all libraries with counts", () => {
     renderLibraryList();
 
