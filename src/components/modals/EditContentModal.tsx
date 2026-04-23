@@ -639,7 +639,7 @@ export function EditContentModal(): React.JSX.Element | null {
               previewButtonAriaLabel="Open note image preview"
               onOpenPreview={() => openImagePreview(displayNoteImagePreviewSrc)}
               onOpenFilePicker={() => noteImageInputRef.current?.click()}
-              emptyStateLabel="Upload new note image"
+              emptyStateLabel="Click to upload note image"
               removeAction={
                 noteImagePreviewUrl ? (
                   <button
