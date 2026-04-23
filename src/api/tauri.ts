@@ -847,7 +847,6 @@ export type ImportMode = "incremental" | "overwrite";
 export type ExportMissingImagePolicy = "strict" | "best-effort";
 
 export interface ImportFilePayload {
-  jsonData?: string;
   fileName?: string;
   fileDataBase64?: string;
 }
@@ -981,7 +980,6 @@ export async function detectImportJsonFormat(
 ): Promise<DetectImportJsonFormatResult> {
   return invoke<DetectImportJsonFormatResult>("detect_import_json_format", {
     input: {
-      json_data: payload.jsonData ?? null,
       file_name: payload.fileName ?? null,
       file_data_base64: payload.fileDataBase64 ?? null,
     },
@@ -989,7 +987,7 @@ export async function detectImportJsonFormat(
 }
 
 /**
- * Import custom libraries from ZIP/JSON/CopyQ payload
+ * Import custom libraries from ZIP/CopyQ payload
  */
 export async function importCustomLibrariesJson(
   payload: ImportFilePayload,
@@ -997,7 +995,6 @@ export async function importCustomLibrariesJson(
 ): Promise<ImportCustomLibrariesJsonResult> {
   return invoke<ImportCustomLibrariesJsonResult>("import_custom_libraries_json", {
     input: {
-      json_data: payload.jsonData ?? null,
       file_name: payload.fileName ?? null,
       file_data_base64: payload.fileDataBase64 ?? null,
       mode,

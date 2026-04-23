@@ -159,8 +159,8 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File(['{"format":"press-insert","version":1,"libraries":[]}'], "import.json", {
-      type: "application/json",
+    const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "import.zip", {
+      type: "application/zip",
     });
     fireEvent.change(input, { target: { files: [file] } });
 
@@ -174,13 +174,13 @@ describe("LibraryImportExportWizardModal", () => {
       expect(mockImportCustomLibrariesJson).toHaveBeenCalledTimes(1);
     });
     expect(mockDetectImportJsonFormat).toHaveBeenCalledWith({
-      jsonData: '{"format":"press-insert","version":1,"libraries":[]}',
-      fileName: "import.json",
+      fileName: "import.zip",
+      fileDataBase64: "UEsDBA==",
     });
     expect(mockImportCustomLibrariesJson).toHaveBeenCalledWith(
       {
-        jsonData: '{"format":"press-insert","version":1,"libraries":[]}',
-        fileName: "import.json",
+        fileName: "import.zip",
+        fileDataBase64: "UEsDBA==",
       },
       "incremental"
     );
@@ -196,8 +196,8 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File(['{"format":"press-insert","version":1,"libraries":[]}'], "import.json", {
-      type: "application/json",
+    const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "import.zip", {
+      type: "application/zip",
     });
     fireEvent.change(input, { target: { files: [file] } });
 
@@ -209,7 +209,7 @@ describe("LibraryImportExportWizardModal", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("shows an error message when selected JSON format is unsupported", async () => {
+  it("shows an error message when selected ZIP format is unsupported", async () => {
     mockDetectImportJsonFormat.mockResolvedValueOnce({
       is_supported: false,
       detected_format: "unknown",
@@ -228,8 +228,8 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File(['{"hello":"world"}'], "wrong.json", {
-      type: "application/json",
+    const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "wrong.zip", {
+      type: "application/zip",
     });
     fireEvent.change(input, { target: { files: [file] } });
 
@@ -238,6 +238,23 @@ describe("LibraryImportExportWizardModal", () => {
     });
 
     expect(await screen.findByText("Unsupported import format")).toBeInTheDocument();
+  });
+
+  it("rejects unsupported file extension before backend detection", async () => {
+    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /import file/i }));
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File([new Uint8Array([0x7b, 0x7d])], "wrong.json", {
+      type: "application/json",
+    });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    expect(
+      await screen.findByText("Unsupported import file type. Please choose a .zip or .cpq file.")
+    ).toBeInTheDocument();
+    expect(mockDetectImportJsonFormat).not.toHaveBeenCalled();
   });
 
   it("detects and imports CopyQ .cpq files as binary payloads", async () => {
@@ -266,7 +283,6 @@ describe("LibraryImportExportWizardModal", () => {
     expect(detectionPayload).toMatchObject({
       fileName: "export.cpq",
     });
-    expect(detectionPayload.jsonData).toBeUndefined();
     expect(detectionPayload.fileDataBase64).toBe("AAECAw==");
 
     fireEvent.click(await screen.findByRole("button", { name: /^import$/i }));

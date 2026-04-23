@@ -260,22 +260,23 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     setDetectedFormat(null);
     try {
       const lowerName = file.name.toLowerCase();
-      const isJsonFile = lowerName.endsWith(".json") || file.type === "application/json";
-      const nextPayload: ImportFilePayload = isJsonFile
-        ? {
-            jsonData: await file.text(),
-            fileName: file.name,
-          }
-        : {
-            fileName: file.name,
-            fileDataBase64: bytesToBase64(new Uint8Array(await file.arrayBuffer())),
-          };
+      const isZipFile = lowerName.endsWith(".zip");
+      const isCpqFile = lowerName.endsWith(".cpq");
+      if (!isZipFile && !isCpqFile) {
+        setError("Unsupported import file type. Please choose a .zip or .cpq file.");
+        return;
+      }
+
+      const nextPayload: ImportFilePayload = {
+        fileName: file.name,
+        fileDataBase64: bytesToBase64(new Uint8Array(await file.arrayBuffer())),
+      };
 
       const detection = await detectImportJsonFormat(nextPayload);
       if (!detection.is_supported) {
         setError(
           detection.message ||
-            "Unsupported import format. Please choose a Press Insert ZIP/JSON file or CopyQ .cpq export."
+            "Unsupported import format. Please choose a Press Insert ZIP file or CopyQ .cpq export."
         );
         return;
       }
@@ -286,7 +287,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       setError(
         extractErrorMessage(
           loadError,
-          "Invalid import file. Please choose a Press Insert ZIP/JSON file or CopyQ .cpq export."
+          "Invalid import file. Please choose a Press Insert ZIP file or CopyQ .cpq export."
         )
       );
     } finally {
@@ -354,7 +355,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       {step === "select" && (
         <ModalSection>
           <p className="text-sm text-foreground-variant">
-            Export all custom libraries as a ZIP bundle (JSON + media files), or import ZIP/JSON and
+            Export all custom libraries as a ZIP bundle (JSON + media files), or import ZIP/CPQ and
             apply incremental updates or full overwrite.
           </p>
           <div className="grid grid-cols-1 gap-2">
@@ -388,8 +389,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
                 Import File
               </div>
               <p className="mt-1 text-sm text-foreground-variant">
-                Auto-detect Press Insert ZIP/JSON or CopyQ .cpq, then choose incremental or
-                overwrite
+                Auto-detect Press Insert ZIP or CopyQ .cpq, then choose incremental or overwrite
               </p>
             </button>
           </div>
@@ -399,7 +399,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       {step === "import-file" && (
         <ModalSection>
           <p className="text-sm text-foreground-variant">
-            Choose a Press Insert ZIP/JSON file or CopyQ .cpq export file:
+            Choose a Press Insert ZIP file or CopyQ .cpq export file:
           </p>
           <div className="flex items-center gap-4 min-w-0">
             <label
@@ -418,7 +418,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           <input
             id="library-import-file-input"
             type="file"
-            accept=".zip,.json,.cpq,application/zip,application/json,application/octet-stream"
+            accept=".zip,.cpq,application/zip,application/octet-stream"
             className="sr-only"
             onChange={(event) => {
               const file = event.target.files?.[0];

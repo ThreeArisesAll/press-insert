@@ -1018,6 +1018,29 @@ fn looks_like_zip_payload(bytes: &[u8]) -> bool {
     )
 }
 
+fn has_file_extension(file_name: &str, expected_ext: &str) -> bool {
+    Path::new(file_name)
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(|ext| ext.eq_ignore_ascii_case(expected_ext))
+        .unwrap_or(false)
+}
+
+fn ensure_supported_import_file_extension(file_name: Option<&str>) -> Result<(), String> {
+    let Some(name) = file_name.map(str::trim).filter(|value| !value.is_empty()) else {
+        return Ok(());
+    };
+
+    if has_file_extension(name, "zip") || has_file_extension(name, "cpq") {
+        return Ok(());
+    }
+
+    Err(format!(
+        "Unsupported import file '{}'. Only .zip and .cpq files are supported.",
+        name
+    ))
+}
+
 fn normalize_bundle_entry_key(name: &str) -> Result<String, String> {
     let normalized = name.replace('\\', "/");
     if normalized.trim().is_empty() {
@@ -1174,7 +1197,19 @@ fn detect_and_normalize_import_input(
     file_name: Option<&str>,
     file_data_base64: Option<&str>,
 ) -> Result<NormalizedPayload, String> {
+    if json_data
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .is_some()
+    {
+        return Err(
+            "JSON import is no longer supported. Please import a .zip or .cpq file.".to_string(),
+        );
+    }
+
     if let Some(encoded) = file_data_base64 {
+        ensure_supported_import_file_extension(file_name)?;
+
         let trimmed = encoded.trim();
         if trimmed.is_empty() {
             return Err("Import file data cannot be empty".to_string());
@@ -1201,17 +1236,14 @@ fn detect_and_normalize_import_input(
             return detect_and_normalize_payload_with_assets(&json_text, Some(&assets));
         }
 
-        let json_text = std::str::from_utf8(&bytes)
-            .map_err(|e| format!("Unsupported import file encoding: {}", e))?;
-        return detect_and_normalize_payload(json_text);
-    }
-
-    if let Some(json_text) = json_data {
-        return detect_and_normalize_payload(json_text);
+        return Err(
+            "Unsupported import file content. Please import a Press Insert .zip bundle or a CopyQ .cpq export."
+                .to_string(),
+        );
     }
 
     Err(format!(
-        "Import file content is required{}",
+        "Import file content is required{}. Please choose a .zip or .cpq file.",
         file_name
             .map(|name| format!(" for '{}'", name))
             .unwrap_or_default()
@@ -2074,9 +2106,13 @@ fn detect_and_normalize_payload_with_assets(
         });
     }
 
-    Err("Unsupported import format. Expected Press Insert JSON export".to_string())
+    Err(
+        "Unsupported import format. Expected Press Insert ZIP manifest or CopyQ .cpq export"
+            .to_string(),
+    )
 }
 
+#[cfg(test)]
 fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, String> {
     detect_and_normalize_payload_with_assets(json_data, None)
 }
@@ -5096,6 +5132,22 @@ mod tests {
         let error = detect_and_normalize_import_input(None, Some("bundle.zip"), Some(&encoded))
             .expect_err("missing manifest should fail");
         assert!(error.contains("missing manifest JSON"));
+    }
+
+    #[test]
+    fn detect_and_normalize_import_input_rejects_legacy_json_text_import() {
+        let error =
+            detect_and_normalize_import_input(Some(&sample_v1_json()), Some("legacy.json"), None)
+                .expect_err("legacy JSON text import should fail");
+        assert!(error.contains("JSON import is no longer supported"));
+    }
+
+    #[test]
+    fn detect_and_normalize_import_input_rejects_non_zip_cpq_extension() {
+        let encoded = BASE64_ENGINE.encode(b"hello");
+        let error = detect_and_normalize_import_input(None, Some("legacy.json"), Some(&encoded))
+            .expect_err("non zip/cpq extension should fail");
+        assert!(error.contains("Only .zip and .cpq files are supported"));
     }
 
     #[test]
