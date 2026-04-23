@@ -9,7 +9,6 @@ pub(super) fn is_allowed_content_image_path(canonical_path: &Path, app_data_dir:
         app_data_dir.join("clipboard_videos"),
         app_data_dir.join("clipboard_audios"),
         app_data_dir.join("imported_media"),
-        app_data_dir.join("imported_images"),
     ];
 
     allowed_dirs
