@@ -354,6 +354,47 @@ describe("LibraryDndContext - Large List Behavior", () => {
     });
   });
 
+  it("should fall back to the nearest explicit library target while Shift is held", () => {
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: "Source" }),
+      createMockLibrary({ id: 2, name: "Target" }),
+    ];
+
+    render(
+      <LibraryDndContext libraries={libraries} contents={[]} onMoveContent={vi.fn()}>
+        <div data-testid="children">Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedCollisionDetection).toBeTypeOf("function");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+    });
+
+    vi.mocked(pointerWithin).mockReturnValueOnce([] as any);
+    vi.mocked(rectIntersection).mockReturnValueOnce([] as any);
+
+    const collisions = capturedCollisionDetection?.({
+      active: {
+        id: "1-1",
+        data: { current: { type: "content" } },
+      },
+      pointerCoordinates: { x: 240, y: 40 },
+      droppableRects: new Map([
+        ["library-1", { left: 0, right: 180, top: 0, bottom: 80, width: 180, height: 80 }],
+        ["library-2", { left: 200, right: 380, top: 0, bottom: 80, width: 180, height: 80 }],
+        ["99-2", { left: 210, right: 260, top: 0, bottom: 80, width: 50, height: 80 }],
+      ]),
+    });
+
+    expect(collisions?.[0]?.id).toBe("library-2");
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+    });
+  });
+
   it("should keep pointer, touch, and keyboard sensors enabled for large libraries", () => {
     const libraries: Library[] = [createMockLibrary({ id: 1 })];
     const largeContents: Content[] = Array.from({ length: 220 }, (_, index) =>

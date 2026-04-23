@@ -176,6 +176,53 @@ describe("LibraryDndContext - Scroll Lock Modifiers", () => {
       expect(capturedAutoScroll).toBe(true);
     });
 
+    it("should disable DnD Kit auto-scroll while Shift is held during content drag", () => {
+      render(
+        <LibraryDndContext
+          libraries={mockLibraries}
+          contents={mockContents}
+          onMoveContent={mockOnMoveContent}
+        >
+          <div data-testid="test-children">Test Content</div>
+        </LibraryDndContext>
+      );
+
+      expect(capturedAutoScroll).toBe(true);
+
+      act(() => {
+        capturedOnDragStart?.({
+          active: {
+            id: "1-1",
+            data: { current: { type: "content", libraryId: 1 } },
+          },
+        });
+      });
+
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+      });
+
+      expect(capturedAutoScroll).toBe(false);
+
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+      });
+
+      expect(capturedAutoScroll).toBe(true);
+
+      act(() => {
+        capturedOnDragEnd?.({
+          active: {
+            id: "1-1",
+            data: { current: { type: "content", libraryId: 1 } },
+          },
+          over: null,
+        });
+      });
+
+      expect(capturedAutoScroll).toBe(true);
+    });
+
     it("should keep DragOverlay disabled during drag context rendering", () => {
       render(
         <LibraryDndContext

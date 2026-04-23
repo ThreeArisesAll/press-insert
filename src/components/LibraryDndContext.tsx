@@ -149,6 +149,8 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 }) => {
   // Detect device capabilities on mount
   const [deviceCapabilities, setDeviceCapabilities] = useState(() => detectDeviceCapabilities());
+  const [isShiftPressed, setIsShiftPressed] = useState(false);
+  const [activeDragType, setActiveDragType] = useState<string | null>(null);
   const isShiftPressedRef = useRef(false);
   // Prevent duplicate reorder calls during RAF callbacks
   const isReorderingRef = useRef(false);
@@ -166,17 +168,20 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Shift") {
         isShiftPressedRef.current = true;
+        setIsShiftPressed(true);
       }
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
       if (event.key === "Shift") {
         isShiftPressedRef.current = false;
+        setIsShiftPressed(false);
       }
     };
 
     const handleWindowBlur = () => {
       isShiftPressedRef.current = false;
+      setIsShiftPressed(false);
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -188,6 +193,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("blur", handleWindowBlur);
       isShiftPressedRef.current = false;
+      setIsShiftPressed(false);
     };
   }, []);
 
@@ -286,6 +292,10 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
     },
     [libraries]
   );
+  const isExplicitLibraryTargetId = useCallback((id: string | null): boolean => {
+    if (!id) return false;
+    return id.startsWith("library-") || /^\d+$/.test(id);
+  }, []);
 
   /**
    * Parse drag data from active id
@@ -317,6 +327,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
    */
   const handleDragEnd = useCallback(
     async (event: DragEndEvent) => {
+      setActiveDragType(null);
       setDraggingCursor(false);
       const { active, over } = event;
 
@@ -490,6 +501,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       libraries,
       sortedContentsByLibrary,
       parseLibraryTargetId,
+      setActiveDragType,
       setDraggingCursor,
     ]
   );
@@ -531,9 +543,12 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 
       const pointerLibraryDroppables = pointerCollisions.filter((collision) => {
         const id = String(collision.id);
-        return id.startsWith("library-");
+        return isExplicitLibraryTargetId(id);
       });
       const pointerLibraryReorderDroppables = pointerCollisions.filter((collision) => {
+        if (!isExplicitLibraryTargetId(String(collision.id))) {
+          return false;
+        }
         const targetLibraryId = parseLibraryTargetId(String(collision.id));
         return targetLibraryId !== null && targetLibraryId !== activeLibraryDragId;
       });
@@ -555,6 +570,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
             rect,
             parsedLibraryId: parseLibraryTargetId(String(id)),
           }))
+          .filter((target) => isExplicitLibraryTargetId(target.id))
           .filter((target) => target.parsedLibraryId !== null) as Array<{
           id: string;
           rect: {
@@ -613,8 +629,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 
       if (isContentDrag && isShiftPressed && pointerLibraryDroppables.length > 0) {
         const crossLibraryPointerTargets = pointerLibraryDroppables.filter((collision) => {
-          const id = String(collision.id);
-          const parsed = Number(id.replace("library-", ""));
+          const parsed = parseLibraryTargetId(String(collision.id));
           if (Number.isNaN(parsed) || activeSourceLibraryId == null) return false;
           return parsed !== activeSourceLibraryId;
         });
@@ -662,6 +677,18 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       // Keep library fallback after rect-content fallback to preserve reorder.
       if (isContentDrag && pointerLibraryDroppables.length > 0) {
         return pointerLibraryDroppables;
+      }
+
+      if (isContentDrag && isShiftPressed) {
+        const nearestLibraryFallbackCollision = getNearestLibraryFallbackCollision().filter(
+          (collision) => {
+            const targetLibraryId = parseLibraryTargetId(String(collision.id));
+            return targetLibraryId !== null && targetLibraryId !== activeSourceLibraryId;
+          }
+        );
+        if (nearestLibraryFallbackCollision.length > 0) {
+          return nearestLibraryFallbackCollision;
+        }
       }
 
       if (isContentDrag && pointerCollisions.length > 0 && !isShiftPressed) {
@@ -727,23 +754,26 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 
       return rectCollisions.length > 0 ? rectCollisions : [];
     },
-    [parseLibraryTargetId]
+    [isExplicitLibraryTargetId, parseLibraryTargetId]
   );
+  const isDnDAutoScrollEnabled = !(activeDragType === "content" && isShiftPressed);
 
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={customCollisionDetection}
-      onDragStart={() => {
+      onDragStart={(event) => {
         useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
+        setActiveDragType(event.active.data.current?.type ?? null);
         setDraggingCursor(true);
       }}
       onDragEnd={handleDragEnd}
       onDragCancel={() => {
         useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
+        setActiveDragType(null);
         setDraggingCursor(false);
       }}
-      autoScroll
+      autoScroll={isDnDAutoScrollEnabled}
       modifiers={[
         // Keep drag movement scoped to the nearest scrollable container while
         // still allowing DnD Kit to auto-scroll that container at the edges.
