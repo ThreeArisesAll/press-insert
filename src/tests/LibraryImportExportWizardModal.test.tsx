@@ -37,7 +37,13 @@ describe("LibraryImportExportWizardModal", () => {
       library_count: 1,
       content_count: 2,
       image_count: 0,
+      video_count: 0,
+      audio_count: 0,
+      note_image_count: 0,
       skipped_image_count: 0,
+      skipped_video_count: 0,
+      skipped_audio_count: 0,
+      skipped_note_image_count: 0,
       warnings: [],
     });
     mockExportCustomLibrariesJson.mockResolvedValue({
@@ -46,7 +52,13 @@ describe("LibraryImportExportWizardModal", () => {
       library_count: 1,
       content_count: 2,
       image_count: 0,
+      video_count: 0,
+      audio_count: 0,
+      note_image_count: 0,
       skipped_image_count: 0,
+      skipped_video_count: 0,
+      skipped_audio_count: 0,
+      skipped_note_image_count: 0,
       warnings: [],
     });
     mockSaveExportJsonFile.mockResolvedValue(undefined);
@@ -58,6 +70,9 @@ describe("LibraryImportExportWizardModal", () => {
       library_count: 1,
       content_count: 1,
       image_count: 0,
+      video_count: 0,
+      audio_count: 0,
+      note_image_count: 0,
       message: "Import format is supported",
     });
     mockImportCustomLibrariesJson.mockResolvedValue({
@@ -94,7 +109,14 @@ describe("LibraryImportExportWizardModal", () => {
     expect(await screen.findByText("Export completed successfully.")).toBeInTheDocument();
     expect(screen.getByText("Libraries: 1")).toBeInTheDocument();
     expect(screen.getByText("Contents: 2")).toBeInTheDocument();
-    expect(screen.getByText("Skipped media files: 0")).toBeInTheDocument();
+    expect(screen.getByText("Images: 0")).toBeInTheDocument();
+    expect(screen.getByText("Videos: 0")).toBeInTheDocument();
+    expect(screen.getByText("Audios: 0")).toBeInTheDocument();
+    expect(screen.getByText("Note images: 0")).toBeInTheDocument();
+    expect(screen.getByText("Skipped images: 0")).toBeInTheDocument();
+    expect(screen.getByText("Skipped videos: 0")).toBeInTheDocument();
+    expect(screen.getByText("Skipped audios: 0")).toBeInTheDocument();
+    expect(screen.getByText("Skipped note images: 0")).toBeInTheDocument();
     expect(screen.getByText("File: C:\\exports\\export.json")).toBeInTheDocument();
   });
 
@@ -207,6 +229,9 @@ describe("LibraryImportExportWizardModal", () => {
       library_count: 0,
       content_count: 0,
       image_count: 0,
+      video_count: 0,
+      audio_count: 0,
+      note_image_count: 0,
       message: "Unsupported import format",
     });
 

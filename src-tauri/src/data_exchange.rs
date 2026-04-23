@@ -166,7 +166,13 @@ pub struct ExportCustomLibrariesJsonResult {
     pub library_count: usize,
     pub content_count: usize,
     pub image_count: usize,
+    pub video_count: usize,
+    pub audio_count: usize,
+    pub note_image_count: usize,
     pub skipped_image_count: usize,
+    pub skipped_video_count: usize,
+    pub skipped_audio_count: usize,
+    pub skipped_note_image_count: usize,
     pub warnings: Vec<String>,
 }
 
@@ -184,7 +190,13 @@ pub struct ExportCustomLibrariesToFileResult {
     pub library_count: usize,
     pub content_count: usize,
     pub image_count: usize,
+    pub video_count: usize,
+    pub audio_count: usize,
+    pub note_image_count: usize,
     pub skipped_image_count: usize,
+    pub skipped_video_count: usize,
+    pub skipped_audio_count: usize,
+    pub skipped_note_image_count: usize,
     pub warnings: Vec<String>,
 }
 
@@ -212,6 +224,9 @@ pub struct DetectImportJsonFormatResult {
     pub library_count: usize,
     pub content_count: usize,
     pub image_count: usize,
+    pub video_count: usize,
+    pub audio_count: usize,
+    pub note_image_count: usize,
     pub message: String,
 }
 
@@ -413,6 +428,9 @@ struct PayloadStats {
     library_count: usize,
     content_count: usize,
     image_count: usize,
+    video_count: usize,
+    audio_count: usize,
+    note_image_count: usize,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -1800,7 +1818,7 @@ fn validate_payload(payload: &NormalizedPayload) -> Result<PayloadStats, String>
                                 name, content_idx
                             ));
                         }
-                        stats.image_count += 1;
+                        stats.note_image_count += 1;
                     }
                 }
                 "image" => {
@@ -1839,7 +1857,7 @@ fn validate_payload(payload: &NormalizedPayload) -> Result<PayloadStats, String>
                             name, content_idx
                         ));
                     }
-                    stats.image_count += 1;
+                    stats.video_count += 1;
                 }
                 "audio" => {
                     let audio = content.audio.as_ref().ok_or_else(|| {
@@ -1862,7 +1880,7 @@ fn validate_payload(payload: &NormalizedPayload) -> Result<PayloadStats, String>
                             ));
                         }
                     }
-                    stats.image_count += 1;
+                    stats.audio_count += 1;
                 }
                 other => {
                     return Err(format!(
@@ -2249,7 +2267,11 @@ fn run_import(
     let mut image_path_cache: HashMap<String, String> = HashMap::new();
     let mut file_hash_cache = FileHashCache::new();
     let mut stale_image_candidates: HashSet<String> = HashSet::new();
-    let import_image_dir = if stats.image_count > 0 {
+    let import_image_dir = if stats.image_count > 0
+        || stats.video_count > 0
+        || stats.audio_count > 0
+        || stats.note_image_count > 0
+    {
         Some(ensure_import_image_dir(app_handle)?)
     } else {
         None
@@ -3058,7 +3080,21 @@ fn export_custom_libraries_to_file_internal(
         .map(|value| value.to_string())
         .unwrap_or_else(build_export_file_name);
 
-    let export_result: Result<(usize, usize, usize, Vec<String>), String> = (|| {
+    let export_result: Result<
+        (
+            usize,
+            usize,
+            usize,
+            usize,
+            usize,
+            usize,
+            usize,
+            usize,
+            usize,
+            Vec<String>,
+        ),
+        String,
+    > = (|| {
         let file = fs::File::create(&temp_path).map_err(|e| {
             format!(
                 "Failed to create export file '{}': {}",
@@ -3068,7 +3104,13 @@ fn export_custom_libraries_to_file_internal(
         })?;
         let mut writer = BufWriter::new(file);
         let mut image_count = 0usize;
+        let mut video_count = 0usize;
+        let mut audio_count = 0usize;
+        let mut note_image_count = 0usize;
         let mut skipped_image_count = 0usize;
+        let mut skipped_video_count = 0usize;
+        let mut skipped_audio_count = 0usize;
+        let mut skipped_note_image_count = 0usize;
         let mut exported_content_count = 0usize;
         let mut warnings: Vec<String> = Vec::new();
         let mut processed_contents = 0usize;
@@ -3219,7 +3261,7 @@ fn export_custom_libraries_to_file_internal(
                     continue;
                 }
                 if let Some(ExportImageResolution::Skip(warning)) = resolved_video.as_ref() {
-                    skipped_image_count += 1;
+                    skipped_video_count += 1;
                     push_export_warning(&mut warnings, warning.clone());
                     processed_contents += 1;
                     emit_progress(
@@ -3237,7 +3279,7 @@ fn export_custom_libraries_to_file_internal(
                     continue;
                 }
                 if let Some(ExportImageResolution::Skip(warning)) = resolved_audio.as_ref() {
-                    skipped_image_count += 1;
+                    skipped_audio_count += 1;
                     push_export_warning(&mut warnings, warning.clone());
                     processed_contents += 1;
                     emit_progress(
@@ -3272,7 +3314,7 @@ fn export_custom_libraries_to_file_internal(
                     None
                 };
                 if let Some(ExportImageResolution::Skip(warning)) = resolved_note_image.as_ref() {
-                    skipped_image_count += 1;
+                    skipped_note_image_count += 1;
                     push_export_warning(&mut warnings, warning.clone());
                     processed_contents += 1;
                     emit_progress(
@@ -3318,7 +3360,7 @@ fn export_custom_libraries_to_file_internal(
                         write_json_field(&mut writer, &mut content_first, "note_text", &value)?;
                     }
                     if let Some(ExportImageResolution::Include(image)) = resolved_note_image {
-                        image_count += 1;
+                        note_image_count += 1;
                         writer
                             .write_all(b",\"note_image\":{")
                             .map_err(|e| format!("Failed to write export JSON: {}", e))?;
@@ -3360,7 +3402,7 @@ fn export_custom_libraries_to_file_internal(
                         write_json_field(&mut writer, &mut content_first, "note_text", &value)?;
                     }
                 } else if let Some(ExportImageResolution::Include(video)) = resolved_video {
-                    image_count += 1;
+                    video_count += 1;
 
                     writer
                         .write_all(b",\"video\":{")
@@ -3380,7 +3422,7 @@ fn export_custom_libraries_to_file_internal(
                         write_json_field(&mut writer, &mut content_first, "note_text", &value)?;
                     }
                 } else if let Some(ExportImageResolution::Include(audio)) = resolved_audio {
-                    image_count += 1;
+                    audio_count += 1;
 
                     writer
                         .write_all(b",\"audio\":{")
@@ -3472,13 +3514,30 @@ fn export_custom_libraries_to_file_internal(
 
         Ok((
             image_count,
+            video_count,
+            audio_count,
+            note_image_count,
             exported_content_count,
             skipped_image_count,
+            skipped_video_count,
+            skipped_audio_count,
+            skipped_note_image_count,
             warnings,
         ))
     })();
 
-    let (image_count, exported_content_count, skipped_image_count, warnings) = match export_result {
+    let (
+        image_count,
+        video_count,
+        audio_count,
+        note_image_count,
+        exported_content_count,
+        skipped_image_count,
+        skipped_video_count,
+        skipped_audio_count,
+        skipped_note_image_count,
+        warnings,
+    ) = match export_result {
         Ok(value) => value,
         Err(error) => {
             let _ = fs::remove_file(&temp_path);
@@ -3510,7 +3569,13 @@ fn export_custom_libraries_to_file_internal(
         library_count,
         content_count: exported_content_count,
         image_count,
+        video_count,
+        audio_count,
+        note_image_count,
         skipped_image_count,
+        skipped_video_count,
+        skipped_audio_count,
+        skipped_note_image_count,
         warnings,
     })
 }
@@ -3566,7 +3631,13 @@ fn build_export_payload(
 
     let mut libraries = Vec::with_capacity(library_rows.len());
     let mut image_count = 0usize;
+    let mut video_count = 0usize;
+    let mut audio_count = 0usize;
+    let mut note_image_count = 0usize;
     let mut skipped_image_count = 0usize;
+    let mut skipped_video_count = 0usize;
+    let mut skipped_audio_count = 0usize;
+    let mut skipped_note_image_count = 0usize;
     let mut exported_content_count = 0usize;
     let mut warnings: Vec<String> = Vec::new();
     let mut processed_contents = 0usize;
@@ -3662,11 +3733,11 @@ fn build_export_payload(
                     missing_image_policy,
                 )? {
                     ExportImageResolution::Include(value) => {
-                        image_count += 1;
+                        video_count += 1;
                         Some(value)
                     }
                     ExportImageResolution::Skip(warning) => {
-                        skipped_image_count += 1;
+                        skipped_video_count += 1;
                         push_export_warning(&mut warnings, warning);
                         processed_contents += 1;
                         emit_progress(
@@ -3695,11 +3766,11 @@ fn build_export_payload(
                     missing_image_policy,
                 )? {
                     ExportImageResolution::Include(value) => {
-                        image_count += 1;
+                        audio_count += 1;
                         Some(value)
                     }
                     ExportImageResolution::Skip(warning) => {
-                        skipped_image_count += 1;
+                        skipped_audio_count += 1;
                         push_export_warning(&mut warnings, warning);
                         processed_contents += 1;
                         emit_progress(
@@ -3732,11 +3803,11 @@ fn build_export_payload(
                         missing_image_policy,
                     )? {
                         ExportImageResolution::Include(value) => {
-                            image_count += 1;
+                            note_image_count += 1;
                             Some(value)
                         }
                         ExportImageResolution::Skip(warning) => {
-                            skipped_image_count += 1;
+                            skipped_note_image_count += 1;
                             push_export_warning(&mut warnings, warning);
                             processed_contents += 1;
                             emit_progress(
@@ -3830,7 +3901,13 @@ fn build_export_payload(
         library_count,
         content_count: exported_content_count,
         image_count,
+        video_count,
+        audio_count,
+        note_image_count,
         skipped_image_count,
+        skipped_video_count,
+        skipped_audio_count,
+        skipped_note_image_count,
         warnings,
     })
 }
@@ -3989,6 +4066,9 @@ pub async fn detect_import_json_format(
         library_count: stats.library_count,
         content_count: stats.content_count,
         image_count: stats.image_count,
+        video_count: stats.video_count,
+        audio_count: stats.audio_count,
+        note_image_count: stats.note_image_count,
         message: "Import format is supported".to_string(),
     })
 }
@@ -4108,6 +4188,9 @@ mod tests {
         assert_eq!(stats.library_count, 1);
         assert_eq!(stats.content_count, 1);
         assert_eq!(stats.image_count, 0);
+        assert_eq!(stats.video_count, 0);
+        assert_eq!(stats.audio_count, 0);
+        assert_eq!(stats.note_image_count, 0);
     }
 
     #[test]

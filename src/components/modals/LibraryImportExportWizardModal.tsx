@@ -229,7 +229,13 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           library_count: payload.library_count,
           content_count: payload.content_count,
           image_count: payload.image_count,
+          video_count: payload.video_count,
+          audio_count: payload.audio_count,
+          note_image_count: payload.note_image_count,
           skipped_image_count: payload.skipped_image_count,
+          skipped_video_count: payload.skipped_video_count,
+          skipped_audio_count: payload.skipped_audio_count,
+          skipped_note_image_count: payload.skipped_note_image_count,
           warnings: payload.warnings,
         };
         usedFallback = true;
@@ -242,8 +248,14 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       const details = [
         `Libraries: ${exportResult.library_count}`,
         `Contents: ${exportResult.content_count}`,
-        `Media files: ${exportResult.image_count}`,
-        `Skipped media files: ${exportResult.skipped_image_count}`,
+        `Images: ${exportResult.image_count}`,
+        `Videos: ${exportResult.video_count}`,
+        `Audios: ${exportResult.audio_count}`,
+        `Note images: ${exportResult.note_image_count}`,
+        `Skipped images: ${exportResult.skipped_image_count}`,
+        `Skipped videos: ${exportResult.skipped_video_count}`,
+        `Skipped audios: ${exportResult.skipped_audio_count}`,
+        `Skipped note images: ${exportResult.skipped_note_image_count}`,
         `File: ${exportResult.file_path}`,
       ];
       if (exportResult.warnings.length > 0) {

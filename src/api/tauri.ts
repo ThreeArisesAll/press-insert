@@ -858,7 +858,13 @@ export interface ExportCustomLibrariesJsonResult {
   library_count: number;
   content_count: number;
   image_count: number;
+  video_count: number;
+  audio_count: number;
+  note_image_count: number;
   skipped_image_count: number;
+  skipped_video_count: number;
+  skipped_audio_count: number;
+  skipped_note_image_count: number;
   warnings: string[];
 }
 
@@ -868,7 +874,13 @@ export interface ExportCustomLibrariesToFileResult {
   library_count: number;
   content_count: number;
   image_count: number;
+  video_count: number;
+  audio_count: number;
+  note_image_count: number;
   skipped_image_count: number;
+  skipped_video_count: number;
+  skipped_audio_count: number;
+  skipped_note_image_count: number;
   warnings: string[];
 }
 
@@ -879,6 +891,9 @@ export interface DetectImportJsonFormatResult {
   library_count: number;
   content_count: number;
   image_count: number;
+  video_count: number;
+  audio_count: number;
+  note_image_count: number;
   message: string;
 }
 
