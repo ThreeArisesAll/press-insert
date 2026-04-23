@@ -6,6 +6,8 @@ import { DroppableLibraryZone } from "./DroppableLibraryZone";
 import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
 import { Tooltip } from "./Tooltip";
 import { Library as LibraryType } from "../types";
+import { resolveDestinationIndexFromInsertion } from "../utils/contentReorder";
+import { getDraggedCenterX, resolveLibraryInsertionIndex } from "../utils/libraryReorder";
 
 /**
  * Simplified library interface for LibraryList component
@@ -151,10 +153,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   });
   const [libraryDragPreview, setLibraryDragPreview] = useState<{
     activeLibraryId: string | null;
-    overLibraryId: string | null;
+    insertionIndex: number | null;
   }>({
     activeLibraryId: null,
-    overLibraryId: null,
+    insertionIndex: null,
   });
   const [showLeftEdgeFade, setShowLeftEdgeFade] = useState(false);
   const [showRightEdgeFade, setShowRightEdgeFade] = useState(false);
@@ -195,7 +197,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         setDragOverLibraryId(null);
         setLibraryDragPreview({
           activeLibraryId: null,
-          overLibraryId: null,
+          insertionIndex: null,
         });
         hideLibraryDropLine();
       } else if (activeData?.type === "library") {
@@ -203,7 +205,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         setDragOverLibraryId(null);
         setLibraryDragPreview({
           activeLibraryId: String(event.active.id),
-          overLibraryId: null,
+          insertionIndex: null,
         });
         hideLibraryDropLine();
       } else {
@@ -211,7 +213,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         setDragOverLibraryId(null);
         setLibraryDragPreview({
           activeLibraryId: null,
-          overLibraryId: null,
+          insertionIndex: null,
         });
         hideLibraryDropLine();
       }
@@ -225,21 +227,35 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         setDragOverLibraryId(null);
         const overId = event.over?.id ? String(event.over.id) : null;
         const overLibraryId = parseLibraryOverId(overId);
-        const nextOverLibraryId = overLibraryId === null ? null : String(overLibraryId);
+        const nextActiveLibraryId = String(event.active.id);
+        const activeIndex = customLibraries.findIndex((library) => library.id === nextActiveLibraryId);
+        const overIndex =
+          overLibraryId === null
+            ? -1
+            : customLibraries.findIndex((library) => Number(library.id) === overLibraryId);
+        const insertionIndex =
+          activeIndex === -1 || overIndex === -1
+            ? null
+            : resolveLibraryInsertionIndex({
+                activeIndex,
+                overIndex,
+                itemCount: customLibraries.length,
+                dragCenterX: getDraggedCenterX(event.active.rect?.current, event.delta?.x ?? 0),
+                overRect: event.over?.rect,
+              });
         setLibraryDragPreview((previous) => {
-          const nextActiveLibraryId = String(event.active.id);
           if (
             previous.activeLibraryId === nextActiveLibraryId &&
-            previous.overLibraryId === nextOverLibraryId
+            previous.insertionIndex === insertionIndex
           ) {
             return previous;
           }
           return {
             activeLibraryId: nextActiveLibraryId,
-            overLibraryId: nextOverLibraryId,
+            insertionIndex,
           };
         });
-        syncLibraryDropLine(String(event.active.id), nextOverLibraryId);
+        syncLibraryDropLine(nextActiveLibraryId, insertionIndex);
         return;
       }
 
@@ -247,7 +263,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         setDragOverLibraryId(null);
         setLibraryDragPreview({
           activeLibraryId: null,
-          overLibraryId: null,
+          insertionIndex: null,
         });
         hideLibraryDropLine();
         return;
@@ -259,7 +275,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       setDragOverLibraryId(isCrossLibraryTarget ? overLibraryId : null);
       setLibraryDragPreview({
         activeLibraryId: null,
-        overLibraryId: null,
+        insertionIndex: null,
       });
       hideLibraryDropLine();
     },
@@ -268,7 +284,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       setDragOverLibraryId(null);
       setLibraryDragPreview({
         activeLibraryId: null,
-        overLibraryId: null,
+        insertionIndex: null,
       });
       hideLibraryDropLine();
     },
@@ -277,7 +293,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       setDragOverLibraryId(null);
       setLibraryDragPreview({
         activeLibraryId: null,
-        overLibraryId: null,
+        insertionIndex: null,
       });
       hideLibraryDropLine();
     },
@@ -306,15 +322,24 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     sortableItemNodesRef.current.delete(libraryId);
   }, []);
   const syncLibraryDropLine = useCallback(
-    (activeLibraryId: string | null, overLibraryId: string | null) => {
-      if (!activeLibraryId || !overLibraryId || activeLibraryId === overLibraryId) {
+    (activeLibraryId: string | null, insertionIndex: number | null) => {
+      if (!activeLibraryId || insertionIndex === null) {
         hideLibraryDropLine();
         return;
       }
 
       const activeIndex = customLibraries.findIndex((library) => library.id === activeLibraryId);
-      const overIndex = customLibraries.findIndex((library) => library.id === overLibraryId);
-      if (activeIndex === -1 || overIndex === -1) {
+      if (activeIndex === -1) {
+        hideLibraryDropLine();
+        return;
+      }
+
+      const destinationIndex = resolveDestinationIndexFromInsertion(
+        insertionIndex,
+        activeIndex,
+        customLibraries.length
+      );
+      if (destinationIndex === activeIndex) {
         hideLibraryDropLine();
         return;
       }
@@ -326,9 +351,24 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       }
 
       const viewportRect = viewportNode.getBoundingClientRect();
-      const insertionIndex = activeIndex < overIndex ? overIndex + 1 : overIndex;
-      const previousLibrary = customLibraries[insertionIndex - 1] ?? null;
-      const nextLibrary = customLibraries[insertionIndex] ?? null;
+      let previousLibrary: Library | null = null;
+      for (let index = insertionIndex - 1; index >= 0; index -= 1) {
+        const candidate = customLibraries[index];
+        if (candidate && candidate.id !== activeLibraryId) {
+          previousLibrary = candidate;
+          break;
+        }
+      }
+
+      let nextLibrary: Library | null = null;
+      for (let index = insertionIndex; index < customLibraries.length; index += 1) {
+        const candidate = customLibraries[index];
+        if (candidate && candidate.id !== activeLibraryId) {
+          nextLibrary = candidate;
+          break;
+        }
+      }
+
       const previousNode = previousLibrary
         ? sortableItemNodesRef.current.get(previousLibrary.id) ?? null
         : null;
@@ -521,7 +561,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   }, [libraries, syncEdgeFades]);
 
   useEffect(() => {
-    syncLibraryDropLine(libraryDragPreview.activeLibraryId, libraryDragPreview.overLibraryId);
+    syncLibraryDropLine(libraryDragPreview.activeLibraryId, libraryDragPreview.insertionIndex);
   }, [libraryDragPreview, syncLibraryDropLine]);
 
   useEffect(() => {
@@ -559,7 +599,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   }, [syncEdgeFades]);
 
   useEffect(() => {
-    if (!libraryDragPreview.activeLibraryId || !libraryDragPreview.overLibraryId) {
+    if (!libraryDragPreview.activeLibraryId || libraryDragPreview.insertionIndex === null) {
       return;
     }
 
@@ -569,7 +609,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     }
 
     const handleStripGeometryChange = () => {
-      syncLibraryDropLine(libraryDragPreview.activeLibraryId, libraryDragPreview.overLibraryId);
+      syncLibraryDropLine(libraryDragPreview.activeLibraryId, libraryDragPreview.insertionIndex);
     };
 
     strip.addEventListener("scroll", handleStripGeometryChange, { passive: true });

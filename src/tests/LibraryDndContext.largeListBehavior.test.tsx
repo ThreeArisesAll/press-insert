@@ -689,4 +689,62 @@ describe("LibraryDndContext - Large List Behavior", () => {
     const reorderedLibraries = onReorderLibraries.mock.calls[0][0] as Library[];
     expect(reorderedLibraries.map((library) => library.id)).toEqual([1, 3, 2]);
   });
+
+  it("should not reorder libraries when dropped on the leading half of the next library", async () => {
+    const libraries: Library[] = [
+      createMockLibrary({
+        id: 1,
+        name: "Clipboard History",
+        library_type: "clipboard",
+        position: 0,
+      }),
+      createMockLibrary({ id: 2, name: "Work", position: 1 }),
+      createMockLibrary({ id: 3, name: "Personal", position: 2 }),
+    ];
+    const onReorderLibraries = vi.fn();
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={[]}
+        onMoveContent={vi.fn()}
+        onReorderLibraries={onReorderLibraries}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf("function");
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: "2",
+          rect: {
+            current: {
+              initial: null,
+              translated: {
+                left: 90,
+                right: 150,
+              },
+            },
+          },
+          data: { current: { type: "library" } },
+        },
+        over: {
+          id: "3",
+          rect: {
+            left: 102,
+            right: 182,
+          },
+        },
+        delta: {
+          x: 0,
+          y: 0,
+        },
+      });
+    });
+
+    expect(onReorderLibraries).not.toHaveBeenCalled();
+  });
 });

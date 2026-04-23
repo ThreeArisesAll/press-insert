@@ -230,6 +230,56 @@ describe("LibraryList drag cancel cleanup", () => {
     expect(screen.queryByTestId("library-drop-line-indicator")).toBeNull();
   });
 
+  it("keeps the drop line hidden until the drag crosses the hovered library midpoint", () => {
+    const { container } = render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    mockLibraryStripGeometry(container);
+
+    act(() => {
+      latestMonitorCallbacks?.onDragMove?.({
+        active: {
+          id: "1",
+          rect: {
+            current: {
+              initial: null,
+              translated: {
+                left: 90,
+                right: 150,
+              },
+            },
+          },
+          data: {
+            current: {
+              type: "library",
+            },
+          },
+        },
+        over: {
+          id: "2",
+          rect: {
+            left: 102,
+            right: 182,
+          },
+        },
+        delta: {
+          x: 0,
+          y: 0,
+        },
+      });
+    });
+
+    expect(screen.queryByTestId("library-drop-line-indicator")).toBeNull();
+  });
+
   it("disables hover background styling on other libraries while reordering libraries", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>

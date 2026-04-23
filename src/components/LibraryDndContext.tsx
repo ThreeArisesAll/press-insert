@@ -48,6 +48,7 @@ import {
   resolveDestinationIndexFromInsertion,
   sortContentsForDisplay,
 } from "../utils/contentReorder";
+import { getDraggedCenterX, resolveLibraryInsertionIndex } from "../utils/libraryReorder";
 
 const DRAGGING_CURSOR_CLASS = "dragging-cursor-grabbing";
 
@@ -333,9 +334,24 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 
         // Find and reorder libraries
         const oldIndex = libraries.findIndex((lib) => lib.id === activeLibraryId);
-        const newIndex = libraries.findIndex((lib) => lib.id === overLibraryId);
+        const overIndex = libraries.findIndex((lib) => lib.id === overLibraryId);
 
-        if (oldIndex !== -1 && newIndex !== -1) {
+        if (oldIndex !== -1 && overIndex !== -1) {
+          const insertionIndex = resolveLibraryInsertionIndex({
+            activeIndex: oldIndex,
+            overIndex,
+            itemCount: libraries.length,
+            dragCenterX: getDraggedCenterX(active.rect?.current, event.delta?.x ?? 0),
+            overRect: over.rect,
+          });
+          const newIndex = resolveDestinationIndexFromInsertion(
+            insertionIndex,
+            oldIndex,
+            libraries.length
+          );
+          if (newIndex === oldIndex) {
+            return;
+          }
           const reorderedLibraries = arrayMove(libraries, oldIndex, newIndex);
           onReorderLibraries(reorderedLibraries);
         }
