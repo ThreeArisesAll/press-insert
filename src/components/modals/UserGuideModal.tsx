@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import ModalTemplate, { ModalActions, ModalButton } from "./modals/common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 
 export interface UserGuideModalProps {
   isOpen: boolean;

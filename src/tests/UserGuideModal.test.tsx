@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { UserGuideModal } from "../components/UserGuideModal";
+import { UserGuideModal } from "../components/modals/UserGuideModal";
 
 describe("UserGuideModal", () => {
   it("returns checked preference when closing", () => {

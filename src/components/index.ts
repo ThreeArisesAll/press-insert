@@ -21,7 +21,7 @@ export { InsertWindow } from "./InsertWindow";
 export { NavBar, ThemeToggleButton } from "./NavBar";
 export { EmptyState } from "./EmptyState";
 export { LoadingState, ContentItemSkeleton, LibraryItemSkeleton } from "./LoadingState";
-export { UserGuideModal } from "./UserGuideModal";
+export { UserGuideModal } from "./modals/UserGuideModal";
 export { NotificationCenter } from "./NotificationCenter";
 export { CustomSelect } from "./CustomSelect";
 
@@ -54,6 +54,6 @@ export type { LibraryListProps } from "./LibraryList";
 export type { LibraryItemProps } from "./LibraryItem";
 export type { EmptyStateProps, EmptyStateType } from "./EmptyState";
 export type { LoadingStateProps } from "./LoadingState";
-export type { UserGuideModalProps } from "./UserGuideModal";
+export type { UserGuideModalProps } from "./modals/UserGuideModal";
 export type { LicenseManagerProps } from "./LicenseManager";
 export type { UpgradePromptProps } from "./UpgradePrompt";
