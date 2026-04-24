@@ -111,6 +111,56 @@ describe("LibraryList all libraries dropdown", () => {
     expect(within(dialog).getByText("(12)")).toBeInTheDocument();
   });
 
+  it("tries to keep the active library tab visible when selection changes", async () => {
+    const libraries: LibraryListItem[] = [
+      { id: "1", name: "Clipboard History", contentCount: 7, isClipboardHistory: true },
+      ...Array.from({ length: 10 }, (_, index) => ({
+        id: String(index + 2),
+        name: `Library ${index + 2}`,
+        contentCount: index + 2,
+      })),
+    ];
+
+    const { rerender } = render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    const targetLibraryItem = screen.getByLabelText("Library 11 (11 items)");
+    const targetSortableNode = targetLibraryItem.parentElement as HTMLElement | null;
+    expect(targetSortableNode).not.toBeNull();
+
+    const scrollIntoViewMock = vi.fn();
+    Object.defineProperty(targetSortableNode!, "scrollIntoView", {
+      value: scrollIntoViewMock,
+      configurable: true,
+    });
+
+    rerender(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="11"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    await waitFor(() => {
+      expect(scrollIntoViewMock).toHaveBeenCalledWith({
+        block: "nearest",
+        inline: "nearest",
+      });
+    });
+  });
+
   it("filters libraries by search input", () => {
     renderLibraryList();
 

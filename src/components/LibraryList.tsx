@@ -859,6 +859,29 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   }, [libraries, syncEdgeFades]);
 
   useEffect(() => {
+    if (typeof window === "undefined" || libraryDragPreview.activeLibraryId) {
+      return;
+    }
+
+    const rafId = window.requestAnimationFrame(() => {
+      const selectedLibraryNode = sortableItemNodesRef.current.get(selectedLibraryId);
+      if (!selectedLibraryNode || !selectedLibraryNode.isConnected) {
+        return;
+      }
+
+      selectedLibraryNode.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
+      syncEdgeFades();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [libraryDragPreview.activeLibraryId, selectedLibraryId, syncEdgeFades]);
+
+  useEffect(() => {
     if (!libraryDragPreview.activeLibraryId) {
       return;
     }
