@@ -284,6 +284,39 @@ describe("contentSearch utils", () => {
     expect(result.map((content) => content.id)).toEqual([2, 1]);
   });
 
+  it("sorts starred matches before non-starred matches", () => {
+    const result = filterContentsForSearch(
+      [
+        createContent({
+          id: 7,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword",
+          is_starred: false,
+          updated_at: 100,
+        }),
+        createContent({
+          id: 8,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword",
+          is_starred: true,
+          updated_at: 1,
+        }),
+      ],
+      {
+        query: "shared",
+        scope: "global",
+        contentTypes: [],
+        selectedTags: [],
+        selectedLibraryId: 1,
+      },
+      libraryNamesById
+    );
+
+    expect(result.map((content) => content.id)).toEqual([8, 7]);
+  });
+
   it("ignores duplicated and invalid content types in filters", () => {
     const result = filterContentsForSearch(
       contents,

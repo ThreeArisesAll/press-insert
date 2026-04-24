@@ -117,5 +117,9 @@ export function filterContentsForSearch(
     return querySources.some((value) => value.toLowerCase().includes(normalizedQuery));
   });
 
-  return filtered.sort((a, b) => b.updated_at - a.updated_at || b.id - a.id);
+  return filtered.sort((a, b) => {
+    if (a.is_starred && !b.is_starred) return -1;
+    if (!a.is_starred && b.is_starred) return 1;
+    return b.updated_at - a.updated_at || b.id - a.id;
+  });
 }
