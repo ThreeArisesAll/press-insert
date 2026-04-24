@@ -92,7 +92,7 @@ const LazyContentListCalibrationOverlay = React.lazy(async () => {
   return { default: module.ContentListCalibrationOverlay };
 });
 const LazyUserGuideModal = React.lazy(async () => {
-  const module = await import("./components/UserGuideModal");
+  const module = await import("./components/modals/UserGuideModal");
   return { default: module.UserGuideModal };
 });
 
