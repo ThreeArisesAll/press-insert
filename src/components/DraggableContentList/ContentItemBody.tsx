@@ -330,7 +330,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         >
           <div className={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? "h-full" : ""}`.trim()}>
             {content.content_type === "image" && displayImageSrc ? (
-              <div className="flex items-center gap-2 h-full">
+              <div className="flex items-center gap-3 h-full">
                 <button
                   type="button"
                   onClick={(e) => handleOpenImagePreview(e, displayImageSrc)}
@@ -355,7 +355,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </div>
               </div>
             ) : content.content_type === "video" && displayVideoSrc ? (
-              <div className="flex items-center gap-2 h-full">
+              <div className="flex items-center gap-3 h-full">
                 <button
                   type="button"
                   onClick={(e) => handleOpenVideoPreview(e, displayVideoSrc)}
@@ -408,7 +408,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </div>
               </div>
             ) : content.content_type === "video" ? (
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-3 min-w-0">
                 {noteTextPreview && (
                   <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
                     {noteTextPreview}
@@ -416,7 +416,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 )}
               </div>
             ) : content.content_type === "audio" && displayAudioSrc ? (
-              <div className="flex items-center gap-2 h-full">
+              <div className="flex items-center gap-3 h-full">
                 <button
                   type="button"
                   onClick={(e) => handleOpenAudioPreview(e, displayAudioSrc)}
@@ -464,7 +464,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </div>
               </div>
             ) : content.content_type === "audio" ? (
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-3 min-w-0">
                 {noteTextPreview && (
                   <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
                     {noteTextPreview}
@@ -473,7 +473,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </div>
             ) : (
               <div
-                className={`flex items-center gap-2 min-w-0 ${
+                className={`flex items-center gap-3 min-w-0 ${
                   displayNoteImageSrc ? "h-full" : ""
                 }`.trim()}
               >
