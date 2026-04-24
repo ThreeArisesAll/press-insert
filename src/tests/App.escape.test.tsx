@@ -21,6 +21,7 @@ let capturedLibraryDndProps: {
     }>
   ) => void;
 } | null = null;
+const mockUseContentSearch = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -62,22 +63,7 @@ vi.mock("../hooks/useQuickInsertKeyHandler", () => ({
 }));
 
 vi.mock("../hooks/useContentSearch", () => ({
-  useContentSearch: () => ({
-    availableSearchTags: [],
-    handleClearSearchTags: () => {},
-    handleToggleSearchTag: () => {},
-    isSearchActive: false,
-    searchContentTypes: [],
-    searchMatchRapidId: true,
-    searchQuery: "",
-    searchResults: [],
-    searchScope: "global",
-    selectedSearchTags: [],
-    setSearchContentTypes: () => {},
-    setSearchMatchRapidId: () => {},
-    setSearchQuery: () => {},
-    setSearchScope: () => {},
-  }),
+  useContentSearch: (...args: unknown[]) => mockUseContentSearch(...args),
 }));
 
 vi.mock("../hooks/useContentListCalibration", () => ({
@@ -260,7 +246,22 @@ vi.mock("../components/DraggableContentList", () => ({
 }));
 
 vi.mock("../components/SearchResultsList", () => ({
-  SearchResultsList: () => null,
+  SearchResultsList: ({
+    results,
+    onSelectResult,
+  }: {
+    results: Array<Record<string, unknown>>;
+    onSelectResult: (content: Record<string, unknown>) => void;
+  }) =>
+    results.length > 0 ? (
+      <button
+        type="button"
+        aria-label="Mock Select Search Result"
+        onClick={() => onSelectResult(results[0])}
+      >
+        Mock Select Search Result
+      </button>
+    ) : null,
 }));
 
 vi.mock("../components/UserGuideModal", () => ({
@@ -368,6 +369,22 @@ describe("App Escape handling", () => {
     vi.useFakeTimers();
     globalKeydownHandler = null;
     capturedLibraryDndProps = null;
+    mockUseContentSearch.mockReturnValue({
+      availableSearchTags: [],
+      handleClearSearchTags: () => {},
+      handleToggleSearchTag: () => {},
+      isSearchActive: false,
+      searchContentTypes: [],
+      searchMatchRapidId: true,
+      searchQuery: "",
+      searchResults: [],
+      searchScope: "global",
+      selectedSearchTags: [],
+      setSearchContentTypes: () => {},
+      setSearchMatchRapidId: () => {},
+      setSearchQuery: () => {},
+      setSearchScope: () => {},
+    });
 
     Object.defineProperty(window, "matchMedia", {
       writable: true,
@@ -703,6 +720,70 @@ describe("App Escape handling", () => {
 
     expect(contentListArea.className).toContain("z-0");
     expect(addContentButton.className).toContain("z-20");
+  });
+
+  it("toggles selection when selecting the same search result twice", async () => {
+    const searchResult = {
+      id: 77,
+      rapid_id: 77,
+      library_id: 2,
+      content_type: "text",
+      text_value: "Search hit",
+      image_path: null,
+      video_path: null,
+      audio_path: null,
+      note_text: null,
+      note_image_path: null,
+      tags: [],
+      is_starred: false,
+      position: 0,
+      created_at: 1,
+      updated_at: 1,
+    };
+
+    mockUseContentSearch.mockReturnValue({
+      availableSearchTags: [],
+      handleClearSearchTags: () => {},
+      handleToggleSearchTag: () => {},
+      isSearchActive: true,
+      searchContentTypes: [],
+      searchMatchRapidId: true,
+      searchQuery: "search",
+      searchResults: [searchResult],
+      searchScope: "global",
+      selectedSearchTags: [],
+      setSearchContentTypes: () => {},
+      setSearchMatchRapidId: () => {},
+      setSearchQuery: () => {},
+      setSearchScope: () => {},
+    });
+
+    act(() => {
+      useAppStore.setState({
+        libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2")],
+        selectedLibraryId: 1,
+      });
+      useContentStore.setState({ selectedContentId: null });
+    });
+
+    render(<App />);
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    vi.useRealTimers();
+
+    const selectButton = await screen.findByRole("button", {
+      name: "Mock Select Search Result",
+    });
+
+    fireEvent.click(selectButton);
+    expect(useContentStore.getState().selectedContentId).toBe(77);
+    expect(useAppStore.getState().selectedLibraryId).toBe(2);
+
+    fireEvent.click(selectButton);
+    expect(useContentStore.getState().selectedContentId).toBeNull();
+    expect(useAppStore.getState().selectedLibraryId).toBe(2);
   });
 
   it("clears selected content on Escape when no modal is open", () => {

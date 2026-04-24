@@ -5,7 +5,7 @@ import { SearchResultsList } from "../components/SearchResultsList";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
 import { executeContentInsert } from "../utils/insertExecution";
-import { useAppStore, useModalStore } from "../store";
+import { useAppStore, useContentStore, useModalStore } from "../store";
 
 vi.mock("../utils/insertExecution", () => ({
   executeContentInsert: vi.fn().mockResolvedValue(null),
@@ -407,5 +407,30 @@ describe("SearchResultsList", () => {
     );
 
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: "nearest" });
+  });
+
+  it("clears selected content when clicking blank area in search results", () => {
+    const content = createContent({ id: 61, rapid_id: 61, text_value: "Selected row" });
+
+    act(() => {
+      useContentStore.setState({ selectedContentId: 61 });
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={[content]}
+        selectedContentId={61}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    const scrollContainer = container.querySelector(".overflow-y-auto");
+    expect(scrollContainer).not.toBeNull();
+
+    fireEvent.mouseDown(scrollContainer as HTMLElement);
+    expect(useContentStore.getState().selectedContentId).toBeNull();
   });
 });

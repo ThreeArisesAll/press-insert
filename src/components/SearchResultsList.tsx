@@ -7,6 +7,7 @@ import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicator
 import { executeContentInsert } from "../utils/insertExecution";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { useAppStore, useContentStore, useModalStore } from "../store";
+import { clearSelectedContentIdInStores } from "../store/selectedContentSync";
 
 interface SearchResultsListProps {
   results: Content[];
@@ -231,6 +232,21 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     [contentById, inputMode]
   );
 
+  const handleListBackgroundMouseDown = React.useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) {
+        return;
+      }
+      if (target.closest("[data-content-id]")) {
+        return;
+      }
+
+      clearSelectedContentIdInStores();
+    },
+    []
+  );
+
   const handleGlobalKeyDown = React.useCallback(
     (event: KeyboardEvent) => {
       if (results.length === 0 || isAnyModalOpen()) {
@@ -331,6 +347,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         ref={scrollContainerRef}
         className="w-full overflow-y-auto scrollbar-hide"
         style={{ height }}
+        onMouseDownCapture={handleListBackgroundMouseDown}
       >
         <div className="w-full" ref={resultsContainerRef}>
           {results.map((content) => {

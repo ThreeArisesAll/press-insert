@@ -45,6 +45,7 @@ import {
 import {
   clearSelectedContentIdInStores,
   setSelectedContentIdInStores,
+  toggleSelectedContentIdInStores,
 } from "./store/selectedContentSync";
 import {
   createLibrary as createLibraryApi,
@@ -420,7 +421,7 @@ const App = () => {
   const handleSelectSearchResult = useCallback(
     (content: Content) => {
       setSelectedLibraryId(content.library_id);
-      setSelectedContentIdInStores(content.id);
+      toggleSelectedContentIdInStores(content.id);
     },
     [setSelectedLibraryId]
   );
