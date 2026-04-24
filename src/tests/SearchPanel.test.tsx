@@ -106,6 +106,21 @@ describe("SearchPanel", () => {
     expect(props.onClearTags).toHaveBeenCalled();
   });
 
+  it("renders reset button to the left of the filters button", () => {
+    renderSearchPanel({
+      scope: "global",
+      contentTypes: ["image"],
+      selectedTags: ["urgent"],
+      isSearchActive: true,
+    });
+
+    const resetButton = screen.getByRole("button", { name: "Reset" });
+    const filterButton = screen.getByRole("button", { name: "Toggle filters" });
+    expect(resetButton.compareDocumentPosition(filterButton)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
   it("toggles Rapid ID matching in filters", () => {
     const { props } = renderSearchPanel({ matchRapidId: true });
 

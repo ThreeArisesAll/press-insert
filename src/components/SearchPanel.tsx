@@ -136,6 +136,16 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
           </div>
         </div>
 
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="h-10 px-3 rounded-lg text-xs font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap perfect-flat"
+          >
+            Reset
+          </button>
+        )}
+
         <Tooltip content="Search Filters" placement="bottom">
           <button
             type="button"
@@ -152,16 +162,6 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             Filters
           </button>
         </Tooltip>
-
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="h-10 px-3 rounded-lg text-xs font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap perfect-flat"
-          >
-            Reset
-          </button>
-        )}
       </div>
 
       {/* Filter panel: always render but control visibility via CSS to prevent remounting flicker */}
