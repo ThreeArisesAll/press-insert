@@ -7,7 +7,7 @@ function renderSearchPanel(overrides: Partial<React.ComponentProps<typeof Search
   const props: React.ComponentProps<typeof SearchPanel> = {
     query: "",
     onQueryChange: vi.fn(),
-    scope: "global",
+    scope: "current",
     onScopeChange: vi.fn(),
     contentTypes: [],
     onContentTypesChange: vi.fn(),
@@ -28,6 +28,15 @@ function renderSearchPanel(overrides: Partial<React.ComponentProps<typeof Search
 }
 
 describe("SearchPanel", () => {
+  it("treats current scope as the default baseline filter state", () => {
+    renderSearchPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
+
+    const currentButton = screen.getByRole("button", { name: "Current" });
+    expect(currentButton).toHaveClass("bg-secondary");
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+  });
+
   it("opens filter popover and toggles a tag", () => {
     const { props } = renderSearchPanel();
 
@@ -82,7 +91,7 @@ describe("SearchPanel", () => {
 
   it("shows reset button when filters are active and resets all filters", () => {
     const { props } = renderSearchPanel({
-      scope: "current",
+      scope: "global",
       contentTypes: ["image"],
       selectedTags: ["urgent"],
       isSearchActive: true,
@@ -92,7 +101,7 @@ describe("SearchPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
 
-    expect(props.onScopeChange).toHaveBeenCalledWith("global");
+    expect(props.onScopeChange).toHaveBeenCalledWith("current");
     expect(props.onContentTypesChange).toHaveBeenCalledWith([]);
     expect(props.onClearTags).toHaveBeenCalled();
   });
@@ -119,9 +128,9 @@ describe("SearchPanel", () => {
     expect(props.onMatchRapidIdChange).toHaveBeenCalledWith(true);
   });
 
-  it("shows reset button when only scope is current and search is inactive", () => {
+  it("shows reset button when only scope is global and search is inactive", () => {
     const { props } = renderSearchPanel({
-      scope: "current",
+      scope: "global",
       isSearchActive: false,
       contentTypes: [],
       selectedTags: [],
@@ -129,12 +138,12 @@ describe("SearchPanel", () => {
 
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
-    expect(props.onScopeChange).toHaveBeenCalledWith("global");
+    expect(props.onScopeChange).toHaveBeenCalledWith("current");
   });
 
-  it("highlights filters button when scope is current", () => {
+  it("highlights filters button when scope is global", () => {
     renderSearchPanel({
-      scope: "current",
+      scope: "global",
       isSearchActive: false,
     });
 
@@ -155,7 +164,7 @@ describe("SearchPanel", () => {
 
   it("shows reset button when content type filter is active even without query", () => {
     renderSearchPanel({
-      scope: "global",
+      scope: "current",
       isSearchActive: true,
       contentTypes: ["image"],
       selectedTags: [],

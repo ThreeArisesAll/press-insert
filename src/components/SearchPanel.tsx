@@ -46,7 +46,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
-  const hasActiveScopeFilter = scope !== "global";
+  const hasActiveScopeFilter = scope !== "current";
   const hasActiveRapidIdFilter = !matchRapidId;
   const hasActiveContentTypeFilter = contentTypes.length > 0;
   const hasActiveFilters =
@@ -86,7 +86,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   }, [isFilterOpen]);
 
   const handleResetFilters = () => {
-    onScopeChange("global");
+    onScopeChange("current");
     onContentTypesChange([]);
     if (!matchRapidId) {
       onMatchRapidIdChange(true);

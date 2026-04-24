@@ -40,7 +40,7 @@ export function useContentSearch({
   selectedLibraryId,
 }: UseContentSearchOptions): UseContentSearchResult {
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchScope, setSearchScope] = useState<SearchScope>("global");
+  const [searchScope, setSearchScope] = useState<SearchScope>("current");
   const [searchContentTypes, setSearchContentTypes] = useState<SearchContentType[]>([]);
   const [searchMatchRapidId, setSearchMatchRapidId] = useState(true);
   const [selectedSearchTags, setSelectedSearchTags] = useState<string[]>([]);
