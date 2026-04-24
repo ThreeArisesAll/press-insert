@@ -27,23 +27,23 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       description: (
         <div className="space-y-2">
           <p>
-            Create libraries to organize content items by scenario, such as prompt templates,
-            support replies, or sales outreach messages.
+            Create libraries by workflow (for example prompts, support replies, and outreach
+            scripts) so your frequently used content is easy to find.
           </p>
           <p>
-            Each library can store both{" "}
+            Each content item has a global Rapid ID, and each library can hold{" "}
             <code className="px-1 rounded bg-surface-variant">text</code>,{" "}
             <code className="px-1 rounded bg-surface-variant">image</code>,{" "}
             <code className="px-1 rounded bg-surface-variant">video</code>, and{" "}
-            <code className="px-1 rounded bg-surface-variant">audio</code> content.
+            <code className="px-1 rounded bg-surface-variant">audio</code> items.
           </p>
           <p>Star frequently used items to keep them visible at the top and reduce lookup time.</p>
-          <p>Move content freely between libraries as your workflow changes.</p>
+          <p>Move items between libraries at any time as your workflow evolves.</p>
         </div>
       ),
     },
     {
-      title: "Basic Function",
+      title: "Quick Insert Basics",
       description: (
         <div className="space-y-2">
           <p>
@@ -51,17 +51,19 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             open Press Insert instantly.
           </p>
           <p>
-            Use your keyboard or mouse to select content, then press{" "}
-            <code className="px-1 rounded bg-surface-variant">Enter</code> to insert it into your
-            current input field. Alternatively,{" "}
-            <code className="px-1 rounded bg-surface-variant">Middle-Click</code> any content to
-            insert it immediately without selecting first.
+            Use <code className="px-1 rounded bg-surface-variant">ArrowUp</code> /{" "}
+            <code className="px-1 rounded bg-surface-variant">ArrowDown</code> to move selection in
+            both the main content list and search/filter results. The selected row auto-scrolls into
+            view.
           </p>
           <p>
-            In both the content list and search/filter results, use{" "}
-            <code className="px-1 rounded bg-surface-variant">ArrowUp</code> /{" "}
-            <code className="px-1 rounded bg-surface-variant">ArrowDown</code> to move selection.
-            The selected row auto-scrolls into view.
+            Press <code className="px-1 rounded bg-surface-variant">Enter</code> to insert the
+            selected item, or <code className="px-1 rounded bg-surface-variant">Middle-Click</code>{" "}
+            a row to insert it immediately.
+          </p>
+          <p>
+            If automatic paste is blocked by the target app or system, Press Insert keeps the
+            content in your clipboard and prompts you to paste manually.
           </p>
         </div>
       ),
@@ -71,17 +73,19 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       description: (
         <div className="space-y-2">
           <p>
-            Every item has a Rapid ID. Type IDs with{" "}
-            <code className="px-1 rounded bg-surface-variant">0-9</code> to locate content without
-            lookup.
+            Every item has a global Rapid ID. Type{" "}
+            <code className="px-1 rounded bg-surface-variant">0-9</code> (up to 6 digits) to enter
+            locate mode and jump to that item without browsing.
           </p>
           <p>
-            After locating the target item, press{" "}
-            <code className="px-1 rounded bg-surface-variant">Enter</code> to insert immediately.
+            After a short delay, Press Insert auto-locates the typed ID and highlights the matched
+            item. Press <code className="px-1 rounded bg-surface-variant">Enter</code> to insert.
           </p>
           <p>
-            If you typed the wrong ID, press{" "}
-            <code className="px-1 rounded bg-surface-variant">Backspace</code> to correct and retry.
+            If the ID is wrong, use{" "}
+            <code className="px-1 rounded bg-surface-variant">Backspace</code> to correct it, keep
+            typing to retry, or press{" "}
+            <code className="px-1 rounded bg-surface-variant">Escape</code> to cancel.
           </p>
           <p>
             In every insert flow, Press Insert sends the matched text or media payload as-is.
@@ -96,12 +100,13 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       description: (
         <div className="space-y-2">
           <p>
-            Press <code className="px-1 rounded bg-surface-variant">-</code> to enter Combo Insert
-            mode and build one insertion from multiple contents.
+            Press <code className="px-1 rounded bg-surface-variant">-</code> (or numpad{" "}
+            <code className="px-1 rounded bg-surface-variant">Subtract</code>) to enter Combo Insert
+            mode and build one insertion from multiple items.
           </p>
           <p>
-            Use <code className="px-1 rounded bg-surface-variant">+</code> to confirm each ID and
-            continue appending in sequence.
+            Type a Rapid ID, then press <code className="px-1 rounded bg-surface-variant">+</code>{" "}
+            to confirm it and continue with the next one.
           </p>
           <p>
             Example: in Combo Insert mode, enter{" "}
@@ -110,13 +115,15 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             content items in order.
           </p>
           <p>
-            Combo Insert mode supports text, image, video, and audio content, and inserts them in
-            the same order.
+            Press <code className="px-1 rounded bg-surface-variant">Backspace</code> to delete the
+            current typed digits first; when the input buffer is empty, it removes the last
+            confirmed item.
           </p>
           <p>
-            Press Insert does not pre-judge whether the receiving app supports those content types.
-            It assembles the requested payloads and lets the receiving app decide what it can
-            consume.
+            Combo Insert supports text, image, video, and audio in one sequence. Text spacing
+            between items follows the{" "}
+            <code className="px-1 rounded bg-surface-variant">Auto-Space</code> setting in Settings
+            &gt; Behavior.
           </p>
         </div>
       ),
@@ -130,15 +137,24 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             <code className="px-1 rounded bg-surface-variant">*-12</code> or{" "}
             <code className="px-1 rounded bg-surface-variant">*-12+57+309</code> and press Enter.
           </p>
-          <p>Press Insert will replace the token with matched content by global Rapid ID.</p>
           <p>
-            Direct Insert supports text, image, video, and audio content, and inserts matched items
-            in order.
+            Press Insert will replace the token with matched content by global Rapid ID. No extra
+            toggle is required in Settings.
+          </p>
+          <p>
+            Direct Insert supports text, image, video, and audio, and inserts matched items in
+            order.
           </p>
           <p>
             Press Insert does not pre-judge whether the receiving app supports those content types.
             It replaces the token with the matched payloads and lets the receiving app decide what
             it can consume.
+          </p>
+          <p>
+            If matched content includes template variables, Press Insert asks you for values before
+            insertion. If lookup fails (for example, an ID is missing), Press Insert shows an error
+            notice. For lookup failures tied to the trigger IDs, it also clears the trigger text so
+            you can retry quickly.
           </p>
           <p>
             On macOS and other weaker-focus environments, Press Insert may fall back from
