@@ -12,9 +12,9 @@ use crate::insert_session::{end_main_window_input_flow, ShortcutGlobalState};
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum WindowBehaviorMode {
-    /// Standard window behavior - window stays visible
+    /// Standard window behavior while visible
     Normal,
-    /// Minimize to system tray when window is closed
+    /// Minimize button sends window to tray
     #[default]
     Minimize,
     /// Always stay on top of other windows
@@ -59,6 +59,13 @@ const WINDOW_BEHAVIOR_SETTING_KEY: &str = "window_behavior";
 fn parse_persisted_window_behavior(value: &str) -> Option<WindowBehaviorMode> {
     WindowBehaviorMode::from_str(value)
         .or_else(|| serde_json::from_str::<WindowBehaviorMode>(value).ok())
+}
+
+fn should_close_to_tray(mode: &WindowBehaviorMode) -> bool {
+    matches!(
+        mode,
+        WindowBehaviorMode::Normal | WindowBehaviorMode::Minimize | WindowBehaviorMode::AlwaysOnTop
+    )
 }
 
 // ============================================================================
@@ -362,24 +369,18 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let mode = get_stored_window_behavior(&app_handle_clone).unwrap_or_default();
 
-                match mode {
-                    WindowBehaviorMode::Minimize => {
-                        // Prevent close and hide to tray instead
-                        api.prevent_close();
-                        if let Some(w) = app_handle_clone.get_webview_window("main") {
-                            let _ = w.hide();
-                        }
-                        let shortcut_state: State<ShortcutGlobalState> = app_handle_clone.state();
-                        if let Err(error) = end_main_window_input_flow(shortcut_state.inner()) {
-                            eprintln!(
-                                "[window] Failed to clear main window input flow on tray close: {}",
-                                error
-                            );
-                        }
+                if should_close_to_tray(&mode) {
+                    // Always send close action to tray instead of exiting the app.
+                    api.prevent_close();
+                    if let Some(w) = app_handle_clone.get_webview_window("main") {
+                        let _ = w.hide();
                     }
-                    WindowBehaviorMode::Normal | WindowBehaviorMode::AlwaysOnTop => {
-                        // Allow normal close behavior - don't prevent it
-                        // The window will close naturally
+                    let shortcut_state: State<ShortcutGlobalState> = app_handle_clone.state();
+                    if let Err(error) = end_main_window_input_flow(shortcut_state.inner()) {
+                        eprintln!(
+                            "[window] Failed to clear main window input flow on tray close: {}",
+                            error
+                        );
                     }
                 }
             }
@@ -438,7 +439,7 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_persisted_window_behavior, WindowBehaviorMode};
+    use super::{parse_persisted_window_behavior, should_close_to_tray, WindowBehaviorMode};
 
     #[test]
     fn default_window_behavior_mode_is_minimize() {
@@ -495,5 +496,12 @@ mod tests {
             parse_persisted_window_behavior("\"always-on-top\""),
             Some(WindowBehaviorMode::AlwaysOnTop)
         );
+    }
+
+    #[test]
+    fn close_action_is_minimize_to_tray_for_all_window_modes() {
+        assert!(should_close_to_tray(&WindowBehaviorMode::Normal));
+        assert!(should_close_to_tray(&WindowBehaviorMode::Minimize));
+        assert!(should_close_to_tray(&WindowBehaviorMode::AlwaysOnTop));
     }
 }

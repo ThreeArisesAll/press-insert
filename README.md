@@ -40,6 +40,7 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 - 全局快捷键唤起主窗口
 - 系统托盘集成
 - 窗口行为模式：`normal`、`minimize`、`always-on-top`
+- 关闭主窗口时始终最小化到系统托盘（不退出程序）
 - 支持开机自启设置
 
 ### 4. 模板变量与 AI 文本处理
