@@ -61,14 +61,14 @@ export function NoteImageField({
         id={inputId}
       />
       {previewSrc ? (
-        <div className="flex items-center justify-center gap-2 w-full h-20 rounded-xl bg-surface">
+        <div className="flex items-center justify-center gap-2 w-full h-32 rounded-xl bg-surface">
           <button
             type="button"
             onClick={onOpenPreview}
             aria-label={previewButtonAriaLabel}
             className="rounded-sm perfect-flat"
           >
-            <img src={previewSrc} alt={previewAlt} className="max-h-14 object-cover rounded-sm" />
+            <img src={previewSrc} alt={previewAlt} className="max-h-24 object-cover rounded-sm" />
           </button>
           <button
             type="button"
@@ -81,7 +81,7 @@ export function NoteImageField({
       ) : (
         <label
           htmlFor={inputId}
-          className="flex items-center justify-center gap-2 text-center w-full h-20 rounded-xl bg-surface cursor-pointer"
+          className="flex items-center justify-center gap-2 text-center w-full h-32 rounded-xl bg-surface cursor-pointer"
         >
           <Upload className="w-5 h-5 text-foreground-variant" />
           <span className="text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200">
