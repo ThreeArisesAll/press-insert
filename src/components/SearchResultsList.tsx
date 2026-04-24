@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Content } from "../types";
 import type { AiEngineConfig } from "../types/ai";
 import { BaseContentItem } from "./DraggableContentList";
+import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "./DraggableContentList/constants";
 import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
 import { executeContentInsert } from "../utils/insertExecution";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
@@ -18,14 +19,14 @@ interface SearchResultsListProps {
   onSelectResult: (content: Content) => void;
 }
 
-function getSearchResultItemHeightClass(content: Content): string {
+function getSearchResultRowHeight(content: Content): number {
   const isMediaWithPreview =
     content.content_type === "image" ||
     (content.content_type === "video" && content.video_path) ||
     (content.content_type === "audio" && content.audio_path) ||
     (content.content_type === "text" && content.note_image_path);
 
-  return isMediaWithPreview ? "h-[112px]" : "h-[56px]";
+  return isMediaWithPreview ? DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP : DRAG_TEXT_ROW_HEIGHT;
 }
 
 export const SearchResultsList: React.FC<SearchResultsListProps> = ({
@@ -352,16 +353,21 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         <div className="w-full" ref={resultsContainerRef}>
           {results.map((content) => {
             const isSelected = selectedContentId === content.id;
+            const rowHeight = getSearchResultRowHeight(content);
 
             return (
-              <div key={`search-result-${content.id}`} className="w-full box-border pb-[1px]">
+              <div
+                key={`search-result-${content.id}`}
+                className="w-full box-border pb-[1px]"
+                style={{ height: rowHeight }}
+              >
                 <BaseContentItem
                   content={content}
                   config={{
                     isSelected,
                     containerClassName: [
                       "cursor-pointer touch-none select-none gap-3 p-3",
-                      getSearchResultItemHeightClass(content),
+                      "h-full",
                     ].join(" "),
                     containerProps: {
                       onClick: () => onSelectResult(content),

@@ -2,6 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchResultsList } from "../components/SearchResultsList";
+import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "../components/DraggableContentList/constants";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
 import { executeContentInsert } from "../utils/insertExecution";
@@ -334,7 +335,12 @@ describe("SearchResultsList", () => {
 
     const row = container.querySelector('[data-content-id="12"]');
     expect(row).not.toBeNull();
-    expect((row as HTMLElement).className).toContain("h-[112px]");
+    const rowWrapper = (row as HTMLElement).parentElement;
+    expect(rowWrapper).not.toBeNull();
+    expect((row as HTMLElement).className).toContain("h-full");
+    expect((rowWrapper as HTMLElement).style.height).toBe(
+      `${DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP}px`
+    );
   });
 
   it("supports keyboard selection on focused search result rows", () => {
