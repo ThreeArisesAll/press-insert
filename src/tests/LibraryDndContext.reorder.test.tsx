@@ -6,7 +6,7 @@
  * - Position updates don't cause visual jumps
  * - arrayMove operations happen after DnD Kit cleanup
  *
- * @see CLAUDE.md styling constraints: 300ms transitions for all animations
+ * @see CLAUDE.md styling constraints: 200ms transitions for all animations
  * @issue https://github.com/your-repo/issues/xxx
  */
 

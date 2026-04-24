@@ -9,7 +9,7 @@
  * - Smart positioning: automatically flips to avoid viewport overflow
  * - Configurable delay before showing
  * - Accessible with ARIA attributes
- * - Follows project design system (CSS variables, no box-shadow, 300ms transitions)
+ * - Follows project design system (CSS variables, no box-shadow, 200ms transitions)
  *
  * @example
  * ```tsx
@@ -46,7 +46,7 @@ export interface TooltipProps {
   children: ReactElement;
   /** Position of the tooltip relative to the trigger element */
   placement?: TooltipPlacement;
-  /** Delay in milliseconds before showing the tooltip (default: 300) */
+  /** Delay in milliseconds before showing the tooltip (default: 200) */
   delay?: number;
   /** Additional CSS class name for the tooltip */
   className?: string;
@@ -314,7 +314,7 @@ export function Tooltip({
   content,
   children,
   placement = "top",
-  delay = 300,
+  delay = 200,
   className = "",
   wrapperClassName = "",
   wrapperStyle,

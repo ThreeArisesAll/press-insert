@@ -6,7 +6,7 @@
  * - Display input numbers
  * - Show matched content preview
  * - Invalid ID error prompt
- * - Follows project style constraints (no box-shadow, no transform animation, 300ms transition)
+ * - Follows project style constraints (no box-shadow, no transform animation, 200ms transition)
  */
 
 import React, { useMemo, Fragment } from "react";

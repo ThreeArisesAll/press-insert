@@ -73,7 +73,7 @@ export interface UseQuickInsertWindowReturn {
 }
 
 const INSERT_LISTENER_RETRY_DELAY_MS = 1000;
-const WINDOW_STATE_TRANSITION_DELAY_MS = 300;
+const WINDOW_STATE_TRANSITION_DELAY_MS = 200;
 
 // ============================================================================
 // Hook Implementation
@@ -155,7 +155,7 @@ export function useQuickInsertWindow(
       setPreviousWindow(prevWindow);
       setForegroundWindow(prevWindow);
 
-      // Set to visible after 300ms animation
+      // Set to visible after 200ms animation
       stateTimeoutRef.current = setTimeout(() => {
         if (isMountedRef.current) {
           setState("visible");
@@ -180,7 +180,7 @@ export function useQuickInsertWindow(
       // Call backend command to hide window
       await invoke("hide_insert_window");
 
-      // Set to hidden after 300ms animation
+      // Set to hidden after 200ms animation
       stateTimeoutRef.current = setTimeout(() => {
         if (isMountedRef.current) {
           setState("hidden");
