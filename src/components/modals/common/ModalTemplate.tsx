@@ -18,6 +18,7 @@ export interface ModalTemplateProps {
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  bodyClassName?: string;
   showCloseButton?: boolean;
   maxWidth?: "sm" | "md" | "lg" | "xl" | "full";
   closeAriaLabel?: string;
@@ -36,6 +37,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   children,
   footer,
   className = "",
+  bodyClassName = "",
   showCloseButton = true,
   maxWidth = "lg",
   closeAriaLabel = "Close",
@@ -150,7 +152,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
               </Dialog.Close>
             )}
 
-            <div className="space-y-4">{children}</div>
+            <div className={`space-y-4 ${bodyClassName}`}>{children}</div>
 
             {footer && <div className="space-y-2 mt-4">{footer}</div>}
           </div>

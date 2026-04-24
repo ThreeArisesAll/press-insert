@@ -23,104 +23,89 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
   const steps = [
     {
-      title: "Organize Content with Libraries",
+      title: "# Organize Content with Libraries",
       description: (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <p>
-            Create libraries by workflow (for example prompts, support replies, and outreach
-            scripts) so your frequently used content is easy to find.
+            - Create libraries by workflow (for example, prompts, support replies, and outreach
+            scripts) so your frequently used content is easy to organize.
           </p>
           <p>
-            Each content item has a global Rapid ID, and each library can hold{" "}
+            - Each content item has a global Rapid ID, and each library can hold{" "}
             <code className="px-1 rounded bg-surface-variant">text</code>,{" "}
             <code className="px-1 rounded bg-surface-variant">image</code>,{" "}
             <code className="px-1 rounded bg-surface-variant">video</code>, and{" "}
             <code className="px-1 rounded bg-surface-variant">audio</code> items.
           </p>
-          <p>Star frequently used items to keep them visible at the top and reduce lookup time.</p>
-          <p>Move items between libraries at any time as your workflow evolves.</p>
+          <p>
+            - Star frequently used items to keep them visible at the top and reduce lookup time.
+          </p>
+          <p>- Move items between libraries at any time as your workflow evolves.</p>
         </div>
       ),
     },
     {
-      title: "Quick Insert Basics",
+      title: "# Quick Insert Basics",
       description: (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <p>
-            Press <code className="px-1 rounded bg-surface-variant">Insert</code> from any app to
+            - Press <code className="px-1 rounded bg-surface-variant">Insert</code> from any app to
             open Press Insert instantly.
           </p>
           <p>
-            Use <code className="px-1 rounded bg-surface-variant">ArrowUp</code> /{" "}
-            <code className="px-1 rounded bg-surface-variant">ArrowDown</code> to move selection in
-            both the main content list and search/filter results. The selected row auto-scrolls into
-            view.
+            - Use <code className="px-1 rounded bg-surface-variant">ArrowUp</code> /{" "}
+            <code className="px-1 rounded bg-surface-variant">ArrowDown</code> to navigate in the
+            main content list or search/filter results.
           </p>
           <p>
-            Press <code className="px-1 rounded bg-surface-variant">Enter</code> to insert the
+            - Press <code className="px-1 rounded bg-surface-variant">Enter</code> to insert the
             selected item, or <code className="px-1 rounded bg-surface-variant">Middle-Click</code>{" "}
-            a row to insert it immediately.
-          </p>
-          <p>
-            If automatic paste is blocked by the target app or system, Press Insert keeps the
-            content in your clipboard and prompts you to paste manually.
+            on an item to insert it with your mouse.
           </p>
         </div>
       ),
     },
     {
-      title: "Quick Insert by Rapid ID",
+      title: "# Quick Insert by Rapid ID",
       description: (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <p>
-            Every item has a global Rapid ID. Type{" "}
-            <code className="px-1 rounded bg-surface-variant">0-9</code> (up to 6 digits) to enter
-            locate mode and jump to that item without browsing.
+            - Every item has a global Rapid ID. Type{" "}
+            <code className="px-1 rounded bg-surface-variant">0-9</code> (up to 6 digits) to locate
+            that item without browsing.
           </p>
           <p>
-            After a short delay, Press Insert auto-locates the typed ID and highlights the matched
-            item. Press <code className="px-1 rounded bg-surface-variant">Enter</code> to insert.
+            - Press <code className="px-1 rounded bg-surface-variant">Enter</code> to insert it
+            immediately.
           </p>
           <p>
-            If the ID is wrong, use{" "}
-            <code className="px-1 rounded bg-surface-variant">Backspace</code> to correct it, keep
-            typing to retry, or press{" "}
-            <code className="px-1 rounded bg-surface-variant">Escape</code> to cancel.
-          </p>
-          <p>
-            In every insert flow, Press Insert sends the matched text or media payload as-is.
-            Whether the current target app accepts text, image, video, or audio is determined by
-            that app, not by Press Insert.
+            - In every insert flow, Press Insert sends the matched text or media payload as-is.
+            Whether the target app accepts text, image, video, or audio is determined by that app,
+            not by Press Insert.
           </p>
         </div>
       ),
     },
     {
-      title: "Compose with Combo Insert",
+      title: "# Compose with Combo Insert",
       description: (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <p>
-            Press <code className="px-1 rounded bg-surface-variant">-</code> (or numpad{" "}
-            <code className="px-1 rounded bg-surface-variant">Subtract</code>) to enter Combo Insert
+            - Press <code className="px-1 rounded bg-surface-variant">-</code> to enter Combo Insert
             mode and build one insertion from multiple items.
           </p>
           <p>
-            Type a Rapid ID, then press <code className="px-1 rounded bg-surface-variant">+</code>{" "}
-            to confirm it and continue with the next one.
+            - Type a Rapid ID, then press <code className="px-1 rounded bg-surface-variant">+</code>{" "}
+            to continue with the next one.
           </p>
           <p>
-            Example: in Combo Insert mode, enter{" "}
+            - Example: in Combo Insert mode, enter{" "}
             <code className="px-1 rounded bg-surface-variant">12+57+309</code>, then press{" "}
             <code className="px-1 rounded bg-surface-variant">Enter</code> to insert all three
             content items in order.
           </p>
           <p>
-            Press <code className="px-1 rounded bg-surface-variant">Backspace</code> to delete the
-            current typed digits first; when the input buffer is empty, it removes the last
-            confirmed item.
-          </p>
-          <p>
-            Combo Insert supports text, image, video, and audio in one sequence. Text spacing
+            - Combo Insert supports text, image, video, and audio in one sequence. Text spacing
             between items follows the{" "}
             <code className="px-1 rounded bg-surface-variant">Auto-Space</code> setting in Settings
             &gt; Behavior.
@@ -129,36 +114,24 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       ),
     },
     {
-      title: "Use Direct Insert",
+      title: "# Use Direct Insert",
       description: (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <p>
-            In other apps, type tokens such as{" "}
+            - In other apps, type tokens such as{" "}
             <code className="px-1 rounded bg-surface-variant">*-12</code> or{" "}
-            <code className="px-1 rounded bg-surface-variant">*-12+57+309</code> and press Enter.
+            <code className="px-1 rounded bg-surface-variant">*-12+57+309</code> and press Enter,
+            Press Insert will replace the token with matched content in order by Rapid ID.
           </p>
           <p>
-            Press Insert will replace the token with matched content by global Rapid ID. No extra
-            toggle is required in Settings.
+            - If matched content includes template variables, Press Insert asks you for values
+            before insertion. If lookup fails (for example, an ID is missing), Press Insert shows an
+            error notice. For lookup failures tied to the trigger IDs, it also clears the trigger
+            text so you can retry quickly.
           </p>
           <p>
-            Direct Insert supports text, image, video, and audio, and inserts matched items in
-            order.
-          </p>
-          <p>
-            Press Insert does not pre-judge whether the receiving app supports those content types.
-            It replaces the token with the matched payloads and lets the receiving app decide what
-            it can consume.
-          </p>
-          <p>
-            If matched content includes template variables, Press Insert asks you for values before
-            insertion. If lookup fails (for example, an ID is missing), Press Insert shows an error
-            notice. For lookup failures tied to the trigger IDs, it also clears the trigger text so
-            you can retry quickly.
-          </p>
-          <p>
-            On macOS and other weaker-focus environments, Press Insert may fall back from
-            window-level confirmation to application-level confirmation.
+            - On macOS, Press Insert may fall back from window-level confirmation to
+            application-level confirmation.
           </p>
         </div>
       ),
@@ -199,6 +172,8 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       title={steps[currentStep].title}
       titleAlign="center"
       maxWidth="md"
+      className="h-[32rem] max-h-[90vh] overflow-hidden flex flex-col"
+      bodyClassName="flex-1 min-h-0 flex flex-col"
       closeAriaLabel="Close"
       footer={
         <>
@@ -226,7 +201,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       }
     >
       {/* Step indicator */}
-      <div className="flex justify-center gap-2">
+      <div className="flex shrink-0 justify-center gap-2">
         {steps.map((_, index) => (
           <div
             key={index}
@@ -242,7 +217,9 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       </div>
 
       {/* Description */}
-      <div className="text-left text-foreground-variant">{steps[currentStep].description}</div>
+      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide pr-1 text-left text-foreground-variant">
+        {steps[currentStep].description}
+      </div>
     </ModalTemplate>
   );
 };
