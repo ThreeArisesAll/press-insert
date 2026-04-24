@@ -61,7 +61,7 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
 
     const defaultClassName =
       inputType === "textarea"
-        ? "h-40 w-full resize-none overflow-y-auto rounded-xl bg-surface p-4 text-sm transition-colors duration-200 scrollbar-hide perfect-flat"
+        ? "h-32 w-full resize-none overflow-y-auto rounded-xl bg-surface p-4 text-sm transition-colors duration-200 scrollbar-hide perfect-flat"
         : "w-full rounded-xl bg-surface p-4 text-sm transition-colors duration-200 perfect-flat";
 
     const buttonPositionClass =
