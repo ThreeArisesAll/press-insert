@@ -20,13 +20,13 @@ const mockLibraryState = {
 
 const mockContentState = {
   contents: [],
-  addContent: addToContentStore,
+  createContent: addToContentStore,
   setLastAddedContentId,
   setSelectedContentId,
 };
 
 const mockAppState = {
-  addContent: addToAppStore,
+  createContent: addToAppStore,
 };
 
 vi.mock("@tauri-apps/api/core", () => ({

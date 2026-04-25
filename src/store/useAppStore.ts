@@ -171,7 +171,7 @@ interface AppStore {
   // Content Actions
   // ------------------------------------------------------------------------
   setContents: (contents: Content[]) => void;
-  addContent: (content: Content) => void;
+  createContent: (content: Content) => void;
   updateContent: (id: number, updates: Partial<Omit<Content, "id" | "created_at">>) => void;
   deleteContent: (id: number) => void;
   setSelectedContentId: (id: number | null) => void;
@@ -385,7 +385,7 @@ export const useAppStore = create<AppStore>()(
             : null,
         })),
 
-      addContent: (content) =>
+      createContent: (content) =>
         set((state) => ({
           contents: [...state.contents, content],
         })),
@@ -642,7 +642,7 @@ export const useLibraryActions = () =>
 export const useContentActions = () =>
   useAppStore((state) => ({
     setContents: state.setContents,
-    addContent: state.addContent,
+    createContent: state.createContent,
     updateContent: state.updateContent,
     deleteContent: state.deleteContent,
     setSelectedContentId: state.setSelectedContentId,

@@ -36,7 +36,7 @@ type ContentStoreShape = {
   dragState: DragState;
   lastAddedContentId: number | null;
   setContents: (contents: Content[]) => void;
-  addContent: (content: Content) => void;
+  createContent: (content: Content) => void;
   updateContent: (id: number, updates: Partial<Content>) => void;
   removeContent: (id: number) => void;
   removeContentsByLibrary: (libraryId: number) => void;
@@ -205,8 +205,8 @@ const contentStoreActions: Omit<
   setContents: (contents) => {
     useAppStore.getState().setContents(contents);
   },
-  addContent: (content) => {
-    useAppStore.getState().addContent(content);
+  createContent: (content) => {
+    useAppStore.getState().createContent(content);
   },
   updateContent: (id, updates) => {
     useAppStore.getState().updateContent(id, updates);

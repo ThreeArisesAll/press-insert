@@ -3,12 +3,12 @@ import { useDndContext } from "@dnd-kit/core";
 import { Tooltip } from "./Tooltip";
 import { Plus } from "./icons";
 
-interface FloatingAddContentButtonProps {
+interface FloatingCreateContentButtonProps {
   isVisible: boolean;
   onCreateContent: () => void;
 }
 
-export const FloatingAddContentButton: React.FC<FloatingAddContentButtonProps> = ({
+export const FloatingCreateContentButton: React.FC<FloatingCreateContentButtonProps> = ({
   isVisible,
   onCreateContent,
 }) => {

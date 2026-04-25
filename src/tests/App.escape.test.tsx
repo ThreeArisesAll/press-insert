@@ -716,10 +716,10 @@ describe("App Escape handling", () => {
     vi.useRealTimers();
 
     const contentListArea = screen.getByTestId("content-list-area");
-    const addContentButton = screen.getByRole("button", { name: "Add Content" });
+    const createContentButton = screen.getByRole("button", { name: "Add Content" });
 
     expect(contentListArea.className).toContain("z-0");
-    expect(addContentButton.className).toContain("z-20");
+    expect(createContentButton.className).toContain("z-20");
   });
 
   it("toggles selection when selecting the same search result twice", async () => {

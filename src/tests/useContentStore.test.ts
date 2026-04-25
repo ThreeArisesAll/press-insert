@@ -107,7 +107,7 @@ describe("useContentStore", () => {
       const newContent = createMockContent({ id: 1, text_value: "New Content" });
 
       act(() => {
-        result.current.addContent(newContent);
+        result.current.createContent(newContent);
       });
 
       expect(result.current.contents).toHaveLength(1);
@@ -119,7 +119,7 @@ describe("useContentStore", () => {
       const content = createMockContent({ id: 1, text_value: "Original" });
 
       act(() => {
-        result.current.addContent(content);
+        result.current.createContent(content);
         result.current.updateContent(1, { text_value: "Updated" });
       });
 
@@ -131,7 +131,7 @@ describe("useContentStore", () => {
       const content = createMockContent({ id: 1 });
 
       act(() => {
-        result.current.addContent(content);
+        result.current.createContent(content);
         result.current.removeContent(1);
       });
 
@@ -143,7 +143,7 @@ describe("useContentStore", () => {
       const content = createMockContent({ id: 1 });
 
       act(() => {
-        result.current.addContent(content);
+        result.current.createContent(content);
         result.current.setSelectedContentId(1);
         result.current.removeContent(1);
       });
@@ -180,7 +180,7 @@ describe("useContentStore", () => {
 
       // Add content with library_id: 1, then try to move it to library 1 (same library error)
       act(() => {
-        result.current.addContent(createMockContent({ id: 1, library_id: 1 }));
+        result.current.createContent(createMockContent({ id: 1, library_id: 1 }));
       });
 
       await act(async () => {
@@ -238,7 +238,7 @@ describe("useContentStore", () => {
       const content = createMockContent({ id: 1, library_id: 1 });
 
       act(() => {
-        result.current.addContent(content);
+        result.current.createContent(content);
       });
 
       await act(async () => {
@@ -293,7 +293,7 @@ describe("useContentStore", () => {
       });
 
       act(() => {
-        result.current.addContent(content);
+        result.current.createContent(content);
       });
 
       await act(async () => {
@@ -335,7 +335,7 @@ describe("useContentStore", () => {
       });
 
       act(() => {
-        result.current.addContent(content);
+        result.current.createContent(content);
         result.current.setSelectedContentId(1);
       });
 
@@ -374,7 +374,7 @@ describe("useContentStore", () => {
 
       // Create content in source library
       act(() => {
-        result.current.addContent(content);
+        result.current.createContent(content);
       });
 
       // Mock API to fail
@@ -407,7 +407,7 @@ describe("useContentStore", () => {
       });
 
       act(() => {
-        result.current.addContent(content);
+        result.current.createContent(content);
       });
 
       // Mock API to fail
@@ -436,7 +436,7 @@ describe("useContentStore", () => {
       });
 
       act(() => {
-        result.current.addContent(content);
+        result.current.createContent(content);
       });
 
       // First attempt fails
@@ -590,9 +590,9 @@ describe("useContentStore", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {
-        result.current.addContent(createMockContent({ id: 1, library_id: 1 }));
-        result.current.addContent(createMockContent({ id: 2, library_id: 1 }));
-        result.current.addContent(createMockContent({ id: 3, library_id: 2 }));
+        result.current.createContent(createMockContent({ id: 1, library_id: 1 }));
+        result.current.createContent(createMockContent({ id: 2, library_id: 1 }));
+        result.current.createContent(createMockContent({ id: 3, library_id: 2 }));
         result.current.removeContentsByLibrary(1);
       });
 
@@ -604,8 +604,8 @@ describe("useContentStore", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {
-        result.current.addContent(createMockContent({ id: 1, library_id: 1 }));
-        result.current.addContent(createMockContent({ id: 2, library_id: 2 }));
+        result.current.createContent(createMockContent({ id: 1, library_id: 1 }));
+        result.current.createContent(createMockContent({ id: 2, library_id: 2 }));
         result.current.setSelectedContentId(1);
         result.current.removeContentsByLibrary(1);
       });
@@ -617,8 +617,8 @@ describe("useContentStore", () => {
       const { result } = renderHook(() => useContentStore());
 
       act(() => {
-        result.current.addContent(createMockContent({ id: 1, library_id: 1 }));
-        result.current.addContent(createMockContent({ id: 2, library_id: 2 }));
+        result.current.createContent(createMockContent({ id: 1, library_id: 1 }));
+        result.current.createContent(createMockContent({ id: 2, library_id: 2 }));
         result.current.setSelectedContentId(2);
         result.current.removeContentsByLibrary(1);
       });

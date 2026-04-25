@@ -31,7 +31,7 @@ const mockContentStoreState = {
   dragState: { isLoading: false, errorMessage: null },
   lastAddedContentId: null,
   setContents: vi.fn(),
-  addContent: vi.fn(),
+  createContent: vi.fn(),
   updateContent: vi.fn(),
   removeContent: vi.fn(),
   removeContentsByLibrary: vi.fn(),

@@ -9,7 +9,7 @@ import { SearchPanel } from "./components/SearchPanel";
 import { EmptyState } from "./components/EmptyState";
 import { LoadingState } from "./components/LoadingState";
 import { LibraryDndContext } from "./components/LibraryDndContext";
-import { FloatingAddContentButton } from "./components/FloatingAddContentButton";
+import { FloatingCreateContentButton } from "./components/FloatingCreateContentButton";
 import { InputIndicator } from "./components/InputIndicator";
 import { ComboIndicator } from "./components/ComboIndicator";
 import { useQuickInsert } from "./hooks/useQuickInsert";
@@ -687,7 +687,7 @@ const App = () => {
         </div>
 
         {/* Floating add button */}
-        <FloatingAddContentButton
+        <FloatingCreateContentButton
           isVisible={selectedLibraryId !== null}
           onCreateContent={handleCreateContent}
         />
