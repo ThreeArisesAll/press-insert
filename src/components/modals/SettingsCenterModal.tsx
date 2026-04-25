@@ -1571,7 +1571,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 type="button"
                 variant="secondary"
                 fullWidth={false}
-                className="px-3 py-2 text-xs !rounded-sm"
+                className="px-3 py-2 text-xs gap-1.5 !rounded-sm"
                 onClick={handleOpenLicenseManagerFromSettings}
               >
                 {isPremium ? <CrownIcon className="h-4 w-4" /> : <KeyIcon className="h-4 w-4" />}
