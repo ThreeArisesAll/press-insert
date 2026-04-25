@@ -615,7 +615,7 @@ export function EditContentModal(): React.JSX.Element | null {
         }
       >
         <div className="flex items-center gap-1.5 p-4 bg-surface rounded-xl">
-          <ContentTypeIcon className="w-5 h-5 text-secondary" />
+          <ContentTypeIcon className="w-5 h-5 text-primary" />
           <span className="text-sm font-semibold">{contentTypeLabel}</span>
           <span className="ml-auto text-sm text-foreground-variant">
             Rapid ID: {getContentRapidId(editingContent)}
@@ -644,7 +644,7 @@ export function EditContentModal(): React.JSX.Element | null {
                 noteImagePreviewUrl ? (
                   <button
                     type="button"
-                    className="text-sm text-foreground hover:text-secondary transition-colors duration-200"
+                    className="text-sm text-foreground-variant hover:text-foreground transition-colors duration-200"
                     onClick={handleRemoveNoteImage}
                   >
                     Remove
