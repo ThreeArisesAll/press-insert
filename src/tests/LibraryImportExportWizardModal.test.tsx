@@ -104,11 +104,11 @@ describe("LibraryImportExportWizardModal", () => {
   it("disables import and export actions for free users", async () => {
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} isPremiumUser={false} />);
 
-    expect(
-      screen.getByText(
-        "Import and export are unavailable on the free plan. Please activate your license to continue."
-      )
-    ).toBeInTheDocument();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Import and export are unavailable on the free plan. Please activate your license to continue."
+    );
+    expect(alert).toHaveClass("border-destructive/20", "bg-destructive/10", "text-destructive");
 
     const exportButton = screen.getByRole("button", { name: /export zip/i });
     const importButton = screen.getByRole("button", { name: /import file/i });
@@ -262,7 +262,9 @@ describe("LibraryImportExportWizardModal", () => {
       expect(mockDetectImportJsonFormat).toHaveBeenCalledTimes(1);
     });
 
-    expect(await screen.findByText("Unsupported import format")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Unsupported import format");
+    expect(alert).toHaveClass("border-destructive/20", "bg-destructive/10", "text-destructive");
   });
 
   it("rejects unsupported file extension before backend detection", async () => {

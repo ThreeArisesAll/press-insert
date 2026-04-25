@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup } from "./common/ModalTemplate";
+import ModalAlert from "./common/ModalAlert";
 import { useModalStore } from "../../store/useModalStore";
 import { useTemplateVariablesStore } from "../../store/useTemplateVariablesStore";
 
@@ -115,11 +116,7 @@ export const TemplateVariablesModal: React.FC = () => {
         </ModalFieldGroup>
       ))}
 
-      {error && (
-        <p className="text-sm font-semibold text-destructive" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ModalAlert>{error}</ModalAlert>}
     </ModalTemplate>
   );
 };

@@ -7,6 +7,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import ModalTemplate, { ModalButton } from "./modals/common/ModalTemplate";
+import ModalAlert from "./modals/common/ModalAlert";
 import { useAppStore } from "../store";
 import type { License } from "../types";
 
@@ -15,7 +16,7 @@ export interface LicenseManagerProps {
 }
 
 type LifecycleStatus = "active" | "offline_grace_expired" | "inactive";
-const ACTIVATION_FAILED_MESSAGE = "Activation failed.";
+const ACTIVATION_FAILED_MESSAGE = "Activation failed";
 
 function resolveLifecycleStatus(license: License | null): LifecycleStatus {
   if (license?.validation_status === "offline_grace_expired") {
@@ -40,6 +41,10 @@ function normalizeActivationError(message: string): string {
   return message;
 }
 
+function normalizeActivationErrorCasing(message: string): string {
+  return message.replace(/^[a-z]/, (match) => match.toUpperCase());
+}
+
 function formatActivationErrorMessage(error: unknown): string {
   const rawMessage =
     error instanceof Error ? error.message : typeof error === "string" ? error : "";
@@ -49,17 +54,15 @@ function formatActivationErrorMessage(error: unknown): string {
     return ACTIVATION_FAILED_MESSAGE;
   }
 
-  const normalizedMessage = message.toLowerCase();
-  const normalizedFallback = ACTIVATION_FAILED_MESSAGE.toLowerCase();
+  const detailMessage = message.replace(/^activation failed[\s.:]*/i, "").trim();
 
-  if (
-    normalizedMessage === normalizedFallback ||
-    normalizedMessage.startsWith(`${normalizedFallback}:`)
-  ) {
-    return message;
+  if (!detailMessage) {
+    return ACTIVATION_FAILED_MESSAGE;
   }
 
-  return `${ACTIVATION_FAILED_MESSAGE}: ${message}`;
+  return detailMessage.toLowerCase() === ACTIVATION_FAILED_MESSAGE.toLowerCase()
+    ? ACTIVATION_FAILED_MESSAGE
+    : normalizeActivationErrorCasing(detailMessage);
 }
 
 // Machine code display removed by policy
@@ -107,7 +110,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
 
   const handleActivate = async () => {
     if (!licenseKey.trim()) {
-      setMessage({ type: "error", text: "Please enter a license key." });
+      setMessage({ type: "error", text: "Please enter a license key" });
       return;
     }
 
@@ -213,15 +216,9 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
           )}
 
           {message && (
-            <div
-              className={`p-3 rounded-lg text-sm transition-all duration-200 perfect-flat ${
-                message.type === "success"
-                  ? "bg-green-500/10 text-green-500"
-                  : "bg-error/10 text-error"
-              }`}
-            >
+            <ModalAlert tone={message.type === "success" ? "success" : "destructive"} size="sm">
               {message.text}
-            </div>
+            </ModalAlert>
           )}
 
           {!isPremium && (

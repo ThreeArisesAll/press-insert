@@ -8,6 +8,7 @@ import ModalTemplate, {
   ModalFieldGroup,
   ModalSection,
 } from "./common/ModalTemplate";
+import ModalAlert from "./common/ModalAlert";
 
 export interface MoveContentModalProps {
   onMoveContent: (contentId: number, fromLibraryId: number, toLibraryId: number) => Promise<void>;
@@ -202,16 +203,16 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
               />
             </div>
           ) : (
-            <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-sm font-semibold text-destructive">
+            <ModalAlert>
               No other library available
-            </div>
+            </ModalAlert>
           )}
         </ModalFieldGroup>
 
         {errorMessage && (
-          <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-sm font-semibold text-destructive">
+          <ModalAlert>
             {errorMessage}
-          </div>
+          </ModalAlert>
         )}
       </ModalSection>
     </ModalTemplate>

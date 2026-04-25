@@ -5,6 +5,7 @@ import ModalTemplate, {
   ModalSection,
   ModalFieldGroup,
 } from "./common/ModalTemplate";
+import ModalAlert from "./common/ModalAlert";
 
 export interface DeleteLibraryModalProps {
   isOpen: boolean;
@@ -116,11 +117,9 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
         </ModalFieldGroup>
 
         {/* Warning box */}
-        <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20">
-          <p className="text-sm font-semibold text-destructive">
-            Warning: All content in the library will be permanently lost after deletion.
-          </p>
-        </div>
+        <ModalAlert>
+          Warning: All content in the library will be permanently lost after deletion.
+        </ModalAlert>
       </ModalSection>
     </ModalTemplate>
   );

@@ -6,6 +6,7 @@ import ModalTemplate, {
   ModalSection,
   ModalFieldGroup,
 } from "./common/ModalTemplate";
+import ModalAlert from "./common/ModalAlert";
 import { openPurchasePage } from "../../utils/externalLinks";
 
 export interface CreateLibraryModalProps {
@@ -150,7 +151,11 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
             </ModalFieldGroup>
 
             {/* Error message */}
-            {error && <p className="text-xs font-semibold text-destructive">{error}</p>}
+            {error && (
+              <ModalAlert size="sm">
+                {error}
+              </ModalAlert>
+            )}
           </ModalSection>
 
           {/* Action buttons */}
@@ -199,11 +204,11 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       ) : (
         <>
           {/* Description for upgrade prompt */}
-          <p className="text-sm font-semibold text-destructive">
+          <ModalAlert>
             You have reached the free plan limit ({maxFreeLibraries} custom{" "}
             {maxFreeLibraries === 1 ? "library" : "libraries"}). Activate your license to create
             unlimited libraries.
-          </p>
+          </ModalAlert>
 
           {/* Action buttons for upgrade */}
           <ModalActions className="mt-4">

@@ -149,7 +149,9 @@ describe("License lifecycle UI logic", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /activate license/i }));
 
-    expect(await screen.findByText("Invalid license key")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Invalid license key");
+    expect(alert).toHaveClass("border-destructive/20", "bg-destructive/10", "text-destructive");
     expect(mockActivateLicense).toHaveBeenCalledTimes(1);
   });
 
@@ -170,6 +172,37 @@ describe("License lifecycle UI logic", () => {
 
     expect(await screen.findByText("Activation failed")).toBeInTheDocument();
     expect(screen.queryByText("Activation failed: Activation failed")).not.toBeInTheDocument();
+    expect(screen.queryByText("Activation failed.: Activation failed.")).not.toBeInTheDocument();
+    expect(mockActivateLicense).toHaveBeenCalledTimes(1);
+  });
+
+  it("normalizes a prefixed activation error and preserves the actual reason", async () => {
+    mockIsPremium = false;
+    mockLicense = createLicense({
+      is_active: false,
+      validation_status: "inactive",
+    });
+    mockActivateLicense.mockRejectedValue(
+      new Error("Activation failed.: validation failed: license_key not found.")
+    );
+
+    render(<LicenseManager />);
+
+    fireEvent.change(await screen.findByPlaceholderText(/enter your license key/i), {
+      target: { value: "BAD-KEY" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /activate license/i }));
+
+    expect(
+      await screen.findByText("Validation failed: license_key not found.")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Activation failed.: validation failed: license_key not found.")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Activation failed: validation failed: license_key not found.")
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("validation failed: license_key not found.")).not.toBeInTheDocument();
     expect(mockActivateLicense).toHaveBeenCalledTimes(1);
   });
 });
@@ -204,7 +237,9 @@ describe("Create library free-limit regression", () => {
   it("blocks free users once they already have 1 custom library", async () => {
     renderCreateLibraryModal({ customLibraryCount: 1 });
 
-    expect(await screen.findByText(/you have reached the free plan limit/i)).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/you have reached the free plan limit/i);
+    expect(alert).toHaveClass("border-destructive/20", "bg-destructive/10", "text-destructive");
     expect(screen.queryByLabelText(/library name/i)).not.toBeInTheDocument();
   });
 });

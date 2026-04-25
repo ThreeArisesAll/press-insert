@@ -200,7 +200,9 @@ describe("MoveContentModal", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Move" }));
 
-    expect(await screen.findByText("Move failed")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Move failed");
+    expect(alert).toHaveClass("border-destructive/20", "bg-destructive/10", "text-destructive");
     expect(closeMoveContentModal).not.toHaveBeenCalled();
   });
 });

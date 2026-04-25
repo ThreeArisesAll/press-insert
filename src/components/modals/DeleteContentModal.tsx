@@ -2,6 +2,7 @@ import React, { useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentStore, useAppStore } from "../../store";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
+import ModalAlert from "./common/ModalAlert";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 
@@ -108,11 +109,9 @@ export const DeleteContentModal: React.FC = () => {
         </div>
 
         {/* Warning box */}
-        <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20">
-          <p className="text-sm font-semibold text-destructive">
-            Warning: This content will be permanently lost after deletion.
-          </p>
-        </div>
+        <ModalAlert>
+          Warning: This content will be permanently lost after deletion.
+        </ModalAlert>
       </ModalSection>
     </ModalTemplate>
   );

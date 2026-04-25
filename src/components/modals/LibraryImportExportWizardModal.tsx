@@ -17,6 +17,7 @@ import {
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { Folder, Upload } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
+import ModalAlert from "./common/ModalAlert";
 
 type WizardStep = "select" | "import-file" | "import-mode" | "running" | "result";
 type WizardOperation = "export" | "import";
@@ -380,11 +381,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
             Export all custom libraries as a ZIP bundle (JSON + media files), or import ZIP/CPQ and
             apply incremental updates or full overwrite.
           </p>
-          {!isDataTransferEnabled && (
-            <p className="text-sm font-semibold text-destructive">
-              {DATA_TRANSFER_DISABLED_MESSAGE}
-            </p>
-          )}
+          {!isDataTransferEnabled && <ModalAlert>{DATA_TRANSFER_DISABLED_MESSAGE}</ModalAlert>}
           <div className="grid grid-cols-1 gap-2">
             <button
               type="button"
@@ -456,7 +453,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
               }
             }}
           />
-          {error && <p className="text-sm font-semibold text-destructive">{error}</p>}
+          {error && <ModalAlert>{error}</ModalAlert>}
         </ModalSection>
       )}
 
@@ -531,7 +528,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
               </p>
             ))}
           </div>
-          {error && <p className="text-sm font-semibold text-destructive">{error}</p>}
+          {error && <ModalAlert>{error}</ModalAlert>}
         </ModalSection>
       )}
 
