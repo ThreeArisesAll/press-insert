@@ -768,7 +768,7 @@ export function CreateContentModal(): React.JSX.Element {
         onClose={handleClose}
         onConfirmShortcut={handleSubmit}
         isConfirmShortcutDisabled={isSubmitDisabled}
-        title="Add Content"
+        title="Create Content"
         maxWidth="lg"
         footer={
           <ModalActions>

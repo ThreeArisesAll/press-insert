@@ -56,7 +56,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           className="flex items-center gap-1.5 px-4 py-3 bg-secondary text-foreground rounded-xl hover:bg-tertiary transition-colors duration-200 perfect-flat font-semibold"
         >
           <Plus className="w-4 h-4" />
-          Add Content
+          Create Content
         </button>
       )}
     </div>

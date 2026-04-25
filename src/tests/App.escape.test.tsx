@@ -700,7 +700,7 @@ describe("App Escape handling", () => {
     expect(reordered.map((library) => library.position)).toEqual([0, 1, 2]);
   });
 
-  it("keeps floating Add Content button above content-list overlays via isolated stacking context", () => {
+  it("keeps floating Create Content button above content-list overlays via isolated stacking context", () => {
     act(() => {
       useAppStore.setState({
         libraries: [createLibrary(1, "Library 1")],
@@ -716,7 +716,7 @@ describe("App Escape handling", () => {
     vi.useRealTimers();
 
     const contentListArea = screen.getByTestId("content-list-area");
-    const createContentButton = screen.getByRole("button", { name: "Add Content" });
+    const createContentButton = screen.getByRole("button", { name: "Create Content" });
 
     expect(contentListArea.className).toContain("z-0");
     expect(createContentButton.className).toContain("z-20");

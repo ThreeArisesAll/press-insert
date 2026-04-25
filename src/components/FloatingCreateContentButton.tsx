@@ -26,7 +26,7 @@ export const FloatingCreateContentButton: React.FC<FloatingCreateContentButtonPr
       className={`absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center w-14 h-14 bg-surface-variant text-foreground rounded-full hover:bg-primary transition-colors duration-200 perfect-flat ${
         isDragging ? "pointer-events-none" : ""
       }`}
-      aria-label="Add Content"
+      aria-label="Create Content"
       aria-disabled={isDragging}
       tabIndex={isDragging ? -1 : undefined}
     >
@@ -39,7 +39,7 @@ export const FloatingCreateContentButton: React.FC<FloatingCreateContentButtonPr
   }
 
   return (
-    <Tooltip content="Add Content" placement="top">
+    <Tooltip content="Create Content" placement="top">
       {button}
     </Tooltip>
   );

@@ -91,7 +91,7 @@ describe("CreateContentModal shortcuts", () => {
       target: { value: "New shortcut content" },
     });
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Add Content" }), {
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Create Content" }), {
       key: "Enter",
       ctrlKey: true,
     });

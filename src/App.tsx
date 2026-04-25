@@ -686,7 +686,7 @@ const App = () => {
           </div>
         </div>
 
-        {/* Floating add button */}
+        {/* Floating create content button */}
         <FloatingCreateContentButton
           isVisible={selectedLibraryId !== null}
           onCreateContent={handleCreateContent}

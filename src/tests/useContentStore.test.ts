@@ -102,7 +102,7 @@ describe("useContentStore", () => {
   // ========================================================================
 
   describe("content operations", () => {
-    it("should add content to store", () => {
+    it("should create content to store", () => {
       const { result } = renderHook(() => useContentStore());
       const newContent = createMockContent({ id: 1, text_value: "New Content" });
 
@@ -178,7 +178,7 @@ describe("useContentStore", () => {
     it("should clear error state", async () => {
       const { result } = renderHook(() => useContentStore());
 
-      // Add content with library_id: 1, then try to move it to library 1 (same library error)
+      // Create content with library_id: 1, then try to move it to library 1 (same library error)
       act(() => {
         result.current.createContent(createMockContent({ id: 1, library_id: 1 }));
       });
