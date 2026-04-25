@@ -216,7 +216,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
           )}
 
           {message && (
-            <ModalAlert tone={message.type === "success" ? "success" : "destructive"} size="sm">
+            <ModalAlert tone={message.type === "success" ? "success" : "destructive"}>
               {message.text}
             </ModalAlert>
           )}

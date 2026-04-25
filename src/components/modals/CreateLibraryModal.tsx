@@ -151,11 +151,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
             </ModalFieldGroup>
 
             {/* Error message */}
-            {error && (
-              <ModalAlert size="sm">
-                {error}
-              </ModalAlert>
-            )}
+            {error && <ModalAlert>{error}</ModalAlert>}
           </ModalSection>
 
           {/* Action buttons */}
