@@ -69,6 +69,19 @@ describe("SearchPanel", () => {
     expect(screen.queryByRole("button", { name: "#work" })).toBeNull();
   });
 
+  it("closes filter popover when clicking blank space inside the search panel", () => {
+    const { container } = renderSearchPanel();
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
+    expect(screen.getByRole("button", { name: "#work" })).toBeInTheDocument();
+
+    const panelRoot = container.firstElementChild;
+    expect(panelRoot).not.toBeNull();
+
+    fireEvent.mouseDown(panelRoot!);
+    expect(screen.queryByRole("button", { name: "#work" })).toBeNull();
+  });
+
   it("closes filter popover when touching outside", () => {
     renderSearchPanel();
 
