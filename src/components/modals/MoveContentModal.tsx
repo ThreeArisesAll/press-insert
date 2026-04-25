@@ -203,17 +203,11 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
               />
             </div>
           ) : (
-            <ModalAlert>
-              No other library available
-            </ModalAlert>
+            <ModalAlert>No other library is available.</ModalAlert>
           )}
         </ModalFieldGroup>
 
-        {errorMessage && (
-          <ModalAlert>
-            {errorMessage}
-          </ModalAlert>
-        )}
+        {errorMessage && <ModalAlert>{errorMessage}</ModalAlert>}
       </ModalSection>
     </ModalTemplate>
   );

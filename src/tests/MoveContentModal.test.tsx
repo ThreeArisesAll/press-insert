@@ -116,7 +116,7 @@ describe("MoveContentModal", () => {
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    expect(screen.getByText("No other library available")).toBeInTheDocument();
+    expect(screen.getByText("No other library is available.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Move" })).toBeDisabled();
   });
 
