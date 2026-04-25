@@ -186,14 +186,33 @@ export const ModalActions: React.FC<ModalActionsProps> = ({
   align = "right",
   className = "",
 }) => {
+  const actionChildren = React.Children.toArray(children);
+  const hasPairedActions = actionChildren.length === 2;
   const alignClass = {
     left: "justify-start",
     center: "justify-center",
     right: "justify-end",
   }[align];
+  const gapClass = hasPairedActions ? "gap-0" : "gap-2";
+  const renderedChildren = hasPairedActions
+    ? actionChildren.map((child, index) => {
+        if (!React.isValidElement<{ className?: string }>(child)) {
+          return child;
+        }
+
+        const pairedCornerClass =
+          index === 0 ? "rounded-l-xl rounded-r-none" : "rounded-r-xl rounded-l-none";
+
+        return React.cloneElement(child, {
+          className: [child.props.className, pairedCornerClass].filter(Boolean).join(" "),
+        });
+      })
+    : actionChildren;
 
   return (
-    <div className={`flex items-center ${alignClass} gap-2 w-full ${className}`}>{children}</div>
+    <div className={`flex items-center ${alignClass} ${gapClass} w-full ${className}`}>
+      {renderedChildren}
+    </div>
   );
 };
 

@@ -33,4 +33,16 @@ describe("FullTextEditorModal", () => {
     render(<FullTextEditorModal />);
     expect(screen.getByPlaceholderText("Enter text note...")).toBeInTheDocument();
   });
+
+  it("renders footer action buttons with split outer corners", () => {
+    render(<FullTextEditorModal />);
+
+    const cancelButton = screen.getByRole("button", { name: "Cancel" });
+    const saveButton = screen.getByRole("button", { name: "Save" });
+
+    expect(cancelButton.className).toContain("rounded-l-xl");
+    expect(cancelButton.className).toContain("rounded-r-none");
+    expect(saveButton.className).toContain("rounded-r-xl");
+    expect(saveButton.className).toContain("rounded-l-none");
+  });
 });

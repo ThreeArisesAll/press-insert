@@ -1,7 +1,10 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import ModalTemplate, { ModalButton } from "../components/modals/common/ModalTemplate";
+import ModalTemplate, {
+  ModalActions,
+  ModalButton,
+} from "../components/modals/common/ModalTemplate";
 
 describe("ModalButton", () => {
   it("uses centered row layout for icon + label content", () => {
@@ -18,6 +21,38 @@ describe("ModalButton", () => {
     expect(button.className).toContain("items-center");
     expect(button.className).toContain("justify-center");
     expect(button.className).toContain("gap-2");
+  });
+});
+
+describe("ModalActions", () => {
+  it("keeps a single action button fully rounded", () => {
+    render(
+      <ModalActions>
+        <ModalButton>Save</ModalButton>
+      </ModalActions>
+    );
+
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button.className).toContain("rounded-xl");
+    expect(button.className).not.toContain("rounded-l-none");
+    expect(button.className).not.toContain("rounded-r-none");
+  });
+
+  it("uses split corners when exactly two action buttons are rendered side by side", () => {
+    render(
+      <ModalActions>
+        <ModalButton variant="surface">Cancel</ModalButton>
+        <ModalButton>Save</ModalButton>
+      </ModalActions>
+    );
+
+    const cancelButton = screen.getByRole("button", { name: "Cancel" });
+    const saveButton = screen.getByRole("button", { name: "Save" });
+
+    expect(cancelButton.className).toContain("rounded-l-xl");
+    expect(cancelButton.className).toContain("rounded-r-none");
+    expect(saveButton.className).toContain("rounded-r-xl");
+    expect(saveButton.className).toContain("rounded-l-none");
   });
 });
 
