@@ -136,7 +136,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
             {previewText.slice(0, 100)}
             {previewText.length > 100 ? "..." : ""}
           </p>
-          <p className="mt-2 text-sm text-foreground-variant">
+          <p className="mt-1 text-sm text-foreground-variant">
             Rapid ID: {getContentRapidId(movingContent)}
           </p>
         </div>
