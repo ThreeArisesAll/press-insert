@@ -1188,7 +1188,7 @@ export const AiActions: React.FC<AiActionsProps> = ({
               {isStreaming && activeTaskId && (
                 <button
                   type="button"
-                  className="rounded-sm bg-background px-2 py-1 text-xs font-semibold text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
+                  className="rounded-sm bg-background px-2 py-1 text-xs font-semibold text-foreground transition-colors duration-200 hover:bg-primary perfect-flat"
                   onClick={() => {
                     void cancelAiTask(activeTaskId);
                   }}
@@ -1238,7 +1238,7 @@ export const AiActions: React.FC<AiActionsProps> = ({
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"
-                  className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
+                  className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat"
                   onClick={() => {
                     setIsPanelOpen(false);
                     setIsMenuOpen(false);
@@ -1268,7 +1268,7 @@ export const AiActions: React.FC<AiActionsProps> = ({
                       className={`h-8 rounded-sm px-3 text-xs text-foreground transition-colors duration-200 perfect-flat ${
                         !isSelectedLibraryValid() && selectedSaveLibraryId !== null
                           ? "cursor-not-allowed bg-destructive/20 text-destructive"
-                          : "bg-primary hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                          : "bg-primary hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
                       }`}
                       onClick={() => {
                         void handleSaveAsNewContent();
@@ -1288,7 +1288,7 @@ export const AiActions: React.FC<AiActionsProps> = ({
                     </button>
                     <button
                       type="button"
-                      className="h-8 rounded-sm bg-background px-2 text-xs text-foreground transition-colors duration-200 hover:bg-secondary perfect-flat"
+                      className="h-8 rounded-sm bg-background px-2 text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat"
                       onClick={cancelLibrarySelector}
                     >
                       Cancel
@@ -1298,7 +1298,7 @@ export const AiActions: React.FC<AiActionsProps> = ({
                   <>
                     <button
                       type="button"
-                      className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat"
+                      className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat"
                       onClick={() => {
                         void handleSaveAsNewContent();
                       }}
@@ -1308,7 +1308,7 @@ export const AiActions: React.FC<AiActionsProps> = ({
                     </button>
                     <button
                       type="button"
-                      className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat"
+                      className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat"
                       onClick={() => {
                         void handleApplyResult();
                       }}

@@ -31,7 +31,7 @@ export const MODAL_CONTENT_STATE_CLASS = `
 `;
 
 export const MODAL_CLOSE_BUTTON_BASE_CLASS = `
-  p-2 rounded-lg bg-surface hover:bg-secondary text-foreground transition-colors duration-200
+  p-2 rounded-lg bg-surface hover:bg-primary text-foreground transition-colors duration-200
   cursor-pointer perfect-flat
 `;
 

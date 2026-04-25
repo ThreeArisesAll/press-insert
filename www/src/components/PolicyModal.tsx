@@ -42,7 +42,7 @@ const PolicyModal: React.FC<PolicyModalProps> = ({ isOpen, onClose, title, child
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full p-2 bg-foreground hover:bg-secondary text-background hover:text-foreground transition-colors duration-200 perfect-flat flex-shrink-0"
+              className="rounded-full p-2 bg-foreground hover:bg-primary text-background hover:text-foreground transition-colors duration-200 perfect-flat flex-shrink-0"
               aria-label="Close modal"
             >
               <XMarkIcon aria-hidden="true" className="h-5 w-5" />

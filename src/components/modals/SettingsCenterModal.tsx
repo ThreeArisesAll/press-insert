@@ -107,7 +107,7 @@ const AI_INPUT_CLASS =
 const AI_CARD_CLASS = "rounded-lg border border-border/20 p-4";
 const AI_SUBTITLE_CLASS = "text-xs text-foreground-variant";
 const AI_INLINE_BUTTON_CLASS =
-  "inline-flex items-center justify-center rounded-sm bg-surface-variant px-3 py-2 text-xs leading-none text-foreground transition-colors duration-200 hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat";
+  "inline-flex items-center justify-center rounded-sm bg-surface-variant px-3 py-2 text-xs leading-none text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50 perfect-flat";
 const AI_DANGER_BUTTON_CLASS =
   "inline-flex items-center justify-center rounded-sm bg-destructive/20 px-3 py-2 text-xs leading-none text-foreground transition-colors duration-200 hover:bg-destructive/40 disabled:cursor-not-allowed disabled:opacity-50 perfect-flat";
 const AI_SELECT_CLASS = "!rounded-sm bg-surface-variant px-3 py-2";
@@ -166,7 +166,7 @@ function getSegmentButtonClass(isActive: boolean): string {
   const baseClass = "rounded-sm p-2 text-xs uppercase transition-colors duration-200";
   return isActive
     ? `${baseClass} bg-secondary text-foreground`
-    : `${baseClass} bg-surface-variant text-foreground-variant hover:bg-secondary hover:text-foreground`;
+    : `${baseClass} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`;
 }
 
 function renderSegmentedControl<T extends string>(params: {

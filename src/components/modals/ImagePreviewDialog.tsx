@@ -54,7 +54,7 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
               type="button"
               className="
                 absolute right-6 top-6 rounded-lg p-2
-                bg-surface text-foreground hover:bg-secondary
+                bg-surface text-foreground hover:bg-primary
                 transition-colors duration-200
               "
               aria-label={closeAriaLabel}

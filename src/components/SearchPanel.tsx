@@ -242,7 +242,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 onClick={() => onMatchRapidIdChange(!matchRapidId)}
                 className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
                   matchRapidId
-                    ? "bg-secondary text-background hover:bg-secondary"
+                    ? "bg-secondary text-background"
                     : "bg-surface-variant text-foreground hover:bg-primary"
                 }`}
               >
