@@ -15,6 +15,7 @@ export interface LicenseManagerProps {
 }
 
 type LifecycleStatus = "active" | "offline_grace_expired" | "inactive";
+const ACTIVATION_FAILED_MESSAGE = "Activation failed.";
 
 function resolveLifecycleStatus(license: License | null): LifecycleStatus {
   if (license?.validation_status === "offline_grace_expired") {
@@ -37,6 +38,28 @@ function normalizeActivationError(message: string): string {
   }
 
   return message;
+}
+
+function formatActivationErrorMessage(error: unknown): string {
+  const rawMessage =
+    error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  const message = rawMessage.trim();
+
+  if (!message) {
+    return ACTIVATION_FAILED_MESSAGE;
+  }
+
+  const normalizedMessage = message.toLowerCase();
+  const normalizedFallback = ACTIVATION_FAILED_MESSAGE.toLowerCase();
+
+  if (
+    normalizedMessage === normalizedFallback ||
+    normalizedMessage.startsWith(`${normalizedFallback}:`)
+  ) {
+    return message;
+  }
+
+  return `${ACTIVATION_FAILED_MESSAGE}: ${message}`;
 }
 
 // Machine code display removed by policy
@@ -84,7 +107,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
 
   const handleActivate = async () => {
     if (!licenseKey.trim()) {
-      setMessage({ type: "error", text: "Please enter a license key" });
+      setMessage({ type: "error", text: "Please enter a license key." });
       return;
     }
 
@@ -100,8 +123,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
         setMessage({ type: "error", text: normalizeActivationError(result.message) });
       }
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : "Activation failed";
-      setMessage({ type: "error", text: `Activation failed: ${errorMsg}` });
+      setMessage({ type: "error", text: formatActivationErrorMessage(error) });
     } finally {
       setIsActivating(false);
     }

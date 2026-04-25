@@ -152,6 +152,26 @@ describe("License lifecycle UI logic", () => {
     expect(await screen.findByText("Invalid license key")).toBeInTheDocument();
     expect(mockActivateLicense).toHaveBeenCalledTimes(1);
   });
+
+  it("does not duplicate the fallback activation failure message when the request throws", async () => {
+    mockIsPremium = false;
+    mockLicense = createLicense({
+      is_active: false,
+      validation_status: "inactive",
+    });
+    mockActivateLicense.mockRejectedValue(new Error("Activation failed."));
+
+    render(<LicenseManager />);
+
+    fireEvent.change(await screen.findByPlaceholderText(/enter your license key/i), {
+      target: { value: "BAD-KEY" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /activate license/i }));
+
+    expect(await screen.findByText("Activation failed")).toBeInTheDocument();
+    expect(screen.queryByText("Activation failed: Activation failed")).not.toBeInTheDocument();
+    expect(mockActivateLicense).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("Create library free-limit regression", () => {
