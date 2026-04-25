@@ -46,7 +46,10 @@ import {
 import { sortContentsForDisplay } from "../../utils/contentReorder";
 import { executeContentInsert } from "../../utils/insertExecution";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
-import { repositionContentsAfterStarToggle } from "../../utils/contentPlacement";
+import {
+  insertContentWithPositionShift,
+  repositionContentsAfterStarToggle,
+} from "../../utils/contentPlacement";
 
 // 子组件
 import { VirtualizedContentRow } from "./VirtualizedContentRow";
@@ -1013,7 +1016,6 @@ export const ContentList: React.FC<ContentListProps> = ({
         );
       } catch (refreshError) {
         console.error("Failed to refresh library after save as new content:", refreshError);
-        const { insertContentWithPositionShift } = await import("../../utils/contentPlacement");
         const contentStoreState = useContentStore.getState();
         const appStoreState = useAppStore.getState();
 
