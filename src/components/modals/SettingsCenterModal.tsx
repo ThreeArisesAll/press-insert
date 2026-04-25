@@ -1563,8 +1563,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 <p className="text-sm text-foreground">License Status</p>
                 <p className="text-xs text-foreground-variant mt-1">
                   {isPremium
-                    ? "Pro is active."
-                    : "You are on the Free plan. Activate Pro to unlock all features."}
+                    ? "Pro is active on this device."
+                    : "You're on the Free plan. Activate Pro for full access with no limits."}
                 </p>
               </div>
               <ModalButton
