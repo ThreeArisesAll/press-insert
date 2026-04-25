@@ -5,7 +5,7 @@
 /// timeout without updating this file (and therefore making a conscious
 /// decision).  They also assert basic ordering invariants (e.g. image
 /// timeouts should be larger than text timeouts for the same stage).
-use press_insert::shortcut::{
+use press_insert_lib::shortcut::{
     get_insert_flow_thresholds, COMBO_AOT_HIDE_WAIT_MS, COMBO_FOCUS_STABILIZE_WAIT_MS,
     COMBO_TRANSITION_WAIT_MS, IMAGE_CLIPBOARD_POLL_INTERVAL_MS, IMAGE_CLIPBOARD_READY_TIMEOUT_MS,
     IMAGE_FOCUS_CONFIRM_TIMEOUT_MS, IMAGE_FOCUS_POLL_INTERVAL_MS, IMAGE_FOCUS_STABILITY_TIMEOUT_MS,

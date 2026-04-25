@@ -38,7 +38,9 @@ import {
   toggleSelectedContentIdInStores,
 } from "../../store/selectedContentSync";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
+import { createContent, getContents } from "../../api/tauri";
 import { sortContentsForDisplay } from "../../utils/contentReorder";
+import { executeContentInsert } from "../../utils/insertExecution";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 
 // 子组件
@@ -945,8 +947,6 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
 
   const handleSaveAsNewContent = useCallback(
     async (text: string, targetLibraryId: number) => {
-      const { createContent, getContents } = await import("../../api/tauri");
-
       const newContent = await createContent(
         targetLibraryId,
         "text",
@@ -1002,7 +1002,6 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
       e.stopPropagation();
 
       try {
-        const { executeContentInsert } = await import("../../utils/insertExecution");
         const content = contentById.get(contentId);
         await executeContentInsert(contentId, { content });
       } catch (error) {

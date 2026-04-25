@@ -1,6 +1,6 @@
 [package]
 name = "press-insert"
-version = "0.2.2"
+version = "0.2.3"
 description = "An ID-first app for text and image insertion using global shortcuts"
 authors = ["Press Insert Team"]
 license = "Proprietary"
@@ -9,7 +9,7 @@ homepage = "https://pressinsert.app"
 edition = "2021"
 
 [lib]
-name = "press_insert"
+name = "press_insert_lib"
 crate-type = ["lib", "staticlib", "cdylib"]
 path = "src/lib.rs"
 

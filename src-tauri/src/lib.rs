@@ -1,7 +1,7 @@
 //! Press Insert – shared library crate
 //!
 //! This module re-exports the internal modules so that integration tests
-//! (under `tests/`) can reference them as `press_insert::shortcut`, etc.
+//! (under `tests/`) can reference them as `press_insert_lib::shortcut`, etc.
 
 pub mod ai_config;
 pub mod ai_engine;

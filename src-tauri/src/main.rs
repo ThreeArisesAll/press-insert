@@ -8,7 +8,7 @@
 // Module Declarations — all modules live in the library crate (lib.rs);
 // the binary just re-uses them.
 // ============================================================================
-use press_insert::{
+use press_insert_lib::{
     ai_config, ai_engine, autostart, clipboard, constants, data_exchange, database, license,
     machine_id, performance, pi_trigger, shortcut, template, tray, window,
 };
