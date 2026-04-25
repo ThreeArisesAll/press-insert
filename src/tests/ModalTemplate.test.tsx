@@ -8,11 +8,11 @@ describe("ModalButton", () => {
     render(
       <ModalButton>
         <svg data-testid="icon" aria-hidden="true" />
-        <span>Add</span>
+        <span>Create</span>
       </ModalButton>
     );
 
-    const button = screen.getByRole("button", { name: "Add" });
+    const button = screen.getByRole("button", { name: "Create" });
 
     expect(button.className).toContain("inline-flex");
     expect(button.className).toContain("items-center");

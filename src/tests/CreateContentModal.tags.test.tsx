@@ -127,7 +127,7 @@ describe("CreateContentModal tags fallback", () => {
       target: { value: "work" },
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
     await waitFor(() => {
       expect(mocked.closeCreateContentModal).toHaveBeenCalledTimes(1);

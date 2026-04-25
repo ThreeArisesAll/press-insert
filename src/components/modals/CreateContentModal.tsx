@@ -776,7 +776,7 @@ export function CreateContentModal(): React.JSX.Element {
               Cancel
             </ModalButton>
             <ModalButton variant="secondary" onClick={handleSubmit} disabled={isSubmitDisabled}>
-              <span>Add</span>
+              <span>Create</span>
             </ModalButton>
           </ModalActions>
         }

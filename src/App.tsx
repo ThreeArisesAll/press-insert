@@ -147,7 +147,7 @@ const App = () => {
   const setWindowBehavior = useAppStore((state) => state.setWindowBehavior);
   const setAutoAppendComboSpace = useAppStore((state) => state.setAutoAppendComboSpace);
   const setContentItemTooltipEnabled = useAppStore((state) => state.setContentItemTooltipEnabled);
-  const addLibrary = useAppStore((state) => state.addLibrary);
+  const createLibrary = useAppStore((state) => state.createLibrary);
   const setAppLibraries = useAppStore((state) => state.setLibraries);
   const updateAppLibrary = useAppStore((state) => state.updateLibrary);
   const deleteLibrary = useAppStore((state) => state.deleteLibrary);
@@ -437,7 +437,7 @@ const App = () => {
     async (name: string) => {
       try {
         const createdLibrary = await createLibraryApi(name, "custom");
-        addLibrary(createdLibrary);
+        createLibrary(createdLibrary);
         setSelectedLibraryId(createdLibrary.id);
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
@@ -445,7 +445,7 @@ const App = () => {
         throw new Error(errorMessage);
       }
     },
-    [addLibrary, setSelectedLibraryId]
+    [createLibrary, setSelectedLibraryId]
   );
 
   const handleRenameLibrary = useCallback(

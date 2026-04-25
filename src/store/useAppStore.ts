@@ -162,7 +162,7 @@ interface AppStore {
   // Library Actions
   // ------------------------------------------------------------------------
   setLibraries: (libraries: Library[]) => void;
-  addLibrary: (library: Library) => void;
+  createLibrary: (library: Library) => void;
   updateLibrary: (id: number, updates: Partial<Omit<Library, "id" | "created_at">>) => void;
   deleteLibrary: (id: number) => void;
   setSelectedLibraryId: (id: number | null) => void;
@@ -334,7 +334,7 @@ export const useAppStore = create<AppStore>()(
           };
         }),
 
-      addLibrary: (library) =>
+      createLibrary: (library) =>
         set((state) => ({
           libraries: [...state.libraries, library],
         })),
@@ -630,7 +630,7 @@ export const useIsPremium = () => useAppStore((state) => state.isPremium);
 export const useLibraryActions = () =>
   useAppStore((state) => ({
     setLibraries: state.setLibraries,
-    addLibrary: state.addLibrary,
+    createLibrary: state.createLibrary,
     updateLibrary: state.updateLibrary,
     deleteLibrary: state.deleteLibrary,
     setSelectedLibraryId: state.setSelectedLibraryId,

@@ -47,8 +47,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       </div>
       <h3 className="text-xl font-semibold text-foreground mb-2">This Library is Empty</h3>
       <p className="text-foreground-variant mb-6 max-w-xs">
-        Add some content to this library, such as text, images, videos, or audio. You can edit and
-        delete them at any time.
+        Create some content for this library, such as text, images, videos, or audio. You can edit
+        and delete them at any time.
       </p>
       {onCreateContent && (
         <button

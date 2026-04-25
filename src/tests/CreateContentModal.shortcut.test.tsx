@@ -84,7 +84,7 @@ describe("CreateContentModal shortcuts", () => {
     mocked.appStoreState.contents = [];
   });
 
-  it("submits with Ctrl+Enter when Add is enabled", async () => {
+  it("submits with Ctrl+Enter when Create is enabled", async () => {
     render(<CreateContentModal />);
 
     fireEvent.change(screen.getByPlaceholderText("Enter text content..."), {

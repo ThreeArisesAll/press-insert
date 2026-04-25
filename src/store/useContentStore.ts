@@ -54,7 +54,7 @@ type LibraryStoreShape = {
   libraries: Library[];
   selectedLibraryId: number | null;
   setLibraries: (libraries: Library[]) => void;
-  addLibrary: (library: Library) => void;
+  createLibrary: (library: Library) => void;
   updateLibrary: (id: number, updates: Partial<Library>) => void;
   removeLibrary: (id: number) => void;
   reorderLibraries: (libraries: Library[]) => void;
@@ -246,8 +246,8 @@ const libraryStoreActions: Omit<LibraryStoreShape, "libraries" | "selectedLibrar
   setLibraries: (libraries) => {
     useAppStore.getState().setLibraries(libraries);
   },
-  addLibrary: (library) => {
-    useAppStore.getState().addLibrary(library);
+  createLibrary: (library) => {
+    useAppStore.getState().createLibrary(library);
   },
   updateLibrary: (id, updates) => {
     useAppStore.getState().updateLibrary(id, updates);
