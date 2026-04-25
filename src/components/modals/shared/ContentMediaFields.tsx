@@ -66,9 +66,13 @@ export function NoteImageField({
             type="button"
             onClick={onOpenPreview}
             aria-label={previewButtonAriaLabel}
-            className="rounded-sm perfect-flat"
+            className="perfect-flat"
           >
-            <img src={previewSrc} alt={previewAlt} className="max-h-16 object-cover rounded-sm" />
+            <img
+              src={previewSrc}
+              alt={previewAlt}
+              className="max-h-16 object-cover rounded-[6px]"
+            />
           </button>
           <button
             type="button"

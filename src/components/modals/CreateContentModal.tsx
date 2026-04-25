@@ -635,12 +635,12 @@ export function CreateContentModal(): React.JSX.Element {
               type="button"
               onClick={() => openImagePreview(imagePreviewUrl)}
               aria-label="Open image preview"
-              className="rounded-sm perfect-flat"
+              className="rounded-[6px] perfect-flat"
             >
               <img
                 src={imagePreviewUrl}
                 alt="Preview"
-                className="max-h-24 object-contain rounded-sm"
+                className="max-h-24 object-contain rounded-[6px]"
               />
             </button>
           )}
@@ -665,14 +665,14 @@ export function CreateContentModal(): React.JSX.Element {
               type="button"
               onClick={() => openVideoPreview(videoPreviewUrl)}
               aria-label="Open video preview"
-              className="group relative rounded-sm perfect-flat"
+              className="group relative rounded-[6px] perfect-flat"
             >
               <video
                 src={videoPreviewUrl}
                 muted
                 playsInline
                 preload="metadata"
-                className="max-h-24 object-contain rounded-sm"
+                className="max-h-24 object-contain rounded-[6px]"
               />
               <span
                 data-testid="create-video-thumbnail-play-icon"
@@ -714,7 +714,7 @@ export function CreateContentModal(): React.JSX.Element {
               type="button"
               onClick={() => openAudioPreview(audioPreviewUrl)}
               aria-label="Open audio preview"
-              className="group relative h-24 w-24 rounded-md overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
+              className="group relative h-24 w-24 rounded-[6px] overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
             >
               <span
                 aria-hidden="true"
