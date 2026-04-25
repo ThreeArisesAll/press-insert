@@ -625,7 +625,7 @@ pub async fn activate_license_command(
 
         ActivationResult {
             success: true,
-            message: "Super license activated.".to_string(),
+            message: "SUPER LICENSE activated.".to_string(),
             license_info: Some(LicenseInfo {
                 is_active: true,
                 is_premium: true,
