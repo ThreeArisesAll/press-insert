@@ -134,6 +134,32 @@ describe("SearchPanel", () => {
     );
   });
 
+  it("uses a standalone rounded shape for filters when reset is hidden", () => {
+    renderSearchPanel();
+
+    const filterButton = screen.getByRole("button", { name: "Toggle filters" });
+    expect(filterButton).toHaveClass("rounded-lg");
+    expect(filterButton).not.toHaveClass("rounded-r-lg");
+    expect(filterButton).toHaveClass("min-w-[80px]");
+  });
+
+  it("uses split button corners and min widths when reset is visible", () => {
+    renderSearchPanel({
+      scope: "global",
+      contentTypes: ["image"],
+      selectedTags: ["urgent"],
+      isSearchActive: true,
+    });
+
+    const resetButton = screen.getByRole("button", { name: "Reset" });
+    const filterButton = screen.getByRole("button", { name: "Toggle filters" });
+
+    expect(resetButton).toHaveClass("min-w-[80px]");
+    expect(filterButton).toHaveClass("rounded-r-lg");
+    expect(filterButton).not.toHaveClass("rounded-lg");
+    expect(filterButton).toHaveClass("min-w-[80px]");
+  });
+
   it("toggles Rapid ID matching in filters", () => {
     const { props } = renderSearchPanel({ matchRapidId: true });
 
