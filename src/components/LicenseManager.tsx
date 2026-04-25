@@ -205,7 +205,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
           {!isPremium && (
             <div className="text-center">
               <a
-                href="https://pressinsert.app#pricing"
+                href="https://press-insert.threeaa.com#pricing"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-foreground hover:text-secondary text-sm transition-colors duration-200 perfect-flat"

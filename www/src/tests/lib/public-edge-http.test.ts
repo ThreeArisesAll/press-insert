@@ -11,19 +11,22 @@ import {
 describe("public edge http helpers", () => {
   it("parses configured allowlist origins and normalizes the fallback site url", () => {
     const origins = parseAllowedOrigins(
-      " https://checkout.pressinsert.app , https://pressinsert.app/path , invalid-origin ",
-      "https://pressinsert.app/payment/success"
+      " https://checkout.press-insert.threeaa.com , https://press-insert.threeaa.com/path , invalid-origin ",
+      "https://press-insert.threeaa.com/payment/success"
     );
 
-    expect(origins).toEqual(["https://pressinsert.app", "https://checkout.pressinsert.app"]);
+    expect(origins).toEqual([
+      "https://press-insert.threeaa.com",
+      "https://checkout.press-insert.threeaa.com",
+    ]);
   });
 
   it("accepts allowed origins and rejects disallowed origins", async () => {
-    const allowedOrigins = ["https://pressinsert.app"];
+    const allowedOrigins = ["https://press-insert.threeaa.com"];
     const allowedRequest = new Request("https://example.com/functions/v1/create-checkout", {
       method: "POST",
       headers: {
-        origin: "https://pressinsert.app",
+        origin: "https://press-insert.threeaa.com",
       },
     });
     const blockedRequest = new Request("https://example.com/functions/v1/create-checkout", {
@@ -33,7 +36,7 @@ describe("public edge http helpers", () => {
       },
     });
 
-    expect(isOriginAllowed("https://pressinsert.app", allowedOrigins)).toBe(true);
+    expect(isOriginAllowed("https://press-insert.threeaa.com", allowedOrigins)).toBe(true);
     expect(isOriginAllowed("https://evil.example", allowedOrigins)).toBe(false);
     expect(requireAllowedOrigin(allowedRequest, allowedOrigins).response).toBeUndefined();
 
@@ -46,21 +49,21 @@ describe("public edge http helpers", () => {
   });
 
   it("only emits access-control-allow-origin for allowed origins", () => {
-    const allowedHeaders = getCorsHeaders("https://pressinsert.app", {
-      allowedOrigins: ["https://pressinsert.app"],
+    const allowedHeaders = getCorsHeaders("https://press-insert.threeaa.com", {
+      allowedOrigins: ["https://press-insert.threeaa.com"],
     });
     const blockedHeaders = getCorsHeaders("https://evil.example", {
-      allowedOrigins: ["https://pressinsert.app"],
+      allowedOrigins: ["https://press-insert.threeaa.com"],
     });
 
-    expect(allowedHeaders["Access-Control-Allow-Origin"]).toBe("https://pressinsert.app");
+    expect(allowedHeaders["Access-Control-Allow-Origin"]).toBe("https://press-insert.threeaa.com");
     expect(blockedHeaders["Access-Control-Allow-Origin"]).toBeUndefined();
   });
 
   it("uses forwarded ip, origin, user agent, and extra parts when building fingerprints", () => {
     const request = new Request("https://example.com/functions/v1/claim-license", {
       headers: {
-        origin: "https://pressinsert.app",
+        origin: "https://press-insert.threeaa.com",
         "x-forwarded-for": "203.0.113.10, 10.0.0.1",
         "user-agent": "VitestBrowser/1.0",
       },
@@ -68,7 +71,7 @@ describe("public edge http helpers", () => {
 
     expect(getClientIp(request)).toBe("203.0.113.10");
     expect(buildRequestFingerprintSource("claim-license", request, ["token-hash"])).toBe(
-      "claim-license|203.0.113.10|https://pressinsert.app|VitestBrowser/1.0|token-hash"
+      "claim-license|203.0.113.10|https://press-insert.threeaa.com|VitestBrowser/1.0|token-hash"
     );
   });
 });

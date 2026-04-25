@@ -24,7 +24,7 @@ describe("external link helpers", () => {
 
     await openPurchasePage();
 
-    expect(mockOpenShell).toHaveBeenCalledWith("https://pressinsert.app/purchase");
+    expect(mockOpenShell).toHaveBeenCalledWith("https://press-insert.threeaa.com/purchase");
   });
 
   it("falls back to window.open outside Tauri", async () => {
@@ -34,7 +34,7 @@ describe("external link helpers", () => {
     await openPurchasePage();
 
     expect(windowOpenSpy).toHaveBeenCalledWith(
-      "https://pressinsert.app/purchase",
+      "https://press-insert.threeaa.com/purchase",
       "_blank",
       "noopener,noreferrer"
     );

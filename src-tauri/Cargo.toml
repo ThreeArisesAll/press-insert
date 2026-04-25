@@ -5,7 +5,7 @@ description = "An ID-first app for text and image insertion using global shortcu
 authors = ["Press Insert Team"]
 license = "Proprietary"
 repository = "https://github.com/press-insert/press-insert"
-homepage = "https://pressinsert.app"
+homepage = "https://press-insert.threeaa.com"
 edition = "2021"
 
 [lib]
