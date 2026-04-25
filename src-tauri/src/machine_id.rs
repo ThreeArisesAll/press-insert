@@ -2,7 +2,11 @@
 // Generates unique machine identifiers for license binding
 
 use sha2::{Digest, Sha256};
+#[cfg(target_os = "windows")]
+use std::os::windows::process::CommandExt;
 use std::process::Command;
+#[cfg(target_os = "windows")]
+use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
 /// Machine ID error types
 #[derive(Debug)]
@@ -28,6 +32,18 @@ impl From<std::io::Error> for MachineIdError {
 
 /// Result type for machine ID operations
 pub type Result<T> = std::result::Result<T, MachineIdError>;
+
+#[cfg(target_os = "windows")]
+fn build_system_command(program: &str) -> Command {
+    let mut command = Command::new(program);
+    command.creation_flags(CREATE_NO_WINDOW.0);
+    command
+}
+
+#[cfg(not(target_os = "windows"))]
+fn build_system_command(program: &str) -> Command {
+    Command::new(program)
+}
 
 fn normalize_identifier(raw: String) -> Option<String> {
     let normalized = raw.trim().to_string();
@@ -60,7 +76,7 @@ fn build_machine_code_from_parts(parts: Vec<String>) -> Result<String> {
 /// Get CPU ID on Windows using wmic
 #[cfg(target_os = "windows")]
 pub fn get_cpu_id() -> Result<String> {
-    let output = Command::new("wmic")
+    let output = build_system_command("wmic")
         .args(["cpu", "get", "ProcessorId", "/value"])
         .output()?;
 
@@ -73,7 +89,7 @@ pub fn get_cpu_id() -> Result<String> {
     }
 
     // Fallback: Get CPU info from registry
-    let output = Command::new("reg")
+    let output = build_system_command("reg")
         .args([
             "query",
             r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
@@ -95,7 +111,7 @@ pub fn get_cpu_id() -> Result<String> {
 /// Get MachineGuid on Windows
 #[cfg(target_os = "windows")]
 pub fn get_machine_guid() -> Result<String> {
-    let output = Command::new("reg")
+    let output = build_system_command("reg")
         .args([
             "query",
             r"SOFTWARE\Microsoft\Cryptography",

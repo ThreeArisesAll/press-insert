@@ -68,6 +68,22 @@ fn should_close_to_tray(mode: &WindowBehaviorMode) -> bool {
     )
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct StartupWindowPresentation {
+    always_on_top: bool,
+    visible: bool,
+}
+
+fn get_startup_window_presentation(
+    mode: &WindowBehaviorMode,
+    launch_in_background: bool,
+) -> StartupWindowPresentation {
+    StartupWindowPresentation {
+        always_on_top: matches!(mode, WindowBehaviorMode::AlwaysOnTop),
+        visible: !launch_in_background,
+    }
+}
+
 // ============================================================================
 // Window Management Functions
 // ============================================================================
@@ -337,23 +353,17 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
         *current_mode = saved_mode.clone();
     }
 
-    if launch_in_background {
-        if let Some(window) = app_handle.get_webview_window("main") {
-            let always_on_top = matches!(saved_mode, WindowBehaviorMode::AlwaysOnTop);
-            window
-                .set_always_on_top(always_on_top)
-                .map_err(|e| e.to_string())?;
-            window.hide().map_err(|e| e.to_string())?;
-        }
-    } else {
-        apply_window_behavior(app_handle, &saved_mode)?;
+    let startup_presentation = get_startup_window_presentation(&saved_mode, launch_in_background);
+    if let Some(window) = app_handle.get_webview_window("main") {
+        window
+            .set_always_on_top(startup_presentation.always_on_top)
+            .map_err(|e| e.to_string())?;
 
-        // Main window now starts hidden in tauri.conf to guarantee silent autostart.
-        // For interactive launch, keep previous behavior by showing the window once,
-        // including "minimize" mode.
-        if let Some(window) = app_handle.get_webview_window("main") {
+        if startup_presentation.visible {
             let _ = window.unminimize();
             window.show().map_err(|e| e.to_string())?;
+        } else {
+            window.hide().map_err(|e| e.to_string())?;
         }
     }
 
@@ -439,7 +449,10 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_persisted_window_behavior, should_close_to_tray, WindowBehaviorMode};
+    use super::{
+        get_startup_window_presentation, parse_persisted_window_behavior, should_close_to_tray,
+        StartupWindowPresentation, WindowBehaviorMode,
+    };
 
     #[test]
     fn default_window_behavior_mode_is_minimize() {
@@ -503,5 +516,48 @@ mod tests {
         assert!(should_close_to_tray(&WindowBehaviorMode::Normal));
         assert!(should_close_to_tray(&WindowBehaviorMode::Minimize));
         assert!(should_close_to_tray(&WindowBehaviorMode::AlwaysOnTop));
+    }
+
+    #[test]
+    fn startup_window_presentation_hides_background_launches() {
+        assert_eq!(
+            get_startup_window_presentation(&WindowBehaviorMode::Minimize, true),
+            StartupWindowPresentation {
+                always_on_top: false,
+                visible: false,
+            }
+        );
+        assert_eq!(
+            get_startup_window_presentation(&WindowBehaviorMode::AlwaysOnTop, true),
+            StartupWindowPresentation {
+                always_on_top: true,
+                visible: false,
+            }
+        );
+    }
+
+    #[test]
+    fn startup_window_presentation_shows_interactive_launches_once() {
+        assert_eq!(
+            get_startup_window_presentation(&WindowBehaviorMode::Normal, false),
+            StartupWindowPresentation {
+                always_on_top: false,
+                visible: true,
+            }
+        );
+        assert_eq!(
+            get_startup_window_presentation(&WindowBehaviorMode::Minimize, false),
+            StartupWindowPresentation {
+                always_on_top: false,
+                visible: true,
+            }
+        );
+        assert_eq!(
+            get_startup_window_presentation(&WindowBehaviorMode::AlwaysOnTop, false),
+            StartupWindowPresentation {
+                always_on_top: true,
+                visible: true,
+            }
+        );
     }
 }
