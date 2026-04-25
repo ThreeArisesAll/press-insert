@@ -1,10 +1,10 @@
 /**
- * DraggableContentList 类型定义模块
+ * ContentList 类型定义模块
  *
- * 本模块包含 DraggableContentList 及其子组件所需的全部类型定义，
+ * 本模块包含 ContentList 及其子组件所需的全部类型定义，
  * 包括 Props 接口、配置类型、状态类型等。
  *
- * @module DraggableContentList/types
+ * @module ContentList/types
  */
 
 import type { Content, AiEngineConfig } from "../../types";
@@ -155,14 +155,14 @@ export interface DragOverlayItemProps {
 }
 
 /**
- * DraggableContentList Component
+ * ContentList Component
  * Content list supporting same-library sorting and cross-library drag
  *
  * Hybrid mode:
  * - Drag to library tab = cross-library move (handled by LibraryDndContext)
  * - Drag to other content = same-library sorting (handled internally by this component)
  */
-export interface DraggableContentListProps {
+export interface ContentListProps {
   contents: Content[];
   libraryId: number;
   aiEngineConfig?: AiEngineConfig;

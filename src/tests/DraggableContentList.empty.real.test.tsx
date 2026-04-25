@@ -1,5 +1,5 @@
 /**
- * Real Empty List Tests for DraggableContentList (with actual DnD Kit)
+ * Real Empty List Tests for ContentList (with actual DnD Kit)
  *
  * These tests use the actual @dnd-kit libraries to verify real behavior
  * instead of mocking, to ensure we catch actual issues.
@@ -7,7 +7,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render } from "@testing-library/react";
-import { DraggableContentList } from "../components/DraggableContentList";
+import { ContentList } from "../components/ContentList";
 import { DndContext } from "@dnd-kit/core";
 import type { Content } from "../types";
 
@@ -98,7 +98,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
 // Test Suite
 // ============================================================================
 
-describe("DraggableContentList - Empty List (Real DnD)", () => {
+describe("ContentList - Empty List (Real DnD)", () => {
   const mockLibraryId = 1;
   const mockHeight = 400;
 
@@ -116,7 +116,7 @@ describe("DraggableContentList - Empty List (Real DnD)", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
+          <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -135,11 +135,7 @@ describe("DraggableContentList - Empty List (Real DnD)", () => {
 
       const { rerender } = render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -150,7 +146,7 @@ describe("DraggableContentList - Empty List (Real DnD)", () => {
       // Transition to empty
       rerender(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
+          <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 

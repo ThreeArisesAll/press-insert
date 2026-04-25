@@ -1,5 +1,5 @@
 /**
- * DraggableContentList 虚拟化行组件模块
+ * ContentList 虚拟化行组件模块
  *
  * 本模块包含 VirtualizedContentRow 组件：
  * - 作为 react-window List 的行组件
@@ -7,7 +7,7 @@
  * - 管理隐藏/显示逻辑（拖拽时隐藏原位置）
  * - 处理 AI overlay 的 z-index
  *
- * @module DraggableContentList/VirtualizedContentRow
+ * @module ContentList/VirtualizedContentRow
  */
 
 import { RowComponentProps } from "react-window";

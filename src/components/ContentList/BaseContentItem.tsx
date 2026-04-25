@@ -1,12 +1,12 @@
 /**
- * DraggableContentList 基础内容项组件模块
+ * ContentList 基础内容项组件模块
  *
  * 本模块包含 BaseContentItem 组件：
  * - 负责容器样式和 data 属性
  * - 合并默认样式与自定义样式
  * - 分离 ref 与其他 props
  *
- * @module DraggableContentList/BaseContentItem
+ * @module ContentList/BaseContentItem
  */
 
 import React from "react";

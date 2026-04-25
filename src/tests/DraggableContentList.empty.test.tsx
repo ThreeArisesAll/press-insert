@@ -1,5 +1,5 @@
 /**
- * Empty List Tests for DraggableContentList
+ * Empty List Tests for ContentList
  *
  * Tests verify that:
  * - Empty content arrays are handled gracefully
@@ -12,7 +12,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent, waitFor, screen, act } from "@testing-library/react";
-import { DraggableContentList } from "../components/DraggableContentList";
+import { ContentList } from "../components/ContentList";
 import { DndContext } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { invoke } from "@tauri-apps/api/core";
@@ -136,7 +136,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
 // Test Suite
 // ============================================================================
 
-describe("DraggableContentList - Empty List Handling", () => {
+describe("ContentList - Empty List Handling", () => {
   const mockLibraryId = 1;
   const mockHeight = 400;
 
@@ -168,7 +168,7 @@ describe("DraggableContentList - Empty List Handling", () => {
       expect(() => {
         render(
           <DndContext onDragEnd={vi.fn()}>
-            <DraggableContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
+            <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
           </DndContext>
         );
       }).not.toThrow();
@@ -177,7 +177,7 @@ describe("DraggableContentList - Empty List Handling", () => {
     it("should render the scroll container even when empty", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
+          <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -189,7 +189,7 @@ describe("DraggableContentList - Empty List Handling", () => {
     it("should render MoreContentIndicator with isEmpty=true", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
+          <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -200,7 +200,7 @@ describe("DraggableContentList - Empty List Handling", () => {
     it("should not render any content items when empty", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
+          <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -218,7 +218,7 @@ describe("DraggableContentList - Empty List Handling", () => {
     it("should not call useSortable when no contents exist", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
+          <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -236,7 +236,7 @@ describe("DraggableContentList - Empty List Handling", () => {
     it("should render items when contents array becomes non-empty", () => {
       const { rerender } = render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
+          <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -252,11 +252,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       rerender(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -279,11 +275,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       const { rerender } = render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -294,7 +286,7 @@ describe("DraggableContentList - Empty List Handling", () => {
       // Rerender with empty contents
       rerender(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
+          <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -317,7 +309,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
+          <ContentList
             contents={mockContents}
             libraryId={mockLibraryId}
             height={mockHeight}
@@ -351,7 +343,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
+          <ContentList
             contents={mockContents}
             libraryId={mockLibraryId}
             height={mockHeight}
@@ -385,7 +377,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
         render(
           <DndContext onDragEnd={vi.fn()}>
-            <DraggableContentList
+            <ContentList
               contents={mockContents}
               libraryId={mockLibraryId}
               height={mockHeight}
@@ -422,7 +414,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
+          <ContentList
             contents={mockContents}
             libraryId={mockLibraryId}
             height={mockHeight}
@@ -462,11 +454,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -486,11 +474,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -526,11 +510,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -550,11 +530,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -590,11 +566,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -641,11 +613,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -672,11 +640,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -696,7 +660,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
+          <ContentList
             contents={[
               createMockContent({
                 id: 4,
@@ -720,7 +684,7 @@ describe("DraggableContentList - Empty List Handling", () => {
     it("keeps primary-colored action button hover styles for unselected content items", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
+          <ContentList
             contents={[
               createMockContent({
                 id: 5,
@@ -770,11 +734,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -812,7 +772,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
         render(
           <DndContext onDragEnd={vi.fn()}>
-            <DraggableContentList
+            <ContentList
               contents={mockContents}
               libraryId={mockLibraryId}
               height={mockHeight}
@@ -850,7 +810,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
         render(
           <DndContext onDragEnd={vi.fn()}>
-            <DraggableContentList
+            <ContentList
               contents={mockContents}
               libraryId={mockLibraryId}
               height={mockHeight}
@@ -887,11 +847,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -920,11 +876,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 
@@ -948,11 +900,7 @@ describe("DraggableContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <DraggableContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
         </DndContext>
       );
 

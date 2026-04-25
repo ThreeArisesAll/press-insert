@@ -2,7 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchResultsList } from "../components/SearchResultsList";
-import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "../components/DraggableContentList/constants";
+import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "../components/ContentList/constants";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
 import { executeContentInsert } from "../utils/insertExecution";

@@ -1,12 +1,12 @@
 /**
- * DraggableContentList 常量定义模块
+ * ContentList 常量定义模块
  *
  * 本模块包含拖拽列表相关的所有常量配置，包括：
  * - 拖拽行高计算常量
  * - 内容预览相关常量
  * - 自动滚动配置常量
  *
- * @module DraggableContentList/constants
+ * @module ContentList/constants
  */
 
 import { Content } from "../../types";

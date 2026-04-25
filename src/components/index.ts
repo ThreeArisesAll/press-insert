@@ -4,7 +4,7 @@
 
 export { LibraryList } from "./LibraryList";
 export { LibraryItem } from "./LibraryItem";
-export { DraggableContentList } from "./DraggableContentList";
+export { ContentList } from "./ContentList";
 export { LibraryDndContext } from "./LibraryDndContext";
 export { DroppableLibraryZone } from "./DroppableLibraryZone";
 
@@ -23,7 +23,7 @@ export { EmptyState } from "./EmptyState";
 export { LoadingState, ContentItemSkeleton, LibraryItemSkeleton } from "./LoadingState";
 export { UserGuideModal } from "./modals/UserGuideModal";
 export { NotificationCenter } from "./NotificationCenter";
-export { CustomSelect } from "./CustomSelect";
+export { Select } from "./ui/Select";
 
 // ============================================================================
 // License Management Components

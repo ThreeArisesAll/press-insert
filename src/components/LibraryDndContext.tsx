@@ -10,7 +10,7 @@
  * The component uses a composite ID scheme (contentId-libraryId) to uniquely
  * identify content items across libraries.
  *
- * Note: Reordering within the same library is handled by DraggableContentList's
+ * Note: Reordering within the same library is handled by ContentList's
  * internal drag-and-drop, not by this component.
  *
  * @example

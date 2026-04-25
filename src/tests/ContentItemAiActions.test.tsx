@@ -1,7 +1,7 @@
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ContentItemAiActions, resolveOverlayDirection } from "../components/ContentItemAiActions";
+import { AiActions, resolveOverlayDirection } from "../components/AiActions";
 import type { AiEngineConfig, Content } from "../types";
 import { useTemplateVariablesStore } from "../store/useTemplateVariablesStore";
 
@@ -160,7 +160,7 @@ const config: AiEngineConfig = {
   custom_functions: [],
 };
 
-describe("ContentItemAiActions", () => {
+describe("AiActions", () => {
   beforeEach(() => {
     cleanup();
     startAiTaskMock.mockReset();
@@ -179,7 +179,7 @@ describe("ContentItemAiActions", () => {
 
   it("opens AI menu and shows expected options", () => {
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -201,7 +201,7 @@ describe("ContentItemAiActions", () => {
 
   it("uses distinct semantic icons for TikTok Script and X Post menu items", () => {
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "Plan a short-form launch teaser",
@@ -226,7 +226,7 @@ describe("ContentItemAiActions", () => {
     startAiTaskMock.mockResolvedValue({ task_id: "t-tiktok" });
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "How to organize your workspace",
@@ -254,7 +254,7 @@ describe("ContentItemAiActions", () => {
     startAiTaskMock.mockResolvedValue({ task_id: "t-x-post" });
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "5 ways to organize your workspace for deeper focus",
@@ -282,7 +282,7 @@ describe("ContentItemAiActions", () => {
     startAiTaskMock.mockResolvedValue({ task_id: "t-x-post-media" });
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "video",
           note_text: "Turn this product demo into a concise launch post",
@@ -316,7 +316,7 @@ describe("ContentItemAiActions", () => {
     };
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "How to organize your workspace",
@@ -349,7 +349,7 @@ describe("ContentItemAiActions", () => {
     };
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "A practical lesson about async workflows",
@@ -375,7 +375,7 @@ describe("ContentItemAiActions", () => {
     startAiTaskMock.mockResolvedValue({ task_id: "t1" });
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({ content_type: "audio", note_text: "" })}
         buttonClassName="btn"
         aiEngineConfig={config}
@@ -413,7 +413,7 @@ describe("ContentItemAiActions", () => {
     };
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -462,7 +462,7 @@ describe("ContentItemAiActions", () => {
     };
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -515,7 +515,7 @@ describe("ContentItemAiActions", () => {
     };
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -565,7 +565,7 @@ describe("ContentItemAiActions", () => {
     };
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -609,7 +609,7 @@ describe("ContentItemAiActions", () => {
     };
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -649,7 +649,7 @@ describe("ContentItemAiActions", () => {
     };
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -689,7 +689,7 @@ describe("ContentItemAiActions", () => {
     };
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -737,7 +737,7 @@ describe("ContentItemAiActions", () => {
     };
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -773,7 +773,7 @@ describe("ContentItemAiActions", () => {
       .mockResolvedValueOnce({ task_id: "t2" });
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -802,7 +802,7 @@ describe("ContentItemAiActions", () => {
     vi.useFakeTimers();
     try {
       render(
-        <ContentItemAiActions
+        <AiActions
           content={makeContent({
             content_type: "text",
             text_value: "hello world",
@@ -830,7 +830,7 @@ describe("ContentItemAiActions", () => {
   it("shows disabled Save as New Content button before result is generated", async () => {
     const mockSaveAsNew = vi.fn().mockResolvedValue(undefined);
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -868,7 +868,7 @@ describe("ContentItemAiActions", () => {
     const mockSaveAsNew = vi.fn().mockReturnValue(savePromise);
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -916,7 +916,7 @@ describe("ContentItemAiActions", () => {
     const mockApply = vi.fn().mockReturnValue(applyPromise);
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -951,7 +951,7 @@ describe("ContentItemAiActions", () => {
     const mockSaveAsNew = vi.fn().mockRejectedValue(new Error("save failed"));
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -994,7 +994,7 @@ describe("ContentItemAiActions", () => {
     const mockApply = vi.fn().mockRejectedValue(new Error("apply failed"));
 
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -1027,7 +1027,7 @@ describe("ContentItemAiActions", () => {
 
   it("renders AI menu in a body portal with fixed positioning", async () => {
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -1054,7 +1054,7 @@ describe("ContentItemAiActions", () => {
       Object.defineProperty(window, "innerHeight", { configurable: true, value: 180 });
 
       render(
-        <ContentItemAiActions
+        <AiActions
           content={makeContent({
             content_type: "text",
             text_value: "hello world",
@@ -1092,7 +1092,7 @@ describe("ContentItemAiActions", () => {
       Object.defineProperty(window, "innerHeight", { configurable: true, value: 80 });
 
       render(
-        <ContentItemAiActions
+        <AiActions
           content={makeContent({
             content_type: "text",
             text_value: "hello world",
@@ -1144,7 +1144,7 @@ describe("ContentItemAiActions", () => {
       Object.defineProperty(window, "innerHeight", { configurable: true, value: 140 });
 
       render(
-        <ContentItemAiActions
+        <AiActions
           content={makeContent({
             content_type: "text",
             text_value: "hello world",
@@ -1206,7 +1206,7 @@ describe("ContentItemAiActions", () => {
 
   it("renders AI panel in a body portal with fixed positioning", async () => {
     render(
-      <ContentItemAiActions
+      <AiActions
         content={makeContent({
           content_type: "text",
           text_value: "hello world",
@@ -1234,7 +1234,7 @@ describe("ContentItemAiActions", () => {
       Object.defineProperty(window, "innerHeight", { configurable: true, value: 220 });
 
       render(
-        <ContentItemAiActions
+        <AiActions
           content={makeContent({
             content_type: "text",
             text_value: "hello world",
@@ -1273,7 +1273,7 @@ describe("ContentItemAiActions", () => {
       Object.defineProperty(window, "innerHeight", { configurable: true, value: 140 });
 
       render(
-        <ContentItemAiActions
+        <AiActions
           content={makeContent({
             content_type: "text",
             text_value: "hello world",

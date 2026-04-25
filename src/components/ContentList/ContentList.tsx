@@ -1,7 +1,7 @@
 /**
- * DraggableContentList 主组件模块
+ * ContentList 主组件模块
  *
- * 本模块包含 DraggableContentList 主组件及其所有子模块的导出。
+ * 本模块包含 ContentList 主组件及其所有子模块的导出。
  *
  * 模块结构：
  * - types.ts: 类型定义
@@ -15,9 +15,9 @@
  * - VirtualizedContentRow.tsx: 虚拟化行组件
  * - DragOverlayItem.tsx: 拖拽覆盖层组件
  * - eventHandlers.ts: 事件处理函数
- * - DraggableContentList.tsx: 主组件（整合所有模块）
+ * - ContentList.tsx: 主组件（整合所有模块）
  *
- * @module DraggableContentList
+ * @module ContentList
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -54,7 +54,7 @@ import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicato
 
 // 类型
 import type {
-  DraggableContentListProps,
+  ContentListProps,
   DragPreviewState,
   DropLineState,
   VirtualizedRowProps,
@@ -85,14 +85,14 @@ import {
 // ============================================================
 
 /**
- * DraggableContentList Component
+ * ContentList Component
  * Content list supporting same-library sorting and cross-library drag
  *
  * Hybrid mode:
  * - Drag to library tab = cross-library move (handled by LibraryDndContext)
  * - Drag to other content = same-library sorting (handled internally by this component)
  */
-export const DraggableContentList: React.FC<DraggableContentListProps> = ({
+export const ContentList: React.FC<ContentListProps> = ({
   contents,
   libraryId,
   aiEngineConfig = DEFAULT_AI_ENGINE_CONFIG,
@@ -1047,7 +1047,7 @@ export const DraggableContentList: React.FC<DraggableContentListProps> = ({
         const content = contentById.get(contentId);
         await executeContentInsert(contentId, { content });
       } catch (error) {
-        console.error("[DraggableContentList] Middle click insert failed:", error);
+        console.error("[ContentList] Middle click insert failed:", error);
       }
     },
     [contentById, inputMode]

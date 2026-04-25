@@ -1,5 +1,5 @@
 /**
- * DraggableContentList 可排序内容项组件模块
+ * ContentList 可排序内容项组件模块
  *
  * 本模块包含 SortableContentItem 组件：
  * - 使用 @dnd-kit 的 useSortable 封装
@@ -7,7 +7,7 @@
  * - 管理拖拽样式和属性
  * - 构建渲染配置和动作回调
  *
- * @module DraggableContentList/SortableContentItem
+ * @module ContentList/SortableContentItem
  */
 
 import React, { useCallback, useMemo } from "react";

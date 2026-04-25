@@ -1,19 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { stopGlobalKeydownDispatch } from "../hooks/useGlobalKeydown";
+import { stopGlobalKeydownDispatch } from "../../hooks/useGlobalKeydown";
 
-type CustomSelectValue = string | number;
+type SelectValue = string | number;
 
-export interface CustomSelectOption {
-  value: CustomSelectValue;
+export interface SelectOption {
+  value: SelectValue;
   label: string;
   disabled?: boolean;
 }
 
-export interface CustomSelectProps {
+export interface SelectProps {
   id?: string;
-  value: CustomSelectValue | null;
-  options: CustomSelectOption[];
-  onChange: (value: CustomSelectValue) => void;
+  value: SelectValue | null;
+  options: SelectOption[];
+  onChange: (value: SelectValue) => void;
   placeholder?: string;
   emptyLabel?: string;
   noResultsLabel?: string;
@@ -24,11 +24,11 @@ export interface CustomSelectProps {
   menuClassName?: string;
 }
 
-const findFirstEnabledIndex = (options: CustomSelectOption[]): number =>
+const findFirstEnabledIndex = (options: SelectOption[]): number =>
   options.findIndex((option) => !option.disabled);
 
 const findNextEnabledIndex = (
-  options: CustomSelectOption[],
+  options: SelectOption[],
   startIndex: number,
   step: 1 | -1
 ): number => {
@@ -47,7 +47,7 @@ const findNextEnabledIndex = (
   return -1;
 };
 
-export const CustomSelect: React.FC<CustomSelectProps> = ({
+export const Select: React.FC<SelectProps> = ({
   id,
   value,
   options,
@@ -133,7 +133,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   }, [canInteract]);
 
   const selectOption = useCallback(
-    (option: CustomSelectOption) => {
+    (option: SelectOption) => {
       if (option.disabled) {
         return;
       }
@@ -367,4 +367,4 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   );
 };
 
-export default CustomSelect;
+export default Select;

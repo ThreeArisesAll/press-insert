@@ -1,5 +1,5 @@
 /**
- * DraggableContentList 内容渲染工具模块
+ * ContentList 内容渲染工具模块
  *
  * 本模块包含内容项渲染所需的纯函数工具：
  * - getContentPreview: 获取内容预览文本
@@ -7,7 +7,7 @@
  *
  * 注意：这些是不依赖 React 状态的纯函数
  *
- * @module DraggableContentList/contentUtils
+ * @module ContentList/contentUtils
  */
 
 import { Content } from "../../types";

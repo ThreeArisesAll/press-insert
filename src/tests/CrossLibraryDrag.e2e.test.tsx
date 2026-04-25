@@ -4,7 +4,7 @@ import { DndContext, useDndMonitor } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import type { DraggableAttributes } from "@dnd-kit/core";
 import { LibraryList, type Library as LibraryListItem } from "../components/LibraryList";
-import { DraggableContentList } from "../components/DraggableContentList";
+import { ContentList } from "../components/ContentList";
 import type { Content } from "../types";
 
 type MonitorCallbacks = Record<string, ((event: unknown) => void) | undefined>;
@@ -127,7 +127,7 @@ describe("Cross-library drag E2E regression", () => {
           onSelectLibrary={vi.fn()}
           onReorder={vi.fn()}
         />
-        <DraggableContentList contents={sourceLibraryContents} libraryId={1} height={360} />
+        <ContentList contents={sourceLibraryContents} libraryId={1} height={360} />
       </DndContext>
     );
 

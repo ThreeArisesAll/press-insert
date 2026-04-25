@@ -1,5 +1,5 @@
 /**
- * DraggableContentList 拖拽工具函数模块
+ * ContentList 拖拽工具函数模块
  *
  * 本模块包含拖拽相关的纯函数工具，不依赖 React 状态：
  * - 坐标计算函数
@@ -8,7 +8,7 @@
  * - 自动滚动增量计算函数
  * - DropLine 位置计算函数
  *
- * @module DraggableContentList/dragUtils
+ * @module ContentList/dragUtils
  */
 
 import { getEventCoordinates } from "@dnd-kit/utilities";

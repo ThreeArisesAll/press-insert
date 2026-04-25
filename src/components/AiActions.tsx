@@ -142,7 +142,7 @@ interface MenuLayout {
   maxHeight: number;
 }
 
-interface ContentItemAiActionsProps {
+interface AiActionsProps {
   content: Content;
   buttonClassName: string;
   aiEngineConfig: AiEngineConfig;
@@ -359,7 +359,7 @@ function resolveBoundedOverlayMaxHeight(
   return Math.min(preferredHeight, viewportBound);
 }
 
-export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
+export const AiActions: React.FC<AiActionsProps> = ({
   content,
   buttonClassName,
   aiEngineConfig,
@@ -580,7 +580,7 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
         });
       } catch (error) {
         if (!disposed) {
-          console.error("[ContentItemAiActions] Failed to register ai listeners:", error);
+          console.error("[AiActions] Failed to register ai listeners:", error);
         }
       }
     };
@@ -1327,4 +1327,4 @@ export const ContentItemAiActions: React.FC<ContentItemAiActionsProps> = ({
   );
 };
 
-export default ContentItemAiActions;
+export default AiActions;

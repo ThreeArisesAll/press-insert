@@ -1,11 +1,11 @@
 /**
- * DraggableContentList Tooltip 组件模块
+ * ContentList Tooltip 组件模块
  *
  * 本模块包含内容项相关的 Tooltip 组件：
  * - ContentItemTooltip: 内容项的 Tooltip，支持文本截断
  * - ActionButtonTooltip: 操作按钮的 Tooltip，始终启用
  *
- * @module DraggableContentList/TooltipComponents
+ * @module ContentList/TooltipComponents
  */
 
 import React from "react";

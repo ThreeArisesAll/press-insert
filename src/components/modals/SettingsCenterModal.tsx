@@ -19,7 +19,7 @@ import type {
 import { getDefaultAiSystemPrompt, getEffectiveAiSystemPrompt } from "../../types";
 import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
 import { UserGuide, KeyIcon, CrownIcon, Folder } from "../icons";
-import CustomSelect from "../CustomSelect";
+import Select from "../ui/Select";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 
 const WINDOW_BEHAVIOR_OPTIONS: Array<{ value: WindowBehavior; label: string }> = [
@@ -881,7 +881,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 </div>
                 <div className="space-y-1">
                   <p className={AI_SUBTITLE_CLASS}>Provider Type</p>
-                  <CustomSelect
+                  <Select
                     value={editingProvider.provider_type}
                     onChange={(value) =>
                       handleProviderFieldChange(
@@ -995,7 +995,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             <div className="grid grid-cols-1 gap-2">
               <div className="space-y-2 rounded-md bg-surface p-4">
                 <p className="text-xs text-foreground">Translation</p>
-                <CustomSelect
+                <Select
                   value={draftConfig.bindings.translation.instance_id}
                   onChange={(value) => {
                     const nextValue = String(value) === "__none__" ? null : String(value);
@@ -1016,7 +1016,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               </div>
               <div className="space-y-2 rounded-md bg-surface p-4">
                 <p className="text-xs text-foreground">Writing Improve</p>
-                <CustomSelect
+                <Select
                   value={draftConfig.bindings.writing_improve.instance_id}
                   onChange={(value) => {
                     const nextValue = String(value) === "__none__" ? null : String(value);
@@ -1037,7 +1037,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               </div>
               <div className="space-y-2 rounded-md bg-surface p-4">
                 <p className="text-xs text-foreground">Prompt Optimize</p>
-                <CustomSelect
+                <Select
                   value={draftConfig.bindings.prompt_optimize.instance_id}
                   onChange={(value) => {
                     const nextValue = String(value) === "__none__" ? null : String(value);
@@ -1058,7 +1058,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               </div>
               <div className="space-y-2 rounded-md bg-surface p-4">
                 <p className="text-xs text-foreground">TikTok Script</p>
-                <CustomSelect
+                <Select
                   value={draftConfig.bindings.tiktok_script.instance_id}
                   onChange={(value) => {
                     const nextValue = String(value) === "__none__" ? null : String(value);
@@ -1079,7 +1079,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               </div>
               <div className="space-y-2 rounded-md bg-surface p-4">
                 <p className="text-xs text-foreground">X Post</p>
-                <CustomSelect
+                <Select
                   value={draftConfig.bindings.x_post.instance_id}
                   onChange={(value) => {
                     const nextValue = String(value) === "__none__" ? null : String(value);
@@ -1432,7 +1432,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                       </div>
                       <div className="space-y-1">
                         <p className={AI_SUBTITLE_CLASS}>Provider</p>
-                        <CustomSelect
+                        <Select
                           value={customFunction.provider_instance_id}
                           onChange={(value) => {
                             const nextValue = String(value) === "__none__" ? null : String(value);

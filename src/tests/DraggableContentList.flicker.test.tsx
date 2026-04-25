@@ -4,7 +4,7 @@ import { DndContext, useDndMonitor } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import type { DraggableAttributes } from "@dnd-kit/core";
 import type { Content } from "../types";
-import { DraggableContentList } from "../components/DraggableContentList";
+import { ContentList } from "../components/ContentList";
 import { useContentStore, useModalStore, useProjectedDropPlacementStore } from "../store";
 
 vi.mock("@dnd-kit/sortable", async () => {
@@ -84,7 +84,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
   };
 }
 
-describe("DraggableContentList - simple drag visuals", () => {
+describe("ContentList - simple drag visuals", () => {
   const mockContents: Content[] = [
     createMockContent({ id: 1, position: 0 }),
     createMockContent({ id: 2, position: 1 }),
@@ -108,7 +108,7 @@ describe("DraggableContentList - simple drag visuals", () => {
   it("keeps per-item transition disabled for stable dragging", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -122,7 +122,7 @@ describe("DraggableContentList - simple drag visuals", () => {
   it("raises virtualized row z-index when AI menu is open", async () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -162,7 +162,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     const { rerender } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={textContents} libraryId={1} height={360} />
+        <ContentList contents={textContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -173,7 +173,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     rerender(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={imageContents} libraryId={2} height={360} />
+        <ContentList contents={imageContents} libraryId={2} height={360} />
       </DndContext>
     );
 
@@ -193,7 +193,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
     const listContainer = screen.getByTestId("draggable-content-list-container");
@@ -263,7 +263,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={starredBoundaryContents} libraryId={1} height={360} />
+        <ContentList contents={starredBoundaryContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -308,7 +308,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -353,7 +353,7 @@ describe("DraggableContentList - simple drag visuals", () => {
   it("does not suppress content hover for non-content drag events", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -392,7 +392,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={longContents} libraryId={1} height={360} />
+        <ContentList contents={longContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -465,7 +465,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={longContents} libraryId={1} height={360} />
+        <ContentList contents={longContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -536,7 +536,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
     const listContainer = screen.getByTestId("draggable-content-list-container");
@@ -575,7 +575,7 @@ describe("DraggableContentList - simple drag visuals", () => {
   it("deselects when clicking an already selected content item", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -595,7 +595,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -617,7 +617,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -667,7 +667,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -688,7 +688,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -709,7 +709,7 @@ describe("DraggableContentList - simple drag visuals", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={mockContents} libraryId={1} height={360} />
+        <ContentList contents={mockContents} libraryId={1} height={360} />
       </DndContext>
     );
 

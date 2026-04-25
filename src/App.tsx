@@ -3,13 +3,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { NavBar } from "./components/NavBar";
 import { LibraryList } from "./components/LibraryList";
-import { DraggableContentList } from "./components/DraggableContentList";
+import { ContentList } from "./components/ContentList";
 import { LicenseManager, NotificationCenter } from "./components";
 import { SearchPanel } from "./components/SearchPanel";
 import { EmptyState } from "./components/EmptyState";
 import { LoadingState } from "./components/LoadingState";
 import { LibraryDndContext } from "./components/LibraryDndContext";
-import { FloatingCreateContentButton } from "./components/FloatingCreateContentButton";
+import { CreateContentButton } from "./components/CreateContentButton";
 import { InputIndicator } from "./components/InputIndicator";
 import { ComboIndicator } from "./components/ComboIndicator";
 import { useQuickInsert } from "./hooks/useQuickInsert";
@@ -667,7 +667,7 @@ const App = () => {
             ) : currentContents.length === 0 ? (
               <EmptyState type="no-contents" />
             ) : (
-              <DraggableContentList
+              <ContentList
                 contents={currentContents}
                 libraryId={selectedLibraryId || 0}
                 aiEngineConfig={aiEngineConfig}
@@ -687,7 +687,7 @@ const App = () => {
         </div>
 
         {/* Floating create content button */}
-        <FloatingCreateContentButton
+        <CreateContentButton
           isVisible={selectedLibraryId !== null}
           onCreateContent={handleCreateContent}
         />

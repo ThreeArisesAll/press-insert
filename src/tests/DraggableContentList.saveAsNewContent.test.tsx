@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent, screen, waitFor } from "@testing-library/react";
 import { DndContext } from "@dnd-kit/core";
-import { DraggableContentList } from "../components/DraggableContentList";
+import { ContentList } from "../components/ContentList";
 import type { Content } from "../types";
 
 const mockState = vi.hoisted(() => {
@@ -159,7 +159,7 @@ vi.mock("../api/tauri", () => ({
   getContents: (...args: unknown[]) => mockState.getContentsMock(...args),
 }));
 
-vi.mock("../components/ContentItemAiActions", () => ({
+vi.mock("../components/AiActions", () => ({
   default: (props: {
     content: Content;
     onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
@@ -243,7 +243,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
   };
 }
 
-describe("DraggableContentList - Save as New Content sync", () => {
+describe("ContentList - Save as New Content sync", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockState.contentStoreState.lastAddedContentId = null;
@@ -307,7 +307,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={existingContents} libraryId={1} height={360} />
+        <ContentList contents={existingContents} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -403,7 +403,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
 
     const { rerender } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={[...existingContents]} libraryId={1} height={360} />
+        <ContentList contents={[...existingContents]} libraryId={1} height={360} />
       </DndContext>
     );
 
@@ -416,7 +416,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
 
     rerender(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList
+        <ContentList
           contents={[...(mockState.appStoreState.contents as Content[])]}
           libraryId={1}
           height={360}
@@ -435,7 +435,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
 
     rerender(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList
+        <ContentList
           contents={[...(mockState.appStoreState.contents as Content[])]}
           libraryId={1}
           height={360}
@@ -475,7 +475,7 @@ describe("DraggableContentList - Save as New Content sync", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <DraggableContentList contents={existingContents} libraryId={1} height={360} />
+        <ContentList contents={existingContents} libraryId={1} height={360} />
       </DndContext>
     );
 

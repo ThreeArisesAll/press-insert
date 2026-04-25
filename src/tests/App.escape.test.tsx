@@ -241,8 +241,8 @@ vi.mock("../components/LoadingState", () => ({
   LoadingState: () => <div>Loading</div>,
 }));
 
-vi.mock("../components/DraggableContentList", () => ({
-  DraggableContentList: () => null,
+vi.mock("../components/ContentList", () => ({
+  ContentList: () => null,
 }));
 
 vi.mock("../components/SearchResultsList", () => ({
@@ -335,7 +335,7 @@ vi.mock("../components/ComboIndicator", () => ({
 }));
 
 vi.mock("../components", () => ({
-  DraggableContentList: () => null,
+  ContentList: () => null,
   LicenseManager: () => <div data-testid="license-manager">License Manager</div>,
   NotificationCenter: () => null,
   Plus: () => <span>+</span>,

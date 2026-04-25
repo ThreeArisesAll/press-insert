@@ -1,5 +1,5 @@
 /**
- * DraggableContentList 内容项主体组件模块
+ * ContentList 内容项主体组件模块
  *
  * 本模块包含 BaseContentItemBody 组件，负责内容项的核心渲染逻辑：
  * - ID 标签显示
@@ -8,7 +8,7 @@
  * - 预览对话框管理
  * - 操作按钮（收藏/编辑/移动/删除/AI）
  *
- * @module DraggableContentList/ContentItemBody
+ * @module ContentList/ContentItemBody
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +17,7 @@ import { Star, StarFilled, Edit, Trash, MoveIcon } from "../icons";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
 import AudioPreviewDialog from "../modals/AudioPreviewDialog";
-import ContentItemAiActions from "../ContentItemAiActions";
+import AiActions from "../AiActions";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { smartTruncate } from "../../utils/textTruncation";
@@ -589,7 +589,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </button>
             </ActionButtonTooltip>
 
-            <ContentItemAiActions
+            <AiActions
               content={content}
               buttonClassName={getButtonClassName(isSelected)}
               aiEngineConfig={aiEngineConfig}

@@ -1,11 +1,11 @@
 /**
- * DraggableContentList 拖拽覆盖层组件模块
+ * ContentList 拖拽覆盖层组件模块
  *
  * 本模块包含 DragOverlayItem 组件：
  * - 显示拖拽过程中的预览内容
  * - 显示源库名称（跨库拖拽时）
  *
- * @module DraggableContentList/DragOverlayItem
+ * @module ContentList/DragOverlayItem
  */
 
 import React, { useMemo } from "react";

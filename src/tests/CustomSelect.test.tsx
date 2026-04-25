@@ -1,16 +1,16 @@
 import React, { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { CustomSelect, type CustomSelectOption } from "../components/CustomSelect";
+import { Select, type SelectOption } from "../components/ui/Select";
 
-const defaultOptions: CustomSelectOption[] = [
+const defaultOptions: SelectOption[] = [
   { value: 1, label: "Library A" },
   { value: 2, label: "Library B" },
   { value: 3, label: "Library C" },
 ];
 
 interface SelectHarnessProps {
-  options?: CustomSelectOption[];
+  options?: SelectOption[];
   initialValue?: number | null;
   searchable?: boolean;
 }
@@ -23,7 +23,7 @@ const SelectHarness: React.FC<SelectHarnessProps> = ({
   const [value, setValue] = useState<number | null>(initialValue);
 
   return (
-    <CustomSelect
+    <Select
       id="test-custom-select"
       value={value}
       options={options}
@@ -36,7 +36,7 @@ const SelectHarness: React.FC<SelectHarnessProps> = ({
   );
 };
 
-describe("CustomSelect", () => {
+describe("Select", () => {
   it("selects an option by clicking", () => {
     render(<SelectHarness />);
 
