@@ -62,6 +62,8 @@ const MAX_TOTAL_LIBRARIES: usize = 500;
 const MAX_TOTAL_CONTENTS: usize = 100_000;
 const MAX_EXPORT_WARNINGS: usize = 200;
 const IMPORT_IMAGE_FULL_SWEEP_THRESHOLD: usize = 500;
+const DATA_TRANSFER_LICENSE_REQUIRED_MESSAGE: &str =
+    "Import and export are unavailable on the free plan. Please activate your license, then try again.";
 
 static DATA_TRANSFER_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
@@ -1539,6 +1541,48 @@ fn open_db_connection(app_handle: &AppHandle) -> Result<Connection, String> {
         .map_err(|e| format!("Failed to open database ({}): {}", db_path.display(), e))?;
     configure_data_exchange_connection(&conn)?;
     Ok(conn)
+}
+
+fn is_license_activated_for_data_transfer(conn: &Connection) -> Result<bool, String> {
+    conn.execute("INSERT OR IGNORE INTO license (id) VALUES (1)", [])
+        .map_err(|e| format!("Failed to initialize license state: {}", e))?;
+
+    let is_active: i64 = conn
+        .query_row("SELECT is_active FROM license WHERE id = 1", [], |row| {
+            row.get(0)
+        })
+        .map_err(|e| format!("Failed to read license state: {}", e))?;
+
+    Ok(is_active == 1)
+}
+
+fn ensure_data_transfer_license_active(
+    app_handle: &AppHandle,
+    operation: &str,
+) -> Result<(), String> {
+    let conn = match open_db_connection(app_handle) {
+        Ok(conn) => conn,
+        Err(error) => {
+            emit_failed(app_handle, operation, "LICENSE_CHECK_FAILED", &error);
+            return Err(error);
+        }
+    };
+
+    let is_active = match is_license_activated_for_data_transfer(&conn) {
+        Ok(value) => value,
+        Err(error) => {
+            emit_failed(app_handle, operation, "LICENSE_CHECK_FAILED", &error);
+            return Err(error);
+        }
+    };
+
+    if !is_active {
+        let error = DATA_TRANSFER_LICENSE_REQUIRED_MESSAGE.to_string();
+        emit_failed(app_handle, operation, "LICENSE_REQUIRED", &error);
+        return Err(error);
+    }
+
+    Ok(())
 }
 
 fn configure_data_exchange_connection(conn: &Connection) -> Result<(), String> {
@@ -4461,6 +4505,7 @@ pub async fn export_custom_libraries_json(
     input: Option<ExportCustomLibrariesJsonInput>,
 ) -> Result<ExportCustomLibrariesJsonResult, String> {
     let _lock_guard = acquire_data_transfer_lock()?;
+    ensure_data_transfer_license_active(&app_handle, "export")?;
     let resolved_input = input.unwrap_or_default();
     let pretty = resolved_input.pretty;
     let missing_image_policy =
@@ -4496,6 +4541,7 @@ pub async fn export_custom_libraries_to_file(
     input: ExportCustomLibrariesToFileInput,
 ) -> Result<ExportCustomLibrariesToFileResult, String> {
     let _lock_guard = acquire_data_transfer_lock()?;
+    ensure_data_transfer_license_active(&app_handle, "export")?;
     let missing_image_policy =
         match normalize_missing_image_policy(input.missing_image_policy.as_deref()) {
             Ok(value) => value,
@@ -4567,6 +4613,7 @@ pub async fn detect_import_json_format(
     input: DetectImportJsonFormatInput,
 ) -> Result<DetectImportJsonFormatResult, String> {
     let _lock_guard = acquire_data_transfer_lock()?;
+    ensure_data_transfer_license_active(&app_handle, "import")?;
     emit_progress(
         &app_handle,
         "import",
@@ -4610,6 +4657,7 @@ pub async fn import_custom_libraries_json(
     input: ImportCustomLibrariesJsonInput,
 ) -> Result<ImportCustomLibrariesJsonResult, String> {
     let _lock_guard = acquire_data_transfer_lock()?;
+    ensure_data_transfer_license_active(&app_handle, "import")?;
     let mode = input.mode;
 
     emit_progress(&app_handle, "import", "parse", 0, 1, "Parsing import file");
@@ -5148,6 +5196,28 @@ mod tests {
         let error = detect_and_normalize_import_input(None, Some("legacy.json"), Some(&encoded))
             .expect_err("non zip/cpq extension should fail");
         assert!(error.contains("Only .zip and .cpq files are supported"));
+    }
+
+    #[test]
+    fn is_license_activated_for_data_transfer_requires_active_license() {
+        let conn = Connection::open_in_memory().expect("open in-memory db");
+        conn.execute(
+            "CREATE TABLE license (
+                id INTEGER PRIMARY KEY,
+                is_active INTEGER NOT NULL DEFAULT 0
+            )",
+            [],
+        )
+        .expect("create license table");
+
+        assert!(!is_license_activated_for_data_transfer(&conn)
+            .expect("inactive license should be readable"));
+
+        conn.execute("UPDATE license SET is_active = 1 WHERE id = 1", [])
+            .expect("activate license row");
+
+        assert!(is_license_activated_for_data_transfer(&conn)
+            .expect("active license should be readable"));
     }
 
     #[test]

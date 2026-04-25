@@ -787,6 +787,7 @@ const App = () => {
               isOpen={isImportExportWizardOpen}
               onClose={closeImportExportWizard}
               onImportFinished={reloadAllDataAfterImport}
+              isPremiumUser={isPremium}
             />
           )}
 

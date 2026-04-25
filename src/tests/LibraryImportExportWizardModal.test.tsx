@@ -101,6 +101,31 @@ describe("LibraryImportExportWizardModal", () => {
     expect(screen.getByText("File: C:\\exports\\export.zip")).toBeInTheDocument();
   });
 
+  it("disables import and export actions for free users", async () => {
+    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} isPremiumUser={false} />);
+
+    expect(
+      screen.getByText(
+        "Import and export are unavailable on the free plan. Please activate your license to continue."
+      )
+    ).toBeInTheDocument();
+
+    const exportButton = screen.getByRole("button", { name: /export zip/i });
+    const importButton = screen.getByRole("button", { name: /import file/i });
+    expect(exportButton).toBeDisabled();
+    expect(importButton).toBeDisabled();
+
+    fireEvent.click(exportButton);
+    fireEvent.click(importButton);
+
+    await waitFor(() => {
+      expect(mockDialogSave).not.toHaveBeenCalled();
+      expect(mockExportCustomLibrariesToFile).not.toHaveBeenCalled();
+      expect(mockDetectImportJsonFormat).not.toHaveBeenCalled();
+      expect(mockImportCustomLibrariesJson).not.toHaveBeenCalled();
+    });
+  });
+
   it("shows cancelled result when export path selection is cancelled", async () => {
     mockDialogSave.mockResolvedValueOnce(null);
     render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);

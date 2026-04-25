@@ -31,7 +31,11 @@ export interface LibraryImportExportWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
   onImportFinished?: () => void | Promise<void>;
+  isPremiumUser?: boolean;
 }
+
+const DATA_TRANSFER_DISABLED_MESSAGE =
+  "Import and export are unavailable on the free plan. Please activate your license to continue.";
 
 function extractErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.trim()) {
@@ -63,6 +67,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   isOpen,
   onClose,
   onImportFinished,
+  isPremiumUser = true,
 }) => {
   const [step, setStep] = useState<WizardStep>("select");
   const [operation, setOperation] = useState<WizardOperation>("export");
@@ -75,6 +80,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   const [error, setError] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<WizardResult | null>(null);
+  const isDataTransferEnabled = isPremiumUser;
 
   const resetWizard = useCallback(() => {
     setStep("select");
@@ -189,6 +195,10 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   }, [isRunning, onClose]);
 
   const handleExport = useCallback(async () => {
+    if (!isDataTransferEnabled) {
+      setError(DATA_TRANSFER_DISABLED_MESSAGE);
+      return;
+    }
     setError(null);
     setProgress(null);
     setDisplayProgressPercent(0);
@@ -250,52 +260,64 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     } finally {
       setIsRunning(false);
     }
-  }, []);
+  }, [isDataTransferEnabled]);
 
-  const handleImportFileSelected = useCallback(async (file: File) => {
-    setError(null);
-    setIsRunning(true);
-    setImportFileName(file.name);
-    setImportPayload(null);
-    setDetectedFormat(null);
-    try {
-      const lowerName = file.name.toLowerCase();
-      const isZipFile = lowerName.endsWith(".zip");
-      const isCpqFile = lowerName.endsWith(".cpq");
-      if (!isZipFile && !isCpqFile) {
-        setError("Unsupported import file type. Please choose a .zip or .cpq file.");
+  const handleImportFileSelected = useCallback(
+    async (file: File) => {
+      if (!isDataTransferEnabled) {
+        setError(DATA_TRANSFER_DISABLED_MESSAGE);
         return;
       }
+      setError(null);
+      setIsRunning(true);
+      setImportFileName(file.name);
+      setImportPayload(null);
+      setDetectedFormat(null);
+      try {
+        const lowerName = file.name.toLowerCase();
+        const isZipFile = lowerName.endsWith(".zip");
+        const isCpqFile = lowerName.endsWith(".cpq");
+        if (!isZipFile && !isCpqFile) {
+          setError("Unsupported import file type. Please choose a .zip or .cpq file.");
+          return;
+        }
 
-      const nextPayload: ImportFilePayload = {
-        fileName: file.name,
-        fileDataBase64: bytesToBase64(new Uint8Array(await file.arrayBuffer())),
-      };
+        const nextPayload: ImportFilePayload = {
+          fileName: file.name,
+          fileDataBase64: bytesToBase64(new Uint8Array(await file.arrayBuffer())),
+        };
 
-      const detection = await detectImportJsonFormat(nextPayload);
-      if (!detection.is_supported) {
+        const detection = await detectImportJsonFormat(nextPayload);
+        if (!detection.is_supported) {
+          setError(
+            detection.message ||
+              "Unsupported import format. Please choose a Press Insert ZIP file or CopyQ .cpq export."
+          );
+          return;
+        }
+        setImportPayload(nextPayload);
+        setDetectedFormat(detection);
+        setStep("import-mode");
+      } catch (loadError) {
         setError(
-          detection.message ||
-            "Unsupported import format. Please choose a Press Insert ZIP file or CopyQ .cpq export."
+          extractErrorMessage(
+            loadError,
+            "Invalid import file. Please choose a Press Insert ZIP file or CopyQ .cpq export."
+          )
         );
-        return;
+      } finally {
+        setIsRunning(false);
       }
-      setImportPayload(nextPayload);
-      setDetectedFormat(detection);
-      setStep("import-mode");
-    } catch (loadError) {
-      setError(
-        extractErrorMessage(
-          loadError,
-          "Invalid import file. Please choose a Press Insert ZIP file or CopyQ .cpq export."
-        )
-      );
-    } finally {
-      setIsRunning(false);
-    }
-  }, []);
+    },
+    [isDataTransferEnabled]
+  );
 
   const handleImport = useCallback(async () => {
+    if (!isDataTransferEnabled) {
+      setError(DATA_TRANSFER_DISABLED_MESSAGE);
+      setStep("result");
+      return;
+    }
     if (!importPayload) return;
     setError(null);
     setProgress(null);
@@ -328,7 +350,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     } finally {
       setIsRunning(false);
     }
-  }, [importMode, importPayload, onImportFinished]);
+  }, [importMode, importPayload, isDataTransferEnabled, onImportFinished]);
 
   const handleConfirmShortcut = useCallback(() => {
     if (step === "import-mode") {
@@ -358,14 +380,20 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
             Export all custom libraries as a ZIP bundle (JSON + media files), or import ZIP/CPQ and
             apply incremental updates or full overwrite.
           </p>
+          {!isDataTransferEnabled && (
+            <p className="text-sm font-semibold text-destructive">
+              {DATA_TRANSFER_DISABLED_MESSAGE}
+            </p>
+          )}
           <div className="grid grid-cols-1 gap-2">
             <button
               type="button"
-              className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat"
+              className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={() => {
                 setOperation("export");
                 void handleExport();
               }}
+              disabled={!isDataTransferEnabled}
             >
               <div className="flex items-center gap-2 text-foreground">
                 <Folder className="w-5 h-5" />
@@ -377,12 +405,13 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
             </button>
             <button
               type="button"
-              className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat"
+              className="p-4 rounded-xl bg-surface hover:bg-surface-variant text-left transition-colors duration-200 perfect-flat disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={() => {
                 setOperation("import");
                 setError(null);
                 setStep("import-file");
               }}
+              disabled={!isDataTransferEnabled}
             >
               <div className="flex items-center gap-2 text-foreground">
                 <Upload className="w-5 h-5" />
