@@ -7,8 +7,11 @@ import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "./DraggableContentList/const
 import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
 import { executeContentInsert } from "../utils/insertExecution";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
+import { getContents, updateContentsPositions } from "../api/tauri";
 import { useAppStore, useContentStore, useModalStore } from "../store";
 import { clearSelectedContentIdInStores } from "../store/selectedContentSync";
+import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
+import { repositionContentsAfterStarToggle } from "../utils/contentPlacement";
 
 interface SearchResultsListProps {
   results: Content[];
@@ -136,13 +139,56 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
             },
           });
 
-          const updates = {
-            is_starred: updated.is_starred,
-            updated_at: updated.updated_at,
-          };
+          const appState = useAppStore.getState();
+          const currentContents = appState.contents;
+          const currentLibraryContents = currentContents.filter(
+            (item) => item.library_id === updated.library_id
+          );
+          const currentPositionById = new Map(
+            currentLibraryContents.map((item) => [item.id, item.position])
+          );
+          const nextContents = repositionContentsAfterStarToggle(currentContents, updated);
+          const nextLibraryContents = nextContents.filter(
+            (item) => item.library_id === updated.library_id
+          );
+          const changedPositions = nextLibraryContents
+            .filter((item) => currentPositionById.get(item.id) !== item.position)
+            .map((item) => ({ id: item.id, position: item.position }));
 
-          updateContent(contentId, updates);
-          updateAppContent(contentId, updates);
+          appState.setContents(nextContents);
+
+          if (changedPositions.length > 0) {
+            try {
+              await updateContentsPositions(updated.library_id, changedPositions);
+            } catch (positionError) {
+              console.error("Failed to persist star reorder from search results:", positionError);
+              try {
+                const refreshedContents = await getContents(updated.library_id);
+                appState.setContents(
+                  mergeRefreshedLibrariesContents(
+                    useAppStore.getState().contents,
+                    refreshedContents
+                  )
+                );
+              } catch (refreshError) {
+                console.error(
+                  "Failed to recover library after search-result star reorder failure:",
+                  refreshError
+                );
+                appState.setContents(
+                  currentContents.map((item) =>
+                    item.id === contentId
+                      ? {
+                          ...item,
+                          is_starred: updated.is_starred,
+                          updated_at: updated.updated_at,
+                        }
+                      : item
+                  )
+                );
+              }
+            }
+          }
         } catch (error) {
           console.error("Failed to toggle star from search results:", error);
         } finally {

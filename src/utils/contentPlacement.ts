@@ -115,6 +115,45 @@ export function normalizePositions(contents: Content[]): Content[] {
   return [...renumberedStarred, ...renumberedUnstarred];
 }
 
+function sortByPositionAndId(contents: Content[]): Content[] {
+  return [...contents].sort((a, b) => a.position - b.position || a.id - b.id);
+}
+
+/**
+ * Repositions a content item after a star toggle so it becomes the newest item
+ * at the top of its destination group while keeping other items in their
+ * existing manual order.
+ */
+export function repositionContentsAfterStarToggle(
+  contents: Content[],
+  updatedContent: Content
+): Content[] {
+  const remainingContents = contents.filter((content) => content.id !== updatedContent.id);
+  const targetLibraryContents = remainingContents.filter(
+    (content) => content.library_id === updatedContent.library_id
+  );
+  const starredContents = sortByPositionAndId(
+    targetLibraryContents.filter((content) => content.is_starred)
+  );
+  const unstarredContents = sortByPositionAndId(
+    targetLibraryContents.filter((content) => !content.is_starred)
+  );
+
+  const reorderedLibraryContents = (
+    updatedContent.is_starred
+      ? [updatedContent, ...starredContents, ...unstarredContents]
+      : [...starredContents, updatedContent, ...unstarredContents]
+  ).map((content, index) => ({
+    ...content,
+    position: index,
+  }));
+
+  return [
+    ...remainingContents.filter((content) => content.library_id !== updatedContent.library_id),
+    ...reorderedLibraryContents,
+  ];
+}
+
 /**
  * Inserts a new content item while shifting existing positions to preserve
  * backend ordering semantics (`position >= new.position` in the same library).

@@ -17,6 +17,7 @@ import {
   calculatePosition,
   shiftPositions,
   normalizePositions,
+  repositionContentsAfterStarToggle,
   insertContentWithPositionShift,
 } from "../utils/contentPlacement";
 import type { Content } from "../types";
@@ -380,6 +381,55 @@ describe("insertContentWithPositionShift", () => {
 
     expect(idList.filter((id) => id === 8)).toHaveLength(1);
     expect(result.find((content) => content.id === 8)?.position).toBe(1);
+  });
+});
+
+describe("repositionContentsAfterStarToggle", () => {
+  it("moves a newly starred item to the top of the starred group", () => {
+    const existing = [
+      createMockContent({ id: 1, library_id: 1, position: 0, is_starred: true }),
+      createMockContent({ id: 2, library_id: 1, position: 1, is_starred: true }),
+      createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
+    ];
+    const updated = createMockContent({
+      id: 3,
+      library_id: 1,
+      position: 2,
+      is_starred: true,
+      updated_at: 99,
+    });
+
+    const result = repositionContentsAfterStarToggle(existing, updated)
+      .filter((content) => content.library_id === 1)
+      .sort((a, b) => a.position - b.position);
+
+    expect(result.map((content) => content.id)).toEqual([3, 1, 2]);
+    expect(result.map((content) => content.position)).toEqual([0, 1, 2]);
+  });
+
+  it("moves a newly unstarred item to the top of the non-starred group only", () => {
+    const existing = [
+      createMockContent({ id: 1, library_id: 1, position: 0, is_starred: true }),
+      createMockContent({ id: 2, library_id: 1, position: 1, is_starred: true }),
+      createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
+      createMockContent({ id: 9, library_id: 2, position: 0, is_starred: false }),
+    ];
+    const updated = createMockContent({
+      id: 2,
+      library_id: 1,
+      position: 1,
+      is_starred: false,
+      updated_at: 99,
+    });
+
+    const result = repositionContentsAfterStarToggle(existing, updated);
+    const libraryOneContents = result
+      .filter((content) => content.library_id === 1)
+      .sort((a, b) => a.position - b.position);
+
+    expect(libraryOneContents.map((content) => content.id)).toEqual([1, 2, 3]);
+    expect(libraryOneContents.map((content) => content.position)).toEqual([0, 1, 2]);
+    expect(result.find((content) => content.id === 9)?.position).toBe(0);
   });
 });
 
