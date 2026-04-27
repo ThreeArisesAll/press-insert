@@ -1,5 +1,13 @@
 import React from "react";
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchResultsList } from "../components/SearchResultsList";
 import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "../components/ContentList/constants";
@@ -171,6 +179,43 @@ describe("SearchResultsList", () => {
     const modalState = useModalStore.getState();
     expect(modalState.isEditContentModalOpen).toBe(true);
     expect(modalState.editingContentId).toBe(21);
+  });
+
+  it("opens move modal with the full ordered search selection when clicking Move on a selected row", () => {
+    const contents = [
+      createContent({ id: 31, rapid_id: 31, text_value: "First" }),
+      createContent({ id: 32, rapid_id: 32, text_value: "Second" }),
+      createContent({ id: 33, rapid_id: 33, text_value: "Third" }),
+    ];
+
+    act(() => {
+      selectSingleContentInStores(31, "search-results");
+      toggleCtrlSelectedContentInStores(32, "search-results");
+      toggleCtrlSelectedContentInStores(33, "search-results");
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={contents}
+        selectedContentId={33}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    const secondRow = container.querySelector('[data-content-id="32"]');
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.click(
+      within(secondRow as HTMLElement).getByRole("button", { name: "Move to another library" })
+    );
+
+    const modalState = useModalStore.getState();
+    expect(modalState.isMoveContentModalOpen).toBe(true);
+    expect(modalState.movingContentId).toBe(32);
+    expect(modalState.movingContentIds).toEqual([31, 32, 33]);
   });
 
   it("does not trigger row selection when activating action button with keyboard", () => {

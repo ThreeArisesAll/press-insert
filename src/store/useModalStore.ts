@@ -18,6 +18,7 @@ const INITIAL_MODAL_STATE = {
   editingContentId: null,
   deletingContentId: null,
   movingContentId: null,
+  movingContentIds: [] as number[],
   isCreateLibraryModalOpen: false,
   isRenameLibraryModalOpen: false,
   isDeleteLibraryModalOpen: false,
@@ -47,6 +48,7 @@ export interface ModalStore {
   editingContentId: number | null;
   deletingContentId: number | null;
   movingContentId: number | null;
+  movingContentIds: number[];
 
   // Library modal state
   isCreateLibraryModalOpen: boolean;
@@ -69,7 +71,7 @@ export interface ModalStore {
   closeEditContentModal: () => void;
   openDeleteContentModal: (contentId: number) => void;
   closeDeleteContentModal: () => void;
-  openMoveContentModal: (contentId: number) => void;
+  openMoveContentModal: (contentId: number, contentIds?: number[]) => void;
   closeMoveContentModal: () => void;
 
   // Library modal operations
@@ -140,15 +142,20 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       deletingContentId: null,
     }),
 
-  openMoveContentModal: (contentId) =>
+  openMoveContentModal: (contentId, contentIds) =>
     set({
       isMoveContentModalOpen: true,
       movingContentId: contentId,
+      // Keep the anchor content ID for compatibility while storing the actual
+      // batch move payload in click order for bulk cross-library moves.
+      movingContentIds:
+        contentIds && contentIds.length > 0 ? Array.from(new Set(contentIds)) : [contentId],
     }),
   closeMoveContentModal: () =>
     set({
       isMoveContentModalOpen: false,
       movingContentId: null,
+      movingContentIds: [],
     }),
 
   // ========================================================================

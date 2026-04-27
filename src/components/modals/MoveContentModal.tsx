@@ -11,11 +11,12 @@ import ModalTemplate, {
 import ModalAlert from "./common/ModalAlert";
 
 export interface MoveContentModalProps {
-  onMoveContent: (contentId: number, fromLibraryId: number, toLibraryId: number) => Promise<void>;
+  onMoveContent: (contentIds: number[], toLibraryId: number) => Promise<void>;
 }
 
 export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveContent }) => {
-  const { isMoveContentModalOpen, closeMoveContentModal, movingContentId } = useModalStore();
+  const { isMoveContentModalOpen, closeMoveContentModal, movingContentId, movingContentIds } =
+    useModalStore();
   const contents = useContentStore((state) => state.contents);
   const appLibraries = useAppStore((state) => state.libraries);
   const libraryStoreLibraries = useLibraryStore((state) => state.libraries);
@@ -26,16 +27,29 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     useState<HTMLDivElement | null>(null);
 
   const libraries = appLibraries.length > 0 ? appLibraries : libraryStoreLibraries;
-  const movingContent = useMemo(
-    () => contents.find((content) => content.id === movingContentId),
-    [contents, movingContentId]
-  );
+  const resolvedMovingContentIds = useMemo(() => {
+    if (movingContentIds.length > 0) {
+      return movingContentIds;
+    }
+    return movingContentId !== null ? [movingContentId] : [];
+  }, [movingContentId, movingContentIds]);
+  const movingContents = useMemo(() => {
+    const contentById = new Map(contents.map((content) => [content.id, content] as const));
+    return resolvedMovingContentIds
+      .map((contentId) => contentById.get(contentId) ?? null)
+      .filter((content): content is NonNullable<typeof content> => content !== null);
+  }, [contents, resolvedMovingContentIds]);
+  const primaryMovingContent = movingContents[0] ?? null;
   const availableTargetLibraries = useMemo(() => {
-    if (!movingContent) {
+    if (movingContents.length === 0) {
       return [];
     }
-    return libraries.filter((library) => library.id !== movingContent.library_id);
-  }, [libraries, movingContent]);
+    // Mixed-library search selections can target any library that would move
+    // at least one selected item somewhere new.
+    return libraries.filter((library) =>
+      movingContents.some((content) => content.library_id !== library.id)
+    );
+  }, [libraries, movingContents]);
   const contentCountsByLibrary = useMemo(() => {
     const counts = new Map<number, number>();
     for (const content of contents) {
@@ -79,7 +93,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
   }, [closeMoveContentModal, isSubmitting]);
 
   const handleConfirmMove = useCallback(async () => {
-    if (!movingContent || targetLibraryId === null) {
+    if (movingContents.length === 0 || targetLibraryId === null) {
       return;
     }
 
@@ -87,7 +101,10 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     setErrorMessage(null);
 
     try {
-      await onMoveContent(movingContent.id, movingContent.library_id, targetLibraryId);
+      await onMoveContent(
+        movingContents.map((content) => content.id),
+        targetLibraryId
+      );
       closeMoveContentModal();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -95,21 +112,23 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     } finally {
       setIsSubmitting(false);
     }
-  }, [closeMoveContentModal, movingContent, onMoveContent, targetLibraryId]);
+  }, [closeMoveContentModal, movingContents, onMoveContent, targetLibraryId]);
 
-  if (!movingContent) {
+  if (!primaryMovingContent) {
     return null;
   }
 
   const previewText =
-    movingContent.content_type === "text"
-      ? movingContent.text_value ?? ""
-      : movingContent.content_type === "video"
+    primaryMovingContent.content_type === "text"
+      ? primaryMovingContent.text_value ?? ""
+      : primaryMovingContent.content_type === "video"
       ? "[Video]"
-      : movingContent.content_type === "audio"
+      : primaryMovingContent.content_type === "audio"
       ? "[Audio]"
       : "[Image]";
-  const isMoveDisabled = isSubmitting || targetLibraryId === null;
+  const previewRapidIds = movingContents.map((content) => getContentRapidId(content)).join(", ");
+  const isBulkMove = movingContents.length > 1;
+  const isMoveDisabled = isSubmitting || targetLibraryId === null || movingContents.length === 0;
 
   return (
     <ModalTemplate
@@ -117,7 +136,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
       onClose={handleClose}
       onConfirmShortcut={handleConfirmMove}
       isConfirmShortcutDisabled={isMoveDisabled}
-      title="Move Content"
+      title={isBulkMove ? "Move Content Items" : "Move Content"}
       maxWidth="lg"
       footer={
         <ModalActions>
@@ -132,13 +151,24 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     >
       <ModalSection>
         <div className="rounded-xl bg-surface p-4">
-          <p className="truncate text-sm" title={previewText}>
-            {previewText.slice(0, 100)}
-            {previewText.length > 100 ? "..." : ""}
-          </p>
-          <p className="mt-2 text-sm text-foreground-variant">
-            Rapid ID: {getContentRapidId(movingContent)}
-          </p>
+          {isBulkMove ? (
+            <>
+              <p className="text-sm">{movingContents.length} selected items</p>
+              <p className="mt-2 truncate text-sm text-foreground-variant" title={previewRapidIds}>
+                Rapid IDs: {previewRapidIds}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="truncate text-sm" title={previewText}>
+                {previewText.slice(0, 100)}
+                {previewText.length > 100 ? "..." : ""}
+              </p>
+              <p className="mt-2 text-sm text-foreground-variant">
+                Rapid ID: {getContentRapidId(primaryMovingContent)}
+              </p>
+            </>
+          )}
         </div>
 
         <ModalFieldGroup className="!space-y-2">

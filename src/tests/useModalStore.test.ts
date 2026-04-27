@@ -15,6 +15,7 @@ function resetModalStore() {
     editingContentId: null,
     deletingContentId: null,
     movingContentId: null,
+    movingContentIds: [],
     isCreateLibraryModalOpen: false,
     isRenameLibraryModalOpen: false,
     isDeleteLibraryModalOpen: false,
@@ -37,7 +38,7 @@ describe("useModalStore", () => {
       store.openCreateContentModal();
       store.openEditContentModal(42);
       store.openDeleteContentModal(43);
-      store.openMoveContentModal(44);
+      store.openMoveContentModal(44, [44, 45]);
     });
 
     let state = useModalStore.getState();
@@ -48,6 +49,7 @@ describe("useModalStore", () => {
     expect(state.editingContentId).toBe(42);
     expect(state.deletingContentId).toBe(43);
     expect(state.movingContentId).toBe(44);
+    expect(state.movingContentIds).toEqual([44, 45]);
 
     act(() => {
       const store = useModalStore.getState();
@@ -65,6 +67,7 @@ describe("useModalStore", () => {
     expect(state.editingContentId).toBeNull();
     expect(state.deletingContentId).toBeNull();
     expect(state.movingContentId).toBeNull();
+    expect(state.movingContentIds).toEqual([]);
   });
 
   it("opens and closes library modals with related ids", () => {
@@ -167,7 +170,7 @@ describe("useModalStore", () => {
       store.openCreateContentModal();
       store.openEditContentModal(42);
       store.openDeleteContentModal(43);
-      store.openMoveContentModal(44);
+      store.openMoveContentModal(44, [44, 45]);
       store.openCreateLibraryModal();
       store.openRenameLibraryModal(100);
       store.openDeleteLibraryModal(101);
@@ -186,6 +189,7 @@ describe("useModalStore", () => {
     expect(state.editingContentId).toBeNull();
     expect(state.deletingContentId).toBeNull();
     expect(state.movingContentId).toBeNull();
+    expect(state.movingContentIds).toEqual([]);
     expect(state.isCreateLibraryModalOpen).toBe(false);
     expect(state.isRenameLibraryModalOpen).toBe(false);
     expect(state.isDeleteLibraryModalOpen).toBe(false);

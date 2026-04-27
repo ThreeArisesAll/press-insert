@@ -10,6 +10,7 @@ import {
   executeOrderedContentInsert,
   resolveOrderedSelectionMiddleClickInsert,
 } from "../utils/insertExecution";
+import { resolveMoveTargetContentIds } from "../utils/moveSelection";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { getContents, updateContentsPositions } from "../api/tauri";
 import { useAppStore, useContentStore, useModalStore } from "../store";
@@ -70,6 +71,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     () => (selectionScope === "search-results" ? selectedContentIds : []),
     [selectedContentIds, selectionScope]
   );
+  const orderedSelectedContentIdsRef = React.useRef(orderedSelectedContentIds);
+  React.useEffect(() => {
+    orderedSelectedContentIdsRef.current = orderedSelectedContentIds;
+  }, [orderedSelectedContentIds]);
 
   // Sync scroll container from ref to state with retry mechanism
   React.useEffect(() => {
@@ -225,7 +230,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         openEditContentModal(contentId);
       },
       onMove: (contentId: number) => {
-        openMoveContentModal(contentId);
+        openMoveContentModal(
+          contentId,
+          resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
+        );
       },
       onDelete: (contentId: number) => {
         openDeleteContentModal(contentId);

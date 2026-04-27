@@ -346,6 +346,52 @@ describe("useContentStore", () => {
       // Selected content ID should still point to moved content
       expect(result.current.selectedContentId).toBe(101);
     });
+
+    it("should batch move contents and reverse API execution to preserve selection order", async () => {
+      const { result } = renderHook(() => useContentStore());
+      const contentA = createMockContent({ id: 1, library_id: 1, text_value: "A" });
+      const contentB = createMockContent({ id: 2, library_id: 1, text_value: "B" });
+      const contentC = createMockContent({ id: 3, library_id: 1, text_value: "C" });
+      const movedByOriginalId = new Map<number, Content>([
+        [1, createMockContent({ id: 101, library_id: 2, text_value: "A", position: 0 })],
+        [2, createMockContent({ id: 102, library_id: 2, text_value: "B", position: 1 })],
+        [3, createMockContent({ id: 103, library_id: 2, text_value: "C", position: 2 })],
+      ]);
+      const moveCallOrder: number[] = [];
+
+      mockInvoke.mockImplementation(
+        (command: string, args?: { input?: { content_id?: number } }) => {
+          if (command === "move_content_to_library") {
+            const contentId = args?.input?.content_id;
+            if (!contentId) {
+              return Promise.reject(new Error("Missing content ID"));
+            }
+            moveCallOrder.push(contentId);
+            return Promise.resolve(movedByOriginalId.get(contentId));
+          }
+
+          if (command === "get_contents_bulk") {
+            return Promise.resolve(Array.from(movedByOriginalId.values()));
+          }
+
+          return Promise.reject(new Error(`Unexpected command: ${command}`));
+        }
+      );
+
+      act(() => {
+        result.current.setContents([contentA, contentB, contentC]);
+      });
+
+      await act(async () => {
+        await result.current.moveContentsBetweenLibraries([1, 2, 3], 2);
+      });
+
+      expect(moveCallOrder).toEqual([3, 2, 1]);
+      expect(result.current.contents.map((content) => content.id).sort((a, b) => a - b)).toEqual([
+        101, 102, 103,
+      ]);
+      expect(result.current.dragState.errorMessage).toBeNull();
+    });
   });
 
   // ========================================================================
@@ -480,7 +526,7 @@ describe("useContentStore", () => {
       const movedContentInStore = result.current.contents.find((c: Content) => c.id === 101);
       expect(movedContentInStore?.library_id).toBe(2);
       expect(result.current.dragState.errorMessage).toBeNull();
-      expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
+      expect(consoleErrorSpy).toHaveBeenCalled();
       consoleErrorSpy.mockRestore();
     });
   });

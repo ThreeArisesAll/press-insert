@@ -45,6 +45,7 @@ type ContentStoreShape = {
   setHoveredContentId: (id: number | null) => void;
   clearDragState: () => void;
   moveContentBetweenLibraries: (contentId: number, toLibraryId: number) => Promise<void>;
+  moveContentsBetweenLibraries: (contentIds: number[], toLibraryId: number) => Promise<void>;
   setLastAddedContentId: (id: number | null) => void;
   clearLastAddedContentId: () => void;
   getSortedContents: () => Content[];
@@ -93,7 +94,19 @@ export async function moveContentBetweenLibraries(
   contentId: number,
   toLibraryId: number
 ): Promise<void> {
-  if (inFlightMoveContentIds.has(contentId)) {
+  return moveContentsBetweenLibraries([contentId], toLibraryId);
+}
+
+export async function moveContentsBetweenLibraries(
+  contentIds: number[],
+  toLibraryId: number
+): Promise<void> {
+  const uniqueContentIds = Array.from(new Set(contentIds));
+  if (uniqueContentIds.length === 0) {
+    return;
+  }
+
+  if (uniqueContentIds.some((contentId) => inFlightMoveContentIds.has(contentId))) {
     useContentUiStore.getState().setDragState({
       isLoading: false,
       errorMessage: "Move operation is already in progress",
@@ -102,9 +115,12 @@ export async function moveContentBetweenLibraries(
   }
 
   const appState = useAppStore.getState();
-  const contentToMove = appState.contents.find((content) => content.id === contentId);
+  const contentById = new Map(appState.contents.map((content) => [content.id, content] as const));
+  const requestedContents = uniqueContentIds
+    .map((contentId) => contentById.get(contentId) ?? null)
+    .filter((content): content is Content => content !== null);
 
-  if (!contentToMove) {
+  if (requestedContents.length !== uniqueContentIds.length) {
     useContentUiStore.getState().setDragState({
       isLoading: false,
       errorMessage: "Cannot find content to move",
@@ -112,64 +128,105 @@ export async function moveContentBetweenLibraries(
     return;
   }
 
-  const fromLibraryId = contentToMove.library_id;
-  if (fromLibraryId === toLibraryId) {
+  const movableContents = requestedContents.filter((content) => content.library_id !== toLibraryId);
+
+  if (movableContents.length === 0) {
     useContentUiStore.getState().setDragState({
       isLoading: false,
-      errorMessage: "Cannot move content within the same library",
+      errorMessage:
+        uniqueContentIds.length === 1
+          ? "Cannot move content within the same library"
+          : "Selected content is already in the target library",
     });
     return;
   }
 
-  const originalContent: Content = { ...contentToMove };
+  const originalContents = appState.contents.map((content) => ({ ...content }));
   const originalSelectedContentId = appState.selectedContentId;
-  inFlightMoveContentIds.add(contentId);
+  const movableContentIds = movableContents.map((content) => content.id);
+  const movableContentIdSet = new Set(movableContentIds);
+  const affectedLibraryIds = Array.from(
+    new Set([...movableContents.map((content) => content.library_id), toLibraryId])
+  );
+
+  for (const contentId of movableContentIds) {
+    inFlightMoveContentIds.add(contentId);
+  }
 
   const optimisticContents = appState.contents
-    .filter((content) => content.id !== contentId || content.library_id !== fromLibraryId)
-    .concat({ ...originalContent, library_id: toLibraryId });
+    .filter((content) => !movableContentIdSet.has(content.id))
+    .concat(movableContents.map((content) => ({ ...content, library_id: toLibraryId })));
 
   useAppStore.getState().setContents(optimisticContents);
   useContentUiStore.getState().setDragState({ isLoading: true, errorMessage: null });
 
   try {
-    const movedContent = await moveContentToLibrary(contentId, toLibraryId);
+    const movedContentsByOriginalId = new Map<number, Content>();
+    // The single-item move path inserts at the top of its target section.
+    // Execute in reverse so the final destination order matches the user's
+    // current ordered selection instead of being inverted.
+    for (const content of [...movableContents].reverse()) {
+      const movedContent = await moveContentToLibrary(content.id, toLibraryId);
+      movedContentsByOriginalId.set(content.id, movedContent);
+    }
+
     let finalContents: Content[];
 
     try {
-      const refreshedContents = await getContentsBulk([fromLibraryId, toLibraryId]);
+      const refreshedContents = await getContentsBulk(affectedLibraryIds);
       finalContents = mergeRefreshedLibrariesContents(
         useAppStore.getState().contents,
         refreshedContents
       );
     } catch (refreshError) {
-      console.error("Failed to refresh libraries after move:", refreshError);
+      console.error("Failed to refresh libraries after batch move:", refreshError);
       finalContents = useAppStore
         .getState()
-        .contents.map((content) => (content.id === contentId ? movedContent : content));
+        .contents.filter((content) => !movableContentIdSet.has(content.id))
+        .concat(
+          movableContents
+            .map((content) => movedContentsByOriginalId.get(content.id) ?? null)
+            .filter((content): content is Content => content !== null)
+        );
     }
 
     useAppStore.getState().setContents(finalContents);
-    useAppStore
-      .getState()
-      .setSelectedContentId(
-        originalSelectedContentId === contentId ? movedContent.id : originalSelectedContentId
-      );
+    const nextSelectedContentId =
+      originalSelectedContentId === null
+        ? null
+        : movedContentsByOriginalId.get(originalSelectedContentId)?.id ?? originalSelectedContentId;
+    useAppStore.getState().setSelectedContentId(nextSelectedContentId);
     useContentUiStore.getState().clearDragState();
   } catch (error) {
-    console.error("Failed to move content between libraries:", error);
+    console.error("Failed to move contents between libraries:", error);
     const errorMessage = error instanceof Error ? error.message : "Failed to move content";
 
-    const rolledBackContents = useAppStore
-      .getState()
-      .contents.filter((content) => content.id !== contentId || content.library_id !== toLibraryId)
-      .concat(originalContent);
+    try {
+      const refreshedContents = await getContentsBulk(affectedLibraryIds);
+      const recoveredContents = mergeRefreshedLibrariesContents(
+        originalContents,
+        refreshedContents
+      );
+      useAppStore.getState().setContents(recoveredContents);
+      useAppStore
+        .getState()
+        .setSelectedContentId(
+          originalSelectedContentId !== null &&
+            recoveredContents.some((content) => content.id === originalSelectedContentId)
+            ? originalSelectedContentId
+            : null
+        );
+    } catch (refreshError) {
+      console.error("Failed to recover libraries after batch move error:", refreshError);
+      useAppStore.getState().setContents(originalContents);
+      useAppStore.getState().setSelectedContentId(originalSelectedContentId);
+    }
 
-    useAppStore.getState().setContents(rolledBackContents);
-    useAppStore.getState().setSelectedContentId(originalSelectedContentId);
     useContentUiStore.getState().setDragState({ isLoading: false, errorMessage });
   } finally {
-    inFlightMoveContentIds.delete(contentId);
+    for (const contentId of movableContentIds) {
+      inFlightMoveContentIds.delete(contentId);
+    }
   }
 }
 
@@ -233,6 +290,7 @@ const contentStoreActions: Omit<
     useContentUiStore.getState().clearDragState();
   },
   moveContentBetweenLibraries,
+  moveContentsBetweenLibraries,
   setLastAddedContentId: (id) => {
     useContentUiStore.getState().setLastAddedContentId(id);
   },

@@ -9,6 +9,7 @@ const mockModalState = {
   isMoveContentModalOpen: true,
   closeMoveContentModal,
   movingContentId: 1,
+  movingContentIds: [1],
 };
 
 const mockContentState: { contents: Content[] } = {
@@ -63,6 +64,7 @@ describe("MoveContentModal", () => {
     vi.clearAllMocks();
     mockModalState.isMoveContentModalOpen = true;
     mockModalState.movingContentId = 1;
+    mockModalState.movingContentIds = [1];
     mockContentState.contents = [
       createContent({ id: 1, library_id: 1, text_value: "Text to move" }),
     ];
@@ -89,7 +91,7 @@ describe("MoveContentModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Move" }));
 
     await waitFor(() => {
-      expect(onMoveContent).toHaveBeenCalledWith(1, 1, 3);
+      expect(onMoveContent).toHaveBeenCalledWith([1], 3);
     });
     expect(closeMoveContentModal).toHaveBeenCalledTimes(1);
   });
@@ -105,9 +107,37 @@ describe("MoveContentModal", () => {
     });
 
     await waitFor(() => {
-      expect(onMoveContent).toHaveBeenCalledWith(1, 1, 2);
+      expect(onMoveContent).toHaveBeenCalledWith([1], 2);
     });
     expect(closeMoveContentModal).toHaveBeenCalledTimes(1);
+  });
+
+  it("submits the full ordered selection for bulk cross-library moves", async () => {
+    const onMoveContent = vi.fn().mockResolvedValue(undefined);
+    mockModalState.movingContentId = 2;
+    mockModalState.movingContentIds = [2, 1, 3];
+    mockContentState.contents = [
+      createContent({ id: 1, rapid_id: 11, library_id: 1, text_value: "First" }),
+      createContent({ id: 2, rapid_id: 22, library_id: 1, text_value: "Second" }),
+      createContent({ id: 3, rapid_id: 33, library_id: 2, text_value: "Third" }),
+    ];
+    mockAppState.libraries = [
+      createLibrary(1, "Library A"),
+      createLibrary(2, "Library B"),
+      createLibrary(3, "Library C"),
+    ];
+
+    render(<MoveContentModal onMoveContent={onMoveContent} />);
+
+    expect(screen.getByText("3 selected items")).toBeInTheDocument();
+    expect(screen.getByText("Rapid IDs: 22, 11, 33")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Library C" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move" }));
+
+    await waitFor(() => {
+      expect(onMoveContent).toHaveBeenCalledWith([2, 1, 3], 3);
+    });
   });
 
   it("shows unavailable state when no other library exists", () => {

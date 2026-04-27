@@ -52,6 +52,7 @@ import {
   executeOrderedContentInsert,
   resolveOrderedSelectionMiddleClickInsert,
 } from "../../utils/insertExecution";
+import { resolveMoveTargetContentIds } from "../../utils/moveSelection";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import {
   insertContentWithPositionShift,
@@ -975,7 +976,10 @@ export const ContentList: React.FC<ContentListProps> = ({
 
   const handleMove = useCallback(
     (contentId: number) => {
-      openMoveContentModal(contentId);
+      openMoveContentModal(
+        contentId,
+        resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
+      );
     },
     [openMoveContentModal]
   );

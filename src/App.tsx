@@ -30,7 +30,7 @@ import {
   useAppStore,
   useModalStore,
   useContentStore,
-  moveContentBetweenLibraries,
+  moveContentsBetweenLibraries,
   getContentsByLibraryId,
   useAppLibraryViewData,
   useLibraries,
@@ -518,14 +518,16 @@ const App = () => {
 
   const handleMoveContent = useCallback(
     async (contentId: number, _fromLibraryId: number, toLibraryId: number) => {
-      await moveContentBetweenLibraries(contentId, toLibraryId);
-      void (async () => {
-        await syncLibrariesContents([_fromLibraryId, toLibraryId]);
-      })();
+      await moveContentsBetweenLibraries([contentId], toLibraryId);
       clearContentSelectionInStores();
     },
-    [syncLibrariesContents]
+    []
   );
+
+  const handleMoveContents = useCallback(async (contentIds: number[], toLibraryId: number) => {
+    await moveContentsBetweenLibraries(contentIds, toLibraryId);
+    clearContentSelectionInStores();
+  }, []);
 
   const handleReorderLibraries = useCallback(
     (reorderedLibraries: Library[]) => {
@@ -815,7 +817,7 @@ const App = () => {
           {isCreateContentModalOpen && <LazyCreateContentModal />}
           {isEditContentModalOpen && <LazyEditContentModal />}
           {isDeleteContentModalOpen && <LazyDeleteContentModal />}
-          {isMoveContentModalOpen && <LazyMoveContentModal onMoveContent={handleMoveContent} />}
+          {isMoveContentModalOpen && <LazyMoveContentModal onMoveContent={handleMoveContents} />}
           {isTemplateVariablesModalOpen && <LazyTemplateVariablesModal />}
           {isFullTextEditorModalOpen && <LazyFullTextEditorModal />}
         </Suspense>

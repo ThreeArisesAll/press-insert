@@ -1,6 +1,7 @@
 export { useContentStore } from "./useContentStore";
 export { useLibraryStore } from "./useContentStore";
 export { moveContentBetweenLibraries } from "./useContentStore";
+export { moveContentsBetweenLibraries } from "./useContentStore";
 export type { DragState } from "./useContentStore";
 export {
   useContentUiStore,
