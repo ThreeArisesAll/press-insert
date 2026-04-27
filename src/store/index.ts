@@ -15,6 +15,8 @@ export { useProjectedDropPlacementStore } from "./useProjectedDropPlacementStore
 export { useProjectedLibraryReorderStore } from "./useProjectedLibraryReorderStore";
 export { useNotificationStore } from "./useNotificationStore";
 export { useTemplateVariablesStore } from "./useTemplateVariablesStore";
+export { useSelectionStore } from "./useSelectionStore";
+export type { SelectionScope } from "./useSelectionStore";
 
 // App store selectors and actions
 export {

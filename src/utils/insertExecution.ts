@@ -1,11 +1,53 @@
-import { copyAndPasteContent, type CopyPasteResult } from "../api/tauri";
+import {
+  comboPerformInsertSequence,
+  copyAndPasteContent,
+  type ComboInsertPart,
+  type CopyPasteResult,
+} from "../api/tauri";
 import { useAppStore } from "../store/useAppStore";
 import type { Content } from "../types";
-import { resolveTemplateValuesForContent } from "./templateInsert";
+import { getMediaPlaceholder, isMediaContent, MEDIA_PLACEHOLDERS } from "./contentType";
+import { joinComboTextParts } from "./comboInsertText";
+import {
+  EMPTY_TEMPLATE_VALUES,
+  type TemplateValues,
+  resolveTemplateValuesForContent,
+  resolveTemplateValuesForText,
+} from "./templateInsert";
 
 export interface ExecuteContentInsertOptions {
   content?: Content | null;
   cancelledResult?: CopyPasteResult | null;
+}
+
+export interface OrderedContentInsertPayload {
+  text: string;
+  templateText: string;
+  contentIds: number[];
+  parts: ComboInsertPart[];
+}
+
+function flushPendingTextParts(
+  pendingTextParts: string[],
+  parts: ComboInsertPart[],
+  previewParts: string[],
+  templateTextParts: string[],
+  autoAppendSpace: boolean
+): void {
+  if (pendingTextParts.length === 0) {
+    return;
+  }
+
+  const text = joinComboTextParts(pendingTextParts, { autoAppendSpace });
+  pendingTextParts.length = 0;
+
+  if (!text) {
+    return;
+  }
+
+  parts.push({ kind: "text", text });
+  previewParts.push(text);
+  templateTextParts.push(text);
 }
 
 /**
@@ -26,4 +68,142 @@ export async function executeContentInsert(
   }
 
   return copyAndPasteContent(contentId, templateValues);
+}
+
+/**
+ * Build the ordered insert payload used by combo insert and Ctrl multi-select.
+ */
+export function buildOrderedContentInsertPayload(
+  contents: Array<Content | null | undefined>,
+  options: { autoAppendSpace?: boolean } = {}
+): OrderedContentInsertPayload {
+  const autoAppendSpace = options.autoAppendSpace ?? useAppStore.getState().autoAppendComboSpace;
+  const parts: ComboInsertPart[] = [];
+  const pendingTextParts: string[] = [];
+  const contentIds: number[] = [];
+  const previewParts: string[] = [];
+  const templateTextParts: string[] = [];
+
+  for (const content of contents) {
+    if (!content) {
+      continue;
+    }
+
+    contentIds.push(content.rapid_id ?? content.id);
+
+    if (isMediaContent(content)) {
+      flushPendingTextParts(
+        pendingTextParts,
+        parts,
+        previewParts,
+        templateTextParts,
+        autoAppendSpace
+      );
+
+      if (content.content_type === "image") {
+        const imagePath = content.image_path?.trim();
+        if (imagePath) {
+          parts.push({ kind: "image", imagePath });
+          previewParts.push(MEDIA_PLACEHOLDERS.IMAGE);
+        }
+      } else if (content.content_type === "video") {
+        const videoPath = content.video_path?.trim();
+        if (videoPath) {
+          parts.push({ kind: "video", videoPath });
+          previewParts.push(MEDIA_PLACEHOLDERS.VIDEO);
+        }
+      } else if (content.content_type === "audio") {
+        const audioPath = content.audio_path?.trim();
+        if (audioPath) {
+          parts.push({ kind: "audio", audioPath });
+          previewParts.push(MEDIA_PLACEHOLDERS.AUDIO);
+        }
+      }
+
+      continue;
+    }
+
+    if (content.text_value) {
+      pendingTextParts.push(content.text_value);
+    }
+  }
+
+  flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpace);
+
+  return {
+    text: previewParts.join(""),
+    templateText: templateTextParts.join("\n"),
+    contentIds,
+    parts,
+  };
+}
+
+/**
+ * Execute an already-built ordered insert payload.
+ */
+export async function executeOrderedInsertPayload(
+  payload: OrderedContentInsertPayload,
+  options: Pick<ExecuteContentInsertOptions, "cancelledResult"> & {
+    templateValues?: TemplateValues;
+  } = {}
+): Promise<CopyPasteResult | null> {
+  if (payload.parts.length === 0) {
+    return null;
+  }
+
+  const templateValues =
+    options.templateValues ??
+    (payload.templateText.trim().length > 0
+      ? await resolveTemplateValuesForText(payload.templateText)
+      : EMPTY_TEMPLATE_VALUES);
+
+  if (templateValues === null) {
+    return options.cancelledResult ?? null;
+  }
+
+  return comboPerformInsertSequence(payload.parts, templateValues);
+}
+
+/**
+ * Execute one or more content items in the provided order.
+ * A single content item keeps the dedicated single-item insert path.
+ */
+export async function executeOrderedContentInsert(
+  contents: Array<Content | null | undefined>,
+  options: Pick<ExecuteContentInsertOptions, "cancelledResult"> = {}
+): Promise<CopyPasteResult | null> {
+  const orderedContents = contents.filter((content): content is Content => Boolean(content));
+  if (orderedContents.length === 0) {
+    return null;
+  }
+
+  if (orderedContents.length === 1) {
+    return executeContentInsert(orderedContents[0].id, {
+      content: orderedContents[0],
+      cancelledResult: options.cancelledResult ?? null,
+    });
+  }
+
+  const payload = buildOrderedContentInsertPayload(orderedContents);
+  return executeOrderedInsertPayload(payload, options);
+}
+
+export function createComboPreviewItem(
+  id: number,
+  content: Content
+): {
+  id: number;
+  content: Content;
+  isImage: boolean;
+  preview: string;
+} {
+  return {
+    id,
+    content,
+    isImage: isMediaContent(content),
+    preview:
+      content.content_type === "text"
+        ? content.text_value || ""
+        : getMediaPlaceholder(content.content_type),
+  };
 }

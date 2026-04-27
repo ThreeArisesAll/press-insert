@@ -35,6 +35,7 @@ export const VirtualizedContentRow = ({
   activeSortableId,
   aiOverlayOpenSortableId,
   selectedContentId,
+  selectedContentIds,
   showContentItemTooltip,
   aiEngineConfig,
   onSelect,
@@ -68,7 +69,7 @@ export const VirtualizedContentRow = ({
       <SortableContentItem
         content={content}
         libraryId={libraryId}
-        isSelected={selectedContentId === content.id}
+        isSelected={selectedContentIds.includes(content.id) || selectedContentId === content.id}
         showContentItemTooltip={showContentItemTooltip}
         aiEngineConfig={aiEngineConfig}
         hideWhileDragging={shouldHideWhileDragging}

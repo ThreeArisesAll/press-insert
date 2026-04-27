@@ -18,6 +18,10 @@ const mockDropPlacementStore = {
   setProjectedDropPlacement: vi.fn(),
   clearProjectedDropPlacement: vi.fn(),
 };
+const mockSelectionState = {
+  selectedContentIds: [] as number[],
+  selectionScope: null as "content-list" | "search-results" | null,
+};
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -74,6 +78,9 @@ vi.mock("../store", () => ({
     (selector: (state: typeof mockDropPlacementStore) => unknown) =>
       selector(mockDropPlacementStore)
   ),
+  useSelectionStore: vi.fn((selector?: (state: typeof mockSelectionState) => unknown) => {
+    return selector ? selector(mockSelectionState) : mockSelectionState;
+  }),
 }));
 
 // ============================================================================
@@ -104,6 +111,8 @@ describe("ContentList - Empty List (Real DnD)", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSelectionState.selectedContentIds = [];
+    mockSelectionState.selectionScope = null;
   });
 
   // ========================================================================

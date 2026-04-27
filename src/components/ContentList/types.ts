@@ -114,7 +114,7 @@ export interface SortableContentItemProps {
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
   hideWhileDragging?: boolean;
-  onSelect: (contentId: number) => void;
+  onSelect: (contentId: number, event: React.MouseEvent<HTMLDivElement>) => void;
   onMiddleClickInsert: (contentId: number, e: React.MouseEvent) => void;
   onToggleStar: (contentId: number, e: React.MouseEvent) => void;
   onEdit: (contentId: number) => void;
@@ -132,9 +132,10 @@ export interface VirtualizedRowProps {
   activeSortableId: string | null;
   aiOverlayOpenSortableId: string | null;
   selectedContentId: number | null;
+  selectedContentIds: number[];
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
-  onSelect: (contentId: number) => void;
+  onSelect: (contentId: number, event: React.MouseEvent<HTMLDivElement>) => void;
   onMiddleClickInsert: (contentId: number, e: React.MouseEvent) => void;
   onToggleStar: (contentId: number, e: React.MouseEvent) => void;
   onEdit: (contentId: number) => void;

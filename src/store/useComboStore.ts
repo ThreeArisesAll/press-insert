@@ -12,12 +12,16 @@
 
 import { create } from "zustand";
 import type { Content } from "../types";
-import { comboPerformInsertSequence, type ComboInsertPart } from "../api/tauri";
-import { joinComboTextParts } from "../utils/comboInsertText";
+import type { ComboInsertPart } from "../api/tauri";
 import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
 import { useAppStore } from "./useAppStore";
-import type { TemplateValues } from "../utils/templateInsert";
-import { getMediaPlaceholder, isMediaContent, MEDIA_PLACEHOLDERS } from "../utils/contentType";
+import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
+import { isMediaContent } from "../utils/contentType";
+import {
+  buildOrderedContentInsertPayload,
+  createComboPreviewItem,
+  executeOrderedInsertPayload,
+} from "../utils/insertExecution";
 
 // ============================================================================
 // Type Definitions
@@ -70,76 +74,13 @@ type ComboFlowResetPatch = {
 };
 
 function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
-  const parts: ComboInsertPart[] = [];
-  const pendingTextParts: string[] = [];
-  const contentIds: number[] = [];
-  const previewParts: string[] = [];
-  const templateTextParts: string[] = [];
-  const { autoAppendComboSpace, contents } = useAppStore.getState();
+  const { contents } = useAppStore.getState();
   const contentIndex = buildContentRapidIdIndex(contents);
+  const orderedContents = comboItems
+    .map((item) => findContentByRapidIdIndexed(contentIndex, contents, item.id) ?? item.content)
+    .filter((content): content is Content => Boolean(content));
 
-  const flushTextParts = () => {
-    if (pendingTextParts.length === 0) {
-      return;
-    }
-
-    const text = joinComboTextParts(pendingTextParts, { autoAppendSpace: autoAppendComboSpace });
-    pendingTextParts.length = 0;
-
-    if (!text) {
-      return;
-    }
-
-    parts.push({ kind: "text", text });
-    previewParts.push(text);
-    templateTextParts.push(text);
-  };
-
-  comboItems.forEach((item) => {
-    // Re-resolve by Rapid ID so combo insert uses the latest content shape and payloads.
-    const content = findContentByRapidIdIndexed(contentIndex, contents, item.id) ?? item.content;
-
-    contentIds.push(item.id);
-
-    if (content && isMediaContent(content)) {
-      flushTextParts();
-      const { content_type } = content;
-
-      if (content_type === "image") {
-        const imagePath = content.image_path?.trim();
-        if (imagePath) {
-          parts.push({ kind: "image", imagePath });
-          previewParts.push(MEDIA_PLACEHOLDERS.IMAGE);
-        }
-      } else if (content_type === "video") {
-        const videoPath = content.video_path?.trim();
-        if (videoPath) {
-          parts.push({ kind: "video", videoPath });
-          previewParts.push(MEDIA_PLACEHOLDERS.VIDEO);
-        }
-      } else if (content_type === "audio") {
-        const audioPath = content.audio_path?.trim();
-        if (audioPath) {
-          parts.push({ kind: "audio", audioPath });
-          previewParts.push(MEDIA_PLACEHOLDERS.AUDIO);
-        }
-      }
-      return;
-    }
-
-    if (content?.text_value) {
-      pendingTextParts.push(content.text_value);
-    }
-  });
-
-  flushTextParts();
-
-  return {
-    text: previewParts.join(""),
-    templateText: templateTextParts.join("\n"),
-    contentIds,
-    parts,
-  };
+  return buildOrderedContentInsertPayload(orderedContents);
 }
 
 // ============================================================================
@@ -405,17 +346,14 @@ export const useComboStore = create<ComboStore>((set, get) => {
      */
     addSelectedId: (id, content = null) => {
       const state = get();
-
-      const comboItem: ComboItem = {
-        id,
-        content,
-        isImage: isMediaContent(content),
-        preview: content
-          ? content.content_type === "text"
-            ? content.text_value || ""
-            : getMediaPlaceholder(content.content_type)
-          : "",
-      };
+      const comboItem: ComboItem = content
+        ? createComboPreviewItem(id, content)
+        : {
+            id,
+            content,
+            isImage: false,
+            preview: "",
+          };
 
       set({
         selectedIds: [...state.selectedIds, id],
@@ -562,11 +500,23 @@ export const useComboStore = create<ComboStore>((set, get) => {
         clearComboErrorTimer();
         set({ isInserting: true, error: null });
 
-        // Call the backend to perform the complete insert operation
-        const result =
-          templateValues && Object.keys(templateValues).length > 0
-            ? await comboPerformInsertSequence(parts, templateValues)
-            : await comboPerformInsertSequence(parts);
+        const result = await executeOrderedInsertPayload(
+          {
+            text: state.comboResult.text,
+            templateText: state.comboResult.templateText,
+            contentIds: state.comboResult.contentIds,
+            parts,
+          },
+          {
+            cancelledResult: null,
+            templateValues: templateValues ?? EMPTY_TEMPLATE_VALUES,
+          }
+        );
+
+        if (!result) {
+          resetComboFlow();
+          return;
+        }
 
         if (result.success) {
           // Success: Clear all state and return to normal mode

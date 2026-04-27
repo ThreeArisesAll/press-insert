@@ -43,10 +43,11 @@ import {
   useTemplateVariablesStore,
 } from "./store";
 import {
-  clearSelectedContentIdInStores,
-  setSelectedContentIdInStores,
-  toggleSelectedContentIdInStores,
+  clearContentSelectionInStores,
+  selectSingleContentInStores,
+  toggleCtrlSelectedContentInStores,
 } from "./store/selectedContentSync";
+import { useSelectionStore } from "./store/useSelectionStore";
 import {
   createLibrary as createLibraryApi,
   updateLibrary as updateLibraryApi,
@@ -141,6 +142,8 @@ const App = () => {
   const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
   const contentItemTooltipEnabled = useAppStore((state) => state.contentItemTooltipEnabled);
   const selectedLibraryId = useAppStore((state) => state.selectedLibraryId);
+  const selectionScope = useSelectionStore((state) => state.selectionScope);
+  const clearOrderedSelection = useSelectionStore((state) => state.clearSelection);
 
   // Stable action references from store
   const setTheme = useAppStore((state) => state.setTheme);
@@ -342,6 +345,19 @@ const App = () => {
     }
   }, [theme]);
 
+  React.useEffect(() => {
+    if (isSearchActive) {
+      if (selectionScope === "content-list") {
+        clearOrderedSelection();
+      }
+      return;
+    }
+
+    if (selectionScope === "search-results") {
+      clearOrderedSelection();
+    }
+  }, [clearOrderedSelection, isSearchActive, selectionScope]);
+
   // ========================================================================
   // Content List Calibration
   // ========================================================================
@@ -413,15 +429,20 @@ const App = () => {
     (libraryId: string) => {
       const id = parseInt(libraryId, 10);
       setSelectedLibraryId(id);
-      clearSelectedContentIdInStores();
+      clearContentSelectionInStores();
     },
     [setSelectedLibraryId]
   );
 
   const handleSelectSearchResult = useCallback(
-    (content: Content) => {
+    (content: Content, options?: { ctrlKey?: boolean }) => {
       setSelectedLibraryId(content.library_id);
-      toggleSelectedContentIdInStores(content.id);
+      if (options?.ctrlKey) {
+        toggleCtrlSelectedContentInStores(content.id, "search-results");
+        return;
+      }
+
+      selectSingleContentInStores(content.id, "search-results");
     },
     [setSelectedLibraryId]
   );
@@ -501,7 +522,7 @@ const App = () => {
       void (async () => {
         await syncLibrariesContents([_fromLibraryId, toLibraryId]);
       })();
-      clearSelectedContentIdInStores();
+      clearContentSelectionInStores();
     },
     [syncLibrariesContents]
   );

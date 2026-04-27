@@ -31,6 +31,8 @@ const mockOpenMoveContentModal = vi.fn();
 const mockOpenDeleteContentModal = vi.fn();
 let mockInputMode: "normal" | "locate" | "combo" | "assemble" = "normal";
 let mockSelectedContentId: number | null = null;
+let mockSelectedContentIds: number[] = [];
+let mockSelectionScope: "content-list" | "search-results" | null = null;
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -109,6 +111,20 @@ vi.mock("../store", () => ({
     (selector: (state: typeof mockDropPlacementStore) => unknown) =>
       selector(mockDropPlacementStore)
   ),
+  useSelectionStore: vi.fn(
+    (
+      selector?: (state: {
+        selectedContentIds: number[];
+        selectionScope: "content-list" | "search-results" | null;
+      }) => unknown
+    ) => {
+      const state = {
+        selectedContentIds: mockSelectedContentIds,
+        selectionScope: mockSelectionScope,
+      };
+      return selector ? selector(state) : state;
+    }
+  ),
 }));
 
 // ============================================================================
@@ -144,6 +160,8 @@ describe("ContentList - Empty List Handling", () => {
     vi.clearAllMocks();
     mockInputMode = "normal";
     mockSelectedContentId = null;
+    mockSelectedContentIds = [];
+    mockSelectionScope = null;
     vi.mocked(invoke).mockImplementation((command) => {
       if (command === "extract_template_variables") {
         return Promise.resolve([]);

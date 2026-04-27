@@ -1,47 +1,90 @@
 import { create } from "zustand";
 
+export type SelectionScope = "content-list" | "search-results";
+
 interface SelectionState {
-  selectedContentIds: Set<number>;
-  addToSelection: (id: number) => void;
-  removeFromSelection: (id: number) => void;
-  toggleSelection: (id: number) => void;
+  selectedContentIds: number[];
+  selectionScope: SelectionScope | null;
+  selectSingle: (id: number, scope: SelectionScope) => number[];
+  toggleWithCtrl: (id: number, scope: SelectionScope) => number[];
   clearSelection: () => void;
-  isSelected: (id: number) => boolean;
+  pruneSelection: (validIds: number[], scope: SelectionScope) => number[];
+  isSelected: (id: number, scope?: SelectionScope) => boolean;
 }
 
 export const useSelectionStore = create<SelectionState>((set, get) => ({
-  selectedContentIds: new Set<number>(),
+  selectedContentIds: [],
+  selectionScope: null,
 
-  addToSelection: (id: number) => {
-    set((state) => {
-      const next = new Set(state.selectedContentIds);
-      next.add(id);
-      return { selectedContentIds: next };
+  selectSingle: (id, scope) => {
+    const nextSelectedContentIds = [id];
+    set({
+      selectedContentIds: nextSelectedContentIds,
+      selectionScope: scope,
     });
+    return nextSelectedContentIds;
   },
 
-  removeFromSelection: (id: number) => {
-    set((state) => {
-      const next = new Set(state.selectedContentIds);
-      next.delete(id);
-      return { selectedContentIds: next };
-    });
-  },
+  toggleWithCtrl: (id, scope) => {
+    const { selectedContentIds, selectionScope } = get();
+    const nextSelectedContentIds =
+      selectionScope !== scope
+        ? [id]
+        : selectedContentIds.includes(id)
+        ? selectedContentIds.filter((selectedId) => selectedId !== id)
+        : [...selectedContentIds, id];
 
-  toggleSelection: (id: number) => {
-    const { selectedContentIds } = get();
-    if (selectedContentIds.has(id)) {
-      get().removeFromSelection(id);
-    } else {
-      get().addToSelection(id);
-    }
+    set({
+      selectedContentIds: nextSelectedContentIds,
+      selectionScope: nextSelectedContentIds.length > 0 ? scope : null,
+    });
+
+    return nextSelectedContentIds;
   },
 
   clearSelection: () => {
-    set({ selectedContentIds: new Set<number>() });
+    set({
+      selectedContentIds: [],
+      selectionScope: null,
+    });
   },
 
-  isSelected: (id: number) => {
-    return get().selectedContentIds.has(id);
+  pruneSelection: (validIds, scope) => {
+    const { selectedContentIds, selectionScope } = get();
+    if (selectionScope !== scope) {
+      return selectedContentIds;
+    }
+
+    const validIdSet = new Set(validIds);
+    const nextSelectedContentIds = selectedContentIds.filter((id) => validIdSet.has(id));
+
+    if (
+      nextSelectedContentIds.length === selectedContentIds.length &&
+      nextSelectedContentIds.every((id, index) => id === selectedContentIds[index])
+    ) {
+      return nextSelectedContentIds;
+    }
+
+    set((state) => {
+      if (state.selectionScope !== scope) {
+        return state;
+      }
+
+      return {
+        selectedContentIds: nextSelectedContentIds,
+        selectionScope: nextSelectedContentIds.length > 0 ? scope : null,
+      };
+    });
+
+    return nextSelectedContentIds;
+  },
+
+  isSelected: (id, scope) => {
+    const state = get();
+    if (scope && state.selectionScope !== scope) {
+      return false;
+    }
+
+    return state.selectedContentIds.includes(id);
   },
 }));

@@ -1,4 +1,9 @@
 import { useAppStore } from "./useAppStore";
+import { useSelectionStore, type SelectionScope } from "./useSelectionStore";
+
+interface SetSelectedContentOptions {
+  preserveOrderedSelection?: boolean;
+}
 
 /**
  * Read selected content ID from the single source of truth store.
@@ -11,7 +16,14 @@ export function getSelectedContentIdFromStore(): number | null {
  * Set selected content ID on the single source of truth store.
  * Uses a no-op guard to avoid redundant store writes.
  */
-export function setSelectedContentIdInStores(id: number | null): void {
+export function setSelectedContentIdInStores(
+  id: number | null,
+  options: SetSelectedContentOptions = {}
+): void {
+  if (!options.preserveOrderedSelection) {
+    useSelectionStore.getState().clearSelection();
+  }
+
   const store = useAppStore.getState();
   if (store.selectedContentId === id) {
     return;
@@ -25,6 +37,61 @@ export function setSelectedContentIdInStores(id: number | null): void {
  */
 export function clearSelectedContentIdInStores(): void {
   setSelectedContentIdInStores(null);
+}
+
+/**
+ * Clear active and ordered content selection together.
+ */
+export function clearContentSelectionInStores(): void {
+  setSelectedContentIdInStores(null);
+}
+
+/**
+ * Select a single content item and sync ordered selection for the given scope.
+ */
+export function selectSingleContentInStores(contentId: number, scope: SelectionScope): number[] {
+  setSelectedContentIdInStores(contentId, { preserveOrderedSelection: true });
+  return useSelectionStore.getState().selectSingle(contentId, scope);
+}
+
+/**
+ * Toggle ordered selection with Ctrl and keep the active item aligned.
+ */
+export function toggleCtrlSelectedContentInStores(
+  contentId: number,
+  scope: SelectionScope
+): number[] {
+  const nextSelectedContentIds = useSelectionStore.getState().toggleWithCtrl(contentId, scope);
+  const nextActiveContentId = nextSelectedContentIds.includes(contentId)
+    ? contentId
+    : nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null;
+
+  setSelectedContentIdInStores(nextActiveContentId, { preserveOrderedSelection: true });
+  return nextSelectedContentIds;
+}
+
+/**
+ * Prune ordered selection against the current view contents for the given scope.
+ */
+export function pruneSelectedContentIdsInStores(
+  validContentIds: number[],
+  scope: SelectionScope
+): number[] {
+  const nextSelectedContentIds = useSelectionStore
+    .getState()
+    .pruneSelection(validContentIds, scope);
+  const activeContentId = getSelectedContentIdFromStore();
+
+  if (activeContentId !== null && !nextSelectedContentIds.includes(activeContentId)) {
+    setSelectedContentIdInStores(
+      nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null,
+      {
+        preserveOrderedSelection: true,
+      }
+    );
+  }
+
+  return nextSelectedContentIds;
 }
 
 /**

@@ -5,11 +5,13 @@ import { SearchResultsList } from "../components/SearchResultsList";
 import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "../components/ContentList/constants";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
-import { executeContentInsert } from "../utils/insertExecution";
+import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
 import { useAppStore, useContentStore, useModalStore } from "../store";
+import { useSelectionStore } from "../store/useSelectionStore";
 
 vi.mock("../utils/insertExecution", () => ({
   executeContentInsert: vi.fn().mockResolvedValue(null),
+  executeOrderedContentInsert: vi.fn().mockResolvedValue(null),
 }));
 
 function createContent(overrides: Partial<Content>): Content {
@@ -37,6 +39,7 @@ describe("SearchResultsList", () => {
     vi.clearAllMocks();
     useModalStore.getState().closeAllModals();
     useAppStore.setState({ inputMode: "normal" });
+    useSelectionStore.getState().clearSelection();
   });
 
   it("renders empty state when no result exists", () => {
@@ -82,7 +85,7 @@ describe("SearchResultsList", () => {
     const row = container.querySelector('[data-content-id="11"]');
     expect(row).not.toBeNull();
     fireEvent.click(row as HTMLElement);
-    expect(onSelectResult).toHaveBeenCalledWith(content);
+    expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: false });
   });
 
   it("uses background-colored text and buttons for selected rows", () => {
@@ -182,6 +185,33 @@ describe("SearchResultsList", () => {
     editButton.focus();
     fireEvent.keyDown(editButton, { key: "Enter" });
     expect(onSelectResult).not.toHaveBeenCalled();
+  });
+
+  it("passes Ctrl-click intent through row selection", () => {
+    const onSelectResult = vi.fn();
+    const content = createContent({
+      id: 23,
+      rapid_id: 23,
+      content_type: "text",
+      text_value: "Ctrl target",
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={[content]}
+        selectedContentId={23}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={onSelectResult}
+      />
+    );
+
+    const row = container.querySelector('[data-content-id="23"]');
+    expect(row).not.toBeNull();
+    fireEvent.click(row as HTMLElement, { ctrlKey: true });
+
+    expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: true });
   });
 
   it("supports global ArrowDown and ArrowUp navigation with wrap-around", () => {
@@ -315,6 +345,45 @@ describe("SearchResultsList", () => {
     expect(executeContentInsert).not.toHaveBeenCalled();
   });
 
+  it("uses ordered insert when middle-clicking a selected row in a multi-selection", async () => {
+    const first = createContent({ id: 71, rapid_id: 71, text_value: "First" });
+    const second = createContent({ id: 72, rapid_id: 72, text_value: "Second" });
+
+    act(() => {
+      useSelectionStore.getState().toggleWithCtrl(71, "search-results");
+      useSelectionStore.getState().toggleWithCtrl(72, "search-results");
+      useContentStore.setState({ selectedContentId: 72 });
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={[first, second]}
+        selectedContentId={72}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    const row = container.querySelector('[data-content-id="72"]');
+    expect(row).not.toBeNull();
+
+    fireEvent(
+      row as HTMLElement,
+      new MouseEvent("mousedown", {
+        button: 1,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+
+    await waitFor(() => {
+      expect(executeOrderedContentInsert).toHaveBeenCalledWith([first, second]);
+    });
+    expect(executeContentInsert).not.toHaveBeenCalled();
+  });
+
   it("uses media row height when search result has media preview", () => {
     const imageContent = createContent({
       id: 12,
@@ -373,7 +442,7 @@ describe("SearchResultsList", () => {
     });
     (row as HTMLElement).dispatchEvent(enterEvent);
     expect(enterEvent.defaultPrevented).toBe(false);
-    expect(onSelectResult).toHaveBeenCalledWith(content);
+    expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: false });
   });
 
   it("auto-scrolls selected search result into view when selection changes", () => {

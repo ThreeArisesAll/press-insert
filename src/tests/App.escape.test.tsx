@@ -6,6 +6,7 @@ import { useAppStore } from "../store/useAppStore";
 import { useContentStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
 import { useComboStore } from "../store/useComboStore";
+import { useSelectionStore } from "../store/useSelectionStore";
 import App from "../App";
 
 let globalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
@@ -251,7 +252,7 @@ vi.mock("../components/SearchResultsList", () => ({
     onSelectResult,
   }: {
     results: Array<Record<string, unknown>>;
-    onSelectResult: (content: Record<string, unknown>) => void;
+    onSelectResult: (content: Record<string, unknown>, options?: { ctrlKey?: boolean }) => void;
   }) =>
     results.length > 0 ? (
       <button
@@ -369,6 +370,7 @@ describe("App Escape handling", () => {
     vi.useFakeTimers();
     globalKeydownHandler = null;
     capturedLibraryDndProps = null;
+    useSelectionStore.getState().clearSelection();
     mockUseContentSearch.mockReturnValue({
       availableSearchTags: [],
       handleClearSearchTags: () => {},
@@ -722,7 +724,7 @@ describe("App Escape handling", () => {
     expect(createContentButton.className).toContain("z-20");
   });
 
-  it("toggles selection when selecting the same search result twice", async () => {
+  it("keeps plain search-result clicks collapsed to a single selection", async () => {
     const searchResult = {
       id: 77,
       rapid_id: 77,
@@ -782,8 +784,42 @@ describe("App Escape handling", () => {
     expect(useAppStore.getState().selectedLibraryId).toBe(2);
 
     fireEvent.click(selectButton);
-    expect(useContentStore.getState().selectedContentId).toBeNull();
+    expect(useContentStore.getState().selectedContentId).toBe(77);
     expect(useAppStore.getState().selectedLibraryId).toBe(2);
+  });
+
+  it("clears search multi-selection when switching back to the main list", () => {
+    act(() => {
+      useSelectionStore.getState().toggleWithCtrl(77, "search-results");
+      useSelectionStore.getState().toggleWithCtrl(88, "search-results");
+    });
+
+    mockUseContentSearch.mockReturnValue({
+      availableSearchTags: [],
+      handleClearSearchTags: () => {},
+      handleToggleSearchTag: () => {},
+      isSearchActive: false,
+      searchContentTypes: [],
+      searchMatchRapidId: true,
+      searchQuery: "",
+      searchResults: [],
+      searchScope: "global",
+      selectedSearchTags: [],
+      setSearchContentTypes: () => {},
+      setSearchMatchRapidId: () => {},
+      setSearchQuery: () => {},
+      setSearchScope: () => {},
+    });
+
+    render(<App />);
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    vi.useRealTimers();
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
+    expect(useSelectionStore.getState().selectionScope).toBeNull();
   });
 
   it("clears selected content on Escape when no modal is open", () => {

@@ -146,7 +146,10 @@ describe("useComboStore", () => {
     });
 
     const state = useComboStore.getState();
-    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Hello" }]);
+    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
+      [{ kind: "text", text: "Hello" }],
+      {}
+    );
     expect(state.comboState).toBe("normal");
     expect(state.selectedIds).toEqual([]);
     expect(state.comboItems).toEqual([]);
@@ -231,9 +234,10 @@ describe("useComboStore", () => {
       await useComboStore.getState().performInsert();
     });
 
-    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([
-      { kind: "image", imagePath: "/tmp/only-image.png" },
-    ]);
+    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
+      [{ kind: "image", imagePath: "/tmp/only-image.png" }],
+      {}
+    );
     expect(useComboStore.getState().error).toBeNull();
   });
 
@@ -296,9 +300,10 @@ describe("useComboStore", () => {
       await useComboStore.getState().performInsert();
     });
 
-    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([
-      { kind: "text", text: "Recovered" },
-    ]);
+    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
+      [{ kind: "text", text: "Recovered" }],
+      {}
+    );
   });
 
   it("drops a selected text item when latest content turns into unavailable media", async () => {

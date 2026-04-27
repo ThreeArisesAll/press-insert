@@ -5,11 +5,15 @@ import type { AiEngineConfig } from "../types/ai";
 import { BaseContentItem } from "./ContentList";
 import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "./ContentList/constants";
 import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
-import { executeContentInsert } from "../utils/insertExecution";
+import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { getContents, updateContentsPositions } from "../api/tauri";
 import { useAppStore, useContentStore, useModalStore } from "../store";
-import { clearSelectedContentIdInStores } from "../store/selectedContentSync";
+import { useSelectionStore } from "../store/useSelectionStore";
+import {
+  clearContentSelectionInStores,
+  pruneSelectedContentIdsInStores,
+} from "../store/selectedContentSync";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
 import { repositionContentsAfterStarToggle } from "../utils/contentPlacement";
 
@@ -19,7 +23,7 @@ interface SearchResultsListProps {
   height: number;
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
-  onSelectResult: (content: Content) => void;
+  onSelectResult: (content: Content, options?: { ctrlKey?: boolean }) => void;
 }
 
 function getSearchResultRowHeight(content: Content): number {
@@ -44,6 +48,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const updateContent = useContentStore((state) => state.updateContent);
   const updateAppContent = useAppStore((state) => state.updateContent);
   const isAnyModalOpen = useModalStore((state) => state.isAnyModalOpen);
+  const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
+  const selectionScope = useSelectionStore((state) => state.selectionScope);
   const openEditContentModal = useModalStore((state) => state.openEditContentModal);
   const openMoveContentModal = useModalStore((state) => state.openMoveContentModal);
   const openDeleteContentModal = useModalStore((state) => state.openDeleteContentModal);
@@ -56,6 +62,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const resolveActiveScrollContainer = React.useCallback(() => {
     return scrollContainerRef.current?.isConnected ? scrollContainerRef.current : null;
   }, []);
+  const orderedSelectedContentIds = React.useMemo(
+    () => (selectionScope === "search-results" ? selectedContentIds : []),
+    [selectedContentIds, selectionScope]
+  );
 
   // Sync scroll container from ref to state with retry mechanism
   React.useEffect(() => {
@@ -83,6 +93,13 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       if (frameId) cancelAnimationFrame(frameId);
     };
   }, [results.length]);
+
+  React.useEffect(() => {
+    pruneSelectedContentIdsInStores(
+      results.map((content) => content.id),
+      "search-results"
+    );
+  }, [results]);
 
   const contentById = React.useMemo(() => {
     const map = new Map<number, Content>();
@@ -271,12 +288,22 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
       try {
         const content = contentById.get(contentId);
+        const shouldInsertSelection =
+          orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(contentId);
+
+        if (shouldInsertSelection) {
+          await executeOrderedContentInsert(
+            orderedSelectedContentIds.map((selectedId) => contentById.get(selectedId) ?? null)
+          );
+          return;
+        }
+
         await executeContentInsert(contentId, { content });
       } catch (error) {
         console.error("[SearchResultsList] Middle click insert failed:", error);
       }
     },
-    [contentById, inputMode]
+    [contentById, inputMode, orderedSelectedContentIds]
   );
 
   const handleListBackgroundMouseDown = React.useCallback(
@@ -289,7 +316,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         return;
       }
 
-      clearSelectedContentIdInStores();
+      clearContentSelectionInStores();
     },
     []
   );
@@ -322,14 +349,14 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
             currentIndex === -1
               ? results.length - 1
               : (currentIndex - 1 + results.length) % results.length;
-          onSelectResult(results[nextIndex]);
+          onSelectResult(results[nextIndex], { ctrlKey: false });
           break;
         }
         case "ArrowDown": {
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
           const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % results.length;
-          onSelectResult(results[nextIndex]);
+          onSelectResult(results[nextIndex], { ctrlKey: false });
           break;
         }
       }
@@ -372,7 +399,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       if (event.key === " ") {
         event.preventDefault();
       }
-      onSelectResult(content);
+      onSelectResult(content, { ctrlKey: false });
     },
     [onSelectResult]
   );
@@ -398,7 +425,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       >
         <div className="w-full" ref={resultsContainerRef}>
           {results.map((content) => {
-            const isSelected = selectedContentId === content.id;
+            const isSelected =
+              orderedSelectedContentIds.includes(content.id) || selectedContentId === content.id;
             const rowHeight = getSearchResultRowHeight(content);
 
             return (
@@ -416,7 +444,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                       "h-full",
                     ].join(" "),
                     containerProps: {
-                      onClick: () => onSelectResult(content),
+                      onClick: (event: React.MouseEvent<HTMLDivElement>) =>
+                        onSelectResult(content, { ctrlKey: event.ctrlKey }),
                       onMouseDownCapture: (event: React.MouseEvent<HTMLDivElement>) => {
                         void handleMiddleMouseDown(content.id, event);
                       },

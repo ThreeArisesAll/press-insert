@@ -31,11 +31,14 @@ import {
   useModalStore,
   useAppStore,
   useProjectedDropPlacementStore,
+  useSelectionStore,
 } from "../../store";
 import {
-  clearSelectedContentIdInStores,
+  clearContentSelectionInStores,
+  pruneSelectedContentIdsInStores,
+  selectSingleContentInStores,
   setSelectedContentIdInStores,
-  toggleSelectedContentIdInStores,
+  toggleCtrlSelectedContentInStores,
 } from "../../store/selectedContentSync";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import {
@@ -44,7 +47,7 @@ import {
   updateContentsPositions as updateContentsPositionsApi,
 } from "../../api/tauri";
 import { sortContentsForDisplay } from "../../utils/contentReorder";
-import { executeContentInsert } from "../../utils/insertExecution";
+import { executeContentInsert, executeOrderedContentInsert } from "../../utils/insertExecution";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import {
   insertContentWithPositionShift,
@@ -109,6 +112,8 @@ export const ContentList: React.FC<ContentListProps> = ({
   // ============================================================
 
   const selectedContentId = useContentStore((state) => state.selectedContentId);
+  const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
+  const selectionScope = useSelectionStore((state) => state.selectionScope);
   const updateContent = useContentStore((state) => state.updateContent);
   const lastAddedContentId = useContentStore((state) => state.lastAddedContentId);
   const clearLastAddedContentId = useContentStore((state) => state.clearLastAddedContentId);
@@ -144,6 +149,10 @@ export const ContentList: React.FC<ContentListProps> = ({
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
   const [aiOverlayOpenSortableId, setAiOverlayOpenSortableId] = useState<string | null>(null);
   const [isShiftPressed, setIsShiftPressed] = useState(false);
+  const orderedSelectedContentIds = useMemo(
+    () => (selectionScope === "content-list" ? selectedContentIds : []),
+    [selectedContentIds, selectionScope]
+  );
 
   // ============================================================
   // AI Overlay 可见性处理
@@ -162,12 +171,14 @@ export const ContentList: React.FC<ContentListProps> = ({
   // 稳定的函数引用
   // ============================================================
 
-  const toggleSelectedContentIdInStoresRef = useRef(toggleSelectedContentIdInStores);
-  const clearSelectedContentIdInStoresRef = useRef(clearSelectedContentIdInStores);
+  const selectSingleContentInStoresRef = useRef(selectSingleContentInStores);
+  const toggleCtrlSelectedContentInStoresRef = useRef(toggleCtrlSelectedContentInStores);
+  const clearContentSelectionInStoresRef = useRef(clearContentSelectionInStores);
   const blurActiveElementRef = useRef(blurActiveElement);
   useEffect(() => {
-    toggleSelectedContentIdInStoresRef.current = toggleSelectedContentIdInStores;
-    clearSelectedContentIdInStoresRef.current = clearSelectedContentIdInStores;
+    selectSingleContentInStoresRef.current = selectSingleContentInStores;
+    toggleCtrlSelectedContentInStoresRef.current = toggleCtrlSelectedContentInStores;
+    clearContentSelectionInStoresRef.current = clearContentSelectionInStores;
     blurActiveElementRef.current = blurActiveElement;
   });
 
@@ -237,6 +248,13 @@ export const ContentList: React.FC<ContentListProps> = ({
 
   // Sorting: starred content first, then by position
   const sortedContents = useMemo(() => [...contents].sort(sortContentsForDisplay), [contents]);
+
+  useEffect(() => {
+    pruneSelectedContentIdsInStores(
+      sortedContents.map((content) => content.id),
+      "content-list"
+    );
+  }, [sortedContents]);
 
   const rowHeights = useMemo(
     () =>
@@ -463,12 +481,12 @@ export const ContentList: React.FC<ContentListProps> = ({
           if (currentIndex === -1) {
             // No selection, select last
             const lastContent = sortedContents[sortedContents.length - 1];
-            setSelectedContentIdInStores(lastContent.id);
+            selectSingleContentInStores(lastContent.id, "content-list");
           } else {
             // Wrap around at the top boundary.
             const prevIndex = (currentIndex - 1 + sortedContents.length) % sortedContents.length;
             const prevContent = sortedContents[prevIndex];
-            setSelectedContentIdInStores(prevContent.id);
+            selectSingleContentInStores(prevContent.id, "content-list");
           }
           break;
         case "ArrowDown":
@@ -477,12 +495,12 @@ export const ContentList: React.FC<ContentListProps> = ({
           if (currentIndex === -1) {
             // No selection, select first
             const firstContent = sortedContents[0];
-            setSelectedContentIdInStores(firstContent.id);
+            selectSingleContentInStores(firstContent.id, "content-list");
           } else {
             // Wrap around at the bottom boundary.
             const nextIndex = (currentIndex + 1) % sortedContents.length;
             const nextContent = sortedContents[nextIndex];
-            setSelectedContentIdInStores(nextContent.id);
+            selectSingleContentInStores(nextContent.id, "content-list");
           }
           break;
         // Enter key removed - no longer triggers edit, handled by InsertWindow for quick insert
@@ -788,8 +806,12 @@ export const ContentList: React.FC<ContentListProps> = ({
   // 选择处理
   // ============================================================
 
-  const handleSelect = useCallback((contentId: number) => {
-    const nextSelectedContentId = toggleSelectedContentIdInStoresRef.current(contentId);
+  const handleSelect = useCallback((contentId: number, event: React.MouseEvent<HTMLDivElement>) => {
+    const nextSelectedContentIds = event.ctrlKey
+      ? toggleCtrlSelectedContentInStoresRef.current(contentId, "content-list")
+      : selectSingleContentInStoresRef.current(contentId, "content-list");
+
+    const nextSelectedContentId = nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null;
     if (nextSelectedContentId === null) {
       blurActiveElementRef.current();
     }
@@ -801,7 +823,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     if (!target) return;
     if (target.closest("[data-content-id]")) return;
 
-    clearSelectedContentIdInStoresRef.current();
+    clearContentSelectionInStoresRef.current();
     blurActiveElementRef.current();
   }, []);
 
@@ -1047,12 +1069,22 @@ export const ContentList: React.FC<ContentListProps> = ({
 
       try {
         const content = contentById.get(contentId);
+        const shouldInsertSelection =
+          orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(contentId);
+
+        if (shouldInsertSelection) {
+          await executeOrderedContentInsert(
+            orderedSelectedContentIds.map((selectedId) => contentById.get(selectedId) ?? null)
+          );
+          return;
+        }
+
         await executeContentInsert(contentId, { content });
       } catch (error) {
         console.error("[ContentList] Middle click insert failed:", error);
       }
     },
-    [contentById, inputMode]
+    [contentById, inputMode, orderedSelectedContentIds]
   );
 
   // ============================================================
@@ -1083,6 +1115,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       activeSortableId: dragPreview.activeSortableId,
       aiOverlayOpenSortableId,
       selectedContentId,
+      selectedContentIds: orderedSelectedContentIds,
       showContentItemTooltip,
       aiEngineConfig,
       onSelect: handleSelect,
@@ -1102,6 +1135,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       dragPreview.activeSortableId,
       aiOverlayOpenSortableId,
       selectedContentId,
+      orderedSelectedContentIds,
       showContentItemTooltip,
       aiEngineConfig,
       handleSelect,

@@ -5,6 +5,7 @@ import { useComboInsert } from "../hooks/useComboInsert";
 import { useAppStore } from "../store/useAppStore";
 import { useComboStore } from "../store/useComboStore";
 import { useContentStore } from "../store/useContentStore";
+import { useSelectionStore } from "../store/useSelectionStore";
 import type { Content } from "../types";
 
 const mockInvoke = vi.fn();
@@ -15,10 +16,16 @@ vi.mock("@tauri-apps/api/core", () => ({
 describe("useQuickInsertKeyHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockInvoke.mockResolvedValue({
-      success: true,
-      message: "ok",
-      needs_manual_paste: false,
+    mockInvoke.mockImplementation((command) => {
+      if (command === "extract_template_variables") {
+        return Promise.resolve([]);
+      }
+
+      return Promise.resolve({
+        success: true,
+        message: "ok",
+        needs_manual_paste: false,
+      });
     });
 
     act(() => {
@@ -26,13 +33,20 @@ describe("useQuickInsertKeyHandler", () => {
       useAppStore.getState().setInputBuffer("");
       useAppStore.getState().setContents([
         createContent({
+          id: 1,
           content_type: "image",
           text_value: null,
           image_path: "/tmp/mock-image.png",
         }),
+        createContent({
+          id: 2,
+          content_type: "text",
+          text_value: "Second item",
+        }),
       ]);
       useContentStore.getState().setSelectedContentId(1);
       useComboStore.getState().resetComboState();
+      useSelectionStore.getState().clearSelection();
     });
 
     document.body.innerHTML = "";
@@ -126,6 +140,29 @@ describe("useQuickInsertKeyHandler", () => {
         success: false,
         message: "Content copied to clipboard - please paste manually (Ctrl+V)",
         needs_manual_paste: true,
+      });
+    });
+  });
+
+  it("uses ordered multi-select insert when more than one content item is selected", async () => {
+    renderHook(() => useQuickInsertKeyHandler());
+
+    act(() => {
+      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
+      useContentStore.getState().setSelectedContentId(1);
+    });
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
+    );
+
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenLastCalledWith("combo_perform_insert", {
+        parts: [
+          { kind: "text", text: "Second item" },
+          { kind: "image", imagePath: "/tmp/mock-image.png" },
+        ],
       });
     });
   });

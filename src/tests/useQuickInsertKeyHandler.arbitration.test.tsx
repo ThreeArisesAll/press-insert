@@ -20,6 +20,7 @@ import { useQuickInsert } from "../hooks/useQuickInsert";
 import { useAppStore } from "../store/useAppStore";
 import { useComboStore } from "../store/useComboStore";
 import { useContentStore } from "../store/useContentStore";
+import { useSelectionStore } from "../store/useSelectionStore";
 import type { Content } from "../types";
 
 const mockInvoke = vi.fn();
@@ -70,6 +71,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
         ]);
       useContentStore.getState().setSelectedContentId(1);
       useComboStore.getState().resetComboState();
+      useSelectionStore.getState().clearSelection();
     });
 
     document.body.innerHTML = "";
@@ -314,6 +316,7 @@ describe("quick insert vs combo insert priority", () => {
         ]);
       useContentStore.getState().setSelectedContentId(null);
       useComboStore.getState().resetComboState();
+      useSelectionStore.getState().clearSelection();
     });
   });
 

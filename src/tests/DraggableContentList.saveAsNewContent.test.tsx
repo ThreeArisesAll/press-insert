@@ -58,6 +58,11 @@ const mockState = vi.hoisted(() => {
     clearProjectedDropPlacement: vi.fn(),
   };
 
+  const selectionStoreState = {
+    selectedContentIds: [] as number[],
+    selectionScope: null as "content-list" | "search-results" | null,
+  };
+
   const useContentStore = vi.fn((selector?: (state: typeof contentStoreState) => unknown) => {
     return selector ? selector(contentStoreState) : contentStoreState;
   }) as unknown as {
@@ -86,6 +91,7 @@ const mockState = vi.hoisted(() => {
     appStoreState,
     modalStoreState,
     dropPlacementStore,
+    selectionStoreState,
     useContentStore,
     useAppStore,
   };
@@ -190,6 +196,9 @@ vi.mock("../store", () => ({
   ) => {
     return selector(mockState.dropPlacementStore);
   },
+  useSelectionStore: (selector?: (state: typeof mockState.selectionStoreState) => unknown) => {
+    return selector ? selector(mockState.selectionStoreState) : mockState.selectionStoreState;
+  },
 }));
 
 vi.mock("../store/selectedContentSync", () => ({
@@ -199,6 +208,46 @@ vi.mock("../store/selectedContentSync", () => ({
   },
   clearSelectedContentIdInStores: () => {
     mockState.contentStoreState.setSelectedContentId(null);
+  },
+  clearContentSelectionInStores: () => {
+    mockState.contentStoreState.setSelectedContentId(null);
+    mockState.selectionStoreState.selectedContentIds = [];
+    mockState.selectionStoreState.selectionScope = null;
+  },
+  selectSingleContentInStores: (contentId: number, scope: "content-list" | "search-results") => {
+    mockState.selectionStoreState.selectedContentIds = [contentId];
+    mockState.selectionStoreState.selectionScope = scope;
+    mockState.contentStoreState.setSelectedContentId(contentId);
+    return [contentId];
+  },
+  toggleCtrlSelectedContentInStores: (
+    contentId: number,
+    scope: "content-list" | "search-results"
+  ) => {
+    const currentIds =
+      mockState.selectionStoreState.selectionScope === scope
+        ? mockState.selectionStoreState.selectedContentIds
+        : [];
+    const nextIds = currentIds.includes(contentId)
+      ? currentIds.filter((id) => id !== contentId)
+      : [...currentIds, contentId];
+    mockState.selectionStoreState.selectedContentIds = nextIds;
+    mockState.selectionStoreState.selectionScope = nextIds.length > 0 ? scope : null;
+    mockState.contentStoreState.setSelectedContentId(nextIds[nextIds.length - 1] ?? null);
+    return nextIds;
+  },
+  pruneSelectedContentIdsInStores: (
+    validIds: number[],
+    scope: "content-list" | "search-results"
+  ) => {
+    if (mockState.selectionStoreState.selectionScope !== scope) {
+      return mockState.selectionStoreState.selectedContentIds;
+    }
+    mockState.selectionStoreState.selectedContentIds =
+      mockState.selectionStoreState.selectedContentIds.filter((id) => validIds.includes(id));
+    mockState.selectionStoreState.selectionScope =
+      mockState.selectionStoreState.selectedContentIds.length > 0 ? scope : null;
+    return mockState.selectionStoreState.selectedContentIds;
   },
   toggleSelectedContentIdInStores: (contentId: number) => {
     const nextSelectedContentId =
@@ -250,6 +299,8 @@ describe("ContentList - Save as New Content sync", () => {
     mockState.contentStoreState.selectedContentId = null;
     mockState.contentStoreState.contents = [];
     mockState.appStoreState.contents = [];
+    mockState.selectionStoreState.selectedContentIds = [];
+    mockState.selectionStoreState.selectionScope = null;
   });
 
   it("updates both stores with shifted positions immediately after save as new", async () => {

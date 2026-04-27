@@ -93,6 +93,12 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
       [content.id, onMiddleClickInsert]
     );
 
+    const handlePointerDownCapture = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+      if (event.button === 0 && event.ctrlKey) {
+        event.stopPropagation();
+      }
+    }, []);
+
     // Build render configuration
     const config = useMemo<ContentItemRenderConfig>(
       () => ({
@@ -101,8 +107,9 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
         style,
         containerProps: {
           ref: setNodeRef,
-          onClick: () => onSelect(content.id),
+          onClick: (event) => onSelect(content.id, event),
           onMouseDownCapture: handleMiddleMouseDown,
+          onPointerDownCapture: handlePointerDownCapture,
           "data-library-id": libraryId,
           "data-is-dragging": isDragging.toString(), // For CSS-based opacity control
           "data-sortable-id": sortableId,
@@ -114,6 +121,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
         attributes,
         content.id,
         handleMiddleMouseDown,
+        handlePointerDownCapture,
         isDragging,
         isSelected,
         libraryId,

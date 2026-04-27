@@ -12,8 +12,9 @@
 
 import { useCallback } from "react";
 import { useContentStore, useAppStore } from "../store";
+import { useSelectionStore } from "../store/useSelectionStore";
 import type { CopyPasteResult } from "../api/tauri";
-import { executeContentInsert } from "../utils/insertExecution";
+import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 
@@ -79,12 +80,24 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
         return;
       }
 
+      const { selectedContentIds } = useSelectionStore.getState();
+      const orderedSelectedContents = selectedContentIds
+        .map(
+          (selectedId) =>
+            useAppStore.getState().contents.find((content) => content.id === selectedId) ?? null
+        )
+        .filter((content): content is NonNullable<typeof content> => Boolean(content));
+
       // Prevent event propagation to stop other handlers
       event.preventDefault();
       event.stopPropagation();
 
       // Fire async insert without blocking the synchronous event dispatch chain
-      void executeContentInsert(currentSelectedContentId)
+      void (
+        orderedSelectedContents.length > 1
+          ? executeOrderedContentInsert(orderedSelectedContents)
+          : executeContentInsert(currentSelectedContentId)
+      )
         .then((result) => {
           if (!result) return;
           onInserted?.(result);
