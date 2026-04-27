@@ -14,10 +14,17 @@ vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (path: string) => path,
 }));
 
-vi.mock("../utils/insertExecution", () => ({
-  executeContentInsert: vi.fn().mockResolvedValue(null),
-  executeOrderedContentInsert: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("../utils/insertExecution", async () => {
+  const actual = await vi.importActual<typeof import("../utils/insertExecution")>(
+    "../utils/insertExecution"
+  );
+
+  return {
+    ...actual,
+    executeContentInsert: vi.fn().mockResolvedValue(null),
+    executeOrderedContentInsert: vi.fn().mockResolvedValue(null),
+  };
+});
 
 function createContent(overrides?: Partial<Content>): Content {
   return {
@@ -105,6 +112,35 @@ describe("ContentList multi-select", () => {
 
     fireEvent(
       secondRow as HTMLElement,
+      new MouseEvent("mousedown", {
+        button: 1,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+
+    await waitFor(() => {
+      expect(executeOrderedContentInsert).toHaveBeenCalledWith([contents[0], contents[1]]);
+    });
+    expect(executeContentInsert).not.toHaveBeenCalled();
+  });
+
+  it("uses ordered insert when middle-clicking an earlier selected row in a multi-selection", async () => {
+    const { container } = renderContentList();
+    const firstRow = container.querySelector('[data-content-id="1"]');
+    const secondRow = container.querySelector('[data-content-id="2"]');
+
+    expect(firstRow).not.toBeNull();
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
+
+    const selectedFirstRow = container.querySelector('[data-content-id="1"]');
+    expect(selectedFirstRow).not.toBeNull();
+
+    fireEvent(
+      selectedFirstRow as HTMLElement,
       new MouseEvent("mousedown", {
         button: 1,
         bubbles: true,

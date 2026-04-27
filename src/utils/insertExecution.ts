@@ -27,6 +27,11 @@ export interface OrderedContentInsertPayload {
   parts: ComboInsertPart[];
 }
 
+export interface OrderedSelectionMiddleClickResolution {
+  shouldInsertOrderedSelection: boolean;
+  orderedContents: Content[];
+}
+
 function flushPendingTextParts(
   pendingTextParts: string[],
   parts: ComboInsertPart[],
@@ -186,6 +191,30 @@ export async function executeOrderedContentInsert(
 
   const payload = buildOrderedContentInsertPayload(orderedContents);
   return executeOrderedInsertPayload(payload, options);
+}
+
+/**
+ * Resolve the semantic rule for middle-click on a list row:
+ * if the clicked row belongs to the current multi-selection, insert every
+ * selected item in the current selection order; otherwise fall back to
+ * single-item insertion.
+ */
+export function resolveOrderedSelectionMiddleClickInsert(
+  clickedContentId: number,
+  orderedSelectedContentIds: number[],
+  lookupContentById: (contentId: number) => Content | null | undefined
+): OrderedSelectionMiddleClickResolution {
+  const shouldInsertOrderedSelection =
+    orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(clickedContentId);
+
+  return {
+    shouldInsertOrderedSelection,
+    orderedContents: shouldInsertOrderedSelection
+      ? orderedSelectedContentIds
+          .map((selectedId) => lookupContentById(selectedId))
+          .filter((content): content is Content => Boolean(content))
+      : [],
+  };
 }
 
 export function createComboPreviewItem(

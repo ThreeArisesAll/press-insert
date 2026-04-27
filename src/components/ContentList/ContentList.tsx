@@ -47,7 +47,11 @@ import {
   updateContentsPositions as updateContentsPositionsApi,
 } from "../../api/tauri";
 import { sortContentsForDisplay } from "../../utils/contentReorder";
-import { executeContentInsert, executeOrderedContentInsert } from "../../utils/insertExecution";
+import {
+  executeContentInsert,
+  executeOrderedContentInsert,
+  resolveOrderedSelectionMiddleClickInsert,
+} from "../../utils/insertExecution";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import {
   insertContentWithPositionShift,
@@ -171,15 +175,21 @@ export const ContentList: React.FC<ContentListProps> = ({
   // 稳定的函数引用
   // ============================================================
 
+  // Sortable rows are memoized with a custom comparator that intentionally
+  // ignores callback prop identity. Middle-click insert therefore must read the
+  // latest selection/input state from refs instead of assuming each row re-ran
+  // with a fresh closure after every Ctrl multi-select change.
   const selectSingleContentInStoresRef = useRef(selectSingleContentInStores);
   const toggleCtrlSelectedContentInStoresRef = useRef(toggleCtrlSelectedContentInStores);
   const clearContentSelectionInStoresRef = useRef(clearContentSelectionInStores);
   const blurActiveElementRef = useRef(blurActiveElement);
+  const inputModeRef = useRef(inputMode);
   useEffect(() => {
     selectSingleContentInStoresRef.current = selectSingleContentInStores;
     toggleCtrlSelectedContentInStoresRef.current = toggleCtrlSelectedContentInStores;
     clearContentSelectionInStoresRef.current = clearContentSelectionInStores;
     blurActiveElementRef.current = blurActiveElement;
+    inputModeRef.current = inputMode;
   });
 
   // ============================================================
@@ -838,6 +848,12 @@ export const ContentList: React.FC<ContentListProps> = ({
     }
     return map;
   }, [contents]);
+  const contentByIdRef = useRef(contentById);
+  const orderedSelectedContentIdsRef = useRef(orderedSelectedContentIds);
+  useEffect(() => {
+    contentByIdRef.current = contentById;
+    orderedSelectedContentIdsRef.current = orderedSelectedContentIds;
+  }, [contentById, orderedSelectedContentIds]);
 
   // ============================================================
   // Star 切换处理
@@ -1058,34 +1074,35 @@ export const ContentList: React.FC<ContentListProps> = ({
   // 中键点击插入处理
   // ============================================================
 
-  const handleMiddleClickInsert = useCallback(
-    async (contentId: number, e: React.MouseEvent) => {
-      if (e.defaultPrevented || inputMode !== "normal") {
+  const handleMiddleClickInsert = useCallback(async (contentId: number, e: React.MouseEvent) => {
+    if (e.defaultPrevented || inputModeRef.current !== "normal") {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    try {
+      const content = contentByIdRef.current.get(contentId);
+      // "Any selected row" means any row currently inside the ordered
+      // multi-selection can trigger insertion of the full ordered selection.
+      const { shouldInsertOrderedSelection, orderedContents } =
+        resolveOrderedSelectionMiddleClickInsert(
+          contentId,
+          orderedSelectedContentIdsRef.current,
+          (selectedId) => contentByIdRef.current.get(selectedId) ?? null
+        );
+
+      if (shouldInsertOrderedSelection) {
+        await executeOrderedContentInsert(orderedContents);
         return;
       }
 
-      e.preventDefault();
-      e.stopPropagation();
-
-      try {
-        const content = contentById.get(contentId);
-        const shouldInsertSelection =
-          orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(contentId);
-
-        if (shouldInsertSelection) {
-          await executeOrderedContentInsert(
-            orderedSelectedContentIds.map((selectedId) => contentById.get(selectedId) ?? null)
-          );
-          return;
-        }
-
-        await executeContentInsert(contentId, { content });
-      } catch (error) {
-        console.error("[ContentList] Middle click insert failed:", error);
-      }
-    },
-    [contentById, inputMode, orderedSelectedContentIds]
-  );
+      await executeContentInsert(contentId, { content });
+    } catch (error) {
+      console.error("[ContentList] Middle click insert failed:", error);
+    }
+  }, []);
 
   // ============================================================
   // 渲染配置

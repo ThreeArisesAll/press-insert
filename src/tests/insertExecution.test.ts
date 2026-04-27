@@ -6,6 +6,7 @@ import {
   executeContentInsert,
   executeOrderedContentInsert,
   executeOrderedInsertPayload,
+  resolveOrderedSelectionMiddleClickInsert,
 } from "../utils/insertExecution";
 
 const mockCopyAndPasteContent = vi.fn();
@@ -169,5 +170,57 @@ describe("insertExecution", () => {
 
     expect(mockResolveTemplateValuesForContent).toHaveBeenCalledWith(content);
     expect(mockCopyAndPasteContent).toHaveBeenCalledWith(42, {});
+  });
+
+  it("treats middle-click on any selected row as ordered full-selection insert", () => {
+    const first = createContent({ id: 1, text_value: "First" });
+    const second = createContent({ id: 2, text_value: "Second" });
+    const third = createContent({ id: 3, text_value: "Third" });
+    const contentById = new Map([
+      [1, first],
+      [2, second],
+      [3, third],
+    ]);
+
+    expect(
+      resolveOrderedSelectionMiddleClickInsert(1, [1, 2, 3], (contentId) =>
+        contentById.get(contentId)
+      )
+    ).toEqual({
+      shouldInsertOrderedSelection: true,
+      orderedContents: [first, second, third],
+    });
+
+    expect(
+      resolveOrderedSelectionMiddleClickInsert(2, [1, 2, 3], (contentId) =>
+        contentById.get(contentId)
+      )
+    ).toEqual({
+      shouldInsertOrderedSelection: true,
+      orderedContents: [first, second, third],
+    });
+  });
+
+  it("does not treat unselected or single-selected rows as ordered full-selection insert", () => {
+    const first = createContent({ id: 1, text_value: "First" });
+    const second = createContent({ id: 2, text_value: "Second" });
+    const contentById = new Map([
+      [1, first],
+      [2, second],
+    ]);
+
+    expect(
+      resolveOrderedSelectionMiddleClickInsert(2, [1], (contentId) => contentById.get(contentId))
+    ).toEqual({
+      shouldInsertOrderedSelection: false,
+      orderedContents: [],
+    });
+
+    expect(
+      resolveOrderedSelectionMiddleClickInsert(2, [1, 3], (contentId) => contentById.get(contentId))
+    ).toEqual({
+      shouldInsertOrderedSelection: false,
+      orderedContents: [],
+    });
   });
 });

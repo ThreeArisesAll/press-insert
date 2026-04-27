@@ -9,10 +9,17 @@ import { executeContentInsert, executeOrderedContentInsert } from "../utils/inse
 import { useAppStore, useContentStore, useModalStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 
-vi.mock("../utils/insertExecution", () => ({
-  executeContentInsert: vi.fn().mockResolvedValue(null),
-  executeOrderedContentInsert: vi.fn().mockResolvedValue(null),
-}));
+vi.mock("../utils/insertExecution", async () => {
+  const actual = await vi.importActual<typeof import("../utils/insertExecution")>(
+    "../utils/insertExecution"
+  );
+
+  return {
+    ...actual,
+    executeContentInsert: vi.fn().mockResolvedValue(null),
+    executeOrderedContentInsert: vi.fn().mockResolvedValue(null),
+  };
+});
 
 function createContent(overrides: Partial<Content>): Content {
   return {
@@ -367,6 +374,45 @@ describe("SearchResultsList", () => {
     );
 
     const row = container.querySelector('[data-content-id="72"]');
+    expect(row).not.toBeNull();
+
+    fireEvent(
+      row as HTMLElement,
+      new MouseEvent("mousedown", {
+        button: 1,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+
+    await waitFor(() => {
+      expect(executeOrderedContentInsert).toHaveBeenCalledWith([first, second]);
+    });
+    expect(executeContentInsert).not.toHaveBeenCalled();
+  });
+
+  it("uses ordered insert when middle-clicking an earlier selected search result", async () => {
+    const first = createContent({ id: 81, rapid_id: 81, text_value: "First" });
+    const second = createContent({ id: 82, rapid_id: 82, text_value: "Second" });
+
+    act(() => {
+      useSelectionStore.getState().toggleWithCtrl(81, "search-results");
+      useSelectionStore.getState().toggleWithCtrl(82, "search-results");
+      useContentStore.setState({ selectedContentId: 82 });
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={[first, second]}
+        selectedContentId={82}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    const row = container.querySelector('[data-content-id="81"]');
     expect(row).not.toBeNull();
 
     fireEvent(

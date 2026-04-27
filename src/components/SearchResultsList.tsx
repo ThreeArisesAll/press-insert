@@ -5,7 +5,11 @@ import type { AiEngineConfig } from "../types/ai";
 import { BaseContentItem } from "./ContentList";
 import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "./ContentList/constants";
 import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
-import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
+import {
+  executeContentInsert,
+  executeOrderedContentInsert,
+  resolveOrderedSelectionMiddleClickInsert,
+} from "../utils/insertExecution";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { getContents, updateContentsPositions } from "../api/tauri";
 import { useAppStore, useContentStore, useModalStore } from "../store";
@@ -288,13 +292,17 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
       try {
         const content = contentById.get(contentId);
-        const shouldInsertSelection =
-          orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(contentId);
-
-        if (shouldInsertSelection) {
-          await executeOrderedContentInsert(
-            orderedSelectedContentIds.map((selectedId) => contentById.get(selectedId) ?? null)
+        // Search results follow the same semantic rule as the main list:
+        // middle-click on any selected row inserts the full ordered selection.
+        const { shouldInsertOrderedSelection, orderedContents } =
+          resolveOrderedSelectionMiddleClickInsert(
+            contentId,
+            orderedSelectedContentIds,
+            (selectedId) => contentById.get(selectedId) ?? null
           );
+
+        if (shouldInsertOrderedSelection) {
+          await executeOrderedContentInsert(orderedContents);
           return;
         }
 
