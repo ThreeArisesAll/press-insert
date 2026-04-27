@@ -34,6 +34,7 @@ export const VirtualizedContentRow = ({
   libraryId,
   activeSortableId,
   aiOverlayOpenSortableId,
+  activeDragSelectionContentIds,
   selectedContentId,
   selectedContentIds,
   showContentItemTooltip,
@@ -55,6 +56,7 @@ export const VirtualizedContentRow = ({
   const sortableId = `${content.id}-${libraryId}`;
   const shouldHideWhileDragging = activeSortableId === sortableId;
   const isAiOverlayOpenOnRow = aiOverlayOpenSortableId === sortableId;
+  const isInActiveDragSelection = activeDragSelectionContentIds.includes(content.id);
 
   return (
     <div
@@ -73,6 +75,7 @@ export const VirtualizedContentRow = ({
         showContentItemTooltip={showContentItemTooltip}
         aiEngineConfig={aiEngineConfig}
         hideWhileDragging={shouldHideWhileDragging}
+        isInActiveDragSelection={isInActiveDragSelection}
         onSelect={onSelect}
         onMiddleClickInsert={onMiddleClickInsert}
         onToggleStar={onToggleStar}

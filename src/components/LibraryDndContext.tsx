@@ -6,6 +6,7 @@
  *
  * - Drag end events (executing move operation for different libraries)
  * - Collision routing for same-library reorder vs cross-library move
+ * - Same-library block reorder for Ctrl multi-selection within one star group
  *
  * The component uses a composite ID scheme (contentId-libraryId) to uniquely
  * identify content items across libraries.
@@ -43,13 +44,15 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { restrictToFirstScrollableAncestor } from "@dnd-kit/modifiers";
 import { Content, Library } from "../types";
 import {
+  useContentDragSelectionStore,
   useProjectedDropPlacementStore,
   useProjectedLibraryReorderStore,
   useSelectionStore,
 } from "../store";
 import {
-  evaluateStarGroupReorder,
   resolveDestinationIndexFromInsertion,
+  resolveSameLibraryReorder,
+  resolveSameLibraryReorderSelection,
   sortContentsForDisplay,
 } from "../utils/contentReorder";
 import { resolveMoveTargetContentIds } from "../utils/moveSelection";
@@ -332,6 +335,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
    */
   const handleDragEnd = useCallback(
     async (event: DragEndEvent) => {
+      useContentDragSelectionStore.getState().clearDrag();
       setActiveDragType(null);
       setDraggingCursor(false);
       const { active, over } = event;
@@ -408,6 +412,9 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
           if (!onReorderContent) return;
 
           const libraryContents = sortedContentsByLibrary.get(fromLibraryId) ?? [];
+          const { selectedContentIds, selectionScope } = useSelectionStore.getState();
+          const orderedSelectedContentIds =
+            selectionScope === "content-list" ? selectedContentIds : [];
           const sortableIndexById = new Map<string, number>();
           for (let index = 0; index < libraryContents.length; index += 1) {
             const content = libraryContents[index];
@@ -421,17 +428,33 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
           const activeContent = libraryContents[activeIndex];
           if (!activeContent) return;
 
+          const reorderSelection = resolveSameLibraryReorderSelection(
+            libraryContents,
+            contentId,
+            orderedSelectedContentIds
+          );
+          if (!reorderSelection) {
+            return;
+          }
+
+          const draggedIndices = reorderSelection.draggedContentIds
+            .map((draggedContentId) => sortableIndexById.get(`${draggedContentId}-${fromLibraryId}`))
+            .filter((index): index is number => index != null)
+            .sort((a, b) => a - b);
+          if (draggedIndices.length === 0) {
+            return;
+          }
+
+          const lastDraggedIndex = draggedIndices[draggedIndices.length - 1]!;
+          const draggedIndexSet = new Set(draggedIndices);
+
           const dropPlacementState = useProjectedDropPlacementStore.getState();
           const projectedPlacement = dropPlacementState.getProjectedDropPlacement(fromLibraryId);
           const hasProjectedPlacement = projectedPlacement?.activeSortableId === activeSortableId;
-          let destinationIndex: number | null = null;
+          let insertionIndex: number | null = null;
 
           if (hasProjectedPlacement && projectedPlacement) {
-            destinationIndex = resolveDestinationIndexFromInsertion(
-              projectedPlacement.insertionIndex,
-              activeIndex,
-              libraryContents.length
-            );
+            insertionIndex = projectedPlacement.insertionIndex;
           } else {
             if (!over || active.id === over.id) return;
             const overSortableIdCandidate = String(over.id);
@@ -442,30 +465,30 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
               return;
             }
             const overIndex = sortableIndexById.get(overSortableIdCandidate) ?? -1;
-            if (overIndex === -1) return;
-            destinationIndex = overIndex;
+            if (overIndex === -1 || draggedIndexSet.has(overIndex)) return;
+            insertionIndex = overIndex > lastDraggedIndex ? overIndex + 1 : overIndex;
           }
 
-          if (destinationIndex === null || destinationIndex === activeIndex) return;
+          if (insertionIndex === null) return;
 
-          const reorderEvaluation = evaluateStarGroupReorder(
+          const reorderResolution = resolveSameLibraryReorder(
             libraryContents,
-            activeIndex,
-            destinationIndex
+            activeContent.id,
+            orderedSelectedContentIds,
+            insertionIndex
           );
-          if (!reorderEvaluation) {
+          if (!reorderResolution) {
             return;
           }
 
-          const finalDestinationIndex = reorderEvaluation.constrainedDestinationIndex;
-          if (finalDestinationIndex === activeIndex) return;
-
-          const reordered = arrayMove(libraryContents, activeIndex, finalDestinationIndex);
-
-          const updatedContents = reordered.map((content, idx) => ({
-            ...content,
-            position: idx,
-          }));
+          const updatedContents = reorderResolution.updatedContents;
+          const orderChanged = updatedContents.some(
+            (content, index) =>
+              content.id !== libraryContents[index]?.id || content.position !== libraryContents[index]?.position
+          );
+          if (!orderChanged) {
+            return;
+          }
 
           // Use single RAF with state lock to prevent duplicate calls.
           // queueMicrotask ensures DnD Kit sensor cleanup completes before we schedule the callback.
@@ -776,12 +799,35 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       collisionDetection={customCollisionDetection}
       onDragStart={(event) => {
         useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
-        setActiveDragType(event.active.data.current?.type ?? null);
+        const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
+        setActiveDragType(activeData?.type ?? null);
+        if (activeData?.type === "content") {
+          const { contentId, libraryId: sourceLibraryId } = parseDragData(event.active.id, activeData);
+          const { selectedContentIds, selectionScope } = useSelectionStore.getState();
+          const draggedContentIds =
+            selectionScope === "content-list"
+              ? resolveMoveTargetContentIds(contentId, selectedContentIds)
+              : [contentId];
+          useContentDragSelectionStore.getState().beginDrag(sourceLibraryId, draggedContentIds);
+        } else {
+          useContentDragSelectionStore.getState().clearDrag();
+        }
         setDraggingCursor(true);
+      }}
+      onDragMove={(event) => {
+        const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
+        if (activeData?.type !== "content") {
+          useContentDragSelectionStore.getState().clearDrag();
+          return;
+        }
+
+        const targetLibraryId = parseLibraryTargetId(event.over?.id ? String(event.over.id) : null);
+        useContentDragSelectionStore.getState().updateTargetLibraryId(targetLibraryId);
       }}
       onDragEnd={handleDragEnd}
       onDragCancel={() => {
         useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
+        useContentDragSelectionStore.getState().clearDrag();
         setActiveDragType(null);
         setDraggingCursor(false);
       }}

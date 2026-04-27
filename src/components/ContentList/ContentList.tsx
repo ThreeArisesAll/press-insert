@@ -30,6 +30,7 @@ import {
   useContentStore,
   useModalStore,
   useAppStore,
+  useContentDragSelectionStore,
   useProjectedDropPlacementStore,
   useSelectionStore,
 } from "../../store";
@@ -90,8 +91,8 @@ import {
   blurActiveElement,
 } from "./dragUtils";
 import {
-  resolveDestinationIndexFromInsertion,
-  evaluateStarGroupReorder,
+  resolveSameLibraryReorder,
+  resolveSameLibraryReorderSelection,
 } from "../../utils/contentReorder";
 
 // ============================================================
@@ -104,7 +105,7 @@ import {
  *
  * Hybrid mode:
  * - Drag to library tab = cross-library move (handled by LibraryDndContext)
- * - Drag to other content = same-library sorting (handled internally by this component)
+ * - Drag to other content = same-library sorting / block reorder projection
  */
 export const ContentList: React.FC<ContentListProps> = ({
   contents,
@@ -122,6 +123,12 @@ export const ContentList: React.FC<ContentListProps> = ({
   const selectedContentId = useContentStore((state) => state.selectedContentId);
   const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
   const selectionScope = useSelectionStore((state) => state.selectionScope);
+  const draggedSelectionContentIds = useContentDragSelectionStore(
+    (state) => state.draggedContentIds
+  );
+  const dragSelectionSourceLibraryId = useContentDragSelectionStore(
+    (state) => state.sourceLibraryId
+  );
   const updateContent = useContentStore((state) => state.updateContent);
   const lastAddedContentId = useContentStore((state) => state.lastAddedContentId);
   const clearLastAddedContentId = useContentStore((state) => state.clearLastAddedContentId);
@@ -160,6 +167,13 @@ export const ContentList: React.FC<ContentListProps> = ({
   const orderedSelectedContentIds = useMemo(
     () => (selectionScope === "content-list" ? selectedContentIds : []),
     [selectedContentIds, selectionScope]
+  );
+  const activeDragSelectionContentIds = useMemo(
+    () =>
+      draggedSelectionContentIds.length > 1 && dragSelectionSourceLibraryId === libraryId
+        ? draggedSelectionContentIds
+        : [],
+    [dragSelectionSourceLibraryId, draggedSelectionContentIds, libraryId]
   );
 
   // ============================================================
@@ -646,6 +660,34 @@ export const ContentList: React.FC<ContentListProps> = ({
       return;
     }
 
+    const activeContent = sortedContents[activeIndex];
+    if (!activeContent) {
+      hideDropLine();
+      return;
+    }
+
+    const reorderSelection = resolveSameLibraryReorderSelection(
+      sortedContents,
+      activeContent.id,
+      orderedSelectedContentIdsRef.current
+    );
+    if (!reorderSelection) {
+      hideDropLine();
+      return;
+    }
+
+    const draggedIndices = reorderSelection.draggedContentIds
+      .map((contentId) => contentIdToSortedIndex.get(contentId))
+      .filter((index): index is number => index != null)
+      .sort((a, b) => a - b);
+    if (draggedIndices.length === 0) {
+      hideDropLine();
+      return;
+    }
+
+    const lastDraggedIndex = draggedIndices[draggedIndices.length - 1]!;
+    const draggedIndexSet = new Set(draggedIndices);
+
     const insertionPlacementFromPointer = getVirtualInsertionPlacementFromPointer(
       pointerClientY,
       scrollContainerRect,
@@ -657,8 +699,12 @@ export const ContentList: React.FC<ContentListProps> = ({
     if (insertionIndex == null) {
       const overSortableId = currentDragPreview.overSortableId;
       const overIndex = overSortableId ? sortableIdToIndex.get(overSortableId) : null;
-      if (overIndex != null && overSortableId !== activeSortableId) {
-        insertionIndex = activeIndex < overIndex ? overIndex + 1 : overIndex;
+      if (
+        overIndex != null &&
+        overSortableId !== activeSortableId &&
+        !draggedIndexSet.has(overIndex)
+      ) {
+        insertionIndex = overIndex > lastDraggedIndex ? overIndex + 1 : overIndex;
       }
     }
 
@@ -668,43 +714,35 @@ export const ContentList: React.FC<ContentListProps> = ({
     }
 
     const clampedInsertionIndex = Math.max(0, Math.min(insertionIndex, sortedContents.length));
-    const destinationIndex = resolveDestinationIndexFromInsertion(
-      clampedInsertionIndex,
-      activeIndex,
-      sortedContents.length
-    );
-    const reorderEvaluation = evaluateStarGroupReorder(
+    const reorderResolution = resolveSameLibraryReorder(
       sortedContents,
-      activeIndex,
-      destinationIndex
+      activeContent.id,
+      orderedSelectedContentIdsRef.current,
+      clampedInsertionIndex
     );
-    if (!reorderEvaluation) {
+    if (!reorderResolution) {
       hideDropLine();
       return;
     }
-
-    const projectedInsertionIndex = reorderEvaluation.blocked
-      ? reorderEvaluation.boundaryInsertionIndex
-      : clampedInsertionIndex;
 
     const containerRect = container.getBoundingClientRect();
     const scrollContainerOffsetTop = scrollContainerRect.top - containerRect.top;
     const top =
       getDropLineTopFromInsertionIndex(
-        projectedInsertionIndex,
+        reorderResolution.projectedInsertionIndex,
         insertionOffsets,
         currentScrollContainer
       ) + scrollContainerOffsetTop;
 
     setProjectedDropPlacement(libraryId, {
       activeSortableId,
-      insertionIndex: projectedInsertionIndex,
+      insertionIndex: reorderResolution.projectedInsertionIndex,
     });
 
     setDropLine((prev) => {
       if (
         prev.visible &&
-        prev.blocked === reorderEvaluation.blocked &&
+        prev.blocked === reorderResolution.blocked &&
         Math.abs(prev.top - top) < 0.5
       ) {
         return prev;
@@ -712,11 +750,12 @@ export const ContentList: React.FC<ContentListProps> = ({
       return {
         visible: true,
         top,
-        blocked: reorderEvaluation.blocked,
+        blocked: reorderResolution.blocked,
       };
     });
   }, [
     clearProjectedDropPlacement,
+    contentIdToSortedIndex,
     hideDropLine,
     libraryId,
     resolveActiveScrollContainer,
@@ -1151,6 +1190,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       libraryId,
       activeSortableId: dragPreview.activeSortableId,
       aiOverlayOpenSortableId,
+      activeDragSelectionContentIds,
       selectedContentId,
       selectedContentIds: orderedSelectedContentIds,
       showContentItemTooltip,
@@ -1171,6 +1211,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       libraryId,
       dragPreview.activeSortableId,
       aiOverlayOpenSortableId,
+      activeDragSelectionContentIds,
       selectedContentId,
       orderedSelectedContentIds,
       showContentItemTooltip,

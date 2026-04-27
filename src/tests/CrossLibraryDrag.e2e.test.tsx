@@ -5,6 +5,8 @@ import { useSortable } from "@dnd-kit/sortable";
 import type { DraggableAttributes } from "@dnd-kit/core";
 import { LibraryList, type Library as LibraryListItem } from "../components/LibraryList";
 import { ContentList } from "../components/ContentList";
+import { useContentDragSelectionStore } from "../store";
+import { useSelectionStore } from "../store/useSelectionStore";
 import type { Content } from "../types";
 
 type MonitorCallbacks = Record<string, ((event: unknown) => void) | undefined>;
@@ -104,11 +106,14 @@ describe("Cross-library drag E2E regression", () => {
   const sourceLibraryContents: Content[] = [
     createMockContent({ id: 1, library_id: 1, position: 0, text_value: "First item" }),
     createMockContent({ id: 2, library_id: 1, position: 1, text_value: "Second item" }),
+    createMockContent({ id: 3, library_id: 1, position: 2, text_value: "Third item" }),
   ];
 
   beforeEach(() => {
     vi.clearAllMocks();
     monitorCallbackRegistry = [];
+    useSelectionStore.getState().clearSelection();
+    useContentDragSelectionStore.getState().clearDrag();
     vi.mocked(useDndMonitor).mockImplementation((callbacks) => {
       monitorCallbackRegistry.push(callbacks as MonitorCallbacks);
     });
@@ -198,5 +203,96 @@ describe("Cross-library drag E2E regression", () => {
     expect(sourceItemAfterEnd.style.opacity).toBe("");
     expect(sourceItemAfterEnd.style.pointerEvents).toBe("");
     expect(document.querySelector('[data-testid="drop-line-indicator"]')).toBeNull();
+  });
+
+  it("hides every selected item as soon as a multi-selection drag starts", () => {
+    useSelectionStore.setState({
+      selectedContentIds: [1, 2],
+      selectionScope: "content-list",
+    });
+
+    render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+        <ContentList contents={sourceLibraryContents} libraryId={1} height={360} />
+      </DndContext>
+    );
+
+    emitDragLifecycleEvent("onDragStart", {
+      active: {
+        id: "1-1",
+        data: { current: { type: "content", libraryId: 1 } },
+      },
+    });
+
+    act(() => {
+      useContentDragSelectionStore.getState().beginDrag(1, [1, 2]);
+    });
+
+    const firstSelectedItem = document.querySelector('[data-sortable-id="1-1"]') as HTMLElement;
+    const secondSelectedItem = document.querySelector('[data-sortable-id="2-1"]') as HTMLElement;
+    const unselectedItem = document.querySelector('[data-sortable-id="3-1"]') as HTMLElement;
+
+    expect(firstSelectedItem.style.opacity).toBe("0");
+    expect(firstSelectedItem.style.pointerEvents).toBe("none");
+    expect(firstSelectedItem.dataset.dragSelectionActive).toBe("true");
+    expect(secondSelectedItem.style.opacity).toBe("0");
+    expect(secondSelectedItem.style.pointerEvents).toBe("none");
+    expect(secondSelectedItem.dataset.dragSelectionActive).toBe("true");
+    expect(unselectedItem.style.opacity).toBe("");
+    expect(unselectedItem.style.pointerEvents).toBe("");
+    expect(unselectedItem.dataset.dragSelectionActive).toBe("false");
+
+    emitDragLifecycleEvent("onDragEnd", {});
+    act(() => {
+      useContentDragSelectionStore.getState().clearDrag();
+    });
+
+    expect(firstSelectedItem.style.opacity).toBe("");
+    expect(secondSelectedItem.style.opacity).toBe("");
+    expect(firstSelectedItem.dataset.dragSelectionActive).toBe("false");
+    expect(secondSelectedItem.dataset.dragSelectionActive).toBe("false");
+  });
+
+  it("does not hide extra rows for a single-item drag", () => {
+    render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+        <ContentList contents={sourceLibraryContents} libraryId={1} height={360} />
+      </DndContext>
+    );
+
+    emitDragLifecycleEvent("onDragStart", {
+      active: {
+        id: "1-1",
+        data: { current: { type: "content", libraryId: 1 } },
+      },
+    });
+
+    emitDragLifecycleEvent("onDragMove", {
+      active: {
+        id: "1-1",
+        data: { current: { type: "content", libraryId: 1 } },
+      },
+      over: { id: "2-1" },
+    });
+
+    const firstItem = document.querySelector('[data-sortable-id="1-1"]') as HTMLElement;
+    const secondItem = document.querySelector('[data-sortable-id="2-1"]') as HTMLElement;
+
+    expect(firstItem.style.opacity).toBe("0");
+    expect(secondItem.style.opacity).toBe("");
+    expect(secondItem.style.pointerEvents).toBe("");
+    expect(secondItem.dataset.dragSelectionActive).toBe("false");
   });
 });

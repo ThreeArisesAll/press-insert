@@ -15,6 +15,17 @@ export interface StarGroupReorderEvaluation {
   constrainedDestinationIndex: number;
 }
 
+export interface SameLibraryReorderSelection {
+  draggedContentIds: number[];
+  isMultiDragBlock: boolean;
+}
+
+export interface SameLibraryReorderResolution extends SameLibraryReorderSelection {
+  blocked: boolean;
+  projectedInsertionIndex: number;
+  updatedContents: Content[];
+}
+
 export const sortContentsForDisplay = (a: Content, b: Content): number => {
   if (a.is_starred && !b.is_starred) return -1;
   if (!a.is_starred && b.is_starred) return 1;
@@ -89,5 +100,132 @@ export const evaluateStarGroupReorder = (
     starGroupBounds,
     boundaryInsertionIndex,
     constrainedDestinationIndex,
+  };
+};
+
+/**
+ * Resolve which content IDs should participate in a same-library drag reorder.
+ *
+ * Reorder uses current visual list order instead of click order. To preserve the
+ * existing starred/non-starred partition, block reorder is only enabled when the
+ * selected items in the source library all belong to the same star group as the
+ * dragged anchor item. Mixed-group selections fall back to single-item reorder.
+ */
+export const resolveSameLibraryReorderSelection = (
+  libraryContents: Content[],
+  activeContentId: number,
+  orderedSelectedContentIds: number[]
+): SameLibraryReorderSelection | null => {
+  const activeContent = libraryContents.find((content) => content.id === activeContentId);
+  if (!activeContent) {
+    return null;
+  }
+
+  if (!orderedSelectedContentIds.includes(activeContentId)) {
+    return {
+      draggedContentIds: [activeContentId],
+      isMultiDragBlock: false,
+    };
+  }
+
+  const selectedIdSet = new Set(orderedSelectedContentIds);
+  const visualSelection = libraryContents.filter((content) => selectedIdSet.has(content.id));
+  if (visualSelection.length <= 1) {
+    return {
+      draggedContentIds: [activeContentId],
+      isMultiDragBlock: false,
+    };
+  }
+
+  const allMatchActiveStarState = visualSelection.every(
+    (content) => content.is_starred === activeContent.is_starred
+  );
+  if (!allMatchActiveStarState) {
+    return {
+      draggedContentIds: [activeContentId],
+      isMultiDragBlock: false,
+    };
+  }
+
+  return {
+    draggedContentIds: visualSelection.map((content) => content.id),
+    isMultiDragBlock: true,
+  };
+};
+
+const moveContentBlock = (
+  libraryContents: Content[],
+  draggedContentIds: number[],
+  insertionIndex: number
+): Content[] => {
+  const draggedIdSet = new Set(draggedContentIds);
+  const draggedContents = libraryContents.filter((content) => draggedIdSet.has(content.id));
+  const remainingContents = libraryContents.filter((content) => !draggedIdSet.has(content.id));
+  const removedBeforeInsertion = libraryContents
+    .slice(0, insertionIndex)
+    .filter((content) => draggedIdSet.has(content.id)).length;
+  const adjustedInsertionIndex = Math.max(
+    0,
+    Math.min(insertionIndex - removedBeforeInsertion, remainingContents.length)
+  );
+
+  return [
+    ...remainingContents.slice(0, adjustedInsertionIndex),
+    ...draggedContents,
+    ...remainingContents.slice(adjustedInsertionIndex),
+  ];
+};
+
+/**
+ * Resolve the final reordered contents for a same-library drop using a block-aware
+ * insertion model. The returned contents always keep starred and non-starred
+ * sections separated.
+ */
+export const resolveSameLibraryReorder = (
+  libraryContents: Content[],
+  activeContentId: number,
+  orderedSelectedContentIds: number[],
+  insertionIndex: number
+): SameLibraryReorderResolution | null => {
+  const selection = resolveSameLibraryReorderSelection(
+    libraryContents,
+    activeContentId,
+    orderedSelectedContentIds
+  );
+  if (!selection) {
+    return null;
+  }
+
+  const activeContent = libraryContents.find((content) => content.id === activeContentId);
+  if (!activeContent) {
+    return null;
+  }
+
+  const starGroupBounds = getStarGroupBounds(libraryContents, activeContent.is_starred);
+  if (!starGroupBounds) {
+    return null;
+  }
+
+  const minInsertionIndex = starGroupBounds.start;
+  const maxInsertionIndex = starGroupBounds.end + 1;
+  const projectedInsertionIndex = Math.max(
+    minInsertionIndex,
+    Math.min(insertionIndex, maxInsertionIndex)
+  );
+  const blocked = projectedInsertionIndex !== insertionIndex;
+  const movedContents = moveContentBlock(
+    libraryContents,
+    selection.draggedContentIds,
+    projectedInsertionIndex
+  );
+
+  return {
+    ...selection,
+    blocked,
+    projectedInsertionIndex,
+    updatedContents: movedContents.map((content, index) => ({
+      ...content,
+      position: index,
+    })),
   };
 };

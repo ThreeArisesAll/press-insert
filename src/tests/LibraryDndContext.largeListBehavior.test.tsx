@@ -732,6 +732,111 @@ describe("LibraryDndContext - Large List Behavior", () => {
     });
   });
 
+  it("should reorder a same-library multi-selection as one visual block", async () => {
+    const libraries: Library[] = [createMockLibrary({ id: 1 })];
+    const contents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0, is_starred: false }),
+      createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
+      createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
+      createMockContent({ id: 4, library_id: 1, position: 3, is_starred: false }),
+      createMockContent({ id: 5, library_id: 1, position: 4, is_starred: false }),
+    ];
+    const onReorderContent = vi.fn();
+    const rafSpy = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 0;
+      });
+
+    useSelectionStore.setState({
+      selectedContentIds: [3, 1],
+      selectionScope: "content-list",
+    });
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={contents}
+        onMoveContent={vi.fn()}
+        onReorderContent={onReorderContent}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf("function");
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: "3-1",
+          data: { current: { type: "content" } },
+        },
+        over: {
+          id: "5-1",
+        },
+      });
+    });
+
+    expect(onReorderContent).toHaveBeenCalledTimes(1);
+    const updatedContents = onReorderContent.mock.calls[0][1];
+    expect(updatedContents.map((content: Content) => content.id)).toEqual([2, 4, 5, 1, 3]);
+    rafSpy.mockRestore();
+  });
+
+  it("should fall back to single-item reorder when a multi-selection spans star groups", async () => {
+    const libraries: Library[] = [createMockLibrary({ id: 1 })];
+    const contents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0, is_starred: true }),
+      createMockContent({ id: 2, library_id: 1, position: 1, is_starred: true }),
+      createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
+      createMockContent({ id: 4, library_id: 1, position: 3, is_starred: false }),
+    ];
+    const onReorderContent = vi.fn();
+    const rafSpy = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 0;
+      });
+
+    useSelectionStore.setState({
+      selectedContentIds: [1, 3],
+      selectionScope: "content-list",
+    });
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={contents}
+        onMoveContent={vi.fn()}
+        onReorderContent={onReorderContent}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf("function");
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: "3-1",
+          data: { current: { type: "content" } },
+        },
+        over: {
+          id: "4-1",
+        },
+      });
+    });
+
+    expect(onReorderContent).toHaveBeenCalledTimes(1);
+    const updatedContents = onReorderContent.mock.calls[0][1];
+    expect(updatedContents.map((content: Content) => content.id)).toEqual([1, 2, 4, 3]);
+    rafSpy.mockRestore();
+  });
+
   it("should resolve destination library from composite over id while Shift is pressed", async () => {
     const libraries: Library[] = [
       createMockLibrary({ id: 1, name: "Source" }),

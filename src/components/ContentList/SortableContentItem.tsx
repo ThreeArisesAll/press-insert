@@ -36,6 +36,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
     showContentItemTooltip,
     aiEngineConfig,
     hideWhileDragging = false,
+    isInActiveDragSelection = false,
     onSelect,
     onMiddleClickInsert,
     onToggleStar,
@@ -60,7 +61,10 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
       transition: null, // Disable sortable transition for lower drag CPU cost
     });
 
-    // Keep dragged item attached to pointer and keep item styling static during drag.
+    const shouldApplyUnifiedDragVisual = (isDragging && hideWhileDragging) || isInActiveDragSelection;
+
+    // Keep dragged item attached to pointer and let all members of an
+    // active dragged multi-selection share the same hidden visual.
     const style = useMemo<React.CSSProperties>(
       () => ({
         transform:
@@ -68,12 +72,12 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
             ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
             : undefined,
         zIndex: isDragging ? 10 : undefined,
-        opacity: isDragging && hideWhileDragging ? 0 : undefined,
-        // Keep dragged source row from swallowing pointer hit-tests for rows underneath.
-        pointerEvents: isDragging && hideWhileDragging ? "none" : undefined,
-        transition: "none",
+        opacity: shouldApplyUnifiedDragVisual ? 0 : undefined,
+        // Keep hidden drag-group rows from swallowing pointer hit-tests.
+        pointerEvents: shouldApplyUnifiedDragVisual ? "none" : undefined,
+        transition: shouldApplyUnifiedDragVisual ? "opacity 120ms ease-out" : "none",
       }),
-      [hideWhileDragging, transform, isDragging]
+      [isDragging, shouldApplyUnifiedDragVisual, transform]
     );
 
     // Middle mouse button handler for quick insert
@@ -112,6 +116,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
           onPointerDownCapture: handlePointerDownCapture,
           "data-library-id": libraryId,
           "data-is-dragging": isDragging.toString(), // For CSS-based opacity control
+          "data-drag-selection-active": shouldApplyUnifiedDragVisual.toString(),
           "data-sortable-id": sortableId,
           ...attributes,
           ...listeners,
@@ -123,6 +128,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
         handleMiddleMouseDown,
         handlePointerDownCapture,
         isDragging,
+        shouldApplyUnifiedDragVisual,
         isSelected,
         libraryId,
         listeners,
@@ -188,6 +194,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
       prev.showContentItemTooltip === next.showContentItemTooltip &&
       prev.aiEngineConfig === next.aiEngineConfig &&
       prev.hideWhileDragging === next.hideWhileDragging &&
+      prev.isInActiveDragSelection === next.isInActiveDragSelection &&
       prev.isStarUpdating === next.isStarUpdating
     );
   }

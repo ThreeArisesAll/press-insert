@@ -22,6 +22,7 @@ export type ContainerProps = React.PropsWithoutRef<React.HTMLAttributes<HTMLDivE
     "data-library-id"?: number | string;
     "data-content-item"?: number | string;
     "data-is-dragging"?: string;
+    "data-drag-selection-active"?: string;
     "data-sortable-id"?: string;
   };
 
@@ -114,6 +115,7 @@ export interface SortableContentItemProps {
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
   hideWhileDragging?: boolean;
+  isInActiveDragSelection?: boolean;
   onSelect: (contentId: number, event: React.MouseEvent<HTMLDivElement>) => void;
   onMiddleClickInsert: (contentId: number, e: React.MouseEvent) => void;
   onToggleStar: (contentId: number, e: React.MouseEvent) => void;
@@ -131,6 +133,7 @@ export interface VirtualizedRowProps {
   libraryId: number;
   activeSortableId: string | null;
   aiOverlayOpenSortableId: string | null;
+  activeDragSelectionContentIds: number[];
   selectedContentId: number | null;
   selectedContentIds: number[];
   showContentItemTooltip: boolean;
