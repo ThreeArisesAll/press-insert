@@ -10,7 +10,7 @@ import {
   executeOrderedContentInsert,
   resolveOrderedSelectionMiddleClickInsert,
 } from "../utils/insertExecution";
-import { resolveMoveTargetContentIds } from "../utils/moveSelection";
+import { resolveDeleteTargetContentIds, resolveMoveTargetContentIds } from "../utils/moveSelection";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { getContents, updateContentsPositions } from "../api/tauri";
 import { useAppStore, useContentStore, useModalStore } from "../store";
@@ -236,7 +236,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         );
       },
       onDelete: (contentId: number) => {
-        openDeleteContentModal(contentId);
+        openDeleteContentModal(
+          contentId,
+          resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
+        );
       },
       onApplyAiResult: async (contentId: number, nextValue: string) => {
         const target = contentById.get(contentId);
@@ -375,9 +378,34 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           onSelectResult(results[nextIndex], { ctrlKey: false });
           break;
         }
+        case "Delete": {
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          if (selectedContentId !== null) {
+            const {
+              selectedContentIds: latestSelectedContentIds,
+              selectionScope: latestSelectionScope,
+            } = useSelectionStore.getState();
+            openDeleteContentModal(
+              selectedContentId,
+              resolveDeleteTargetContentIds(
+                selectedContentId,
+                latestSelectionScope === "search-results" ? latestSelectedContentIds : []
+              )
+            );
+          }
+          break;
+        }
       }
     },
-    [contentIdToIndex, isAnyModalOpen, onSelectResult, results, selectedContentId]
+    [
+      contentIdToIndex,
+      isAnyModalOpen,
+      onSelectResult,
+      results,
+      selectedContentId,
+      openDeleteContentModal,
+    ]
   );
 
   useGlobalKeydown(handleGlobalKeyDown, { priority: 20 });

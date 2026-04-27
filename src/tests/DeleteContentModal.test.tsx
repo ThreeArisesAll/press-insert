@@ -13,15 +13,19 @@ const mockModalState = {
   isDeleteContentModalOpen: true,
   closeDeleteContentModal,
   deletingContentId: 1,
+  deletingContentIds: [1],
 };
 
-const mockContentState: { contents: Content[]; removeContent: typeof removeContent } = {
+const setContents = vi.fn();
+
+const mockContentState: {
+  contents: Content[];
+  removeContent: typeof removeContent;
+  setContents: typeof setContents;
+} = {
   contents: [],
   removeContent,
-};
-
-const mockAppState: { deleteContent: typeof deleteAppContent } = {
-  deleteContent: deleteAppContent,
+  setContents,
 };
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -37,9 +41,6 @@ vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
   useContentStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
     selector ? selector(mockContentState) : mockContentState
-  ),
-  useAppStore: vi.fn((selector?: (state: typeof mockAppState) => unknown) =>
-    selector ? selector(mockAppState) : mockAppState
   ),
 }));
 
@@ -61,6 +62,7 @@ describe("DeleteContentModal", () => {
     vi.clearAllMocks();
     mockModalState.isDeleteContentModalOpen = true;
     mockModalState.deletingContentId = 1;
+    mockModalState.deletingContentIds = [1];
     mockContentState.contents = [createContent()];
     vi.mocked(invoke).mockResolvedValue(undefined);
   });
@@ -77,7 +79,7 @@ describe("DeleteContentModal", () => {
     expect(
       screen.getByText("Warning: This content will be permanently lost after deletion.")
     ).toBeInTheDocument();
-    expect(screen.getByText((content) => content.startsWith("ID:"))).toBeInTheDocument();
+    expect(screen.getByText("Rapid ID: 10")).toBeInTheDocument();
   });
 
   it("deletes content when confirm button is clicked", async () => {
@@ -88,8 +90,7 @@ describe("DeleteContentModal", () => {
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith("delete_content", { id: 1 });
     });
-    expect(removeContent).toHaveBeenCalledWith(1);
-    expect(deleteAppContent).toHaveBeenCalledWith(1);
+    expect(setContents).toHaveBeenCalledWith([]);
     expect(closeDeleteContentModal).toHaveBeenCalledTimes(1);
   });
 
@@ -104,8 +105,7 @@ describe("DeleteContentModal", () => {
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith("delete_content", { id: 1 });
     });
-    expect(removeContent).toHaveBeenCalledWith(1);
-    expect(deleteAppContent).toHaveBeenCalledWith(1);
+    expect(setContents).toHaveBeenCalledWith([]);
     expect(closeDeleteContentModal).toHaveBeenCalledTimes(1);
   });
 
@@ -119,9 +119,38 @@ describe("DeleteContentModal", () => {
     await waitFor(() => {
       expect(invoke).not.toHaveBeenCalled();
     });
-    expect(removeContent).not.toHaveBeenCalled();
-    expect(deleteAppContent).not.toHaveBeenCalled();
+    expect(setContents).not.toHaveBeenCalled();
     expect(closeDeleteContentModal).not.toHaveBeenCalled();
+  });
+
+  it("renders bulk delete preview and deletes all selected contents in order", async () => {
+    mockModalState.deletingContentId = 2;
+    mockModalState.deletingContentIds = [2, 1];
+    mockContentState.contents = [
+      createContent({ id: 1, rapid_id: 11, text_value: "First" }),
+      createContent({ id: 2, rapid_id: 22, text_value: "Second" }),
+      createContent({ id: 3, rapid_id: 33, text_value: "Third" }),
+    ];
+
+    render(<DeleteContentModal />);
+
+    expect(screen.getByText("Delete Content Items")).toBeInTheDocument();
+    expect(
+      screen.getByText("You are about to delete these content items. This action cannot be undone!")
+    ).toBeInTheDocument();
+    expect(screen.getByText("2 selected items")).toBeInTheDocument();
+    expect(screen.getByText("Rapid IDs: 22, 11")).toBeInTheDocument();
+    expect(
+      screen.getByText("Warning: These content items will be permanently lost after deletion.")
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenNthCalledWith(1, "delete_content", { id: 2 });
+      expect(invoke).toHaveBeenNthCalledWith(2, "delete_content", { id: 1 });
+    });
+    expect(setContents).toHaveBeenCalledWith([mockContentState.contents[2]]);
   });
 
   it("returns null when target content is missing", () => {

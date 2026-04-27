@@ -7,6 +7,7 @@ import type { Content } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import { useAppStore } from "../store/useAppStore";
 import { useSelectionStore } from "../store/useSelectionStore";
+import { useModalStore } from "../store/useModalStore";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -56,6 +57,7 @@ describe("ContentList multi-select", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useSelectionStore.getState().clearSelection();
+    useModalStore.getState().closeAllModals();
     useAppStore.setState({
       contents,
       selectedContentId: null,
@@ -168,5 +170,45 @@ describe("ContentList multi-select", () => {
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([3]);
     expect(useAppStore.getState().selectedContentId).toBe(3);
+  });
+
+  it("opens batch delete from a selected row's Delete button", () => {
+    const { container } = renderContentList();
+    const firstRow = container.querySelector('[data-content-id="1"]');
+    const secondRow = container.querySelector('[data-content-id="2"]');
+
+    expect(firstRow).not.toBeNull();
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
+
+    const deleteButtons = container.querySelectorAll('button[aria-label="Delete"]');
+    expect(deleteButtons.length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(deleteButtons[0] as HTMLButtonElement);
+
+    const modalState = useModalStore.getState();
+    expect(modalState.isDeleteContentModalOpen).toBe(true);
+    expect(modalState.deletingContentId).toBe(1);
+    expect(modalState.deletingContentIds).toEqual([1, 2]);
+  });
+
+  it("pressing Delete opens batch delete for the ordered content-list selection", () => {
+    renderContentList();
+
+    act(() => {
+      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(3, "content-list");
+      useAppStore.getState().setSelectedContentId(2);
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true })
+      );
+    });
+
+    const modalState = useModalStore.getState();
+    expect(modalState.isDeleteContentModalOpen).toBe(true);
+    expect(modalState.deletingContentId).toBe(2);
+    expect(modalState.deletingContentIds).toEqual([1, 2, 3]);
   });
 });

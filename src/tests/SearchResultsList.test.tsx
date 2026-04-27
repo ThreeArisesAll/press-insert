@@ -218,6 +218,41 @@ describe("SearchResultsList", () => {
     expect(modalState.movingContentIds).toEqual([31, 32, 33]);
   });
 
+  it("opens delete modal with the full ordered search selection when clicking Delete on a selected row", () => {
+    const contents = [
+      createContent({ id: 41, rapid_id: 41, text_value: "First" }),
+      createContent({ id: 42, rapid_id: 42, text_value: "Second" }),
+      createContent({ id: 43, rapid_id: 43, text_value: "Third" }),
+    ];
+
+    act(() => {
+      selectSingleContentInStores(41, "search-results");
+      toggleCtrlSelectedContentInStores(42, "search-results");
+      toggleCtrlSelectedContentInStores(43, "search-results");
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={contents}
+        selectedContentId={43}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    const secondRow = container.querySelector('[data-content-id="42"]');
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.click(within(secondRow as HTMLElement).getByRole("button", { name: "Delete" }));
+
+    const modalState = useModalStore.getState();
+    expect(modalState.isDeleteContentModalOpen).toBe(true);
+    expect(modalState.deletingContentId).toBe(42);
+    expect(modalState.deletingContentIds).toEqual([41, 42, 43]);
+  });
+
   it("does not trigger row selection when activating action button with keyboard", () => {
     const onSelectResult = vi.fn();
     const content = createContent({
@@ -611,6 +646,43 @@ describe("SearchResultsList", () => {
 
     expect(executeContentInsert).not.toHaveBeenCalled();
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2, 3]);
+  });
+
+  it("pressing Delete in search results opens batch delete for the ordered selection", () => {
+    const contents = [
+      createContent({ id: 71, rapid_id: 71, text_value: "First" }),
+      createContent({ id: 72, rapid_id: 72, text_value: "Second" }),
+      createContent({ id: 73, rapid_id: 73, text_value: "Third" }),
+    ];
+
+    act(() => {
+      useAppStore.getState().setContents(contents);
+      selectSingleContentInStores(71, "search-results");
+      toggleCtrlSelectedContentInStores(72, "search-results");
+      toggleCtrlSelectedContentInStores(73, "search-results");
+    });
+
+    render(
+      <SearchResultsList
+        results={contents}
+        selectedContentId={73}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true })
+      );
+    });
+
+    const modalState = useModalStore.getState();
+    expect(modalState.isDeleteContentModalOpen).toBe(true);
+    expect(modalState.deletingContentId).toBe(73);
+    expect(modalState.deletingContentIds).toEqual([71, 72, 73]);
   });
 
   it("auto-scrolls selected search result into view when selection changes", () => {

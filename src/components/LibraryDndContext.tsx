@@ -17,8 +17,8 @@
  * ```tsx
  * <LibraryDndContext
  *   libraries={libraries}
- *   onMoveContent={(contentId, fromLibraryId, toLibraryId) => {
- *     // Handle moving content between libraries
+ *   onMoveContent={(contentIds, fromLibraryId, toLibraryId) => {
+ *     // Handle moving one or more contents between libraries
  *   }}
  * >
  *   <YourLibraryComponents />
@@ -42,12 +42,17 @@ import {
 import { arrayMove } from "@dnd-kit/sortable";
 import { restrictToFirstScrollableAncestor } from "@dnd-kit/modifiers";
 import { Content, Library } from "../types";
-import { useProjectedDropPlacementStore, useProjectedLibraryReorderStore } from "../store";
+import {
+  useProjectedDropPlacementStore,
+  useProjectedLibraryReorderStore,
+  useSelectionStore,
+} from "../store";
 import {
   evaluateStarGroupReorder,
   resolveDestinationIndexFromInsertion,
   sortContentsForDisplay,
 } from "../utils/contentReorder";
+import { resolveMoveTargetContentIds } from "../utils/moveSelection";
 
 const DRAGGING_CURSOR_CLASS = "dragging-cursor-grabbing";
 
@@ -89,7 +94,7 @@ function detectDeviceCapabilities() {
  * @property libraries - Array of libraries for destination target resolution
  * @property contents - Array of all contents for reorder operations
  * @property onMoveContent - Callback invoked when content is moved between libraries
- *                          Receives (contentId, fromLibraryId, toLibraryId)
+ *                          Receives (contentIds, fromLibraryId, toLibraryId)
  * @property onReorderLibraries - Callback invoked when libraries are reordered
  * @property onReorderContent - Callback invoked when content is reordered within the same library
  */
@@ -102,12 +107,12 @@ interface LibraryDndContextProps {
   contents?: Content[];
   /**
    * Callback invoked when content is moved between different libraries
-   * @param contentId - The ID of the content being moved
+   * @param contentIds - The IDs of the contents being moved
    * @param fromLibraryId - The source library ID
    * @param toLibraryId - The destination library ID
    */
   onMoveContent: (
-    contentId: number,
+    contentIds: number[],
     fromLibraryId: number,
     toLibraryId: number
   ) => Promise<void> | void;
@@ -477,9 +482,15 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
           });
           return;
         } else if (over) {
+          const { selectedContentIds, selectionScope } = useSelectionStore.getState();
+          const dragContentIds =
+            selectionScope === "content-list"
+              ? resolveMoveTargetContentIds(contentId, selectedContentIds)
+              : [contentId];
+
           // Different library - trigger move in background so drag cleanup is immediate.
           void Promise.resolve()
-            .then(() => onMoveContent(contentId, fromLibraryId, toLibraryId))
+            .then(() => onMoveContent(dragContentIds, fromLibraryId, toLibraryId))
             .catch((error) => {
               console.error("[LibraryDndContext] Cross-library move failed:", error);
               const message = error instanceof Error ? error.message : String(error);

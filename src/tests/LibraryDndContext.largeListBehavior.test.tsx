@@ -2,7 +2,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { LibraryDndContext } from "../components/LibraryDndContext";
 import type { Content, Library } from "../types";
-import { useProjectedDropPlacementStore, useProjectedLibraryReorderStore } from "../store";
+import {
+  useProjectedDropPlacementStore,
+  useProjectedLibraryReorderStore,
+  useSelectionStore,
+} from "../store";
 import { pointerWithin, rectIntersection } from "@dnd-kit/core";
 
 let capturedCollisionDetection: ((args: any) => any) | null = null;
@@ -56,6 +60,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     capturedSensors = null;
     capturedOnDragEnd = null;
     vi.clearAllMocks();
+    useSelectionStore.getState().clearSelection();
     useProjectedDropPlacementStore.getState().clearAllProjectedDropPlacements();
     useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
   });
@@ -720,7 +725,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     });
 
     expect(onMoveContent).toHaveBeenCalledTimes(1);
-    expect(onMoveContent).toHaveBeenCalledWith(1, 1, 2);
+    expect(onMoveContent).toHaveBeenCalledWith([1], 1, 2);
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
@@ -768,11 +773,57 @@ describe("LibraryDndContext - Large List Behavior", () => {
     });
 
     expect(onMoveContent).toHaveBeenCalledTimes(1);
-    expect(onMoveContent).toHaveBeenCalledWith(1, 1, 2);
+    expect(onMoveContent).toHaveBeenCalledWith([1], 1, 2);
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
     });
+  });
+
+  it("should drag the full ordered content-list selection across libraries", async () => {
+    const libraries: Library[] = [
+      createMockLibrary({ id: 1, name: "Source" }),
+      createMockLibrary({ id: 2, name: "Target" }),
+    ];
+    const contents: Content[] = [
+      createMockContent({ id: 1, library_id: 1, position: 0 }),
+      createMockContent({ id: 2, library_id: 1, position: 1 }),
+      createMockContent({ id: 3, library_id: 1, position: 2 }),
+    ];
+    const onMoveContent = vi.fn();
+
+    useSelectionStore.setState({
+      selectedContentIds: [1, 2, 3],
+      selectionScope: "content-list",
+    });
+
+    render(
+      <LibraryDndContext
+        libraries={libraries}
+        contents={contents}
+        onMoveContent={onMoveContent}
+        onReorderContent={vi.fn()}
+      >
+        <div>Children</div>
+      </LibraryDndContext>
+    );
+
+    expect(capturedOnDragEnd).toBeTypeOf("function");
+
+    await act(async () => {
+      await capturedOnDragEnd?.({
+        active: {
+          id: "2-1",
+          data: { current: { type: "content" } },
+        },
+        over: {
+          id: "library-2",
+        },
+      });
+    });
+
+    expect(onMoveContent).toHaveBeenCalledTimes(1);
+    expect(onMoveContent).toHaveBeenCalledWith([1, 2, 3], 1, 2);
   });
 
   it("should use projected placement when over target is missing", async () => {

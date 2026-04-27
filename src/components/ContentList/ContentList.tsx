@@ -52,7 +52,10 @@ import {
   executeOrderedContentInsert,
   resolveOrderedSelectionMiddleClickInsert,
 } from "../../utils/insertExecution";
-import { resolveMoveTargetContentIds } from "../../utils/moveSelection";
+import {
+  resolveDeleteTargetContentIds,
+  resolveMoveTargetContentIds,
+} from "../../utils/moveSelection";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import {
   insertContentWithPositionShift,
@@ -519,7 +522,17 @@ export const ContentList: React.FC<ContentListProps> = ({
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
           if (currentSelectedContentId !== null) {
-            openDeleteContentModal(currentSelectedContentId);
+            const {
+              selectedContentIds: latestSelectedContentIds,
+              selectionScope: latestSelectionScope,
+            } = useSelectionStore.getState();
+            openDeleteContentModal(
+              currentSelectedContentId,
+              resolveDeleteTargetContentIds(
+                currentSelectedContentId,
+                latestSelectionScope === "content-list" ? latestSelectedContentIds : []
+              )
+            );
           }
           break;
       }
@@ -969,7 +982,10 @@ export const ContentList: React.FC<ContentListProps> = ({
 
   const handleDelete = useCallback(
     (contentId: number) => {
-      openDeleteContentModal(contentId);
+      openDeleteContentModal(
+        contentId,
+        resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
+      );
     },
     [openDeleteContentModal]
   );

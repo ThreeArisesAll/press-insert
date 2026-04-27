@@ -412,6 +412,7 @@ describe("App Escape handling", () => {
         isMoveContentModalOpen: false,
         editingContentId: null,
         deletingContentId: null,
+        deletingContentIds: [],
         movingContentId: null,
         movingContentIds: [],
         isCreateLibraryModalOpen: false,

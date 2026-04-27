@@ -1,39 +1,58 @@
 import React, { useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { useModalStore, useContentStore, useAppStore } from "../../store";
+import { useModalStore, useContentStore } from "../../store";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
+import { clearContentSelectionInStores } from "../../store/selectedContentSync";
 
 /**
  * DeleteContentModal Component
  * Modal for confirming content deletion
  */
 export const DeleteContentModal: React.FC = () => {
-  const { isDeleteContentModalOpen, closeDeleteContentModal, deletingContentId } = useModalStore();
+  const {
+    isDeleteContentModalOpen,
+    closeDeleteContentModal,
+    deletingContentId,
+    deletingContentIds,
+  } = useModalStore();
   const contents = useContentStore((s) => s.contents);
-  const removeContent = useContentStore((s) => s.removeContent);
-  const deleteAppContent = useAppStore((state) => state.deleteContent);
+  const setContents = useContentStore((s) => s.setContents);
+
+  const resolvedDeletingContentIds =
+    deletingContentIds.length > 0
+      ? deletingContentIds
+      : deletingContentId !== null
+      ? [deletingContentId]
+      : [];
+  const deletingContents = resolvedDeletingContentIds
+    .map((contentId) => contents.find((content) => content.id === contentId) ?? null)
+    .filter((content): content is NonNullable<typeof content> => content !== null);
+  const primaryDeletingContent = deletingContents[0] ?? null;
+  const isBulkDelete = deletingContents.length > 1;
 
   // Get content to be deleted
-  const deletingContent = contents.find((c) => c.id === deletingContentId);
-
   // Handle confirm deletion
   const handleConfirm = useCallback(async () => {
-    if (deletingContentId === null) {
+    if (resolvedDeletingContentIds.length === 0) {
       return;
     }
 
     try {
-      await invoke("delete_content", { id: deletingContentId });
-      removeContent(deletingContentId);
-      deleteAppContent(deletingContentId);
+      for (const contentId of resolvedDeletingContentIds) {
+        await invoke("delete_content", { id: contentId });
+      }
+
+      const deletedContentIdSet = new Set(resolvedDeletingContentIds);
+      setContents(contents.filter((content) => !deletedContentIdSet.has(content.id)));
+      clearContentSelectionInStores();
       closeDeleteContentModal();
     } catch (error) {
       console.error("Failed to delete content:", error);
     }
-  }, [deletingContentId, removeContent, deleteAppContent, closeDeleteContentModal]);
+  }, [resolvedDeletingContentIds, setContents, contents, closeDeleteContentModal]);
 
   // Handle close
   const handleClose = useCallback(() => {
@@ -61,25 +80,30 @@ export const DeleteContentModal: React.FC = () => {
     priority: 110,
   });
 
-  if (!deletingContent) {
+  if (!primaryDeletingContent) {
     return null;
   }
 
   const contentPreview =
-    deletingContent.content_type === "text"
-      ? deletingContent.text_value || ""
-      : deletingContent.content_type === "video"
+    primaryDeletingContent.content_type === "text"
+      ? primaryDeletingContent.text_value || ""
+      : primaryDeletingContent.content_type === "video"
       ? "[Video]"
-      : deletingContent.content_type === "audio"
+      : primaryDeletingContent.content_type === "audio"
       ? "[Audio]"
       : "[Image]";
+  const previewRapidIds = deletingContents.map((content) => getContentRapidId(content)).join(", ");
 
   return (
     <ModalTemplate
       isOpen={isDeleteContentModalOpen}
       onClose={handleClose}
       onConfirmShortcut={handleConfirm}
-      title={<span className="text-destructive">Delete Content</span>}
+      title={
+        <span className="text-destructive">
+          {isBulkDelete ? "Delete Content Items" : "Delete Content"}
+        </span>
+      }
       footer={
         <ModalActions>
           <ModalButton variant="surface" onClick={handleClose}>
@@ -93,24 +117,39 @@ export const DeleteContentModal: React.FC = () => {
     >
       {/* Description */}
       <p className="text-sm text-foreground-variant">
-        You are about to delete this content. This action cannot be undone!
+        {isBulkDelete
+          ? "You are about to delete these content items. This action cannot be undone!"
+          : "You are about to delete this content. This action cannot be undone!"}
       </p>
 
       <ModalSection>
         {/* Content preview */}
         <div className="p-4 bg-surface rounded-xl">
-          <p className="text-sm truncate" title={contentPreview}>
-            {contentPreview.slice(0, 100)}
-            {contentPreview.length > 100 ? "..." : ""}
-          </p>
-          <p className="text-sm text-foreground-variant mt-2">
-            Rapid ID: {getContentRapidId(deletingContent)}
-          </p>
+          {isBulkDelete ? (
+            <>
+              <p className="text-sm">{deletingContents.length} selected items</p>
+              <p className="mt-2 text-sm text-foreground-variant truncate" title={previewRapidIds}>
+                Rapid IDs: {previewRapidIds}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm truncate" title={contentPreview}>
+                {contentPreview.slice(0, 100)}
+                {contentPreview.length > 100 ? "..." : ""}
+              </p>
+              <p className="text-sm text-foreground-variant mt-2">
+                Rapid ID: {getContentRapidId(primaryDeletingContent)}
+              </p>
+            </>
+          )}
         </div>
 
         {/* Warning box */}
         <ModalAlert>
-          Warning: This content will be permanently lost after deletion.
+          {isBulkDelete
+            ? "Warning: These content items will be permanently lost after deletion."
+            : "Warning: This content will be permanently lost after deletion."}
         </ModalAlert>
       </ModalSection>
     </ModalTemplate>

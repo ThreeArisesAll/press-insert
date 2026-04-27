@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveMoveTargetContentIds } from "../utils/moveSelection";
+import { resolveDeleteTargetContentIds, resolveMoveTargetContentIds } from "../utils/moveSelection";
 
 describe("resolveMoveTargetContentIds", () => {
   it("returns the full ordered selection when move is triggered from a selected row", () => {
@@ -8,5 +8,10 @@ describe("resolveMoveTargetContentIds", () => {
 
   it("falls back to the clicked row when move is triggered from an unselected row", () => {
     expect(resolveMoveTargetContentIds(9, [3, 2, 1])).toEqual([9]);
+  });
+
+  it("uses the same ordered-selection semantics for delete actions", () => {
+    expect(resolveDeleteTargetContentIds(2, [3, 2, 1])).toEqual([3, 2, 1]);
+    expect(resolveDeleteTargetContentIds(9, [3, 2, 1])).toEqual([9]);
   });
 });

@@ -517,8 +517,8 @@ const App = () => {
   );
 
   const handleMoveContent = useCallback(
-    async (contentId: number, _fromLibraryId: number, toLibraryId: number) => {
-      await moveContentsBetweenLibraries([contentId], toLibraryId);
+    async (contentIds: number[], _fromLibraryId: number, toLibraryId: number) => {
+      await moveContentsBetweenLibraries(contentIds, toLibraryId);
       clearContentSelectionInStores();
     },
     []

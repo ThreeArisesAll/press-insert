@@ -17,6 +17,7 @@ const INITIAL_MODAL_STATE = {
   isMoveContentModalOpen: false,
   editingContentId: null,
   deletingContentId: null,
+  deletingContentIds: [] as number[],
   movingContentId: null,
   movingContentIds: [] as number[],
   isCreateLibraryModalOpen: false,
@@ -47,6 +48,7 @@ export interface ModalStore {
   isMoveContentModalOpen: boolean;
   editingContentId: number | null;
   deletingContentId: number | null;
+  deletingContentIds: number[];
   movingContentId: number | null;
   movingContentIds: number[];
 
@@ -69,7 +71,7 @@ export interface ModalStore {
   closeCreateContentModal: () => void;
   openEditContentModal: (contentId: number) => void;
   closeEditContentModal: () => void;
-  openDeleteContentModal: (contentId: number) => void;
+  openDeleteContentModal: (contentId: number, contentIds?: number[]) => void;
   closeDeleteContentModal: () => void;
   openMoveContentModal: (contentId: number, contentIds?: number[]) => void;
   closeMoveContentModal: () => void;
@@ -131,15 +133,20 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       editingContentId: null,
     }),
 
-  openDeleteContentModal: (contentId) =>
+  openDeleteContentModal: (contentId, contentIds) =>
     set({
       isDeleteContentModalOpen: true,
       deletingContentId: contentId,
+      // Keep the anchor content ID for compatibility while storing the actual
+      // batch delete payload in click order for ordered multi-select deletion.
+      deletingContentIds:
+        contentIds && contentIds.length > 0 ? Array.from(new Set(contentIds)) : [contentId],
     }),
   closeDeleteContentModal: () =>
     set({
       isDeleteContentModalOpen: false,
       deletingContentId: null,
+      deletingContentIds: [],
     }),
 
   openMoveContentModal: (contentId, contentIds) =>

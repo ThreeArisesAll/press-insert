@@ -14,6 +14,7 @@ function resetModalStore() {
     isMoveContentModalOpen: false,
     editingContentId: null,
     deletingContentId: null,
+    deletingContentIds: [],
     movingContentId: null,
     movingContentIds: [],
     isCreateLibraryModalOpen: false,
@@ -37,7 +38,7 @@ describe("useModalStore", () => {
       const store = useModalStore.getState();
       store.openCreateContentModal();
       store.openEditContentModal(42);
-      store.openDeleteContentModal(43);
+      store.openDeleteContentModal(43, [43, 44]);
       store.openMoveContentModal(44, [44, 45]);
     });
 
@@ -48,6 +49,7 @@ describe("useModalStore", () => {
     expect(state.isMoveContentModalOpen).toBe(true);
     expect(state.editingContentId).toBe(42);
     expect(state.deletingContentId).toBe(43);
+    expect(state.deletingContentIds).toEqual([43, 44]);
     expect(state.movingContentId).toBe(44);
     expect(state.movingContentIds).toEqual([44, 45]);
 
@@ -66,6 +68,7 @@ describe("useModalStore", () => {
     expect(state.isMoveContentModalOpen).toBe(false);
     expect(state.editingContentId).toBeNull();
     expect(state.deletingContentId).toBeNull();
+    expect(state.deletingContentIds).toEqual([]);
     expect(state.movingContentId).toBeNull();
     expect(state.movingContentIds).toEqual([]);
   });
@@ -169,7 +172,7 @@ describe("useModalStore", () => {
       store.openLicenseManager();
       store.openCreateContentModal();
       store.openEditContentModal(42);
-      store.openDeleteContentModal(43);
+      store.openDeleteContentModal(43, [43, 44]);
       store.openMoveContentModal(44, [44, 45]);
       store.openCreateLibraryModal();
       store.openRenameLibraryModal(100);
@@ -188,6 +191,7 @@ describe("useModalStore", () => {
     expect(state.isMoveContentModalOpen).toBe(false);
     expect(state.editingContentId).toBeNull();
     expect(state.deletingContentId).toBeNull();
+    expect(state.deletingContentIds).toEqual([]);
     expect(state.movingContentId).toBeNull();
     expect(state.movingContentIds).toEqual([]);
     expect(state.isCreateLibraryModalOpen).toBe(false);
