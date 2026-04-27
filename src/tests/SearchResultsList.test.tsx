@@ -1,13 +1,18 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchResultsList } from "../components/SearchResultsList";
 import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "../components/ContentList/constants";
+import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
 import { useAppStore, useContentStore, useModalStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
+import {
+  selectSingleContentInStores,
+  toggleCtrlSelectedContentInStores,
+} from "../store/selectedContentSync";
 
 vi.mock("../utils/insertExecution", async () => {
   const actual = await vi.importActual<typeof import("../utils/insertExecution")>(
@@ -458,7 +463,7 @@ describe("SearchResultsList", () => {
     );
   });
 
-  it("supports keyboard selection on focused search result rows", () => {
+  it("supports keyboard selection on focused search result rows with Space", () => {
     const onSelectResult = vi.fn();
     const content = createContent({
       id: 13,
@@ -481,14 +486,86 @@ describe("SearchResultsList", () => {
     const row = container.querySelector('[data-content-id="13"]');
     expect(row).not.toBeNull();
     (row as HTMLElement).focus();
+    const spaceEvent = new KeyboardEvent("keydown", {
+      key: " ",
+      bubbles: true,
+      cancelable: true,
+    });
+    (row as HTMLElement).dispatchEvent(spaceEvent);
+    expect(spaceEvent.defaultPrevented).toBe(true);
+    expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: false });
+  });
+
+  it("keeps ordered search-result multi-selection intact when Enter is pressed on a selected row", async () => {
+    const contents = [
+      createContent({ id: 1, rapid_id: 1, text_value: "First result" }),
+      createContent({ id: 2, rapid_id: 2, text_value: "Second result" }),
+      createContent({ id: 3, rapid_id: 3, text_value: "Third result" }),
+    ];
+
+    act(() => {
+      useAppStore.getState().setContents(contents);
+      useContentStore.getState().setSelectedContentId(null);
+      useSelectionStore.getState().clearSelection();
+    });
+
+    renderHook(() => useQuickInsertKeyHandler());
+
+    const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
+      act(() => {
+        if (options?.ctrlKey) {
+          toggleCtrlSelectedContentInStores(content.id, "search-results");
+          return;
+        }
+
+        selectSingleContentInStores(content.id, "search-results");
+      });
+    };
+
+    const SearchResultsHarness = () => {
+      const selectedContentId = useContentStore((state) => state.selectedContentId);
+
+      return (
+        <SearchResultsList
+          results={contents}
+          selectedContentId={selectedContentId}
+          height={320}
+          showContentItemTooltip={true}
+          aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+          onSelectResult={handleSelectResult}
+        />
+      );
+    };
+
+    const { container } = render(<SearchResultsHarness />);
+    const firstRow = container.querySelector('[data-content-id="1"]');
+    const secondRow = container.querySelector('[data-content-id="2"]');
+    const thirdRow = container.querySelector('[data-content-id="3"]');
+
+    expect(firstRow).not.toBeNull();
+    expect(secondRow).not.toBeNull();
+    expect(thirdRow).not.toBeNull();
+
+    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(thirdRow as HTMLElement, { ctrlKey: true });
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2, 3]);
+
+    (secondRow as HTMLElement).focus();
     const enterEvent = new KeyboardEvent("keydown", {
       key: "Enter",
       bubbles: true,
       cancelable: true,
     });
-    (row as HTMLElement).dispatchEvent(enterEvent);
-    expect(enterEvent.defaultPrevented).toBe(false);
-    expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: false });
+    (secondRow as HTMLElement).dispatchEvent(enterEvent);
+
+    await waitFor(() => {
+      expect(executeOrderedContentInsert).toHaveBeenCalledWith(contents);
+    });
+
+    expect(executeContentInsert).not.toHaveBeenCalled();
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2, 3]);
   });
 
   it("auto-scrolls selected search result into view when selection changes", () => {

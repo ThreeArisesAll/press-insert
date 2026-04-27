@@ -406,8 +406,12 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
       if (event.key === " ") {
         event.preventDefault();
+        onSelectResult(content, { ctrlKey: false });
+        return;
       }
-      onSelectResult(content, { ctrlKey: false });
+
+      // Keep Enter aligned with the global quick-insert contract:
+      // do not collapse ordered search-result selection here.
     },
     [onSelectResult]
   );
