@@ -153,9 +153,9 @@ export function MediaContentField({
             <button
               type="button"
               onClick={() => onNoteChange("")}
-              className="text-sm text-foreground-variant transition-colors duration-200 hover:text-foreground"
+              className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary"
             >
-              Remove
+              REMOVE
             </button>
           ) : null}
         </div>
