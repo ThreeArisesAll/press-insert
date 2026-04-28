@@ -45,10 +45,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-6">
         <Clipboard className="w-12 h-12 text-foreground" />
       </div>
-      <h3 className="text-xl font-semibold text-foreground mb-2">This Library is Empty</h3>
+      <h3 className="text-xl font-semibold text-foreground mb-2">This library is empty.</h3>
       <p className="text-foreground-variant mb-6 max-w-xs">
-        Create some content for this library, such as text, images, videos, or audio. You can edit
-        and delete them at any time.
+        Create some content for this library, such as text, images, videos, or audio.
       </p>
       {onCreateContent && (
         <button
