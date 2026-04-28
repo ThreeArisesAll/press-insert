@@ -180,4 +180,17 @@ describe("EditContentModal image preview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Click to change video" }));
     expect(videoInputClickSpy).toHaveBeenCalledTimes(1);
   });
+
+  it("shows and clears the Remove action for existing media text notes", () => {
+    render(<EditContentModal />);
+
+    const noteInput = screen.getByPlaceholderText("Enter text note...");
+    expect(noteInput).toHaveValue("doggy");
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(noteInput).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  });
 });

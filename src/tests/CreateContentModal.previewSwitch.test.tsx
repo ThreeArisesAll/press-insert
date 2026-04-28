@@ -252,4 +252,21 @@ describe("CreateContentModal image preview switching", () => {
     fireEvent.click(screen.getByRole("button", { name: "Click to change video" }));
     expect(videoInputClickSpy).toHaveBeenCalledTimes(1);
   });
+
+  it("shows and clears the Remove action for media text notes", () => {
+    render(<CreateContentModal />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+
+    const noteInput = screen.getByPlaceholderText("Enter text note...");
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+
+    fireEvent.change(noteInput, { target: { value: "media note" } });
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(noteInput).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  });
 });

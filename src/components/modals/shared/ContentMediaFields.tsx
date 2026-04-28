@@ -147,7 +147,18 @@ export function MediaContentField({
         </label>
       )}
       <div className="space-y-2">
-        <p className="text-sm text-foreground">Text Note (Optional)</p>
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-foreground">Text Note (Optional)</p>
+          {noteValue.trim() ? (
+            <button
+              type="button"
+              onClick={() => onNoteChange("")}
+              className="text-sm text-foreground-variant transition-colors duration-200 hover:text-foreground"
+            >
+              Remove
+            </button>
+          ) : null}
+        </div>
         <InputWithExpandButton
           value={noteValue}
           onChange={onNoteChange}

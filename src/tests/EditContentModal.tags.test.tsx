@@ -115,4 +115,17 @@ describe("EditContentModal tags fallback", () => {
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });
+
+  it("clears tags input when Remove is clicked", () => {
+    render(<EditContentModal />);
+
+    const tagsInput = screen.getByPlaceholderText("e.g. work, invoice, urgent");
+    expect(tagsInput).toHaveValue("old");
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(tagsInput).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  });
 });

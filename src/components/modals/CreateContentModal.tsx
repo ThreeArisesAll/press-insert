@@ -804,7 +804,18 @@ export function CreateContentModal(): React.JSX.Element {
         <div className="w-full">{contentFields}</div>
 
         <div className="space-y-2">
-          <p className="text-sm text-foreground">Tags (Optional)</p>
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-foreground">Tags (Optional)</p>
+            {tagsInput.trim() ? (
+              <button
+                type="button"
+                onClick={() => setTagsInput("")}
+                className="text-sm text-foreground-variant transition-colors duration-200 hover:text-foreground"
+              >
+                Remove
+              </button>
+            ) : null}
+          </div>
           <input
             type="text"
             value={tagsInput}

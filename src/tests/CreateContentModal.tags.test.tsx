@@ -139,4 +139,20 @@ describe("CreateContentModal tags fallback", () => {
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });
+
+  it("clears tags input when Remove is clicked", () => {
+    render(<CreateContentModal />);
+
+    const tagsInput = screen.getByPlaceholderText("e.g. work, invoice, urgent");
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+
+    fireEvent.change(tagsInput, {
+      target: { value: "work, urgent" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(tagsInput).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  });
 });
