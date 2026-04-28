@@ -644,10 +644,10 @@ export function EditContentModal(): React.JSX.Element | null {
                 noteImagePreviewUrl ? (
                   <button
                     type="button"
-                    className="text-sm text-foreground-variant hover:text-foreground transition-colors duration-200"
+                    className="text-xs text-foreground-variant hover:text-primary transition-colors duration-200"
                     onClick={handleRemoveNoteImage}
                   >
-                    Remove
+                    REMOVE
                   </button>
                 ) : undefined
               }
