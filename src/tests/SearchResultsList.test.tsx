@@ -253,6 +253,94 @@ describe("SearchResultsList", () => {
     expect(modalState.deletingContentIds).toEqual([41, 42, 43]);
   });
 
+  it("opens move modal with the full ordered search selection from the context menu", async () => {
+    const contents = [
+      createContent({ id: 81, rapid_id: 81, text_value: "First" }),
+      createContent({ id: 82, rapid_id: 82, text_value: "Second" }),
+      createContent({ id: 83, rapid_id: 83, text_value: "Third" }),
+    ];
+
+    act(() => {
+      selectSingleContentInStores(81, "search-results");
+      toggleCtrlSelectedContentInStores(82, "search-results");
+      toggleCtrlSelectedContentInStores(83, "search-results");
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={contents}
+        selectedContentId={83}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    const secondRow = container.querySelector('[data-content-id="82"]');
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
+    const menu = await screen.findByTestId("content-item-context-menu");
+    act(() => {
+      selectSingleContentInStores(82, "search-results");
+    });
+    await waitFor(() => {
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([82]);
+    });
+
+    fireEvent.click(within(menu).getByRole("button", { name: "Move to Another Library" }));
+
+    const modalState = useModalStore.getState();
+    expect(modalState.isMoveContentModalOpen).toBe(true);
+    expect(modalState.movingContentId).toBe(82);
+    expect(modalState.movingContentIds).toEqual([81, 82, 83]);
+  });
+
+  it("opens delete modal with the full ordered search selection from the context menu", async () => {
+    const contents = [
+      createContent({ id: 91, rapid_id: 91, text_value: "First" }),
+      createContent({ id: 92, rapid_id: 92, text_value: "Second" }),
+      createContent({ id: 93, rapid_id: 93, text_value: "Third" }),
+    ];
+
+    act(() => {
+      selectSingleContentInStores(91, "search-results");
+      toggleCtrlSelectedContentInStores(92, "search-results");
+      toggleCtrlSelectedContentInStores(93, "search-results");
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={contents}
+        selectedContentId={93}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    const secondRow = container.querySelector('[data-content-id="92"]');
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
+    const menu = await screen.findByTestId("content-item-context-menu");
+    act(() => {
+      selectSingleContentInStores(92, "search-results");
+    });
+    await waitFor(() => {
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([92]);
+    });
+
+    fireEvent.click(within(menu).getByRole("button", { name: "Delete" }));
+
+    const modalState = useModalStore.getState();
+    expect(modalState.isDeleteContentModalOpen).toBe(true);
+    expect(modalState.deletingContentId).toBe(92);
+    expect(modalState.deletingContentIds).toEqual([91, 92, 93]);
+  });
+
   it("does not trigger row selection when activating action button with keyboard", () => {
     const onSelectResult = vi.fn();
     const content = createContent({

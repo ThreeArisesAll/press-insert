@@ -1021,24 +1021,34 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   const handleDelete = useCallback(
-    (contentId: number) => {
+    (contentId: number, contentIds?: number[]) => {
       openDeleteContentModal(
         contentId,
-        resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
+        contentIds ?? resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
       );
     },
     [openDeleteContentModal]
   );
 
   const handleMove = useCallback(
-    (contentId: number) => {
+    (contentId: number, contentIds?: number[]) => {
       openMoveContentModal(
         contentId,
-        resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
+        contentIds ?? resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
       );
     },
     [openMoveContentModal]
   );
+
+  const handleContextMenuOpen = useCallback((contentId: number) => {
+    if (orderedSelectedContentIdsRef.current.includes(contentId)) {
+      return [...orderedSelectedContentIdsRef.current];
+    }
+
+    const nextSelectedContentIds = selectSingleContentInStores(contentId, "content-list");
+    orderedSelectedContentIdsRef.current = nextSelectedContentIds;
+    return [...nextSelectedContentIds];
+  }, []);
 
   // ============================================================
   // AI 结果应用处理
@@ -1204,6 +1214,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       onDelete: handleDelete,
       onApplyAiResult: handleApplyAiResult,
       onAiOverlayVisibilityChange: handleAiOverlayVisibilityChange,
+      onContextMenuOpen: handleContextMenuOpen,
       onSaveAsNewContent: handleSaveAsNewContent,
       updatingStarIds,
     }),
@@ -1225,6 +1236,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       handleDelete,
       handleApplyAiResult,
       handleAiOverlayVisibilityChange,
+      handleContextMenuOpen,
       handleSaveAsNewContent,
       updatingStarIds,
     ]

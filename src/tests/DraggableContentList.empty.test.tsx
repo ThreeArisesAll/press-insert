@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent, waitFor, screen, act } from "@testing-library/react";
+import { render, fireEvent, waitFor, screen, act, within } from "@testing-library/react";
 import { ContentList } from "../components/ContentList";
 import { DndContext } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
@@ -24,6 +24,10 @@ import type { Content } from "../types";
 const mockDropPlacementStore = {
   setProjectedDropPlacement: vi.fn(),
   clearProjectedDropPlacement: vi.fn(),
+};
+const mockContentDragSelectionStore = {
+  draggedContentIds: [] as number[],
+  sourceLibraryId: null as number | null,
 };
 const mockUpdateAppContent = vi.fn();
 const mockOpenEditContentModal = vi.fn();
@@ -110,6 +114,10 @@ vi.mock("../store", () => ({
   useProjectedDropPlacementStore: vi.fn(
     (selector: (state: typeof mockDropPlacementStore) => unknown) =>
       selector(mockDropPlacementStore)
+  ),
+  useContentDragSelectionStore: vi.fn(
+    (selector: (state: typeof mockContentDragSelectionStore) => unknown) =>
+      selector(mockContentDragSelectionStore)
   ),
   useSelectionStore: vi.fn(
     (
@@ -777,6 +785,62 @@ describe("ContentList - Empty List Handling", () => {
   });
 
   describe("interaction behavior", () => {
+    it("opens move modal with the full ordered content-list selection from the context menu", async () => {
+      mockSelectedContentIds = [1, 2, 3];
+      mockSelectionScope = "content-list";
+      mockSelectedContentId = 3;
+      const mockContents = [
+        createMockContent({ id: 1, position: 0, text_value: "First" }),
+        createMockContent({ id: 2, position: 1, text_value: "Second" }),
+        createMockContent({ id: 3, position: 2, text_value: "Third" }),
+      ];
+
+      const { container } = render(
+        <DndContext onDragEnd={vi.fn()}>
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
+        </DndContext>
+      );
+
+      const secondRow = container.querySelector('[data-content-id="2"]');
+      expect(secondRow).toBeInTheDocument();
+
+      fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
+      const menu = await screen.findByTestId("content-item-context-menu");
+      mockSelectedContentIds.splice(0, mockSelectedContentIds.length, 2);
+
+      fireEvent.click(within(menu).getByRole("button", { name: "Move to Another Library" }));
+
+      expect(mockOpenMoveContentModal).toHaveBeenCalledWith(2, [1, 2, 3]);
+    });
+
+    it("opens delete modal with the full ordered content-list selection from the context menu", async () => {
+      mockSelectedContentIds = [1, 2, 3];
+      mockSelectionScope = "content-list";
+      mockSelectedContentId = 3;
+      const mockContents = [
+        createMockContent({ id: 1, position: 0, text_value: "First" }),
+        createMockContent({ id: 2, position: 1, text_value: "Second" }),
+        createMockContent({ id: 3, position: 2, text_value: "Third" }),
+      ];
+
+      const { container } = render(
+        <DndContext onDragEnd={vi.fn()}>
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
+        </DndContext>
+      );
+
+      const secondRow = container.querySelector('[data-content-id="2"]');
+      expect(secondRow).toBeInTheDocument();
+
+      fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
+      const menu = await screen.findByTestId("content-item-context-menu");
+      mockSelectedContentIds.splice(0, mockSelectedContentIds.length, 2);
+
+      fireEvent.click(within(menu).getByRole("button", { name: "Delete" }));
+
+      expect(mockOpenDeleteContentModal).toHaveBeenCalledWith(2, [1, 2, 3]);
+    });
+
     it("shows tooltip for the AI action button when content item tooltip is enabled", async () => {
       vi.useFakeTimers();
       try {

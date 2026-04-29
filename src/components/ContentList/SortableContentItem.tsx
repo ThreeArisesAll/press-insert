@@ -45,6 +45,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
     onDelete,
     onApplyAiResult,
     onAiOverlayVisibilityChange,
+    onContextMenuOpen,
     onSaveAsNewContent,
     isStarUpdating = false,
   }) => {
@@ -61,7 +62,8 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
       transition: null, // Disable sortable transition for lower drag CPU cost
     });
 
-    const shouldApplyUnifiedDragVisual = (isDragging && hideWhileDragging) || isInActiveDragSelection;
+    const shouldApplyUnifiedDragVisual =
+      (isDragging && hideWhileDragging) || isInActiveDragSelection;
 
     // Keep dragged item attached to pointer and let all members of an
     // active dragged multi-selection share the same hidden visual.
@@ -167,6 +169,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
         showContentItemTooltip={showContentItemTooltip}
         aiEngineConfig={aiEngineConfig}
         onAiOverlayVisibilityChange={handleAiOverlayVisibilityChange}
+        onContextMenuOpen={onContextMenuOpen}
       />
     );
   },
@@ -195,6 +198,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
       prev.aiEngineConfig === next.aiEngineConfig &&
       prev.hideWhileDragging === next.hideWhileDragging &&
       prev.isInActiveDragSelection === next.isInActiveDragSelection &&
+      prev.onContextMenuOpen === next.onContextMenuOpen &&
       prev.isStarUpdating === next.isStarUpdating
     );
   }

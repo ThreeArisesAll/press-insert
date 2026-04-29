@@ -59,6 +59,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     aiEngineConfig,
     showActionButtons = true,
     onAiOverlayVisibilityChange,
+    onContextMenuOpen,
   }) => {
     const { onToggleStar, onEdit, onMove, onDelete, onApplyAiResult, onSaveAsNewContent } = actions;
     const previewTextClassName = `text-xs font-medium truncate min-w-0 ${
@@ -184,6 +185,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const [isContextAiSubmenuOpen, setIsContextAiSubmenuOpen] = useState(false);
     const [contextMenuPosition, setContextMenuPosition] = useState({ left: 0, top: 0 });
     const [contextAiSubmenuPosition, setContextAiSubmenuPosition] = useState({ left: 0, top: 0 });
+    const [contextMenuActionContentIds, setContextMenuActionContentIds] = useState<number[]>([]);
     const aiMenuOptions = useMemo(() => resolveAiMenuOptions(aiEngineConfig), [aiEngineConfig]);
 
     const clampContextMenuCoordinates = useCallback(
@@ -215,6 +217,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const closeContextMenu = useCallback(() => {
       setIsContextMenuOpen(false);
       setIsContextAiSubmenuOpen(false);
+      setContextMenuActionContentIds([]);
     }, []);
 
     const openContextAiSubmenu = useCallback(() => {
@@ -346,6 +349,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       const handleContextMenu = (event: MouseEvent) => {
         event.preventDefault();
         event.stopPropagation();
+        const actionContentIds = onContextMenuOpen?.(content.id) ?? [content.id];
+        setContextMenuActionContentIds([...actionContentIds]);
         const { left, top } = clampContextMenuCoordinates(event.clientX, event.clientY);
         setContextMenuPosition({ left, top });
         setIsContextAiSubmenuOpen(false);
@@ -356,7 +361,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       return () => {
         host.removeEventListener("contextmenu", handleContextMenu);
       };
-    }, [clampContextMenuCoordinates, closeContextMenu, showActionButtons]);
+    }, [
+      clampContextMenuCoordinates,
+      closeContextMenu,
+      content.id,
+      onContextMenuOpen,
+      showActionButtons,
+    ]);
 
     useEffect(() => {
       if (!isContextMenuOpen) {
@@ -503,12 +514,20 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           return;
         }
         if (action === "move") {
-          onMove(content.id);
+          onMove(content.id, contextMenuActionContentIds);
           return;
         }
-        onDelete(content.id);
+        onDelete(content.id, contextMenuActionContentIds);
       },
-      [closeContextMenu, content.id, onDelete, onEdit, onMove, onToggleStar]
+      [
+        closeContextMenu,
+        content.id,
+        contextMenuActionContentIds,
+        onDelete,
+        onEdit,
+        onMove,
+        onToggleStar,
+      ]
     );
 
     // ============================================================

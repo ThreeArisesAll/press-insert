@@ -229,16 +229,17 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       onEdit: (contentId: number) => {
         openEditContentModal(contentId);
       },
-      onMove: (contentId: number) => {
+      onMove: (contentId: number, contentIds?: number[]) => {
         openMoveContentModal(
           contentId,
-          resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
+          contentIds ?? resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
         );
       },
-      onDelete: (contentId: number) => {
+      onDelete: (contentId: number, contentIds?: number[]) => {
         openDeleteContentModal(
           contentId,
-          resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
+          contentIds ??
+            resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
         );
       },
       onApplyAiResult: async (contentId: number, nextValue: string) => {
@@ -285,6 +286,24 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       updateAppContent,
       updateContent,
     ]
+  );
+
+  const handleContextMenuOpen = React.useCallback(
+    (contentId: number) => {
+      if (orderedSelectedContentIdsRef.current.includes(contentId)) {
+        return [...orderedSelectedContentIdsRef.current];
+      }
+
+      const targetContent = contentById.get(contentId);
+      if (!targetContent) {
+        return [contentId];
+      }
+
+      orderedSelectedContentIdsRef.current = [contentId];
+      onSelectResult(targetContent);
+      return [contentId];
+    },
+    [contentById, onSelectResult]
   );
 
   const handleMiddleMouseDown = React.useCallback(
@@ -508,6 +527,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                   isStarUpdating={updatingStarIds.has(content.id)}
                   showContentItemTooltip={showContentItemTooltip}
                   aiEngineConfig={aiEngineConfig}
+                  onContextMenuOpen={handleContextMenuOpen}
                 />
               </div>
             );

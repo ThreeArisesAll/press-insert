@@ -131,7 +131,7 @@ describe("ContentItemBody context menu", () => {
 
     const menu = screen.getByTestId("content-item-context-menu");
     fireEvent.click(within(menu).getByRole("button", { name: "Move to Another Library" }));
-    expect(onMove).toHaveBeenCalledWith(1);
+    expect(onMove).toHaveBeenCalledWith(1, [1]);
     expect(screen.queryByTestId("content-item-context-menu")).not.toBeInTheDocument();
   });
 

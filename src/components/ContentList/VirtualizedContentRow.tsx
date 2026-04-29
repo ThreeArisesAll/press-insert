@@ -47,6 +47,7 @@ export const VirtualizedContentRow = ({
   onDelete,
   onApplyAiResult,
   onAiOverlayVisibilityChange,
+  onContextMenuOpen,
   onSaveAsNewContent,
   updatingStarIds,
 }: RowComponentProps<VirtualizedRowProps>): React.ReactElement | null => {
@@ -84,6 +85,7 @@ export const VirtualizedContentRow = ({
         onDelete={onDelete}
         onApplyAiResult={onApplyAiResult}
         onAiOverlayVisibilityChange={onAiOverlayVisibilityChange}
+        onContextMenuOpen={onContextMenuOpen}
         onSaveAsNewContent={onSaveAsNewContent}
         isStarUpdating={updatingStarIds.has(content.id)}
       />

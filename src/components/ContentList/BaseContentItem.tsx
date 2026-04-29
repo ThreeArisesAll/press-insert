@@ -33,6 +33,7 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   aiEngineConfig,
   showActionButtons = true,
   onAiOverlayVisibilityChange,
+  onContextMenuOpen,
 }) => {
   const { isSelected, containerClassName, idLabelClassName, style, containerProps = {} } = config;
 
@@ -71,6 +72,7 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
         aiEngineConfig={aiEngineConfig}
         showActionButtons={showActionButtons}
         onAiOverlayVisibilityChange={onAiOverlayVisibilityChange}
+        onContextMenuOpen={onContextMenuOpen}
       />
     </div>
   );

@@ -48,8 +48,8 @@ export interface ContentItemRenderConfig {
 export interface ContentItemActions {
   onToggleStar: (contentId: number, e: React.MouseEvent) => void;
   onEdit: (contentId: number) => void;
-  onMove: (contentId: number) => void;
-  onDelete: (contentId: number) => void;
+  onMove: (contentId: number, contentIds?: number[]) => void;
+  onDelete: (contentId: number, contentIds?: number[]) => void;
   onApplyAiResult: (contentId: number, nextValue: string) => Promise<void>;
   onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
 }
@@ -66,6 +66,7 @@ export interface BaseContentItemProps {
   aiEngineConfig: AiEngineConfig;
   showActionButtons?: boolean;
   onAiOverlayVisibilityChange?: (open: boolean) => void;
+  onContextMenuOpen?: (contentId: number) => number[];
 }
 
 export interface ContentItemTooltipProps extends Omit<TooltipProps, "children"> {
@@ -99,6 +100,7 @@ export interface BaseContentItemBodyProps {
   aiEngineConfig: AiEngineConfig;
   showActionButtons: boolean;
   onAiOverlayVisibilityChange?: (open: boolean) => void;
+  onContextMenuOpen?: (contentId: number) => number[];
 }
 
 /**
@@ -120,10 +122,11 @@ export interface SortableContentItemProps {
   onMiddleClickInsert: (contentId: number, e: React.MouseEvent) => void;
   onToggleStar: (contentId: number, e: React.MouseEvent) => void;
   onEdit: (contentId: number) => void;
-  onMove: (contentId: number) => void;
-  onDelete: (contentId: number) => void;
+  onMove: (contentId: number, contentIds?: number[]) => void;
+  onDelete: (contentId: number, contentIds?: number[]) => void;
   onApplyAiResult: (contentId: number, nextValue: string) => Promise<void>;
   onAiOverlayVisibilityChange: (sortableId: string, open: boolean) => void;
+  onContextMenuOpen?: (contentId: number) => number[];
   onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
   isStarUpdating?: boolean;
 }
@@ -142,10 +145,11 @@ export interface VirtualizedRowProps {
   onMiddleClickInsert: (contentId: number, e: React.MouseEvent) => void;
   onToggleStar: (contentId: number, e: React.MouseEvent) => void;
   onEdit: (contentId: number) => void;
-  onMove: (contentId: number) => void;
-  onDelete: (contentId: number) => void;
+  onMove: (contentId: number, contentIds?: number[]) => void;
+  onDelete: (contentId: number, contentIds?: number[]) => void;
   onApplyAiResult: (contentId: number, nextValue: string) => Promise<void>;
   onAiOverlayVisibilityChange: (sortableId: string, open: boolean) => void;
+  onContextMenuOpen?: (contentId: number) => number[];
   onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
   updatingStarIds: Set<number>;
 }
