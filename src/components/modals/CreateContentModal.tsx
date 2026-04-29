@@ -274,6 +274,14 @@ export function CreateContentModal(): React.JSX.Element {
     [noteImagePreviewUrl, closeImagePreview]
   );
 
+  const handleRemoveNoteImage = useCallback(() => {
+    revokeBlobUrl(noteImagePreviewUrl);
+    setNoteImagePreviewUrl("");
+    setSelectedNoteImageFile(null);
+    closeImagePreview();
+    clearFileInput(noteImageInputRef);
+  }, [noteImagePreviewUrl, closeImagePreview]);
+
   useEffect(() => {
     latestImagePreviewUrlRef.current = imagePreviewUrl;
   }, [imagePreviewUrl]);
@@ -617,6 +625,17 @@ export function CreateContentModal(): React.JSX.Element {
           onOpenPreview={() => openImagePreview(noteImagePreviewUrl)}
           onOpenFilePicker={() => noteImageInputRef.current?.click()}
           emptyStateLabel="Click to upload note image"
+          removeAction={
+            noteImagePreviewUrl ? (
+              <button
+                type="button"
+                className="text-xs text-foreground-variant hover:text-primary transition-colors duration-200"
+                onClick={handleRemoveNoteImage}
+              >
+                REMOVE
+              </button>
+            ) : undefined
+          }
         />
       </div>
     );

@@ -217,6 +217,35 @@ describe("CreateContentModal image preview switching", () => {
     expect(noteInputClickSpy).toHaveBeenCalledTimes(1);
   });
 
+  it("shows and clears the Remove action for text note image and closes preview dialog", async () => {
+    render(<CreateContentModal />);
+
+    const noteInput = document.getElementById("note-image-upload") as HTMLInputElement;
+    expect(noteInput).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
+
+    const noteFile = new File(["note"], "note-remove.png", { type: "image/png" });
+    fireEvent.change(noteInput, { target: { files: [noteFile] } });
+
+    await waitFor(() => {
+      expect(screen.getByAltText("Note preview")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /remove/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open note image preview" }));
+    expect(await screen.findByRole("dialog", { name: "Image Preview" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("REMOVE", { selector: "button" }));
+
+    await waitFor(() => {
+      expect(screen.queryByAltText("Note preview")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
+    });
+    expect(noteInput.value).toBe("");
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:note-remove.png");
+  });
+
   it("uses separate actions for video preview playback and video replacement", async () => {
     render(<CreateContentModal />);
 
