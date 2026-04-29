@@ -229,9 +229,30 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       return;
     }
 
+    const resolveFocusedLibraryItem = (event: KeyboardEvent): HTMLElement | null => {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      const targetLibraryItem = target?.closest<HTMLElement>("[data-library-item]") ?? null;
+      if (targetLibraryItem) {
+        return targetLibraryItem;
+      }
+
+      const activeElement = document.activeElement;
+      if (!(activeElement instanceof HTMLElement)) {
+        return null;
+      }
+
+      return activeElement.closest<HTMLElement>("[data-library-item]");
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Shift") {
         setIsShiftPressed(true);
+        return;
+      }
+
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        const focusedLibraryItem = resolveFocusedLibraryItem(event);
+        focusedLibraryItem?.blur();
       }
     };
 

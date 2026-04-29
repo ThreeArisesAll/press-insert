@@ -969,4 +969,73 @@ describe("LibraryList drag cancel cleanup", () => {
 
     expect(currentScrollLeft).toBeGreaterThan(100);
   });
+
+  it("blurs focused library item on ArrowDown when keydown target is the library item", () => {
+    render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    const selectedLibraryItem = document.querySelector('[data-library-item="1"]') as HTMLElement;
+    expect(selectedLibraryItem).toBeTruthy();
+
+    selectedLibraryItem.focus();
+    expect(document.activeElement).toBe(selectedLibraryItem);
+
+    fireEvent.keyDown(selectedLibraryItem, { key: "ArrowDown" });
+    expect(document.activeElement).not.toBe(selectedLibraryItem);
+  });
+
+  it("blurs focused library item on ArrowUp when keydown target is window", () => {
+    render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    const selectedLibraryItem = document.querySelector('[data-library-item="1"]') as HTMLElement;
+    expect(selectedLibraryItem).toBeTruthy();
+
+    selectedLibraryItem.focus();
+    expect(document.activeElement).toBe(selectedLibraryItem);
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    });
+
+    expect(document.activeElement).not.toBe(selectedLibraryItem);
+  });
+
+  it("keeps library item focus on non-updown keys", () => {
+    render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={vi.fn()}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    const selectedLibraryItem = document.querySelector('[data-library-item="1"]') as HTMLElement;
+    expect(selectedLibraryItem).toBeTruthy();
+
+    selectedLibraryItem.focus();
+    expect(document.activeElement).toBe(selectedLibraryItem);
+
+    fireEvent.keyDown(selectedLibraryItem, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(selectedLibraryItem);
+  });
 });
