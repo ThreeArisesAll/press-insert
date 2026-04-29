@@ -511,8 +511,19 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                       "h-full",
                     ].join(" "),
                     containerProps: {
-                      onClick: (event: React.MouseEvent<HTMLDivElement>) =>
-                        onSelectResult(content, { ctrlKey: event.ctrlKey }),
+                      onClick: (event: React.MouseEvent<HTMLDivElement>) => {
+                        if (
+                          event.currentTarget.getAttribute("data-suppress-next-row-click") ===
+                          "true"
+                        ) {
+                          event.currentTarget.removeAttribute("data-suppress-next-row-click");
+                          event.preventDefault();
+                          event.stopPropagation();
+                          return;
+                        }
+
+                        onSelectResult(content, { ctrlKey: event.ctrlKey });
+                      },
                       onMouseDownCapture: (event: React.MouseEvent<HTMLDivElement>) => {
                         void handleMiddleMouseDown(content.id, event);
                       },

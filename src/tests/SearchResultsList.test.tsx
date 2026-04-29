@@ -341,6 +341,91 @@ describe("SearchResultsList", () => {
     expect(modalState.deletingContentIds).toEqual([91, 92, 93]);
   });
 
+  it("keeps search multi-selection when a selected row context menu is followed by a row click", async () => {
+    const contents = [
+      createContent({ id: 101, rapid_id: 101, text_value: "First" }),
+      createContent({ id: 102, rapid_id: 102, text_value: "Second" }),
+      createContent({ id: 103, rapid_id: 103, text_value: "Third" }),
+    ];
+    const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
+      if (options?.ctrlKey) {
+        toggleCtrlSelectedContentInStores(content.id, "search-results");
+        return;
+      }
+
+      selectSingleContentInStores(content.id, "search-results");
+    };
+
+    act(() => {
+      selectSingleContentInStores(101, "search-results");
+      toggleCtrlSelectedContentInStores(102, "search-results");
+      toggleCtrlSelectedContentInStores(103, "search-results");
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={contents}
+        selectedContentId={103}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={handleSelectResult}
+      />
+    );
+
+    const secondRow = container.querySelector('[data-content-id="102"]');
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
+    await screen.findByTestId("content-item-context-menu");
+    fireEvent.click(secondRow as Element);
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([101, 102, 103]);
+    expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+  });
+
+  it("switches an unselected search row context menu to single selection without toggling it off", async () => {
+    const contents = [
+      createContent({ id: 111, rapid_id: 111, text_value: "First" }),
+      createContent({ id: 112, rapid_id: 112, text_value: "Second" }),
+      createContent({ id: 113, rapid_id: 113, text_value: "Third" }),
+    ];
+    const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
+      if (options?.ctrlKey) {
+        toggleCtrlSelectedContentInStores(content.id, "search-results");
+        return;
+      }
+
+      selectSingleContentInStores(content.id, "search-results");
+    };
+
+    act(() => {
+      selectSingleContentInStores(111, "search-results");
+      toggleCtrlSelectedContentInStores(112, "search-results");
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={contents}
+        selectedContentId={112}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={handleSelectResult}
+      />
+    );
+
+    const thirdRow = container.querySelector('[data-content-id="113"]');
+    expect(thirdRow).not.toBeNull();
+
+    fireEvent.contextMenu(thirdRow as Element, { clientX: 160, clientY: 160 });
+    await screen.findByTestId("content-item-context-menu");
+    fireEvent.click(thirdRow as Element);
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([113]);
+    expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+  });
+
   it("does not trigger row selection when activating action button with keyboard", () => {
     const onSelectResult = vi.fn();
     const content = createContent({

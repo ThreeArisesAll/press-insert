@@ -215,6 +215,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     );
 
     const closeContextMenu = useCallback(() => {
+      const host = contextMenuAnchorRef.current?.closest("[data-content-id]");
+      host?.removeAttribute("data-suppress-next-row-click");
       setIsContextMenuOpen(false);
       setIsContextAiSubmenuOpen(false);
       setContextMenuActionContentIds([]);
@@ -349,6 +351,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       const handleContextMenu = (event: MouseEvent) => {
         event.preventDefault();
         event.stopPropagation();
+        host.setAttribute("data-suppress-next-row-click", "true");
         const actionContentIds = onContextMenuOpen?.(content.id) ?? [content.id];
         setContextMenuActionContentIds([...actionContentIds]);
         const { left, top } = clampContextMenuCoordinates(event.clientX, event.clientY);

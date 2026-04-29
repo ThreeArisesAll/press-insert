@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DndContext } from "@dnd-kit/core";
 import { ContentList } from "../components/ContentList";
@@ -210,6 +210,67 @@ describe("ContentList multi-select", () => {
     expect(modalState.isDeleteContentModalOpen).toBe(true);
     expect(modalState.deletingContentId).toBe(1);
     expect(modalState.deletingContentIds).toEqual([1, 2]);
+  });
+
+  it("keeps multi-selection when a selected row context menu is followed by a row click", async () => {
+    const { container } = renderContentList();
+    const firstRow = container.querySelector('[data-content-id="1"]');
+    const secondRow = container.querySelector('[data-content-id="2"]');
+
+    expect(firstRow).not.toBeNull();
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
+
+    fireEvent.contextMenu(secondRow as HTMLElement, { clientX: 160, clientY: 120 });
+    await screen.findByTestId("content-item-context-menu");
+    fireEvent.click(secondRow as HTMLElement);
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2]);
+    expect(useSelectionStore.getState().selectionScope).toBe("content-list");
+    expect(useAppStore.getState().selectedContentId).toBe(2);
+  });
+
+  it("switches an unselected row context menu to single selection without toggling it off", async () => {
+    const { container } = renderContentList();
+    const firstRow = container.querySelector('[data-content-id="1"]');
+    const secondRow = container.querySelector('[data-content-id="2"]');
+    const thirdRow = container.querySelector('[data-content-id="3"]');
+
+    expect(firstRow).not.toBeNull();
+    expect(secondRow).not.toBeNull();
+    expect(thirdRow).not.toBeNull();
+
+    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
+
+    fireEvent.contextMenu(thirdRow as HTMLElement, { clientX: 160, clientY: 160 });
+    await screen.findByTestId("content-item-context-menu");
+    fireEvent.click(thirdRow as HTMLElement);
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([3]);
+    expect(useSelectionStore.getState().selectionScope).toBe("content-list");
+    expect(useAppStore.getState().selectedContentId).toBe(3);
+  });
+
+  it("keeps selection after invoking Move from a selected row context menu", async () => {
+    const { container } = renderContentList();
+    const firstRow = container.querySelector('[data-content-id="1"]');
+    const secondRow = container.querySelector('[data-content-id="2"]');
+
+    expect(firstRow).not.toBeNull();
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
+
+    fireEvent.contextMenu(secondRow as HTMLElement, { clientX: 160, clientY: 120 });
+    const menu = await screen.findByTestId("content-item-context-menu");
+    fireEvent.click(within(menu).getByRole("button", { name: "Move to Another Library" }));
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2]);
+    expect(useModalStore.getState().movingContentIds).toEqual([1, 2]);
   });
 
   it("pressing Delete opens batch delete for the ordered content-list selection", () => {

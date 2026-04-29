@@ -871,6 +871,14 @@ export const ContentList: React.FC<ContentListProps> = ({
   // ============================================================
 
   const handleSelect = useCallback((contentId: number, event: React.MouseEvent<HTMLDivElement>) => {
+    const rowElement = event.currentTarget;
+    if (rowElement.getAttribute("data-suppress-next-row-click") === "true") {
+      rowElement.removeAttribute("data-suppress-next-row-click");
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
     const nextSelectedContentIds = event.ctrlKey
       ? toggleCtrlSelectedContentInStoresRef.current(contentId, "content-list")
       : toggleSingleContentInStoresRef.current(contentId, "content-list");
