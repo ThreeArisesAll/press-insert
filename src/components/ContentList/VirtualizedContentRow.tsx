@@ -45,6 +45,7 @@ export const VirtualizedContentRow = ({
   onMiddleClickInsert,
   onToggleStar,
   onEdit,
+  onInsert,
   onMove,
   onDelete,
   onApplyAiResult,
@@ -89,6 +90,7 @@ export const VirtualizedContentRow = ({
         onMiddleClickInsert={onMiddleClickInsert}
         onToggleStar={onToggleStar}
         onEdit={onEdit}
+        onInsert={onInsert}
         onMove={onMove}
         onDelete={onDelete}
         onApplyAiResult={onApplyAiResult}

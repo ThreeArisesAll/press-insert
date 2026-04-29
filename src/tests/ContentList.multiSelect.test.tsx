@@ -465,6 +465,21 @@ describe("ContentList multi-select", () => {
     expect(useModalStore.getState().editingContentId).toBe(2);
   });
 
+  it("keeps selection after invoking Insert from a selected row context menu", async () => {
+    const { actionRow, menu } = await renderSelectedContextMenu();
+    const actionButton = within(menu).getByRole("button", { name: "Insert" });
+    fireEvent.mouseDown(actionButton);
+    expectContentListSelectionPreserved();
+    fireEvent.click(actionButton);
+    clickActionRow(actionRow);
+
+    expectContentListSelectionPreserved();
+    await waitFor(() => {
+      expect(executeOrderedContentInsert).toHaveBeenCalledWith([contents[0], contents[1]]);
+    });
+    expect(executeContentInsert).not.toHaveBeenCalled();
+  });
+
   it("keeps selection after invoking AI Actions from a selected row context menu", async () => {
     const { actionRow, menu } = await renderSelectedContextMenu();
     const actionButton = within(menu).getByRole("button", {

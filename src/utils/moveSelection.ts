@@ -19,6 +19,13 @@ export function resolveMoveTargetContentIds(
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }
 
+export function resolveInsertTargetContentIds(
+  contentId: number,
+  orderedSelectedContentIds: number[]
+): number[] {
+  return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
+}
+
 export function resolveDeleteTargetContentIds(
   contentId: number,
   orderedSelectedContentIds: number[]

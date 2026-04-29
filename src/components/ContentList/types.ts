@@ -48,6 +48,7 @@ export interface ContentItemRenderConfig {
 export interface ContentItemActions {
   onToggleStar: (contentId: number, e: React.MouseEvent, contentIds?: number[]) => void;
   onEdit: (contentId: number) => void;
+  onInsert: (contentId: number, contentIds?: number[]) => Promise<void>;
   onMove: (contentId: number, contentIds?: number[]) => void;
   onDelete: (contentId: number, contentIds?: number[]) => void;
   onApplyAiResult: (contentId: number, nextValue: string) => Promise<void>;
@@ -128,6 +129,7 @@ export interface SortableContentItemProps {
   onMiddleClickInsert: (contentId: number, e: React.MouseEvent) => void;
   onToggleStar: (contentId: number, e: React.MouseEvent, contentIds?: number[]) => void;
   onEdit: (contentId: number) => void;
+  onInsert: (contentId: number, contentIds?: number[]) => Promise<void>;
   onMove: (contentId: number, contentIds?: number[]) => void;
   onDelete: (contentId: number, contentIds?: number[]) => void;
   onApplyAiResult: (contentId: number, nextValue: string) => Promise<void>;
@@ -152,6 +154,7 @@ export interface VirtualizedRowProps {
   onMiddleClickInsert: (contentId: number, e: React.MouseEvent) => void;
   onToggleStar: (contentId: number, e: React.MouseEvent, contentIds?: number[]) => void;
   onEdit: (contentId: number) => void;
+  onInsert: (contentId: number, contentIds?: number[]) => Promise<void>;
   onMove: (contentId: number, contentIds?: number[]) => void;
   onDelete: (contentId: number, contentIds?: number[]) => void;
   onApplyAiResult: (contentId: number, nextValue: string) => Promise<void>;

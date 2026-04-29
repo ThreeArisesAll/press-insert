@@ -63,7 +63,15 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     onAiOverlayVisibilityChange,
     onContextMenuOpen,
   }) => {
-    const { onToggleStar, onEdit, onMove, onDelete, onApplyAiResult, onSaveAsNewContent } = actions;
+    const {
+      onToggleStar,
+      onEdit,
+      onInsert,
+      onMove,
+      onDelete,
+      onApplyAiResult,
+      onSaveAsNewContent,
+    } = actions;
     const previewTextClassName = `text-xs font-medium truncate min-w-0 ${
       isSelected ? "text-background" : ""
     }`.trim();
@@ -570,7 +578,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     }, [contextMenuActionContentIds, resolveStarActionLabel, starActionTargetContentIds]);
 
     const handleContextMenuAction = useCallback(
-      (action: "star" | "edit" | "move" | "delete", event: React.MouseEvent<HTMLButtonElement>) => {
+      (
+        action: "star" | "edit" | "insert" | "move" | "delete",
+        event: React.MouseEvent<HTMLButtonElement>
+      ) => {
         event.stopPropagation();
         suppressNextRowClick({ autoClearAfterMs: 250 });
         closeContextMenu({ preserveRowClickSuppression: true });
@@ -581,6 +592,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         }
         if (action === "edit") {
           onEdit(content.id);
+          return;
+        }
+        if (action === "insert") {
+          void onInsert(content.id, contextMenuActionContentIds);
           return;
         }
         if (action === "move") {
@@ -595,6 +610,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         contextMenuActionContentIds,
         onDelete,
         onEdit,
+        onInsert,
         onMove,
         onToggleStar,
       ]
@@ -926,9 +942,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   <button
                     type="button"
                     className={`${contextMenuButtonClassName} rounded-t-sm`}
-                    onClick={(event) => handleContextMenuAction("star", event)}
+                    onClick={(event) => handleContextMenuAction("insert", event)}
                   >
-                    {resolveCurrentStarActionLabel()}
+                    Insert
                   </button>
                   <button
                     type="button"
@@ -936,6 +952,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     onClick={(event) => handleContextMenuAction("edit", event)}
                   >
                     Edit
+                  </button>
+                  <button
+                    type="button"
+                    className={contextMenuButtonClassName}
+                    onClick={(event) => handleContextMenuAction("star", event)}
+                  >
+                    {resolveCurrentStarActionLabel()}
                   </button>
                   <button
                     type="button"

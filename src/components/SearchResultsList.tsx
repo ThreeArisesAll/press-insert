@@ -10,7 +10,11 @@ import {
   executeOrderedContentInsert,
   resolveOrderedSelectionMiddleClickInsert,
 } from "../utils/insertExecution";
-import { resolveDeleteTargetContentIds, resolveMoveTargetContentIds } from "../utils/moveSelection";
+import {
+  resolveDeleteTargetContentIds,
+  resolveInsertTargetContentIds,
+  resolveMoveTargetContentIds,
+} from "../utils/moveSelection";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { getContents, updateContentsPositions } from "../api/tauri";
 import { useAppStore, useContentStore, useModalStore } from "../store";
@@ -295,6 +299,18 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       },
       onEdit: (contentId: number) => {
         openEditContentModal(contentId);
+      },
+      onInsert: async (contentId: number, contentIds?: number[]) => {
+        const targetContentIds =
+          contentIds ??
+          resolveInsertTargetContentIds(contentId, orderedSelectedContentIdsRef.current);
+        const orderedContents = targetContentIds.map((id) => contentById.get(id) ?? null);
+
+        try {
+          await executeOrderedContentInsert(orderedContents);
+        } catch (error) {
+          console.error("[SearchResultsList] Context menu insert failed:", error);
+        }
       },
       onMove: (contentId: number, contentIds?: number[]) => {
         openMoveContentModal(

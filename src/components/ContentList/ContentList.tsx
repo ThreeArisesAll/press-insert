@@ -56,6 +56,7 @@ import {
 } from "../../utils/insertExecution";
 import {
   resolveDeleteTargetContentIds,
+  resolveInsertTargetContentIds,
   resolveMoveTargetContentIds,
 } from "../../utils/moveSelection";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
@@ -1105,6 +1106,18 @@ export const ContentList: React.FC<ContentListProps> = ({
     [openEditContentModal]
   );
 
+  const handleInsert = useCallback(async (contentId: number, contentIds?: number[]) => {
+    const targetContentIds =
+      contentIds ?? resolveInsertTargetContentIds(contentId, orderedSelectedContentIdsRef.current);
+    const orderedContents = targetContentIds.map((id) => contentByIdRef.current.get(id) ?? null);
+
+    try {
+      await executeOrderedContentInsert(orderedContents);
+    } catch (error) {
+      console.error("[ContentList] Context menu insert failed:", error);
+    }
+  }, []);
+
   const handleDelete = useCallback(
     (contentId: number, contentIds?: number[]) => {
       openDeleteContentModal(
@@ -1296,6 +1309,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       onMiddleClickInsert: handleMiddleClickInsert,
       onToggleStar: handleToggleStar,
       onEdit: handleEdit,
+      onInsert: handleInsert,
       onMove: handleMove,
       onDelete: handleDelete,
       onApplyAiResult: handleApplyAiResult,
@@ -1319,6 +1333,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       handleMiddleClickInsert,
       handleToggleStar,
       handleEdit,
+      handleInsert,
       handleMove,
       handleDelete,
       handleApplyAiResult,

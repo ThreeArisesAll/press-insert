@@ -427,6 +427,49 @@ describe("SearchResultsList", () => {
     expect(modalState.movingContentIds).toEqual([81, 82, 83]);
   });
 
+  it("inserts the full ordered search selection from the context menu", async () => {
+    const first = createContent({ id: 84, rapid_id: 84, text_value: "First" });
+    const second = createContent({ id: 85, rapid_id: 85, text_value: "Second" });
+    const third = createContent({ id: 86, rapid_id: 86, text_value: "Third" });
+    const contents = [first, second, third];
+
+    act(() => {
+      selectSingleContentInStores(84, "search-results");
+      toggleCtrlSelectedContentInStores(85, "search-results");
+      toggleCtrlSelectedContentInStores(86, "search-results");
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={contents}
+        selectedContentId={86}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    const secondRow = container.querySelector('[data-content-id="85"]');
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
+    const menu = await screen.findByTestId("content-item-context-menu");
+    act(() => {
+      selectSingleContentInStores(85, "search-results");
+    });
+    await waitFor(() => {
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([85]);
+    });
+
+    fireEvent.click(within(menu).getByRole("button", { name: "Insert" }));
+
+    await waitFor(() => {
+      expect(executeOrderedContentInsert).toHaveBeenCalledWith([first, second, third]);
+    });
+    expect(executeContentInsert).not.toHaveBeenCalled();
+  });
+
   it("opens delete modal with the full ordered search selection from the context menu", async () => {
     const contents = [
       createContent({ id: 91, rapid_id: 91, text_value: "First" }),

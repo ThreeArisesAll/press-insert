@@ -63,6 +63,7 @@ describe("ContentItemBody context menu", () => {
   it("opens context menu with action items on right click", () => {
     const onToggleStar = vi.fn();
     const onEdit = vi.fn();
+    const onInsert = vi.fn(async () => undefined);
     const onMove = vi.fn();
     const onDelete = vi.fn();
 
@@ -75,6 +76,7 @@ describe("ContentItemBody context menu", () => {
           actions={{
             onToggleStar,
             onEdit,
+            onInsert,
             onMove,
             onDelete,
             onApplyAiResult: vi.fn(async () => undefined),
@@ -83,6 +85,8 @@ describe("ContentItemBody context menu", () => {
           showContentItemTooltip={false}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
           showActionButtons={true}
+          starActionTargetContentIds={[1]}
+          resolveStarActionLabel={() => "Star"}
         />
       </div>
     );
@@ -94,11 +98,54 @@ describe("ContentItemBody context menu", () => {
     const menu = screen.getByTestId("content-item-context-menu");
     expect(menu).toBeInTheDocument();
     const scoped = within(menu);
+    expect(
+      scoped
+        .getAllByRole("button")
+        .map((button) => (button.textContent?.trim() ?? "").replace(/>$/, ""))
+    ).toEqual(["Insert", "Edit", "Star", "Move to Another Library", "AI Actions", "Delete"]);
     expect(scoped.getByRole("button", { name: "Star" })).toBeInTheDocument();
     expect(scoped.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(scoped.getByRole("button", { name: "Insert" })).toBeInTheDocument();
     expect(scoped.getByRole("button", { name: "Move to Another Library" })).toBeInTheDocument();
     expect(scoped.getByRole("button", { name: "AI Actions" })).toBeInTheDocument();
     expect(scoped.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+  });
+
+  it("runs insert action from context menu", () => {
+    const onInsert = vi.fn(async () => undefined);
+
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody
+          content={createContent()}
+          isSelected={false}
+          idLabelClassName=""
+          actions={{
+            onToggleStar: vi.fn(),
+            onEdit: vi.fn(),
+            onInsert,
+            onMove: vi.fn(),
+            onDelete: vi.fn(),
+            onApplyAiResult: vi.fn(async () => undefined),
+          }}
+          isStarUpdating={false}
+          showContentItemTooltip={false}
+          aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+          showActionButtons={true}
+          starActionTargetContentIds={[1]}
+          resolveStarActionLabel={() => "Star"}
+        />
+      </div>
+    );
+
+    const host = container.querySelector("[data-content-id='1']");
+    expect(host).toBeTruthy();
+    fireEvent.contextMenu(host as Element, { clientX: 120, clientY: 100 });
+
+    const menu = screen.getByTestId("content-item-context-menu");
+    fireEvent.click(within(menu).getByRole("button", { name: "Insert" }));
+    expect(onInsert).toHaveBeenCalledWith(1, [1]);
+    expect(screen.queryByTestId("content-item-context-menu")).not.toBeInTheDocument();
   });
 
   it("runs move action from context menu", () => {
@@ -113,6 +160,7 @@ describe("ContentItemBody context menu", () => {
           actions={{
             onToggleStar: vi.fn(),
             onEdit: vi.fn(),
+            onInsert: vi.fn(async () => undefined),
             onMove,
             onDelete: vi.fn(),
             onApplyAiResult: vi.fn(async () => undefined),
@@ -121,6 +169,8 @@ describe("ContentItemBody context menu", () => {
           showContentItemTooltip={false}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
           showActionButtons={true}
+          starActionTargetContentIds={[1]}
+          resolveStarActionLabel={() => "Star"}
         />
       </div>
     );
@@ -145,6 +195,7 @@ describe("ContentItemBody context menu", () => {
           actions={{
             onToggleStar: vi.fn(),
             onEdit: vi.fn(),
+            onInsert: vi.fn(async () => undefined),
             onMove: vi.fn(),
             onDelete: vi.fn(),
             onApplyAiResult: vi.fn(async () => undefined),
@@ -153,6 +204,8 @@ describe("ContentItemBody context menu", () => {
           showContentItemTooltip={false}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
           showActionButtons={true}
+          starActionTargetContentIds={[1]}
+          resolveStarActionLabel={() => "Star"}
         />
       </div>
     );
@@ -233,6 +286,7 @@ describe("ContentItemBody context menu", () => {
           actions={{
             onToggleStar: vi.fn(),
             onEdit: vi.fn(),
+            onInsert: vi.fn(async () => undefined),
             onMove: vi.fn(),
             onDelete: vi.fn(),
             onApplyAiResult: vi.fn(async () => undefined),
@@ -241,6 +295,8 @@ describe("ContentItemBody context menu", () => {
           showContentItemTooltip={false}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
           showActionButtons={true}
+          starActionTargetContentIds={[1]}
+          resolveStarActionLabel={() => "Star"}
         />
       </div>
     );

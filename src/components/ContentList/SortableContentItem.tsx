@@ -43,6 +43,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
     onMiddleClickInsert,
     onToggleStar,
     onEdit,
+    onInsert,
     onMove,
     onDelete,
     onApplyAiResult,
@@ -147,12 +148,13 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
       () => ({
         onToggleStar,
         onEdit,
+        onInsert,
         onMove,
         onDelete,
         onApplyAiResult,
         onSaveAsNewContent,
       }),
-      [onApplyAiResult, onDelete, onEdit, onMove, onToggleStar, onSaveAsNewContent]
+      [onApplyAiResult, onDelete, onEdit, onInsert, onMove, onToggleStar, onSaveAsNewContent]
     );
 
     const handleAiOverlayVisibilityChange = useCallback(
