@@ -116,8 +116,22 @@ const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
     [library.id, registerItemNode, setNodeRef]
   );
 
-  // Prepare DnD props for LibraryItem (only for non-clipboard libraries)
-  const dndProps = library.isClipboardHistory ? {} : { ...attributes, ...listeners };
+  // Keep Enter as library selection/confirm key and prevent it from
+  // activating keyboard-based sortable drag.
+  const dndKeyDownListener = listeners?.onKeyDown;
+  const filteredDndListeners = library.isClipboardHistory
+    ? {}
+    : {
+        ...listeners,
+        onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            onSelect();
+            return;
+          }
+          dndKeyDownListener?.(event);
+        },
+      };
 
   const item = (
     <div ref={handleNodeRef} style={style}>
@@ -132,7 +146,8 @@ const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
         onContextMenu={onContextMenu}
         onRename={onRename}
         onDelete={onDelete}
-        dndAttributes={dndProps}
+        dndAttributes={library.isClipboardHistory ? {} : attributes}
+        dndListeners={filteredDndListeners}
       />
     </div>
   );

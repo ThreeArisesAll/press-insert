@@ -1038,4 +1038,32 @@ describe("LibraryList drag cancel cleanup", () => {
     fireEvent.keyDown(selectedLibraryItem, { key: "ArrowLeft" });
     expect(document.activeElement).toBe(selectedLibraryItem);
   });
+
+  it("keeps Enter as selection and does not start library reorder visuals", () => {
+    const onSelectLibrary = vi.fn();
+
+    render(
+      <DndContext onDragEnd={vi.fn()}>
+        <LibraryList
+          libraries={libraries}
+          selectedLibraryId="1"
+          onSelectLibrary={onSelectLibrary}
+          onReorder={vi.fn()}
+        />
+      </DndContext>
+    );
+
+    const selectedLibraryItem = document.querySelector('[data-library-item="1"]') as HTMLElement;
+    expect(selectedLibraryItem).toBeTruthy();
+
+    selectedLibraryItem.focus();
+    fireEvent.keyDown(selectedLibraryItem, { key: "Enter" });
+
+    expect(onSelectLibrary).toHaveBeenCalledWith("1");
+    expect(onSelectLibrary).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("library-drop-line-indicator")).toBeNull();
+    expect(
+      useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()
+    ).toBeNull();
+  });
 });
