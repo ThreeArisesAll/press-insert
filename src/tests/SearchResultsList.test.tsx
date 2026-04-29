@@ -341,6 +341,47 @@ describe("SearchResultsList", () => {
     expect(modalState.deletingContentIds).toEqual([91, 92, 93]);
   });
 
+  it("keeps search selection during context menu action mouse down", async () => {
+    const contents = [
+      createContent({ id: 94, rapid_id: 94, text_value: "First" }),
+      createContent({ id: 95, rapid_id: 95, text_value: "Second" }),
+      createContent({ id: 96, rapid_id: 96, text_value: "Third" }),
+    ];
+
+    act(() => {
+      selectSingleContentInStores(94, "search-results");
+      toggleCtrlSelectedContentInStores(95, "search-results");
+      toggleCtrlSelectedContentInStores(96, "search-results");
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={contents}
+        selectedContentId={96}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    const secondRow = container.querySelector('[data-content-id="95"]');
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
+    const menu = await screen.findByTestId("content-item-context-menu");
+    const actionButton = within(menu).getByRole("button", { name: "Delete" });
+    fireEvent.mouseDown(actionButton);
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([94, 95, 96]);
+    expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+
+    fireEvent.click(actionButton);
+
+    const modalState = useModalStore.getState();
+    expect(modalState.deletingContentIds).toEqual([94, 95, 96]);
+  });
+
   it("keeps search multi-selection when a selected row context menu is followed by a row click", async () => {
     const contents = [
       createContent({ id: 101, rapid_id: 101, text_value: "First" }),

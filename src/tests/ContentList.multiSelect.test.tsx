@@ -2,6 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DndContext } from "@dnd-kit/core";
+import { invoke } from "@tauri-apps/api/core";
 import { ContentList } from "../components/ContentList";
 import type { Content } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
@@ -56,6 +57,19 @@ describe("ContentList multi-select", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(invoke).mockImplementation((command, args) => {
+      if (command === "update_content_starred") {
+        const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
+        const target = contents.find((content) => content.id === input?.id) ?? contents[0];
+        return Promise.resolve({
+          ...target,
+          is_starred: input?.is_starred ?? !target.is_starred,
+          updated_at: 2,
+        });
+      }
+
+      return Promise.resolve(undefined);
+    });
     useSelectionStore.getState().clearSelection();
     useModalStore.getState().closeAllModals();
     useAppStore.setState({
@@ -77,6 +91,39 @@ describe("ContentList multi-select", () => {
         />
       </DndContext>
     );
+  }
+
+  async function renderSelectedContextMenu(actionRowId = 2) {
+    const renderResult = renderContentList();
+    const firstRow = renderResult.container.querySelector('[data-content-id="1"]');
+    const secondRow = renderResult.container.querySelector('[data-content-id="2"]');
+    const actionRow = renderResult.container.querySelector(`[data-content-id="${actionRowId}"]`);
+
+    expect(firstRow).not.toBeNull();
+    expect(secondRow).not.toBeNull();
+    expect(actionRow).not.toBeNull();
+
+    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
+    fireEvent.contextMenu(actionRow as HTMLElement, { clientX: 160, clientY: 120 });
+
+    return {
+      ...renderResult,
+      actionRow: actionRow as HTMLElement,
+      menu: await screen.findByTestId("content-item-context-menu"),
+    };
+  }
+
+  function expectContentListSelectionPreserved() {
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2]);
+    expect(useSelectionStore.getState().selectionScope).toBe("content-list");
+    expect(useAppStore.getState().selectedContentId).toBe(2);
+  }
+
+  function clickActionRow(actionRow: HTMLElement) {
+    fireEvent.mouseDown(actionRow);
+    fireEvent.mouseUp(actionRow);
+    fireEvent.click(actionRow);
   }
 
   it("toggles off a single selected item with a plain click", () => {
@@ -259,22 +306,64 @@ describe("ContentList multi-select", () => {
   });
 
   it("keeps selection after invoking Move from a selected row context menu", async () => {
-    const { container } = renderContentList();
-    const firstRow = container.querySelector('[data-content-id="1"]');
-    const secondRow = container.querySelector('[data-content-id="2"]');
+    const { actionRow, menu } = await renderSelectedContextMenu();
+    const actionButton = within(menu).getByRole("button", { name: "Move to Another Library" });
+    fireEvent.mouseDown(actionButton);
+    expectContentListSelectionPreserved();
+    fireEvent.click(actionButton);
+    clickActionRow(actionRow);
 
-    expect(firstRow).not.toBeNull();
-    expect(secondRow).not.toBeNull();
-
-    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
-    fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
-
-    fireEvent.contextMenu(secondRow as HTMLElement, { clientX: 160, clientY: 120 });
-    const menu = await screen.findByTestId("content-item-context-menu");
-    fireEvent.click(within(menu).getByRole("button", { name: "Move to Another Library" }));
-
-    expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2]);
+    expectContentListSelectionPreserved();
     expect(useModalStore.getState().movingContentIds).toEqual([1, 2]);
+  });
+
+  it("keeps selection after invoking Star from a selected row context menu", async () => {
+    const { actionRow, menu } = await renderSelectedContextMenu();
+    const actionButton = within(menu).getByRole("button", { name: "Star" });
+    fireEvent.mouseDown(actionButton);
+    expectContentListSelectionPreserved();
+    fireEvent.click(actionButton);
+    clickActionRow(actionRow);
+
+    expectContentListSelectionPreserved();
+  });
+
+  it("keeps selection after invoking Edit from a selected row context menu", async () => {
+    const { actionRow, menu } = await renderSelectedContextMenu();
+    const actionButton = within(menu).getByRole("button", { name: "Edit" });
+    fireEvent.mouseDown(actionButton);
+    expectContentListSelectionPreserved();
+    fireEvent.click(actionButton);
+    clickActionRow(actionRow);
+
+    expectContentListSelectionPreserved();
+    expect(useModalStore.getState().isEditContentModalOpen).toBe(true);
+    expect(useModalStore.getState().editingContentId).toBe(2);
+  });
+
+  it("keeps selection after invoking AI Actions from a selected row context menu", async () => {
+    const { actionRow, menu } = await renderSelectedContextMenu();
+    const actionButton = within(menu).getByRole("button", { name: "AI Actions" });
+    fireEvent.mouseDown(actionButton);
+    expectContentListSelectionPreserved();
+    fireEvent.click(actionButton);
+    expect(screen.getByTestId("content-item-context-ai-submenu")).toBeInTheDocument();
+    clickActionRow(actionRow);
+
+    expectContentListSelectionPreserved();
+  });
+
+  it("keeps selection after invoking Delete from a selected row context menu", async () => {
+    const { actionRow, menu } = await renderSelectedContextMenu();
+    const actionButton = within(menu).getByRole("button", { name: "Delete" });
+    fireEvent.mouseDown(actionButton);
+    expectContentListSelectionPreserved();
+    fireEvent.click(actionButton);
+    clickActionRow(actionRow);
+
+    expectContentListSelectionPreserved();
+    expect(useModalStore.getState().isDeleteContentModalOpen).toBe(true);
+    expect(useModalStore.getState().deletingContentIds).toEqual([1, 2]);
   });
 
   it("pressing Delete opens batch delete for the ordered content-list selection", () => {

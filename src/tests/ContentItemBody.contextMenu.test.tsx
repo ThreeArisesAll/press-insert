@@ -168,6 +168,7 @@ describe("ContentItemBody context menu", () => {
 
     fireEvent.click(within(submenu).getByRole("button", { name: /Translation$/ }));
     expect(mockRunAiActionById).toHaveBeenCalledWith("builtin:translation");
+    expect((host as HTMLElement).getAttribute("data-suppress-next-row-click")).toBe("true");
   });
 
   it("repositions menu and AI submenu to stay within viewport bounds", async () => {

@@ -894,6 +894,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     const target = e.target as HTMLElement | null;
     if (!target) return;
     if (target.closest("[data-content-id]")) return;
+    if (target.closest('[data-content-context-menu="true"]')) return;
 
     clearContentSelectionInStoresRef.current();
     blurActiveElementRef.current();

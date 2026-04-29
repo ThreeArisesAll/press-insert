@@ -176,6 +176,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const contextMenuAnchorRef = useRef<HTMLDivElement | null>(null);
     const contextMenuRef = useRef<HTMLDivElement | null>(null);
     const contextMenuAiSubmenuRef = useRef<HTMLDivElement | null>(null);
+    const rowClickSuppressionTimeoutRef = useRef<number | null>(null);
 
     // ============================================================
     // 右键菜单状态
@@ -214,15 +215,52 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       []
     );
 
-    const closeContextMenu = useCallback((options?: { preserveRowClickSuppression?: boolean }) => {
-      const host = contextMenuAnchorRef.current?.closest("[data-content-id]");
-      if (!options?.preserveRowClickSuppression) {
-        host?.removeAttribute("data-suppress-next-row-click");
+    const clearRowClickSuppressionTimeout = useCallback(() => {
+      if (rowClickSuppressionTimeoutRef.current === null) {
+        return;
       }
-      setIsContextMenuOpen(false);
-      setIsContextAiSubmenuOpen(false);
-      setContextMenuActionContentIds([]);
+
+      window.clearTimeout(rowClickSuppressionTimeoutRef.current);
+      rowClickSuppressionTimeoutRef.current = null;
     }, []);
+
+    const clearRowClickSuppression = useCallback(() => {
+      clearRowClickSuppressionTimeout();
+      const host = contextMenuAnchorRef.current?.closest("[data-content-id]");
+      host?.removeAttribute("data-suppress-next-row-click");
+    }, [clearRowClickSuppressionTimeout]);
+
+    const suppressNextRowClick = useCallback(
+      (options?: { autoClearAfterMs?: number }) => {
+        const host = contextMenuAnchorRef.current?.closest("[data-content-id]");
+        if (!host) {
+          return;
+        }
+
+        clearRowClickSuppressionTimeout();
+        host.setAttribute("data-suppress-next-row-click", "true");
+
+        if (options?.autoClearAfterMs !== undefined) {
+          rowClickSuppressionTimeoutRef.current = window.setTimeout(() => {
+            host.removeAttribute("data-suppress-next-row-click");
+            rowClickSuppressionTimeoutRef.current = null;
+          }, options.autoClearAfterMs);
+        }
+      },
+      [clearRowClickSuppressionTimeout]
+    );
+
+    const closeContextMenu = useCallback(
+      (options?: { preserveRowClickSuppression?: boolean }) => {
+        if (!options?.preserveRowClickSuppression) {
+          clearRowClickSuppression();
+        }
+        setIsContextMenuOpen(false);
+        setIsContextAiSubmenuOpen(false);
+        setContextMenuActionContentIds([]);
+      },
+      [clearRowClickSuppression]
+    );
 
     const openContextAiSubmenu = useCallback(() => {
       if (!isContextMenuOpen || !contextMenuRef.current) {
@@ -336,8 +374,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     useEffect(() => {
       return () => {
         isMountedRef.current = false;
+        clearRowClickSuppressionTimeout();
       };
-    }, []);
+    }, [clearRowClickSuppressionTimeout]);
 
     useEffect(() => {
       if (!showActionButtons) {
@@ -353,7 +392,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       const handleContextMenu = (event: MouseEvent) => {
         event.preventDefault();
         event.stopPropagation();
-        host.setAttribute("data-suppress-next-row-click", "true");
+        suppressNextRowClick();
         const actionContentIds = onContextMenuOpen?.(content.id) ?? [content.id];
         setContextMenuActionContentIds([...actionContentIds]);
         const { left, top } = clampContextMenuCoordinates(event.clientX, event.clientY);
@@ -371,6 +410,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       closeContextMenu,
       content.id,
       onContextMenuOpen,
+      suppressNextRowClick,
       showActionButtons,
     ]);
 
@@ -511,7 +551,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const handleContextMenuAction = useCallback(
       (action: "star" | "edit" | "move" | "delete", event: React.MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
-        closeContextMenu();
+        suppressNextRowClick({ autoClearAfterMs: 250 });
+        closeContextMenu({ preserveRowClickSuppression: true });
 
         if (action === "star") {
           onToggleStar(content.id, event);
@@ -852,6 +893,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               <div
                 ref={contextMenuRef}
                 data-testid="content-item-context-menu"
+                data-content-context-menu="true"
                 className="fixed z-[1200] w-44 overflow-hidden rounded-xl border border-border/20 bg-surface-variant"
                 style={{
                   left: `${contextMenuPosition.left}px`,
@@ -918,6 +960,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 <div
                   ref={contextMenuAiSubmenuRef}
                   data-testid="content-item-context-ai-submenu"
+                  data-content-context-menu="true"
                   className="fixed z-[1201] w-44 overflow-hidden rounded-xl border border-border/20 bg-surface-variant"
                   style={{
                     left: `${contextAiSubmenuPosition.left}px`,
@@ -945,8 +988,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                           } ${isLast ? "rounded-b-sm" : ""}`.trim()}
                           onClick={(event) => {
                             event.stopPropagation();
+                            suppressNextRowClick({ autoClearAfterMs: 250 });
                             aiActionsRef.current?.runAiActionById(option.id);
-                            closeContextMenu();
+                            closeContextMenu({ preserveRowClickSuppression: true });
                           }}
                         >
                           <span className="flex items-center gap-1">

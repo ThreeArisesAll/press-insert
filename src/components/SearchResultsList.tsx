@@ -353,6 +353,9 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       if (target.closest("[data-content-id]")) {
         return;
       }
+      if (target.closest('[data-content-context-menu="true"]')) {
+        return;
+      }
 
       clearContentSelectionInStores();
     },
