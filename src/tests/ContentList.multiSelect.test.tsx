@@ -275,7 +275,7 @@ describe("ContentList multi-select", () => {
     expect(modalState.deletingContentIds).toEqual([1, 2]);
   });
 
-  it("toggles star for the full ordered selection when clicking a selected row star button", async () => {
+  it("keeps the current list order when starring a reverse-selected block", async () => {
     const customContents = [
       createContent({
         id: 1,
@@ -303,8 +303,8 @@ describe("ContentList multi-select", () => {
     expect(firstRow).not.toBeNull();
     expect(secondRow).not.toBeNull();
 
-    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
     fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
     fireEvent.click(
       within(firstRow as HTMLElement).getByRole("button", {
         name: "Star",
@@ -312,10 +312,10 @@ describe("ContentList multi-select", () => {
     );
 
     await waitFor(() => {
-      expect(vi.mocked(invoke)).toHaveBeenCalledWith("update_content_starred", {
+      expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
         input: { id: 1, is_starred: true },
       });
-      expect(vi.mocked(invoke)).toHaveBeenCalledWith("update_content_starred", {
+      expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(2, "update_content_starred", {
         input: { id: 2, is_starred: true },
       });
     });

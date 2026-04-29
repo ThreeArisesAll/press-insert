@@ -12,6 +12,31 @@ export function resolveStarToggleTargetContentIds(
   return [contentId];
 }
 
+export function orderStarToggleTargetContentIds(
+  targetContentIds: number[],
+  orderedVisibleContentIds: number[]
+): number[] {
+  if (targetContentIds.length <= 1) {
+    return [...targetContentIds];
+  }
+
+  const targetIdSet = new Set(targetContentIds);
+  const orderedTargetContentIds = orderedVisibleContentIds.filter((contentId) =>
+    targetIdSet.has(contentId)
+  );
+
+  if (orderedTargetContentIds.length === targetContentIds.length) {
+    return orderedTargetContentIds;
+  }
+
+  const orderedTargetIdSet = new Set(orderedTargetContentIds);
+  const missingTargetContentIds = targetContentIds.filter(
+    (contentId) => !orderedTargetIdSet.has(contentId)
+  );
+
+  return [...orderedTargetContentIds, ...missingTargetContentIds];
+}
+
 export function getStarToggleActionLabel(targetContents: Content[]): string {
   if (targetContents.length === 0) {
     return "Star";

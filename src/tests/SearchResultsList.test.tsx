@@ -277,7 +277,7 @@ describe("SearchResultsList", () => {
     expect(modalState.deletingContentIds).toEqual([41, 42, 43]);
   });
 
-  it("toggles star for the full ordered search selection when clicking a selected row star button", async () => {
+  it("keeps the current search-result order when starring a reverse-selected block", async () => {
     const contents = [
       createContent({ id: 51, rapid_id: 51, text_value: "First", position: 0 }),
       createContent({
@@ -291,8 +291,8 @@ describe("SearchResultsList", () => {
 
     act(() => {
       useAppStore.setState({ contents, inputMode: "normal" });
-      selectSingleContentInStores(51, "search-results");
-      toggleCtrlSelectedContentInStores(52, "search-results");
+      selectSingleContentInStores(52, "search-results");
+      toggleCtrlSelectedContentInStores(51, "search-results");
     });
 
     const { container } = render(
@@ -316,10 +316,10 @@ describe("SearchResultsList", () => {
     );
 
     await waitFor(() => {
-      expect(vi.mocked(invoke)).toHaveBeenCalledWith("update_content_starred", {
+      expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
         input: { id: 51, is_starred: true },
       });
-      expect(vi.mocked(invoke)).toHaveBeenCalledWith("update_content_starred", {
+      expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(2, "update_content_starred", {
         input: { id: 52, is_starred: true },
       });
     });

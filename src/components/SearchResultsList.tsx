@@ -22,6 +22,7 @@ import {
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
 import {
   getStarToggleActionLabel,
+  orderStarToggleTargetContentIds,
   repositionContentsAfterStarToggles,
   resolveStarToggleTargetContentIds,
 } from "../utils/starToggle";
@@ -75,10 +76,13 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     () => (selectionScope === "search-results" ? selectedContentIds : []),
     [selectedContentIds, selectionScope]
   );
+  const resultContentIds = React.useMemo(() => results.map((content) => content.id), [results]);
   const orderedSelectedContentIdsRef = React.useRef(orderedSelectedContentIds);
+  const resultContentIdsRef = React.useRef(resultContentIds);
   React.useEffect(() => {
     orderedSelectedContentIdsRef.current = orderedSelectedContentIds;
-  }, [orderedSelectedContentIds]);
+    resultContentIdsRef.current = resultContentIds;
+  }, [orderedSelectedContentIds, resultContentIds]);
 
   // Sync scroll container from ref to state with retry mechanism
   React.useEffect(() => {
@@ -146,9 +150,12 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       onToggleStar: async (contentId: number, event: React.MouseEvent, contentIds?: number[]) => {
         event.stopPropagation();
 
-        const targetContentIds = contentIds?.length
-          ? [...contentIds]
-          : resolveStarToggleTargetContentIds(contentId, orderedSelectedContentIdsRef.current);
+        const targetContentIds = orderStarToggleTargetContentIds(
+          contentIds?.length
+            ? [...contentIds]
+            : resolveStarToggleTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
+          resultContentIdsRef.current
+        );
 
         let shouldProceed = false;
         setUpdatingStarIds((previous) => {

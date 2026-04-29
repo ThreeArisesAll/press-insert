@@ -62,6 +62,7 @@ import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync"
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import {
   getStarToggleActionLabel,
+  orderStarToggleTargetContentIds,
   repositionContentsAfterStarToggles,
   resolveStarToggleTargetContentIds,
 } from "../../utils/starToggle";
@@ -279,6 +280,10 @@ export const ContentList: React.FC<ContentListProps> = ({
 
   // Sorting: starred content first, then by position
   const sortedContents = useMemo(() => [...contents].sort(sortContentsForDisplay), [contents]);
+  const sortedContentIds = useMemo(
+    () => sortedContents.map((content) => content.id),
+    [sortedContents]
+  );
 
   useEffect(() => {
     pruneSelectedContentIdsInStores(
@@ -919,10 +924,12 @@ export const ContentList: React.FC<ContentListProps> = ({
   }, [contents]);
   const contentByIdRef = useRef(contentById);
   const orderedSelectedContentIdsRef = useRef(orderedSelectedContentIds);
+  const sortedContentIdsRef = useRef(sortedContentIds);
   useEffect(() => {
     contentByIdRef.current = contentById;
     orderedSelectedContentIdsRef.current = orderedSelectedContentIds;
-  }, [contentById, orderedSelectedContentIds]);
+    sortedContentIdsRef.current = sortedContentIds;
+  }, [contentById, orderedSelectedContentIds, sortedContentIds]);
 
   // ============================================================
   // Star 切换处理
@@ -943,9 +950,12 @@ export const ContentList: React.FC<ContentListProps> = ({
     async (contentId: number, e: React.MouseEvent, contentIds?: number[]) => {
       e.stopPropagation();
 
-      const targetContentIds = contentIds?.length
-        ? [...contentIds]
-        : resolveStarToggleTargetContentIds(contentId, orderedSelectedContentIdsRef.current);
+      const targetContentIds = orderStarToggleTargetContentIds(
+        contentIds?.length
+          ? [...contentIds]
+          : resolveStarToggleTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
+        sortedContentIdsRef.current
+      );
 
       let shouldProceed = false;
       setUpdatingStarIds((previous) => {
