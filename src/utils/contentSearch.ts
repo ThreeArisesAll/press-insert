@@ -120,6 +120,6 @@ export function filterContentsForSearch(
   return filtered.sort((a, b) => {
     if (a.is_starred && !b.is_starred) return -1;
     if (!a.is_starred && b.is_starred) return 1;
-    return b.updated_at - a.updated_at || b.id - a.id;
+    return b.updated_at - a.updated_at || a.position - b.position || b.id - a.id;
   });
 }

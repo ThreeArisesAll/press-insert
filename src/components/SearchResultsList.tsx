@@ -182,6 +182,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         const targetContents = targetContentIds
           .map((id) => currentContentById.get(id))
           .filter((content): content is Content => Boolean(content));
+        const targetContentsForUpdate = [...targetContents].reverse();
 
         if (targetContents.length === 0) {
           setUpdatingStarIds((previous) => {
@@ -220,7 +221,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         try {
           const updatedContents: Content[] = [];
 
-          for (const targetContent of targetContents) {
+          // Search results still sort by newest `updated_at`, so execute the
+          // backend writes in reverse visible order to preserve the current
+          // on-screen order after the next derived-search recomputation.
+          for (const targetContent of targetContentsForUpdate) {
             const updated = await invoke<Content>("update_content_starred", {
               input: {
                 id: targetContent.id,

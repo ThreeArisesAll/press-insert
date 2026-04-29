@@ -317,6 +317,41 @@ describe("contentSearch utils", () => {
     expect(result.map((content) => content.id)).toEqual([8, 7]);
   });
 
+  it("uses position to break equal updated_at ties within the same star group", () => {
+    const result = filterContentsForSearch(
+      [
+        createContent({
+          id: 9,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword",
+          is_starred: true,
+          updated_at: 100,
+          position: 1,
+        }),
+        createContent({
+          id: 10,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword",
+          is_starred: true,
+          updated_at: 100,
+          position: 0,
+        }),
+      ],
+      {
+        query: "shared",
+        scope: "global",
+        contentTypes: [],
+        selectedTags: [],
+        selectedLibraryId: 1,
+      },
+      libraryNamesById
+    );
+
+    expect(result.map((content) => content.id)).toEqual([10, 9]);
+  });
+
   it("ignores duplicated and invalid content types in filters", () => {
     const result = filterContentsForSearch(
       contents,

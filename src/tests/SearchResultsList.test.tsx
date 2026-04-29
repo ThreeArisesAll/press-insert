@@ -16,6 +16,7 @@ import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
+import { filterContentsForSearch } from "../utils/contentSearch";
 import { useAppStore, useContentStore, useModalStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import {
@@ -309,6 +310,23 @@ describe("SearchResultsList", () => {
     const firstRow = container.querySelector('[data-content-id="51"]');
     expect(firstRow).not.toBeNull();
 
+    let updatedAtCounter = 100;
+    vi.mocked(invoke).mockImplementation((command, args) => {
+      if (command === "update_content_starred") {
+        const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
+        const currentContents = useAppStore.getState().contents;
+        const target =
+          currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
+        return Promise.resolve({
+          ...target,
+          is_starred: input?.is_starred ?? !target.is_starred,
+          updated_at: updatedAtCounter++,
+        });
+      }
+
+      return Promise.resolve(undefined);
+    });
+
     fireEvent.click(
       within(firstRow as HTMLElement).getByRole("button", {
         name: "Star",
@@ -317,10 +335,10 @@ describe("SearchResultsList", () => {
 
     await waitFor(() => {
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
-        input: { id: 51, is_starred: true },
+        input: { id: 52, is_starred: true },
       });
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(2, "update_content_starred", {
-        input: { id: 52, is_starred: true },
+        input: { id: 51, is_starred: true },
       });
     });
 
@@ -329,6 +347,20 @@ describe("SearchResultsList", () => {
       expect.objectContaining({ id: 52, is_starred: true, position: 1 }),
       expect.objectContaining({ id: 53, is_starred: false, position: 2 }),
     ]);
+
+    expect(
+      filterContentsForSearch(
+        useAppStore.getState().contents,
+        {
+          query: "",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: [],
+          selectedLibraryId: 1,
+        },
+        new Map([[1, "Library 1"]])
+      ).map((content) => content.id)
+    ).toEqual([51, 52, 53]);
   });
 
   it("uses neutral star wording for mixed search-result selection", async () => {
