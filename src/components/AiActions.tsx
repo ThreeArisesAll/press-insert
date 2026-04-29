@@ -391,6 +391,31 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+function resolveClampedOverlayPosition(
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  viewportWidth: number,
+  viewportHeight: number
+): { left: number; top: number } {
+  const minLeft = PANEL_VIEWPORT_MARGIN_PX;
+  const maxLeft = Math.max(
+    PANEL_VIEWPORT_MARGIN_PX,
+    viewportWidth - width - PANEL_VIEWPORT_MARGIN_PX
+  );
+  const minTop = PANEL_VIEWPORT_MARGIN_PX;
+  const maxTop = Math.max(
+    PANEL_VIEWPORT_MARGIN_PX,
+    viewportHeight - height - PANEL_VIEWPORT_MARGIN_PX
+  );
+
+  return {
+    left: clamp(left, minLeft, maxLeft),
+    top: clamp(top, minTop, maxTop),
+  };
+}
+
 function resolveBoundedOverlayMaxHeight(
   availableHeight: number,
   viewportHeight: number,
@@ -832,6 +857,41 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       resizeObserver?.disconnect();
     };
   }, [isMenuOpen, updateMenuDirection]);
+
+  useEffect(() => {
+    if (!isMenuOpen || !menuRef.current) {
+      return;
+    }
+
+    const menuRect = menuRef.current.getBoundingClientRect();
+    const nextPosition = resolveClampedOverlayPosition(
+      menuRect.left,
+      menuRect.top,
+      menuRect.width || MENU_FALLBACK_WIDTH_PX,
+      menuRect.height || MENU_FALLBACK_HEIGHT_PX,
+      getViewportWidth(),
+      getViewportHeight()
+    );
+
+    setMenuLayout((previous) => {
+      if (previous.left === nextPosition.left && previous.top === nextPosition.top) {
+        return previous;
+      }
+
+      return {
+        ...previous,
+        left: nextPosition.left,
+        top: nextPosition.top,
+      };
+    });
+  }, [
+    getViewportHeight,
+    getViewportWidth,
+    isMenuOpen,
+    menuLayout.left,
+    menuLayout.maxHeight,
+    menuLayout.top,
+  ]);
 
   useLayoutEffect(() => {
     if (!isPanelOpen) {

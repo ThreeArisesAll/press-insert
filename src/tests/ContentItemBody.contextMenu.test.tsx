@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { BaseContentItemBody } from "../components/ContentList/ContentItemBody";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
@@ -168,5 +168,105 @@ describe("ContentItemBody context menu", () => {
 
     fireEvent.click(within(submenu).getByRole("button", { name: /Translation$/ }));
     expect(mockRunAiActionById).toHaveBeenCalledWith("builtin:translation");
+  });
+
+  it("repositions menu and AI submenu to stay within viewport bounds", async () => {
+    const originalInnerWidth = window.innerWidth;
+    const originalInnerHeight = window.innerHeight;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 320 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 240 });
+
+    const getBoundingClientRectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function mockGetBoundingClientRect() {
+        const element = this as HTMLElement;
+        const testId = element.dataset.testid;
+
+        if (testId === "content-item-context-menu") {
+          return {
+            x: 300,
+            y: 220,
+            left: 300,
+            top: 220,
+            right: 476,
+            bottom: 400,
+            width: 176,
+            height: 180,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+
+        if (testId === "content-item-context-ai-submenu") {
+          return {
+            x: 300,
+            y: 220,
+            left: 300,
+            top: 220,
+            right: 476,
+            bottom: 400,
+            width: 176,
+            height: 180,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+
+        return {
+          x: 0,
+          y: 0,
+          left: 0,
+          top: 0,
+          right: 100,
+          bottom: 40,
+          width: 100,
+          height: 40,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
+
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody
+          content={createContent()}
+          isSelected={false}
+          idLabelClassName=""
+          actions={{
+            onToggleStar: vi.fn(),
+            onEdit: vi.fn(),
+            onMove: vi.fn(),
+            onDelete: vi.fn(),
+            onApplyAiResult: vi.fn(async () => undefined),
+          }}
+          isStarUpdating={false}
+          showContentItemTooltip={false}
+          aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+          showActionButtons={true}
+        />
+      </div>
+    );
+
+    const host = container.querySelector("[data-content-id='1']");
+    expect(host).toBeTruthy();
+    fireEvent.contextMenu(host as Element, { clientX: 300, clientY: 220 });
+
+    const menu = screen.getByTestId("content-item-context-menu");
+    await waitFor(() => {
+      expect(menu.style.left).toBe("136px");
+      expect(menu.style.top).toBe("52px");
+    });
+
+    fireEvent.mouseEnter(within(menu).getByRole("button", { name: "AI Actions" }));
+    const submenu = screen.getByTestId("content-item-context-ai-submenu");
+
+    await waitFor(() => {
+      expect(submenu.style.left).toBe("122px");
+      expect(submenu.style.top).toBe("52px");
+    });
+
+    getBoundingClientRectSpy.mockRestore();
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: originalInnerWidth });
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      value: originalInnerHeight,
+    });
   });
 });

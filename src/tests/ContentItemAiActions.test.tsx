@@ -1085,6 +1085,78 @@ describe("AiActions", () => {
     }
   });
 
+  it("repositions the AI menu after measuring an overflowing rendered rect", async () => {
+    const originalInnerWidth = window.innerWidth;
+    const originalInnerHeight = window.innerHeight;
+    const getBoundingClientRectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function mockGetBoundingClientRect() {
+        const element = this as HTMLElement;
+        const testId = element.dataset.testid;
+
+        if (testId === "content-item-ai-menu") {
+          return {
+            x: 280,
+            y: 170,
+            left: 280,
+            top: 170,
+            right: 440,
+            bottom: 306,
+            width: 160,
+            height: 136,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+
+        return {
+          x: 0,
+          y: 0,
+          left: 0,
+          top: 0,
+          right: 100,
+          bottom: 40,
+          width: 100,
+          height: 40,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
+
+    try {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 300 });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 180 });
+
+      render(
+        <AiActions
+          content={makeContent({
+            content_type: "text",
+            text_value: "hello world",
+          })}
+          buttonClassName="btn"
+          aiEngineConfig={config}
+          onApplyResult={vi.fn().mockResolvedValue(undefined)}
+        />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+
+      const menu = await screen.findByTestId("content-item-ai-menu");
+      await waitFor(() => {
+        expect(menu.style.left).toBe("124px");
+        expect(menu.style.top).toBe("28px");
+      });
+    } finally {
+      getBoundingClientRectSpy.mockRestore();
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        value: originalInnerWidth,
+      });
+      Object.defineProperty(window, "innerHeight", {
+        configurable: true,
+        value: originalInnerHeight,
+      });
+    }
+  });
+
   it("caps menu maxHeight to viewport bounds in tiny viewports", async () => {
     const originalInnerHeight = window.innerHeight;
 

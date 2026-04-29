@@ -29,6 +29,7 @@ import type { BaseContentItemBodyProps } from "./types";
 
 const CONTEXT_MENU_VIEWPORT_MARGIN_PX = 8;
 const CONTEXT_MENU_WIDTH_PX = 176;
+const CONTEXT_MENU_FALLBACK_HEIGHT_PX = 180;
 
 // ============================================================
 // BaseContentItemBody
@@ -185,20 +186,31 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const [contextAiSubmenuPosition, setContextAiSubmenuPosition] = useState({ left: 0, top: 0 });
     const aiMenuOptions = useMemo(() => resolveAiMenuOptions(aiEngineConfig), [aiEngineConfig]);
 
-    const clampContextMenuCoordinates = useCallback((left: number, top: number) => {
-      const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
-      const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
-      const maxLeft = Math.max(
-        CONTEXT_MENU_VIEWPORT_MARGIN_PX,
-        viewportWidth - CONTEXT_MENU_WIDTH_PX - CONTEXT_MENU_VIEWPORT_MARGIN_PX
-      );
-      const maxTop = Math.max(CONTEXT_MENU_VIEWPORT_MARGIN_PX, viewportHeight - 140);
+    const clampContextMenuCoordinates = useCallback(
+      (
+        left: number,
+        top: number,
+        width = CONTEXT_MENU_WIDTH_PX,
+        height = CONTEXT_MENU_FALLBACK_HEIGHT_PX
+      ) => {
+        const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+        const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+        const maxLeft = Math.max(
+          CONTEXT_MENU_VIEWPORT_MARGIN_PX,
+          viewportWidth - width - CONTEXT_MENU_VIEWPORT_MARGIN_PX
+        );
+        const maxTop = Math.max(
+          CONTEXT_MENU_VIEWPORT_MARGIN_PX,
+          viewportHeight - height - CONTEXT_MENU_VIEWPORT_MARGIN_PX
+        );
 
-      return {
-        left: Math.min(Math.max(left, CONTEXT_MENU_VIEWPORT_MARGIN_PX), maxLeft),
-        top: Math.min(Math.max(top, CONTEXT_MENU_VIEWPORT_MARGIN_PX), maxTop),
-      };
-    }, []);
+        return {
+          left: Math.min(Math.max(left, CONTEXT_MENU_VIEWPORT_MARGIN_PX), maxLeft),
+          top: Math.min(Math.max(top, CONTEXT_MENU_VIEWPORT_MARGIN_PX), maxTop),
+        };
+      },
+      []
+    );
 
     const closeContextMenu = useCallback(() => {
       setIsContextMenuOpen(false);
@@ -220,6 +232,52 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       setContextAiSubmenuPosition({ left, top });
       setIsContextAiSubmenuOpen(true);
     }, [clampContextMenuCoordinates, isContextMenuOpen]);
+
+    useEffect(() => {
+      if (!isContextMenuOpen || !contextMenuRef.current) {
+        return;
+      }
+
+      const menuRect = contextMenuRef.current.getBoundingClientRect();
+      const nextPosition = clampContextMenuCoordinates(
+        menuRect.left,
+        menuRect.top,
+        menuRect.width || CONTEXT_MENU_WIDTH_PX,
+        menuRect.height || CONTEXT_MENU_FALLBACK_HEIGHT_PX
+      );
+
+      setContextMenuPosition((previous) =>
+        previous.left === nextPosition.left && previous.top === nextPosition.top
+          ? previous
+          : nextPosition
+      );
+    }, [clampContextMenuCoordinates, isContextMenuOpen]);
+
+    useEffect(() => {
+      if (!isContextAiSubmenuOpen || !contextMenuRef.current || !contextMenuAiSubmenuRef.current) {
+        return;
+      }
+
+      const menuRect = contextMenuRef.current.getBoundingClientRect();
+      const submenuRect = contextMenuAiSubmenuRef.current.getBoundingClientRect();
+      const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+      const preferredLeft =
+        menuRect.right + submenuRect.width + CONTEXT_MENU_VIEWPORT_MARGIN_PX <= viewportWidth
+          ? menuRect.right + 2
+          : menuRect.left - submenuRect.width - 2;
+      const nextPosition = clampContextMenuCoordinates(
+        preferredLeft,
+        menuRect.top,
+        submenuRect.width || CONTEXT_MENU_WIDTH_PX,
+        submenuRect.height || CONTEXT_MENU_FALLBACK_HEIGHT_PX
+      );
+
+      setContextAiSubmenuPosition((previous) =>
+        previous.left === nextPosition.left && previous.top === nextPosition.top
+          ? previous
+          : nextPosition
+      );
+    }, [clampContextMenuCoordinates, isContextAiSubmenuOpen]);
 
     // ============================================================
     // Effects: 同步媒体源
