@@ -378,6 +378,8 @@ describe("SearchResultsList", () => {
 
     fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
     await screen.findByTestId("content-item-context-menu");
+    fireEvent.mouseDown(secondRow as Element);
+    fireEvent.mouseUp(secondRow as Element);
     fireEvent.click(secondRow as Element);
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([101, 102, 103]);
@@ -420,6 +422,8 @@ describe("SearchResultsList", () => {
 
     fireEvent.contextMenu(thirdRow as Element, { clientX: 160, clientY: 160 });
     await screen.findByTestId("content-item-context-menu");
+    fireEvent.mouseDown(thirdRow as Element);
+    fireEvent.mouseUp(thirdRow as Element);
     fireEvent.click(thirdRow as Element);
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([113]);

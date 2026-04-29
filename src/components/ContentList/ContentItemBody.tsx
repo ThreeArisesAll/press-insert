@@ -214,9 +214,11 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       []
     );
 
-    const closeContextMenu = useCallback(() => {
+    const closeContextMenu = useCallback((options?: { preserveRowClickSuppression?: boolean }) => {
       const host = contextMenuAnchorRef.current?.closest("[data-content-id]");
-      host?.removeAttribute("data-suppress-next-row-click");
+      if (!options?.preserveRowClickSuppression) {
+        host?.removeAttribute("data-suppress-next-row-click");
+      }
       setIsContextMenuOpen(false);
       setIsContextAiSubmenuOpen(false);
       setContextMenuActionContentIds([]);
@@ -390,7 +392,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           return;
         }
 
-        closeContextMenu();
+        const host = contextMenuAnchorRef.current?.closest("[data-content-id]");
+        closeContextMenu({
+          preserveRowClickSuppression: Boolean(host && host.contains(target)),
+        });
       };
 
       const handleEscape = (event: KeyboardEvent) => {

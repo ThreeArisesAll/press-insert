@@ -225,6 +225,8 @@ describe("ContentList multi-select", () => {
 
     fireEvent.contextMenu(secondRow as HTMLElement, { clientX: 160, clientY: 120 });
     await screen.findByTestId("content-item-context-menu");
+    fireEvent.mouseDown(secondRow as HTMLElement);
+    fireEvent.mouseUp(secondRow as HTMLElement);
     fireEvent.click(secondRow as HTMLElement);
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2]);
@@ -247,6 +249,8 @@ describe("ContentList multi-select", () => {
 
     fireEvent.contextMenu(thirdRow as HTMLElement, { clientX: 160, clientY: 160 });
     await screen.findByTestId("content-item-context-menu");
+    fireEvent.mouseDown(thirdRow as HTMLElement);
+    fireEvent.mouseUp(thirdRow as HTMLElement);
     fireEvent.click(thirdRow as HTMLElement);
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([3]);
