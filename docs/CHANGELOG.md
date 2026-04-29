@@ -8,3 +8,8 @@
 - 当窗口处于 Alway On Top 模式时，插入内容项后，焦点会回到 Press Insert，这不符合预期，预期是焦点回到被插入的应用
   - 修复 ✅：使用 Windows API `SetWindowPos(HWND_TOPMOST, ..., SWP_SHOWWINDOW | SWP_NOACTIVATE)` 显示窗口并置顶，但 `SWP_NOACTIVATE` 标志防止窗口被激活，从而不抢夺焦点。已验证修复有效
   - 提交：`src-tauri/src/shortcut.rs`
+- 点击已选中的内容项无法取消选中，必须按 Ctrl 才行
+  - 任务：Desired Outcome 为多选逻辑不应影响单选逻辑；约束为不得破坏已实现的多选功能
+  - 修复 ✅：新增普通点击专用的单选 toggle 同步逻辑；主列表与搜索结果的普通点击可再次点击已选中项来取消选择，Ctrl 多选路径和多选块折叠行为保持不变
+  - 验证：`npx vitest run src/tests/selectedContentSync.test.ts src/tests/ContentList.multiSelect.test.tsx src/tests/SearchResultsList.test.tsx` 通过；`npx tsc --noEmit` 通过
+  - 提交：`src/store/selectedContentSync.ts`、`src/components/ContentList/ContentList.tsx`、`src/App.tsx`、`src/tests/ContentList.multiSelect.test.tsx`、`src/tests/selectedContentSync.test.ts`

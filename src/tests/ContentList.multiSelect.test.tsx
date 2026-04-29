@@ -79,6 +79,25 @@ describe("ContentList multi-select", () => {
     );
   }
 
+  it("toggles off a single selected item with a plain click", () => {
+    const { container } = renderContentList();
+    const firstRow = container.querySelector('[data-content-id="1"]');
+
+    expect(firstRow).not.toBeNull();
+
+    fireEvent.click(firstRow as HTMLElement);
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([1]);
+    expect(useSelectionStore.getState().selectionScope).toBe("content-list");
+    expect(useAppStore.getState().selectedContentId).toBe(1);
+
+    fireEvent.click(firstRow as HTMLElement);
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
+    expect(useSelectionStore.getState().selectionScope).toBeNull();
+    expect(useAppStore.getState().selectedContentId).toBeNull();
+  });
+
   it("supports Ctrl multi-select in click order and collapses back to plain single-select", () => {
     const { container } = renderContentList();
     const firstRow = container.querySelector('[data-content-id="1"]');

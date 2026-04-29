@@ -5,11 +5,14 @@ import {
   getSelectedContentIdFromStore,
   setSelectedContentIdInStores,
   toggleSelectedContentIdInStores,
+  toggleSingleContentInStores,
 } from "../store/selectedContentSync";
+import { useSelectionStore } from "../store/useSelectionStore";
 
 describe("selectedContentSync", () => {
   beforeEach(() => {
     useContentStore.setState({ selectedContentId: null });
+    useSelectionStore.getState().clearSelection();
   });
 
   it("sets selected content ID", () => {
@@ -31,6 +34,27 @@ describe("selectedContentSync", () => {
     const secondToggle = toggleSelectedContentIdInStores(7);
     expect(secondToggle).toBeNull();
     expect(getSelectedContentIdFromStore()).toBeNull();
+  });
+
+  it("toggles off a single plain-click selection in its scope", () => {
+    expect(toggleSingleContentInStores(7, "content-list")).toEqual([7]);
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([7]);
+    expect(getSelectedContentIdFromStore()).toBe(7);
+
+    expect(toggleSingleContentInStores(7, "content-list")).toEqual([]);
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
+    expect(useSelectionStore.getState().selectionScope).toBeNull();
+    expect(getSelectedContentIdFromStore()).toBeNull();
+  });
+
+  it("collapses a multi-selection to the plain-clicked item instead of clearing it", () => {
+    toggleSingleContentInStores(7, "content-list");
+    useSelectionStore.getState().toggleWithCtrl(8, "content-list");
+
+    expect(toggleSingleContentInStores(7, "content-list")).toEqual([7]);
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([7]);
+    expect(useSelectionStore.getState().selectionScope).toBe("content-list");
+    expect(getSelectedContentIdFromStore()).toBe(7);
   });
 
   it("does not mutate store state for redundant set", () => {

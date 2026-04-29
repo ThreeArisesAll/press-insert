@@ -44,8 +44,8 @@ import {
 } from "./store";
 import {
   clearContentSelectionInStores,
-  selectSingleContentInStores,
   toggleCtrlSelectedContentInStores,
+  toggleSingleContentInStores,
 } from "./store/selectedContentSync";
 import { useSelectionStore } from "./store/useSelectionStore";
 import {
@@ -442,7 +442,7 @@ const App = () => {
         return;
       }
 
-      selectSingleContentInStores(content.id, "search-results");
+      toggleSingleContentInStores(content.id, "search-results");
     },
     [setSelectedLibraryId]
   );

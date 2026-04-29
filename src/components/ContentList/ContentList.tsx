@@ -40,6 +40,7 @@ import {
   selectSingleContentInStores,
   setSelectedContentIdInStores,
   toggleCtrlSelectedContentInStores,
+  toggleSingleContentInStores,
 } from "../../store/selectedContentSync";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import {
@@ -197,14 +198,14 @@ export const ContentList: React.FC<ContentListProps> = ({
   // ignores callback prop identity. Middle-click insert therefore must read the
   // latest selection/input state from refs instead of assuming each row re-ran
   // with a fresh closure after every Ctrl multi-select change.
-  const selectSingleContentInStoresRef = useRef(selectSingleContentInStores);
   const toggleCtrlSelectedContentInStoresRef = useRef(toggleCtrlSelectedContentInStores);
+  const toggleSingleContentInStoresRef = useRef(toggleSingleContentInStores);
   const clearContentSelectionInStoresRef = useRef(clearContentSelectionInStores);
   const blurActiveElementRef = useRef(blurActiveElement);
   const inputModeRef = useRef(inputMode);
   useEffect(() => {
-    selectSingleContentInStoresRef.current = selectSingleContentInStores;
     toggleCtrlSelectedContentInStoresRef.current = toggleCtrlSelectedContentInStores;
+    toggleSingleContentInStoresRef.current = toggleSingleContentInStores;
     clearContentSelectionInStoresRef.current = clearContentSelectionInStores;
     blurActiveElementRef.current = blurActiveElement;
     inputModeRef.current = inputMode;
@@ -872,7 +873,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   const handleSelect = useCallback((contentId: number, event: React.MouseEvent<HTMLDivElement>) => {
     const nextSelectedContentIds = event.ctrlKey
       ? toggleCtrlSelectedContentInStoresRef.current(contentId, "content-list")
-      : selectSingleContentInStoresRef.current(contentId, "content-list");
+      : toggleSingleContentInStoresRef.current(contentId, "content-list");
 
     const nextSelectedContentId = nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null;
     if (nextSelectedContentId === null) {

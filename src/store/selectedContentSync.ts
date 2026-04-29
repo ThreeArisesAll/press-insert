@@ -55,6 +55,27 @@ export function selectSingleContentInStores(contentId: number, scope: SelectionS
 }
 
 /**
+ * Toggle a single content item for plain pointer selection.
+ * Multi-selection still collapses to the clicked item instead of clearing the block.
+ */
+export function toggleSingleContentInStores(contentId: number, scope: SelectionScope): number[] {
+  const activeContentId = getSelectedContentIdFromStore();
+  const { selectedContentIds, selectionScope } = useSelectionStore.getState();
+  const isOnlySelectedInScope =
+    selectionScope === scope &&
+    selectedContentIds.length === 1 &&
+    selectedContentIds[0] === contentId;
+  const isLegacySingleSelection = activeContentId === contentId && selectedContentIds.length === 0;
+
+  if (isOnlySelectedInScope || isLegacySingleSelection) {
+    clearContentSelectionInStores();
+    return [];
+  }
+
+  return selectSingleContentInStores(contentId, scope);
+}
+
+/**
  * Toggle ordered selection with Ctrl and keep the active item aligned.
  */
 export function toggleCtrlSelectedContentInStores(
