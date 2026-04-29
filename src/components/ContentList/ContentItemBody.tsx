@@ -12,12 +12,13 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { Star, StarFilled, Edit, Trash, MoveIcon } from "../icons";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
 import AudioPreviewDialog from "../modals/AudioPreviewDialog";
-import AiActions from "../AiActions";
+import AiActions, { resolveAiMenuOptions, type AiActionsHandle } from "../AiActions";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { smartTruncate } from "../../utils/textTruncation";
@@ -25,6 +26,9 @@ import { ContentItemTooltip, ActionButtonTooltip } from "./TooltipComponents";
 import { getButtonClassName } from "./dragUtils";
 import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
 import type { BaseContentItemBodyProps } from "./types";
+
+const CONTEXT_MENU_VIEWPORT_MARGIN_PX = 8;
+const CONTEXT_MENU_WIDTH_PX = 176;
 
 // ============================================================
 // BaseContentItemBody
@@ -166,6 +170,56 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const videoThumbnailRefs = useRef(new Map<string, HTMLVideoElement>());
     const attemptedImageFallbackRef = useRef(false);
     const attemptedNoteImageFallbackRef = useRef(false);
+    const aiActionsRef = useRef<AiActionsHandle | null>(null);
+    const contextMenuAnchorRef = useRef<HTMLDivElement | null>(null);
+    const contextMenuRef = useRef<HTMLDivElement | null>(null);
+    const contextMenuAiSubmenuRef = useRef<HTMLDivElement | null>(null);
+
+    // ============================================================
+    // 右键菜单状态
+    // ============================================================
+
+    const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
+    const [isContextAiSubmenuOpen, setIsContextAiSubmenuOpen] = useState(false);
+    const [contextMenuPosition, setContextMenuPosition] = useState({ left: 0, top: 0 });
+    const [contextAiSubmenuPosition, setContextAiSubmenuPosition] = useState({ left: 0, top: 0 });
+    const aiMenuOptions = useMemo(() => resolveAiMenuOptions(aiEngineConfig), [aiEngineConfig]);
+
+    const clampContextMenuCoordinates = useCallback((left: number, top: number) => {
+      const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+      const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+      const maxLeft = Math.max(
+        CONTEXT_MENU_VIEWPORT_MARGIN_PX,
+        viewportWidth - CONTEXT_MENU_WIDTH_PX - CONTEXT_MENU_VIEWPORT_MARGIN_PX
+      );
+      const maxTop = Math.max(CONTEXT_MENU_VIEWPORT_MARGIN_PX, viewportHeight - 140);
+
+      return {
+        left: Math.min(Math.max(left, CONTEXT_MENU_VIEWPORT_MARGIN_PX), maxLeft),
+        top: Math.min(Math.max(top, CONTEXT_MENU_VIEWPORT_MARGIN_PX), maxTop),
+      };
+    }, []);
+
+    const closeContextMenu = useCallback(() => {
+      setIsContextMenuOpen(false);
+      setIsContextAiSubmenuOpen(false);
+    }, []);
+
+    const openContextAiSubmenu = useCallback(() => {
+      if (!isContextMenuOpen || !contextMenuRef.current) {
+        return;
+      }
+
+      const menuRect = contextMenuRef.current.getBoundingClientRect();
+      const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+      const submenuLeft =
+        menuRect.right + CONTEXT_MENU_WIDTH_PX + CONTEXT_MENU_VIEWPORT_MARGIN_PX <= viewportWidth
+          ? menuRect.right + 2
+          : menuRect.left - CONTEXT_MENU_WIDTH_PX - 2;
+      const { left, top } = clampContextMenuCoordinates(submenuLeft, menuRect.top);
+      setContextAiSubmenuPosition({ left, top });
+      setIsContextAiSubmenuOpen(true);
+    }, [clampContextMenuCoordinates, isContextMenuOpen]);
 
     // ============================================================
     // Effects: 同步媒体源
@@ -219,6 +273,70 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         isMountedRef.current = false;
       };
     }, []);
+
+    useEffect(() => {
+      if (!showActionButtons) {
+        closeContextMenu();
+        return;
+      }
+
+      const host = contextMenuAnchorRef.current?.closest("[data-content-id]");
+      if (!host) {
+        return;
+      }
+
+      const handleContextMenu = (event: MouseEvent) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const { left, top } = clampContextMenuCoordinates(event.clientX, event.clientY);
+        setContextMenuPosition({ left, top });
+        setIsContextAiSubmenuOpen(false);
+        setIsContextMenuOpen(true);
+      };
+
+      host.addEventListener("contextmenu", handleContextMenu);
+      return () => {
+        host.removeEventListener("contextmenu", handleContextMenu);
+      };
+    }, [clampContextMenuCoordinates, closeContextMenu, showActionButtons]);
+
+    useEffect(() => {
+      if (!isContextMenuOpen) {
+        return;
+      }
+
+      const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+        const target = event.target as Node | null;
+        if (!target) {
+          return;
+        }
+
+        if (contextMenuRef.current?.contains(target)) {
+          return;
+        }
+        if (contextMenuAiSubmenuRef.current?.contains(target)) {
+          return;
+        }
+
+        closeContextMenu();
+      };
+
+      const handleEscape = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          closeContextMenu();
+        }
+      };
+
+      document.addEventListener("mousedown", handlePointerDown);
+      document.addEventListener("touchstart", handlePointerDown);
+      window.addEventListener("keydown", handleEscape);
+
+      return () => {
+        document.removeEventListener("mousedown", handlePointerDown);
+        document.removeEventListener("touchstart", handlePointerDown);
+        window.removeEventListener("keydown", handleEscape);
+      };
+    }, [closeContextMenu, isContextMenuOpen]);
 
     // ============================================================
     // 图片加载错误处理
@@ -310,6 +428,31 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       }
     }, []);
 
+    const contextMenuButtonClassName =
+      "block h-8 w-full px-2 text-left text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat";
+
+    const handleContextMenuAction = useCallback(
+      (action: "star" | "edit" | "move" | "delete", event: React.MouseEvent<HTMLButtonElement>) => {
+        event.stopPropagation();
+        closeContextMenu();
+
+        if (action === "star") {
+          onToggleStar(content.id, event);
+          return;
+        }
+        if (action === "edit") {
+          onEdit(content.id);
+          return;
+        }
+        if (action === "move") {
+          onMove(content.id);
+          return;
+        }
+        onDelete(content.id);
+      },
+      [closeContextMenu, content.id, onDelete, onEdit, onMove, onToggleStar]
+    );
+
     // ============================================================
     // 渲染
     // ============================================================
@@ -317,7 +460,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     return (
       <>
         {/* ID label - displays actual content ID */}
-        <div className={idLabelClassName}>{getContentRapidId(content)}</div>
+        <div ref={contextMenuAnchorRef} className={idLabelClassName}>
+          {getContentRapidId(content)}
+        </div>
 
         {/* Content preview with note support */}
         <ContentItemTooltip
@@ -590,6 +735,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             </ActionButtonTooltip>
 
             <AiActions
+              ref={aiActionsRef}
               content={content}
               buttonClassName={getButtonClassName(isSelected)}
               aiEngineConfig={aiEngineConfig}
@@ -614,6 +760,123 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             </ActionButtonTooltip>
           </div>
         )}
+
+        {isContextMenuOpen &&
+          createPortal(
+            <>
+              <div
+                ref={contextMenuRef}
+                data-testid="content-item-context-menu"
+                className="fixed z-[1200] w-44 overflow-hidden rounded-xl border border-border/20 bg-surface-variant"
+                style={{
+                  left: `${contextMenuPosition.left}px`,
+                  top: `${contextMenuPosition.top}px`,
+                }}
+                onMouseDown={(event) => event.stopPropagation()}
+              >
+                <div className="overflow-y-auto p-1 scrollbar-hide">
+                  <button
+                    type="button"
+                    className={`${contextMenuButtonClassName} rounded-t-sm`}
+                    onClick={(event) => handleContextMenuAction("star", event)}
+                  >
+                    {content.is_starred ? "Unstar" : "Star"}
+                  </button>
+                  <button
+                    type="button"
+                    className={contextMenuButtonClassName}
+                    onClick={(event) => handleContextMenuAction("edit", event)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className={contextMenuButtonClassName}
+                    onClick={(event) => handleContextMenuAction("move", event)}
+                  >
+                    Move to Another Library
+                  </button>
+                  <button
+                    type="button"
+                    className={contextMenuButtonClassName}
+                    onMouseEnter={openContextAiSubmenu}
+                    onMouseLeave={(event) => {
+                      const nextTarget = event.relatedTarget as Node | null;
+                      if (nextTarget && contextMenuAiSubmenuRef.current?.contains(nextTarget)) {
+                        return;
+                      }
+                      setIsContextAiSubmenuOpen(false);
+                    }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openContextAiSubmenu();
+                    }}
+                    aria-haspopup="menu"
+                    aria-expanded={isContextAiSubmenuOpen}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span>AI Actions</span>
+                      <span aria-hidden="true">{">"}</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${contextMenuButtonClassName} rounded-b-sm`}
+                    onClick={(event) => handleContextMenuAction("delete", event)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+
+              {isContextAiSubmenuOpen && (
+                <div
+                  ref={contextMenuAiSubmenuRef}
+                  data-testid="content-item-context-ai-submenu"
+                  className="fixed z-[1201] w-44 overflow-hidden rounded-xl border border-border/20 bg-surface-variant"
+                  style={{
+                    left: `${contextAiSubmenuPosition.left}px`,
+                    top: `${contextAiSubmenuPosition.top}px`,
+                  }}
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onMouseLeave={(event) => {
+                    const nextTarget = event.relatedTarget as Node | null;
+                    if (nextTarget && contextMenuRef.current?.contains(nextTarget)) {
+                      return;
+                    }
+                    setIsContextAiSubmenuOpen(false);
+                  }}
+                >
+                  <div className="overflow-y-auto p-1 scrollbar-hide">
+                    {aiMenuOptions.map((option, index) => {
+                      const isFirst = index === 0;
+                      const isLast = index === aiMenuOptions.length - 1;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          className={`${contextMenuButtonClassName} ${
+                            isFirst ? "rounded-t-sm" : ""
+                          } ${isLast ? "rounded-b-sm" : ""}`.trim()}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            aiActionsRef.current?.runAiActionById(option.id);
+                            closeContextMenu();
+                          }}
+                        >
+                          <span className="flex items-center gap-1">
+                            <option.icon className="h-4 w-4 shrink-0" />
+                            <span className="truncate">{option.label}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>,
+            document.body
+          )}
       </>
     );
   },

@@ -1,4 +1,12 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { listen } from "@tauri-apps/api/event";
 import {
@@ -142,13 +150,47 @@ interface MenuLayout {
   maxHeight: number;
 }
 
-interface AiActionsProps {
+export interface AiActionsProps {
   content: Content;
   buttonClassName: string;
   aiEngineConfig: AiEngineConfig;
   onApplyResult: (contentId: number, nextValue: string) => Promise<void>;
   onOverlayVisibilityChange?: (open: boolean) => void;
   onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
+}
+
+export interface AiMenuOptionSummary {
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+export interface AiActionsHandle {
+  runAiActionById: (optionId: string, options?: { bypassTriggerInterval?: boolean }) => boolean;
+  closeOverlays: () => void;
+}
+
+function resolveMenuOptions(aiEngineConfig: AiEngineConfig): AiMenuOption[] {
+  const customOptions: CustomAiMenuOption[] = (aiEngineConfig.custom_functions ?? [])
+    .filter((customFunction) => customFunction.enabled)
+    .map((customFunction) => ({
+      id: `custom:${customFunction.id}`,
+      kind: "custom",
+      config: customFunction,
+      label: customFunction.name.trim() || "Custom Function",
+      icon: Sparkles,
+      iconTestId: `content-item-ai-menu-icon-custom-${customFunction.id}`,
+    }));
+
+  return [...BUILTIN_AI_MENU_OPTIONS, ...customOptions];
+}
+
+export function resolveAiMenuOptions(aiEngineConfig: AiEngineConfig): AiMenuOptionSummary[] {
+  return resolveMenuOptions(aiEngineConfig).map((option) => ({
+    id: option.id,
+    label: option.label,
+    icon: option.icon,
+  }));
 }
 
 function getFriendlyErrorMessage(code: string, message: string): string {
@@ -359,14 +401,17 @@ function resolveBoundedOverlayMaxHeight(
   return Math.min(preferredHeight, viewportBound);
 }
 
-export const AiActions: React.FC<AiActionsProps> = ({
-  content,
-  buttonClassName,
-  aiEngineConfig,
-  onApplyResult,
-  onOverlayVisibilityChange,
-  onSaveAsNewContent,
-}) => {
+export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(function AiActions(
+  {
+    content,
+    buttonClassName,
+    aiEngineConfig,
+    onApplyResult,
+    onOverlayVisibilityChange,
+    onSaveAsNewContent,
+  },
+  ref
+) {
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
@@ -404,20 +449,10 @@ export const AiActions: React.FC<AiActionsProps> = ({
   const libraries = useLibraryStore((state) => state.libraries);
 
   const sourceText = useMemo(() => resolveSourceText(content), [content]);
-  const menuOptions = useMemo<AiMenuOption[]>(() => {
-    const customOptions: CustomAiMenuOption[] = (aiEngineConfig.custom_functions ?? [])
-      .filter((customFunction) => customFunction.enabled)
-      .map((customFunction) => ({
-        id: `custom:${customFunction.id}`,
-        kind: "custom",
-        config: customFunction,
-        label: customFunction.name.trim() || "Custom Function",
-        icon: Sparkles,
-        iconTestId: `content-item-ai-menu-icon-custom-${customFunction.id}`,
-      }));
-
-    return [...BUILTIN_AI_MENU_OPTIONS, ...customOptions];
-  }, [aiEngineConfig.custom_functions]);
+  const menuOptions = useMemo<AiMenuOption[]>(
+    () => resolveMenuOptions(aiEngineConfig),
+    [aiEngineConfig]
+  );
 
   const activeMenuOption = useMemo(
     () => menuOptions.find((option) => option.id === activeMenuOptionId) || null,
@@ -1091,6 +1126,28 @@ export const AiActions: React.FC<AiActionsProps> = ({
     await runAiTask(activeMenuOption, { bypassTriggerInterval: true });
   }, [activeMenuOption, runAiTask]);
 
+  useImperativeHandle(
+    ref,
+    () => ({
+      runAiActionById: (optionId, options) => {
+        const option = menuOptions.find((candidate) => candidate.id === optionId);
+        if (!option) {
+          return false;
+        }
+        void runAiTask(option, {
+          bypassTriggerInterval: options?.bypassTriggerInterval ?? true,
+        });
+        return true;
+      },
+      closeOverlays: () => {
+        setIsMenuOpen(false);
+        setIsPanelOpen(false);
+        cancelLibrarySelector();
+      },
+    }),
+    [cancelLibrarySelector, menuOptions, runAiTask]
+  );
+
   const triggerButton = (
     <button
       type="button"
@@ -1325,6 +1382,8 @@ export const AiActions: React.FC<AiActionsProps> = ({
         )}
     </div>
   );
-};
+});
+
+AiActions.displayName = "AiActions";
 
 export default AiActions;
