@@ -280,7 +280,10 @@ describe("CreateContentModal image preview switching", () => {
     render(<CreateContentModal />);
 
     for (const tabName of ["Image", "Video", "Audio"] as const) {
-      fireEvent.click(screen.getByRole("button", { name: tabName }));
+      const tabButton = screen.getByRole("button", { name: tabName });
+      tabButton.focus();
+      expect(tabButton).toHaveFocus();
+      fireEvent.click(tabButton);
       expect(screen.getByPlaceholderText("Enter text note...")).toHaveFocus();
     }
   });

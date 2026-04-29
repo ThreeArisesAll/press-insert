@@ -626,6 +626,7 @@ export function CreateContentModal(): React.JSX.Element {
     if (contentType === "image") {
       mediaSection = (
         <MediaContentField
+          key="image"
           inputId="image-upload"
           inputRef={fileInputRef}
           accept="image/*"
@@ -657,6 +658,7 @@ export function CreateContentModal(): React.JSX.Element {
     } else if (contentType === "video") {
       mediaSection = (
         <MediaContentField
+          key="video"
           inputId="video-upload"
           inputRef={videoInputRef}
           accept="video/*"
@@ -707,6 +709,7 @@ export function CreateContentModal(): React.JSX.Element {
     } else {
       mediaSection = (
         <MediaContentField
+          key="audio"
           inputId="audio-upload"
           inputRef={audioInputRef}
           accept="audio/*"
