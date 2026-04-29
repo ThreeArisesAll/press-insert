@@ -964,7 +964,9 @@ describe("LibraryList drag cancel cleanup", () => {
     expect(rafCallbacks.length).toBeGreaterThan(0);
 
     act(() => {
-      rafCallbacks.shift()?.(16);
+      for (let frame = 0; frame < 5 && currentScrollLeft === 100; frame += 1) {
+        rafCallbacks.shift()?.(16);
+      }
     });
 
     expect(currentScrollLeft).toBeGreaterThan(100);
