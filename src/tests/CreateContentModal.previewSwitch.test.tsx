@@ -259,14 +259,29 @@ describe("CreateContentModal image preview switching", () => {
     fireEvent.click(screen.getByRole("button", { name: "Image" }));
 
     const noteInput = screen.getByPlaceholderText("Enter text note...");
-    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
 
     fireEvent.change(noteInput, { target: { value: "media note" } });
-    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /remove/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: /remove/i }));
 
     expect(noteInput).toHaveValue("");
-    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
+  });
+
+  it("autofocuses the text content field on open", () => {
+    render(<CreateContentModal />);
+
+    expect(screen.getByPlaceholderText("Enter text content...")).toHaveFocus();
+  });
+
+  it("autofocuses the note field when switching to media tabs", () => {
+    render(<CreateContentModal />);
+
+    for (const tabName of ["Image", "Video", "Audio"] as const) {
+      fireEvent.click(screen.getByRole("button", { name: tabName }));
+      expect(screen.getByPlaceholderText("Enter text note...")).toHaveFocus();
+    }
   });
 });

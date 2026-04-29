@@ -32,6 +32,7 @@ type MediaContentFieldProps = {
   onNoteChange: (value: string) => void;
   notePlaceholder: string;
   source: ModalFieldSource;
+  autoFocusNoteInput?: boolean;
 };
 
 export function NoteImageField({
@@ -112,6 +113,7 @@ export function MediaContentField({
   onNoteChange,
   notePlaceholder,
   source,
+  autoFocusNoteInput = false,
 }: MediaContentFieldProps): React.JSX.Element {
   return (
     <div className="space-y-4">
@@ -164,6 +166,7 @@ export function MediaContentField({
           onChange={onNoteChange}
           placeholder={notePlaceholder}
           source={source}
+          autoFocus={autoFocusNoteInput}
           className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
         />
       </div>

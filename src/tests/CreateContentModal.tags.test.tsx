@@ -144,15 +144,15 @@ describe("CreateContentModal tags fallback", () => {
     render(<CreateContentModal />);
 
     const tagsInput = screen.getByPlaceholderText("e.g. work, invoice, urgent");
-    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
 
     fireEvent.change(tagsInput, {
       target: { value: "work, urgent" },
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: /remove/i }));
 
     expect(tagsInput).toHaveValue("");
-    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
   });
 });

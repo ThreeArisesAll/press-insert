@@ -28,6 +28,7 @@ interface BaseExpandableInputProps {
   className?: string;
   source: LongTextEditSource;
   inputType: "textarea" | "input";
+  autoFocus?: boolean;
 }
 
 /**
@@ -35,7 +36,7 @@ interface BaseExpandableInputProps {
  * Consolidates shared logic to reduce code duplication.
  */
 const ExpandableInput = memo<BaseExpandableInputProps>(
-  ({ value, onChange, placeholder, className, source, inputType }) => {
+  ({ value, onChange, placeholder, className, source, inputType, autoFocus = false }) => {
     // Individual selectors - only re-renders when these specific values change
     // (following project pattern from useAppStore.ts to avoid TypeScript type issues with shallow)
     const openFullTextEditorModal = useModalStore((s) => s.openFullTextEditorModal);
@@ -75,6 +76,7 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
             onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
             placeholder={placeholder}
             className={className ?? defaultClassName}
+            autoFocus={autoFocus}
           />
         ) : (
           <input
@@ -83,6 +85,7 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
             placeholder={placeholder}
             className={className ?? defaultClassName}
+            autoFocus={autoFocus}
           />
         )}
         <button
@@ -107,6 +110,7 @@ interface TextareaWithExpandButtonProps {
   placeholder?: string;
   className?: string;
   source: LongTextEditSource;
+  autoFocus?: boolean;
 }
 
 interface InputWithExpandButtonProps {
@@ -115,6 +119,7 @@ interface InputWithExpandButtonProps {
   placeholder?: string;
   className?: string;
   source: LongTextEditSource;
+  autoFocus?: boolean;
 }
 
 /**

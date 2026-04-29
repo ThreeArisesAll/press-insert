@@ -605,6 +605,7 @@ export function CreateContentModal(): React.JSX.Element {
           onChange={setTextContent}
           placeholder="Enter text content..."
           source="create"
+          autoFocus
         />
         <NoteImageField
           inputId="note-image-upload"
@@ -650,6 +651,7 @@ export function CreateContentModal(): React.JSX.Element {
           onNoteChange={setNoteText}
           notePlaceholder={getNotePlaceholder(contentType)}
           source="create"
+          autoFocusNoteInput
         />
       );
     } else if (contentType === "video") {
@@ -699,6 +701,7 @@ export function CreateContentModal(): React.JSX.Element {
           onNoteChange={setNoteText}
           notePlaceholder={getNotePlaceholder(contentType)}
           source="create"
+          autoFocusNoteInput
         />
       );
     } else {
@@ -754,6 +757,7 @@ export function CreateContentModal(): React.JSX.Element {
           onNoteChange={setNoteText}
           notePlaceholder={getNotePlaceholder(contentType)}
           source="create"
+          autoFocusNoteInput
         />
       );
     }
