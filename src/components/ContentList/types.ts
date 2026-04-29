@@ -46,7 +46,7 @@ export interface ContentItemRenderConfig {
  * Content item action callbacks
  */
 export interface ContentItemActions {
-  onToggleStar: (contentId: number, e: React.MouseEvent) => void;
+  onToggleStar: (contentId: number, e: React.MouseEvent, contentIds?: number[]) => void;
   onEdit: (contentId: number) => void;
   onMove: (contentId: number, contentIds?: number[]) => void;
   onDelete: (contentId: number, contentIds?: number[]) => void;
@@ -65,6 +65,8 @@ export interface BaseContentItemProps {
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
   showActionButtons?: boolean;
+  starActionTargetContentIds: number[];
+  resolveStarActionLabel: (contentIds: number[]) => string;
   onAiOverlayVisibilityChange?: (open: boolean) => void;
   onContextMenuOpen?: (contentId: number) => number[];
 }
@@ -99,6 +101,8 @@ export interface BaseContentItemBodyProps {
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
   showActionButtons: boolean;
+  starActionTargetContentIds: number[];
+  resolveStarActionLabel: (contentIds: number[]) => string;
   onAiOverlayVisibilityChange?: (open: boolean) => void;
   onContextMenuOpen?: (contentId: number) => number[];
 }
@@ -116,11 +120,13 @@ export interface SortableContentItemProps {
   isSelected: boolean;
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
+  starActionTargetContentIds: number[];
+  resolveStarActionLabel: (contentIds: number[]) => string;
   hideWhileDragging?: boolean;
   isInActiveDragSelection?: boolean;
   onSelect: (contentId: number, event: React.MouseEvent<HTMLDivElement>) => void;
   onMiddleClickInsert: (contentId: number, e: React.MouseEvent) => void;
-  onToggleStar: (contentId: number, e: React.MouseEvent) => void;
+  onToggleStar: (contentId: number, e: React.MouseEvent, contentIds?: number[]) => void;
   onEdit: (contentId: number) => void;
   onMove: (contentId: number, contentIds?: number[]) => void;
   onDelete: (contentId: number, contentIds?: number[]) => void;
@@ -141,9 +147,10 @@ export interface VirtualizedRowProps {
   selectedContentIds: number[];
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
+  resolveStarActionLabel: (contentIds: number[]) => string;
   onSelect: (contentId: number, event: React.MouseEvent<HTMLDivElement>) => void;
   onMiddleClickInsert: (contentId: number, e: React.MouseEvent) => void;
-  onToggleStar: (contentId: number, e: React.MouseEvent) => void;
+  onToggleStar: (contentId: number, e: React.MouseEvent, contentIds?: number[]) => void;
   onEdit: (contentId: number) => void;
   onMove: (contentId: number, contentIds?: number[]) => void;
   onDelete: (contentId: number, contentIds?: number[]) => void;

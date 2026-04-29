@@ -60,7 +60,9 @@ describe("ContentList multi-select", () => {
     vi.mocked(invoke).mockImplementation((command, args) => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
-        const target = contents.find((content) => content.id === input?.id) ?? contents[0];
+        const currentContents = useAppStore.getState().contents;
+        const target =
+          currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
         return Promise.resolve({
           ...target,
           is_starred: input?.is_starred ?? !target.is_starred,
@@ -80,11 +82,18 @@ describe("ContentList multi-select", () => {
     });
   });
 
-  function renderContentList() {
+  function renderContentList(customContents = contents) {
+    useAppStore.setState({
+      contents: customContents,
+      selectedContentId: null,
+      selectedLibraryId: 1,
+      inputMode: "normal",
+    });
+
     return render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList
-          contents={contents}
+          contents={customContents}
           libraryId={1}
           height={360}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -105,7 +114,10 @@ describe("ContentList multi-select", () => {
 
     fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
     fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
-    fireEvent.contextMenu(actionRow as HTMLElement, { clientX: 160, clientY: 120 });
+    fireEvent.contextMenu(actionRow as HTMLElement, {
+      clientX: 160,
+      clientY: 120,
+    });
 
     return {
       ...renderResult,
@@ -230,7 +242,11 @@ describe("ContentList multi-select", () => {
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
       useAppStore.getState().setSelectedContentId(2);
       window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true })
+        new KeyboardEvent("keydown", {
+          key: "ArrowDown",
+          bubbles: true,
+          cancelable: true,
+        })
       );
     });
 
@@ -259,6 +275,58 @@ describe("ContentList multi-select", () => {
     expect(modalState.deletingContentIds).toEqual([1, 2]);
   });
 
+  it("toggles star for the full ordered selection when clicking a selected row star button", async () => {
+    const customContents = [
+      createContent({
+        id: 1,
+        rapid_id: 11,
+        text_value: "First item",
+        position: 0,
+      }),
+      createContent({
+        id: 2,
+        rapid_id: 12,
+        text_value: "Second item",
+        position: 1,
+      }),
+      createContent({
+        id: 3,
+        rapid_id: 13,
+        text_value: "Third item",
+        position: 2,
+      }),
+    ];
+    const { container } = renderContentList(customContents);
+    const firstRow = container.querySelector('[data-content-id="1"]');
+    const secondRow = container.querySelector('[data-content-id="2"]');
+
+    expect(firstRow).not.toBeNull();
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(
+      within(firstRow as HTMLElement).getByRole("button", {
+        name: "Star",
+      })
+    );
+
+    await waitFor(() => {
+      expect(vi.mocked(invoke)).toHaveBeenCalledWith("update_content_starred", {
+        input: { id: 1, is_starred: true },
+      });
+      expect(vi.mocked(invoke)).toHaveBeenCalledWith("update_content_starred", {
+        input: { id: 2, is_starred: true },
+      });
+    });
+
+    expect(useAppStore.getState().contents).toEqual([
+      expect.objectContaining({ id: 1, is_starred: true, position: 0 }),
+      expect.objectContaining({ id: 2, is_starred: true, position: 1 }),
+      expect.objectContaining({ id: 3, is_starred: false, position: 2 }),
+    ]);
+  });
+
   it("keeps multi-selection when a selected row context menu is followed by a row click", async () => {
     const { container } = renderContentList();
     const firstRow = container.querySelector('[data-content-id="1"]');
@@ -270,7 +338,10 @@ describe("ContentList multi-select", () => {
     fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
     fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
 
-    fireEvent.contextMenu(secondRow as HTMLElement, { clientX: 160, clientY: 120 });
+    fireEvent.contextMenu(secondRow as HTMLElement, {
+      clientX: 160,
+      clientY: 120,
+    });
     await screen.findByTestId("content-item-context-menu");
     fireEvent.mouseDown(secondRow as HTMLElement);
     fireEvent.mouseUp(secondRow as HTMLElement);
@@ -294,7 +365,10 @@ describe("ContentList multi-select", () => {
     fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
     fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
 
-    fireEvent.contextMenu(thirdRow as HTMLElement, { clientX: 160, clientY: 160 });
+    fireEvent.contextMenu(thirdRow as HTMLElement, {
+      clientX: 160,
+      clientY: 160,
+    });
     await screen.findByTestId("content-item-context-menu");
     fireEvent.mouseDown(thirdRow as HTMLElement);
     fireEvent.mouseUp(thirdRow as HTMLElement);
@@ -307,7 +381,9 @@ describe("ContentList multi-select", () => {
 
   it("keeps selection after invoking Move from a selected row context menu", async () => {
     const { actionRow, menu } = await renderSelectedContextMenu();
-    const actionButton = within(menu).getByRole("button", { name: "Move to Another Library" });
+    const actionButton = within(menu).getByRole("button", {
+      name: "Move to Another Library",
+    });
     fireEvent.mouseDown(actionButton);
     expectContentListSelectionPreserved();
     fireEvent.click(actionButton);
@@ -319,13 +395,61 @@ describe("ContentList multi-select", () => {
 
   it("keeps selection after invoking Star from a selected row context menu", async () => {
     const { actionRow, menu } = await renderSelectedContextMenu();
-    const actionButton = within(menu).getByRole("button", { name: "Star" });
+    const actionButton = within(menu).getByRole("button", {
+      name: "Star",
+    });
     fireEvent.mouseDown(actionButton);
     expectContentListSelectionPreserved();
     fireEvent.click(actionButton);
     clickActionRow(actionRow);
 
     expectContentListSelectionPreserved();
+  });
+
+  it("uses neutral star wording in the context menu for mixed selection state", async () => {
+    const mixedContents = [
+      createContent({
+        id: 1,
+        rapid_id: 11,
+        text_value: "First item",
+        is_starred: true,
+        position: 0,
+      }),
+      createContent({
+        id: 2,
+        rapid_id: 12,
+        text_value: "Second item",
+        is_starred: false,
+        position: 1,
+      }),
+      createContent({
+        id: 3,
+        rapid_id: 13,
+        text_value: "Third item",
+        is_starred: false,
+        position: 2,
+      }),
+    ];
+    const { container } = renderContentList(mixedContents);
+    const firstRow = container.querySelector('[data-content-id="1"]');
+    const secondRow = container.querySelector('[data-content-id="2"]');
+
+    expect(firstRow).not.toBeNull();
+    expect(secondRow).not.toBeNull();
+
+    fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
+    fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
+    fireEvent.contextMenu(secondRow as HTMLElement, {
+      clientX: 160,
+      clientY: 120,
+    });
+
+    const menu = await screen.findByTestId("content-item-context-menu");
+    expect(
+      within(menu).getByRole("button", {
+        name: "Toggle Star Status",
+      })
+    ).toBeInTheDocument();
   });
 
   it("keeps selection after invoking Edit from a selected row context menu", async () => {
@@ -343,7 +467,9 @@ describe("ContentList multi-select", () => {
 
   it("keeps selection after invoking AI Actions from a selected row context menu", async () => {
     const { actionRow, menu } = await renderSelectedContextMenu();
-    const actionButton = within(menu).getByRole("button", { name: "AI Actions" });
+    const actionButton = within(menu).getByRole("button", {
+      name: "AI Actions",
+    });
     fireEvent.mouseDown(actionButton);
     expectContentListSelectionPreserved();
     fireEvent.click(actionButton);
@@ -375,7 +501,11 @@ describe("ContentList multi-select", () => {
       useSelectionStore.getState().toggleWithCtrl(3, "content-list");
       useAppStore.getState().setSelectedContentId(2);
       window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true })
+        new KeyboardEvent("keydown", {
+          key: "Delete",
+          bubbles: true,
+          cancelable: true,
+        })
       );
     });
 

@@ -35,6 +35,8 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
     isSelected,
     showContentItemTooltip,
     aiEngineConfig,
+    starActionTargetContentIds,
+    resolveStarActionLabel,
     hideWhileDragging = false,
     isInActiveDragSelection = false,
     onSelect,
@@ -168,6 +170,8 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
         isStarUpdating={isStarUpdating}
         showContentItemTooltip={showContentItemTooltip}
         aiEngineConfig={aiEngineConfig}
+        starActionTargetContentIds={starActionTargetContentIds}
+        resolveStarActionLabel={resolveStarActionLabel}
         onAiOverlayVisibilityChange={handleAiOverlayVisibilityChange}
         onContextMenuOpen={onContextMenuOpen}
       />
@@ -196,6 +200,10 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
       prev.isSelected === next.isSelected &&
       prev.showContentItemTooltip === next.showContentItemTooltip &&
       prev.aiEngineConfig === next.aiEngineConfig &&
+      prev.starActionTargetContentIds.length === next.starActionTargetContentIds.length &&
+      prev.starActionTargetContentIds.every((contentId, index) => {
+        return contentId === next.starActionTargetContentIds[index];
+      }) &&
       prev.hideWhileDragging === next.hideWhileDragging &&
       prev.isInActiveDragSelection === next.isInActiveDragSelection &&
       prev.onContextMenuOpen === next.onContextMenuOpen &&

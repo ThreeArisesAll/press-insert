@@ -14,6 +14,7 @@ import { RowComponentProps } from "react-window";
 import type { VirtualizedRowProps } from "./types";
 import { SortableContentItem } from "./SortableContentItem";
 import { DRAG_ROW_GAP } from "./constants";
+import { resolveStarToggleTargetContentIds } from "../../utils/starToggle";
 
 /**
  * VirtualizedContentRow 组件
@@ -39,6 +40,7 @@ export const VirtualizedContentRow = ({
   selectedContentIds,
   showContentItemTooltip,
   aiEngineConfig,
+  resolveStarActionLabel,
   onSelect,
   onMiddleClickInsert,
   onToggleStar,
@@ -58,6 +60,10 @@ export const VirtualizedContentRow = ({
   const shouldHideWhileDragging = activeSortableId === sortableId;
   const isAiOverlayOpenOnRow = aiOverlayOpenSortableId === sortableId;
   const isInActiveDragSelection = activeDragSelectionContentIds.includes(content.id);
+  const starActionTargetContentIds = resolveStarToggleTargetContentIds(
+    content.id,
+    selectedContentIds
+  );
 
   return (
     <div
@@ -75,6 +81,8 @@ export const VirtualizedContentRow = ({
         isSelected={selectedContentIds.includes(content.id) || selectedContentId === content.id}
         showContentItemTooltip={showContentItemTooltip}
         aiEngineConfig={aiEngineConfig}
+        starActionTargetContentIds={starActionTargetContentIds}
+        resolveStarActionLabel={resolveStarActionLabel}
         hideWhileDragging={shouldHideWhileDragging}
         isInActiveDragSelection={isInActiveDragSelection}
         onSelect={onSelect}

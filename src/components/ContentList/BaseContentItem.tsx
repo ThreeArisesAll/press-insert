@@ -32,6 +32,8 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   showContentItemTooltip,
   aiEngineConfig,
   showActionButtons = true,
+  starActionTargetContentIds,
+  resolveStarActionLabel,
   onAiOverlayVisibilityChange,
   onContextMenuOpen,
 }) => {
@@ -71,6 +73,8 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
         showContentItemTooltip={showContentItemTooltip}
         aiEngineConfig={aiEngineConfig}
         showActionButtons={showActionButtons}
+        starActionTargetContentIds={starActionTargetContentIds}
+        resolveStarActionLabel={resolveStarActionLabel}
         onAiOverlayVisibilityChange={onAiOverlayVisibilityChange}
         onContextMenuOpen={onContextMenuOpen}
       />

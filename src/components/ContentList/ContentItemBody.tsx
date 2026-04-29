@@ -58,6 +58,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     showContentItemTooltip,
     aiEngineConfig,
     showActionButtons = true,
+    starActionTargetContentIds,
+    resolveStarActionLabel,
     onAiOverlayVisibilityChange,
     onContextMenuOpen,
   }) => {
@@ -108,6 +110,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       return (content.note_text || "").trim();
     }, [content.content_type, contentPreview, content.note_text]);
     const shouldShowCardTooltip = showContentItemTooltip && contentItemTooltipContent.length > 0;
+    const defaultStarActionLabel = useMemo(
+      () => resolveStarActionLabel(starActionTargetContentIds),
+      [resolveStarActionLabel, starActionTargetContentIds]
+    );
 
     // ============================================================
     // 媒体源解析
@@ -184,8 +190,14 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
     const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
     const [isContextAiSubmenuOpen, setIsContextAiSubmenuOpen] = useState(false);
-    const [contextMenuPosition, setContextMenuPosition] = useState({ left: 0, top: 0 });
-    const [contextAiSubmenuPosition, setContextAiSubmenuPosition] = useState({ left: 0, top: 0 });
+    const [contextMenuPosition, setContextMenuPosition] = useState({
+      left: 0,
+      top: 0,
+    });
+    const [contextAiSubmenuPosition, setContextAiSubmenuPosition] = useState({
+      left: 0,
+      top: 0,
+    });
     const [contextMenuActionContentIds, setContextMenuActionContentIds] = useState<number[]>([]);
     const aiMenuOptions = useMemo(() => resolveAiMenuOptions(aiEngineConfig), [aiEngineConfig]);
 
@@ -548,6 +560,15 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const contextMenuButtonClassName =
       "block h-8 w-full px-2 text-left text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat";
 
+    const resolveCurrentStarActionLabel = useCallback(() => {
+      const targetContentIds =
+        contextMenuActionContentIds.length > 0
+          ? contextMenuActionContentIds
+          : starActionTargetContentIds;
+
+      return resolveStarActionLabel(targetContentIds);
+    }, [contextMenuActionContentIds, resolveStarActionLabel, starActionTargetContentIds]);
+
     const handleContextMenuAction = useCallback(
       (action: "star" | "edit" | "move" | "delete", event: React.MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
@@ -555,7 +576,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         closeContextMenu({ preserveRowClickSuppression: true });
 
         if (action === "star") {
-          onToggleStar(content.id, event);
+          onToggleStar(content.id, event, contextMenuActionContentIds);
           return;
         }
         if (action === "edit") {
@@ -807,14 +828,14 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         {showActionButtons && (
           <div className="flex items-center">
             {/* Star button */}
-            <ActionButtonTooltip content={content.is_starred ? "Unstar" : "Star"}>
+            <ActionButtonTooltip content={defaultStarActionLabel}>
               <button
                 type="button"
                 className={`${getButtonClassName(isSelected)} ${
                   isStarUpdating ? "opacity-50 cursor-not-allowed" : ""
                 }`.trim()}
-                onClick={(e) => onToggleStar(content.id, e)}
-                aria-label={content.is_starred ? "Unstar" : "Star"}
+                onClick={(e) => onToggleStar(content.id, e, starActionTargetContentIds)}
+                aria-label={defaultStarActionLabel}
                 aria-pressed={content.is_starred}
                 disabled={isStarUpdating}
               >
@@ -907,7 +928,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     className={`${contextMenuButtonClassName} rounded-t-sm`}
                     onClick={(event) => handleContextMenuAction("star", event)}
                   >
-                    {content.is_starred ? "Unstar" : "Star"}
+                    {resolveCurrentStarActionLabel()}
                   </button>
                   <button
                     type="button"
@@ -990,7 +1011,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                             event.stopPropagation();
                             suppressNextRowClick({ autoClearAfterMs: 250 });
                             aiActionsRef.current?.runAiActionById(option.id);
-                            closeContextMenu({ preserveRowClickSuppression: true });
+                            closeContextMenu({
+                              preserveRowClickSuppression: true,
+                            });
                           }}
                         >
                           <span className="flex items-center gap-1">
@@ -1030,7 +1053,11 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.isStarUpdating === next.isStarUpdating &&
       prev.showContentItemTooltip === next.showContentItemTooltip &&
       prev.aiEngineConfig === next.aiEngineConfig &&
-      prev.showActionButtons === next.showActionButtons
+      prev.showActionButtons === next.showActionButtons &&
+      prev.starActionTargetContentIds.length === next.starActionTargetContentIds.length &&
+      prev.starActionTargetContentIds.every((contentId, index) => {
+        return contentId === next.starActionTargetContentIds[index];
+      })
     );
   }
 );

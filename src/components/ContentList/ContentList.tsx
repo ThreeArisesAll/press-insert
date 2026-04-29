@@ -59,10 +59,12 @@ import {
   resolveMoveTargetContentIds,
 } from "../../utils/moveSelection";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
+import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import {
-  insertContentWithPositionShift,
-  repositionContentsAfterStarToggle,
-} from "../../utils/contentPlacement";
+  getStarToggleActionLabel,
+  repositionContentsAfterStarToggles,
+  resolveStarToggleTargetContentIds,
+} from "../../utils/starToggle";
 
 // 子组件
 import { VirtualizedContentRow } from "./VirtualizedContentRow";
@@ -464,7 +466,9 @@ export const ContentList: React.FC<ContentListProps> = ({
       updateDragPointerPosition(touch.clientX, touch.clientY);
     };
 
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointermove", handlePointerMove, {
+      passive: true,
+    });
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
     window.addEventListener("touchmove", handleTouchMove, { passive: true });
 
@@ -830,7 +834,9 @@ export const ContentList: React.FC<ContentListProps> = ({
       computeAndApplyDropLine();
     };
 
-    currentScrollContainer.addEventListener("scroll", handleScroll, { passive: true });
+    currentScrollContainer.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
     return () => currentScrollContainer.removeEventListener("scroll", handleScroll);
   }, [
     dragPreview.activeSortableId,
@@ -922,16 +928,32 @@ export const ContentList: React.FC<ContentListProps> = ({
   // Star 切换处理
   // ============================================================
 
+  const resolveStarActionLabel = useCallback(
+    (contentIds: number[]) => {
+      const targetContents = contentIds
+        .map((id) => contentById.get(id))
+        .filter((content): content is Content => Boolean(content));
+
+      return getStarToggleActionLabel(targetContents);
+    },
+    [contentById]
+  );
+
   const handleToggleStar = useCallback(
-    async (contentId: number, e: React.MouseEvent) => {
+    async (contentId: number, e: React.MouseEvent, contentIds?: number[]) => {
       e.stopPropagation();
+
+      const targetContentIds = contentIds?.length
+        ? [...contentIds]
+        : resolveStarToggleTargetContentIds(contentId, orderedSelectedContentIdsRef.current);
+
       let shouldProceed = false;
       setUpdatingStarIds((previous) => {
-        if (previous.has(contentId)) {
+        if (targetContentIds.some((id) => previous.has(id))) {
           return previous;
         }
         const next = new Set(previous);
-        next.add(contentId);
+        targetContentIds.forEach((id) => next.add(id));
         shouldProceed = true;
         return next;
       });
@@ -940,82 +962,126 @@ export const ContentList: React.FC<ContentListProps> = ({
         return;
       }
 
-      const content = contentById.get(contentId);
-      if (!content) {
+      const appState = useAppStore.getState();
+      const currentContents = appState.contents;
+      const currentContentById = new Map(currentContents.map((content) => [content.id, content]));
+      const targetContents = targetContentIds
+        .map((id) => currentContentById.get(id))
+        .filter((content): content is Content => Boolean(content));
+
+      if (targetContents.length === 0) {
         setUpdatingStarIds((previous) => {
-          if (!previous.has(contentId)) return previous;
           const next = new Set(previous);
-          next.delete(contentId);
+          targetContentIds.forEach((id) => next.delete(id));
           return next;
         });
         return;
       }
 
+      const refreshAffectedLibraries = async (libraryIds: number[]) => {
+        if (libraryIds.length === 0) {
+          return false;
+        }
+
+        try {
+          let refreshedAppContents = useAppStore.getState().contents;
+          for (const affectedLibraryId of libraryIds) {
+            const refreshedContents = await getContents(affectedLibraryId);
+            refreshedAppContents = mergeRefreshedLibrariesContents(
+              refreshedAppContents,
+              refreshedContents
+            );
+          }
+          useAppStore.getState().setContents(refreshedAppContents);
+          return true;
+        } catch (refreshError) {
+          console.error("Failed to recover libraries after star reorder failure:", refreshError);
+          return false;
+        }
+      };
+
       try {
         const { invoke } = await import("@tauri-apps/api/core");
-        const updated = await invoke<Content>("update_content_starred", {
-          input: {
-            id: contentId,
-            is_starred: !content.is_starred,
-          },
-        });
+        const updatedContents: Content[] = [];
 
-        const appState = useAppStore.getState();
-        const currentContents = appState.contents;
-        const currentLibraryContents = currentContents.filter(
-          (item) => item.library_id === updated.library_id
+        for (const targetContent of targetContents) {
+          const updated = await invoke<Content>("update_content_starred", {
+            input: {
+              id: targetContent.id,
+              is_starred: !targetContent.is_starred,
+            },
+          });
+          updatedContents.push(updated);
+        }
+
+        const nextContents = repositionContentsAfterStarToggles(
+          currentContents,
+          updatedContents,
+          targetContents.map((content) => content.id)
         );
-        const currentPositionById = new Map(
-          currentLibraryContents.map((item) => [item.id, item.position])
-        );
-        const nextContents = repositionContentsAfterStarToggle(currentContents, updated);
-        const nextLibraryContents = nextContents.filter(
-          (item) => item.library_id === updated.library_id
-        );
-        const changedPositions = nextLibraryContents
-          .filter((item) => currentPositionById.get(item.id) !== item.position)
-          .map((item) => ({ id: item.id, position: item.position }));
+        const affectedLibraryIds = [
+          ...new Set(updatedContents.map((content) => content.library_id)),
+        ];
+        const changedPositionsByLibrary = new Map<
+          number,
+          Array<{ id: number; position: number }>
+        >();
+
+        for (const affectedLibraryId of affectedLibraryIds) {
+          const currentLibraryContents = currentContents.filter(
+            (item) => item.library_id === affectedLibraryId
+          );
+          const currentPositionById = new Map(
+            currentLibraryContents.map((item) => [item.id, item.position])
+          );
+          const nextLibraryContents = nextContents.filter(
+            (item) => item.library_id === affectedLibraryId
+          );
+          const changedPositions = nextLibraryContents
+            .filter((item) => currentPositionById.get(item.id) !== item.position)
+            .map((item) => ({ id: item.id, position: item.position }));
+
+          if (changedPositions.length > 0) {
+            changedPositionsByLibrary.set(affectedLibraryId, changedPositions);
+          }
+        }
 
         appState.setContents(nextContents);
 
-        if (changedPositions.length > 0) {
+        if (changedPositionsByLibrary.size > 0) {
           try {
-            await updateContentsPositionsApi(updated.library_id, changedPositions);
+            await Promise.all(
+              [...changedPositionsByLibrary.entries()].map(
+                ([affectedLibraryId, changedPositions]) =>
+                  updateContentsPositionsApi(affectedLibraryId, changedPositions)
+              )
+            );
           } catch (positionError) {
             console.error("Failed to persist star reorder:", positionError);
-            try {
-              const refreshedContents = await getContents(updated.library_id);
-              appState.setContents(
-                mergeRefreshedLibrariesContents(useAppStore.getState().contents, refreshedContents)
-              );
-            } catch (refreshError) {
-              console.error("Failed to recover library after star reorder failure:", refreshError);
-              appState.setContents(
-                currentContents.map((item) =>
-                  item.id === contentId
-                    ? {
-                        ...item,
-                        is_starred: updated.is_starred,
-                        updated_at: updated.updated_at,
-                      }
-                    : item
-                )
-              );
+            const recovered = await refreshAffectedLibraries(affectedLibraryIds);
+            if (!recovered) {
+              appState.setContents(currentContents);
             }
           }
         }
       } catch (error) {
+        const successfulLibraryIds = [
+          ...new Set(targetContents.map((content) => content.library_id)),
+        ];
+        const recovered = await refreshAffectedLibraries(successfulLibraryIds);
+        if (!recovered) {
+          appState.setContents(currentContents);
+        }
         console.error("Failed to toggle star:", error);
       } finally {
         setUpdatingStarIds((previous) => {
-          if (!previous.has(contentId)) return previous;
           const next = new Set(previous);
-          next.delete(contentId);
+          targetContentIds.forEach((id) => next.delete(id));
           return next;
         });
       }
     },
-    [contentById]
+    []
   );
 
   // ============================================================
@@ -1215,6 +1281,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       selectedContentIds: orderedSelectedContentIds,
       showContentItemTooltip,
       aiEngineConfig,
+      resolveStarActionLabel,
       onSelect: handleSelect,
       onMiddleClickInsert: handleMiddleClickInsert,
       onToggleStar: handleToggleStar,
@@ -1237,6 +1304,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       orderedSelectedContentIds,
       showContentItemTooltip,
       aiEngineConfig,
+      resolveStarActionLabel,
       handleSelect,
       handleMiddleClickInsert,
       handleToggleStar,
