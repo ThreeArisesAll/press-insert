@@ -107,6 +107,39 @@ describe("contentSearch utils", () => {
     expect(result.map((content) => content.id)).toEqual([1]);
   });
 
+  it("uses manual list order for current-scope search results even when updated_at differs", () => {
+    const result = filterContentsForSearch(
+      [
+        createContent({
+          id: 19,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword first",
+          position: 0,
+          updated_at: 10,
+        }),
+        createContent({
+          id: 20,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword second",
+          position: 1,
+          updated_at: 20,
+        }),
+      ],
+      {
+        query: "shared",
+        scope: "current",
+        contentTypes: [],
+        selectedTags: [],
+        selectedLibraryId: 1,
+      },
+      libraryNamesById
+    );
+
+    expect(result.map((content) => content.id)).toEqual([19, 20]);
+  });
+
   it("filters by query and tags", () => {
     const result = filterContentsForSearch(
       contents,

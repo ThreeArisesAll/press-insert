@@ -2,6 +2,7 @@ import React from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Content } from "../types";
 import type { AiEngineConfig } from "../types/ai";
+import type { SearchResultsSortMode } from "../utils/contentSearch";
 import { BaseContentItem } from "./ContentList";
 import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "./ContentList/constants";
 import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
@@ -38,6 +39,7 @@ interface SearchResultsListProps {
   height: number;
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
+  sortMode?: SearchResultsSortMode;
   onSelectResult: (content: Content, options?: { ctrlKey?: boolean }) => void;
 }
 
@@ -57,6 +59,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   height,
   showContentItemTooltip,
   aiEngineConfig,
+  sortMode = "global-search-recent",
   onSelectResult,
 }) => {
   const inputMode = useAppStore((state) => state.inputMode);
@@ -183,7 +186,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         const targetContents = targetContentIds
           .map((id) => currentContentById.get(id))
           .filter((content): content is Content => Boolean(content));
-        const targetContentsForUpdate = orderSearchResultStarToggleUpdates(targetContents);
+        const targetContentsForUpdate = orderSearchResultStarToggleUpdates(
+          targetContents,
+          sortMode
+        );
 
         if (targetContents.length === 0) {
           setUpdatingStarIds((previous) => {
@@ -368,6 +374,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       openDeleteContentModal,
       openEditContentModal,
       openMoveContentModal,
+      sortMode,
       updateAppContent,
       updateContent,
     ]

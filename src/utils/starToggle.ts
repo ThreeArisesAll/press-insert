@@ -1,4 +1,5 @@
 import type { Content } from "../types";
+import type { SearchResultsSortMode } from "./contentSearch";
 import { repositionContentsAfterStarToggle } from "./contentPlacement";
 
 export function resolveStarToggleTargetContentIds(
@@ -37,8 +38,15 @@ export function orderStarToggleTargetContentIds(
   return [...orderedTargetContentIds, ...missingTargetContentIds];
 }
 
-export function orderSearchResultStarToggleUpdates(targetContents: Content[]): Content[] {
-  // Search results sort by newest updated_at. Backend star writes are sequential,
+export function orderSearchResultStarToggleUpdates(
+  targetContents: Content[],
+  sortMode: SearchResultsSortMode
+): Content[] {
+  if (sortMode !== "global-search-recent") {
+    return [...targetContents];
+  }
+
+  // Global search results sort by newest updated_at. Backend star writes are sequential,
   // so reversing visible order lets the first visible target receive the newest timestamp.
   return [...targetContents].reverse();
 }

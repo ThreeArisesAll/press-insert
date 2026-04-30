@@ -216,6 +216,7 @@ const App = () => {
     searchMatchRapidId,
     searchQuery,
     searchResults,
+    searchResultsSortMode,
     searchScope,
     selectedSearchTags,
     setSearchContentTypes,
@@ -684,6 +685,7 @@ const App = () => {
                   height={contentListHeight}
                   showContentItemTooltip={contentItemTooltipEnabled}
                   aiEngineConfig={aiEngineConfig}
+                  sortMode={searchResultsSortMode}
                   onSelectResult={handleSelectSearchResult}
                 />
               </Suspense>

@@ -12,8 +12,8 @@ vi.mock("../utils/contentSearch", async () => {
   return {
     ...actual,
     collectAvailableTags: vi.fn((contents: Content[]) => actual.collectAvailableTags(contents)),
-    filterContentsForSearch: vi.fn((contents, filters, libraryNamesById) => {
-      return actual.filterContentsForSearch(contents, filters, libraryNamesById);
+    filterContentsForSearch: vi.fn((contents, filters, libraryNamesById, sortContext) => {
+      return actual.filterContentsForSearch(contents, filters, libraryNamesById, sortContext);
     }),
     hasActiveContentSearch: vi.fn((filters) => actual.hasActiveContentSearch(filters)),
   };
@@ -130,5 +130,45 @@ describe("useContentSearch", () => {
     expect(vi.mocked(contentSearchUtils.filterContentsForSearch).mock.calls.at(-1)?.[0]).toEqual(
       currentLibraryContents
     );
+  });
+
+  it("keeps current-scope search results in manual list order instead of updated_at order", () => {
+    const libraries = [createLibrary({ id: 1, name: "Work", position: 0 })];
+    const currentLibraryContents = [
+      createContent({
+        id: 1,
+        library_id: 1,
+        text_value: "invoice first",
+        position: 0,
+        updated_at: 10,
+      }),
+      createContent({
+        id: 2,
+        library_id: 1,
+        text_value: "invoice second",
+        position: 1,
+        updated_at: 20,
+      }),
+    ];
+
+    const { result } = renderHook(() =>
+      useContentSearch({
+        contents: currentLibraryContents,
+        currentLibraryContents,
+        libraries,
+        selectedLibraryId: 1,
+      })
+    );
+
+    act(() => {
+      result.current.setSearchScope("current");
+      result.current.setSearchQuery("invoice");
+    });
+
+    expect(result.current.searchResultsSortMode).toBe("current-library-manual");
+    expect(result.current.searchResults.map((content) => content.id)).toEqual([1, 2]);
+    expect(vi.mocked(contentSearchUtils.filterContentsForSearch).mock.calls.at(-1)?.[3]).toEqual({
+      mode: "current-library-manual",
+    });
   });
 });

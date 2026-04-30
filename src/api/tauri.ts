@@ -17,7 +17,7 @@ import type {
   AiStartTaskResult,
   AiValidateProviderResult,
 } from "../types";
-import { filterContentsForSearch } from "../utils/contentSearch";
+import { filterContentsForSearch, getSearchResultsSortMode } from "../utils/contentSearch";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
 export interface ContentPositionUpdateItem {
@@ -331,7 +331,8 @@ export async function searchContents(query: string, libraryId?: number): Promise
         selectedLibraryId: libraryId,
         matchRapidId: true,
       },
-      new Map()
+      new Map(),
+      { mode: getSearchResultsSortMode("current") }
     );
   }
 
@@ -351,7 +352,10 @@ export async function searchContents(query: string, libraryId?: number): Promise
       matchRapidId: true,
     },
     libraryNamesById,
-    { libraryOrderById }
+    {
+      libraryOrderById,
+      mode: getSearchResultsSortMode("global"),
+    }
   );
 }
 

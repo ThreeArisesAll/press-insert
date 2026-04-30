@@ -5,6 +5,7 @@ import { normalizeTag } from "./tags";
 
 export type SearchScope = "global" | "current";
 export type SearchContentType = Content["content_type"];
+export type SearchResultsSortMode = "current-library-manual" | "global-search-recent";
 const SEARCH_CONTENT_TYPE_VALUES: SearchContentType[] = ["text", "image", "video", "audio"];
 
 function normalizeSearchContentTypes(
@@ -39,6 +40,11 @@ export interface ContentSearchFilters {
 
 export interface ContentSearchSortContext {
   libraryOrderById?: Map<number, number>;
+  mode?: SearchResultsSortMode;
+}
+
+export function getSearchResultsSortMode(scope: SearchScope): SearchResultsSortMode {
+  return scope === "current" ? "current-library-manual" : "global-search-recent";
 }
 
 function normalizeUpdatedAt(updatedAt: number): number {
@@ -50,28 +56,31 @@ export function sortContentsForSearchResults(
   b: Content,
   context: ContentSearchSortContext = {}
 ): number {
+  const mode = context.mode ?? "global-search-recent";
   const starGroupOrder = compareContentStarGroup(a, b);
   if (starGroupOrder !== 0) {
     return starGroupOrder;
   }
 
-  const updatedAtOrder = normalizeUpdatedAt(b.updated_at) - normalizeUpdatedAt(a.updated_at);
-  if (updatedAtOrder !== 0) {
-    return updatedAtOrder;
-  }
-
-  if (context.libraryOrderById) {
-    const fallbackOrder = Number.MAX_SAFE_INTEGER;
-    const libraryOrder =
-      (context.libraryOrderById.get(a.library_id) ?? fallbackOrder) -
-      (context.libraryOrderById.get(b.library_id) ?? fallbackOrder);
-    if (libraryOrder !== 0) {
-      return libraryOrder;
+  if (mode === "global-search-recent") {
+    const updatedAtOrder = normalizeUpdatedAt(b.updated_at) - normalizeUpdatedAt(a.updated_at);
+    if (updatedAtOrder !== 0) {
+      return updatedAtOrder;
     }
 
-    const libraryIdOrder = a.library_id - b.library_id;
-    if (libraryIdOrder !== 0) {
-      return libraryIdOrder;
+    if (context.libraryOrderById) {
+      const fallbackOrder = Number.MAX_SAFE_INTEGER;
+      const libraryOrder =
+        (context.libraryOrderById.get(a.library_id) ?? fallbackOrder) -
+        (context.libraryOrderById.get(b.library_id) ?? fallbackOrder);
+      if (libraryOrder !== 0) {
+        return libraryOrder;
+      }
+
+      const libraryIdOrder = a.library_id - b.library_id;
+      if (libraryIdOrder !== 0) {
+        return libraryIdOrder;
+      }
     }
   }
 
@@ -160,5 +169,10 @@ export function filterContentsForSearch(
     return querySources.some((value) => value.toLowerCase().includes(normalizedQuery));
   });
 
-  return filtered.sort((a, b) => sortContentsForSearchResults(a, b, sortContext));
+  const resolvedSortContext: ContentSearchSortContext = {
+    ...sortContext,
+    mode: sortContext.mode ?? getSearchResultsSortMode(filters.scope),
+  };
+
+  return filtered.sort((a, b) => sortContentsForSearchResults(a, b, resolvedSortContext));
 }

@@ -363,6 +363,87 @@ describe("SearchResultsList", () => {
     ).toEqual([51, 52, 53]);
   });
 
+  it("keeps current-scope manual ordering without reversing star updates", async () => {
+    const contents = [
+      createContent({ id: 61, rapid_id: 61, text_value: "First", position: 0, updated_at: 10 }),
+      createContent({
+        id: 62,
+        rapid_id: 62,
+        text_value: "Second",
+        position: 1,
+        updated_at: 20,
+      }),
+      createContent({ id: 63, rapid_id: 63, text_value: "Third", position: 2, updated_at: 30 }),
+    ];
+
+    act(() => {
+      useAppStore.setState({ contents, inputMode: "normal" });
+      selectSingleContentInStores(62, "search-results");
+      toggleCtrlSelectedContentInStores(61, "search-results");
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={contents}
+        selectedContentId={62}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        sortMode="current-library-manual"
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    const firstRow = container.querySelector('[data-content-id="61"]');
+    expect(firstRow).not.toBeNull();
+
+    let updatedAtCounter = 100;
+    vi.mocked(invoke).mockImplementation((command, args) => {
+      if (command === "update_content_starred") {
+        const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
+        const currentContents = useAppStore.getState().contents;
+        const target =
+          currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
+        return Promise.resolve({
+          ...target,
+          is_starred: input?.is_starred ?? !target.is_starred,
+          updated_at: updatedAtCounter++,
+        });
+      }
+
+      return Promise.resolve(undefined);
+    });
+
+    fireEvent.click(
+      within(firstRow as HTMLElement).getByRole("button", {
+        name: "Star",
+      })
+    );
+
+    await waitFor(() => {
+      expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
+        input: { id: 61, is_starred: true },
+      });
+      expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(2, "update_content_starred", {
+        input: { id: 62, is_starred: true },
+      });
+    });
+
+    expect(
+      filterContentsForSearch(
+        useAppStore.getState().contents,
+        {
+          query: "",
+          scope: "current",
+          contentTypes: [],
+          selectedTags: [],
+          selectedLibraryId: 1,
+        },
+        new Map([[1, "Library 1"]])
+      ).map((content) => content.id)
+    ).toEqual([61, 62, 63]);
+  });
+
   it("uses neutral star wording for mixed search-result selection", async () => {
     const contents = [
       createContent({

@@ -4,8 +4,10 @@ import type { Content, Library } from "../types";
 import {
   collectAvailableTags,
   filterContentsForSearch,
+  getSearchResultsSortMode,
   hasActiveContentSearch,
   type SearchContentType,
+  type SearchResultsSortMode,
   type SearchScope,
 } from "../utils/contentSearch";
 
@@ -25,6 +27,7 @@ interface UseContentSearchResult {
   searchMatchRapidId: boolean;
   searchQuery: string;
   searchResults: Content[];
+  searchResultsSortMode: SearchResultsSortMode;
   searchScope: SearchScope;
   selectedSearchTags: string[];
   setSearchContentTypes: Dispatch<SetStateAction<SearchContentType[]>>;
@@ -44,6 +47,7 @@ export function useContentSearch({
   const [searchContentTypes, setSearchContentTypes] = useState<SearchContentType[]>([]);
   const [searchMatchRapidId, setSearchMatchRapidId] = useState(true);
   const [selectedSearchTags, setSelectedSearchTags] = useState<string[]>([]);
+  const searchResultsSortMode = useMemo(() => getSearchResultsSortMode(searchScope), [searchScope]);
 
   const libraryNamesById = useMemo(() => {
     const map = new Map<number, string>();
@@ -113,7 +117,10 @@ export function useContentSearch({
         selectedLibraryId,
       },
       libraryNamesById,
-      searchScope === "global" ? { libraryOrderById } : {}
+      {
+        mode: searchResultsSortMode,
+        ...(searchScope === "global" ? { libraryOrderById } : {}),
+      }
     );
   }, [
     isSearchActive,
@@ -123,6 +130,7 @@ export function useContentSearch({
     searchContentTypes,
     searchMatchRapidId,
     searchQuery,
+    searchResultsSortMode,
     searchScope,
     selectedLibraryId,
     selectedSearchTags,
@@ -151,6 +159,7 @@ export function useContentSearch({
     searchMatchRapidId,
     searchQuery,
     searchResults,
+    searchResultsSortMode,
     searchScope,
     selectedSearchTags,
     setSearchContentTypes,
