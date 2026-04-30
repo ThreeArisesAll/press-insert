@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow};
 
 use crate::insert_session::{end_main_window_input_flow, ShortcutGlobalState};
 
@@ -55,10 +55,31 @@ pub struct WindowState {
 }
 
 const WINDOW_BEHAVIOR_SETTING_KEY: &str = "window_behavior";
+const WINDOW_GEOMETRY_SETTING_KEY: &str = "window_geometry";
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+struct PersistedWindowGeometry {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct MonitorBounds {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
 
 fn parse_persisted_window_behavior(value: &str) -> Option<WindowBehaviorMode> {
     WindowBehaviorMode::from_str(value)
         .or_else(|| serde_json::from_str::<WindowBehaviorMode>(value).ok())
+}
+
+fn parse_persisted_window_geometry(value: &str) -> Option<PersistedWindowGeometry> {
+    serde_json::from_str::<PersistedWindowGeometry>(value).ok()
 }
 
 fn should_close_to_tray(mode: &WindowBehaviorMode) -> bool {
@@ -82,6 +103,87 @@ fn get_startup_window_presentation(
         always_on_top: matches!(mode, WindowBehaviorMode::AlwaysOnTop),
         visible: !launch_in_background,
     }
+}
+
+fn capture_window_geometry(window: &WebviewWindow) -> Result<PersistedWindowGeometry, String> {
+    let position = window.outer_position().map_err(|e| e.to_string())?;
+    let size = window.outer_size().map_err(|e| e.to_string())?;
+
+    Ok(PersistedWindowGeometry {
+        x: position.x,
+        y: position.y,
+        width: size.width,
+        height: size.height,
+    })
+}
+
+fn get_monitor_bounds(window: &WebviewWindow) -> Result<Vec<MonitorBounds>, String> {
+    window
+        .available_monitors()
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|monitor| {
+            let position = monitor.position();
+            let size = monitor.size();
+            Ok(MonitorBounds {
+                x: position.x,
+                y: position.y,
+                width: size.width,
+                height: size.height,
+            })
+        })
+        .collect()
+}
+
+fn is_window_geometry_within_monitor(
+    geometry: &PersistedWindowGeometry,
+    monitor: &MonitorBounds,
+) -> bool {
+    if geometry.width == 0 || geometry.height == 0 || monitor.width == 0 || monitor.height == 0 {
+        return false;
+    }
+
+    let right = geometry.x as i64 + geometry.width as i64;
+    let bottom = geometry.y as i64 + geometry.height as i64;
+    let monitor_right = monitor.x as i64 + monitor.width as i64;
+    let monitor_bottom = monitor.y as i64 + monitor.height as i64;
+
+    geometry.x as i64 >= monitor.x as i64
+        && geometry.y as i64 >= monitor.y as i64
+        && right <= monitor_right
+        && bottom <= monitor_bottom
+}
+
+fn should_restore_window_geometry(
+    geometry: &PersistedWindowGeometry,
+    monitors: &[MonitorBounds],
+) -> bool {
+    monitors
+        .iter()
+        .any(|monitor| is_window_geometry_within_monitor(geometry, monitor))
+}
+
+fn restore_window_geometry(
+    window: &WebviewWindow,
+    geometry: &PersistedWindowGeometry,
+) -> Result<(), String> {
+    window
+        .set_size(PhysicalSize::new(geometry.width, geometry.height))
+        .map_err(|e| e.to_string())?;
+    window
+        .set_position(PhysicalPosition::new(geometry.x, geometry.y))
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn get_saved_window_geometry(
+    app_handle: &AppHandle,
+) -> Result<Option<PersistedWindowGeometry>, String> {
+    crate::database::with_database(app_handle, |db| {
+        db.get_setting(WINDOW_GEOMETRY_SETTING_KEY)
+            .map_err(|error| error.to_string())
+    })
+    .map(|value| value.as_deref().and_then(parse_persisted_window_geometry))
 }
 
 // ============================================================================
@@ -240,6 +342,25 @@ pub fn set_window_behavior_mode(
     Ok(())
 }
 
+pub fn persist_main_window_geometry(app_handle: &AppHandle) -> Result<(), String> {
+    let Some(window) = app_handle.get_webview_window("main") else {
+        return Ok(());
+    };
+
+    let geometry = capture_window_geometry(&window)?;
+    let serialized = serde_json::to_string(&geometry).map_err(|e| e.to_string())?;
+
+    crate::database::with_database(app_handle, |db| {
+        db.set_setting(crate::database::SetSettingInput {
+            key: WINDOW_GEOMETRY_SETTING_KEY.to_string(),
+            value: serialized,
+        })
+        .map_err(|error| error.to_string())
+    })?;
+
+    Ok(())
+}
+
 // ============================================================================
 // Tauri Commands
 // ============================================================================
@@ -355,6 +476,13 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
 
     let startup_presentation = get_startup_window_presentation(&saved_mode, launch_in_background);
     if let Some(window) = app_handle.get_webview_window("main") {
+        if let Some(saved_geometry) = get_saved_window_geometry(app_handle)? {
+            let monitor_bounds = get_monitor_bounds(&window)?;
+            if should_restore_window_geometry(&saved_geometry, &monitor_bounds) {
+                restore_window_geometry(&window, &saved_geometry)?;
+            }
+        }
+
         window
             .set_always_on_top(startup_presentation.always_on_top)
             .map_err(|e| e.to_string())?;
@@ -450,7 +578,9 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
 #[cfg(test)]
 mod tests {
     use super::{
-        get_startup_window_presentation, parse_persisted_window_behavior, should_close_to_tray,
+        get_startup_window_presentation, is_window_geometry_within_monitor,
+        parse_persisted_window_behavior, parse_persisted_window_geometry, should_close_to_tray,
+        should_restore_window_geometry, MonitorBounds, PersistedWindowGeometry,
         StartupWindowPresentation, WindowBehaviorMode,
     };
 
@@ -509,6 +639,73 @@ mod tests {
             parse_persisted_window_behavior("\"always-on-top\""),
             Some(WindowBehaviorMode::AlwaysOnTop)
         );
+    }
+
+    #[test]
+    fn parse_persisted_window_geometry_accepts_json_payload() {
+        assert_eq!(
+            parse_persisted_window_geometry(r#"{"x":120,"y":80,"width":900,"height":700}"#),
+            Some(PersistedWindowGeometry {
+                x: 120,
+                y: 80,
+                width: 900,
+                height: 700,
+            })
+        );
+    }
+
+    #[test]
+    fn window_geometry_restore_requires_geometry_to_fit_monitor_bounds() {
+        let geometry = PersistedWindowGeometry {
+            x: -1400,
+            y: 80,
+            width: 1000,
+            height: 700,
+        };
+        let monitor = MonitorBounds {
+            x: -1920,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        };
+
+        assert!(is_window_geometry_within_monitor(&geometry, &monitor));
+    }
+
+    #[test]
+    fn window_geometry_restore_rejects_out_of_bounds_positions() {
+        let geometry = PersistedWindowGeometry {
+            x: 1850,
+            y: 200,
+            width: 400,
+            height: 300,
+        };
+        let monitors = [MonitorBounds {
+            x: 0,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        }];
+
+        assert!(!should_restore_window_geometry(&geometry, &monitors));
+    }
+
+    #[test]
+    fn window_geometry_restore_rejects_zero_sized_windows() {
+        let geometry = PersistedWindowGeometry {
+            x: 200,
+            y: 160,
+            width: 0,
+            height: 720,
+        };
+        let monitors = [MonitorBounds {
+            x: 0,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        }];
+
+        assert!(!should_restore_window_geometry(&geometry, &monitors));
     }
 
     #[test]

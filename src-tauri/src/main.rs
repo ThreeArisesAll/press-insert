@@ -326,13 +326,27 @@ fn main() {
             std::process::exit(1);
         });
 
-    app.run(|_app_handle, event| match event {
+    app.run(|app_handle, event| match event {
         tauri::RunEvent::ExitRequested { .. } => {
             eprintln!("{} RunEvent::ExitRequested", log_prefix::MAIN);
+            if let Err(error) = window::persist_main_window_geometry(app_handle) {
+                eprintln!(
+                    "{} Failed to persist main window geometry during exit request: {}",
+                    log_prefix::MAIN,
+                    error
+                );
+            }
             pi_trigger::shutdown_pi_trigger_listener();
         }
         tauri::RunEvent::Exit => {
             eprintln!("{} RunEvent::Exit", log_prefix::MAIN);
+            if let Err(error) = window::persist_main_window_geometry(app_handle) {
+                eprintln!(
+                    "{} Failed to persist main window geometry during exit: {}",
+                    log_prefix::MAIN,
+                    error
+                );
+            }
             pi_trigger::shutdown_pi_trigger_listener();
         }
         _ => {}
