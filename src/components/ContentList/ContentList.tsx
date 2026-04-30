@@ -525,6 +525,16 @@ export const ContentList: React.FC<ContentListProps> = ({
             selectSingleContentInStores(nextContent.id, "content-list");
           }
           break;
+        case "Home":
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          selectSingleContentInStores(sortedContents[0].id, "content-list");
+          break;
+        case "End":
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          selectSingleContentInStores(sortedContents[sortedContents.length - 1].id, "content-list");
+          break;
         // Enter key removed - no longer triggers edit, handled by InsertWindow for quick insert
         case "Delete":
           event.preventDefault();

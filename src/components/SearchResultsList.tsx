@@ -492,6 +492,18 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           onSelectResult(results[nextIndex], { ctrlKey: false });
           break;
         }
+        case "Home": {
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          onSelectResult(results[0], { ctrlKey: false });
+          break;
+        }
+        case "End": {
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          onSelectResult(results[results.length - 1], { ctrlKey: false });
+          break;
+        }
         case "Delete": {
           event.preventDefault();
           stopGlobalKeydownDispatch(event);

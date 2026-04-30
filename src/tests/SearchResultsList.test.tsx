@@ -1024,6 +1024,87 @@ describe("SearchResultsList", () => {
     expect(screen.getByTestId("selected-id")).toHaveTextContent("33");
   });
 
+  it("supports Home and End navigation in search results and collapses multi-selection", () => {
+    const first = createContent({
+      id: 34,
+      rapid_id: 34,
+      text_value: "First row",
+    });
+    const second = createContent({
+      id: 35,
+      rapid_id: 35,
+      text_value: "Second row",
+    });
+    const third = createContent({
+      id: 36,
+      rapid_id: 36,
+      text_value: "Third row",
+    });
+    const results = [first, second, third];
+
+    const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
+      if (options?.ctrlKey) {
+        toggleCtrlSelectedContentInStores(content.id, "search-results");
+        return;
+      }
+
+      selectSingleContentInStores(content.id, "search-results");
+    };
+
+    const Harness: React.FC = () => {
+      const selectedId = useContentStore((state) => state.selectedContentId);
+
+      return (
+        <>
+          <div data-testid="selected-id">{selectedId ?? "none"}</div>
+          <SearchResultsList
+            results={results}
+            selectedContentId={selectedId}
+            height={320}
+            showContentItemTooltip={true}
+            aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+            onSelectResult={handleSelectResult}
+          />
+        </>
+      );
+    };
+
+    render(<Harness />);
+
+    act(() => {
+      toggleCtrlSelectedContentInStores(34, "search-results");
+      toggleCtrlSelectedContentInStores(35, "search-results");
+      useContentStore.getState().setSelectedContentId(35);
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Home",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("34");
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([34]);
+    expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+
+    act(() => {
+      toggleCtrlSelectedContentInStores(35, "search-results");
+      useContentStore.getState().setSelectedContentId(35);
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "End",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("36");
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([36]);
+    expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+  });
+
   it("triggers quick insert on middle-click for search result rows in normal mode", async () => {
     const content = createContent({
       id: 41,

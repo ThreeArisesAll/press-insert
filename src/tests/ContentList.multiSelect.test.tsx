@@ -254,6 +254,41 @@ describe("ContentList multi-select", () => {
     expect(useAppStore.getState().selectedContentId).toBe(3);
   });
 
+  it("supports Home and End navigation while collapsing multi-selection to a single row", () => {
+    renderContentList();
+
+    act(() => {
+      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
+      useAppStore.getState().setSelectedContentId(2);
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Home",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([1]);
+    expect(useAppStore.getState().selectedContentId).toBe(1);
+
+    act(() => {
+      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
+      useAppStore.getState().setSelectedContentId(2);
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "End",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([3]);
+    expect(useAppStore.getState().selectedContentId).toBe(3);
+  });
+
   it("opens batch delete from a selected row's Delete button", () => {
     const { container } = renderContentList();
     const firstRow = container.querySelector('[data-content-id="1"]');
