@@ -100,8 +100,8 @@ export function shiftPositions(contents: Content[], fromPosition: number): Conte
  * normalizePositions(contents) // returns starred [0, 1], unstarred [2, 3]
  */
 export function normalizePositions(contents: Content[]): Content[] {
-  const starred = contents.filter((c) => c.is_starred).sort((a, b) => a.position - b.position);
-  const unstarred = contents.filter((c) => !c.is_starred).sort((a, b) => a.position - b.position);
+  const starred = sortByPositionAndId(contents.filter((c) => c.is_starred));
+  const unstarred = sortByPositionAndId(contents.filter((c) => !c.is_starred));
 
   // Renumber starred positions starting from 0
   const renumberedStarred = starred.map((c, i) => ({ ...c, position: i }));

@@ -29,7 +29,7 @@ export interface SameLibraryReorderResolution extends SameLibraryReorderSelectio
 export const sortContentsForDisplay = (a: Content, b: Content): number => {
   if (a.is_starred && !b.is_starred) return -1;
   if (!a.is_starred && b.is_starred) return 1;
-  return a.position - b.position;
+  return a.position - b.position || a.id - b.id;
 };
 
 export const resolveDestinationIndexFromInsertion = (

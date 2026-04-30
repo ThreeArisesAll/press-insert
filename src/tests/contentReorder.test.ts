@@ -3,6 +3,7 @@ import type { Content } from "../types";
 import {
   resolveSameLibraryReorder,
   resolveSameLibraryReorderSelection,
+  sortContentsForDisplay,
 } from "../utils/contentReorder";
 
 function createMockContent(overrides?: Partial<Content>): Content {
@@ -24,6 +25,17 @@ function createMockContent(overrides?: Partial<Content>): Content {
 }
 
 describe("contentReorder block selection helpers", () => {
+  it("sorts display contents by star state, position, then id", () => {
+    const sorted = [
+      createMockContent({ id: 4, position: 0, is_starred: false }),
+      createMockContent({ id: 3, position: 1, is_starred: true }),
+      createMockContent({ id: 2, position: 0, is_starred: true }),
+      createMockContent({ id: 1, position: 0, is_starred: true }),
+    ].sort(sortContentsForDisplay);
+
+    expect(sorted.map((content) => content.id)).toEqual([1, 2, 3, 4]);
+  });
+
   it("uses visual list order for same-library block reorder selection", () => {
     const libraryContents = [
       createMockContent({ id: 1, position: 0 }),

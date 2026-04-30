@@ -26,6 +26,7 @@ import {
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
 import {
   getStarToggleActionLabel,
+  orderSearchResultStarToggleUpdates,
   orderStarToggleTargetContentIds,
   repositionContentsAfterStarToggles,
   resolveStarToggleTargetContentIds,
@@ -182,7 +183,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         const targetContents = targetContentIds
           .map((id) => currentContentById.get(id))
           .filter((content): content is Content => Boolean(content));
-        const targetContentsForUpdate = [...targetContents].reverse();
+        const targetContentsForUpdate = orderSearchResultStarToggleUpdates(targetContents);
 
         if (targetContents.length === 0) {
           setUpdatingStarIds((previous) => {
@@ -221,9 +222,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         try {
           const updatedContents: Content[] = [];
 
-          // Search results still sort by newest `updated_at`, so execute the
-          // backend writes in reverse visible order to preserve the current
-          // on-screen order after the next derived-search recomputation.
           for (const targetContent of targetContentsForUpdate) {
             const updated = await invoke<Content>("update_content_starred", {
               input: {

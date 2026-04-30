@@ -352,6 +352,41 @@ describe("contentSearch utils", () => {
     expect(result.map((content) => content.id)).toEqual([10, 9]);
   });
 
+  it("uses ascending id as the final search ordering tie-breaker", () => {
+    const result = filterContentsForSearch(
+      [
+        createContent({
+          id: 12,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword",
+          is_starred: true,
+          updated_at: 100,
+          position: 0,
+        }),
+        createContent({
+          id: 11,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword",
+          is_starred: true,
+          updated_at: 100,
+          position: 0,
+        }),
+      ],
+      {
+        query: "shared",
+        scope: "global",
+        contentTypes: [],
+        selectedTags: [],
+        selectedLibraryId: 1,
+      },
+      libraryNamesById
+    );
+
+    expect(result.map((content) => content.id)).toEqual([11, 12]);
+  });
+
   it("ignores duplicated and invalid content types in filters", () => {
     const result = filterContentsForSearch(
       contents,

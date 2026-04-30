@@ -593,6 +593,22 @@ describe("useContentStore", () => {
       expect(sorted[1].id).toBe(1); // Position 1
     });
 
+    it("should use ascending id to break equal position ties", () => {
+      const { result } = renderHook(() => useContentStore());
+
+      act(() => {
+        result.current.setContents([
+          createMockContent({ id: 2, is_starred: true, position: 0 }),
+          createMockContent({ id: 1, is_starred: true, position: 0 }),
+          createMockContent({ id: 4, is_starred: false, position: 0 }),
+          createMockContent({ id: 3, is_starred: false, position: 0 }),
+        ]);
+      });
+
+      const sorted = result.current.getSortedContents();
+      expect(sorted.map((content) => content.id)).toEqual([1, 2, 3, 4]);
+    });
+
     it("should return empty array when no contents", () => {
       const { result } = renderHook(() => useContentStore());
       const sorted = result.current.getSortedContents();

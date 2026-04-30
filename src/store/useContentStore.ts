@@ -12,6 +12,7 @@ import { getContentsBulk, moveContentToLibrary } from "../api/tauri";
 import { useAppStore } from "./useAppStore";
 import type { Content, Library } from "../types";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
+import { sortContentsForDisplay } from "../utils/contentReorder";
 
 export interface DragState {
   isLoading: boolean;
@@ -81,14 +82,6 @@ export const useDragState = () => useContentUiStore((state) => state.dragState);
 export const useLastAddedContentId = () => useContentUiStore((state) => state.lastAddedContentId);
 
 const inFlightMoveContentIds = new Set<number>();
-
-function sortContents(contents: Content[]): Content[] {
-  return [...contents].sort((a, b) => {
-    if (a.is_starred && !b.is_starred) return -1;
-    if (!a.is_starred && b.is_starred) return 1;
-    return a.position - b.position;
-  });
-}
 
 export async function moveContentBetweenLibraries(
   contentId: number,
@@ -297,7 +290,7 @@ const contentStoreActions: Omit<
   clearLastAddedContentId: () => {
     useContentUiStore.getState().clearLastAddedContentId();
   },
-  getSortedContents: () => sortContents(useAppStore.getState().contents),
+  getSortedContents: () => [...useAppStore.getState().contents].sort(sortContentsForDisplay),
 };
 
 const libraryStoreActions: Omit<LibraryStoreShape, "libraries" | "selectedLibraryId"> = {

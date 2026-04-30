@@ -304,6 +304,20 @@ describe("normalizePositions", () => {
     expect(result.map((c) => c.position)).toEqual([0, 1, 2, 3]);
   });
 
+  it("should use ascending id to break equal position ties", () => {
+    const contents = [
+      createMockContent({ id: 3, is_starred: true, position: 0 }),
+      createMockContent({ id: 2, is_starred: true, position: 0 }),
+      createMockContent({ id: 5, is_starred: false, position: 10 }),
+      createMockContent({ id: 4, is_starred: false, position: 10 }),
+    ];
+
+    const result = normalizePositions(contents);
+
+    expect(result.map((content) => content.id)).toEqual([2, 3, 4, 5]);
+    expect(result.map((content) => content.position)).toEqual([0, 1, 2, 3]);
+  });
+
   it("should handle empty array", () => {
     const result = normalizePositions([]);
     expect(result).toEqual([]);

@@ -37,6 +37,12 @@ export function orderStarToggleTargetContentIds(
   return [...orderedTargetContentIds, ...missingTargetContentIds];
 }
 
+export function orderSearchResultStarToggleUpdates(targetContents: Content[]): Content[] {
+  // Search results sort by newest updated_at. Backend star writes are sequential,
+  // so reversing visible order lets the first visible target receive the newest timestamp.
+  return [...targetContents].reverse();
+}
+
 export function getStarToggleActionLabel(targetContents: Content[]): string {
   if (targetContents.length === 0) {
     return "Star";
