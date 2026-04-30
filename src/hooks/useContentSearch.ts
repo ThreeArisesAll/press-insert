@@ -53,6 +53,14 @@ export function useContentSearch({
     return map;
   }, [libraries]);
 
+  const libraryOrderById = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const library of libraries) {
+      map.set(library.id, library.position);
+    }
+    return map;
+  }, [libraries]);
+
   const scopeContents = useMemo(() => {
     if (searchScope === "current" && selectedLibraryId !== null) {
       return currentLibraryContents;
@@ -104,10 +112,12 @@ export function useContentSearch({
         selectedTags: selectedSearchTags,
         selectedLibraryId,
       },
-      libraryNamesById
+      libraryNamesById,
+      searchScope === "global" ? { libraryOrderById } : {}
     );
   }, [
     isSearchActive,
+    libraryOrderById,
     libraryNamesById,
     scopeContents,
     searchContentTypes,

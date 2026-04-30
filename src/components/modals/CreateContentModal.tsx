@@ -120,14 +120,15 @@ function buildCreateInput(
 }
 
 function buildLocalContent(
-  now: number,
+  localId: number,
+  timestamp: number,
   rapidId: number,
   position: number,
   tags: string[],
   input: CreateContentInput
 ): Content {
   return {
-    id: now,
+    id: localId,
     rapid_id: rapidId,
     library_id: input.library_id,
     content_type: input.content_type,
@@ -140,8 +141,8 @@ function buildLocalContent(
     tags,
     is_starred: false,
     position,
-    created_at: now,
-    updated_at: now,
+    created_at: timestamp,
+    updated_at: timestamp,
   };
 }
 
@@ -540,7 +541,8 @@ export function CreateContentModal(): React.JSX.Element {
       }
     }
 
-    const now = Date.now();
+    const localId = Date.now();
+    const timestamp = Math.floor(localId / 1000);
     const existingContents = useContentStore.getState().contents;
     const nextRapidId =
       existingContents.reduce(
@@ -549,7 +551,8 @@ export function CreateContentModal(): React.JSX.Element {
       ) + 1;
     const insertionPosition = getHeadInsertionPosition(existingContents, selectedLibraryId);
     const newContent = buildLocalContent(
-      now,
+      localId,
+      timestamp,
       nextRapidId,
       insertionPosition,
       parsedTags,

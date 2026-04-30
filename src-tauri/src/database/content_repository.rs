@@ -54,9 +54,9 @@ impl Database {
 
             self.conn.execute(
                 "UPDATE contents
-                 SET position = position + 1, updated_at = ?1
-                 WHERE library_id = ?2 AND position >= ?3",
-                params![now, input.library_id, insertion_position],
+                 SET position = position + 1
+                 WHERE library_id = ?1 AND position >= ?2",
+                params![input.library_id, insertion_position],
             )?;
 
             let next_rapid_id: i64 = self.conn.query_row(
@@ -242,9 +242,9 @@ impl Database {
             self.conn
                 .execute(
                     "UPDATE contents
-                     SET position = position + 1, updated_at = ?1
-                     WHERE library_id = ?2 AND position >= ?3",
-                    params![now, library_id, insertion_position],
+                     SET position = position + 1
+                     WHERE library_id = ?1 AND position >= ?2",
+                    params![library_id, insertion_position],
                 )
                 .map_err(|e| e.to_string())?;
 
@@ -498,11 +498,9 @@ impl Database {
     }
 
     pub fn update_content_position(&self, input: UpdateContentPositionInput) -> SqliteResult<()> {
-        let now = chrono::Utc::now().timestamp();
-
         self.conn.execute(
-            "UPDATE contents SET position = ?1, updated_at = ?2 WHERE id = ?3",
-            params![input.position, now, input.id],
+            "UPDATE contents SET position = ?1 WHERE id = ?2",
+            params![input.position, input.id],
         )?;
 
         Ok(())
@@ -516,15 +514,14 @@ impl Database {
             return Ok(());
         }
 
-        let now = chrono::Utc::now().timestamp();
         let tx = self.conn.unchecked_transaction()?;
 
         for item in input.positions {
             let affected_rows = tx.execute(
                 "UPDATE contents
-                 SET position = ?1, updated_at = ?2
-                 WHERE id = ?3 AND library_id = ?4",
-                params![item.position, now, item.id, input.library_id],
+                 SET position = ?1
+                 WHERE id = ?2 AND library_id = ?3",
+                params![item.position, item.id, input.library_id],
             )?;
             if affected_rows != 1 {
                 return Err(rusqlite::Error::QueryReturnedNoRows);
@@ -792,9 +789,9 @@ impl Database {
 
             tx.execute(
                 "UPDATE contents
-                 SET position = position + 1, updated_at = ?1
-                 WHERE library_id = ?2 AND position >= ?3",
-                params![now, input.new_library_id, insertion_position],
+                 SET position = position + 1
+                 WHERE library_id = ?1 AND position >= ?2",
+                params![input.new_library_id, insertion_position],
             )?;
 
             tx.execute(
@@ -803,9 +800,9 @@ impl Database {
             )?;
 
             tx.execute(
-                "UPDATE contents SET position = position - 1, updated_at = ?1
-                 WHERE library_id = ?2 AND position > ?3",
-                params![now, original_library_id, original_position],
+                "UPDATE contents SET position = position - 1
+                 WHERE library_id = ?1 AND position > ?2",
+                params![original_library_id, original_position],
             )?;
 
             let tags_json =

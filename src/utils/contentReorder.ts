@@ -26,10 +26,18 @@ export interface SameLibraryReorderResolution extends SameLibraryReorderSelectio
   updatedContents: Content[];
 }
 
-export const sortContentsForDisplay = (a: Content, b: Content): number => {
+export const compareContentStarGroup = (a: Content, b: Content): number => {
   if (a.is_starred && !b.is_starred) return -1;
   if (!a.is_starred && b.is_starred) return 1;
+  return 0;
+};
+
+export const compareContentPosition = (a: Content, b: Content): number => {
   return a.position - b.position || a.id - b.id;
+};
+
+export const sortContentsForDisplay = (a: Content, b: Content): number => {
+  return compareContentStarGroup(a, b) || compareContentPosition(a, b);
 };
 
 export const resolveDestinationIndexFromInsertion = (

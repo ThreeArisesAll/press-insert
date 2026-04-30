@@ -1787,6 +1787,107 @@ mod tests {
     }
 
     #[test]
+    fn position_only_updates_preserve_content_updated_at() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Manual Order".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+        let content = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("content".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+                note_image_path: None,
+            })
+            .expect("content should be created");
+
+        db.conn
+            .execute(
+                "UPDATE contents SET updated_at = ?1 WHERE id = ?2",
+                params![123_i64, content.id],
+            )
+            .expect("timestamp should be pinned");
+
+        db.update_content_position(UpdateContentPositionInput {
+            id: content.id,
+            position: 7,
+        })
+        .expect("single position update should succeed");
+        let after_single = db
+            .get_content(content.id)
+            .expect("content should still exist after single update");
+        assert_eq!(after_single.updated_at, 123);
+
+        db.update_contents_positions(UpdateContentPositionsInput {
+            library_id: library.id,
+            positions: vec![ContentPositionUpdateItem {
+                id: content.id,
+                position: 0,
+            }],
+        })
+        .expect("batch position update should succeed");
+        let after_batch = db
+            .get_content(content.id)
+            .expect("content should still exist after batch update");
+        assert_eq!(after_batch.updated_at, 123);
+    }
+
+    #[test]
+    fn create_content_position_shift_preserves_existing_updated_at() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Create Shift".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+        let existing = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("existing".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+                note_image_path: None,
+            })
+            .expect("existing content should be created");
+
+        db.conn
+            .execute(
+                "UPDATE contents SET updated_at = ?1 WHERE id = ?2",
+                params![456_i64, existing.id],
+            )
+            .expect("timestamp should be pinned");
+
+        db.create_content(CreateContentInput {
+            library_id: library.id,
+            content_type: "text".to_string(),
+            text_value: Some("new".to_string()),
+            image_path: None,
+            video_path: None,
+            audio_path: None,
+            note_text: None,
+            note_image_path: None,
+        })
+        .expect("new content should be created");
+
+        let shifted = db
+            .get_content(existing.id)
+            .expect("existing content should still exist");
+        assert_eq!(shifted.position, 1);
+        assert_eq!(shifted.updated_at, 456);
+    }
+
+    #[test]
     fn reset_database_recreates_license_singleton_row() {
         let db = setup_test_db();
 

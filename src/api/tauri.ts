@@ -337,6 +337,7 @@ export async function searchContents(query: string, libraryId?: number): Promise
 
   const libraries = await getLibraries();
   const libraryNamesById = new Map(libraries.map((library) => [library.id, library.name]));
+  const libraryOrderById = new Map(libraries.map((library) => [library.id, library.position]));
   const contentChunks = await Promise.all(libraries.map((library) => getContents(library.id)));
 
   return filterContentsForSearch(
@@ -349,7 +350,8 @@ export async function searchContents(query: string, libraryId?: number): Promise
       selectedLibraryId: null,
       matchRapidId: true,
     },
-    libraryNamesById
+    libraryNamesById,
+    { libraryOrderById }
   );
 }
 

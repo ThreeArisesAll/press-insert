@@ -387,6 +387,117 @@ describe("contentSearch utils", () => {
     expect(result.map((content) => content.id)).toEqual([11, 12]);
   });
 
+  it("uses library order before content position for global equal-updated ties", () => {
+    const result = filterContentsForSearch(
+      [
+        createContent({
+          id: 13,
+          library_id: 2,
+          content_type: "text",
+          text_value: "shared keyword",
+          updated_at: 100,
+          position: 0,
+        }),
+        createContent({
+          id: 14,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword",
+          updated_at: 100,
+          position: 5,
+        }),
+      ],
+      {
+        query: "shared",
+        scope: "global",
+        contentTypes: [],
+        selectedTags: [],
+        selectedLibraryId: 1,
+      },
+      libraryNamesById,
+      {
+        libraryOrderById: new Map([
+          [1, 0],
+          [2, 1],
+        ]),
+      }
+    );
+
+    expect(result.map((content) => content.id)).toEqual([14, 13]);
+  });
+
+  it("uses library id before cross-library content position when library order ties", () => {
+    const result = filterContentsForSearch(
+      [
+        createContent({
+          id: 17,
+          library_id: 2,
+          content_type: "text",
+          text_value: "shared keyword",
+          updated_at: 100,
+          position: 0,
+        }),
+        createContent({
+          id: 18,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword",
+          updated_at: 100,
+          position: 5,
+        }),
+      ],
+      {
+        query: "shared",
+        scope: "global",
+        contentTypes: [],
+        selectedTags: [],
+        selectedLibraryId: 1,
+      },
+      libraryNamesById,
+      {
+        libraryOrderById: new Map([
+          [1, 0],
+          [2, 0],
+        ]),
+      }
+    );
+
+    expect(result.map((content) => content.id)).toEqual([18, 17]);
+  });
+
+  it("normalizes millisecond updated_at values before search ordering", () => {
+    const result = filterContentsForSearch(
+      [
+        createContent({
+          id: 15,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword",
+          updated_at: 1_700_000_000_000,
+          position: 1,
+        }),
+        createContent({
+          id: 16,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword",
+          updated_at: 1_700_000_000,
+          position: 0,
+        }),
+      ],
+      {
+        query: "shared",
+        scope: "global",
+        contentTypes: [],
+        selectedTags: [],
+        selectedLibraryId: 1,
+      },
+      libraryNamesById
+    );
+
+    expect(result.map((content) => content.id)).toEqual([16, 15]);
+  });
+
   it("ignores duplicated and invalid content types in filters", () => {
     const result = filterContentsForSearch(
       contents,

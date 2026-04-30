@@ -1,4 +1,5 @@
 import type { Content } from "../types";
+import { compareContentPosition, compareContentStarGroup } from "./contentReorder";
 import { getContentRapidId } from "./contentRapidId";
 import { normalizeTag } from "./tags";
 
@@ -36,6 +37,47 @@ export interface ContentSearchFilters {
   matchRapidId?: boolean;
 }
 
+export interface ContentSearchSortContext {
+  libraryOrderById?: Map<number, number>;
+}
+
+function normalizeUpdatedAt(updatedAt: number): number {
+  return updatedAt > 9_999_999_999 ? Math.floor(updatedAt / 1000) : updatedAt;
+}
+
+export function sortContentsForSearchResults(
+  a: Content,
+  b: Content,
+  context: ContentSearchSortContext = {}
+): number {
+  const starGroupOrder = compareContentStarGroup(a, b);
+  if (starGroupOrder !== 0) {
+    return starGroupOrder;
+  }
+
+  const updatedAtOrder = normalizeUpdatedAt(b.updated_at) - normalizeUpdatedAt(a.updated_at);
+  if (updatedAtOrder !== 0) {
+    return updatedAtOrder;
+  }
+
+  if (context.libraryOrderById) {
+    const fallbackOrder = Number.MAX_SAFE_INTEGER;
+    const libraryOrder =
+      (context.libraryOrderById.get(a.library_id) ?? fallbackOrder) -
+      (context.libraryOrderById.get(b.library_id) ?? fallbackOrder);
+    if (libraryOrder !== 0) {
+      return libraryOrder;
+    }
+
+    const libraryIdOrder = a.library_id - b.library_id;
+    if (libraryIdOrder !== 0) {
+      return libraryIdOrder;
+    }
+  }
+
+  return compareContentPosition(a, b);
+}
+
 export function hasActiveContentSearch(filters: ContentSearchFilters): boolean {
   const normalizedSelectedTags = filters.selectedTags
     .map((tag) => normalizeTag(tag))
@@ -66,7 +108,8 @@ export function collectAvailableTags(contents: Content[]): string[] {
 export function filterContentsForSearch(
   contents: Content[],
   filters: ContentSearchFilters,
-  libraryNamesById: Map<number, string>
+  libraryNamesById: Map<number, string>,
+  sortContext: ContentSearchSortContext = {}
 ): Content[] {
   const normalizedQuery = filters.query.trim().toLowerCase();
   const shouldMatchRapidId = filters.matchRapidId ?? true;
@@ -117,9 +160,5 @@ export function filterContentsForSearch(
     return querySources.some((value) => value.toLowerCase().includes(normalizedQuery));
   });
 
-  return filtered.sort((a, b) => {
-    if (a.is_starred && !b.is_starred) return -1;
-    if (!a.is_starred && b.is_starred) return 1;
-    return b.updated_at - a.updated_at || a.position - b.position || a.id - b.id;
-  });
+  return filtered.sort((a, b) => sortContentsForSearchResults(a, b, sortContext));
 }
