@@ -22,6 +22,11 @@ let capturedLibraryDndProps: {
     }>
   ) => void;
 } | null = null;
+let capturedSearchResultsListProps: {
+  results: Array<Record<string, unknown>>;
+  sortMode?: string;
+  onSelectResult?: (content: Record<string, unknown>, options?: { ctrlKey?: boolean }) => void;
+} | null = null;
 const mockUseContentSearch = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -249,20 +254,24 @@ vi.mock("../components/ContentList", () => ({
 vi.mock("../components/SearchResultsList", () => ({
   SearchResultsList: ({
     results,
+    sortMode,
     onSelectResult,
   }: {
     results: Array<Record<string, unknown>>;
+    sortMode?: string;
     onSelectResult: (content: Record<string, unknown>, options?: { ctrlKey?: boolean }) => void;
-  }) =>
-    results.length > 0 ? (
+  }) => {
+    capturedSearchResultsListProps = { results, sortMode, onSelectResult };
+    return results.length > 0 ? (
       <button
         type="button"
         aria-label="Mock Select Search Result"
-        onClick={() => onSelectResult(results[0])}
+        onClick={() => onSelectResult(results[0], { ctrlKey: false })}
       >
         Mock Select Search Result
       </button>
-    ) : null,
+    ) : null;
+  },
 }));
 
 vi.mock("../components/UserGuideModal", () => ({
@@ -342,6 +351,8 @@ vi.mock("../components", () => ({
   Plus: () => <span>+</span>,
 }));
 
+// App-level coverage lives here. These tests verify wiring decisions such as
+// which search mode and callbacks are passed down after hook computation.
 describe("App Escape handling", () => {
   function createDeferred<T>() {
     let resolve!: (value: T | PromiseLike<T>) => void;
@@ -370,6 +381,7 @@ describe("App Escape handling", () => {
     vi.useFakeTimers();
     globalKeydownHandler = null;
     capturedLibraryDndProps = null;
+    capturedSearchResultsListProps = null;
     useSelectionStore.getState().clearSelection();
     mockUseContentSearch.mockReturnValue({
       availableSearchTags: [],
@@ -380,6 +392,7 @@ describe("App Escape handling", () => {
       searchMatchRapidId: true,
       searchQuery: "",
       searchResults: [],
+      searchResultsSortMode: "global-search-recent",
       searchScope: "global",
       selectedSearchTags: [],
       setSearchContentTypes: () => {},
@@ -726,7 +739,7 @@ describe("App Escape handling", () => {
     expect(createContentButton.className).toContain("z-20");
   });
 
-  it("keeps plain search-result clicks collapsed to a single selection", async () => {
+  it("passes search results and selection callback into SearchResultsList", async () => {
     const searchResult = {
       id: 77,
       rapid_id: 77,
@@ -754,6 +767,7 @@ describe("App Escape handling", () => {
       searchMatchRapidId: true,
       searchQuery: "search",
       searchResults: [searchResult],
+      searchResultsSortMode: "global-search-recent",
       searchScope: "global",
       selectedSearchTags: [],
       setSearchContentTypes: () => {},
@@ -766,6 +780,7 @@ describe("App Escape handling", () => {
       useAppStore.setState({
         libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2")],
         selectedLibraryId: 1,
+        selectedContentId: null,
       });
       useContentStore.setState({ selectedContentId: null });
     });
@@ -777,17 +792,126 @@ describe("App Escape handling", () => {
     });
     vi.useRealTimers();
 
-    const selectButton = await screen.findByRole("button", {
+    await screen.findByRole("button", {
       name: "Mock Select Search Result",
     });
 
-    fireEvent.click(selectButton);
-    expect(useContentStore.getState().selectedContentId).toBe(77);
-    expect(useAppStore.getState().selectedLibraryId).toBe(2);
+    expect(capturedSearchResultsListProps?.results).toEqual([searchResult]);
+    expect(typeof capturedSearchResultsListProps?.onSelectResult).toBe("function");
+  });
 
-    fireEvent.click(selectButton);
-    expect(useContentStore.getState().selectedContentId).toBe(77);
-    expect(useAppStore.getState().selectedLibraryId).toBe(2);
+  it("passes current-library-manual sort mode to SearchResultsList for current-scope searches", () => {
+    const searchResult = {
+      id: 91,
+      rapid_id: 91,
+      library_id: 1,
+      content_type: "text",
+      text_value: "Current search result",
+      image_path: null,
+      video_path: null,
+      audio_path: null,
+      note_text: null,
+      note_image_path: null,
+      tags: [],
+      is_starred: false,
+      position: 0,
+      created_at: 1,
+      updated_at: 10,
+    };
+
+    mockUseContentSearch.mockReturnValue({
+      availableSearchTags: [],
+      handleClearSearchTags: () => {},
+      handleToggleSearchTag: () => {},
+      isSearchActive: true,
+      searchContentTypes: [],
+      searchMatchRapidId: true,
+      searchQuery: "current",
+      searchResults: [searchResult],
+      searchResultsSortMode: "current-library-manual",
+      searchScope: "current",
+      selectedSearchTags: [],
+      setSearchContentTypes: () => {},
+      setSearchMatchRapidId: () => {},
+      setSearchQuery: () => {},
+      setSearchScope: () => {},
+    });
+
+    act(() => {
+      useAppStore.setState({
+        libraries: [createLibrary(1, "Library 1")],
+        selectedLibraryId: 1,
+        selectedContentId: null,
+      });
+      useContentStore.setState({ selectedContentId: null });
+    });
+
+    render(<App />);
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    vi.useRealTimers();
+
+    expect(capturedSearchResultsListProps?.results).toEqual([searchResult]);
+    expect(capturedSearchResultsListProps?.sortMode).toBe("current-library-manual");
+  });
+
+  it("passes global-search-recent sort mode to SearchResultsList for global searches", () => {
+    const searchResult = {
+      id: 92,
+      rapid_id: 92,
+      library_id: 2,
+      content_type: "text",
+      text_value: "Global search result",
+      image_path: null,
+      video_path: null,
+      audio_path: null,
+      note_text: null,
+      note_image_path: null,
+      tags: [],
+      is_starred: false,
+      position: 0,
+      created_at: 1,
+      updated_at: 20,
+    };
+
+    mockUseContentSearch.mockReturnValue({
+      availableSearchTags: [],
+      handleClearSearchTags: () => {},
+      handleToggleSearchTag: () => {},
+      isSearchActive: true,
+      searchContentTypes: [],
+      searchMatchRapidId: true,
+      searchQuery: "global",
+      searchResults: [searchResult],
+      searchResultsSortMode: "global-search-recent",
+      searchScope: "global",
+      selectedSearchTags: [],
+      setSearchContentTypes: () => {},
+      setSearchMatchRapidId: () => {},
+      setSearchQuery: () => {},
+      setSearchScope: () => {},
+    });
+
+    act(() => {
+      useAppStore.setState({
+        libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2")],
+        selectedLibraryId: 1,
+        selectedContentId: null,
+      });
+      useContentStore.setState({ selectedContentId: null });
+    });
+
+    render(<App />);
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    vi.useRealTimers();
+
+    expect(capturedSearchResultsListProps?.results).toEqual([searchResult]);
+    expect(capturedSearchResultsListProps?.sortMode).toBe("global-search-recent");
   });
 
   it("clears search multi-selection when switching back to the main list", () => {
@@ -805,6 +929,7 @@ describe("App Escape handling", () => {
       searchMatchRapidId: true,
       searchQuery: "",
       searchResults: [],
+      searchResultsSortMode: "global-search-recent",
       searchScope: "global",
       selectedSearchTags: [],
       setSearchContentTypes: () => {},

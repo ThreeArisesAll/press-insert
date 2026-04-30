@@ -2,6 +2,11 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Content, Library } from "../types";
 import { useContentSearch } from "../hooks/useContentSearch";
+import {
+  createLibraryOrderById,
+  createTestContent as createContent,
+  createTestLibrary as createLibrary,
+} from "./helpers/searchTestData";
 import * as contentSearchUtils from "../utils/contentSearch";
 
 vi.mock("../utils/contentSearch", async () => {
@@ -19,37 +24,8 @@ vi.mock("../utils/contentSearch", async () => {
   };
 });
 
-function createLibrary(overrides: Partial<Library>): Library {
-  return {
-    id: overrides.id ?? 1,
-    name: overrides.name ?? "Library",
-    library_type: overrides.library_type ?? "custom",
-    position: overrides.position ?? 0,
-    created_at: overrides.created_at ?? 1,
-    updated_at: overrides.updated_at ?? 1,
-  };
-}
-
-function createContent(overrides: Partial<Content>): Content {
-  return {
-    id: overrides.id ?? 1,
-    rapid_id: overrides.rapid_id ?? overrides.id ?? 1,
-    library_id: overrides.library_id ?? 1,
-    content_type: overrides.content_type ?? "text",
-    text_value: overrides.text_value ?? "example",
-    image_path: overrides.image_path ?? null,
-    video_path: overrides.video_path ?? null,
-    audio_path: overrides.audio_path ?? null,
-    note_text: overrides.note_text ?? null,
-    note_image_path: overrides.note_image_path ?? null,
-    tags: overrides.tags ?? [],
-    is_starred: overrides.is_starred ?? false,
-    position: overrides.position ?? 0,
-    created_at: overrides.created_at ?? 1,
-    updated_at: overrides.updated_at ?? 1,
-  };
-}
-
+// Hook-level coverage lives here. These tests verify that the hook picks the
+// correct sort mode and forwards the right context into contentSearch utils.
 describe("useContentSearch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -169,6 +145,54 @@ describe("useContentSearch", () => {
     expect(result.current.searchResults.map((content) => content.id)).toEqual([1, 2]);
     expect(vi.mocked(contentSearchUtils.filterContentsForSearch).mock.calls.at(-1)?.[3]).toEqual({
       mode: "current-library-manual",
+    });
+  });
+
+  it("uses global recent-order mode and library-order context for global searches", () => {
+    const libraries = [
+      createLibrary({ id: 1, name: "Work", position: 5 }),
+      createLibrary({ id: 2, name: "Assets", position: 1 }),
+    ];
+    const contents = [
+      createContent({
+        id: 1,
+        library_id: 1,
+        text_value: "shared keyword work",
+        position: 0,
+        updated_at: 10,
+      }),
+      createContent({
+        id: 2,
+        library_id: 2,
+        text_value: "shared keyword assets",
+        position: 3,
+        updated_at: 20,
+      }),
+    ];
+    const currentLibraryContents = contents.filter((content) => content.library_id === 1);
+
+    const { result } = renderHook(() =>
+      useContentSearch({
+        contents,
+        currentLibraryContents,
+        libraries,
+        selectedLibraryId: 1,
+      })
+    );
+
+    act(() => {
+      result.current.setSearchScope("global");
+      result.current.setSearchQuery("shared");
+    });
+
+    expect(result.current.searchResultsSortMode).toBe("global-search-recent");
+    expect(result.current.searchResults.map((content) => content.id)).toEqual([2, 1]);
+    expect(vi.mocked(contentSearchUtils.filterContentsForSearch).mock.calls.at(-1)?.[3]).toEqual({
+      mode: "global-search-recent",
+      libraryOrderById: createLibraryOrderById([
+        createLibrary({ id: 1, position: 5 }),
+        createLibrary({ id: 2, position: 1 }),
+      ]),
     });
   });
 });

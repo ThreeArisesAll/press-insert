@@ -1,33 +1,23 @@
 import { describe, expect, it } from "vitest";
 import type { Content } from "../types";
 import {
+  createLibraryNamesById,
+  createLibraryOrderById,
+  createTestContent as createContent,
+  createTestLibrary as createLibrary,
+} from "./helpers/searchTestData";
+import {
   collectAvailableTags,
   filterContentsForSearch,
+  getSearchResultsSortMode,
   hasActiveContentSearch,
+  sortContentsForSearchResults,
 } from "../utils/contentSearch";
 
-function createContent(overrides: Partial<Content>): Content {
-  return {
-    id: overrides.id ?? 1,
-    rapid_id: overrides.rapid_id ?? overrides.id ?? 1,
-    library_id: overrides.library_id ?? 1,
-    content_type: overrides.content_type ?? "text",
-    text_value: overrides.text_value ?? "example",
-    image_path: overrides.image_path ?? null,
-    video_path: overrides.video_path ?? null,
-    audio_path: overrides.audio_path ?? null,
-    note_text: overrides.note_text ?? null,
-    note_image_path: overrides.note_image_path ?? null,
-    tags: overrides.tags ?? [],
-    is_starred: overrides.is_starred ?? false,
-    position: overrides.position ?? 0,
-    created_at: overrides.created_at ?? 1,
-    updated_at: overrides.updated_at ?? 1,
-  };
-}
-
+// Comparator-level coverage lives here. These tests define the raw ordering
+// contract before hooks, components, or App wiring add their own behavior.
 describe("contentSearch utils", () => {
-  const contents: Content[] = [
+  const contents = [
     createContent({
       id: 1,
       library_id: 1,
@@ -48,10 +38,11 @@ describe("contentSearch utils", () => {
     }),
   ];
 
-  const libraryNamesById = new Map<number, string>([
-    [1, "Work"],
-    [2, "Assets"],
-  ]);
+  const libraries = [
+    createLibrary({ id: 1, name: "Work" }),
+    createLibrary({ id: 2, name: "Assets" }),
+  ];
+  const libraryNamesById = createLibraryNamesById(libraries);
 
   it("detects active search criteria", () => {
     expect(
@@ -449,9 +440,9 @@ describe("contentSearch utils", () => {
       },
       libraryNamesById,
       {
-        libraryOrderById: new Map([
-          [1, 0],
-          [2, 1],
+        libraryOrderById: createLibraryOrderById([
+          createLibrary({ id: 1, position: 0 }),
+          createLibrary({ id: 2, position: 1 }),
         ]),
       }
     );
@@ -488,14 +479,77 @@ describe("contentSearch utils", () => {
       },
       libraryNamesById,
       {
-        libraryOrderById: new Map([
-          [1, 0],
-          [2, 0],
+        libraryOrderById: createLibraryOrderById([
+          createLibrary({ id: 1, position: 0 }),
+          createLibrary({ id: 2, position: 0 }),
         ]),
       }
     );
 
     expect(result.map((content) => content.id)).toEqual([18, 17]);
+  });
+
+  it("exposes explicit sort mode mapping for current and global scopes", () => {
+    expect(getSearchResultsSortMode("current")).toBe("current-library-manual");
+    expect(getSearchResultsSortMode("global")).toBe("global-search-recent");
+  });
+
+  it("lets explicit global-search-recent mode override current-scope default ordering", () => {
+    const result = [
+      createContent({
+        id: 21,
+        library_id: 1,
+        content_type: "text",
+        text_value: "shared keyword first",
+        position: 0,
+        updated_at: 10,
+      }),
+      createContent({
+        id: 22,
+        library_id: 1,
+        content_type: "text",
+        text_value: "shared keyword second",
+        position: 1,
+        updated_at: 20,
+      }),
+    ].sort((a, b) =>
+      sortContentsForSearchResults(a, b, {
+        mode: "global-search-recent",
+      })
+    );
+
+    expect(result.map((content) => content.id)).toEqual([22, 21]);
+  });
+
+  it("lets explicit current-library-manual mode ignore library ordering and updated_at", () => {
+    const result = [
+      createContent({
+        id: 23,
+        library_id: 2,
+        content_type: "text",
+        text_value: "shared keyword later",
+        position: 1,
+        updated_at: 200,
+      }),
+      createContent({
+        id: 24,
+        library_id: 1,
+        content_type: "text",
+        text_value: "shared keyword earlier",
+        position: 0,
+        updated_at: 100,
+      }),
+    ].sort((a, b) =>
+      sortContentsForSearchResults(a, b, {
+        mode: "current-library-manual",
+        libraryOrderById: createLibraryOrderById([
+          createLibrary({ id: 1, position: 99 }),
+          createLibrary({ id: 2, position: 0 }),
+        ]),
+      })
+    );
+
+    expect(result.map((content) => content.id)).toEqual([24, 23]);
   });
 
   it("normalizes millisecond updated_at values before search ordering", () => {
@@ -529,6 +583,92 @@ describe("contentSearch utils", () => {
     );
 
     expect(result.map((content) => content.id)).toEqual([16, 15]);
+  });
+
+  it("applies library order after normalizing mixed second and millisecond timestamps", () => {
+    const result = filterContentsForSearch(
+      [
+        createContent({
+          id: 25,
+          library_id: 2,
+          content_type: "text",
+          text_value: "shared keyword library two",
+          updated_at: 1_700_000_000_000,
+          position: 9,
+        }),
+        createContent({
+          id: 26,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword library one",
+          updated_at: 1_700_000_000,
+          position: 1,
+        }),
+      ],
+      {
+        query: "shared",
+        scope: "global",
+        contentTypes: [],
+        selectedTags: [],
+        selectedLibraryId: 1,
+      },
+      libraryNamesById,
+      {
+        libraryOrderById: createLibraryOrderById([
+          createLibrary({ id: 1, position: 0 }),
+          createLibrary({ id: 2, position: 1 }),
+        ]),
+      }
+    );
+
+    expect(result.map((content) => content.id)).toEqual([26, 25]);
+  });
+
+  it("falls through from normalized updated_at and library order ties to library id, then position", () => {
+    const result = filterContentsForSearch(
+      [
+        createContent({
+          id: 28,
+          library_id: 2,
+          content_type: "text",
+          text_value: "shared keyword second library",
+          updated_at: 1_700_000_000_000,
+          position: 0,
+        }),
+        createContent({
+          id: 27,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword first library",
+          updated_at: 1_700_000_000,
+          position: 7,
+        }),
+        createContent({
+          id: 29,
+          library_id: 1,
+          content_type: "text",
+          text_value: "shared keyword first library later position",
+          updated_at: 1_700_000_000,
+          position: 9,
+        }),
+      ],
+      {
+        query: "shared",
+        scope: "global",
+        contentTypes: [],
+        selectedTags: [],
+        selectedLibraryId: 1,
+      },
+      libraryNamesById,
+      {
+        libraryOrderById: createLibraryOrderById([
+          createLibrary({ id: 1, position: 0 }),
+          createLibrary({ id: 2, position: 0 }),
+        ]),
+      }
+    );
+
+    expect(result.map((content) => content.id)).toEqual([27, 29, 28]);
   });
 
   it("ignores duplicated and invalid content types in filters", () => {

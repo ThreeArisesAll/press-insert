@@ -1,43 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Content, Library } from "../types";
 import { searchContents } from "../api/tauri";
+import type { Content, Library } from "../types";
+import {
+  createLibraryOrderById,
+  createTestContent as createContent,
+  createTestLibrary as createLibrary,
+} from "./helpers/searchTestData";
+import * as contentSearchUtils from "../utils/contentSearch";
 
 const mockInvoke = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => mockInvoke(...args),
 }));
-
-function createContent(overrides: Partial<Content>): Content {
-  return {
-    id: overrides.id ?? 1,
-    rapid_id: overrides.rapid_id ?? overrides.id ?? 1,
-    library_id: overrides.library_id ?? 1,
-    content_type: overrides.content_type ?? "text",
-    text_value: overrides.text_value ?? null,
-    image_path: overrides.image_path ?? null,
-    video_path: overrides.video_path ?? null,
-    audio_path: overrides.audio_path ?? null,
-    note_text: overrides.note_text ?? null,
-    note_image_path: overrides.note_image_path ?? null,
-    tags: overrides.tags ?? [],
-    is_starred: overrides.is_starred ?? false,
-    position: overrides.position ?? 0,
-    created_at: overrides.created_at ?? 1,
-    updated_at: overrides.updated_at ?? 1,
-  };
-}
-
-function createLibrary(overrides: Partial<Library>): Library {
-  return {
-    id: overrides.id ?? 1,
-    name: overrides.name ?? "Library",
-    library_type: overrides.library_type ?? "custom",
-    position: overrides.position ?? 0,
-    created_at: overrides.created_at ?? 1,
-    updated_at: overrides.updated_at ?? 1,
-  };
-}
 
 describe("tauri API searchContents", () => {
   beforeEach(() => {
@@ -61,6 +36,47 @@ describe("tauri API searchContents", () => {
 
     expect(mockInvoke).toHaveBeenCalledWith("get_contents", { libraryId: 10 });
     expect(result.map((content) => content.id)).toEqual([1]);
+  });
+
+  it("passes current-library-manual sort mode to single-library search", async () => {
+    const filterSpy = vi.spyOn(contentSearchUtils, "filterContentsForSearch");
+    mockInvoke.mockResolvedValueOnce([
+      createContent({ id: 1, rapid_id: 42, library_id: 10, text_value: "Alpha" }),
+    ] as Content[]);
+
+    await searchContents("42", 10);
+
+    expect(filterSpy).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ scope: "current" }),
+      expect.any(Map),
+      { mode: "current-library-manual" }
+    );
+  });
+
+  it("keeps single-library search results in manual order even when updated_at is newer below", async () => {
+    mockInvoke.mockResolvedValueOnce([
+      createContent({
+        id: 1,
+        rapid_id: 101,
+        library_id: 10,
+        text_value: "shared keyword first",
+        position: 0,
+        updated_at: 10,
+      }),
+      createContent({
+        id: 2,
+        rapid_id: 102,
+        library_id: 10,
+        text_value: "shared keyword second",
+        position: 1,
+        updated_at: 999,
+      }),
+    ] as Content[]);
+
+    const result = await searchContents("shared", 10);
+
+    expect(result.map((content) => content.id)).toEqual([1, 2]);
   });
 
   it("matches by fallback ID when rapid_id is missing", async () => {
@@ -110,6 +126,132 @@ describe("tauri API searchContents", () => {
     const result = await searchContents("assets");
 
     expect(result.map((content) => content.id)).toEqual([21]);
+  });
+
+  it("passes global-search-recent sort mode plus library order to global search", async () => {
+    const filterSpy = vi.spyOn(contentSearchUtils, "filterContentsForSearch");
+    mockInvoke
+      .mockResolvedValueOnce([
+        createLibrary({ id: 1, name: "Work", position: 5 }),
+        createLibrary({ id: 2, name: "Assets", position: 2 }),
+      ] as Library[])
+      .mockResolvedValueOnce([
+        createContent({ id: 11, rapid_id: 11, library_id: 1, text_value: "No match text" }),
+      ] as Content[])
+      .mockResolvedValueOnce([
+        createContent({ id: 21, rapid_id: 21, library_id: 2, text_value: "assets" }),
+      ] as Content[]);
+
+    await searchContents("assets");
+
+    expect(filterSpy).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ scope: "global" }),
+      expect.any(Map),
+      {
+        libraryOrderById: createLibraryOrderById([
+          createLibrary({ id: 1, position: 5 }),
+          createLibrary({ id: 2, position: 2 }),
+        ]),
+        mode: "global-search-recent",
+      }
+    );
+  });
+
+  it("returns global search results in updated_at-desc order across libraries", async () => {
+    mockInvoke
+      .mockResolvedValueOnce([
+        createLibrary({ id: 1, name: "Work", position: 0 }),
+        createLibrary({ id: 2, name: "Assets", position: 1 }),
+      ] as Library[])
+      .mockResolvedValueOnce([
+        createContent({
+          id: 11,
+          rapid_id: 11,
+          library_id: 1,
+          text_value: "shared keyword work",
+          position: 0,
+          updated_at: 10,
+        }),
+      ] as Content[])
+      .mockResolvedValueOnce([
+        createContent({
+          id: 21,
+          rapid_id: 21,
+          library_id: 2,
+          text_value: "shared keyword assets",
+          position: 0,
+          updated_at: 20,
+        }),
+      ] as Content[]);
+
+    const result = await searchContents("shared");
+
+    expect(result.map((content) => content.id)).toEqual([21, 11]);
+  });
+
+  it("uses library position to break equal updated_at ties in global search results", async () => {
+    mockInvoke
+      .mockResolvedValueOnce([
+        createLibrary({ id: 1, name: "Work", position: 5 }),
+        createLibrary({ id: 2, name: "Assets", position: 1 }),
+      ] as Library[])
+      .mockResolvedValueOnce([
+        createContent({
+          id: 11,
+          rapid_id: 11,
+          library_id: 1,
+          text_value: "shared keyword work",
+          position: 0,
+          updated_at: 100,
+        }),
+      ] as Content[])
+      .mockResolvedValueOnce([
+        createContent({
+          id: 21,
+          rapid_id: 21,
+          library_id: 2,
+          text_value: "shared keyword assets",
+          position: 5,
+          updated_at: 100,
+        }),
+      ] as Content[]);
+
+    const result = await searchContents("shared");
+
+    expect(result.map((content) => content.id)).toEqual([21, 11]);
+  });
+
+  it("uses library id to break equal updated_at and equal library-position ties", async () => {
+    mockInvoke
+      .mockResolvedValueOnce([
+        createLibrary({ id: 2, name: "Work", position: 0 }),
+        createLibrary({ id: 1, name: "Assets", position: 0 }),
+      ] as Library[])
+      .mockResolvedValueOnce([
+        createContent({
+          id: 21,
+          rapid_id: 21,
+          library_id: 2,
+          text_value: "shared keyword work",
+          position: 0,
+          updated_at: 100,
+        }),
+      ] as Content[])
+      .mockResolvedValueOnce([
+        createContent({
+          id: 11,
+          rapid_id: 11,
+          library_id: 1,
+          text_value: "shared keyword assets",
+          position: 5,
+          updated_at: 100,
+        }),
+      ] as Content[]);
+
+    const result = await searchContents("shared");
+
+    expect(result.map((content) => content.id)).toEqual([11, 21]);
   });
 
   it("propagates backend errors", async () => {

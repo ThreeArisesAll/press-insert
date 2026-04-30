@@ -15,6 +15,7 @@ import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "../components/ContentList/co
 import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
+import { createTestContent as createContent } from "./helpers/searchTestData";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
 import { filterContentsForSearch } from "../utils/contentSearch";
 import { useAppStore, useContentStore, useModalStore } from "../store";
@@ -41,26 +42,8 @@ vi.mock("../utils/insertExecution", async () => {
   };
 });
 
-function createContent(overrides: Partial<Content>): Content {
-  return {
-    id: overrides.id ?? 1,
-    rapid_id: overrides.rapid_id ?? overrides.id ?? 1,
-    library_id: overrides.library_id ?? 1,
-    content_type: overrides.content_type ?? "text",
-    text_value: overrides.text_value ?? "example",
-    image_path: overrides.image_path ?? null,
-    video_path: overrides.video_path ?? null,
-    audio_path: overrides.audio_path ?? null,
-    note_text: overrides.note_text ?? null,
-    note_image_path: overrides.note_image_path ?? null,
-    tags: overrides.tags ?? [],
-    is_starred: overrides.is_starred ?? false,
-    position: overrides.position ?? 0,
-    created_at: overrides.created_at ?? 1,
-    updated_at: overrides.updated_at ?? 1,
-  };
-}
-
+// Component-level coverage lives here. SearchResultsList should consume the
+// already-sorted results it receives and only vary star-write sequencing by mode.
 describe("SearchResultsList", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -442,6 +425,144 @@ describe("SearchResultsList", () => {
         new Map([[1, "Library 1"]])
       ).map((content) => content.id)
     ).toEqual([61, 62, 63]);
+  });
+
+  it("uses explicit global-search-recent mode to reverse batch star updates", async () => {
+    const contents = [
+      createContent({ id: 71, rapid_id: 71, text_value: "First", position: 0 }),
+      createContent({
+        id: 72,
+        rapid_id: 72,
+        text_value: "Second",
+        position: 1,
+      }),
+      createContent({ id: 73, rapid_id: 73, text_value: "Third", position: 2 }),
+    ];
+
+    act(() => {
+      useAppStore.setState({ contents, inputMode: "normal" });
+      selectSingleContentInStores(72, "search-results");
+      toggleCtrlSelectedContentInStores(71, "search-results");
+    });
+
+    const { container } = render(
+      <SearchResultsList
+        results={contents}
+        selectedContentId={72}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        sortMode="global-search-recent"
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    const firstRow = container.querySelector('[data-content-id="71"]');
+    expect(firstRow).not.toBeNull();
+
+    let updatedAtCounter = 200;
+    vi.mocked(invoke).mockImplementation((command, args) => {
+      if (command === "update_content_starred") {
+        const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
+        const currentContents = useAppStore.getState().contents;
+        const target =
+          currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
+        return Promise.resolve({
+          ...target,
+          is_starred: input?.is_starred ?? !target.is_starred,
+          updated_at: updatedAtCounter++,
+        });
+      }
+
+      return Promise.resolve(undefined);
+    });
+
+    fireEvent.click(
+      within(firstRow as HTMLElement).getByRole("button", {
+        name: "Star",
+      })
+    );
+
+    await waitFor(() => {
+      expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
+        input: { id: 72, is_starred: true },
+      });
+      expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(2, "update_content_starred", {
+        input: { id: 71, is_starred: true },
+      });
+    });
+  });
+
+  it("renders rows in the provided results order without re-sorting by sortMode", () => {
+    const globalOrderedResults = [
+      createContent({
+        id: 82,
+        rapid_id: 82,
+        text_value: "Newer global result",
+        position: 5,
+        updated_at: 20,
+      }),
+      createContent({
+        id: 81,
+        rapid_id: 81,
+        text_value: "Older global result",
+        position: 0,
+        updated_at: 10,
+      }),
+    ];
+
+    const { container, rerender } = render(
+      <SearchResultsList
+        results={globalOrderedResults}
+        selectedContentId={null}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        sortMode="global-search-recent"
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    expect(
+      Array.from(container.querySelectorAll("[data-content-id]")).map((row) =>
+        row.getAttribute("data-content-id")
+      )
+    ).toEqual(["82", "81"]);
+
+    const currentOrderedResults = [
+      createContent({
+        id: 81,
+        rapid_id: 81,
+        text_value: "Manual first result",
+        position: 0,
+        updated_at: 10,
+      }),
+      createContent({
+        id: 82,
+        rapid_id: 82,
+        text_value: "Manual second result",
+        position: 5,
+        updated_at: 20,
+      }),
+    ];
+
+    rerender(
+      <SearchResultsList
+        results={currentOrderedResults}
+        selectedContentId={null}
+        height={320}
+        showContentItemTooltip={true}
+        aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+        sortMode="current-library-manual"
+        onSelectResult={vi.fn()}
+      />
+    );
+
+    expect(
+      Array.from(container.querySelectorAll("[data-content-id]")).map((row) =>
+        row.getAttribute("data-content-id")
+      )
+    ).toEqual(["81", "82"]);
   });
 
   it("uses neutral star wording for mixed search-result selection", async () => {
