@@ -289,6 +289,100 @@ describe("ContentList multi-select", () => {
     expect(useAppStore.getState().selectedContentId).toBe(3);
   });
 
+  it("supports PageUp and PageDown jump navigation from empty selection and clamps at boundaries", () => {
+    const longContents = Array.from({ length: 15 }, (_, index) =>
+      createContent({
+        id: index + 1,
+        rapid_id: index + 1,
+        text_value: `Item ${index + 1}`,
+        position: index,
+      })
+    );
+
+    renderContentList(longContents);
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "PageDown",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([10]);
+    expect(useAppStore.getState().selectedContentId).toBe(10);
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "PageDown",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([15]);
+    expect(useAppStore.getState().selectedContentId).toBe(15);
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "PageUp",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([5]);
+    expect(useAppStore.getState().selectedContentId).toBe(5);
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "PageUp",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([1]);
+    expect(useAppStore.getState().selectedContentId).toBe(1);
+  });
+
+  it("collapses multi-selection to a single active item on PageDown navigation", () => {
+    const longContents = Array.from({ length: 15 }, (_, index) =>
+      createContent({
+        id: index + 1,
+        rapid_id: index + 1,
+        text_value: `Item ${index + 1}`,
+        position: index,
+      })
+    );
+
+    renderContentList(longContents);
+
+    act(() => {
+      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(3, "content-list");
+      useAppStore.getState().setSelectedContentId(3);
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "PageDown",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([13]);
+    expect(useAppStore.getState().selectedContentId).toBe(13);
+  });
+
   it("opens batch delete from a selected row's Delete button", () => {
     const { container } = renderContentList();
     const firstRow = container.querySelector('[data-content-id="1"]');

@@ -55,7 +55,10 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           <p>
             - Use <code className="px-1 rounded bg-surface-variant">ArrowUp</code> /{" "}
             <code className="px-1 rounded bg-surface-variant">ArrowDown</code> to navigate in the
-            main content list or search/filter results.
+            main content list or search/filter results, and{" "}
+            <code className="px-1 rounded bg-surface-variant">PageUp</code> /{" "}
+            <code className="px-1 rounded bg-surface-variant">PageDown</code> to jump 10 items at a
+            time.
           </p>
           <p>
             - Press <code className="px-1 rounded bg-surface-variant">Enter</code> to insert the

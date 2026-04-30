@@ -642,6 +642,53 @@ describe("ContentList selected-row auto scroll", () => {
     });
   });
 
+  it("keeps a lower paged target row fully visible in long virtualized lists", async () => {
+    const totalItems = 320;
+    const contents = Array.from({ length: totalItems }, (_, index) =>
+      createContent({ id: index + 1, position: index })
+    );
+    const pageDownTargetContentId = 20;
+    const totalHeight = totalItems * DRAG_TEXT_ROW_HEIGHT;
+
+    mockState.contentStoreState.selectedContentId = pageDownTargetContentId;
+    mockState.clientHeight = DRAG_TEXT_ROW_HEIGHT * 2;
+    mockState.scrollHeight = totalHeight;
+    mockState.containerRect = createDomRect(0, mockState.clientHeight);
+    mockState.initialRenderRange = { start: 0, stop: 4 };
+    mockState.onScrollToRow = ({ index, rowCount, setRenderRange }) => {
+      const start = Math.max(0, Math.min(index - 1, rowCount - 3));
+      const stop = Math.min(rowCount - 1, start + 2);
+      mockState.scrollTop = index * DRAG_TEXT_ROW_HEIGHT - 28;
+      setRenderRange({ start, stop });
+    };
+
+    render(
+      <DndContext onDragEnd={vi.fn()}>
+        <ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />
+      </DndContext>
+    );
+
+    mockState.rowRects.set(
+      pageDownTargetContentId,
+      createDomRect(DRAG_TEXT_ROW_HEIGHT, DRAG_TEXT_ROW_HEIGHT + 28)
+    );
+
+    await waitFor(() => {
+      expect(mockState.scrollToRowMock).toHaveBeenCalledWith({
+        index: pageDownTargetContentId - 1,
+        align: "auto",
+        behavior: "auto",
+      });
+    });
+
+    await waitFor(() => {
+      expect(mockState.scrollToMock).toHaveBeenCalledWith({
+        top: 931,
+        behavior: "smooth",
+      });
+    });
+  });
+
   it("uses scroll progress events to finish tail alignment after the row becomes measurable", async () => {
     const totalItems = 320;
     const contents = Array.from({ length: totalItems }, (_, index) =>

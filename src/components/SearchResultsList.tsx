@@ -4,7 +4,7 @@ import type { Content } from "../types";
 import type { AiEngineConfig } from "../types/ai";
 import type { SearchResultsSortMode } from "../utils/contentSearch";
 import { BaseContentItem } from "./ContentList";
-import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "./ContentList/constants";
+import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT, PAGE_JUMP_SIZE } from "./ContentList/constants";
 import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
 import {
   executeContentInsert,
@@ -502,6 +502,23 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
           onSelectResult(results[results.length - 1], { ctrlKey: false });
+          break;
+        }
+        case "PageUp": {
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          const nextIndex = currentIndex === -1 ? 0 : Math.max(0, currentIndex - PAGE_JUMP_SIZE);
+          onSelectResult(results[nextIndex], { ctrlKey: false });
+          break;
+        }
+        case "PageDown": {
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          const nextIndex =
+            currentIndex === -1
+              ? Math.min(results.length - 1, PAGE_JUMP_SIZE - 1)
+              : Math.min(results.length - 1, currentIndex + PAGE_JUMP_SIZE);
+          onSelectResult(results[nextIndex], { ctrlKey: false });
           break;
         }
         case "Delete": {

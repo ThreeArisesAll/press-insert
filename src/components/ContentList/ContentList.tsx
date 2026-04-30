@@ -81,7 +81,7 @@ import type {
 } from "./types";
 
 // 常量
-import { DRAG_TEXT_ROW_HEIGHT, getContentRowHeight } from "./constants";
+import { DRAG_TEXT_ROW_HEIGHT, PAGE_JUMP_SIZE, getContentRowHeight } from "./constants";
 
 // 工具函数
 import {
@@ -535,6 +535,23 @@ export const ContentList: React.FC<ContentListProps> = ({
           stopGlobalKeydownDispatch(event);
           selectSingleContentInStores(sortedContents[sortedContents.length - 1].id, "content-list");
           break;
+        case "PageUp": {
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          const nextIndex = currentIndex === -1 ? 0 : Math.max(0, currentIndex - PAGE_JUMP_SIZE);
+          selectSingleContentInStores(sortedContents[nextIndex].id, "content-list");
+          break;
+        }
+        case "PageDown": {
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
+          const nextIndex =
+            currentIndex === -1
+              ? Math.min(sortedContents.length - 1, PAGE_JUMP_SIZE - 1)
+              : Math.min(sortedContents.length - 1, currentIndex + PAGE_JUMP_SIZE);
+          selectSingleContentInStores(sortedContents[nextIndex].id, "content-list");
+          break;
+        }
         // Enter key removed - no longer triggers edit, handled by InsertWindow for quick insert
         case "Delete":
           event.preventDefault();

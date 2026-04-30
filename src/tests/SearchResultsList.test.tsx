@@ -1105,6 +1105,157 @@ describe("SearchResultsList", () => {
     expect(useSelectionStore.getState().selectionScope).toBe("search-results");
   });
 
+  it("supports PageUp and PageDown jump navigation in search results with boundary clamp", () => {
+    const results = Array.from({ length: 15 }, (_, index) =>
+      createContent({
+        id: index + 101,
+        rapid_id: index + 101,
+        text_value: `Result ${index + 1}`,
+      })
+    );
+
+    const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
+      if (options?.ctrlKey) {
+        toggleCtrlSelectedContentInStores(content.id, "search-results");
+        return;
+      }
+
+      selectSingleContentInStores(content.id, "search-results");
+    };
+
+    const Harness: React.FC = () => {
+      const selectedId = useContentStore((state) => state.selectedContentId);
+
+      return (
+        <>
+          <div data-testid="selected-id">{selectedId ?? "none"}</div>
+          <SearchResultsList
+            results={results}
+            selectedContentId={selectedId}
+            height={320}
+            showContentItemTooltip={true}
+            aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+            onSelectResult={handleSelectResult}
+          />
+        </>
+      );
+    };
+
+    render(<Harness />);
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("none");
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "PageDown",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("110");
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([110]);
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "PageDown",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("115");
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([115]);
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "PageUp",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("105");
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([105]);
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "PageUp",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("101");
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([101]);
+  });
+
+  it("collapses search multi-selection to a single active item on PageDown navigation", () => {
+    const results = Array.from({ length: 15 }, (_, index) =>
+      createContent({
+        id: index + 201,
+        rapid_id: index + 201,
+        text_value: `Result ${index + 1}`,
+      })
+    );
+
+    const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
+      if (options?.ctrlKey) {
+        toggleCtrlSelectedContentInStores(content.id, "search-results");
+        return;
+      }
+
+      selectSingleContentInStores(content.id, "search-results");
+    };
+
+    const Harness: React.FC = () => {
+      const selectedId = useContentStore((state) => state.selectedContentId);
+
+      return (
+        <>
+          <div data-testid="selected-id">{selectedId ?? "none"}</div>
+          <SearchResultsList
+            results={results}
+            selectedContentId={selectedId}
+            height={320}
+            showContentItemTooltip={true}
+            aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+            onSelectResult={handleSelectResult}
+          />
+        </>
+      );
+    };
+
+    act(() => {
+      toggleCtrlSelectedContentInStores(202, "search-results");
+      toggleCtrlSelectedContentInStores(203, "search-results");
+      useContentStore.getState().setSelectedContentId(203);
+    });
+
+    render(<Harness />);
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "PageDown",
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+
+    expect(screen.getByTestId("selected-id")).toHaveTextContent("213");
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([213]);
+    expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+  });
+
   it("triggers quick insert on middle-click for search result rows in normal mode", async () => {
     const content = createContent({
       id: 41,

@@ -40,6 +40,9 @@ export const CONTENT_ITEM_TOOLTIP_MAX_LENGTH = 320;
 /** 内容项 Tooltip 最大行数 */
 export const CONTENT_ITEM_TOOLTIP_MAX_LINES = 2;
 
+/** PageUp / PageDown 键盘分页跳跃的固定步长 */
+export const PAGE_JUMP_SIZE = 10;
+
 // ============================================================
 // 自动滚动常量
 // ============================================================
