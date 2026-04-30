@@ -102,7 +102,7 @@ describe("ContentItemBody context menu", () => {
       scoped
         .getAllByRole("button")
         .map((button) => (button.textContent?.trim() ?? "").replace(/>$/, ""))
-    ).toEqual(["Insert", "Edit", "Star", "Move to Another Library", "AI Actions", "Delete"]);
+    ).toEqual(["Insert", "Star", "Edit", "Move to Another Library", "AI Actions", "Delete"]);
     expect(scoped.getByRole("button", { name: "Star" })).toBeInTheDocument();
     expect(scoped.getByRole("button", { name: "Edit" })).toBeInTheDocument();
     expect(scoped.getByRole("button", { name: "Insert" })).toBeInTheDocument();

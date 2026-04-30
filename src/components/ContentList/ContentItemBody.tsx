@@ -949,16 +949,16 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   <button
                     type="button"
                     className={contextMenuButtonClassName}
-                    onClick={(event) => handleContextMenuAction("edit", event)}
+                    onClick={(event) => handleContextMenuAction("star", event)}
                   >
-                    Edit
+                    {resolveCurrentStarActionLabel()}
                   </button>
                   <button
                     type="button"
                     className={contextMenuButtonClassName}
-                    onClick={(event) => handleContextMenuAction("star", event)}
+                    onClick={(event) => handleContextMenuAction("edit", event)}
                   >
-                    {resolveCurrentStarActionLabel()}
+                    Edit
                   </button>
                   <button
                     type="button"
