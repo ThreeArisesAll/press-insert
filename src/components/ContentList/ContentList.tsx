@@ -21,7 +21,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { List } from "react-window";
+import { List, type ListImperativeAPI } from "react-window";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useDndMonitor } from "@dnd-kit/core";
 import { Content } from "../../types";
@@ -99,6 +99,7 @@ import {
   resolveSameLibraryReorder,
   resolveSameLibraryReorderSelection,
 } from "../../utils/contentReorder";
+import { resolveSelectionScrollRequest } from "./selectionScroll";
 
 // ============================================================
 // 主组件实现
@@ -571,10 +572,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   // 滚动容器引用
   // ============================================================
 
-  const listRef = useRef<{
-    element: HTMLDivElement | null;
-    scrollToRow: (config: { index: number; align?: string }) => void;
-  }>(null);
+  const listRef = useRef<ListImperativeAPI | null>(null);
   const listContainerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(null);
@@ -851,18 +849,41 @@ export const ContentList: React.FC<ContentListProps> = ({
     resolveActiveScrollContainer,
   ]);
 
-  // Scroll to selected item when selection changes
+  // Keep the selected row visible without re-scrolling rows that are already fully in view.
   useEffect(() => {
-    if (selectedContentId === null) return;
+    if (selectedContentId === null) {
+      return;
+    }
 
     const selectedIndex = contentIdToSortedIndex.get(selectedContentId) ?? -1;
-    if (selectedIndex === -1) return;
+    if (selectedIndex === -1) {
+      return;
+    }
+
+    const activeScrollContainer = resolveActiveScrollContainer();
+    const scrollRequest = resolveSelectionScrollRequest({
+      index: selectedIndex,
+      insertionOffsets,
+      viewportHeight: activeScrollContainer?.clientHeight ?? height,
+      viewportTop: activeScrollContainer?.scrollTop ?? 0,
+    });
+
+    if (!scrollRequest) {
+      return;
+    }
 
     listRef.current?.scrollToRow({
       index: selectedIndex,
-      align: "nearest",
+      align: scrollRequest.align,
+      behavior: scrollRequest.behavior,
     });
-  }, [selectedContentId, contentIdToSortedIndex]);
+  }, [
+    contentIdToSortedIndex,
+    height,
+    insertionOffsets,
+    resolveActiveScrollContainer,
+    selectedContentId,
+  ]);
 
   useEffect(() => {
     if (lastAddedContentId === null) return;

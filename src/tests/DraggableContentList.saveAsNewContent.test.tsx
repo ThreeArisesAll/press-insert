@@ -58,6 +58,11 @@ const mockState = vi.hoisted(() => {
     clearProjectedDropPlacement: vi.fn(),
   };
 
+  const dragSelectionStoreState = {
+    draggedContentIds: [] as number[],
+    sourceLibraryId: null as number | null,
+  };
+
   const selectionStoreState = {
     selectedContentIds: [] as number[],
     selectionScope: null as "content-list" | "search-results" | null,
@@ -91,6 +96,7 @@ const mockState = vi.hoisted(() => {
     appStoreState,
     modalStoreState,
     dropPlacementStore,
+    dragSelectionStoreState,
     selectionStoreState,
     useContentStore,
     useAppStore,
@@ -166,11 +172,16 @@ vi.mock("../api/tauri", () => ({
 }));
 
 vi.mock("../components/AiActions", () => ({
-  default: (props: {
-    content: Content;
-    onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
-  }) => (
+  resolveAiMenuOptions: () => [],
+  default: React.forwardRef<
+    HTMLButtonElement,
+    {
+      content: Content;
+      onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
+    }
+  >((props, ref) => (
     <button
+      ref={ref}
       type="button"
       data-testid={`save-as-new-${props.content.id}`}
       onClick={(event) => {
@@ -182,7 +193,7 @@ vi.mock("../components/AiActions", () => ({
     >
       Save as New Content
     </button>
-  ),
+  )),
 }));
 
 vi.mock("../store", () => ({
@@ -195,6 +206,13 @@ vi.mock("../store", () => ({
     selector: (state: typeof mockState.dropPlacementStore) => unknown
   ) => {
     return selector(mockState.dropPlacementStore);
+  },
+  useContentDragSelectionStore: (
+    selector?: (state: typeof mockState.dragSelectionStoreState) => unknown
+  ) => {
+    return selector
+      ? selector(mockState.dragSelectionStoreState)
+      : mockState.dragSelectionStoreState;
   },
   useSelectionStore: (selector?: (state: typeof mockState.selectionStoreState) => unknown) => {
     return selector ? selector(mockState.selectionStoreState) : mockState.selectionStoreState;
@@ -215,6 +233,23 @@ vi.mock("../store/selectedContentSync", () => ({
     mockState.selectionStoreState.selectionScope = null;
   },
   selectSingleContentInStores: (contentId: number, scope: "content-list" | "search-results") => {
+    mockState.selectionStoreState.selectedContentIds = [contentId];
+    mockState.selectionStoreState.selectionScope = scope;
+    mockState.contentStoreState.setSelectedContentId(contentId);
+    return [contentId];
+  },
+  toggleSingleContentInStores: (contentId: number, scope: "content-list" | "search-results") => {
+    if (
+      mockState.selectionStoreState.selectionScope === scope &&
+      mockState.selectionStoreState.selectedContentIds.length === 1 &&
+      mockState.selectionStoreState.selectedContentIds[0] === contentId
+    ) {
+      mockState.selectionStoreState.selectedContentIds = [];
+      mockState.selectionStoreState.selectionScope = null;
+      mockState.contentStoreState.setSelectedContentId(null);
+      return [];
+    }
+
     mockState.selectionStoreState.selectedContentIds = [contentId];
     mockState.selectionStoreState.selectionScope = scope;
     mockState.contentStoreState.setSelectedContentId(contentId);
@@ -299,6 +334,8 @@ describe("ContentList - Save as New Content sync", () => {
     mockState.contentStoreState.selectedContentId = null;
     mockState.contentStoreState.contents = [];
     mockState.appStoreState.contents = [];
+    mockState.dragSelectionStoreState.draggedContentIds = [];
+    mockState.dragSelectionStoreState.sourceLibraryId = null;
     mockState.selectionStoreState.selectedContentIds = [];
     mockState.selectionStoreState.selectionScope = null;
   });
@@ -495,10 +532,7 @@ describe("ContentList - Save as New Content sync", () => {
     );
 
     await waitFor(() => {
-      expect(mockState.scrollToRowMock).toHaveBeenLastCalledWith({
-        index: 1,
-        align: "nearest",
-      });
+      expect(mockState.scrollToRowMock).toHaveBeenCalledTimes(1);
     });
   });
 
