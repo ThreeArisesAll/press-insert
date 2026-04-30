@@ -79,6 +79,7 @@ useEffect(() => {
 - 前端：`src/tests/*.test.ts`（Vitest + happy-dom）
 - 后端：`src-tauri/tests/`
 - 所有行为变更需包含测试和回归用例。
+- 浏览器自动化没有抓手去驱动或验证此项目最核心的原生桌面行为，禁止尝试通过浏览器自动化测试此项目。
 
 ## Commit 规范
 
@@ -100,10 +101,3 @@ useEffect(() => {
 - 敏感配置请放入环境变量或本地专用配置文件
 - 许可相关实现位于：`src-tauri/src/license.rs`
 - AI provider / function 配置由桌面端设置中心管理，并持久化到本地设置中
-
-## 许可证
-
-当前仓库产品许可证声明为 `Proprietary`。
-
-- 见 `src-tauri/Cargo.toml`
-- 仓库根目录当前没有单独的开源 `LICENSE` 文件

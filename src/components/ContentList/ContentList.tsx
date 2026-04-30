@@ -81,7 +81,7 @@ import type {
 } from "./types";
 
 // 常量
-import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "./constants";
+import { DRAG_TEXT_ROW_HEIGHT, getContentRowHeight } from "./constants";
 
 // 工具函数
 import {
@@ -99,7 +99,7 @@ import {
   resolveSameLibraryReorder,
   resolveSameLibraryReorderSelection,
 } from "../../utils/contentReorder";
-import { resolveSelectionScrollRequest } from "./selectionScroll";
+import { resolveElementSelectionScrollTop, resolveSelectionScrollRequest } from "./selectionScroll";
 
 // ============================================================
 // 主组件实现
@@ -294,25 +294,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     );
   }, [sortedContents]);
 
-  const rowHeights = useMemo(
-    () =>
-      sortedContents.map((content) => {
-        if (content.content_type === "image") {
-          return DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP;
-        }
-        if (content.content_type === "video" && content.video_path) {
-          return DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP;
-        }
-        if (content.content_type === "audio" && content.audio_path) {
-          return DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP;
-        }
-        if (content.content_type === "text" && content.note_image_path) {
-          return DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP;
-        }
-        return DRAG_TEXT_ROW_HEIGHT;
-      }),
-    [sortedContents]
-  );
+  const rowHeights = useMemo(() => sortedContents.map(getContentRowHeight), [sortedContents]);
 
   const insertionOffsets = useMemo(() => {
     const offsets = new Array<number>(rowHeights.length + 1);
@@ -577,11 +559,207 @@ export const ContentList: React.FC<ContentListProps> = ({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(null);
   const previousLibraryIdRef = useRef<number | null>(null);
+  const selectionScrollFrameRef = useRef<number | null>(null);
+  const selectionScrollProgressFrameRef = useRef<number | null>(null);
+  const pendingSelectionScrollRef = useRef<{ contentId: number; index: number } | null>(null);
+  const renderedRowRangeRef = useRef({
+    visibleStartIndex: -1,
+    visibleStopIndex: -1,
+    overscanStartIndex: -1,
+    overscanStopIndex: -1,
+  });
   const resolveActiveScrollContainer = useCallback(() => {
     if (scrollContainer?.isConnected) return scrollContainer;
     const listElement = listRef.current?.element ?? null;
     return listElement?.isConnected ? listElement : null;
   }, [scrollContainer]);
+
+  const cancelPendingSelectionScrollCorrection = useCallback(() => {
+    if (selectionScrollFrameRef.current !== null) {
+      cancelAnimationFrame(selectionScrollFrameRef.current);
+      selectionScrollFrameRef.current = null;
+    }
+  }, []);
+
+  const cancelPendingSelectionScrollProgressCheck = useCallback(() => {
+    if (selectionScrollProgressFrameRef.current !== null) {
+      cancelAnimationFrame(selectionScrollProgressFrameRef.current);
+      selectionScrollProgressFrameRef.current = null;
+    }
+  }, []);
+
+  const reconcileRenderedSelectionVisibility = useCallback(
+    (contentId: number): "missing" | "visible" | "scrolled" => {
+      const activeScrollContainer = resolveActiveScrollContainer();
+      if (!activeScrollContainer) {
+        return "missing";
+      }
+
+      const selectedRow = activeScrollContainer.querySelector<HTMLElement>(
+        `[data-content-id="${contentId}"]`
+      );
+      if (!selectedRow) {
+        return "missing";
+      }
+
+      const rowRect = selectedRow.getBoundingClientRect();
+      const containerRect = activeScrollContainer.getBoundingClientRect();
+      const viewportHeight = activeScrollContainer.clientHeight || containerRect.height;
+      if (rowRect.height <= 0 || viewportHeight <= 0) {
+        return "missing";
+      }
+
+      const nextScrollTop = resolveElementSelectionScrollTop({
+        rowElement: selectedRow,
+        scrollContainer: activeScrollContainer,
+      });
+
+      if (nextScrollTop === null) {
+        return "visible";
+      }
+
+      if (Math.abs(activeScrollContainer.scrollTop - nextScrollTop) < 0.5) {
+        return "visible";
+      }
+
+      if (typeof activeScrollContainer.scrollTo === "function") {
+        activeScrollContainer.scrollTo({
+          top: nextScrollTop,
+          behavior: "smooth",
+        });
+      } else {
+        activeScrollContainer.scrollTop = nextScrollTop;
+      }
+
+      return "scrolled";
+    },
+    [resolveActiveScrollContainer]
+  );
+
+  const scheduleSelectionVisibilityCorrection = useCallback(
+    (contentId: number) => {
+      cancelPendingSelectionScrollCorrection();
+
+      let attempts = 0;
+      const maxAttempts = 4;
+
+      const runCorrection = () => {
+        selectionScrollFrameRef.current = null;
+
+        const result = reconcileRenderedSelectionVisibility(contentId);
+        if (result !== "missing") {
+          return;
+        }
+
+        if (attempts >= maxAttempts) {
+          return;
+        }
+
+        attempts += 1;
+        selectionScrollFrameRef.current = requestAnimationFrame(runCorrection);
+      };
+
+      selectionScrollFrameRef.current = requestAnimationFrame(runCorrection);
+    },
+    [cancelPendingSelectionScrollCorrection, reconcileRenderedSelectionVisibility]
+  );
+
+  const resolveMissingSelectionRenderAlign = useCallback(
+    (index: number): "auto" | "start" | "end" => {
+      const { visibleStartIndex, visibleStopIndex, overscanStartIndex, overscanStopIndex } =
+        renderedRowRangeRef.current;
+
+      if (visibleStartIndex < 0 || visibleStopIndex < 0) {
+        return "auto";
+      }
+
+      if (index < overscanStartIndex) {
+        return "start";
+      }
+
+      if (index > overscanStopIndex) {
+        return "end";
+      }
+
+      return "auto";
+    },
+    []
+  );
+
+  const requestSelectionRowRender = useCallback(
+    (contentId: number, index: number) => {
+      const activeScrollContainer = resolveActiveScrollContainer();
+      const scrollRequest = resolveSelectionScrollRequest({
+        index,
+        insertionOffsets,
+        viewportHeight: activeScrollContainer?.clientHeight ?? height,
+        viewportTop: activeScrollContainer?.scrollTop ?? 0,
+      });
+      const align = scrollRequest?.align ?? resolveMissingSelectionRenderAlign(index);
+
+      listRef.current?.scrollToRow({
+        index,
+        align,
+        behavior: "auto",
+      });
+
+      scheduleSelectionVisibilityCorrection(contentId);
+    },
+    [
+      height,
+      insertionOffsets,
+      resolveActiveScrollContainer,
+      resolveMissingSelectionRenderAlign,
+      scheduleSelectionVisibilityCorrection,
+    ]
+  );
+
+  const handleRowsRendered = useCallback(
+    (
+      visibleRows: { startIndex: number; stopIndex: number },
+      allRows: { startIndex: number; stopIndex: number }
+    ) => {
+      renderedRowRangeRef.current = {
+        visibleStartIndex: visibleRows.startIndex,
+        visibleStopIndex: visibleRows.stopIndex,
+        overscanStartIndex: allRows.startIndex,
+        overscanStopIndex: allRows.stopIndex,
+      };
+
+      const pendingSelectionScroll = pendingSelectionScrollRef.current;
+      if (!pendingSelectionScroll) {
+        return;
+      }
+
+      if (
+        pendingSelectionScroll.index < allRows.startIndex ||
+        pendingSelectionScroll.index > allRows.stopIndex
+      ) {
+        requestSelectionRowRender(pendingSelectionScroll.contentId, pendingSelectionScroll.index);
+        return;
+      }
+
+      const result = reconcileRenderedSelectionVisibility(pendingSelectionScroll.contentId);
+      if (result === "visible") {
+        pendingSelectionScrollRef.current = null;
+        cancelPendingSelectionScrollCorrection();
+        return;
+      }
+
+      if (result === "scrolled") {
+        scheduleSelectionVisibilityCorrection(pendingSelectionScroll.contentId);
+        return;
+      }
+
+      scheduleSelectionVisibilityCorrection(pendingSelectionScroll.contentId);
+    },
+    [
+      cancelPendingSelectionScrollCorrection,
+      requestSelectionRowRender,
+      reconcileRenderedSelectionVisibility,
+      scheduleSelectionVisibilityCorrection,
+    ]
+  );
 
   // Sync scroll container from virtualized list root element.
   useEffect(() => {
@@ -622,6 +800,13 @@ export const ContentList: React.FC<ContentListProps> = ({
       clearLastAddedContentId();
     };
   }, [libraryId, clearLastAddedContentId]);
+
+  useEffect(() => {
+    return () => {
+      cancelPendingSelectionScrollCorrection();
+      cancelPendingSelectionScrollProgressCheck();
+    };
+  }, [cancelPendingSelectionScrollCorrection, cancelPendingSelectionScrollProgressCheck]);
 
   // ============================================================
   // DropLine 计算
@@ -849,14 +1034,87 @@ export const ContentList: React.FC<ContentListProps> = ({
     resolveActiveScrollContainer,
   ]);
 
+  useEffect(() => {
+    const activeScrollContainer = resolveActiveScrollContainer();
+    if (!activeScrollContainer || selectedContentId === null) {
+      cancelPendingSelectionScrollProgressCheck();
+      return;
+    }
+
+    const handleScroll = () => {
+      if (!pendingSelectionScrollRef.current) {
+        return;
+      }
+
+      if (selectionScrollProgressFrameRef.current !== null) {
+        return;
+      }
+
+      selectionScrollProgressFrameRef.current = requestAnimationFrame(() => {
+        selectionScrollProgressFrameRef.current = null;
+
+        const pendingSelectionScroll = pendingSelectionScrollRef.current;
+        if (!pendingSelectionScroll) {
+          return;
+        }
+
+        const result = reconcileRenderedSelectionVisibility(pendingSelectionScroll.contentId);
+        if (result === "visible") {
+          pendingSelectionScrollRef.current = null;
+          cancelPendingSelectionScrollCorrection();
+          return;
+        }
+
+        if (result === "missing") {
+          requestSelectionRowRender(pendingSelectionScroll.contentId, pendingSelectionScroll.index);
+        }
+      });
+    };
+
+    activeScrollContainer.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    return () => {
+      activeScrollContainer.removeEventListener("scroll", handleScroll);
+      cancelPendingSelectionScrollProgressCheck();
+    };
+  }, [
+    cancelPendingSelectionScrollCorrection,
+    cancelPendingSelectionScrollProgressCheck,
+    requestSelectionRowRender,
+    reconcileRenderedSelectionVisibility,
+    resolveActiveScrollContainer,
+    scheduleSelectionVisibilityCorrection,
+    selectedContentId,
+  ]);
+
   // Keep the selected row visible without re-scrolling rows that are already fully in view.
   useEffect(() => {
+    cancelPendingSelectionScrollCorrection();
+    cancelPendingSelectionScrollProgressCheck();
+
     if (selectedContentId === null) {
+      pendingSelectionScrollRef.current = null;
       return;
     }
 
     const selectedIndex = contentIdToSortedIndex.get(selectedContentId) ?? -1;
     if (selectedIndex === -1) {
+      pendingSelectionScrollRef.current = null;
+      return;
+    }
+
+    pendingSelectionScrollRef.current = {
+      contentId: selectedContentId,
+      index: selectedIndex,
+    };
+
+    const renderedSelectionVisibility = reconcileRenderedSelectionVisibility(selectedContentId);
+    if (renderedSelectionVisibility !== "missing") {
+      if (renderedSelectionVisibility === "visible") {
+        pendingSelectionScrollRef.current = null;
+      }
       return;
     }
 
@@ -867,21 +1125,35 @@ export const ContentList: React.FC<ContentListProps> = ({
       viewportHeight: activeScrollContainer?.clientHeight ?? height,
       viewportTop: activeScrollContainer?.scrollTop ?? 0,
     });
+    const missingSelectionRenderAlign = resolveMissingSelectionRenderAlign(selectedIndex);
 
     if (!scrollRequest) {
+      if (missingSelectionRenderAlign !== "auto") {
+        requestSelectionRowRender(selectedContentId, selectedIndex);
+        return;
+      }
+
+      scheduleSelectionVisibilityCorrection(selectedContentId);
       return;
     }
 
     listRef.current?.scrollToRow({
       index: selectedIndex,
       align: scrollRequest.align,
-      behavior: scrollRequest.behavior,
+      behavior: "auto",
     });
+
+    scheduleSelectionVisibilityCorrection(selectedContentId);
   }, [
+    cancelPendingSelectionScrollCorrection,
+    cancelPendingSelectionScrollProgressCheck,
     contentIdToSortedIndex,
     height,
     insertionOffsets,
+    reconcileRenderedSelectionVisibility,
     resolveActiveScrollContainer,
+    resolveMissingSelectionRenderAlign,
+    scheduleSelectionVisibilityCorrection,
     selectedContentId,
   ]);
 
@@ -1389,6 +1661,7 @@ export const ContentList: React.FC<ContentListProps> = ({
               rowComponent={VirtualizedContentRow}
               rowProps={rowProps}
               overscanCount={2}
+              onRowsRendered={handleRowsRendered}
               className="scrollbar-hide"
             />
 
