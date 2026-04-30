@@ -50,7 +50,10 @@ describe("FullTextEditorModal", () => {
     render(<FullTextEditorModal />);
 
     await waitFor(() => {
-      expect(screen.getByPlaceholderText("Enter text content...")).toHaveFocus();
+      const textarea = screen.getByPlaceholderText("Enter text content...") as HTMLTextAreaElement;
+      expect(textarea).toHaveFocus();
+      expect(textarea.selectionStart).toBe(textarea.value.length);
+      expect(textarea.selectionEnd).toBe(textarea.value.length);
     });
   });
 
@@ -70,7 +73,10 @@ describe("FullTextEditorModal", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByPlaceholderText("Enter text content...")).toHaveFocus();
+      const textarea = screen.getByPlaceholderText("Enter text content...") as HTMLTextAreaElement;
+      expect(textarea).toHaveFocus();
+      expect(textarea.selectionStart).toBe(textarea.value.length);
+      expect(textarea.selectionEnd).toBe(textarea.value.length);
     });
   });
 });

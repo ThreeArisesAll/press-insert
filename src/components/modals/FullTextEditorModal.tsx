@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import { useModalStore } from "../../store";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
+import { placeTextCursorAtEnd } from "./shared/placeTextCursorAtEnd";
 
 /**
  * FullTextEditorModal Component
@@ -16,6 +17,7 @@ export const FullTextEditorModal: React.FC = () => {
     updateLongTextEditValue,
   } = useModalStore();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const shouldPlaceCursorAtEndRef = useRef(false);
 
   // Local state for editing (only commit to store on save)
   const [localValue, setLocalValue] = React.useState(longTextEditValue);
@@ -23,17 +25,38 @@ export const FullTextEditorModal: React.FC = () => {
   // Reset local value when modal opens with new value
   useEffect(() => {
     if (isFullTextEditorModalOpen) {
+      shouldPlaceCursorAtEndRef.current = true;
       setLocalValue(longTextEditValue);
     }
   }, [isFullTextEditorModalOpen, longTextEditValue]);
 
   useEffect(() => {
-    if (!isFullTextEditorModalOpen || !textareaRef.current) {
+    if (!isFullTextEditorModalOpen || !textareaRef.current || !shouldPlaceCursorAtEndRef.current) {
       return;
     }
 
     textareaRef.current.focus();
-  }, [isFullTextEditorModalOpen]);
+    placeTextCursorAtEnd(textareaRef.current);
+
+    if (textareaRef.current.value === longTextEditValue) {
+      shouldPlaceCursorAtEndRef.current = false;
+    }
+  }, [isFullTextEditorModalOpen, localValue, longTextEditValue]);
+
+  const handleTextareaFocus = useCallback(
+    (event: React.FocusEvent<HTMLTextAreaElement>) => {
+      if (!shouldPlaceCursorAtEndRef.current) {
+        return;
+      }
+
+      placeTextCursorAtEnd(event.currentTarget);
+
+      if (event.currentTarget.value === longTextEditValue) {
+        shouldPlaceCursorAtEndRef.current = false;
+      }
+    },
+    [longTextEditValue]
+  );
 
   const handleClose = useCallback(() => {
     setLocalValue("");
@@ -71,6 +94,7 @@ export const FullTextEditorModal: React.FC = () => {
         ref={textareaRef}
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
+        onFocus={handleTextareaFocus}
         placeholder={longTextEditPlaceholder}
         className="block w-full h-[65vh] p-4 text-sm bg-surface rounded-xl resize-none overflow-y-auto scrollbar-hide transition-colors duration-200 perfect-flat"
         data-modal-autofocus

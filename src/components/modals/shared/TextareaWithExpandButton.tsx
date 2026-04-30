@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, memo } from "react";
 import { useModalStore, type LongTextEditSource } from "../../../store";
+import { placeTextCursorAtEnd } from "./placeTextCursorAtEnd";
 
 // Memoized expand icon component
 const ExpandIcon = memo(() => (
@@ -44,6 +45,8 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
     const isFullTextEditorModalOpen = useModalStore((s) => s.isFullTextEditorModalOpen);
 
     const didOpenModalRef = React.useRef(false);
+    const inputRef = React.useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+    const shouldPlaceCursorAtEndRef = React.useRef(autoFocus);
 
     // When modal closes and we opened it, apply the edited value
     useEffect(() => {
@@ -60,6 +63,43 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
       openFullTextEditorModal(value, source, placeholder);
     }, [value, source, placeholder, openFullTextEditorModal]);
 
+    useEffect(() => {
+      if (autoFocus) {
+        shouldPlaceCursorAtEndRef.current = true;
+      }
+    }, [autoFocus]);
+
+    useEffect(() => {
+      const element = inputRef.current;
+      if (
+        !autoFocus ||
+        !element ||
+        !shouldPlaceCursorAtEndRef.current ||
+        document.activeElement !== element
+      ) {
+        return;
+      }
+
+      placeTextCursorAtEnd(element);
+      if (element.value.length > 0) {
+        shouldPlaceCursorAtEndRef.current = false;
+      }
+    }, [autoFocus, value]);
+
+    const handleFocus = useCallback(
+      (event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        if (!autoFocus || !shouldPlaceCursorAtEndRef.current) {
+          return;
+        }
+
+        placeTextCursorAtEnd(event.currentTarget);
+        if (event.currentTarget.value.length > 0) {
+          shouldPlaceCursorAtEndRef.current = false;
+        }
+      },
+      [autoFocus]
+    );
+
     const defaultClassName =
       inputType === "textarea"
         ? "h-32 w-full resize-none overflow-y-auto rounded-xl bg-surface p-4 text-sm transition-colors duration-200 scrollbar-hide perfect-flat"
@@ -72,19 +112,25 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
       <div className="relative">
         {inputType === "textarea" ? (
           <textarea
+            ref={inputRef as React.RefObject<HTMLTextAreaElement>}
             value={value}
             onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
+            onFocus={handleFocus}
             placeholder={placeholder}
             className={className ?? defaultClassName}
+            data-modal-autofocus={autoFocus ? true : undefined}
             autoFocus={autoFocus}
           />
         ) : (
           <input
+            ref={inputRef as React.RefObject<HTMLInputElement>}
             type="text"
             value={value}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
+            onFocus={handleFocus}
             placeholder={placeholder}
             className={className ?? defaultClassName}
+            data-modal-autofocus={autoFocus ? true : undefined}
             autoFocus={autoFocus}
           />
         )}

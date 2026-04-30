@@ -71,7 +71,10 @@ describe("EditContentModal autofocus", () => {
   it("autofocuses the text content field for text items", () => {
     render(<EditContentModal />);
 
-    expect(screen.getByPlaceholderText("Enter text content...")).toHaveFocus();
+    const textarea = screen.getByPlaceholderText("Enter text content...") as HTMLTextAreaElement;
+    expect(textarea).toHaveFocus();
+    expect(textarea.selectionStart).toBe(textarea.value.length);
+    expect(textarea.selectionEnd).toBe(textarea.value.length);
   });
 
   it.each([
@@ -91,6 +94,9 @@ describe("EditContentModal autofocus", () => {
 
     render(<EditContentModal />);
 
-    expect(screen.getByPlaceholderText("Enter text note...")).toHaveFocus();
+    const input = screen.getByPlaceholderText("Enter text note...") as HTMLInputElement;
+    expect(input).toHaveFocus();
+    expect(input.selectionStart).toBe(input.value.length);
+    expect(input.selectionEnd).toBe(input.value.length);
   });
 });
