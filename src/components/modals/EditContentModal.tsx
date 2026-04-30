@@ -629,6 +629,7 @@ export function EditContentModal(): React.JSX.Element | null {
               onChange={setTextContent}
               placeholder="Enter text content..."
               source="edit"
+              autoFocus
             />
             <NoteImageField
               inputId="note-image-upload-edit"
@@ -659,6 +660,7 @@ export function EditContentModal(): React.JSX.Element | null {
           <>
             {contentType === "image" && (
               <MediaContentField
+                key={`image-${editingContent.id}`}
                 inputId="image-upload-edit"
                 inputRef={fileInputRef}
                 accept="image/*"
@@ -684,11 +686,13 @@ export function EditContentModal(): React.JSX.Element | null {
                 onNoteChange={setNoteText}
                 notePlaceholder={getNotePlaceholder(contentType)}
                 source="edit"
+                autoFocusNoteInput
               />
             )}
 
             {contentType === "video" && (
               <MediaContentField
+                key={`video-${editingContent.id}`}
                 inputId="video-upload-edit"
                 inputRef={videoInputRef}
                 accept="video/*"
@@ -733,11 +737,13 @@ export function EditContentModal(): React.JSX.Element | null {
                 onNoteChange={setNoteText}
                 notePlaceholder={getNotePlaceholder(contentType)}
                 source="edit"
+                autoFocusNoteInput
               />
             )}
 
             {contentType === "audio" && (
               <MediaContentField
+                key={`audio-${editingContent.id}`}
                 inputId="audio-upload-edit"
                 inputRef={audioInputRef}
                 accept="audio/*"
@@ -788,6 +794,7 @@ export function EditContentModal(): React.JSX.Element | null {
                 onNoteChange={setNoteText}
                 notePlaceholder={getNotePlaceholder(contentType)}
                 source="edit"
+                autoFocusNoteInput
               />
             )}
           </>
