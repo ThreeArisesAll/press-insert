@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { useModalStore } from "../../store";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 
@@ -15,6 +15,7 @@ export const FullTextEditorModal: React.FC = () => {
     closeFullTextEditorModal,
     updateLongTextEditValue,
   } = useModalStore();
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Local state for editing (only commit to store on save)
   const [localValue, setLocalValue] = React.useState(longTextEditValue);
@@ -25,6 +26,14 @@ export const FullTextEditorModal: React.FC = () => {
       setLocalValue(longTextEditValue);
     }
   }, [isFullTextEditorModalOpen, longTextEditValue]);
+
+  useEffect(() => {
+    if (!isFullTextEditorModalOpen || !textareaRef.current) {
+      return;
+    }
+
+    textareaRef.current.focus();
+  }, [isFullTextEditorModalOpen]);
 
   const handleClose = useCallback(() => {
     setLocalValue("");
@@ -59,10 +68,12 @@ export const FullTextEditorModal: React.FC = () => {
       }
     >
       <textarea
+        ref={textareaRef}
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
         placeholder={longTextEditPlaceholder}
         className="block w-full h-[65vh] p-4 text-sm bg-surface rounded-xl resize-none overflow-y-auto scrollbar-hide transition-colors duration-200 perfect-flat"
+        data-modal-autofocus
         autoFocus
       />
     </ModalTemplate>

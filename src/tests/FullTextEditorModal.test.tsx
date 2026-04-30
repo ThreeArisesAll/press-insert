@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FullTextEditorModal } from "../components/modals/FullTextEditorModal";
 import { useModalStore } from "../store/useModalStore";
@@ -44,5 +44,33 @@ describe("FullTextEditorModal", () => {
     expect(cancelButton.className).toContain("rounded-r-none");
     expect(saveButton.className).toContain("rounded-r-xl");
     expect(saveButton.className).toContain("rounded-l-none");
+  });
+
+  it("autofocuses the textarea when the modal opens", async () => {
+    render(<FullTextEditorModal />);
+
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText("Enter text content...")).toHaveFocus();
+    });
+  });
+
+  it("restores textarea focus when the modal is reopened", async () => {
+    act(() => {
+      useModalStore.setState({
+        isFullTextEditorModalOpen: false,
+      });
+    });
+
+    render(<FullTextEditorModal />);
+
+    act(() => {
+      useModalStore.setState({
+        isFullTextEditorModalOpen: true,
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText("Enter text content...")).toHaveFocus();
+    });
   });
 });
