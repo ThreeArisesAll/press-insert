@@ -221,22 +221,36 @@ function resolveBoundProvider(
   config: AiEngineConfig,
   functionType: AiFunctionType
 ): AiProviderConfig | null {
-  const providerId = config.bindings[functionType].instance_id;
-  if (!providerId) {
-    return null;
-  }
-  return config.providers.find((provider) => provider.id === providerId) || null;
+  return resolveProviderById(config, config.bindings[functionType].instance_id);
 }
 
 function resolveCustomBoundProvider(
   config: AiEngineConfig,
   customFunction: CustomAiFunctionConfig
 ): AiProviderConfig | null {
-  const providerId = customFunction.provider_instance_id;
+  return resolveProviderById(config, customFunction.provider_instance_id);
+}
+
+function resolveProviderById(
+  config: AiEngineConfig,
+  providerId: string | null | undefined
+): AiProviderConfig | null {
   if (!providerId) {
     return null;
   }
   return config.providers.find((provider) => provider.id === providerId) || null;
+}
+
+function resolveOptionProvider(config: AiEngineConfig, option: AiMenuOption): AiProviderConfig | null {
+  return option.kind === "builtin"
+    ? resolveBoundProvider(config, option.functionType)
+    : resolveCustomBoundProvider(config, option.config);
+}
+
+function getUnboundProviderMessage(option: AiMenuOption): string {
+  return option.kind === "custom"
+    ? "This custom function is not bound to an LLM. Please bind a provider in AI engine settings."
+    : "This built-in function is not bound to an LLM. Please bind a provider in AI engine settings.";
 }
 
 function extractTemplateVariablesFallback(template: string): string[] {
@@ -946,35 +960,34 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
         lastTriggerAtRef.current = now;
       }
 
-      const provider =
-        option.kind === "builtin"
-          ? resolveBoundProvider(aiEngineConfig, option.functionType)
-          : resolveCustomBoundProvider(aiEngineConfig, option.config);
-      if (!provider) {
+      const showTaskError = (
+        code: string,
+        message: string,
+        notify = true
+      ): void => {
         openPanelForOption(option);
-        const message =
-          option.kind === "custom"
-            ? "This custom function is not bound to an LLM. Please bind a provider in AI engine settings."
-            : "This built-in function is not bound to an LLM. Please bind a provider in AI engine settings.";
-        setErrorState({ code: ERROR_CODE_INVALID_CONFIG, message });
-        enqueueNotification({ type: "error", message });
+        setErrorState({ code, message });
+        if (notify) {
+          enqueueNotification({ type: "error", message });
+        }
+      };
+
+      const provider = resolveOptionProvider(aiEngineConfig, option);
+      if (!provider) {
+        showTaskError(ERROR_CODE_INVALID_CONFIG, getUnboundProviderMessage(option));
         return;
       }
 
       if (content.content_type !== "text" && !(content.note_text || "").trim()) {
-        openPanelForOption(option);
-        const message =
-          "Content note is empty. Please fill in the note text before using AI features.";
-        setErrorState({ code: ERROR_CODE_INVALID_INPUT, message });
-        enqueueNotification({ type: "error", message });
+        showTaskError(
+          ERROR_CODE_INVALID_INPUT,
+          "Content note is empty. Please fill in the note text before using AI features."
+        );
         return;
       }
 
       if (!sourceText.trim()) {
-        openPanelForOption(option);
-        const message = "Processable text is empty.";
-        setErrorState({ code: ERROR_CODE_INVALID_INPUT, message });
-        enqueueNotification({ type: "error", message });
+        showTaskError(ERROR_CODE_INVALID_INPUT, "Processable text is empty.");
         return;
       }
 
@@ -986,30 +999,25 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
           functionType = "custom";
           const userTemplate = option.config.user_prompt_template.trim();
           if (!userTemplate) {
-            openPanelForOption(option);
-            const message =
-              "Custom user prompt is empty. Please update the custom function template.";
-            setErrorState({ code: ERROR_CODE_INVALID_CONFIG, message });
-            enqueueNotification({ type: "error", message });
+            showTaskError(
+              ERROR_CODE_INVALID_CONFIG,
+              "Custom user prompt is empty. Please update the custom function template."
+            );
             return;
           }
 
           const hasInputPlaceholder = await customUserTemplateHasInputPlaceholder(option.config);
           if (!hasInputPlaceholder) {
-            openPanelForOption(option);
-            const message =
-              "Custom user prompt must include {{input}}. Please update the custom function template.";
-            setErrorState({ code: ERROR_CODE_INVALID_CONFIG, message });
-            enqueueNotification({ type: "error", message });
+            showTaskError(
+              ERROR_CODE_INVALID_CONFIG,
+              "Custom user prompt must include {{input}}. Please update the custom function template."
+            );
             return;
           }
 
           customPrompt = await resolveCustomPromptPayload(option.config, sourceText);
           if (!customPrompt) {
-            openPanelForOption(option);
-            const message = "Template variable input was cancelled.";
-            setErrorState({ code: ERROR_CODE_CANCELLED, message });
-            enqueueNotification({ type: "error", message });
+            showTaskError(ERROR_CODE_CANCELLED, "Template variable input was cancelled.");
             return;
           }
         } else {
