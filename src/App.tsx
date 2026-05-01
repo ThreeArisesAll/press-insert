@@ -1,6 +1,5 @@
 import React, { Suspense, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { NavBar } from "./components/NavBar";
 import { LibraryList } from "./components/LibraryList";
 import { ContentList } from "./components/ContentList";
@@ -26,6 +25,7 @@ import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useContentListCalibration } from "./hooks/useContentListCalibration";
 import { useUserGuidePreference } from "./hooks/useUserGuidePreference";
 import { useGlobalAppShortcuts } from "./hooks/useGlobalAppShortcuts";
+import { useTauriEventListener } from "./hooks/useTauriEventListener";
 import {
   useAppStore,
   useModalStore,
@@ -263,64 +263,35 @@ const App = () => {
     return () => window.removeEventListener("contextmenu", handleContextMenu);
   }, []);
 
-  React.useEffect(() => {
-    if (!hasTauriEventBridge()) return;
-
-    let disposed = false;
-    let unlisten: (() => void) | null = null;
-
-    listen<string>("pi://lookup_failed", (event) => {
+  useTauriEventListener<string>(
+    "pi://lookup_failed",
+    (event) => {
       const message =
         typeof event.payload === "string" && event.payload.trim().length > 0
           ? event.payload
           : "Unable to resolve *- trigger content.";
       showAppNotice(message, "error");
-    })
-      .then((cleanup) => {
-        if (disposed) {
-          cleanup();
-          return;
-        }
-        unlisten = cleanup;
-      })
-      .catch((error) => {
+    },
+    {
+      enabled: hasTauriEventBridge(),
+      onError: (error) => {
         console.error("[App] Failed to listen for pi://lookup_failed:", error);
-      });
+      },
+    }
+  );
 
-    return () => {
-      disposed = true;
-      unlisten?.();
-    };
-  }, [showAppNotice]);
-
-  React.useEffect(() => {
-    if (!hasTauriEventBridge()) return;
-
-    let disposed = false;
-    let unlisten: (() => void) | null = null;
-
-    listen<{ requestId: string; variables: string[] }>(
-      "pi://template_values_requested",
-      (event) => {
-        void handleDirectInsertTemplateValuesRequest(event.payload);
-      }
-    )
-      .then((cleanup) => {
-        if (disposed) {
-          cleanup();
-          return;
-        }
-        unlisten = cleanup;
-      })
-      .catch((error) => {
+  useTauriEventListener<{ requestId: string; variables: string[] }>(
+    "pi://template_values_requested",
+    (event) => {
+      void handleDirectInsertTemplateValuesRequest(event.payload);
+    },
+    {
+      enabled: hasTauriEventBridge(),
+      onError: (error) => {
         console.error("[App] Failed to listen for pi://template_values_requested:", error);
-      });
-
-    return () => {
-      disposed = true;
-      unlisten?.();
-    };
-  }, []);
+      },
+    }
+  );
 
   // ========================================================================
   // App Initialization

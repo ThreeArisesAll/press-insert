@@ -8,7 +8,7 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { listen } from "@tauri-apps/api/event";
+import type { Event } from "@tauri-apps/api/event";
 import {
   cancelAiTask,
   extractTemplateVariables as extractTemplateVariablesApi,
@@ -39,6 +39,7 @@ import {
   WritingImproveIcon,
 } from "./icons";
 import { useLibraryStore } from "../store/useContentStore";
+import { useTauriEventListener } from "../hooks/useTauriEventListener";
 
 type BuiltinAiMenuOption = {
   id: string;
@@ -592,68 +593,58 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
     };
   }, []);
 
-  useEffect(() => {
-    if (!hasTauriEventBridge()) {
+  const aiListenerEnabled = hasTauriEventBridge();
+  const handleAiStreamEvent = useCallback((event: Event<AiStreamEvent>) => {
+    if (event.payload.task_id !== activeTaskIdRef.current) {
       return;
     }
 
-    let disposed = false;
-    let unlistenStream: (() => void) | null = null;
-    let unlistenCompleted: (() => void) | null = null;
-    let unlistenFailed: (() => void) | null = null;
-
-    const register = async () => {
-      try {
-        unlistenStream = await listen<AiStreamEvent>(AI_EVENT_STREAM, (event) => {
-          if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
-            return;
-          }
-
-          if (event.payload.accumulated) {
-            setStreamResult(event.payload.accumulated);
-          } else if (event.payload.delta) {
-            setStreamResult((previous) => previous + event.payload.delta);
-          }
-        });
-
-        unlistenCompleted = await listen<AiCompletedEvent>(AI_EVENT_COMPLETED, (event) => {
-          if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
-            return;
-          }
-
-          setIsStreaming(false);
-          setStreamResult(event.payload.result_text || "");
-          setActiveTaskId(null);
-        });
-
-        unlistenFailed = await listen<AiFailedEvent>(AI_EVENT_FAILED, (event) => {
-          if (disposed || event.payload.task_id !== activeTaskIdRef.current) {
-            return;
-          }
-
-          setIsStreaming(false);
-          setActiveTaskId(null);
-          setErrorState({
-            code: event.payload.code,
-            message: getFriendlyErrorMessage(event.payload.code, event.payload.message),
-          });
-        });
-      } catch (error) {
-        if (!disposed) {
-          console.error("[AiActions] Failed to register ai listeners:", error);
-        }
-      }
-    };
-
-    void register();
-
-    return () => {
-      disposed = true;
-      unlistenStream?.();
-      unlistenCompleted?.();
-      unlistenFailed?.();
-    };
+    if (event.payload.accumulated) {
+      setStreamResult(event.payload.accumulated);
+    } else if (event.payload.delta) {
+      setStreamResult((previous) => previous + event.payload.delta);
+    }
   }, []);
+
+  const handleAiCompletedEvent = useCallback((event: Event<AiCompletedEvent>) => {
+    if (event.payload.task_id !== activeTaskIdRef.current) {
+      return;
+    }
+
+    setIsStreaming(false);
+    setStreamResult(event.payload.result_text || "");
+    setActiveTaskId(null);
+  }, []);
+
+  const handleAiFailedEvent = useCallback((event: Event<AiFailedEvent>) => {
+    if (event.payload.task_id !== activeTaskIdRef.current) {
+      return;
+    }
+
+    setIsStreaming(false);
+    setActiveTaskId(null);
+    setErrorState({
+      code: event.payload.code,
+      message: getFriendlyErrorMessage(event.payload.code, event.payload.message),
+    });
+  }, []);
+
+  const handleAiListenerError = useCallback((error: unknown) => {
+    console.error("[AiActions] Failed to register ai listeners:", error);
+  }, []);
+
+  useTauriEventListener<AiStreamEvent>(AI_EVENT_STREAM, handleAiStreamEvent, {
+    enabled: aiListenerEnabled,
+    onError: handleAiListenerError,
+  });
+  useTauriEventListener<AiCompletedEvent>(AI_EVENT_COMPLETED, handleAiCompletedEvent, {
+    enabled: aiListenerEnabled,
+    onError: handleAiListenerError,
+  });
+  useTauriEventListener<AiFailedEvent>(AI_EVENT_FAILED, handleAiFailedEvent, {
+    enabled: aiListenerEnabled,
+    onError: handleAiListenerError,
+  });
 
   useEffect(() => {
     return () => {
