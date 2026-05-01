@@ -120,6 +120,30 @@ function normalizeError(error: unknown, fallbackMessage: string): Error {
   return new Error(fallbackMessage);
 }
 
+function resolveSelectedContentId(
+  contents: Content[],
+  selectedContentId: number | null
+): number | null {
+  if (selectedContentId === null) {
+    return null;
+  }
+
+  return contents.some((content) => content.id === selectedContentId) ? selectedContentId : null;
+}
+
+function updateCollectionItemWithTimestamp<T extends { id: number; updated_at: number }>(
+  items: T[],
+  id: number,
+  updates: Partial<Omit<T, "id" | "created_at">>
+): T[] {
+  const updatedAt = Date.now();
+  return items.map((item) => (item.id === id ? { ...item, ...updates, updated_at: updatedAt } : item));
+}
+
+function removeContentsByLibraryId(contents: Content[], libraryId: number): Content[] {
+  return contents.filter((content) => content.library_id !== libraryId);
+}
+
 // ============================================================================
 // Store State Interface
 // ============================================================================
@@ -341,9 +365,7 @@ export const useAppStore = create<AppStore>()(
 
       updateLibrary: (id, updates) =>
         set((state) => ({
-          libraries: state.libraries.map((lib) =>
-            lib.id === id ? { ...lib, ...updates, updated_at: Date.now() } : lib
-          ),
+          libraries: updateCollectionItemWithTimestamp(state.libraries, id, updates),
         })),
 
       deleteLibrary: (id) =>
@@ -353,15 +375,11 @@ export const useAppStore = create<AppStore>()(
             remainingLibraries,
             state.selectedLibraryId === id ? null : state.selectedLibraryId
           );
-
-          const remainingContents = state.contents.filter((c) => {
-            return c.library_id !== id;
-          });
-          const selectedContentId = remainingContents.some(
-            (content) => content.id === state.selectedContentId
-          )
-            ? state.selectedContentId
-            : null;
+          const remainingContents = removeContentsByLibraryId(state.contents, id);
+          const selectedContentId = resolveSelectedContentId(
+            remainingContents,
+            state.selectedContentId
+          );
 
           return {
             libraries: remainingLibraries,
@@ -380,9 +398,7 @@ export const useAppStore = create<AppStore>()(
       setContents: (contents) =>
         set((state) => ({
           contents,
-          selectedContentId: contents.some((content) => content.id === state.selectedContentId)
-            ? state.selectedContentId
-            : null,
+          selectedContentId: resolveSelectedContentId(contents, state.selectedContentId),
         })),
 
       createContent: (content) =>
@@ -392,9 +408,7 @@ export const useAppStore = create<AppStore>()(
 
       updateContent: (id, updates) =>
         set((state) => ({
-          contents: state.contents.map((content) =>
-            content.id === id ? { ...content, ...updates, updated_at: Date.now() } : content
-          ),
+          contents: updateCollectionItemWithTimestamp(state.contents, id, updates),
         })),
 
       deleteContent: (id) =>
