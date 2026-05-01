@@ -43,6 +43,7 @@ import {
   toggleSingleContentInStores,
 } from "../../store/selectedContentSync";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
+import { useResolvedElement } from "../../hooks/useResolvedElement";
 import {
   createContent,
   getContents,
@@ -584,8 +585,14 @@ export const ContentList: React.FC<ContentListProps> = ({
   const listRef = useRef<ListImperativeAPI | null>(null);
   const listContainerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(null);
-  const previousLibraryIdRef = useRef<number | null>(null);
+  const scrollContainer = useResolvedElement(
+    useCallback(() => {
+      const element = listRef.current?.element ?? null;
+      return element?.isConnected ? element : null;
+    }, []),
+    [libraryId, sortedContents.length],
+    { clearOnChange: libraryId }
+  );
   const selectionScrollFrameRef = useRef<number | null>(null);
   const selectionScrollProgressFrameRef = useRef<number | null>(null);
   const pendingSelectionScrollRef = useRef<{ contentId: number; index: number } | null>(null);
@@ -787,40 +794,6 @@ export const ContentList: React.FC<ContentListProps> = ({
       scheduleSelectionVisibilityCorrection,
     ]
   );
-
-  // Sync scroll container from virtualized list root element.
-  useEffect(() => {
-    let frameId = 0;
-    let retries = 0;
-    const maxRetries = 12;
-    const libraryChanged = previousLibraryIdRef.current !== libraryId;
-    previousLibraryIdRef.current = libraryId;
-
-    // Clear stale container immediately on library switches.
-    if (libraryChanged) {
-      setScrollContainer((previous) => (previous === null ? previous : null));
-    }
-
-    const syncScrollContainer = () => {
-      const element = listRef.current?.element ?? null;
-      if (element) {
-        setScrollContainer((previous) => (previous === element ? previous : element));
-        return;
-      }
-
-      if (retries >= maxRetries) {
-        return;
-      }
-
-      retries += 1;
-      frameId = requestAnimationFrame(syncScrollContainer);
-    };
-
-    frameId = requestAnimationFrame(syncScrollContainer);
-    return () => {
-      if (frameId) cancelAnimationFrame(frameId);
-    };
-  }, [libraryId, sortedContents.length]);
 
   useEffect(() => {
     return () => {

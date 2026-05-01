@@ -25,6 +25,61 @@ export interface ContentPositionUpdateItem {
   position: number;
 }
 
+type ContentEditableFields = Pick<
+  Content,
+  | "text_value"
+  | "image_path"
+  | "video_path"
+  | "audio_path"
+  | "note_text"
+  | "note_image_path"
+>;
+
+type ContentUpdateFields = Partial<
+  ContentEditableFields &
+    Pick<Content, "is_starred" | "position">
+>;
+
+const CONTENT_EDITABLE_FIELD_KEYS: Array<keyof ContentEditableFields> = [
+  "text_value",
+  "image_path",
+  "video_path",
+  "audio_path",
+  "note_text",
+  "note_image_path",
+];
+
+function isNotFoundErrorMessage(message: string): boolean {
+  const normalizedMessage = message.toLowerCase();
+  return normalizedMessage.includes("not found") || normalizedMessage.includes("no rows");
+}
+
+function hasEditableContentUpdates(updates: ContentUpdateFields): boolean {
+  return CONTENT_EDITABLE_FIELD_KEYS.some((key) => updates[key] !== undefined);
+}
+
+function buildContentUpdateInput(id: number, latest: Content, updates: ContentUpdateFields): {
+  id: number;
+} & ContentEditableFields {
+  return {
+    id,
+    text_value: updates.text_value ?? latest.text_value,
+    image_path: updates.image_path ?? latest.image_path,
+    video_path: updates.video_path ?? latest.video_path,
+    audio_path: updates.audio_path ?? latest.audio_path,
+    note_text: updates.note_text ?? latest.note_text,
+    note_image_path: updates.note_image_path ?? latest.note_image_path,
+  };
+}
+
+async function getRequiredContent(id: number): Promise<Content> {
+  const content = await getContent(id);
+  if (!content) {
+    throw new Error(`Content ${id} not found`);
+  }
+  return content;
+}
+
 // ============================================================================
 // Library Management API
 // ============================================================================
@@ -130,7 +185,7 @@ export async function getContent(id: number): Promise<Content | null> {
     return await invoke<Content>("get_content", { id });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (message.toLowerCase().includes("not found") || message.toLowerCase().includes("no rows")) {
+    if (isNotFoundErrorMessage(message)) {
       return null;
     }
     throw error;
@@ -169,43 +224,13 @@ export async function createContent(
  */
 export async function updateContent(
   id: number,
-  updates: Partial<
-    Pick<
-      Content,
-      | "text_value"
-      | "image_path"
-      | "video_path"
-      | "audio_path"
-      | "note_text"
-      | "note_image_path"
-      | "is_starred"
-      | "position"
-    >
-  >
+  updates: ContentUpdateFields
 ): Promise<Content> {
-  let latest = await getContent(id);
-  if (!latest) {
-    throw new Error(`Content ${id} not found`);
-  }
+  let latest = await getRequiredContent(id);
 
-  if (
-    updates.text_value !== undefined ||
-    updates.image_path !== undefined ||
-    updates.video_path !== undefined ||
-    updates.audio_path !== undefined ||
-    updates.note_text !== undefined ||
-    updates.note_image_path !== undefined
-  ) {
+  if (hasEditableContentUpdates(updates)) {
     latest = await invoke<Content>("update_content", {
-      input: {
-        id,
-        text_value: updates.text_value ?? latest.text_value,
-        image_path: updates.image_path ?? latest.image_path,
-        video_path: updates.video_path ?? latest.video_path,
-        audio_path: updates.audio_path ?? latest.audio_path,
-        note_text: updates.note_text ?? latest.note_text,
-        note_image_path: updates.note_image_path ?? latest.note_image_path,
-      },
+      input: buildContentUpdateInput(id, latest, updates),
     });
   }
 
@@ -297,10 +322,7 @@ export async function updateContentsPositions(
  * Toggle content star status
  */
 export async function toggleContentStar(id: number): Promise<Content> {
-  const content = await getContent(id);
-  if (!content) {
-    throw new Error(`Content ${id} not found`);
-  }
+  const content = await getRequiredContent(id);
 
   return invoke<Content>("update_content_starred", {
     input: {

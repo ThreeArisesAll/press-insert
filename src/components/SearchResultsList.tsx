@@ -32,6 +32,7 @@ import {
   repositionContentsAfterStarToggles,
   resolveStarToggleTargetContentIds,
 } from "../utils/starToggle";
+import { useResolvedElement } from "../hooks/useResolvedElement";
 
 interface SearchResultsListProps {
   results: Content[];
@@ -74,8 +75,12 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const [updatingStarIds, setUpdatingStarIds] = React.useState<Set<number>>(new Set());
   const resultsContainerRef = React.useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
-  const [activeScrollContainer, setActiveScrollContainer] = React.useState<HTMLDivElement | null>(
-    null
+  const activeScrollContainer = useResolvedElement(
+    React.useCallback(() => {
+      const element = scrollContainerRef.current;
+      return element?.isConnected ? element : null;
+    }, []),
+    [results.length]
   );
   const resolveActiveScrollContainer = React.useCallback(() => {
     return scrollContainerRef.current?.isConnected ? scrollContainerRef.current : null;
@@ -91,33 +96,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     orderedSelectedContentIdsRef.current = orderedSelectedContentIds;
     resultContentIdsRef.current = resultContentIds;
   }, [orderedSelectedContentIds, resultContentIds]);
-
-  // Sync scroll container from ref to state with retry mechanism
-  React.useEffect(() => {
-    let frameId = 0;
-    let retries = 0;
-    const maxRetries = 12;
-
-    const syncScrollContainer = () => {
-      const element = scrollContainerRef.current;
-      if (element?.isConnected) {
-        setActiveScrollContainer((previous) => (previous === element ? previous : element));
-        return;
-      }
-
-      if (retries >= maxRetries) {
-        return;
-      }
-
-      retries += 1;
-      frameId = requestAnimationFrame(syncScrollContainer);
-    };
-
-    frameId = requestAnimationFrame(syncScrollContainer);
-    return () => {
-      if (frameId) cancelAnimationFrame(frameId);
-    };
-  }, [results.length]);
 
   React.useEffect(() => {
     pruneSelectedContentIdsInStores(

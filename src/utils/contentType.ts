@@ -19,6 +19,7 @@ export const MEDIA_PLACEHOLDERS = {
 
 /** Media content types */
 export const MEDIA_TYPES = ["image", "video", "audio"] as const;
+type MediaType = (typeof MEDIA_TYPES)[number];
 
 // ============================================================================
 // Helper Functions
@@ -43,13 +44,12 @@ export function getMediaPlaceholder(contentType: string | undefined): string {
  * Check if content is media (image, video, or audio)
  */
 export function isMediaContent(content: Content | null): boolean {
-  if (!content) return false;
-  return MEDIA_TYPES.includes(content.content_type as any);
+  return Boolean(content) && isMediaType(content.content_type);
 }
 
 /**
  * Check if a content type string is a media type
  */
-export function isMediaType(contentType: string | undefined): boolean {
-  return MEDIA_TYPES.includes(contentType as any);
+export function isMediaType(contentType: Content["content_type"] | undefined): contentType is MediaType {
+  return contentType === "image" || contentType === "video" || contentType === "audio";
 }
