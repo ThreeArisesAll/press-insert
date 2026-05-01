@@ -307,6 +307,24 @@ function bindUnboundBuiltinsToProvider(
   );
 }
 
+function unbindProviderFromBuiltins(
+  bindings: AiEngineConfig["bindings"],
+  providerId: string
+): AiEngineConfig["bindings"] {
+  return BUILTIN_AI_FUNCTION_TYPES.reduce<AiEngineConfig["bindings"]>(
+    (nextBindings, functionType) => ({
+      ...nextBindings,
+      [functionType]: {
+        instance_id:
+          nextBindings[functionType].instance_id === providerId
+            ? null
+            : nextBindings[functionType].instance_id,
+      },
+    }),
+    bindings
+  );
+}
+
 function getValidationMessageClass(message: string): string {
   if (message.toLowerCase().includes("successful")) {
     return "text-emerald-500";
@@ -396,6 +414,35 @@ function pruneVariableDefaultsToTemplate(
   const allowed = new Set(allowedVariables);
 
   return Object.fromEntries(Object.entries(normalizedDefaults).filter(([key]) => allowed.has(key)));
+}
+
+function updateProviderById(
+  providers: AiProviderConfig[],
+  providerId: string,
+  updater: (provider: AiProviderConfig) => AiProviderConfig
+): AiProviderConfig[] {
+  return providers.map((provider) => (provider.id === providerId ? updater(provider) : provider));
+}
+
+function clearCustomFunctionProviderReferences(
+  customFunctions: CustomAiFunctionConfig[] | undefined,
+  providerId: string
+): CustomAiFunctionConfig[] {
+  return (customFunctions ?? []).map((customFunction) =>
+    customFunction.provider_instance_id === providerId
+      ? { ...customFunction, provider_instance_id: null }
+      : customFunction
+  );
+}
+
+function updateCustomFunctionById(
+  customFunctions: CustomAiFunctionConfig[] | undefined,
+  functionId: string,
+  updater: (customFunction: CustomAiFunctionConfig) => CustomAiFunctionConfig
+): CustomAiFunctionConfig[] {
+  return (customFunctions ?? []).map((customFunction) =>
+    customFunction.id === functionId ? updater(customFunction) : customFunction
+  );
 }
 
 export interface SettingsCenterModalProps {
@@ -543,42 +590,10 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     updateDraft((prev) => ({
       ...prev,
       providers: prev.providers.filter((provider) => provider.id !== providerId),
-      bindings: {
-        translation: {
-          instance_id:
-            prev.bindings.translation.instance_id === providerId
-              ? null
-              : prev.bindings.translation.instance_id,
-        },
-        writing_improve: {
-          instance_id:
-            prev.bindings.writing_improve.instance_id === providerId
-              ? null
-              : prev.bindings.writing_improve.instance_id,
-        },
-        prompt_optimize: {
-          instance_id:
-            prev.bindings.prompt_optimize.instance_id === providerId
-              ? null
-              : prev.bindings.prompt_optimize.instance_id,
-        },
-        tiktok_script: {
-          instance_id:
-            prev.bindings.tiktok_script.instance_id === providerId
-              ? null
-              : prev.bindings.tiktok_script.instance_id,
-        },
-        x_post: {
-          instance_id:
-            prev.bindings.x_post.instance_id === providerId
-              ? null
-              : prev.bindings.x_post.instance_id,
-        },
-      },
-      custom_functions: (prev.custom_functions ?? []).map((customFunction) =>
-        customFunction.provider_instance_id === providerId
-          ? { ...customFunction, provider_instance_id: null }
-          : customFunction
+      bindings: unbindProviderFromBuiltins(prev.bindings, providerId),
+      custom_functions: clearCustomFunctionProviderReferences(
+        prev.custom_functions,
+        providerId
       ),
     }));
 
@@ -594,11 +609,24 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   ) => {
     updateDraft((prev) => ({
       ...prev,
-      providers: prev.providers.map((provider) =>
-        provider.id === providerId ? { ...provider, [key]: value } : provider
-      ),
+      providers: updateProviderById(prev.providers, providerId, (provider) => ({
+        ...provider,
+        [key]: value,
+      })),
     }));
   };
+
+  function normalizeUpdatedCustomFunction(
+    customFunction: CustomAiFunctionConfig
+  ): CustomAiFunctionConfig {
+    return normalizeCustomFunctionAuthoringState({
+      ...customFunction,
+      variable_defaults: pruneVariableDefaultsToTemplate(
+        customFunction.variable_defaults,
+        getCustomFunctionRuntimeVariables(customFunction)
+      ),
+    });
+  }
 
   const handleProviderValidation = async (provider: AiProviderConfig) => {
     setValidationLoadingId(provider.id);
@@ -652,27 +680,21 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   ) => {
     updateDraft((prev) => ({
       ...prev,
-      custom_functions: (prev.custom_functions ?? []).map((customFunction) =>
-        customFunction.id === functionId
-          ? (() => {
-              const nextCustomFunction = {
-                ...customFunction,
-                [key]: value,
-              };
+      custom_functions: updateCustomFunctionById(
+        prev.custom_functions,
+        functionId,
+        (customFunction) => {
+          const nextCustomFunction = {
+            ...customFunction,
+            [key]: value,
+          };
 
-              if (key === "system_prompt_template" || key === "user_prompt_template") {
-                return normalizeCustomFunctionAuthoringState({
-                  ...nextCustomFunction,
-                  variable_defaults: pruneVariableDefaultsToTemplate(
-                    nextCustomFunction.variable_defaults,
-                    getCustomFunctionRuntimeVariables(nextCustomFunction)
-                  ),
-                });
-              }
+          if (key === "system_prompt_template" || key === "user_prompt_template") {
+            return normalizeUpdatedCustomFunction(nextCustomFunction);
+          }
 
-              return normalizeCustomFunctionAuthoringState(nextCustomFunction);
-            })()
-          : customFunction
+          return normalizeCustomFunctionAuthoringState(nextCustomFunction);
+        }
       ),
     }));
   };
@@ -684,23 +706,23 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   ) => {
     updateDraft((prev) => ({
       ...prev,
-      custom_functions: (prev.custom_functions ?? []).map((customFunction) => {
-        if (customFunction.id !== functionId) {
-          return customFunction;
-        }
+      custom_functions: updateCustomFunctionById(
+        prev.custom_functions,
+        functionId,
+        (customFunction) => {
+          const currentDefaults = normalizeVariableDefaults(customFunction.variable_defaults);
+          if (value.trim()) {
+            currentDefaults[variableName] = value;
+          } else {
+            delete currentDefaults[variableName];
+          }
 
-        const currentDefaults = normalizeVariableDefaults(customFunction.variable_defaults);
-        if (value.trim()) {
-          currentDefaults[variableName] = value;
-        } else {
-          delete currentDefaults[variableName];
+          return {
+            ...customFunction,
+            variable_defaults: currentDefaults,
+          };
         }
-
-        return {
-          ...customFunction,
-          variable_defaults: currentDefaults,
-        };
-      }),
+      ),
     }));
   };
 
@@ -1484,7 +1506,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                         {!hasInputPlaceholder && (
                           <div className="space-y-1 text-xs text-destructive">
                             <p>
-                              User template doesn't reference <code>{"{{input}}"}</code>.
+                              User template does not reference <code>{"{{input}}"}</code>.
                             </p>
                             <p>
                               This function stays disabled until the template references{" "}
