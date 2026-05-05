@@ -1,14 +1,69 @@
 # CLAUDE.md
 
-## IRON LAWS
+## Behavioral Guidelines
 
-- IF A SKILL APPLIES TO YOUR TASK, YOU DO NOT HAVE A CHOICE. YOU MUST USE IT. This is not negotiable. This is not optional. You cannot rationalize your way out of it
-- Simplicity First: ALWAYS adhere to the KISS principle and YAGNI principle, NEVER OVER-ENGINEER
-- Essential Thinking: FIRST PRINCIPLE first! NEVER narrow-mindedly focus on surface-level phenomena
-- Critical Thinking: Question and challenge all assumptions
-- Fact Based: Base your reasoning on FACTS, NO making stuff up or pulling things out of thin air
-- Research Based: Judgments and decisions MUST BE BASED ON FACTUAL CONCLUSIONS derived from in-depth research, obtaining complete context and clarifying all doubts are essential prerequisites
-- ALWAYS communicate with users in Chinese. For all other scenarios and documents, use English instead
+### Think Before Coding
+
+**Don't assume. Don't hide confusion. Surface tradeoffs.**
+
+Before implementing:
+
+- State your assumptions explicitly. If uncertain, ask.
+- If multiple interpretations exist, present them - don't pick silently.
+- If a simpler approach exists, say so. Push back when warranted.
+- If something is unclear, stop. Name what's confusing. Ask.
+
+### Simplicity First
+
+**Minimum code that solves the problem. Nothing speculative.**
+
+- No features beyond what was asked.
+- No abstractions for single-use code.
+- No "flexibility" or "configurability" that wasn't requested.
+- No error handling for impossible scenarios.
+- If you write 200 lines and it could be 50, rewrite it.
+
+Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+
+### Surgical Changes
+
+**Touch only what you must. Clean up only your own mess.**
+
+When editing existing code:
+
+- Don't "improve" adjacent code, comments, or formatting.
+- Don't refactor things that aren't broken.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code, mention it - don't delete it.
+
+When your changes create orphans:
+
+- Remove imports/variables/functions that YOUR changes made unused.
+- Don't remove pre-existing dead code unless asked.
+
+The test: Every changed line should trace directly to the user's request.
+
+### Goal-Driven Execution
+
+**Define success criteria. Loop until verified.**
+
+Transform tasks into verifiable goals:
+
+- "Add validation" → "Write tests for invalid inputs, then make them pass"
+- "Fix the bug" → "Write a test that reproduces it, then make it pass"
+- "Refactor X" → "Ensure tests pass before and after"
+
+For multi-step tasks, state a brief plan:
+
+```
+1. [Step] → verify: [check]
+2. [Step] → verify: [check]
+3. [Step] → verify: [check]
+```
+
+Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+---
 
 ## 项目结构
 
@@ -19,6 +74,8 @@
 | `www/`       | 独立官网与支付站点                                                     |
 | `docs/`      | 产品文档                                                               |
 | `dist/`      | 构建输出                                                               |
+
+---
 
 ## 开发命令
 
@@ -33,6 +90,8 @@ cargo test --manifest-path src-tauri/Cargo.toml   # Rust 测试
 
 版本管理：`npm run version:bump:patch|minor|major`（自动同步 package.json / Cargo.toml / tauri.conf.json）。
 
+---
+
 ## 命名规范
 
 | 类型       | 规范                 | 示例                                           |
@@ -44,6 +103,8 @@ cargo test --manifest-path src-tauri/Cargo.toml   # Rust 测试
 | Tauri 命令 | snake_case           | `get_libraries`                                |
 | 前端事件   | `://` 分隔           | `clipboard://new`                              |
 | 前端 API   | CamelCase 包装       | `createLibrary()` → `invoke("create_library")` |
+
+---
 
 ## 关键规则
 
@@ -68,11 +129,15 @@ useEffect(() => {
 
 ### 多个独立 dialog 使用独立的 useEffect
 
+---
+
 ## 文档管理
 
 - 新增功能、删除功能或功能重大变更时，必须同步更新 README.md
 - 更新 CLAUDE.md 时必须同步更新 AGENTS.md
 - 从 docs/TASK.md 领取的任务，必须及时更新文档反馈任务进度
+
+---
 
 ## 测试
 
@@ -81,9 +146,13 @@ useEffect(() => {
 - 所有行为变更需包含测试和回归用例。
 - 浏览器自动化没有抓手去驱动或验证此项目最核心的原生桌面行为，禁止尝试通过浏览器自动化测试此项目。
 
+---
+
 ## Commit 规范
 
 - Conventional Commits：`feat(dnd):`, `fix(ui):`, `refactor:` 等。保持 scope 单一。
+
+---
 
 ## 开发注意事项
 
@@ -94,6 +163,8 @@ useEffect(() => {
   - `src-tauri/Cargo.toml`
   - `src-tauri/tauri.conf.json`
 - 根项目与网站项目是两个独立的 `npm` 工作区，需要分别安装依赖
+
+---
 
 ## 配置与安全
 
