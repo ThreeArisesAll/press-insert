@@ -1,5 +1,0 @@
-# TASK.md
-
-## TODO
-
-## PROCESSING

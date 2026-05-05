@@ -1,4 +1,4 @@
-# CHANGELOG.md
+# INBOX.md
 
 - 库列表横向拖拽重排时，拖到最右侧末尾有时无法成功，表现为例如将 `Keys` 拖到列表末尾时，最终只能落到 `CLI` 前面，不能稳定成为最后一个库
   - 根因：库重排投影仍使用 dnd-kit `onDragMove` 中的 `event.delta` / `active.rect.current.translated` 计算拖拽中心点；而 `LibraryDndContext` 同时启用了 `restrictToFirstScrollableAncestor` modifier，这两个坐标在运行时已经被滚动容器右边界钳制，导致拖拽指针即使已经越过最右侧空隙，投影计算看到的仍是“被夹在容器边缘内”的位置，因此末尾插入位有时永远不会被命中
