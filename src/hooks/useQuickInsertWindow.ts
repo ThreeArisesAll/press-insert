@@ -97,7 +97,7 @@ const WINDOW_STATE_TRANSITION_DELAY_MS = 200;
  * ```
  */
 export function useQuickInsertWindow(
-  options: UseQuickInsertWindowOptions = {}
+  options: UseQuickInsertWindowOptions = {},
 ): UseQuickInsertWindowReturn {
   const {
     onInsertPressed,
@@ -209,12 +209,12 @@ export function useQuickInsertWindow(
         const result = await executeContentInsert(contentId, {
           cancelledResult: {
             success: false,
-            message: "Insertion cancelled.",
+            message: "Insertion canceled.",
             needs_manual_paste: false,
           },
         });
         if (!result) {
-          return { success: false, message: "Insertion cancelled.", needs_manual_paste: false };
+          return { success: false, message: "Insertion canceled.", needs_manual_paste: false };
         }
 
         if (isMountedRef.current) {
@@ -242,7 +242,7 @@ export function useQuickInsertWindow(
         }
       }
     },
-    [onContentInserted]
+    [onContentInserted],
   );
 
   // Listen for Insert key events
@@ -308,7 +308,7 @@ export function useQuickInsertWindow(
         if (!isTauri) {
           // Pure browser environment, not an error
           console.warn(
-            "[Dev] Running in browser mode (not Tauri) - Insert key listener not available"
+            "[Dev] Running in browser mode (not Tauri) - Insert key listener not available",
           );
           return;
         }
@@ -341,7 +341,7 @@ export function useQuickInsertWindow(
       event.stopPropagation();
       void hideWindow();
     },
-    [hideWindow, state, inputMode]
+    [hideWindow, state, inputMode],
   );
 
   useGlobalKeydown(handleEscToHide, { enabled, priority: 80 });

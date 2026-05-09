@@ -113,7 +113,7 @@ const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
       setNodeRef(node);
       registerItemNode(library.id, node);
     },
-    [library.id, registerItemNode, setNodeRef]
+    [library.id, registerItemNode, setNodeRef],
   );
 
   // Keep Enter as library selection/confirm key and prevent it from
@@ -220,10 +220,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     pointerToCenterOffsetX: null,
   });
   const setProjectedLibraryReorderPlacement = useProjectedLibraryReorderStore(
-    (state) => state.setProjectedLibraryReorderPlacement
+    (state) => state.setProjectedLibraryReorderPlacement,
   );
   const clearProjectedLibraryReorderPlacement = useProjectedLibraryReorderStore(
-    (state) => state.clearProjectedLibraryReorderPlacement
+    (state) => state.clearProjectedLibraryReorderPlacement,
   );
   const resetContentDragRuntime = useCallback(() => {
     contentDragRuntimeRef.current = createEmptyContentDragRuntime();
@@ -236,7 +236,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         pointerClientY: getPointerClientYFromActivatorEvent(activatorEvent),
       };
     },
-    []
+    [],
   );
 
   useEffect(() => {
@@ -355,7 +355,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         setDragOverLibraryId(null);
         const fallbackDragCenterX = getDraggedCenterX(
           event.active.rect?.current,
-          event.delta?.x ?? 0
+          event.delta?.x ?? 0,
         );
         const { pointerClientX, pointerToCenterOffsetX } = libraryDragRuntimeRef.current;
         const adjustedPointerDragCenterX =
@@ -512,13 +512,13 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       const maxScrollLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
       const nextScrollLeft = Math.max(
         0,
-        Math.min(strip.scrollLeft + autoScrollDelta, maxScrollLeft)
+        Math.min(strip.scrollLeft + autoScrollDelta, maxScrollLeft),
       );
       if (nextScrollLeft !== strip.scrollLeft) {
         strip.scrollLeft = nextScrollLeft;
       }
     },
-    []
+    [],
   );
   const computeLibraryInsertionIndex = useCallback(
     (activeLibraryId: string | null, dragCenterX: number | null): number | null => {
@@ -535,7 +535,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         },
       });
     },
-    [customLibraries]
+    [customLibraries],
   );
   const computeAndApplyLibraryReorderProjection = useCallback(() => {
     const { activeLibraryId, dragCenterX } = libraryDragRuntimeRef.current;
@@ -556,7 +556,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       const maxScrollLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
       const nextScrollLeft = Math.max(
         0,
-        Math.min(strip.scrollLeft + autoScrollDelta, maxScrollLeft)
+        Math.min(strip.scrollLeft + autoScrollDelta, maxScrollLeft),
       );
       if (nextScrollLeft !== strip.scrollLeft) {
         strip.scrollLeft = nextScrollLeft;
@@ -671,7 +671,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       const destinationIndex = resolveDestinationIndexFromInsertion(
         insertionIndex,
         activeIndex,
-        customLibraries.length
+        customLibraries.length,
       );
       if (destinationIndex === activeIndex) {
         hideLibraryDropLine();
@@ -704,10 +704,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       }
 
       const previousNode = previousLibrary
-        ? sortableItemNodesRef.current.get(previousLibrary.id) ?? null
+        ? (sortableItemNodesRef.current.get(previousLibrary.id) ?? null)
         : null;
       const nextNode = nextLibrary
-        ? sortableItemNodesRef.current.get(nextLibrary.id) ?? null
+        ? (sortableItemNodesRef.current.get(nextLibrary.id) ?? null)
         : null;
       if (!previousNode && !nextNode) {
         hideLibraryDropLine();
@@ -737,14 +737,14 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         };
       });
     },
-    [customLibraries, hideLibraryDropLine]
+    [customLibraries, hideLibraryDropLine],
   );
   const visibleAllLibraries = useMemo(() => {
     if (!normalizedAllLibrariesQuery) {
       return libraries;
     }
     return libraries.filter((library) =>
-      library.name.toLowerCase().includes(normalizedAllLibrariesQuery)
+      library.name.toLowerCase().includes(normalizedAllLibrariesQuery),
     );
   }, [libraries, normalizedAllLibrariesQuery]);
 
@@ -803,7 +803,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       onSelectLibrary(libraryId);
       setIsAllLibrariesMenuOpen(false);
     },
-    [onSelectLibrary]
+    [onSelectLibrary],
   );
 
   const handleAllLibrariesSearchKeyDown = useCallback(
@@ -820,7 +820,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         handleSelectLibraryFromMenu(visibleAllLibraries[0].id);
       }
     },
-    [handleSelectLibraryFromMenu, visibleAllLibraries]
+    [handleSelectLibraryFromMenu, visibleAllLibraries],
   );
 
   const handleListWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
@@ -960,7 +960,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
       autoScrollLibraryStrip(
         contentDragRuntimeRef.current.pointerClientX,
-        contentDragRuntimeRef.current.pointerClientY
+        contentDragRuntimeRef.current.pointerClientY,
       );
       frameId = requestAnimationFrame(updateFrame);
     };
@@ -1158,7 +1158,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               </div>
 
               {visibleAllLibraries.length === 0 ? (
-                <p className="p-3 text-xs text-foreground-variant">No matching library.</p>
+                <p className="p-3 text-xs text-foreground-variant">No matching libraries.</p>
               ) : (
                 <div className="relative">
                   <TopContentIndicator

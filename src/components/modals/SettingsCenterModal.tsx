@@ -126,12 +126,12 @@ const AI_SYSTEM_PROMPT_SECTIONS: Array<{
   },
   {
     functionType: "writing_improve",
-    title: "Writing Improve",
+    title: "Improve Writing",
     description: "Custom system prompt overrides the built-in writing improvement prompt.",
   },
   {
     functionType: "prompt_optimize",
-    title: "Prompt Optimize",
+    title: "Optimize Prompt",
     description: "Custom system prompt overrides the built-in prompt optimization prompt.",
   },
   {
@@ -290,7 +290,7 @@ function parseLanguageList(raw: string): string[] {
 
 function bindUnboundBuiltinsToProvider(
   bindings: AiEngineConfig["bindings"],
-  providerId: string
+  providerId: string,
 ): AiEngineConfig["bindings"] {
   return BUILTIN_AI_FUNCTION_TYPES.reduce<AiEngineConfig["bindings"]>(
     (nextBindings, functionType) => {
@@ -303,13 +303,13 @@ function bindUnboundBuiltinsToProvider(
         [functionType]: { instance_id: providerId },
       };
     },
-    bindings
+    bindings,
   );
 }
 
 function unbindProviderFromBuiltins(
   bindings: AiEngineConfig["bindings"],
-  providerId: string
+  providerId: string,
 ): AiEngineConfig["bindings"] {
   return BUILTIN_AI_FUNCTION_TYPES.reduce<AiEngineConfig["bindings"]>(
     (nextBindings, functionType) => ({
@@ -321,7 +321,7 @@ function unbindProviderFromBuiltins(
             : nextBindings[functionType].instance_id,
       },
     }),
-    bindings
+    bindings,
   );
 }
 
@@ -355,7 +355,7 @@ function extractTemplateVariables(template: string): string[] {
 }
 
 function normalizeVariableDefaults(
-  defaults: CustomAiFunctionConfig["variable_defaults"]
+  defaults: CustomAiFunctionConfig["variable_defaults"],
 ): Record<string, string> {
   if (!defaults || typeof defaults !== "object") {
     return {};
@@ -371,24 +371,24 @@ function normalizeVariableDefaults(
 }
 
 function getCustomFunctionRuntimeVariables(
-  customFunction: Pick<CustomAiFunctionConfig, "system_prompt_template" | "user_prompt_template">
+  customFunction: Pick<CustomAiFunctionConfig, "system_prompt_template" | "user_prompt_template">,
 ): string[] {
   const systemTemplateVariables = extractTemplateVariables(customFunction.system_prompt_template);
   const userTemplateVariables = extractTemplateVariables(customFunction.user_prompt_template);
 
   return Array.from(new Set([...systemTemplateVariables, ...userTemplateVariables])).filter(
-    (variable) => variable !== "input"
+    (variable) => variable !== "input",
   );
 }
 
 function customFunctionHasInputPlaceholder(
-  customFunction: Pick<CustomAiFunctionConfig, "user_prompt_template">
+  customFunction: Pick<CustomAiFunctionConfig, "user_prompt_template">,
 ): boolean {
   return extractTemplateVariables(customFunction.user_prompt_template).includes("input");
 }
 
 function normalizeCustomFunctionAuthoringState(
-  customFunction: CustomAiFunctionConfig
+  customFunction: CustomAiFunctionConfig,
 ): CustomAiFunctionConfig {
   if (customFunctionHasInputPlaceholder(customFunction)) {
     return customFunction;
@@ -401,14 +401,14 @@ function normalizeCustomFunctionAuthoringState(
 }
 
 function normalizeCustomFunctionsAuthoringState(
-  customFunctions: CustomAiFunctionConfig[] | undefined
+  customFunctions: CustomAiFunctionConfig[] | undefined,
 ): CustomAiFunctionConfig[] {
   return (customFunctions ?? []).map(normalizeCustomFunctionAuthoringState);
 }
 
 function pruneVariableDefaultsToTemplate(
   defaults: CustomAiFunctionConfig["variable_defaults"],
-  allowedVariables: string[]
+  allowedVariables: string[],
 ): Record<string, string> {
   const normalizedDefaults = normalizeVariableDefaults(defaults);
   const allowed = new Set(allowedVariables);
@@ -419,29 +419,29 @@ function pruneVariableDefaultsToTemplate(
 function updateProviderById(
   providers: AiProviderConfig[],
   providerId: string,
-  updater: (provider: AiProviderConfig) => AiProviderConfig
+  updater: (provider: AiProviderConfig) => AiProviderConfig,
 ): AiProviderConfig[] {
   return providers.map((provider) => (provider.id === providerId ? updater(provider) : provider));
 }
 
 function clearCustomFunctionProviderReferences(
   customFunctions: CustomAiFunctionConfig[] | undefined,
-  providerId: string
+  providerId: string,
 ): CustomAiFunctionConfig[] {
   return (customFunctions ?? []).map((customFunction) =>
     customFunction.provider_instance_id === providerId
       ? { ...customFunction, provider_instance_id: null }
-      : customFunction
+      : customFunction,
   );
 }
 
 function updateCustomFunctionById(
   customFunctions: CustomAiFunctionConfig[] | undefined,
   functionId: string,
-  updater: (customFunction: CustomAiFunctionConfig) => CustomAiFunctionConfig
+  updater: (customFunction: CustomAiFunctionConfig) => CustomAiFunctionConfig,
 ): CustomAiFunctionConfig[] {
   return (customFunctions ?? []).map((customFunction) =>
-    customFunction.id === functionId ? updater(customFunction) : customFunction
+    customFunction.id === functionId ? updater(customFunction) : customFunction,
   );
 }
 
@@ -500,7 +500,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const [validationMessages, setValidationMessages] = useState<Record<string, string>>({});
   // Local state for translation priority input to allow free typing
   const [translationPriorityInput, setTranslationPriorityInput] = useState(
-    draftConfig.function_params.translation.target_languages_priority.join(", ")
+    draftConfig.function_params.translation.target_languages_priority.join(", "),
   );
 
   useEffect(() => {
@@ -515,7 +515,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     setValidationMessages({});
     setValidationLoadingId(null);
     setTranslationPriorityInput(
-      aiEngineConfig.function_params.translation.target_languages_priority.join(", ")
+      aiEngineConfig.function_params.translation.target_languages_priority.join(", "),
     );
   }, [isOpen, aiEngineConfig]);
 
@@ -591,10 +591,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       ...prev,
       providers: prev.providers.filter((provider) => provider.id !== providerId),
       bindings: unbindProviderFromBuiltins(prev.bindings, providerId),
-      custom_functions: clearCustomFunctionProviderReferences(
-        prev.custom_functions,
-        providerId
-      ),
+      custom_functions: clearCustomFunctionProviderReferences(prev.custom_functions, providerId),
     }));
 
     if (editingProviderId === providerId) {
@@ -605,7 +602,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const handleProviderFieldChange = <K extends keyof AiProviderConfig>(
     providerId: string,
     key: K,
-    value: AiProviderConfig[K]
+    value: AiProviderConfig[K],
   ) => {
     updateDraft((prev) => ({
       ...prev,
@@ -617,13 +614,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   };
 
   function normalizeUpdatedCustomFunction(
-    customFunction: CustomAiFunctionConfig
+    customFunction: CustomAiFunctionConfig,
   ): CustomAiFunctionConfig {
     return normalizeCustomFunctionAuthoringState({
       ...customFunction,
       variable_defaults: pruneVariableDefaultsToTemplate(
         customFunction.variable_defaults,
-        getCustomFunctionRuntimeVariables(customFunction)
+        getCustomFunctionRuntimeVariables(customFunction),
       ),
     });
   }
@@ -668,7 +665,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     updateDraft((prev) => ({
       ...prev,
       custom_functions: (prev.custom_functions ?? []).filter(
-        (customFunction) => customFunction.id !== functionId
+        (customFunction) => customFunction.id !== functionId,
       ),
     }));
   };
@@ -676,7 +673,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const handleCustomFunctionFieldChange = <K extends keyof CustomAiFunctionConfig>(
     functionId: string,
     key: K,
-    value: CustomAiFunctionConfig[K]
+    value: CustomAiFunctionConfig[K],
   ) => {
     updateDraft((prev) => ({
       ...prev,
@@ -694,7 +691,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           }
 
           return normalizeCustomFunctionAuthoringState(nextCustomFunction);
-        }
+        },
       ),
     }));
   };
@@ -702,7 +699,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const handleCustomFunctionVariableDefaultChange = (
     functionId: string,
     variableName: string,
-    value: string
+    value: string,
   ) => {
     updateDraft((prev) => ({
       ...prev,
@@ -721,7 +718,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             ...customFunction,
             variable_defaults: currentDefaults,
           };
-        }
+        },
       ),
     }));
   };
@@ -865,7 +862,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   {validationMessages[provider.id] && (
                     <p
                       className={`text-xs ${getValidationMessageClass(
-                        validationMessages[provider.id]
+                        validationMessages[provider.id],
                       )}`}
                     >
                       {validationMessages[provider.id]}
@@ -909,7 +906,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                       handleProviderFieldChange(
                         editingProvider.id,
                         "provider_type",
-                        value as AiProviderType
+                        value as AiProviderType,
                       )
                     }
                     options={PROVIDER_TYPE_OPTIONS}
@@ -926,7 +923,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                       handleProviderFieldChange(
                         editingProvider.id,
                         "api_base_url",
-                        event.target.value
+                        event.target.value,
                       )
                     }
                     placeholder="https://api.openai.com/v1"
@@ -965,7 +962,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                       handleProviderFieldChange(
                         editingProvider.id,
                         "max_tokens",
-                        Number(event.target.value || 0)
+                        Number(event.target.value || 0),
                       )
                     }
                     placeholder="12800"
@@ -984,7 +981,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                       handleProviderFieldChange(
                         editingProvider.id,
                         "temperature",
-                        Number(event.target.value || 0)
+                        Number(event.target.value || 0),
                       )
                     }
                     placeholder="0.3"
@@ -1000,7 +997,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                       handleProviderFieldChange(
                         editingProvider.id,
                         "timeout_ms",
-                        Number(event.target.value || 0)
+                        Number(event.target.value || 0),
                       )
                     }
                     placeholder="30000"
@@ -1037,7 +1034,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 />
               </div>
               <div className="space-y-2 rounded-md bg-surface p-4">
-                <p className="text-xs text-foreground">Writing Improve</p>
+                <p className="text-xs text-foreground">Improve Writing</p>
                 <Select
                   value={draftConfig.bindings.writing_improve.instance_id}
                   onChange={(value) => {
@@ -1058,7 +1055,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 />
               </div>
               <div className="space-y-2 rounded-md bg-surface p-4">
-                <p className="text-xs text-foreground">Prompt Optimize</p>
+                <p className="text-xs text-foreground">Optimize Prompt</p>
                 <Select
                   value={draftConfig.bindings.prompt_optimize.instance_id}
                   onChange={(value) => {
@@ -1161,7 +1158,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             </div>
 
             {renderSegmentedControl({
-              label: "Writing Improve: Tone",
+              label: "Improve Writing: Tone",
               labelClassName: "text-xs text-foreground",
               options: WRITING_TONE_OPTIONS,
               value: draftConfig.function_params.writing_improve.tone,
@@ -1180,7 +1177,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             })}
 
             {renderSegmentedControl({
-              label: "Prompt Optimize: Output Format",
+              label: "Optimize Prompt: Output Format",
               labelClassName: "text-xs text-foreground",
               options: PROMPT_OUTPUT_OPTIONS,
               value: draftConfig.function_params.prompt_optimize.output_format,
@@ -1285,11 +1282,11 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               const isCustom = hasCustomSystemPrompt(overrideValue);
               const effectivePrompt = getEffectiveAiSystemPrompt(
                 functionType,
-                draftConfig.function_params
+                draftConfig.function_params,
               );
               const defaultPrompt = getDefaultAiSystemPrompt(
                 functionType,
-                draftConfig.function_params
+                draftConfig.function_params,
               );
 
               return (
@@ -1360,28 +1357,28 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
             {customFunctions.length === 0 ? (
               <div className="rounded-md bg-surface p-4 text-xs text-foreground-variant">
-                No custom function yet.
+                No custom functions yet.
               </div>
             ) : (
               customFunctions.map((customFunction) => {
                 const systemTemplateVariables = extractTemplateVariables(
-                  customFunction.system_prompt_template
+                  customFunction.system_prompt_template,
                 );
                 const userTemplateVariables = extractTemplateVariables(
-                  customFunction.user_prompt_template
+                  customFunction.user_prompt_template,
                 );
                 const allTemplateVariables = Array.from(
-                  new Set([...systemTemplateVariables, ...userTemplateVariables])
+                  new Set([...systemTemplateVariables, ...userTemplateVariables]),
                 );
                 const defaults = normalizeVariableDefaults(customFunction.variable_defaults);
                 const runtimeVariableNames = allTemplateVariables.filter(
-                  (variable) => variable !== "input"
+                  (variable) => variable !== "input",
                 );
                 const resolvedVariableNames = runtimeVariableNames.filter((variable) =>
-                  defaults[variable]?.trim()
+                  defaults[variable]?.trim(),
                 );
                 const unresolvedVariableNames = runtimeVariableNames.filter(
-                  (variable) => !defaults[variable]?.trim()
+                  (variable) => !defaults[variable]?.trim(),
                 );
                 const hasInputPlaceholder = userTemplateVariables.includes("input");
 
@@ -1404,7 +1401,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                             handleCustomFunctionFieldChange(
                               customFunction.id,
                               "enabled",
-                              !customFunction.enabled
+                              !customFunction.enabled,
                             )
                           }
                           disabled={!hasInputPlaceholder}
@@ -1431,7 +1428,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                             handleCustomFunctionFieldChange(
                               customFunction.id,
                               "name",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                           placeholder="Summarize for Chat"
@@ -1446,7 +1443,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                             handleCustomFunctionFieldChange(
                               customFunction.id,
                               "description",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                           placeholder={DEFAULT_CUSTOM_FUNCTION_DESCRIPTION}
@@ -1461,7 +1458,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                             handleCustomFunctionFieldChange(
                               customFunction.id,
                               "provider_instance_id",
-                              nextValue
+                              nextValue,
                             );
                           }}
                           options={providerOptions}
@@ -1480,7 +1477,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                             handleCustomFunctionFieldChange(
                               customFunction.id,
                               "system_prompt_template",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                           placeholder={DEFAULT_CUSTOM_FUNCTION_SYSTEM_PROMPT}
@@ -1495,7 +1492,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                             handleCustomFunctionFieldChange(
                               customFunction.id,
                               "user_prompt_template",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                           placeholder={DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE}
@@ -1551,7 +1548,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                                   handleCustomFunctionVariableDefaultChange(
                                     customFunction.id,
                                     variableName,
-                                    event.target.value
+                                    event.target.value,
                                   )
                                 }
                                 placeholder={`Default for ${variableName}`}

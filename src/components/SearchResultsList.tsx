@@ -80,14 +80,14 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       const element = scrollContainerRef.current;
       return element?.isConnected ? element : null;
     }, []),
-    [results.length]
+    [results.length],
   );
   const resolveActiveScrollContainer = React.useCallback(() => {
     return scrollContainerRef.current?.isConnected ? scrollContainerRef.current : null;
   }, []);
   const orderedSelectedContentIds = React.useMemo(
     () => (selectionScope === "search-results" ? selectedContentIds : []),
-    [selectedContentIds, selectionScope]
+    [selectedContentIds, selectionScope],
   );
   const resultContentIds = React.useMemo(() => results.map((content) => content.id), [results]);
   const orderedSelectedContentIdsRef = React.useRef(orderedSelectedContentIds);
@@ -100,7 +100,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   React.useEffect(() => {
     pruneSelectedContentIdsInStores(
       results.map((content) => content.id),
-      "search-results"
+      "search-results",
     );
   }, [results]);
 
@@ -128,7 +128,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
       return getStarToggleActionLabel(targetContents);
     },
-    [contentById]
+    [contentById],
   );
 
   const actions = React.useMemo(
@@ -140,7 +140,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           contentIds?.length
             ? [...contentIds]
             : resolveStarToggleTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
-          resultContentIdsRef.current
+          resultContentIdsRef.current,
         );
 
         let shouldProceed = false;
@@ -166,7 +166,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           .filter((content): content is Content => Boolean(content));
         const targetContentsForUpdate = orderSearchResultStarToggleUpdates(
           targetContents,
-          sortMode
+          sortMode,
         );
 
         if (targetContents.length === 0) {
@@ -189,7 +189,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
               const refreshedContents = await getContents(affectedLibraryId);
               refreshedAppContents = mergeRefreshedLibrariesContents(
                 refreshedAppContents,
-                refreshedContents
+                refreshedContents,
               );
             }
             useAppStore.getState().setContents(refreshedAppContents);
@@ -197,7 +197,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           } catch (refreshError) {
             console.error(
               "Failed to recover libraries after search-result star reorder failure:",
-              refreshError
+              refreshError,
             );
             return false;
           }
@@ -219,7 +219,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           const nextContents = repositionContentsAfterStarToggles(
             currentContents,
             updatedContents,
-            targetContents.map((content) => content.id)
+            targetContents.map((content) => content.id),
           );
           const affectedLibraryIds = [
             ...new Set(updatedContents.map((content) => content.library_id)),
@@ -231,13 +231,13 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
           for (const affectedLibraryId of affectedLibraryIds) {
             const currentLibraryContents = currentContents.filter(
-              (item) => item.library_id === affectedLibraryId
+              (item) => item.library_id === affectedLibraryId,
             );
             const currentPositionById = new Map(
-              currentLibraryContents.map((item) => [item.id, item.position])
+              currentLibraryContents.map((item) => [item.id, item.position]),
             );
             const nextLibraryContents = nextContents.filter(
-              (item) => item.library_id === affectedLibraryId
+              (item) => item.library_id === affectedLibraryId,
             );
             const changedPositions = nextLibraryContents
               .filter((item) => currentPositionById.get(item.id) !== item.position)
@@ -255,8 +255,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
               await Promise.all(
                 [...changedPositionsByLibrary.entries()].map(
                   ([affectedLibraryId, changedPositions]) =>
-                    updateContentsPositions(affectedLibraryId, changedPositions)
-                )
+                    updateContentsPositions(affectedLibraryId, changedPositions),
+                ),
               );
             } catch (positionError) {
               console.error("Failed to persist star reorder from search results:", positionError);
@@ -301,14 +301,15 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       onMove: (contentId: number, contentIds?: number[]) => {
         openMoveContentModal(
           contentId,
-          contentIds ?? resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
+          contentIds ??
+            resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
         );
       },
       onDelete: (contentId: number, contentIds?: number[]) => {
         openDeleteContentModal(
           contentId,
           contentIds ??
-            resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
+            resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
         );
       },
       onApplyAiResult: async (contentId: number, nextValue: string) => {
@@ -320,10 +321,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         const nextTextValue = target.content_type === "text" ? nextValue : target.text_value;
         const nextNoteText =
           target.content_type === "text"
-            ? target.note_text ?? null
+            ? (target.note_text ?? null)
             : nextValue.trim()
-            ? nextValue
-            : null;
+              ? nextValue
+              : null;
 
         const updated = await invoke<Content>("update_content", {
           input: {
@@ -355,7 +356,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       sortMode,
       updateAppContent,
       updateContent,
-    ]
+    ],
   );
 
   const handleContextMenuOpen = React.useCallback(
@@ -373,7 +374,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       onSelectResult(targetContent);
       return [contentId];
     },
-    [contentById, onSelectResult]
+    [contentById, onSelectResult],
   );
 
   const handleMiddleMouseDown = React.useCallback(
@@ -398,7 +399,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           resolveOrderedSelectionMiddleClickInsert(
             contentId,
             orderedSelectedContentIds,
-            (selectedId) => contentById.get(selectedId) ?? null
+            (selectedId) => contentById.get(selectedId) ?? null,
           );
 
         if (shouldInsertOrderedSelection) {
@@ -411,7 +412,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         console.error("[SearchResultsList] Middle click insert failed:", error);
       }
     },
-    [contentById, inputMode, orderedSelectedContentIds]
+    [contentById, inputMode, orderedSelectedContentIds],
   );
 
   const handleListBackgroundMouseDown = React.useCallback(
@@ -429,7 +430,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
       clearContentSelectionInStores();
     },
-    []
+    [],
   );
 
   const handleGlobalKeyDown = React.useCallback(
@@ -450,7 +451,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       }
 
       const currentIndex =
-        selectedContentId !== null ? contentIdToIndex.get(selectedContentId) ?? -1 : -1;
+        selectedContentId !== null ? (contentIdToIndex.get(selectedContentId) ?? -1) : -1;
 
       switch (event.key) {
         case "ArrowUp": {
@@ -511,8 +512,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
               selectedContentId,
               resolveDeleteTargetContentIds(
                 selectedContentId,
-                latestSelectionScope === "search-results" ? latestSelectedContentIds : []
-              )
+                latestSelectionScope === "search-results" ? latestSelectedContentIds : [],
+              ),
             );
           }
           break;
@@ -526,7 +527,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       results,
       selectedContentId,
       openDeleteContentModal,
-    ]
+    ],
   );
 
   useGlobalKeydown(handleGlobalKeyDown, { priority: 20 });
@@ -539,7 +540,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     }
 
     const selectedRow = resultsContainerRef.current?.querySelector<HTMLElement>(
-      `[data-content-id="${selectedContentId}"]`
+      `[data-content-id="${selectedContentId}"]`,
     );
     selectedRow?.scrollIntoView({ block: "nearest" });
   }, [results, selectedContentId]);
@@ -551,7 +552,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         target &&
         target !== event.currentTarget &&
         target.closest(
-          'button, a, input, textarea, select, [role="switch"], [contenteditable="true"]'
+          'button, a, input, textarea, select, [role="switch"], [contenteditable="true"]',
         )
       ) {
         return;
@@ -570,7 +571,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       // Keep Enter aligned with the global quick-insert contract:
       // do not collapse ordered search-result selection here.
     },
-    [onSelectResult]
+    [onSelectResult],
   );
 
   if (results.length === 0) {
@@ -579,7 +580,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         className="w-full rounded-l-xl bg-surface p-4 text-sm text-foreground-variant perfect-flat"
         style={{ height }}
       >
-        No matching content.
+        No matching content found.
       </div>
     );
   }
@@ -599,7 +600,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
             const rowHeight = getSearchResultRowHeight(content);
             const starActionTargetContentIds = resolveStarToggleTargetContentIds(
               content.id,
-              orderedSelectedContentIds
+              orderedSelectedContentIds,
             );
 
             return (

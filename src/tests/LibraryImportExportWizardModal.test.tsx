@@ -84,7 +84,7 @@ describe("LibraryImportExportWizardModal", () => {
     expect(mockDialogSave).toHaveBeenCalledTimes(1);
     expect(mockExportCustomLibrariesToFile).toHaveBeenCalledWith(
       "C:\\exports\\export.zip",
-      "best-effort"
+      "best-effort",
     );
 
     expect(await screen.findByText("Export completed successfully.")).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe("LibraryImportExportWizardModal", () => {
 
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(
-      "Import and export are unavailable on the free plan. Please activate your license to continue."
+      "Import and export are unavailable on the free plan. Please activate your license to continue.",
     );
     expect(alert).toHaveClass("border-destructive/20", "bg-destructive/10", "text-destructive");
 
@@ -137,7 +137,7 @@ describe("LibraryImportExportWizardModal", () => {
     });
 
     expect(mockExportCustomLibrariesToFile).not.toHaveBeenCalled();
-    expect(await screen.findByText("Export cancelled. No file was saved.")).toBeInTheDocument();
+    expect(await screen.findByText("Export canceled. No file was saved.")).toBeInTheDocument();
   });
 
   it("shows fallback mode summary when backend reports fallback", async () => {
@@ -167,7 +167,7 @@ describe("LibraryImportExportWizardModal", () => {
     });
 
     expect(
-      await screen.findByText("Export completed successfully (fallback mode).")
+      await screen.findByText("Export completed successfully (fallback mode)."),
     ).toBeInTheDocument();
   });
 
@@ -178,7 +178,7 @@ describe("LibraryImportExportWizardModal", () => {
         isOpen
         onClose={vi.fn()}
         onImportFinished={onImportFinished}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
@@ -207,7 +207,7 @@ describe("LibraryImportExportWizardModal", () => {
         fileName: "import.zip",
         fileDataBase64: "UEsDBA==",
       },
-      "incremental"
+      "incremental",
     );
 
     expect(onImportFinished).toHaveBeenCalledTimes(1);
@@ -279,7 +279,7 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     expect(
-      await screen.findByText("Unsupported import file type. Please choose a .zip or .cpq file.")
+      await screen.findByText("Unsupported import file type. Please choose a .zip or .cpq file."),
     ).toBeInTheDocument();
     expect(mockDetectImportJsonFormat).not.toHaveBeenCalled();
   });
@@ -291,7 +291,7 @@ describe("LibraryImportExportWizardModal", () => {
         isOpen
         onClose={vi.fn()}
         onImportFinished={onImportFinished}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
@@ -323,7 +323,7 @@ describe("LibraryImportExportWizardModal", () => {
         fileName: "export.cpq",
         fileDataBase64: "AAECAw==",
       },
-      "incremental"
+      "incremental",
     );
     expect(onImportFinished).toHaveBeenCalledTimes(1);
   });
@@ -360,7 +360,7 @@ describe("LibraryImportExportWizardModal", () => {
       () =>
         new Promise((resolve) => {
           resolveFirstListener = resolve as (value: () => void) => void;
-        })
+        }),
     );
 
     const { rerender } = render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
@@ -381,13 +381,13 @@ describe("LibraryImportExportWizardModal", () => {
     mockListen.mockImplementation(
       (
         eventName: string,
-        callback: (event: { payload: { percent: number; message: string } }) => void
+        callback: (event: { payload: { percent: number; message: string } }) => void,
       ) => {
         if (eventName === "data-transfer://progress") {
           progressListeners.push(callback);
         }
         return Promise.resolve(() => {});
-      }
+      },
     );
     mockDialogSave.mockImplementationOnce(() => new Promise(() => {}));
 

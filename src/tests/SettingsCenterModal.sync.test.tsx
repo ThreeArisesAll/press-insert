@@ -17,7 +17,7 @@ function getTextareaByValue(matcher: (value: string) => boolean): HTMLTextAreaEl
     .getAllByRole("textbox")
     .find(
       (element): element is HTMLTextAreaElement =>
-        element instanceof HTMLTextAreaElement && matcher(element.value)
+        element instanceof HTMLTextAreaElement && matcher(element.value),
     );
 
   expect(textarea).toBeTruthy();
@@ -117,28 +117,28 @@ describe("SettingsCenterModal sync event", () => {
     expect(
       within(generalSection as HTMLElement).getByRole("switch", {
         name: "Launch at Startup",
-      })
+      }),
     ).toBeInTheDocument();
     expect(
       within(behaviorSection as HTMLElement).getByRole("switch", {
         name: "Auto-Space",
-      })
+      }),
     ).toBeInTheDocument();
     expect(
       within(appearanceSection as HTMLElement).getByRole("switch", {
         name: "Tooltips",
-      })
+      }),
     ).toBeInTheDocument();
     expect(
       within(helpSection as HTMLElement).getByRole("button", {
         name: /user guide/i,
-      })
+      }),
     ).toBeInTheDocument();
 
     expect(
       within(appearanceSection as HTMLElement).queryByRole("button", {
         name: /user guide/i,
-      })
+      }),
     ).not.toBeInTheDocument();
   });
 
@@ -191,19 +191,19 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    expect(screen.getByText("Writing Improve: Tone")).toHaveClass("text-xs", "text-foreground");
-    expect(screen.getByText("Writing Improve: Tone")).not.toHaveClass("text-sm");
+    expect(screen.getByText("Improve Writing: Tone")).toHaveClass("text-xs", "text-foreground");
+    expect(screen.getByText("Improve Writing: Tone")).not.toHaveClass("text-sm");
   });
 
   it("uses AI subtitle styling for the prompt optimize output format label", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    expect(screen.getByText("Prompt Optimize: Output Format")).toHaveClass(
+    expect(screen.getByText("Optimize Prompt: Output Format")).toHaveClass(
       "text-xs",
-      "text-foreground"
+      "text-foreground",
     );
-    expect(screen.getByText("Prompt Optimize: Output Format")).not.toHaveClass("text-sm");
+    expect(screen.getByText("Optimize Prompt: Output Format")).not.toHaveClass("text-sm");
   });
 
   it("renders TikTok Script provider binding and parameter controls", () => {
@@ -218,7 +218,7 @@ describe("SettingsCenterModal sync event", () => {
     expect(screen.getByText("TikTok Script: Duration")).toHaveClass("text-xs", "text-foreground");
     expect(screen.getByText("TikTok Script: Tone")).toHaveClass("text-xs", "text-foreground");
     expect(
-      screen.getByRole("textbox", { name: "TikTok Script system prompt" })
+      screen.getByRole("textbox", { name: "TikTok Script system prompt" }),
     ).toBeInTheDocument();
   });
 
@@ -262,19 +262,19 @@ describe("SettingsCenterModal sync event", () => {
       "inline-flex",
       "items-center",
       "justify-center",
-      "leading-none"
+      "leading-none",
     );
     expect(screen.getByRole("button", { name: "TEST" })).toHaveClass(
       "inline-flex",
       "items-center",
       "justify-center",
-      "leading-none"
+      "leading-none",
     );
     expect(screen.getByRole("button", { name: "DELETE" })).toHaveClass(
       "inline-flex",
       "items-center",
       "justify-center",
-      "leading-none"
+      "leading-none",
     );
   });
 
@@ -360,7 +360,7 @@ describe("SettingsCenterModal sync event", () => {
             provider_type: "openai",
           }),
         ]),
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -391,7 +391,7 @@ describe("SettingsCenterModal sync event", () => {
           tiktok_script: { instance_id: "provider-1772971200000" },
           x_post: { instance_id: "provider-1772971200000" },
         },
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -430,7 +430,7 @@ describe("SettingsCenterModal sync event", () => {
           tiktok_script: { instance_id: null },
           x_post: { instance_id: null },
         }),
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -443,7 +443,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Writing Improve system prompt" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Improve Writing system prompt" }), {
       target: { value: "Use a direct and professional editing style." },
     });
 
@@ -456,7 +456,7 @@ describe("SettingsCenterModal sync event", () => {
             system_prompt_override: "Use a direct and professional editing style.",
           }),
         }),
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -482,7 +482,7 @@ describe("SettingsCenterModal sync event", () => {
             tone: "persuasive",
           }),
         }),
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -508,7 +508,7 @@ describe("SettingsCenterModal sync event", () => {
             max_length: "220",
           }),
         }),
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -539,7 +539,7 @@ describe("SettingsCenterModal sync event", () => {
         bindings: expect.objectContaining({
           tiktok_script: { instance_id: null },
         }),
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -570,7 +570,7 @@ describe("SettingsCenterModal sync event", () => {
         bindings: expect.objectContaining({
           x_post: { instance_id: null },
         }),
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -599,7 +599,7 @@ describe("SettingsCenterModal sync event", () => {
       name: "Restore Default",
     });
     const enabledRestoreButton = restoreButtons.find(
-      (button) => !(button as HTMLButtonElement).disabled
+      (button) => !(button as HTMLButtonElement).disabled,
     );
     expect(enabledRestoreButton).toBeTruthy();
 
@@ -607,7 +607,7 @@ describe("SettingsCenterModal sync event", () => {
     vi.advanceTimersByTime(300);
 
     expect(screen.getByRole("textbox", { name: "Translation system prompt" })).toHaveValue(
-      getDefaultAiSystemPrompt("translation", DEFAULT_AI_ENGINE_CONFIG.function_params)
+      getDefaultAiSystemPrompt("translation", DEFAULT_AI_ENGINE_CONFIG.function_params),
     );
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -616,7 +616,7 @@ describe("SettingsCenterModal sync event", () => {
             system_prompt_override: null,
           }),
         }),
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -642,7 +642,7 @@ describe("SettingsCenterModal sync event", () => {
             system_prompt_override: null,
           }),
         }),
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -683,20 +683,20 @@ describe("SettingsCenterModal sync event", () => {
     expect(screen.getByDisplayValue(/Rewrite Assistant/i)).toBeInTheDocument();
     expect(
       screen.getByDisplayValue(
-        "Rewrite the current content with clearer wording while preserving meaning."
-      )
+        "Rewrite the current content with clearer wording while preserving meaning.",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByDisplayValue(
-        "You are a rewriting assistant. Improve clarity, flow, and readability while preserving intent, facts, and important constraints."
-      )
+        "You are a rewriting assistant. Improve clarity, flow, and readability while preserving intent, facts, and important constraints.",
+      ),
     ).toBeInTheDocument();
 
     const userTemplateInput = getTextareaByValue((value) =>
-      value.includes("Rewrite the following text while keeping its original meaning")
+      value.includes("Rewrite the following text while keeping its original meaning"),
     );
     expect(normalizeNewlines(userTemplateInput.value)).toBe(
-      DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE
+      DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE,
     );
   });
 
@@ -739,7 +739,7 @@ describe("SettingsCenterModal sync event", () => {
             provider_instance_id: null,
           }),
         ],
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -788,7 +788,7 @@ describe("SettingsCenterModal sync event", () => {
             },
           }),
         ],
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -821,7 +821,7 @@ describe("SettingsCenterModal sync event", () => {
 
     expect(screen.getByText(/User template does not reference/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/This function stays disabled until the template references/i)
+      screen.getByText(/This function stays disabled until the template references/i),
     ).toBeInTheDocument();
 
     vi.advanceTimersByTime(300);
@@ -834,7 +834,7 @@ describe("SettingsCenterModal sync event", () => {
             user_prompt_template: "Rewrite this for founders.",
           }),
         ],
-      })
+      }),
     );
 
     const disabledToggle = screen.getByRole("button", { name: "DISABLED" });
@@ -845,7 +845,7 @@ describe("SettingsCenterModal sync event", () => {
     });
 
     expect(
-      screen.queryByText(/This function stays disabled until the template references/i)
+      screen.queryByText(/This function stays disabled until the template references/i),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "DISABLED" })).not.toBeDisabled();
 
@@ -860,7 +860,7 @@ describe("SettingsCenterModal sync event", () => {
             user_prompt_template: "Rewrite {{input}} for founders.",
           }),
         ],
-      })
+      }),
     );
 
     vi.useRealTimers();
@@ -920,7 +920,7 @@ describe("SettingsCenterModal sync event", () => {
               target_languages_priority: ["en", "zh", "ja", "fr"],
             }),
           }),
-        })
+        }),
       );
 
       vi.useRealTimers();
@@ -951,7 +951,7 @@ describe("SettingsCenterModal sync event", () => {
               target_languages_priority: ["en", "zh-CN", "ja"],
             }),
           }),
-        })
+        }),
       );
 
       vi.useRealTimers();
@@ -1012,7 +1012,7 @@ describe("SettingsCenterModal sync event", () => {
               target_languages_priority: [],
             }),
           }),
-        })
+        }),
       );
 
       vi.useRealTimers();

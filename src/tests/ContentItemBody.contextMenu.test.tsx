@@ -17,7 +17,7 @@ vi.mock("../components/AiActions", async () => {
         runAiActionById: mockRunAiActionById,
         closeOverlays: vi.fn(),
       }),
-      []
+      [],
     );
 
     return <button type="button">AI trigger</button>;
@@ -31,7 +31,7 @@ vi.mock("../components/AiActions", async () => {
     AiActions: MockAiActions,
     resolveAiMenuOptions: () => [
       { id: "builtin:translation", label: "Translation", icon },
-      { id: "builtin:writing_improve", label: "Writing Improve", icon },
+      { id: "builtin:writing_improve", label: "Improve Writing", icon },
     ],
   };
 });
@@ -88,7 +88,7 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
         />
-      </div>
+      </div>,
     );
 
     const host = container.querySelector("[data-content-id='1']");
@@ -101,7 +101,7 @@ describe("ContentItemBody context menu", () => {
     expect(
       scoped
         .getAllByRole("button")
-        .map((button) => (button.textContent?.trim() ?? "").replace(/>$/, ""))
+        .map((button) => (button.textContent?.trim() ?? "").replace(/>$/, "")),
     ).toEqual(["Insert", "Star", "Edit", "Move to Another Library", "AI Actions", "Delete"]);
     expect(scoped.getByRole("button", { name: "Star" })).toBeInTheDocument();
     expect(scoped.getByRole("button", { name: "Edit" })).toBeInTheDocument();
@@ -135,7 +135,7 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
         />
-      </div>
+      </div>,
     );
 
     const host = container.querySelector("[data-content-id='1']");
@@ -172,7 +172,7 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
         />
-      </div>
+      </div>,
     );
 
     const host = container.querySelector("[data-content-id='1']");
@@ -207,7 +207,7 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
         />
-      </div>
+      </div>,
     );
 
     const host = container.querySelector("[data-content-id='1']");
@@ -298,7 +298,7 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
         />
-      </div>
+      </div>,
     );
 
     const host = container.querySelector("[data-content-id='1']");

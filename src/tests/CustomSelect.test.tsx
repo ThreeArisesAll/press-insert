@@ -29,7 +29,7 @@ const SelectHarness: React.FC<SelectHarnessProps> = ({
       options={options}
       onChange={(nextValue) => setValue(Number(nextValue))}
       emptyLabel="No options available"
-      noResultsLabel="No matching library."
+      noResultsLabel="No matching libraries."
       searchable={searchable}
       searchPlaceholder="Search libraries..."
     />
@@ -94,7 +94,7 @@ describe("Select", () => {
     const searchInput = screen.getByRole("textbox", { name: "Search libraries..." });
     fireEvent.change(searchInput, { target: { value: "ZZZ" } });
 
-    expect(screen.getByText("No matching library.")).toBeInTheDocument();
+    expect(screen.getByText("No matching libraries.")).toBeInTheDocument();
   });
 
   it("confirms filtered option by keyboard in searchable mode", () => {
