@@ -7,7 +7,6 @@ import ModalTemplate, {
   ModalFieldGroup,
 } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
-import { openPurchasePage } from "../../utils/externalLinks";
 import { useI18n } from "../../i18n";
 
 export interface CreateLibraryModalProps {
@@ -99,7 +98,6 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
   };
 
   const handleUpgradeClick = () => {
-    void openPurchasePage();
     onClose();
   };
 
@@ -210,15 +208,8 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
 
           {/* Action buttons for upgrade */}
           <ModalActions className="mt-4">
-            <ModalButton variant="surface" onClick={onClose} className="whitespace-nowrap min-w-0">
-              {t("createLibrary.cancel")}
-            </ModalButton>
-            <ModalButton
-              variant="secondary"
-              onClick={handleUpgradeClick}
-              className="whitespace-nowrap min-w-0"
-            >
-              {t("createLibrary.getLicense")}
+            <ModalButton variant="surface" onClick={onClose}>
+              {t("common.close")}
             </ModalButton>
           </ModalActions>
         </>

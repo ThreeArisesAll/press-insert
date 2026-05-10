@@ -18,27 +18,10 @@ describe("external link helpers", () => {
     mockIsTauriEnvironment.mockReturnValue(false);
   });
 
-  it("uses shell open in Tauri environments", async () => {
-    mockIsTauriEnvironment.mockReturnValue(true);
+  it("openPurchasePage is a no-op (purchase is handled externally)", async () => {
     const { openPurchasePage } = await import("../utils/externalLinks");
-
-    await openPurchasePage();
-
-    expect(mockOpenShell).toHaveBeenCalledWith("https://press-insert.threeaa.com/purchase");
-  });
-
-  it("falls back to window.open outside Tauri", async () => {
-    const windowOpenSpy = vi.spyOn(window, "open").mockImplementation(() => null);
-    const { openPurchasePage } = await import("../utils/externalLinks");
-
-    await openPurchasePage();
-
-    expect(windowOpenSpy).toHaveBeenCalledWith(
-      "https://press-insert.threeaa.com/purchase",
-      "_blank",
-      "noopener,noreferrer"
-    );
-
-    windowOpenSpy.mockRestore();
+    const result = await openPurchasePage();
+    expect(result).toBeUndefined();
+    expect(mockOpenShell).not.toHaveBeenCalled();
   });
 });

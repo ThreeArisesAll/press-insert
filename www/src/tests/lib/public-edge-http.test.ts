@@ -23,13 +23,13 @@ describe("public edge http helpers", () => {
 
   it("accepts allowed origins and rejects disallowed origins", async () => {
     const allowedOrigins = ["https://press-insert.threeaa.com"];
-    const allowedRequest = new Request("https://example.com/functions/v1/create-checkout", {
+    const allowedRequest = new Request("https://example.com/functions/v1/verify-license", {
       method: "POST",
       headers: {
         origin: "https://press-insert.threeaa.com",
       },
     });
-    const blockedRequest = new Request("https://example.com/functions/v1/create-checkout", {
+    const blockedRequest = new Request("https://example.com/functions/v1/verify-license", {
       method: "POST",
       headers: {
         origin: "https://evil.example",
@@ -61,7 +61,7 @@ describe("public edge http helpers", () => {
   });
 
   it("uses forwarded ip, origin, user agent, and extra parts when building fingerprints", () => {
-    const request = new Request("https://example.com/functions/v1/claim-license", {
+    const request = new Request("https://example.com/functions/v1/verify-license", {
       headers: {
         origin: "https://press-insert.threeaa.com",
         "x-forwarded-for": "203.0.113.10, 10.0.0.1",
@@ -70,8 +70,8 @@ describe("public edge http helpers", () => {
     });
 
     expect(getClientIp(request)).toBe("203.0.113.10");
-    expect(buildRequestFingerprintSource("claim-license", request, ["token-hash"])).toBe(
-      "claim-license|203.0.113.10|https://press-insert.threeaa.com|VitestBrowser/1.0|token-hash"
+    expect(buildRequestFingerprintSource("verify-license", request, ["token-hash"])).toBe(
+      "verify-license|203.0.113.10|https://press-insert.threeaa.com|VitestBrowser/1.0|token-hash"
     );
   });
 });

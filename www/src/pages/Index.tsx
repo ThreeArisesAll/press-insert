@@ -6,7 +6,6 @@ import PainPoints from "@/components/PainPoints";
 import Features from "@/components/Features";
 import Workflow from "@/components/Workflow";
 import UseCases from "@/components/UseCases";
-import Pricing from "@/components/Pricing";
 import FAQ from "@/components/FAQ";
 import CTA from "@/components/CTA";
 import Footer from "@/components/Footer";
@@ -20,7 +19,6 @@ import { landingFaqs } from "@/content/faq";
 const Index = () => {
   const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
-  const proPrice = import.meta.env.VITE_PRO_PRICE;
   const softwareVersion = import.meta.env.VITE_APP_VERSION || import.meta.env.VITE_DESKTOP_VERSION;
   const featureList = [
     "Quick Insert by Rapid ID",
@@ -47,28 +45,6 @@ const Index = () => {
       description: "Install and use the core workflow at no cost.",
     },
   ];
-
-  if (proPrice) {
-    softwareOffers.push({
-      "@type": "Offer",
-      price: String(proPrice),
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-      name: "Pro Lifetime (One-time purchase)",
-      category: "OneTimePurchase",
-      url: getAbsoluteUrl("/#pricing"),
-      seller: {
-        "@type": "Organization",
-        name: "Press Insert",
-      },
-      priceSpecification: {
-        "@type": "PriceSpecification",
-        price: String(proPrice),
-        priceCurrency: "USD",
-      },
-      description: "One-time upgrade for unlimited libraries with lifetime access.",
-    });
-  }
 
   useLayoutEffect(() => {
     const html = document.documentElement;
@@ -142,7 +118,6 @@ const Index = () => {
             <Workflow />
             <Features />
             <UseCases />
-            <Pricing />
             <FAQ />
             <CTA />
           </main>

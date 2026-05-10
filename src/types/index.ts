@@ -65,7 +65,7 @@ export interface License {
   license_key: string | null;
   /** Machine code */
   machine_code: string | null;
-  /** Lemon Squeezy instance ID */
+  /** License instance ID (device binding) */
   instance_id: string | null;
   /** Activation timestamp */
   activated_at: number | null;

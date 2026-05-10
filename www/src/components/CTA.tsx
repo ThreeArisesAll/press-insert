@@ -1,5 +1,4 @@
 import { motion } from "framer-motion";
-import BuyNowButton from "./BuyNowButton";
 import { trackEvent } from "@/lib/analytics";
 import { landingRevealProps } from "@/lib/landingMotion";
 
@@ -47,9 +46,6 @@ const CTA = () => {
             >
               Free Download
             </a>
-            <BuyNowButton className="button-outline-large w-full sm:w-auto" eventSource="final_cta">
-              Get Lifetime Pro
-            </BuyNowButton>
           </div>
 
           <p className="mt-3 text-center text-xs font-semibold uppercase tracking-[0.1em] text-foreground/60">

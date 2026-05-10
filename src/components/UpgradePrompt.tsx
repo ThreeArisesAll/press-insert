@@ -5,14 +5,13 @@
  */
 
 import React, { useState } from "react";
-import { CrownIcon, CheckIcon } from "./icons";
+import { CheckIcon } from "./icons";
 import ModalTemplate, {
   ModalActions,
   ModalButton,
   ModalSection,
 } from "./modals/common/ModalTemplate";
 import { useI18n } from "../i18n";
-import { openPurchasePage } from "../utils/externalLinks";
 
 // ============================================================================
 // Types
@@ -50,7 +49,6 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
 
   const handleUpgrade = () => {
     onUpgrade?.();
-    void openPurchasePage();
   };
 
   const premiumFeatures: Feature[] = [
@@ -119,13 +117,7 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
         <ModalButton variant="surface" onClick={handleClose}>
           {t("upgradePrompt.skip")}
         </ModalButton>
-        <ModalButton variant="secondary" onClick={handleUpgrade}>
-          <CrownIcon className="w-5 h-5" />
-          {t("upgradePrompt.upgrade")}
-        </ModalButton>
       </ModalActions>
-
-      <p className="text-center text-xs text-foreground-variant">{t("upgradePrompt.guarantee")}</p>
     </ModalTemplate>
   );
 };

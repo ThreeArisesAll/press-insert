@@ -14,15 +14,7 @@ const UTM_PARAM_KEYS: UtmParamKey[] = [
   "utm_content",
 ];
 
-const ATTRIBUTED_EVENT_NAMES = new Set([
-  "download_click",
-  "checkout_start",
-  "checkout_success",
-  "checkout_start_failed",
-  "checkout_failed_view",
-  "checkout_cancelled_view",
-  "outbound_click",
-]);
+const ATTRIBUTED_EVENT_NAMES = new Set(["download_click", "outbound_click"]);
 const FIRST_TOUCH_UTM_STORAGE_KEY = "pi_first_touch_utm_v1";
 const SESSION_ID_STORAGE_KEY = "pi_session_id_v1";
 

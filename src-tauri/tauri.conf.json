@@ -41,7 +41,7 @@
           "$APPDATA/imported_images/**"
         ]
       },
-      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://asset.localhost data: blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.lemonsqueezy.com; font-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none';",
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://asset.localhost data: blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none';",
       "capabilities": [
         "default"
       ]

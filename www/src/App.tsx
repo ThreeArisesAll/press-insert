@@ -10,9 +10,6 @@ import AnalyticsTracker from "@/components/AnalyticsTracker";
 import { MotionPreferenceProvider } from "@/hooks/useMotionPreference";
 import { useMotionPreference } from "@/hooks/motionPreference";
 
-const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
-const PaymentFailed = lazy(() => import("./pages/PaymentFailed"));
-const PaymentCancelled = lazy(() => import("./pages/PaymentCancelled"));
 const Download = lazy(() => import("./pages/Download"));
 const TextExpanderAlternative = lazy(() => import("./pages/TextExpanderAlternative"));
 const TextExpanderForSupportTeams = lazy(() => import("./pages/TextExpanderForSupportTeams"));
@@ -34,10 +31,6 @@ const AppContent = () => {
           <Suspense fallback={null}>
             <Routes>
               <Route path="/" element={<Index />} />
-
-              <Route path="/payment/success" element={<PaymentSuccess />} />
-              <Route path="/payment/failed" element={<PaymentFailed />} />
-              <Route path="/payment/cancelled" element={<PaymentCancelled />} />
 
               <Route path="/download" element={<Download />} />
               <Route path="/text-expander-alternative" element={<TextExpanderAlternative />} />

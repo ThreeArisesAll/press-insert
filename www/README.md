@@ -136,7 +136,7 @@ npm run preview
 
 ```
 src/
-├── components/          # 页面与业务组件（如 Hero、Pricing、BuyNowButton）
+├── components/          # 页面与业务组件（如 Hero、CTA）
 │   └── ui/             # shadcn/ui 基础组件
 ├── hooks/              # 自定义 React Hooks
 ├── lib/                # 工具函数和 API 客户端
@@ -145,14 +145,6 @@ src/
 ├── App.tsx             # 路由与全局 Provider 入口
 └── main.tsx            # 应用挂载入口
 ```
-
-## 支付与许可链路
-
-- 当前官网支付栈为 **Lemon Squeezy + Supabase Edge Functions**
-- Checkout 入口：`supabase/functions/create-checkout`
-- Webhook 处理：`supabase/functions/lemon-webhook`
-- License 领取：`supabase/functions/claim-license`
-- 本地/部署环境变量示例以 `www/.env.example` 为准
 
 ## 代码规范
 

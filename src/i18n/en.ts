@@ -247,7 +247,6 @@ export const en = {
     cancel: "Cancel",
     create: "Create",
     creating: "Creating...",
-    getLicense: "Get a License Key",
     nameTaken: "This name is already taken. Please choose a different name.",
   },
 
@@ -411,7 +410,6 @@ export const en = {
     enterKey: "Enter Your License Key",
     activate: "Activate License",
     activating: "Activating...",
-    getPro: "Get Pro License",
     alreadyBound:
       "This license is already bound to another device. Please deactivate it on the other device first or contact support.",
     enterKeyError: "Please enter a license key.",
@@ -436,8 +434,6 @@ export const en = {
     freeLimit: "Free version limit: {{feature}}",
     freeLimitDesc: "Use this feature without limits after upgrading to Pro.",
     skip: "Skip for Now",
-    upgrade: "Upgrade Now",
-    guarantee: "One-time purchase, lifetime use - 30-day money-back guarantee",
     libraryLimitReached: "Custom library limit reached ({{current}}/{{limit}})",
   },
 

@@ -243,7 +243,6 @@ export const zh: I18nMessages = {
     cancel: "取消",
     create: "创建",
     creating: "创建中...",
-    getLicense: "获取许可证",
     nameTaken: "该名称已被使用，请选择其他名称。",
   },
 
@@ -401,7 +400,6 @@ export const zh: I18nMessages = {
     enterKey: "输入许可证密钥",
     activate: "激活许可证",
     activating: "激活中...",
-    getPro: "获取专业版许可证",
     alreadyBound: "此许可证已绑定到其他设备。请先在另一台设备上解除激活，或联系技术支持。",
     enterKeyError: "请输入许可证密钥。",
     proActive: "专业版已在此设备上激活。",
@@ -424,8 +422,6 @@ export const zh: I18nMessages = {
     freeLimit: "免费版限制：{{feature}}",
     freeLimitDesc: "升级到专业版后即可无限制使用此功能。",
     skip: "稍后再说",
-    upgrade: "立即升级",
-    guarantee: "一次购买，终身使用 - 30 天退款保证",
     libraryLimitReached: "已达到自定义库限制（{{current}}/{{limit}}）",
   },
 

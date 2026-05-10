@@ -168,7 +168,7 @@ useEffect(() => {
 
 ## 配置与安全
 
-- 不要提交真实的 Lemon Squeezy、Supabase 或其他第三方密钥
+- 不要提交真实的 Supabase 或其他第三方密钥
 - 敏感配置请放入环境变量或本地专用配置文件
 - 许可相关实现位于：`src-tauri/src/license.rs`
 - AI provider / function 配置由桌面端设置中心管理，并持久化到本地设置中

@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { ArrowDownTrayIcon, LifebuoyIcon } from "@heroicons/react/24/outline";
-import { BuyNowButton } from "@/components/BuyNowButton";
 import { usePageSeo } from "@/lib/seo";
 import { trackEvent } from "@/lib/analytics";
 
@@ -151,10 +150,6 @@ const Download = () => {
           <p className="text-sm text-foreground-variant mb-4 text-center">
             Need unlimited libraries after validating the Rapid ID workflow? Upgrade once to Pro.
           </p>
-          <BuyNowButton
-            className="w-full bg-tertiary text-foreground py-3 px-6 rounded-lg hover:bg-primary transition-colors duration-200 perfect-flat"
-            eventSource="download_page"
-          />
         </div>
       </div>
     </div>

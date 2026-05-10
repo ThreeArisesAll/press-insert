@@ -26,9 +26,7 @@ describe("Library modal shortcuts", () => {
     const onClose = vi.fn();
     const onCreateLibrary = vi.fn().mockResolvedValue(undefined);
 
-    render(
-      <CreateLibraryModal isOpen onClose={onClose} onCreateLibrary={onCreateLibrary} />
-    );
+    render(<CreateLibraryModal isOpen onClose={onClose} onCreateLibrary={onCreateLibrary} />);
 
     fireEvent.change(screen.getByPlaceholderText("Enter library name..."), {
       target: { value: "  Project Alpha  " },
@@ -45,7 +43,7 @@ describe("Library modal shortcuts", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the upgrade action with Ctrl+Enter when the limit prompt is shown", async () => {
+  it("closes the modal with Ctrl+Enter when the limit prompt is shown", async () => {
     const onClose = vi.fn();
 
     render(
@@ -67,7 +65,7 @@ describe("Library modal shortcuts", () => {
     });
 
     await waitFor(() => {
-      expect(openPurchasePage).toHaveBeenCalledTimes(1);
+      expect(openPurchasePage).not.toHaveBeenCalled();
     });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
