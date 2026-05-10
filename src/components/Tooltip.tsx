@@ -338,6 +338,9 @@ export function Tooltip({
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const [actualPlacement, setActualPlacement] = useState<TooltipPlacement>(placement);
 
+  // Track whether the tooltip is currently visible to skip redundant show cycles
+  const isShownRef = useRef(false);
+
   const getTriggerElement = useCallback((): HTMLElement | null => {
     const wrapperElement = wrapperRef.current;
     if (!wrapperElement) {
@@ -403,6 +406,7 @@ export function Tooltip({
     }
 
     setIsShown(true);
+    isShownRef.current = true;
   }, [isMounted, computePosition]);
 
   // Keep tooltip anchored on viewport/layout changes.
@@ -467,7 +471,12 @@ export function Tooltip({
       if (!hoverActiveRef.current) {
         return;
       }
-      setIsShown(false);
+      // Only go through the mount cycle if the tooltip isn't already visible.
+      // This prevents a flash when handleMouseEnter fires while the tooltip
+      // is already shown (e.g., rapid re-entry).
+      if (isShownRef.current) {
+        return;
+      }
       setIsMounted(true);
     }, delay);
   }, [delay, getTriggerElement]);
@@ -480,34 +489,29 @@ export function Tooltip({
       window.clearTimeout(timeoutRef.current);
     }
 
+    triggerRef.current = null;
+    isShownRef.current = false;
     setIsShown(false);
     setIsMounted(false);
   }, []);
 
-  // Get existing event handlers from child (memoized to prevent re-renders)
-  const childHandlers = useMemo(() => {
-    const childProps = children.props as React.HTMLAttributes<Element>;
-    return {
-      originalOnMouseEnter: childProps.onMouseEnter,
-      originalOnMouseLeave: childProps.onMouseLeave,
-    };
-  }, [children.props]);
-
-  // Create wrapper handlers that call both original and tooltip handlers
+  // Create wrapper handlers that call both original and tooltip handlers.
+  // children.props is intentionally read at call time (not captured via useMemo)
+  // because JSX children get new props objects on every parent render.
   const handleMouseEnterWrapper = useCallback(
     (e: React.MouseEvent) => {
       handleMouseEnter();
-      childHandlers.originalOnMouseEnter?.(e);
+      (children.props as React.HTMLAttributes<Element>).onMouseEnter?.(e);
     },
-    [handleMouseEnter, childHandlers]
+    [handleMouseEnter, children]
   );
 
   const handleMouseLeaveWrapper = useCallback(
     (e: React.MouseEvent) => {
       handleMouseLeave();
-      childHandlers.originalOnMouseLeave?.(e);
+      (children.props as React.HTMLAttributes<Element>).onMouseLeave?.(e);
     },
-    [handleMouseLeave, childHandlers]
+    [handleMouseLeave, children]
   );
 
   // Build tooltip CSS classes - use actual placement for arrow direction
