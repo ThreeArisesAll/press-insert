@@ -278,10 +278,6 @@ function findBestPlacement(
     };
   });
 
-  if (scoredCandidates.length === 0) {
-    return { top: 0, left: 0, placement: preferredPlacement };
-  }
-
   const bestByScore = (candidates: typeof scoredCandidates) => {
     return candidates.reduce((best, current) => (current.score < best.score ? current : best));
   };
@@ -323,13 +319,12 @@ export function Tooltip({
 }: TooltipProps) {
   const [isMounted, setIsMounted] = useState(false);
   const [isShown, setIsShown] = useState(false);
-  const tooltipId = useMemo(() => {
-    // Use crypto.randomUUID() if available, otherwise fall back to random string
+  const [tooltipId] = useState(() => {
     if (typeof crypto !== "undefined" && crypto.randomUUID) {
       return `${TOOLTIP_ID_PREFIX}${crypto.randomUUID()}`;
     }
     return `${TOOLTIP_ID_PREFIX}${Math.random().toString(36).slice(2, 11)}`;
-  }, []);
+  });
   const timeoutRef = useRef<number | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
@@ -338,12 +333,11 @@ export function Tooltip({
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const [actualPlacement, setActualPlacement] = useState<TooltipPlacement>(placement);
 
-  // Track whether the tooltip is currently visible to skip redundant show cycles
   const isShownRef = useRef(false);
-  // Tracks portal mount state at ref granularity for use inside async callbacks
   const isMountedRef = useRef(false);
-  // Timer for delayed unmount after fade-out animation
   const leaveTimerRef = useRef<number | null>(null);
+  const childrenRef = useRef(children);
+  childrenRef.current = children;
 
   const getTriggerElement = useCallback((): HTMLElement | null => {
     const wrapperElement = wrapperRef.current;
@@ -370,7 +364,6 @@ export function Tooltip({
     return wrapperElement;
   }, [anchorSelector, triggerAnchor]);
 
-  // Clear pending timers on unmount
   useEffect(() => {
     return () => {
       if (timeoutRef.current !== null) {
@@ -458,7 +451,6 @@ export function Tooltip({
     };
   }, [isMounted, computePosition]);
 
-  // Handle mouse enter - start delay timer
   const handleMouseEnter = useCallback(() => {
     hoverActiveRef.current = true;
 
@@ -491,9 +483,10 @@ export function Tooltip({
       }
       // If the portal is still mounted (fade-out in progress), reposition and show directly.
       if (isMountedRef.current) {
-        computePosition();
-        setIsShown(true);
-        isShownRef.current = true;
+        if (computePosition()) {
+          setIsShown(true);
+          isShownRef.current = true;
+        }
         return;
       }
       setIsMounted(true);
@@ -501,7 +494,6 @@ export function Tooltip({
     }, delay);
   }, [delay, getTriggerElement, computePosition]);
 
-  // Handle mouse leave - start fade-out animation
   const handleMouseLeave = useCallback(() => {
     hoverActiveRef.current = false;
 
@@ -536,17 +528,17 @@ export function Tooltip({
   const handleMouseEnterWrapper = useCallback(
     (e: React.MouseEvent) => {
       handleMouseEnter();
-      (children.props as React.HTMLAttributes<Element>).onMouseEnter?.(e);
+      (childrenRef.current.props as React.HTMLAttributes<Element>).onMouseEnter?.(e);
     },
-    [handleMouseEnter, children]
+    [handleMouseEnter]
   );
 
   const handleMouseLeaveWrapper = useCallback(
     (e: React.MouseEvent) => {
       handleMouseLeave();
-      (children.props as React.HTMLAttributes<Element>).onMouseLeave?.(e);
+      (childrenRef.current.props as React.HTMLAttributes<Element>).onMouseLeave?.(e);
     },
-    [handleMouseLeave, children]
+    [handleMouseLeave]
   );
 
   // Build tooltip CSS classes - use actual placement for arrow direction
@@ -567,16 +559,13 @@ export function Tooltip({
   // CSS custom properties for tooltip positioning.
   // Position is always set so the fade-out transition plays in place
   // (not jumping off-screen). Visibility is controlled by the .visible class.
-  const tooltipStyle = useMemo(
-    () => ({
-      position: "fixed" as const,
-      top: `${position.top}px`,
-      left: `${position.left}px`,
-      zIndex: 9999,
-      pointerEvents: "none" as const,
-    }),
-    [position.top, position.left]
-  );
+  const tooltipStyle: CSSProperties = {
+    position: "fixed",
+    top: `${position.top}px`,
+    left: `${position.left}px`,
+    zIndex: 9999,
+    pointerEvents: "none",
+  };
 
   return (
     <>
@@ -586,7 +575,7 @@ export function Tooltip({
         onMouseLeave={handleMouseLeaveWrapper}
         className={wrapperClassName}
         style={{
-          display: wrapperStyle?.display ?? "inline-flex",
+          display: "inline-flex",
           ...wrapperStyle,
         }}
         aria-describedby={tooltipId}
