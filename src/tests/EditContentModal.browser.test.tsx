@@ -75,7 +75,7 @@ describe("EditContentModal browser fallback", () => {
     fireEvent.change(screen.getByPlaceholderText("Enter text content..."), {
       target: { value: "updated in browser mode" },
     });
-    fireEvent.change(screen.getByPlaceholderText("e.g. work, invoice, urgent"), {
+    fireEvent.change(screen.getByPlaceholderText("e.g. work, urgent"), {
       target: { value: "new-tag, #urgent" },
     });
 

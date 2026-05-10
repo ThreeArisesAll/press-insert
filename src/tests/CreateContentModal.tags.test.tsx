@@ -32,15 +32,15 @@ const mocked = vi.hoisted(() => {
 
   const useContentStore = Object.assign(
     vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
-      selector ? selector(contentStoreState) : contentStoreState,
+      selector ? selector(contentStoreState) : contentStoreState
     ),
-    { getState: () => contentStoreState },
+    { getState: () => contentStoreState }
   );
   const useAppStore = Object.assign(
     vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
-      selector ? selector(appStoreState) : appStoreState,
+      selector ? selector(appStoreState) : appStoreState
     ),
-    { getState: () => appStoreState },
+    { getState: () => appStoreState }
   );
 
   return {
@@ -70,7 +70,7 @@ vi.mock("../store/selectedContentSync", () => ({
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mocked.modalState),
   useLibraryStore: vi.fn((selector?: (state: typeof mocked.libraryState) => unknown) =>
-    selector ? selector(mocked.libraryState) : mocked.libraryState,
+    selector ? selector(mocked.libraryState) : mocked.libraryState
   ),
   useContentStore: mocked.useContentStore,
   useAppStore: mocked.useAppStore,
@@ -123,7 +123,7 @@ describe("CreateContentModal tags fallback", () => {
     fireEvent.change(screen.getByPlaceholderText("Enter text content..."), {
       target: { value: "Created with tags" },
     });
-    fireEvent.change(screen.getByPlaceholderText("e.g. work, invoice, urgent"), {
+    fireEvent.change(screen.getByPlaceholderText("e.g. work, urgent"), {
       target: { value: "work" },
     });
 
@@ -143,7 +143,7 @@ describe("CreateContentModal tags fallback", () => {
   it("clears tags input when Remove is clicked", () => {
     render(<CreateContentModal />);
 
-    const tagsInput = screen.getByPlaceholderText("e.g. work, invoice, urgent");
+    const tagsInput = screen.getByPlaceholderText("e.g. work, urgent");
     expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
 
     fireEvent.change(tagsInput, {

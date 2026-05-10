@@ -54,10 +54,10 @@ vi.mock("../utils/tauriEnvironment", () => ({
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
   useContentStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
-    selector ? selector(contentStoreState) : contentStoreState,
+    selector ? selector(contentStoreState) : contentStoreState
   ),
   useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
-    selector ? selector(appStoreState) : appStoreState,
+    selector ? selector(appStoreState) : appStoreState
   ),
 }));
 
@@ -87,7 +87,7 @@ describe("EditContentModal tags fallback", () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     render(<EditContentModal />);
 
-    fireEvent.change(screen.getByPlaceholderText("e.g. work, invoice, urgent"), {
+    fireEvent.change(screen.getByPlaceholderText("e.g. work, urgent"), {
       target: { value: "new-tag" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -103,14 +103,14 @@ describe("EditContentModal tags fallback", () => {
       expect.objectContaining({
         text_value: "hello updated",
         tags: ["old"],
-      }),
+      })
     );
     expect(updateAppContent).toHaveBeenCalledWith(
       7,
       expect.objectContaining({
         text_value: "hello updated",
         tags: ["old"],
-      }),
+      })
     );
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
@@ -119,7 +119,7 @@ describe("EditContentModal tags fallback", () => {
   it("clears tags input when Remove is clicked", () => {
     render(<EditContentModal />);
 
-    const tagsInput = screen.getByPlaceholderText("e.g. work, invoice, urgent");
+    const tagsInput = screen.getByPlaceholderText("e.g. work, urgent");
     expect(tagsInput).toHaveValue("old");
     expect(screen.getByRole("button", { name: /remove/i })).toBeInTheDocument();
 
