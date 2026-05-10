@@ -28,6 +28,7 @@
 
 import React from "react";
 import { useDroppable } from "@dnd-kit/core";
+import { useI18n } from "../i18n";
 
 /**
  * Props for the DroppableLibraryZone component
@@ -64,6 +65,7 @@ export const DroppableLibraryZone: React.FC<DroppableLibraryZoneProps> = ({
   isLoading = false,
   errorMessage = null,
 }) => {
+  const { t } = useI18n();
   const { setNodeRef, isOver } = useDroppable({
     id: `library-${libraryId}`,
     data: {
@@ -104,13 +106,13 @@ export const DroppableLibraryZone: React.FC<DroppableLibraryZoneProps> = ({
       className={getStateClassName()}
       data-library-zone={libraryId}
       aria-dropeffect={getAriaDropEffect()}
-      aria-label={`Library ${libraryId} drop zone`}
+      aria-label={`Library ${libraryId}`}
     >
       {/* Main content */}
       {children}
 
       {/* Loading spinner */}
-      {isLoading && <div className="drag-loading__spinner" aria-label="Moving content..." />}
+      {isLoading && <div className="drag-loading__spinner" aria-label={t("contentList.moving")} />}
 
       {/* Error message */}
       {errorMessage && (

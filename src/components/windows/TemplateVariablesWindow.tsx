@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { emit } from "@tauri-apps/api/event";
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize, PhysicalPosition } from "@tauri-apps/api/dpi";
+import { useI18n } from "../../i18n";
 import { useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import type { TemplateValues } from "../../store/useTemplateVariablesStore";
 import { validateTemplateValues } from "../../utils/templateVariableValues";
@@ -94,6 +95,7 @@ const closeCurrentWindow = async (): Promise<void> => {
 };
 
 export const TemplateVariablesWindow: React.FC = () => {
+  const { t } = useI18n();
   const { requestId, variables, maxHeight, initialValues } = useMemo(() => parseWindowQuery(), []);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [values, setValues] = useState<TemplateValues>(() => {
@@ -128,7 +130,7 @@ export const TemplateVariablesWindow: React.FC = () => {
       await emit(TEMPLATE_VARIABLES_RESOLVED_EVENT, payload);
       await closeCurrentWindow();
     },
-    [requestId]
+    [requestId],
   );
 
   useEffect(() => {
@@ -154,7 +156,7 @@ export const TemplateVariablesWindow: React.FC = () => {
         handleCancel();
       }
     },
-    { enabled: true }
+    { enabled: true },
   );
 
   useEffect(() => {
@@ -188,7 +190,7 @@ export const TemplateVariablesWindow: React.FC = () => {
       const currentWindow = getCurrentWindow();
       const fallbackMaxHeight = Math.floor(
         (window.screen?.availHeight || window.innerHeight || root.scrollHeight) *
-          FALLBACK_HEIGHT_RATIO
+          FALLBACK_HEIGHT_RATIO,
       );
       const maxHeightLogical = Math.max(1, Math.floor(maxHeight ?? fallbackMaxHeight));
 
@@ -273,7 +275,9 @@ export const TemplateVariablesWindow: React.FC = () => {
             });
         }}
       >
-        <h1 className="text-lg font-bold uppercase text-foreground">Template Variables</h1>
+        <h1 className="text-lg font-bold uppercase text-foreground">
+          {t("templateVariablesWindow.title")}
+        </h1>
       </div>
 
       <div className="min-h-0">
@@ -310,7 +314,7 @@ export const TemplateVariablesWindow: React.FC = () => {
                   event.preventDefault();
                   void handleConfirm();
                 }}
-                placeholder={`Enter value for ${variable}`}
+                placeholder={t("templateVariablesWindow.valuePlaceholder", { variable })}
                 className="w-full p-3 bg-background-variant rounded-xl !text-background text-sm placeholder:text-foreground-variant perfect-flat"
                 style={{ color: "hsl(var(--background))" }}
                 autoComplete="off"
@@ -332,7 +336,7 @@ export const TemplateVariablesWindow: React.FC = () => {
           onClick={handleCancel}
           className="inline-flex flex-1 items-center justify-center gap-2 p-4 text-foreground uppercase rounded-xl transition-colors duration-200 perfect-flat cursor-pointer bg-surface hover:bg-surface-variant"
         >
-          Cancel
+          {t("templateVariablesWindow.cancel")}
         </button>
         <button
           type="button"
@@ -340,7 +344,7 @@ export const TemplateVariablesWindow: React.FC = () => {
           disabled={!canSubmit}
           className="inline-flex flex-1 items-center justify-center gap-2 p-4 text-foreground uppercase rounded-xl transition-colors duration-200 perfect-flat cursor-pointer bg-primary hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Insert
+          {t("templateVariablesWindow.insert")}
         </button>
       </div>
     </div>

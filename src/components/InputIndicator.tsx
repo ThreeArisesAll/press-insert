@@ -10,6 +10,7 @@
  */
 
 import React, { useMemo, Fragment } from "react";
+import { useI18n } from "../i18n";
 import type { Content } from "../types";
 import type { LocateResult } from "../hooks/useQuickInsert";
 import { findContentByRapidId } from "../utils/contentRapidId";
@@ -66,6 +67,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
   maxPreviewLength = 50,
   showAnimation = true,
 }) => {
+  const { t } = useI18n();
   const { state, inputBuffer, matchedContent, isInvalid, cancel } = locateResult;
 
   // Calculate actual matched content
@@ -104,21 +106,23 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
     contentType === "image"
       ? actualMatchedContent?.image_path
       : contentType === "video"
-      ? actualMatchedContent?.video_path
-      : contentType === "audio"
-      ? actualMatchedContent?.audio_path
-      : null;
-  const mediaLabel =
-    contentType === "video"
-      ? "[Video Content]"
-      : contentType === "audio"
-      ? "[Audio Content]"
-      : "[Image Content]";
+        ? actualMatchedContent?.video_path
+        : contentType === "audio"
+          ? actualMatchedContent?.audio_path
+          : null;
+  let mediaLabel = "";
+  if (contentType === "video") {
+    mediaLabel = t("inputIndicator.videoContent");
+  } else if (contentType === "audio") {
+    mediaLabel = t("inputIndicator.audioContent");
+  } else if (contentType === "image") {
+    mediaLabel = t("inputIndicator.imageContent");
+  }
 
   const keyHints: KeyHint[] = [
-    { key: "Esc", label: "CANCEL" },
-    { key: "Backspace", label: "DELETE" },
-    { key: "Enter", label: "INSERT" },
+    { key: "Esc", label: t("inputIndicator.escCancel") },
+    { key: "Backspace", label: t("inputIndicator.backspaceDelete") },
+    { key: "Enter", label: t("inputIndicator.enterInsert") },
   ];
 
   return (
@@ -166,14 +170,14 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
 
           <div className="text-center">
             <p className="text-sm text-foreground font-bold">
-              {isError ? "Invalid ID" : "Quick Insert"}
+              {isError ? t("inputIndicator.invalidId") : t("inputIndicator.title")}
             </p>
             <p className="text-xs text-foreground-variant">
               {state === "inputting"
-                ? "TYPING CONTENT ID..."
+                ? t("inputIndicator.typingId")
                 : state === "located"
-                ? "LOCATED"
-                : "NOT FOUND"}
+                  ? t("inputIndicator.located")
+                  : t("inputIndicator.notFound")}
             </p>
           </div>
         </div>
@@ -188,7 +192,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
           >
             <div className="rounded-lg bg-surface p-4">
               <p className="mb-4 text-xs uppercase tracking-wider text-foreground-variant">
-                Content Preview
+                {t("inputIndicator.contentPreview")}
               </p>
 
               {contentType === "image" || contentType === "video" || contentType === "audio" ? (
@@ -218,9 +222,11 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
             text-center
           `}
           >
-            <p className="text-sm text-destructive font-bold">Content not found</p>
+            <p className="text-sm text-destructive font-bold">
+              {t("inputIndicator.contentNotFound")}
+            </p>
             <p className="text-xs text-foreground-variant">
-              Press Escape to cancel, or continue typing
+              {t("inputIndicator.escCancel")}, or continue typing
             </p>
           </div>
         )}

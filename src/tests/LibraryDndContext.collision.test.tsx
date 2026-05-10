@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen } from "./testUtils";
 import { LibraryDndContext } from "../components/LibraryDndContext";
 import type { Content, Library } from "../types";
 
@@ -88,7 +88,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div data-testid="test-children">Test Content</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Component should render without errors
@@ -108,7 +108,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       expect(onMoveContent).toBeDefined();
@@ -137,7 +137,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // The algorithm should handle boundary cases deterministically
@@ -156,7 +156,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       expect(onMoveContent).toBeDefined();
@@ -184,7 +184,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Verify component renders
@@ -203,7 +203,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Should render without crashing
@@ -232,7 +232,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       expect(onMoveContent).toBeDefined();
@@ -252,7 +252,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       expect(onMoveContent).toBeDefined();
@@ -273,7 +273,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       render(
         <LibraryDndContext libraries={[]} contents={[]} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       expect(screen.getByText("Test")).toBeInTheDocument();
@@ -292,7 +292,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       expect(onMoveContent).toBeDefined();
@@ -316,7 +316,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onReorderContent={onReorderContent}
         >
           <div data-testid="test-children">Test Content</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Verify both callbacks are set up
@@ -337,7 +337,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Rerender with same props
@@ -348,7 +348,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Should still work
@@ -374,7 +374,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
           onMoveContent={onMoveContent}
         >
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       expect(onMoveContent).toBeDefined();

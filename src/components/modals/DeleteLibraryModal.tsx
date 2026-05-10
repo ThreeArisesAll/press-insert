@@ -6,6 +6,7 @@ import ModalTemplate, {
   ModalFieldGroup,
 } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
+import { useI18n } from "../../i18n";
 
 export interface DeleteLibraryModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
   isClipboardHistory = false,
   contentCount = 0,
 }) => {
+  const { t } = useI18n();
   const [confirmName, setConfirmName] = useState("");
 
   useEffect(() => {
@@ -53,18 +55,16 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
         isOpen={isOpen}
         onClose={onClose}
         onConfirmShortcut={onClose}
-        title="Cannot Delete"
+        title={t("deleteLibrary.cannotDeleteTitle")}
         footer={
           <ModalActions>
             <ModalButton variant="secondary" onClick={onClose}>
-              OK
+              {t("deleteLibrary.ok")}
             </ModalButton>
           </ModalActions>
         }
       >
-        <p className="text-sm text-foreground-variant">
-          Clipboard History is a built-in library and cannot be deleted.
-        </p>
+        <p className="text-sm text-foreground-variant">{t("deleteLibrary.clipboardMsg")}</p>
       </ModalTemplate>
     );
   }
@@ -75,35 +75,28 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
       onClose={onClose}
       onConfirmShortcut={handleDelete}
       isConfirmShortcutDisabled={!canDelete}
-      title={<span className="text-destructive">Delete Library</span>}
+      title={<span className="text-destructive">{t("deleteLibrary.title")}</span>}
       footer={
         <ModalActions>
           <ModalButton variant="surface" onClick={onClose}>
-            Cancel
+            {t("deleteLibrary.cancel")}
           </ModalButton>
           <ModalButton variant="destructive" onClick={handleDelete} disabled={!canDelete}>
-            Confirm
+            {t("deleteLibrary.confirm")}
           </ModalButton>
         </ModalActions>
       }
     >
       {/* Description */}
       <p className="text-sm text-foreground-variant">
-        You are about to delete the library <span className="text-foreground">"{libraryName}"</span>
-        {contentCount > 0 && (
-          <span>
-            {" "}
-            and its {contentCount} content {contentCount === 1 ? "item" : "items"}
-          </span>
-        )}
-        . This action cannot be undone!
+        {t("deleteLibrary.warning", { name: libraryName, n: contentCount })}
       </p>
 
       <ModalSection>
         {/* Input field */}
         <ModalFieldGroup>
           <label htmlFor="confirm-name" className="block text-sm font-semibold text-foreground">
-            Please enter the library name to confirm deletion:
+            {t("deleteLibrary.confirmPrompt")}
           </label>
           <input
             id="confirm-name"
@@ -117,9 +110,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
         </ModalFieldGroup>
 
         {/* Warning box */}
-        <ModalAlert>
-          Warning: All content in the library will be permanently lost after deletion.
-        </ModalAlert>
+        <ModalAlert>{t("deleteLibrary.warnPermanent")}</ModalAlert>
       </ModalSection>
     </ModalTemplate>
   );

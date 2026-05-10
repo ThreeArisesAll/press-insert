@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import { useNotificationStore } from "../store/useNotificationStore";
 import { X } from "./icons";
 
@@ -7,6 +8,7 @@ const notificationTypeStyles = {
 } as const;
 
 export function NotificationCenter() {
+  const { t } = useI18n();
   const notifications = useNotificationStore((state) => state.notifications);
   const dismiss = useNotificationStore((state) => state.dismiss);
 
@@ -32,7 +34,7 @@ export function NotificationCenter() {
                 type="button"
                 onClick={() => dismiss(notification.id)}
                 className="mt-0.5 rounded p-0.5 hover:bg-background/20"
-                aria-label="Dismiss notification"
+                aria-label={t("notification.dismiss")}
               >
                 <X className="h-4 w-4" />
               </button>

@@ -3,8 +3,10 @@ import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup } from "./com
 import ModalAlert from "./common/ModalAlert";
 import { useModalStore } from "../../store/useModalStore";
 import { useTemplateVariablesStore } from "../../store/useTemplateVariablesStore";
+import { useI18n } from "../../i18n";
 
 export const TemplateVariablesModal: React.FC = () => {
+  const { t } = useI18n();
   const activeDialogMode = useTemplateVariablesStore((state) => state.activeDialogMode);
   const isOpen = useTemplateVariablesStore((state) => state.isOpen);
   const variables = useTemplateVariablesStore((state) => state.variables);
@@ -77,22 +79,20 @@ export const TemplateVariablesModal: React.FC = () => {
       onClose={cancel}
       onConfirmShortcut={confirm}
       isConfirmShortcutDisabled={!canSubmit}
-      title="Fill Template Variables"
+      title={t("templateVariables.title")}
       maxWidth="lg"
       footer={
         <ModalActions>
           <ModalButton variant="surface" onClick={cancel}>
-            Cancel
+            {t("templateVariables.cancel")}
           </ModalButton>
           <ModalButton variant="secondary" onClick={confirm} disabled={!canSubmit}>
-            Insert
+            {t("templateVariables.insert")}
           </ModalButton>
         </ModalActions>
       }
     >
-      <p className="text-sm text-foreground-variant">
-        Fill in the variables below. Leave blank to insert an empty string.
-      </p>
+      <p className="text-sm text-foreground-variant">{t("templateVariables.description")}</p>
 
       {variables.map((variable, index) => (
         <ModalFieldGroup key={variable}>
@@ -109,7 +109,7 @@ export const TemplateVariablesModal: React.FC = () => {
             value={values[variable] ?? ""}
             onChange={(event) => setVariableValue(variable, event.target.value)}
             onKeyDown={(e) => handleInputKeyDown(index, e)}
-            placeholder={`Enter value for ${variable}`}
+            placeholder={t("templateVariables.valuePlaceholder", { variable })}
             className="w-full p-3 bg-surface rounded-xl !text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
             autoComplete="off"
           />

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, act, fireEvent, screen } from "@testing-library/react";
+import { render, act, fireEvent, screen } from "./testUtils";
 import { DndContext, useDndMonitor } from "@dnd-kit/core";
 import { LibraryList, type Library as LibraryListItem } from "../components/LibraryList";
 import { useProjectedLibraryReorderStore } from "../store";

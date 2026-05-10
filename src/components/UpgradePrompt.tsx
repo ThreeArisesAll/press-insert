@@ -11,6 +11,7 @@ import ModalTemplate, {
   ModalButton,
   ModalSection,
 } from "./modals/common/ModalTemplate";
+import { useI18n } from "../i18n";
 import { openPurchasePage } from "../utils/externalLinks";
 
 // ============================================================================
@@ -33,6 +34,7 @@ interface Feature {
 // ============================================================================
 
 export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade, feature }) => {
+  const { t } = useI18n();
   const [isClosing, setIsClosing] = useState(false);
 
   const handleClose = () => {
@@ -53,20 +55,20 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
 
   const premiumFeatures: Feature[] = [
     {
-      title: "Unlimited Custom Libraries",
-      description: "Create any number of custom content libraries to better organize your content.",
+      title: t("upgradePrompt.featureUnlimitedLibraries"),
+      description: t("upgradePrompt.featureUnlimitedLibrariesDesc"),
     },
     {
-      title: "Priority Support",
-      description: "Get faster technical support responses.",
+      title: t("upgradePrompt.featurePrioritySupport"),
+      description: t("upgradePrompt.featurePrioritySupportDesc"),
     },
     {
-      title: "Early Access to Features",
-      description: "Try upcoming features before general release.",
+      title: t("upgradePrompt.featureEarlyAccess"),
+      description: t("upgradePrompt.featureEarlyAccessDesc"),
     },
     {
-      title: "Continuous Updates",
-      description: "Receive ongoing improvements and updates.",
+      title: t("upgradePrompt.featureContinuousUpdates"),
+      description: t("upgradePrompt.featureContinuousUpdatesDesc"),
     },
   ];
 
@@ -75,11 +77,9 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
       isOpen
       onClose={handleClose}
       onConfirmShortcut={handleUpgrade}
-      title="Upgrade to Press Insert Pro"
+      title={t("upgradePrompt.title")}
       description={
-        feature
-          ? `Unlock ${feature} for the complete experience.`
-          : "Unlock all premium features and boost your productivity."
+        feature ? t("upgradePrompt.featureDesc", { feature }) : t("upgradePrompt.description")
       }
       maxWidth="lg"
       titleAlign="center"
@@ -87,9 +87,7 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
       className={isClosing ? "opacity-0 transition-opacity duration-200" : ""}
     >
       <p className="text-center text-foreground-variant">
-        {feature
-          ? `Unlock "${feature}" for the complete experience.`
-          : "Unlock all premium features and boost your productivity."}
+        {feature ? t("upgradePrompt.featureDesc", { feature }) : t("upgradePrompt.description")}
       </p>
 
       <ModalSection>
@@ -110,26 +108,24 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
 
       {feature && (
         <div className="p-3 bg-surface-variant/50 rounded-xl">
-          <div className="text-sm text-foreground-variant">Free version limit: {feature}</div>
-          <div className="text-sm text-foreground mt-1">
-            Use this feature without limits after upgrading to Pro.
+          <div className="text-sm text-foreground-variant">
+            {t("upgradePrompt.freeLimit", { feature })}
           </div>
+          <div className="text-sm text-foreground mt-1">{t("upgradePrompt.freeLimitDesc")}</div>
         </div>
       )}
 
       <ModalActions>
         <ModalButton variant="surface" onClick={handleClose}>
-          Skip for Now
+          {t("upgradePrompt.skip")}
         </ModalButton>
         <ModalButton variant="secondary" onClick={handleUpgrade}>
           <CrownIcon className="w-5 h-5" />
-          Upgrade Now
+          {t("upgradePrompt.upgrade")}
         </ModalButton>
       </ModalActions>
 
-      <p className="text-center text-xs text-foreground-variant">
-        One-time purchase, lifetime use - 30-day money-back guarantee
-      </p>
+      <p className="text-center text-xs text-foreground-variant">{t("upgradePrompt.guarantee")}</p>
     </ModalTemplate>
   );
 };

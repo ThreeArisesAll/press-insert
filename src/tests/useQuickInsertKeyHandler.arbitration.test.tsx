@@ -13,7 +13,7 @@
  * 4. useComboInsert at priority 70 takes precedence over other handlers
  */
 
-import { renderHook, act, waitFor } from "@testing-library/react";
+import { renderHook, act, waitFor } from "./testUtils";
 import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
 import { useComboInsert } from "../hooks/useComboInsert";
 import { useQuickInsert } from "../hooks/useQuickInsert";

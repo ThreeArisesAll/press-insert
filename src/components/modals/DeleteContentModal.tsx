@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentStore } from "../../store";
+import { useI18n } from "../../i18n";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { getContentRapidId } from "../../utils/contentRapidId";
@@ -20,13 +21,14 @@ export const DeleteContentModal: React.FC = () => {
   } = useModalStore();
   const contents = useContentStore((s) => s.contents);
   const setContents = useContentStore((s) => s.setContents);
+  const { t } = useI18n();
 
   const resolvedDeletingContentIds =
     deletingContentIds.length > 0
       ? deletingContentIds
       : deletingContentId !== null
-      ? [deletingContentId]
-      : [];
+        ? [deletingContentId]
+        : [];
   const deletingContents = resolvedDeletingContentIds
     .map((contentId) => contents.find((content) => content.id === contentId) ?? null)
     .filter((content): content is NonNullable<typeof content> => content !== null);
@@ -72,7 +74,7 @@ export const DeleteContentModal: React.FC = () => {
         handleClose();
       }
     },
-    [isDeleteContentModalOpen, handleClose]
+    [isDeleteContentModalOpen, handleClose],
   );
 
   useGlobalKeydown(handleGlobalKeyDown, {
@@ -88,10 +90,10 @@ export const DeleteContentModal: React.FC = () => {
     primaryDeletingContent.content_type === "text"
       ? primaryDeletingContent.text_value || ""
       : primaryDeletingContent.content_type === "video"
-      ? "[Video]"
-      : primaryDeletingContent.content_type === "audio"
-      ? "[Audio]"
-      : "[Image]";
+        ? t("deleteContent.video")
+        : primaryDeletingContent.content_type === "audio"
+          ? t("deleteContent.audio")
+          : t("deleteContent.image");
   const previewRapidIds = deletingContents.map((content) => getContentRapidId(content)).join(", ");
 
   return (
@@ -101,25 +103,23 @@ export const DeleteContentModal: React.FC = () => {
       onConfirmShortcut={handleConfirm}
       title={
         <span className="text-destructive">
-          {isBulkDelete ? "Delete Content Items" : "Delete Content"}
+          {isBulkDelete ? t("deleteContent.titlePlural") : t("deleteContent.titleSingular")}
         </span>
       }
       footer={
         <ModalActions>
           <ModalButton variant="surface" onClick={handleClose}>
-            Cancel
+            {t("deleteContent.cancel")}
           </ModalButton>
           <ModalButton variant="destructive" onClick={handleConfirm}>
-            Confirm
+            {t("deleteContent.confirm")}
           </ModalButton>
         </ModalActions>
       }
     >
       {/* Description */}
       <p className="text-sm text-foreground-variant">
-        {isBulkDelete
-          ? "You are about to delete these content items. This action cannot be undone!"
-          : "You are about to delete this content. This action cannot be undone!"}
+        {isBulkDelete ? t("deleteContent.warningPlural") : t("deleteContent.warningSingular")}
       </p>
 
       <ModalSection>
@@ -129,7 +129,7 @@ export const DeleteContentModal: React.FC = () => {
             <>
               <p className="text-sm">{deletingContents.length} selected items</p>
               <p className="mt-2 text-sm text-foreground-variant truncate" title={previewRapidIds}>
-                Rapid IDs: {previewRapidIds}
+                {t("deleteContent.rapidIds")}: {previewRapidIds}
               </p>
             </>
           ) : (
@@ -139,7 +139,7 @@ export const DeleteContentModal: React.FC = () => {
                 {contentPreview.length > 100 ? "..." : ""}
               </p>
               <p className="text-sm text-foreground-variant mt-2">
-                Rapid ID: {getContentRapidId(primaryDeletingContent)}
+                {t("deleteContent.rapidId")}: {getContentRapidId(primaryDeletingContent)}
               </p>
             </>
           )}
@@ -148,8 +148,8 @@ export const DeleteContentModal: React.FC = () => {
         {/* Warning box */}
         <ModalAlert>
           {isBulkDelete
-            ? "Warning: These content items will be permanently lost after deletion."
-            : "Warning: This content will be permanently lost after deletion."}
+            ? t("deleteContent.warnPermanentPlural")
+            : t("deleteContent.warnPermanentSingular")}
         </ModalAlert>
       </ModalSection>
     </ModalTemplate>

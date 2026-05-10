@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook } from "./testUtils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useComboInsert } from "../hooks/useComboInsert";
 import { useQuickInsert } from "../hooks/useQuickInsert";

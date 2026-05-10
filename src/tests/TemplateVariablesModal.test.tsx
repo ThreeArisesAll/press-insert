@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TemplateVariablesModal } from "../components/modals/TemplateVariablesModal";
 import { useModalStore } from "../store/useModalStore";

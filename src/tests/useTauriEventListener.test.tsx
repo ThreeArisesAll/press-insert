@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockListen = vi.fn();

@@ -1,6 +1,7 @@
 import React from "react";
 import { Edit, Trash } from "./icons";
 import { Tooltip } from "./Tooltip";
+import { useI18n } from "../i18n";
 
 export interface LibraryItemProps {
   id: string;
@@ -48,6 +49,8 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
   dndAttributes = {},
   dndListeners = {},
 }) => {
+  const { t } = useI18n();
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
       event.preventDefault();
@@ -75,7 +78,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
       "font-semibold",
       "text-xs",
       "text-foreground",
-      "bg-surface-variant"
+      "bg-surface-variant",
     );
     if (!disableHoverStyle) {
       baseClasses.push("hover:text-primary");
@@ -98,7 +101,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
       tabIndex={isSelected ? 0 : -1}
       aria-selected={isSelected}
       role="tab"
-      aria-label={`${name} (${contentCount} items)`}
+      aria-label={t("libraryList.itemsCount", { name, count: contentCount })}
       {...dndAttributes}
       {...dndListeners}
     >
@@ -131,28 +134,28 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
             }}
           >
             {onRename && (
-              <Tooltip content="Rename">
+              <Tooltip content={t("libraryItem.rename")}>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     onRename();
                   }}
                   className="ml-1 hover:text-foreground transition-colors duration-200 perfect-flat"
-                  aria-label="Rename"
+                  aria-label={t("libraryItem.rename")}
                 >
                   <Edit className="w-3.5 h-3.5" />
                 </button>
               </Tooltip>
             )}
             {onDelete && (
-              <Tooltip content="Delete">
+              <Tooltip content={t("libraryItem.delete")}>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     onDelete();
                   }}
                   className="hover:text-foreground transition-colors duration-200 perfect-flat"
-                  aria-label="Delete"
+                  aria-label={t("libraryItem.delete")}
                 >
                   <Trash className="w-3.5 h-3.5" />
                 </button>

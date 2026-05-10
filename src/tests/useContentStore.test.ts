@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act } from "./testUtils";
 import { useAppStore } from "../store/useAppStore";
 import { useContentStore, useContentUiStore } from "../store/useContentStore";
 import type { Content } from "../types";

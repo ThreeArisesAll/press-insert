@@ -52,7 +52,7 @@ describe("contentSearch utils", () => {
         contentTypes: [],
         selectedTags: [],
         selectedLibraryId: 1,
-      })
+      }),
     ).toBe(false);
 
     expect(
@@ -62,7 +62,7 @@ describe("contentSearch utils", () => {
         contentTypes: [],
         selectedTags: [],
         selectedLibraryId: 1,
-      })
+      }),
     ).toBe(true);
   });
 
@@ -74,7 +74,7 @@ describe("contentSearch utils", () => {
         contentTypes: [],
         selectedTags: ["   ", "#"],
         selectedLibraryId: 1,
-      })
+      }),
     ).toBe(false);
   });
 
@@ -92,7 +92,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([1]);
@@ -125,7 +125,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([19, 20]);
@@ -141,7 +141,7 @@ describe("contentSearch utils", () => {
         selectedTags: ["work"],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([1]);
@@ -157,7 +157,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 2,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result).toEqual([]);
@@ -173,7 +173,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([2]);
@@ -208,7 +208,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([3]);
@@ -234,7 +234,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([5]);
@@ -261,7 +261,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result).toEqual([]);
@@ -286,7 +286,7 @@ describe("contentSearch utils", () => {
         selectedTags: ["work", "urgent"],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([3]);
@@ -302,7 +302,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([2, 1]);
@@ -335,7 +335,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([8, 7]);
@@ -370,7 +370,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([10, 9]);
@@ -405,7 +405,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([11, 12]);
@@ -444,7 +444,7 @@ describe("contentSearch utils", () => {
           createLibrary({ id: 1, position: 0 }),
           createLibrary({ id: 2, position: 1 }),
         ]),
-      }
+      },
     );
 
     expect(result.map((content) => content.id)).toEqual([14, 13]);
@@ -483,7 +483,7 @@ describe("contentSearch utils", () => {
           createLibrary({ id: 1, position: 0 }),
           createLibrary({ id: 2, position: 0 }),
         ]),
-      }
+      },
     );
 
     expect(result.map((content) => content.id)).toEqual([18, 17]);
@@ -515,7 +515,7 @@ describe("contentSearch utils", () => {
     ].sort((a, b) =>
       sortContentsForSearchResults(a, b, {
         mode: "global-search-recent",
-      })
+      }),
     );
 
     expect(result.map((content) => content.id)).toEqual([22, 21]);
@@ -546,7 +546,7 @@ describe("contentSearch utils", () => {
           createLibrary({ id: 1, position: 99 }),
           createLibrary({ id: 2, position: 0 }),
         ]),
-      })
+      }),
     );
 
     expect(result.map((content) => content.id)).toEqual([24, 23]);
@@ -579,7 +579,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([16, 15]);
@@ -618,7 +618,7 @@ describe("contentSearch utils", () => {
           createLibrary({ id: 1, position: 0 }),
           createLibrary({ id: 2, position: 1 }),
         ]),
-      }
+      },
     );
 
     expect(result.map((content) => content.id)).toEqual([26, 25]);
@@ -665,7 +665,7 @@ describe("contentSearch utils", () => {
           createLibrary({ id: 1, position: 0 }),
           createLibrary({ id: 2, position: 0 }),
         ]),
-      }
+      },
     );
 
     expect(result.map((content) => content.id)).toEqual([27, 29, 28]);
@@ -681,7 +681,7 @@ describe("contentSearch utils", () => {
         selectedTags: [],
         selectedLibraryId: 1,
       },
-      libraryNamesById
+      libraryNamesById,
     );
 
     expect(result.map((content) => content.id)).toEqual([1]);

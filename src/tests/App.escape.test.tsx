@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as tauriApi from "../api/tauri";
 import { useAppStore } from "../store/useAppStore";
@@ -19,7 +19,7 @@ let capturedLibraryDndProps: {
       position: number;
       created_at: number;
       updated_at: number;
-    }>
+    }>,
   ) => void;
 } | null = null;
 let capturedSearchResultsListProps: {
@@ -367,7 +367,7 @@ describe("App Escape handling", () => {
   const createLibrary = (
     id: number,
     name: string,
-    libraryType: "clipboard" | "custom" = "custom"
+    libraryType: "clipboard" | "custom" = "custom",
   ) => ({
     id,
     name,
@@ -1061,7 +1061,7 @@ describe("App Escape handling", () => {
         expect(
           screen.getByRole("button", {
             name: "Toggle Launch at Startup",
-          })
+          }),
         ).toBeInTheDocument();
       });
       const toggleButton = screen.getByRole("button", {

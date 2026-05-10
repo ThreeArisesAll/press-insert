@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, memo } from "react";
 import { useModalStore, type LongTextEditSource } from "../../../store";
 import { placeTextCursorAtEnd } from "./placeTextCursorAtEnd";
+import { useI18n } from "../../../i18n";
 
 // Memoized expand icon component
 const ExpandIcon = memo(() => (
@@ -38,6 +39,7 @@ interface BaseExpandableInputProps {
  */
 const ExpandableInput = memo<BaseExpandableInputProps>(
   ({ value, onChange, placeholder, className, source, inputType, autoFocus = false }) => {
+    const { t } = useI18n();
     // Individual selectors - only re-renders when these specific values change
     // (following project pattern from useAppStore.ts to avoid TypeScript type issues with shallow)
     const openFullTextEditorModal = useModalStore((s) => s.openFullTextEditorModal);
@@ -97,7 +99,7 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
           shouldPlaceCursorAtEndRef.current = false;
         }
       },
-      [autoFocus]
+      [autoFocus],
     );
 
     const defaultClassName =
@@ -138,14 +140,14 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
           type="button"
           onClick={handleExpand}
           className={`absolute ${buttonPositionClass} rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground perfect-flat`}
-          aria-label="Expand to full editor"
-          title="Expand to full editor"
+          aria-label={t("textarea.expandEditor")}
+          title={t("textarea.expandEditor")}
         >
           <ExpandIcon />
         </button>
       </div>
     );
-  }
+  },
 );
 ExpandableInput.displayName = "ExpandableInput";
 

@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook } from "./testUtils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useAppStore } from "../store/useAppStore";
 import { useLibraryStore } from "../store/useContentStore";

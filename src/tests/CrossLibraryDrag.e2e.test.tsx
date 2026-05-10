@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render } from "@testing-library/react";
+import { act, render } from "./testUtils";
 import { DndContext, useDndMonitor } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import type { DraggableAttributes } from "@dnd-kit/core";
@@ -133,7 +133,7 @@ describe("Cross-library drag E2E regression", () => {
           onReorder={vi.fn()}
         />
         <ContentList contents={sourceLibraryContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     const libraryStrip = container.querySelector(".overflow-x-auto") as HTMLElement;
@@ -193,7 +193,7 @@ describe("Cross-library drag E2E regression", () => {
     });
 
     const sourceItemWhileDragging = document.querySelector(
-      '[data-sortable-id="1-1"]'
+      '[data-sortable-id="1-1"]',
     ) as HTMLElement;
     expect(sourceItemWhileDragging.style.opacity).toBe("0");
     expect(document.querySelector('[data-testid="drop-line-indicator"]')).toBeTruthy();
@@ -220,7 +220,7 @@ describe("Cross-library drag E2E regression", () => {
           onReorder={vi.fn()}
         />
         <ContentList contents={sourceLibraryContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     emitDragLifecycleEvent("onDragStart", {
@@ -269,7 +269,7 @@ describe("Cross-library drag E2E regression", () => {
           onReorder={vi.fn()}
         />
         <ContentList contents={sourceLibraryContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     emitDragLifecycleEvent("onDragStart", {

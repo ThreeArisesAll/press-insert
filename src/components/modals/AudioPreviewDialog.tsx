@@ -1,6 +1,7 @@
 import React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "../icons";
+import { useI18n } from "../../i18n";
 
 interface AudioPreviewDialogProps {
   isOpen: boolean;
@@ -14,9 +15,13 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
   isOpen,
   onOpenChange,
   audioSrc,
-  title = "Audio Preview",
-  closeAriaLabel = "Close preview",
+  title: titleProp,
+  closeAriaLabel: closeAriaLabelProp,
 }) => {
+  const { t } = useI18n();
+  const title = titleProp ?? t("previewDialog.audioTitle");
+  const closeAriaLabel = closeAriaLabelProp ?? t("previewDialog.closePreview");
+
   if (!audioSrc) {
     return null;
   }
@@ -44,7 +49,7 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Audio preview for selected file
+            {t("previewDialog.audioDesc")}
           </Dialog.Description>
 
           <Dialog.Close asChild>
@@ -66,7 +71,7 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
               src={audioSrc}
               controls
               autoPlay
-              aria-label="Audio preview player"
+              aria-label={t("previewDialog.audioPlayer")}
               className="w-full"
             />
           </div>

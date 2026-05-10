@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDndMonitor } from "@dnd-kit/core";
 import { SortableContext, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
+import { useI18n } from "../i18n";
 import { LibraryItem } from "./LibraryItem";
 import { DroppableLibraryZone } from "./DroppableLibraryZone";
 import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
@@ -180,6 +181,8 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   onRenameLibrary,
   onDeleteLibrary,
 }) => {
+  const { t } = useI18n();
+
   // Track source library ID during drag to highlight valid drop targets
   const [dragSourceLibraryId, setDragSourceLibraryId] = useState<number | null>(null);
   const [dragOverLibraryId, setDragOverLibraryId] = useState<number | null>(null);
@@ -1110,11 +1113,11 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       <div className="flex items-center flex-shrink-0">
         {/* All libraries dropdown */}
         <div className="relative" onPointerDown={(event) => event.stopPropagation()}>
-          <Tooltip content="All Libraries" placement="bottom">
+          <Tooltip content={t("libraryList.title")} placement="bottom">
             <button
               ref={allLibrariesButtonRef}
               type="button"
-              aria-label="Show all libraries"
+              aria-label={t("libraryList.title")}
               aria-haspopup="dialog"
               aria-expanded={isAllLibrariesMenuOpen}
               onClick={() => setIsAllLibrariesMenuOpen((open) => !open)}
@@ -1130,7 +1133,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 }
               `}
             >
-              LIBRARIES
+              {t("libraryList.sectionLabel")}
             </button>
           </Tooltip>
 
@@ -1138,7 +1141,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
             <div
               ref={allLibrariesMenuRef}
               role="dialog"
-              aria-label="All libraries"
+              aria-label={t("libraryList.title")}
               className="
                 absolute right-0 top-full mt-2 z-30 w-72 rounded-xl border border-border/20 bg-surface-variant
                 perfect-flat overflow-hidden
@@ -1150,15 +1153,15 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                   value={allLibrariesQuery}
                   onChange={(event) => setAllLibrariesQuery(event.target.value)}
                   onKeyDown={handleAllLibrariesSearchKeyDown}
-                  placeholder="Search libraries..."
-                  aria-label="Search all libraries"
+                  placeholder={t("libraryList.searchPlaceholder")}
+                  aria-label={t("libraryList.searchPlaceholder")}
                   autoFocus
                   className="w-full px-3 py-2 rounded-md bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
                 />
               </div>
 
               {visibleAllLibraries.length === 0 ? (
-                <p className="p-3 text-xs text-foreground-variant">No matching libraries.</p>
+                <p className="p-3 text-xs text-foreground-variant">{t("libraryList.noResults")}</p>
               ) : (
                 <div className="relative">
                   <TopContentIndicator
@@ -1211,17 +1214,17 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         </div>
 
         {onCreateLibrary && (
-          <Tooltip content="Create New Library" placement="bottom">
+          <Tooltip content={t("libraryList.createNew")} placement="bottom">
             <button
               type="button"
-              aria-label="Create library"
+              aria-label={t("libraryList.createNew")}
               onClick={onCreateLibrary}
               className="
                 h-10 min-w-[104px] px-3 rounded-r-xl text-sm font-semibold perfect-flat transition-colors duration-200
                 border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
               "
             >
-              CREATE
+              {t("libraryList.createLabel")}
             </button>
           </Tooltip>
         )}

@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { CreateLibraryModal } from "../components/modals/CreateLibraryModal";
 import { RenameLibraryModal } from "../components/modals/RenameLibraryModal";
 import { DeleteLibraryModal } from "../components/modals/DeleteLibraryModal";
@@ -114,7 +114,7 @@ describe("Library modal shortcuts", () => {
       />
     );
 
-    fireEvent.change(screen.getByPlaceholderText('Enter "Danger Zone"'), {
+    fireEvent.change(screen.getByPlaceholderText("Danger Zone"), {
       target: { value: "Danger Zone" },
     });
 

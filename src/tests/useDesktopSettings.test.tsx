@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getAutostartEnabled, getSetting, setAutostartEnabled, setSetting } from "../api/tauri";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";

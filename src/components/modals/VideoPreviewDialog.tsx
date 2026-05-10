@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "../icons";
+import { useI18n } from "../../i18n";
 
 interface VideoPreviewDialogProps {
   isOpen: boolean;
@@ -14,9 +15,12 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
   isOpen,
   onOpenChange,
   videoSrc,
-  title = "Video Preview",
-  closeAriaLabel = "Close preview",
+  title: titleProp,
+  closeAriaLabel: closeAriaLabelProp,
 }) => {
+  const { t } = useI18n();
+  const title = titleProp ?? t("previewDialog.videoTitle");
+  const closeAriaLabel = closeAriaLabelProp ?? t("previewDialog.closePreview");
   const [showCoverPlayIcon, setShowCoverPlayIcon] = useState(true);
 
   useEffect(() => {
@@ -52,7 +56,7 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Video preview for selected file
+            {t("previewDialog.videoDesc")}
           </Dialog.Description>
 
           <Dialog.Close asChild>
@@ -75,7 +79,7 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
               controls
               autoPlay
               playsInline
-              aria-label="Video preview player"
+              aria-label={t("previewDialog.videoPlayer")}
               className="max-h-[90vh] max-w-[90vw] rounded-2xl perfect-flat"
               onPlay={() => setShowCoverPlayIcon(false)}
               onPlaying={() => setShowCoverPlayIcon(false)}

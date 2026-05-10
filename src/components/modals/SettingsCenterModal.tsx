@@ -21,6 +21,7 @@ import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
 import { UserGuide, KeyIcon, CrownIcon, Folder } from "../icons";
 import Select from "../ui/Select";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
+import { useI18n } from "../../i18n";
 
 const WINDOW_BEHAVIOR_OPTIONS: Array<{ value: WindowBehavior; label: string }> = [
   { value: "normal", label: "Normal" },
@@ -114,37 +115,37 @@ const AI_SELECT_CLASS = "!rounded-sm bg-surface-variant px-3 py-2";
 const AI_TEXTAREA_CLASS = `${AI_INPUT_CLASS} min-h-32 resize-y`;
 const CUSTOM_TEMPLATE_VARIABLE_PATTERN = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
 
-const AI_SYSTEM_PROMPT_SECTIONS: Array<{
-  functionType: AiFunctionType;
-  title: string;
-  description: string;
-}> = [
-  {
-    functionType: "translation",
-    title: "Translation",
-    description: "Custom system prompt overrides the built-in translation prompt.",
-  },
-  {
-    functionType: "writing_improve",
-    title: "Improve Writing",
-    description: "Custom system prompt overrides the built-in writing improvement prompt.",
-  },
-  {
-    functionType: "prompt_optimize",
-    title: "Optimize Prompt",
-    description: "Custom system prompt overrides the built-in prompt optimization prompt.",
-  },
-  {
-    functionType: "tiktok_script",
-    title: "TikTok Script",
-    description: "Custom system prompt overrides the built-in TikTok script prompt.",
-  },
-  {
-    functionType: "x_post",
-    title: "X Post",
-    description: "Custom system prompt overrides the built-in X post prompt.",
-  },
-];
+function getAiSystemPromptSection(
+  t: (key: string, params?: Record<string, string | number>) => string,
+): Array<{ functionType: AiFunctionType; title: string; description: string }> {
+  return [
+    {
+      functionType: "translation",
+      title: t("settingsPrompts.translation"),
+      description: t("settingsPrompts.translationDesc"),
+    },
+    {
+      functionType: "writing_improve",
+      title: t("settingsPrompts.improveWriting"),
+      description: t("settingsPrompts.improveWritingDesc"),
+    },
+    {
+      functionType: "prompt_optimize",
+      title: t("settingsPrompts.optimizePrompt"),
+      description: t("settingsPrompts.optimizePromptDesc"),
+    },
+    {
+      functionType: "tiktok_script",
+      title: t("settingsPrompts.tikTokScript"),
+      description: t("settingsPrompts.tikTokScriptDesc"),
+    },
+    {
+      functionType: "x_post",
+      title: t("settingsPrompts.xPost"),
+      description: t("settingsPrompts.xPostDesc"),
+    },
+  ];
+}
 
 const BUILTIN_AI_FUNCTION_TYPES: AiFunctionType[] = [
   "translation",
@@ -494,6 +495,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   onAiEngineConfigChange,
   onValidateAiProvider,
 }) => {
+  const { t, locale, setLocale } = useI18n();
   const [draftConfig, setDraftConfig] = useState<AiEngineConfig>(aiEngineConfig);
   const [editingProviderId, setEditingProviderId] = useState<string | null>(null);
   const [validationLoadingId, setValidationLoadingId] = useState<string | null>(null);
@@ -535,14 +537,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     return [
       {
         value: "__none__",
-        label: "Not bound",
+        label: t("settings.notConfigured"),
       },
       ...draftConfig.providers.map((provider) => ({
         value: provider.id,
         label: `${provider.name} (${provider.model})`,
       })),
     ];
-  }, [draftConfig.providers]);
+  }, [draftConfig.providers, t]);
 
   const editingProvider = useMemo(() => {
     if (!editingProviderId) {
@@ -727,19 +729,19 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     <ModalTemplate
       isOpen={isOpen}
       onClose={handleModalClose}
-      title="Settings"
-      description="Adjust app preferences and manage your data."
+      title={t("settings.title")}
+      description={t("settings.title") + " — " + t("settings.general")}
       maxWidth="lg"
       className="max-h-[90vh]"
     >
       <div className="grid grid-cols-1 gap-4">
         <ModalSection className={SECTION_CLASS}>
-          <h3 className="font-semibold text-foreground">General Settings</h3>
+          <h3 className="font-semibold text-foreground">{t("settings.general")}</h3>
           <SettingsSwitchRow
-            title="Launch at Startup"
+            title={t("settings.launchAtStartup")}
             description={
               isLaunchAtStartupAvailable
-                ? "Start Press Insert in the background when you sign in to your OS."
+                ? t("settings.launchAtStartupDesc")
                 : "Launch at startup is not available in this OS."
             }
             checked={launchAtStartupEnabled}
@@ -749,15 +751,15 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         </ModalSection>
 
         <ModalSection className={SECTION_CLASS}>
-          <h3 className="font-semibold text-foreground">Behavior</h3>
+          <h3 className="font-semibold text-foreground">{t("settings.behavior")}</h3>
           {renderSegmentedControl({
-            label: "Window Mode",
+            label: t("settings.windowMode"),
             options: WINDOW_BEHAVIOR_OPTIONS,
             value: windowBehavior,
             onChange: onWindowBehaviorChange,
           })}
           {renderSegmentedControl({
-            label: "Paste Shortcut",
+            label: t("settings.pasteShortcut"),
             description:
               "Use Ctrl+Shift+V when the target input accepts paste through terminal-style shortcuts instead of standard Ctrl+V.",
             options: PASTE_HOTKEY_OPTIONS,
@@ -765,31 +767,55 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             onChange: onPasteHotkeyModeChange,
           })}
           <SettingsSwitchRow
-            title="Auto-Space"
-            description="Automatically add a space in Combo Insert mode."
+            title={t("settings.autoSpace")}
+            description={t("settings.autoSpaceDesc")}
             checked={autoAppendComboSpace}
             onToggle={onToggleAutoAppendComboSpace}
           />
         </ModalSection>
 
         <ModalSection className={SECTION_CLASS}>
-          <h3 className="font-semibold text-foreground">Appearance</h3>
+          <h3 className="font-semibold text-foreground">{t("settings.appearance")}</h3>
           {renderSegmentedControl({
-            label: "Theme",
+            label: t("settings.theme"),
             options: THEME_OPTIONS,
             value: theme,
             onChange: onThemeChange,
           })}
           <SettingsSwitchRow
-            title="Tooltips"
-            description="Show tooltips when you hover over content items."
+            title={t("settings.tooltips")}
+            description={t("settings.tooltipsDesc")}
             checked={contentItemTooltipEnabled}
             onToggle={onToggleContentItemTooltip}
           />
         </ModalSection>
 
         <ModalSection className={SECTION_CLASS}>
-          <h3 className="text-sm font-semibold text-foreground">Data Management</h3>
+          <h3 className="font-semibold text-foreground">{t("settings.appearance")}</h3>
+          <div className={PANEL_CLASS}>
+            <p className="text-sm text-foreground">{t("settings.language")}</p>
+            <p className="mt-1 text-xs text-foreground-variant">{t("settings.languageDesc")}</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className={getSegmentButtonClass(locale === "zh-CN")}
+                onClick={() => setLocale("zh-CN")}
+              >
+                中文
+              </button>
+              <button
+                type="button"
+                className={getSegmentButtonClass(locale === "en")}
+                onClick={() => setLocale("en")}
+              >
+                English
+              </button>
+            </div>
+          </div>
+        </ModalSection>
+
+        <ModalSection className={SECTION_CLASS}>
+          <h3 className="text-sm font-semibold text-foreground">{t("settings.dataManagement")}</h3>
           <div className="grid grid-cols-1">
             <ModalButton
               type="button"
@@ -799,14 +825,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               onClick={handleOpenJsonWizard}
             >
               <Folder className="h-4 w-4" />
-              Import / Export JSON
+              {t("settings.importExport")}
             </ModalButton>
           </div>
         </ModalSection>
 
         <ModalSection className={SECTION_CLASS}>
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-semibold text-foreground">AI Engine</h3>
+            <h3 className="font-semibold text-foreground">{t("settings.aiEngine")}</h3>
             <ModalButton
               type="button"
               variant="secondary"
@@ -814,15 +840,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               className="px-3 py-2 text-xs !rounded-sm"
               onClick={handleAddProvider}
             >
-              Add Provider
+              {t("settings.addProvider")}
             </ModalButton>
           </div>
 
           <div className="space-y-2">
             {draftConfig.providers.length === 0 ? (
               <div className={`${AI_CARD_CLASS} text-xs text-foreground-variant`}>
-                No AI provider configured yet. Add at least one provider and bind it to a function
-                below.
+                {t("settings.noProviders")}
               </div>
             ) : (
               draftConfig.providers.map((provider) => (
@@ -840,7 +865,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                         className={AI_INLINE_BUTTON_CLASS}
                         onClick={() => setEditingProviderId(provider.id)}
                       >
-                        EDIT
+                        {t("settings.edit").toUpperCase()}
                       </button>
                       <button
                         type="button"
@@ -848,14 +873,16 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                         onClick={() => void handleProviderValidation(provider)}
                         disabled={validationLoadingId === provider.id}
                       >
-                        {validationLoadingId === provider.id ? "TESTING..." : "TEST"}
+                        {validationLoadingId === provider.id
+                          ? `${t("settings.test").toUpperCase()}ING...`
+                          : t("settings.test").toUpperCase()}
                       </button>
                       <button
                         type="button"
                         className={AI_DANGER_BUTTON_CLASS}
                         onClick={() => handleDeleteProvider(provider.id)}
                       >
-                        DELETE
+                        {t("settings.delete").toUpperCase()}
                       </button>
                     </div>
                   </div>
@@ -876,19 +903,19 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           {editingProvider && (
             <div className={`${AI_CARD_CLASS} space-y-2`}>
               <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-foreground">Edit Provider</p>
+                <p className="text-sm font-semibold text-foreground">{t("settings.edit")}</p>
                 <button
                   type="button"
                   className="text-sm text-foreground transition-colors duration-200 hover:text-secondary"
                   onClick={() => setEditingProviderId(null)}
                 >
-                  Done
+                  {t("common.close")}
                 </button>
               </div>
 
               <div className="grid grid-cols-1 gap-2">
                 <div className="space-y-1">
-                  <p className={AI_SUBTITLE_CLASS}>Provider Name</p>
+                  <p className={AI_SUBTITLE_CLASS}>{t("settings.providerName")}</p>
                   <input
                     className={AI_INPUT_CLASS}
                     value={editingProvider.name}
@@ -899,7 +926,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className={AI_SUBTITLE_CLASS}>Provider Type</p>
+                  <p className={AI_SUBTITLE_CLASS}>{t("settings.providerType")}</p>
                   <Select
                     value={editingProvider.provider_type}
                     onChange={(value) =>
@@ -915,7 +942,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className={AI_SUBTITLE_CLASS}>API Endpoint</p>
+                  <p className={AI_SUBTITLE_CLASS}>{t("settings.endpoint")}</p>
                   <input
                     className={AI_INPUT_CLASS}
                     value={editingProvider.api_base_url}
@@ -930,7 +957,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className={AI_SUBTITLE_CLASS}>API Key</p>
+                  <p className={AI_SUBTITLE_CLASS}>{t("settings.apiKey")}</p>
                   <input
                     className={AI_INPUT_CLASS}
                     type="password"
@@ -942,7 +969,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className={AI_SUBTITLE_CLASS}>Model</p>
+                  <p className={AI_SUBTITLE_CLASS}>{t("settings.model")}</p>
                   <input
                     className={AI_INPUT_CLASS}
                     value={editingProvider.model}
@@ -953,7 +980,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className={AI_SUBTITLE_CLASS}>max_tokens</p>
+                  <p className={AI_SUBTITLE_CLASS}>{t("settings.maxTokens")}</p>
                   <input
                     className={AI_INPUT_CLASS}
                     type="number"
@@ -969,7 +996,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className={AI_SUBTITLE_CLASS}>temperature</p>
+                  <p className={AI_SUBTITLE_CLASS}>{t("settings.temperature")}</p>
                   <input
                     className={AI_INPUT_CLASS}
                     type="number"
@@ -988,7 +1015,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   />
                 </div>
                 <div className="space-y-1">
-                  <p className={AI_SUBTITLE_CLASS}>timeout (ms)</p>
+                  <p className={AI_SUBTITLE_CLASS}>{t("settings.timeout")}</p>
                   <input
                     className={AI_INPUT_CLASS}
                     type="number"
@@ -1009,11 +1036,11 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
           <div className={`${AI_CARD_CLASS} grid grid-cols-1 gap-4`}>
             <p className="text-sm font-semibold text-foreground">
-              Provider Bindings (Built-In AI Functions)
+              {t("settings.providerBindings")}
             </p>
             <div className="grid grid-cols-1 gap-2">
               <div className="space-y-2 rounded-md bg-surface p-4">
-                <p className="text-xs text-foreground">Translation</p>
+                <p className="text-xs text-foreground">{t("aiBuiltinFunc.translate")}</p>
                 <Select
                   value={draftConfig.bindings.translation.instance_id}
                   onChange={(value) => {
@@ -1034,7 +1061,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 />
               </div>
               <div className="space-y-2 rounded-md bg-surface p-4">
-                <p className="text-xs text-foreground">Improve Writing</p>
+                <p className="text-xs text-foreground">{t("aiBuiltinFunc.improveWriting")}</p>
                 <Select
                   value={draftConfig.bindings.writing_improve.instance_id}
                   onChange={(value) => {
@@ -1055,7 +1082,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 />
               </div>
               <div className="space-y-2 rounded-md bg-surface p-4">
-                <p className="text-xs text-foreground">Optimize Prompt</p>
+                <p className="text-xs text-foreground">{t("aiBuiltinFunc.optimizePrompt")}</p>
                 <Select
                   value={draftConfig.bindings.prompt_optimize.instance_id}
                   onChange={(value) => {
@@ -1076,7 +1103,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 />
               </div>
               <div className="space-y-2 rounded-md bg-surface p-4">
-                <p className="text-xs text-foreground">TikTok Script</p>
+                <p className="text-xs text-foreground">{t("aiBuiltinFunc.tikTokScript")}</p>
                 <Select
                   value={draftConfig.bindings.tiktok_script.instance_id}
                   onChange={(value) => {
@@ -1097,7 +1124,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 />
               </div>
               <div className="space-y-2 rounded-md bg-surface p-4">
-                <p className="text-xs text-foreground">X Post</p>
+                <p className="text-xs text-foreground">{t("aiBuiltinFunc.xPost")}</p>
                 <Select
                   value={draftConfig.bindings.x_post.instance_id}
                   onChange={(value) => {
@@ -1121,11 +1148,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           </div>
 
           <div className={`${AI_CARD_CLASS} grid grid-cols-1 gap-4`}>
-            <p className="text-sm font-semibold text-foreground">
-              Parameters (Built-In AI Functions)
-            </p>
+            <p className="text-sm font-semibold text-foreground">{t("settings.parameters")}</p>
             <div className="space-y-2 rounded-md bg-surface p-4">
-              <p className="text-xs text-foreground">Translation: Target Language</p>
+              <p className="text-xs text-foreground">{t("settings.translationLanguages")}</p>
               <input
                 className={AI_INPUT_CLASS}
                 value={translationPriorityInput}
@@ -1158,7 +1183,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             </div>
 
             {renderSegmentedControl({
-              label: "Improve Writing: Tone",
+              label: t("settings.toneOutput"),
               labelClassName: "text-xs text-foreground",
               options: WRITING_TONE_OPTIONS,
               value: draftConfig.function_params.writing_improve.tone,
@@ -1196,7 +1221,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             })}
 
             {renderSegmentedControl({
-              label: "TikTok Script: Duration",
+              label: t("settings.duration"),
               labelClassName: "text-xs text-foreground",
               options: TIKTOK_SCRIPT_DURATION_OPTIONS,
               value: draftConfig.function_params.tiktok_script.duration,
@@ -1273,10 +1298,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           </div>
 
           <div className={`${AI_CARD_CLASS} grid grid-cols-1 gap-4`}>
-            <p className="text-sm font-semibold text-foreground">
-              System Prompts (Built-In AI Functions)
-            </p>
-            {AI_SYSTEM_PROMPT_SECTIONS.map(({ functionType, title, description }) => {
+            <p className="text-sm font-semibold text-foreground">{t("settings.systemPrompts")}</p>
+            {getAiSystemPromptSection(t).map(({ functionType, title, description }) => {
               const functionParams = draftConfig.function_params[functionType];
               const overrideValue = functionParams.system_prompt_override;
               const isCustom = hasCustomSystemPrompt(overrideValue);
@@ -1313,7 +1336,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                       }}
                       disabled={!isCustom}
                     >
-                      Restore Default
+                      {t("settings.restoreDefault")}
                     </button>
                   </div>
                   <textarea
@@ -1343,7 +1366,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
           <div className={`${AI_CARD_CLASS} grid grid-cols-1 gap-4`}>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-foreground">Custom Functions</p>
+              <p className="text-sm font-semibold text-foreground">
+                {t("settings.customFunctions")}
+              </p>
               <ModalButton
                 type="button"
                 variant="secondary"
@@ -1351,13 +1376,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 className="px-3 py-2 text-xs !rounded-sm"
                 onClick={handleAddCustomFunction}
               >
-                Add Function
+                {t("settings.addCustomFunction")}
               </ModalButton>
             </div>
 
             {customFunctions.length === 0 ? (
               <div className="rounded-md bg-surface p-4 text-xs text-foreground-variant">
-                No custom functions yet.
+                {t("settings.noProviders")}
               </div>
             ) : (
               customFunctions.map((customFunction) => {
@@ -1406,7 +1431,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                           }
                           disabled={!hasInputPlaceholder}
                         >
-                          {customFunction.enabled ? "ENABLED" : "DISABLED"}
+                          {customFunction.enabled
+                            ? t("settings.enabled").toUpperCase()
+                            : t("settings.disabled").toUpperCase()}
                         </button>
                         <button
                           type="button"
@@ -1574,16 +1601,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             onClick={handleOpenUserGuideFromSettings}
           >
             <UserGuide className="h-4 w-4" />
-            User Guide
+            {t("settings.userGuide")}
           </ModalButton>
           <div className={PANEL_CLASS}>
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-sm text-foreground">License Status</p>
+                <p className="text-sm text-foreground">{t("settings.licenseStatus")}</p>
                 <p className="text-xs text-foreground-variant mt-1">
-                  {isPremium
-                    ? "Pro is active on this device."
-                    : "You're on the Free plan. Activate Pro for full access with no limits."}
+                  {isPremium ? t("settings.proActive") : t("settings.freePlan")}
                 </p>
               </div>
               <ModalButton
@@ -1594,7 +1619,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 onClick={handleOpenLicenseManagerFromSettings}
               >
                 {isPremium ? <CrownIcon className="h-4 w-4" /> : <KeyIcon className="h-4 w-4" />}
-                {isPremium ? "View License" : "Activate Pro"}
+                {isPremium ? t("settings.viewLicense") : t("settings.activatePro")}
               </ModalButton>
             </div>
           </div>
@@ -1603,7 +1628,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
       <ModalActions>
         <ModalButton type="button" variant="surface" onClick={handleModalClose}>
-          Close
+          {t("common.close")}
         </ModalButton>
       </ModalActions>
     </ModalTemplate>

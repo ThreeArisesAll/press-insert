@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "./testUtils";
 import { InputIndicator } from "../components/InputIndicator";
 import type { LocateResult } from "../hooks/useQuickInsert";
 import type { Content } from "../types";
 
 const buildLocateResult = (
-  overrides: Partial<LocateResult & { cancel?: () => void }> = {}
+  overrides: Partial<LocateResult & { cancel?: () => void }> = {},
 ): LocateResult & { cancel?: () => void } => ({
   state: "inputting",
   inputBuffer: "12",
@@ -65,7 +65,7 @@ describe("InputIndicator", () => {
       <InputIndicator
         locateResult={buildLocateResult({ matchedContent })}
         contents={[matchedContent]}
-      />
+      />,
     );
 
     expect(screen.getByText("Content Preview")).toBeInTheDocument();

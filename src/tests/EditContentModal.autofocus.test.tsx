@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen } from "./testUtils";
 import { EditContentModal } from "../components/modals/EditContentModal";
 import type { Content } from "../types";
 
@@ -53,10 +53,10 @@ vi.mock("../utils/tauriEnvironment", () => ({
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
   useContentStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
-    selector ? selector(contentStoreState) : contentStoreState
+    selector ? selector(contentStoreState) : contentStoreState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
-    selector ? selector(appStoreState) : appStoreState
+    selector ? selector(appStoreState) : appStoreState,
   ),
 }));
 
@@ -94,7 +94,7 @@ describe("EditContentModal autofocus", () => {
 
     render(<EditContentModal />);
 
-    const input = screen.getByPlaceholderText("Enter text note...") as HTMLInputElement;
+    const input = screen.getByPlaceholderText("Add a text note (optional)") as HTMLInputElement;
     expect(input).toHaveFocus();
     expect(input.selectionStart).toBe(input.value.length);
     expect(input.selectionEnd).toBe(input.value.length);

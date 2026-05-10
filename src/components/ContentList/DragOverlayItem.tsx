@@ -9,6 +9,7 @@
  */
 
 import React, { useMemo } from "react";
+import { useI18n } from "../../i18n";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { getDragOverlayDisplayText } from "./contentUtils";
 import type { DragOverlayItemProps } from "./types";
@@ -23,6 +24,7 @@ import type { DragOverlayItemProps } from "./types";
  * - 源库名称（如果是跨库拖拽）
  */
 export const DragOverlayItem: React.FC<DragOverlayItemProps> = ({ content, sourceLibraryName }) => {
+  const { t } = useI18n();
   const displayText = useMemo(() => getDragOverlayDisplayText(content, 50), [content]);
 
   return (
@@ -33,7 +35,9 @@ export const DragOverlayItem: React.FC<DragOverlayItemProps> = ({ content, sourc
       <div className="flex-1 min-w-0">
         <p className="text-sm truncate">{displayText}</p>
         {sourceLibraryName && (
-          <p className="text-xs text-foreground-variant">From: {sourceLibraryName}</p>
+          <p className="text-xs text-foreground-variant">
+            {t("contentList.fromLibrary", { libraryName: sourceLibraryName })}
+          </p>
         )}
       </div>
     </div>

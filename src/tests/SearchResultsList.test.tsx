@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
   within,
-} from "@testing-library/react";
+} from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { SearchResultsList } from "../components/SearchResultsList";
@@ -80,7 +80,7 @@ describe("SearchResultsList", () => {
       />
     );
 
-    expect(screen.getByText("No matching content.")).toBeInTheDocument();
+    expect(screen.getByText("No matching content found.")).toBeInTheDocument();
   });
 
   it("renders original content item style with action buttons and keeps select behavior", () => {
@@ -216,7 +216,7 @@ describe("SearchResultsList", () => {
 
     fireEvent.click(
       within(secondRow as HTMLElement).getByRole("button", {
-        name: "Move to another library",
+        name: "Move to Another Library",
       })
     );
 

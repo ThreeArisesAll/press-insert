@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { invoke } from "@tauri-apps/api/core";
 import { CreateContentModal } from "../components/modals/CreateContentModal";
 
@@ -32,15 +32,15 @@ const mocked = vi.hoisted(() => {
 
   const useContentStore = Object.assign(
     vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
-      selector ? selector(contentStoreState) : contentStoreState
+      selector ? selector(contentStoreState) : contentStoreState,
     ),
-    { getState: () => contentStoreState }
+    { getState: () => contentStoreState },
   );
   const useAppStore = Object.assign(
     vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
-      selector ? selector(appStoreState) : appStoreState
+      selector ? selector(appStoreState) : appStoreState,
     ),
-    { getState: () => appStoreState }
+    { getState: () => appStoreState },
   );
 
   return {
@@ -70,7 +70,7 @@ vi.mock("../store/selectedContentSync", () => ({
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mocked.modalState),
   useLibraryStore: vi.fn((selector?: (state: typeof mocked.libraryState) => unknown) =>
-    selector ? selector(mocked.libraryState) : mocked.libraryState
+    selector ? selector(mocked.libraryState) : mocked.libraryState,
   ),
   useContentStore: mocked.useContentStore,
   useAppStore: mocked.useAppStore,

@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render } from "@testing-library/react";
+import { render } from "./testUtils";
 import { ContentList } from "../components/ContentList";
 import { DndContext } from "@dnd-kit/core";
 import type { Content } from "../types";
@@ -60,7 +60,7 @@ vi.mock("../store", () => ({
         openEditContentModal: (...args: unknown[]) => unknown;
         openMoveContentModal: (...args: unknown[]) => unknown;
         openDeleteContentModal: (...args: unknown[]) => unknown;
-      }) => unknown
+      }) => unknown,
     ) => {
       const state = {
         openEditContentModal: vi.fn(),
@@ -68,7 +68,7 @@ vi.mock("../store", () => ({
         openDeleteContentModal: vi.fn(),
       };
       return selector ? selector(state) : state;
-    }
+    },
   ),
   useAppStore: vi.fn(() => ({
     theme: "light",
@@ -76,11 +76,15 @@ vi.mock("../store", () => ({
   })),
   useProjectedDropPlacementStore: vi.fn(
     (selector: (state: typeof mockDropPlacementStore) => unknown) =>
-      selector(mockDropPlacementStore)
+      selector(mockDropPlacementStore),
   ),
   useSelectionStore: vi.fn((selector?: (state: typeof mockSelectionState) => unknown) => {
     return selector ? selector(mockSelectionState) : mockSelectionState;
   }),
+  useContentDragSelectionStore: vi.fn(() => ({
+    draggedContentIds: [] as number[],
+    sourceLibraryId: null as number | null,
+  })),
 }));
 
 // ============================================================================
@@ -126,7 +130,7 @@ describe("ContentList - Empty List (Real DnD)", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       // Should not have logged any errors
@@ -145,7 +149,7 @@ describe("ContentList - Empty List (Real DnD)", () => {
       const { rerender } = render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       // Initially has one item
@@ -156,7 +160,7 @@ describe("ContentList - Empty List (Real DnD)", () => {
       rerender(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       // Now should have no items

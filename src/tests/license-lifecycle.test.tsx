@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { LicenseManager } from "../components/LicenseManager";
 import { CreateLibraryModal } from "../components/modals/CreateLibraryModal";
 import type { ActivationResult, License } from "../types";
@@ -100,7 +100,7 @@ describe("License lifecycle UI logic", () => {
 
     expect(
       await screen.findByText(
-        /single-device lifetime license\. migration\/deactivation is disabled/i
+        /single-device lifetime license\. activate your license to enable all features/i
       )
     ).toBeInTheDocument();
     expect(screen.getByText("License Status")).toBeInTheDocument();

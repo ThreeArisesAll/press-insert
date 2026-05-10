@@ -1,4 +1,4 @@
-import { act } from "@testing-library/react";
+import { act } from "./testUtils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useContentDragSelectionStore } from "../store/useContentDragSelectionStore";
 

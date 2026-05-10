@@ -5,6 +5,7 @@ import ModalTemplate, {
   ModalSection,
   ModalFieldGroup,
 } from "./common/ModalTemplate";
+import { useI18n } from "../../i18n";
 
 export interface RenameLibraryModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
   libraryId,
   libraryName,
 }) => {
+  const { t } = useI18n();
   const [newName, setNewName] = useState(libraryName);
 
   useEffect(() => {
@@ -44,7 +46,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
       onClose={onClose}
       onConfirmShortcut={handleConfirm}
       isConfirmShortcutDisabled={isSaveDisabled}
-      title="Rename Library"
+      title={t("renameLibrary.title")}
       maxWidth="lg"
     >
       <ModalSection>
@@ -54,18 +56,20 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="Enter new name..."
+            placeholder={t("renameLibrary.placeholder")}
             className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
             maxLength={50}
             autoFocus
           />
-          <p className="text-xs text-foreground-variant text-right">{newName.length}/50</p>
+          <p className="text-xs text-foreground-variant text-right">
+            {t("renameLibrary.charCount", { length: newName.length })}
+          </p>
         </ModalFieldGroup>
       </ModalSection>
 
       <ModalActions className="mt-4">
         <ModalButton variant="surface" onClick={onClose} type="button">
-          Cancel
+          {t("renameLibrary.cancel")}
         </ModalButton>
         <ModalButton
           variant="secondary"
@@ -73,7 +77,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
           onClick={handleConfirm}
           disabled={isSaveDisabled}
         >
-          Save
+          {t("renameLibrary.save")}
         </ModalButton>
       </ModalActions>
     </ModalTemplate>

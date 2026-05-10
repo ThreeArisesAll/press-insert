@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockListen = vi.fn();
@@ -45,7 +45,7 @@ describe("useWindowBehaviorSync", () => {
       () =>
         new Promise<() => void>((resolve) => {
           resolveListen = resolve;
-        })
+        }),
     );
     mockInvoke.mockResolvedValue("always-on-top");
 

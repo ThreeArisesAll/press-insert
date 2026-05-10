@@ -21,6 +21,7 @@ import {
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { parseTagsInput } from "../../utils/tags";
+import { useI18n } from "../../i18n";
 
 type ContentType = Content["content_type"];
 
@@ -67,7 +68,7 @@ function buildCreateInput(
   contentType: ContentType,
   textContent: string,
   noteText: string,
-  persistedPaths: PersistedPaths
+  persistedPaths: PersistedPaths,
 ): CreateContentInput {
   const trimmedNoteText = noteText.trim() || null;
 
@@ -125,7 +126,7 @@ function buildLocalContent(
   rapidId: number,
   position: number,
   tags: string[],
-  input: CreateContentInput
+  input: CreateContentInput,
 ): Content {
   return {
     id: localId,
@@ -146,16 +147,19 @@ function buildLocalContent(
   };
 }
 
-function getNotePlaceholder(contentType: Exclude<ContentType, "text">): string {
-  void contentType;
-  return "Enter text note...";
-}
-
 export function CreateContentModal(): React.JSX.Element {
+  const { t } = useI18n();
   const { isCreateContentModalOpen, closeCreateContentModal } = useModalStore();
   const selectedLibraryId = useLibraryStore((s) => s.selectedLibraryId);
   const setLastAddedContentId = useContentStore((s) => s.setLastAddedContentId);
   const isDesktopApp = isTauriEnvironment();
+
+  const contentTypeLabels: Record<string, string> = {
+    text: t("createContent.tabText"),
+    image: t("createContent.tabImage"),
+    video: t("createContent.tabVideo"),
+    audio: t("createContent.tabAudio"),
+  };
 
   const [contentType, setContentType] = useState<"text" | "image" | "video" | "audio">("text");
   const [textContent, setTextContent] = useState("");
@@ -257,7 +261,7 @@ export function CreateContentModal(): React.JSX.Element {
       setSelectedImageFile(file);
       closeImagePreview();
     },
-    [imagePreviewUrl, closeImagePreview]
+    [imagePreviewUrl, closeImagePreview],
   );
 
   const handleNoteImageSelect = useCallback(
@@ -272,7 +276,7 @@ export function CreateContentModal(): React.JSX.Element {
       setSelectedNoteImageFile(file);
       closeImagePreview();
     },
-    [noteImagePreviewUrl, closeImagePreview]
+    [noteImagePreviewUrl, closeImagePreview],
   );
 
   const handleRemoveNoteImage = useCallback(() => {
@@ -360,7 +364,7 @@ export function CreateContentModal(): React.JSX.Element {
       setVideoPreviewUrl(URL.createObjectURL(file));
       closeVideoPreview();
     },
-    [videoPreviewUrl, closeVideoPreview]
+    [videoPreviewUrl, closeVideoPreview],
   );
 
   const handleAudioSelect = useCallback(
@@ -375,7 +379,7 @@ export function CreateContentModal(): React.JSX.Element {
       setAudioPreviewUrl(URL.createObjectURL(file));
       closeAudioPreview();
     },
-    [audioPreviewUrl, closeAudioPreview]
+    [audioPreviewUrl, closeAudioPreview],
   );
 
   useEffect(() => {
@@ -390,7 +394,7 @@ export function CreateContentModal(): React.JSX.Element {
   const getHeadInsertionPosition = useCallback(
     (existingContents: Content[], libraryId: number): number => {
       const libraryContents = existingContents.filter(
-        (content) => content.library_id === libraryId
+        (content) => content.library_id === libraryId,
       );
       const nonStarredContents = libraryContents.filter((content) => !content.is_starred);
       if (nonStarredContents.length > 0) {
@@ -398,11 +402,11 @@ export function CreateContentModal(): React.JSX.Element {
       }
       const maxPosition = libraryContents.reduce(
         (max, content) => Math.max(max, content.position),
-        -1
+        -1,
       );
       return maxPosition + 1;
     },
-    []
+    [],
   );
 
   const insertContentToStores = useCallback((newContent: Content) => {
@@ -410,7 +414,7 @@ export function CreateContentModal(): React.JSX.Element {
     const appStoreState = useAppStore.getState();
 
     contentStoreState.setContents(
-      insertContentWithPositionShift(contentStoreState.contents, newContent)
+      insertContentWithPositionShift(contentStoreState.contents, newContent),
     );
     appStoreState.setContents(insertContentWithPositionShift(appStoreState.contents, newContent));
   }, []);
@@ -522,10 +526,10 @@ export function CreateContentModal(): React.JSX.Element {
           const contentStoreState = useContentStore.getState();
           const appStoreState = useAppStore.getState();
           contentStoreState.setContents(
-            mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents)
+            mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents),
           );
           appStoreState.setContents(
-            mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents)
+            mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents),
           );
         } catch (refreshError) {
           console.error("Failed to refresh library after content creation:", refreshError);
@@ -547,7 +551,7 @@ export function CreateContentModal(): React.JSX.Element {
     const nextRapidId =
       existingContents.reduce(
         (maxId, content) => Math.max(maxId, content.rapid_id ?? content.id),
-        0
+        0,
       ) + 1;
     const insertionPosition = getHeadInsertionPosition(existingContents, selectedLibraryId);
     const newContent = buildLocalContent(
@@ -556,7 +560,7 @@ export function CreateContentModal(): React.JSX.Element {
       nextRapidId,
       insertionPosition,
       parsedTags,
-      createInput
+      createInput,
     );
 
     if (
@@ -614,7 +618,7 @@ export function CreateContentModal(): React.JSX.Element {
         <TextareaWithExpandButton
           value={textContent}
           onChange={setTextContent}
-          placeholder="Enter text content..."
+          placeholder={t("createContent.textPlaceholder")}
           source="create"
           autoFocus
         />
@@ -623,11 +627,11 @@ export function CreateContentModal(): React.JSX.Element {
           inputRef={noteImageInputRef}
           onFileChange={handleNoteImageSelect}
           previewSrc={noteImagePreviewUrl}
-          previewAlt="Note preview"
-          previewButtonAriaLabel="Open note image preview"
+          previewAlt={t("createContent.imagePreview")}
+          previewButtonAriaLabel={t("createContent.clickToPreviewImage")}
           onOpenPreview={() => openImagePreview(noteImagePreviewUrl)}
           onOpenFilePicker={() => noteImageInputRef.current?.click()}
-          emptyStateLabel="Click to upload note image"
+          emptyStateLabel={t("createContent.uploadNoteImage")}
           removeAction={
             noteImagePreviewUrl ? (
               <button
@@ -635,7 +639,7 @@ export function CreateContentModal(): React.JSX.Element {
                 className="text-xs text-foreground-variant hover:text-primary transition-colors duration-200"
                 onClick={handleRemoveNoteImage}
               >
-                REMOVE
+                {t("common.remove")}
               </button>
             ) : undefined
           }
@@ -658,21 +662,21 @@ export function CreateContentModal(): React.JSX.Element {
             <button
               type="button"
               onClick={() => openImagePreview(imagePreviewUrl)}
-              aria-label="Open image preview"
+              aria-label={t("createContent.clickToPreviewImage")}
               className="rounded-[6px] perfect-flat"
             >
               <img
                 src={imagePreviewUrl}
-                alt="Preview"
+                alt={t("createContent.imagePreview")}
                 className="max-h-24 object-contain rounded-[6px]"
               />
             </button>
           )}
           onOpenFilePicker={() => fileInputRef.current?.click()}
-          uploadLabel="Click to upload image file"
+          uploadLabel={t("createContent.uploadFile")}
           noteValue={noteText}
           onNoteChange={setNoteText}
-          notePlaceholder={getNotePlaceholder(contentType)}
+          notePlaceholder={t("contentMedia.textNotePlaceholder")}
           source="create"
           autoFocusNoteInput
         />
@@ -690,7 +694,7 @@ export function CreateContentModal(): React.JSX.Element {
             <button
               type="button"
               onClick={() => openVideoPreview(videoPreviewUrl)}
-              aria-label="Open video preview"
+              aria-label={t("createContent.videoPreview")}
               className="group relative rounded-[6px] perfect-flat"
             >
               <video
@@ -719,11 +723,11 @@ export function CreateContentModal(): React.JSX.Element {
             </button>
           )}
           onOpenFilePicker={() => videoInputRef.current?.click()}
-          uploadLabel="Click to upload video file"
-          changeButtonAriaLabel="Click to change video"
+          uploadLabel={t("createContent.uploadFile")}
+          changeButtonAriaLabel={t("contentMedia.changeFile")}
           noteValue={noteText}
           onNoteChange={setNoteText}
-          notePlaceholder={getNotePlaceholder(contentType)}
+          notePlaceholder={t("contentMedia.textNotePlaceholder")}
           source="create"
           autoFocusNoteInput
         />
@@ -741,7 +745,7 @@ export function CreateContentModal(): React.JSX.Element {
             <button
               type="button"
               onClick={() => openAudioPreview(audioPreviewUrl)}
-              aria-label="Open audio preview"
+              aria-label={t("createContent.clickToPreviewImage")}
               className="group relative h-24 w-24 rounded-[6px] overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
             >
               <span
@@ -777,10 +781,10 @@ export function CreateContentModal(): React.JSX.Element {
             </button>
           )}
           onOpenFilePicker={() => audioInputRef.current?.click()}
-          uploadLabel="Click to upload audio file"
+          uploadLabel={t("createContent.uploadFile")}
           noteValue={noteText}
           onNoteChange={setNoteText}
-          notePlaceholder={getNotePlaceholder(contentType)}
+          notePlaceholder={t("contentMedia.textNotePlaceholder")}
           source="create"
           autoFocusNoteInput
         />
@@ -797,15 +801,15 @@ export function CreateContentModal(): React.JSX.Element {
         onClose={handleClose}
         onConfirmShortcut={handleSubmit}
         isConfirmShortcutDisabled={isSubmitDisabled}
-        title="Create Content"
+        title={t("createContent.title")}
         maxWidth="lg"
         footer={
           <ModalActions>
             <ModalButton variant="surface" onClick={handleClose}>
-              Cancel
+              {t("createContent.cancel")}
             </ModalButton>
             <ModalButton variant="secondary" onClick={handleSubmit} disabled={isSubmitDisabled}>
-              <span>Create</span>
+              <span>{t("createContent.create")}</span>
             </ModalButton>
           </ModalActions>
         }
@@ -825,7 +829,7 @@ export function CreateContentModal(): React.JSX.Element {
                 .join(" ")}
             >
               <Icon className="w-4 h-4" />
-              <span>{label}</span>
+              <span>{contentTypeLabels[type]}</span>
             </button>
           ))}
         </div>
@@ -834,14 +838,14 @@ export function CreateContentModal(): React.JSX.Element {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-foreground">Tags (Optional)</p>
+            <p className="text-sm text-foreground">{t("createContent.tags")}</p>
             {tagsInput.trim() ? (
               <button
                 type="button"
                 onClick={() => setTagsInput("")}
                 className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary"
               >
-                REMOVE
+                {t("common.remove")}
               </button>
             ) : null}
           </div>
@@ -849,7 +853,7 @@ export function CreateContentModal(): React.JSX.Element {
             type="text"
             value={tagsInput}
             onChange={(event) => setTagsInput(event.target.value)}
-            placeholder="e.g. work, invoice, urgent"
+            placeholder={t("createContent.tagsPlaceholder")}
             className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
           />
         </div>

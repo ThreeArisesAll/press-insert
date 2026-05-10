@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act } from "./testUtils";
 import { LibraryDndContext } from "../components/LibraryDndContext";
 import type { Content, Library } from "../types";
 import {

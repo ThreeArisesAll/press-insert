@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useI18n } from "../../i18n";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 
 export interface UserGuideModalProps {
@@ -18,126 +19,30 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
   onCreateLibrary,
   defaultHideOnStartup = false,
 }) => {
+  const { t } = useI18n();
   const [currentStep, setCurrentStep] = useState(0);
   const [hideOnStartup, setHideOnStartup] = useState(defaultHideOnStartup);
 
   const steps = [
     {
-      title: "# Organize Content with Libraries",
-      description: (
-        <div className="space-y-2.5">
-          <p>
-            - Create libraries by workflow (for example, prompts, support replies, and outreach
-            scripts) so your frequently used content is easy to organize.
-          </p>
-          <p>
-            - Each content item has a global Rapid ID, and each library can hold{" "}
-            <code className="px-1 rounded bg-surface-variant">text</code>,{" "}
-            <code className="px-1 rounded bg-surface-variant">image</code>,{" "}
-            <code className="px-1 rounded bg-surface-variant">video</code>, and{" "}
-            <code className="px-1 rounded bg-surface-variant">audio</code> items.
-          </p>
-          <p>
-            - Star frequently used items to keep them visible at the top and reduce lookup time.
-          </p>
-          <p>- Move items between libraries at any time as your workflow evolves.</p>
-        </div>
-      ),
+      title: t("userGuide.step1Title"),
+      description: <p>{t("userGuide.step1Desc")}</p>,
     },
     {
-      title: "# Quick Insert Basics",
-      description: (
-        <div className="space-y-2.5">
-          <p>
-            - Press <code className="px-1 rounded bg-surface-variant">Insert</code> from any app to
-            open Press Insert instantly.
-          </p>
-          <p>
-            - Use <code className="px-1 rounded bg-surface-variant">ArrowUp</code> /{" "}
-            <code className="px-1 rounded bg-surface-variant">ArrowDown</code> to navigate in the
-            main content list or search/filter results, and{" "}
-            <code className="px-1 rounded bg-surface-variant">PageUp</code> /{" "}
-            <code className="px-1 rounded bg-surface-variant">PageDown</code> to jump 10 items at a
-            time.
-          </p>
-          <p>
-            - Press <code className="px-1 rounded bg-surface-variant">Enter</code> to insert the
-            selected item, or <code className="px-1 rounded bg-surface-variant">Middle-Click</code>{" "}
-            on an item to insert it with your mouse.
-          </p>
-        </div>
-      ),
+      title: t("userGuide.step2Title"),
+      description: <p>{t("userGuide.step2Desc")}</p>,
     },
     {
-      title: "# Quick Insert by Rapid ID",
-      description: (
-        <div className="space-y-2.5">
-          <p>
-            - Every item has a global Rapid ID. Type{" "}
-            <code className="px-1 rounded bg-surface-variant">0-9</code> (up to 6 digits) to locate
-            that item without browsing.
-          </p>
-          <p>
-            - Press <code className="px-1 rounded bg-surface-variant">Enter</code> to insert it
-            immediately.
-          </p>
-          <p>
-            - In every insert flow, Press Insert sends the matched text or media payload as-is.
-            Whether the target app accepts text, image, video, or audio is determined by that app,
-            not by Press Insert.
-          </p>
-        </div>
-      ),
+      title: t("userGuide.step3Title"),
+      description: <p>{t("userGuide.step3Desc")}</p>,
     },
     {
-      title: "# Compose with Combo Insert",
-      description: (
-        <div className="space-y-2.5">
-          <p>
-            - Press <code className="px-1 rounded bg-surface-variant">-</code> to enter Combo Insert
-            mode and build one insertion from multiple items.
-          </p>
-          <p>
-            - Type a Rapid ID, then press <code className="px-1 rounded bg-surface-variant">+</code>{" "}
-            to continue with the next one.
-          </p>
-          <p>
-            - Example: in Combo Insert mode, enter{" "}
-            <code className="px-1 rounded bg-surface-variant">12+57+309</code>, then press{" "}
-            <code className="px-1 rounded bg-surface-variant">Enter</code> to insert all three
-            content items in order.
-          </p>
-          <p>
-            - Combo Insert supports text, image, video, and audio in one sequence. Text spacing
-            between items follows the{" "}
-            <code className="px-1 rounded bg-surface-variant">Auto-Space</code> setting in Settings
-            &gt; Behavior.
-          </p>
-        </div>
-      ),
+      title: t("userGuide.step4Title"),
+      description: <p>{t("userGuide.step4Desc")}</p>,
     },
     {
-      title: "# Use Direct Insert",
-      description: (
-        <div className="space-y-2.5">
-          <p>
-            - In other apps, type tokens such as{" "}
-            <code className="px-1 rounded bg-surface-variant">*-12</code> or{" "}
-            <code className="px-1 rounded bg-surface-variant">*-12+57+309</code> and press Enter,
-            Press Insert will replace the token with matched content in order by Rapid ID.
-          </p>
-          <p>
-            - If matched content includes template variables, Press Insert asks you for values
-            before insertion. If lookup fails (for example, an ID is missing), Press Insert shows an
-            error notice. For lookup failures tied to the trigger IDs, it also clears the trigger
-            text so you can retry quickly.
-          </p>
-          <p>
-            - On macOS, Press Insert may fall back from window-level confirmation to
-            application-level confirmation.
-          </p>
-        </div>
-      ),
+      title: t("userGuide.step5Title"),
+      description: <p>{t("userGuide.step5Desc")}</p>,
     },
   ];
 
@@ -177,17 +82,17 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       maxWidth="md"
       className="h-[32rem] max-h-[90vh] overflow-hidden flex flex-col"
       bodyClassName="flex-1 min-h-0 flex flex-col"
-      closeAriaLabel="Close"
+      closeAriaLabel={t("modalTemplate.close")}
       footer={
         <>
           <ModalActions align="center">
             {currentStep > 0 && (
               <ModalButton onClick={handlePrevious} variant="surface">
-                Previous
+                {t("userGuide.previous")}
               </ModalButton>
             )}
             <ModalButton onClick={handleNext} variant="secondary">
-              {currentStep === steps.length - 1 ? "Get Started" : "Next"}
+              {currentStep === steps.length - 1 ? t("userGuide.getStarted") : t("userGuide.next")}
             </ModalButton>
           </ModalActions>
 
@@ -198,7 +103,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
               onChange={(event) => setHideOnStartup(event.target.checked)}
               className="h-3 w-3 appearance-none rounded-full border-2 border-foreground-variant checked:border-foreground-variant checked:bg-primary perfect-flat"
             />
-            <span>Don&apos;t show User Guide on next startup</span>
+            <span>{t("userGuide.hideOnStartup")}</span>
           </label>
         </>
       }
@@ -212,8 +117,8 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
               index === currentStep
                 ? "w-8 bg-secondary"
                 : index < currentStep
-                ? "w-2 bg-secondary"
-                : "w-2 bg-surface-variant"
+                  ? "w-2 bg-secondary"
+                  : "w-2 bg-surface-variant"
             }`}
           />
         ))}

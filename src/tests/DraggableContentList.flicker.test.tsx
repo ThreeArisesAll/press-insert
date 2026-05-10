@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { render, act, fireEvent, screen, waitFor } from "./testUtils";
 import { DndContext, useDndMonitor } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import type { DraggableAttributes } from "@dnd-kit/core";
 import type { Content } from "../types";
 import { ContentList } from "../components/ContentList";
-import { useContentStore, useModalStore, useProjectedDropPlacementStore } from "../store";
+import { useContentStore, useModalStore, useProjectedDropPlacementStore, useSelectionStore } from "../store";
 
 vi.mock("@dnd-kit/sortable", async () => {
   const actual = await vi.importActual<typeof import("@dnd-kit/sortable")>("@dnd-kit/sortable");
@@ -97,6 +97,7 @@ describe("ContentList - simple drag visuals", () => {
     useContentStore.setState({ selectedContentId: null });
     useModalStore.getState().closeAllModals();
     useModalStore.setState({ externalDialogOpenCount: 0 });
+    useSelectionStore.getState().clearSelection();
     useProjectedDropPlacementStore.getState().clearAllProjectedDropPlacements();
 
     vi.mocked(useDndMonitor).mockImplementation((callbacks) => {
@@ -126,7 +127,7 @@ describe("ContentList - simple drag visuals", () => {
       </DndContext>
     );
 
-    const aiButtons = screen.getAllByRole("button", { name: "AI actions" });
+    const aiButtons = screen.getAllByRole("button", { name: "AI Actions" });
     expect(aiButtons.length).toBeGreaterThan(0);
     fireEvent.click(aiButtons[0]);
 
@@ -182,7 +183,7 @@ describe("ContentList - simple drag visuals", () => {
     ) as HTMLElement | null;
     expect(secondListElement).toBeTruthy();
     expect(secondListElement).not.toBe(firstListElement);
-    expect(screen.getByAltText("Content preview")).toBeInTheDocument();
+    expect(screen.getByAltText("Image preview")).toBeInTheDocument();
   });
 
   it("hides active source item, shows drop line only for same-library reorder, and restores on drag end", () => {
@@ -684,6 +685,7 @@ describe("ContentList - simple drag visuals", () => {
 
   it("does not navigate with ArrowDown when any modal is open", () => {
     useContentStore.setState({ selectedContentId: 2 });
+    useSelectionStore.setState({ selectedContentIds: [2], selectionScope: "content-list" });
     useModalStore.setState({ isCreateContentModalOpen: true });
 
     render(
@@ -706,6 +708,7 @@ describe("ContentList - simple drag visuals", () => {
 
   it("does not navigate when ArrowDown comes from an editable target", () => {
     useContentStore.setState({ selectedContentId: 2 });
+    useSelectionStore.setState({ selectedContentIds: [2], selectionScope: "content-list" });
 
     render(
       <DndContext onDragEnd={vi.fn()}>

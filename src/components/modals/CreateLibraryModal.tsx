@@ -8,6 +8,7 @@ import ModalTemplate, {
 } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { openPurchasePage } from "../../utils/externalLinks";
+import { useI18n } from "../../i18n";
 
 export interface CreateLibraryModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
   isPremiumUser = false,
   maxFreeLibraries = 1,
 }) => {
+  const { t } = useI18n();
   const [libraryName, setLibraryName] = useState("");
   const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -113,7 +115,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
             }
       }
       isConfirmShortcutDisabled={!showUpgradePrompt && (!libraryName.trim() || isCreating)}
-      title="Create New Library"
+      title={t("createLibrary.title")}
       maxWidth="lg"
     >
       {!showUpgradePrompt ? (
@@ -130,7 +132,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
                   setLibraryName(e.target.value);
                   setError(null);
                 }}
-                placeholder="Enter library name..."
+                placeholder={t("createLibrary.placeholder")}
                 className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat disabled:opacity-50"
                 maxLength={50}
                 autoFocus
@@ -140,13 +142,17 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
                 <p className="text-xs text-foreground-variant">
                   {!isPremiumUser && (
                     <>
-                      Free plan includes {maxFreeLibraries} custom{" "}
-                      {maxFreeLibraries === 1 ? "library" : "libraries"} (current:{" "}
-                      {customLibraryCount}/{maxFreeLibraries})
+                      {t("createLibrary.limitMessage", {
+                        n: maxFreeLibraries,
+                        current: customLibraryCount,
+                        limit: maxFreeLibraries,
+                      })}
                     </>
                   )}
                 </p>
-                <p className="text-xs text-foreground-variant ml-auto">{libraryName.length}/50</p>
+                <p className="text-xs text-foreground-variant ml-auto">
+                  {t("createLibrary.charCount", { length: libraryName.length })}
+                </p>
               </div>
             </ModalFieldGroup>
 
@@ -157,7 +163,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
           {/* Action buttons */}
           <ModalActions className="mt-4">
             <ModalButton variant="surface" onClick={onClose} type="button" disabled={isCreating}>
-              Cancel
+              {t("createLibrary.cancel")}
             </ModalButton>
             <ModalButton
               variant="secondary"
@@ -189,10 +195,10 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
                       d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                     ></path>
                   </svg>
-                  Creating...
+                  {t("createLibrary.creating")}
                 </>
               ) : (
-                "Create"
+                t("createLibrary.create")
               )}
             </ModalButton>
           </ModalActions>
@@ -200,23 +206,19 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       ) : (
         <>
           {/* Description for upgrade prompt */}
-          <ModalAlert>
-            You have reached the free plan limit ({maxFreeLibraries} custom{" "}
-            {maxFreeLibraries === 1 ? "library" : "libraries"}). Activate your license to create
-            unlimited libraries.
-          </ModalAlert>
+          <ModalAlert>{t("createLibrary.upgradePrompt")}</ModalAlert>
 
           {/* Action buttons for upgrade */}
           <ModalActions className="mt-4">
             <ModalButton variant="surface" onClick={onClose} className="whitespace-nowrap min-w-0">
-              Cancel
+              {t("createLibrary.cancel")}
             </ModalButton>
             <ModalButton
               variant="secondary"
               onClick={handleUpgradeClick}
               className="whitespace-nowrap min-w-0"
             >
-              Get a License Key
+              {t("createLibrary.getLicense")}
             </ModalButton>
           </ModalActions>
         </>

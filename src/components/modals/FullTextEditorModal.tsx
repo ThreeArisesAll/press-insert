@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useRef } from "react";
 import { useModalStore } from "../../store";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import { placeTextCursorAtEnd } from "./shared/placeTextCursorAtEnd";
+import { useI18n } from "../../i18n";
 
 /**
  * FullTextEditorModal Component
  * Modal for editing long text content with a larger, more comfortable textarea
  */
 export const FullTextEditorModal: React.FC = () => {
+  const { t } = useI18n();
   const {
     isFullTextEditorModalOpen,
     longTextEditValue,
@@ -55,7 +57,7 @@ export const FullTextEditorModal: React.FC = () => {
         shouldPlaceCursorAtEndRef.current = false;
       }
     },
-    [longTextEditValue]
+    [longTextEditValue],
   );
 
   const handleClose = useCallback(() => {
@@ -77,15 +79,15 @@ export const FullTextEditorModal: React.FC = () => {
       isOpen={isFullTextEditorModalOpen}
       onClose={handleClose}
       onConfirmShortcut={handleSave}
-      title="Edit Text"
+      title={t("fullTextEditor.title")}
       maxWidth="full"
       footer={
         <ModalActions>
           <ModalButton variant="surface" onClick={handleClose}>
-            Cancel
+            {t("fullTextEditor.cancel")}
           </ModalButton>
           <ModalButton variant="secondary" onClick={handleSave}>
-            Save
+            {t("fullTextEditor.save")}
           </ModalButton>
         </ModalActions>
       }

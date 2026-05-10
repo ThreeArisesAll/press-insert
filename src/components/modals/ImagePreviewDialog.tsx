@@ -1,6 +1,7 @@
 import React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "../icons";
+import { useI18n } from "../../i18n";
 
 interface ImagePreviewDialogProps {
   isOpen: boolean;
@@ -15,10 +16,15 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
   isOpen,
   onOpenChange,
   imageSrc,
-  alt = "Image preview",
-  title = "Image Preview",
-  closeAriaLabel = "Close preview",
+  alt: altProp,
+  title: titleProp,
+  closeAriaLabel: closeAriaLabelProp,
 }) => {
+  const { t } = useI18n();
+  const title = titleProp ?? t("previewDialog.imageTitle");
+  const alt = altProp ?? t("previewDialog.imageLabel");
+  const closeAriaLabel = closeAriaLabelProp ?? t("previewDialog.closePreview");
+
   if (!imageSrc) {
     return null;
   }
@@ -46,7 +52,7 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Image preview for selected file
+            {t("previewDialog.imageDesc")}
           </Dialog.Description>
 
           <Dialog.Close asChild>

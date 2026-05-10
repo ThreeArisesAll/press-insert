@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook } from "./testUtils";
 import { useSelectionStore } from "../store/useSelectionStore";
 
 describe("useSelectionStore", () => {

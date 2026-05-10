@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useI18n } from "../../i18n";
 import { stopGlobalKeydownDispatch } from "../../hooks/useGlobalKeydown";
 
 type SelectValue = string | number;
@@ -30,7 +31,7 @@ const findFirstEnabledIndex = (options: SelectOption[]): number =>
 const findNextEnabledIndex = (
   options: SelectOption[],
   startIndex: number,
-  step: 1 | -1
+  step: 1 | -1,
 ): number => {
   if (options.length === 0) {
     return -1;
@@ -52,15 +53,20 @@ export const Select: React.FC<SelectProps> = ({
   value,
   options,
   onChange,
-  placeholder = "Select an option",
-  emptyLabel = "No options available",
-  noResultsLabel = "No matching results.",
+  placeholder: placeholderProp,
+  emptyLabel: emptyLabelProp,
+  noResultsLabel: noResultsLabelProp,
   searchable = false,
-  searchPlaceholder = "Search...",
+  searchPlaceholder: searchPlaceholderProp,
   disabled = false,
   className = "",
   menuClassName = "",
 }) => {
+  const { t } = useI18n();
+  const placeholder = placeholderProp ?? t("select.placeholder");
+  const emptyLabel = emptyLabelProp ?? t("select.noOptions");
+  const noResultsLabel = noResultsLabelProp ?? t("select.noResults");
+  const searchPlaceholder = searchPlaceholderProp ?? t("select.searchPlaceholder");
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -78,11 +84,11 @@ export const Select: React.FC<SelectProps> = ({
 
   const selectedOption = useMemo(
     () => options.find((option) => option.value === value) ?? null,
-    [options, value]
+    [options, value],
   );
   const selectedEnabledIndex = useMemo(
     () => visibleOptions.findIndex((option) => option.value === value && !option.disabled),
-    [value, visibleOptions]
+    [value, visibleOptions],
   );
   const hasEnabledOption = useMemo(() => options.some((option) => !option.disabled), [options]);
   const isTriggerDisabled = disabled || !hasEnabledOption;
@@ -116,7 +122,7 @@ export const Select: React.FC<SelectProps> = ({
     }
 
     setActiveIndex(
-      selectedEnabledIndex >= 0 ? selectedEnabledIndex : findFirstEnabledIndex(visibleOptions)
+      selectedEnabledIndex >= 0 ? selectedEnabledIndex : findFirstEnabledIndex(visibleOptions),
     );
   }, [isOpen, selectedEnabledIndex, visibleOptions]);
 
@@ -142,7 +148,7 @@ export const Select: React.FC<SelectProps> = ({
       setIsOpen(false);
       triggerRef.current?.focus();
     },
-    [onChange]
+    [onChange],
   );
 
   const handleTriggerClick = useCallback(() => {
@@ -216,7 +222,7 @@ export const Select: React.FC<SelectProps> = ({
         setIsOpen(true);
       }
     },
-    [activeIndex, canInteract, isOpen, selectOption, selectedEnabledIndex, visibleOptions]
+    [activeIndex, canInteract, isOpen, selectOption, selectedEnabledIndex, visibleOptions],
   );
 
   const handleSearchInputKeyDown = useCallback(
@@ -254,7 +260,7 @@ export const Select: React.FC<SelectProps> = ({
         selectOption(visibleOptions[nextIndex]);
       }
     },
-    [activeIndex, selectOption, selectedEnabledIndex, visibleOptions]
+    [activeIndex, selectOption, selectedEnabledIndex, visibleOptions],
   );
 
   const displayLabel = selectedOption?.label ?? (options.length === 0 ? emptyLabel : placeholder);

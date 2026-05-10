@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "./testUtils";
 import { describe, expect, it, vi } from "vitest";
 import { UserGuideModal } from "../components/modals/UserGuideModal";
 
@@ -29,7 +29,7 @@ describe("UserGuideModal", () => {
     expect(checkbox).toBeChecked();
   });
 
-  it("documents that target app content acceptance is not pre-judged", () => {
+  it("documents that each content item has a unique Rapid ID", () => {
     const onClose = vi.fn();
 
     render(<UserGuideModal isOpen onClose={onClose} />);
@@ -39,7 +39,7 @@ describe("UserGuideModal", () => {
 
     expect(
       screen.getByText(
-        /Whether the current target app accepts text, image, video, or audio is determined by that app, not by Press Insert\./i
+        /Each content item has a unique Rapid ID shown as a badge/i
       )
     ).toBeInTheDocument();
   });
@@ -54,7 +54,7 @@ describe("UserGuideModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(screen.getByText(/In other apps, type tokens such as/i)).toBeInTheDocument();
+    expect(screen.getByText(/Click on any content item to insert it directly/i)).toBeInTheDocument();
     expect(screen.queryByText(/Turn on Direct Insert in the navbar/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Direct Insert diagnostics in Settings/i)).not.toBeInTheDocument();
   });

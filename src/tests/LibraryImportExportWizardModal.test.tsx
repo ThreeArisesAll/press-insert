@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { LibraryImportExportWizardModal } from "../components/modals/LibraryImportExportWizardModal";
 
 const mockExportCustomLibrariesToFile = vi.fn();

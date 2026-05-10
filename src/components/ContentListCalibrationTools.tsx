@@ -1,4 +1,5 @@
 import React from "react";
+import { useI18n } from "../i18n";
 
 export interface ContentListCalibrationMetrics {
   containerHeight: number;
@@ -32,16 +33,18 @@ export const ContentListCalibrationPanel: React.FC<ContentListCalibrationPanelPr
   onToggleOverlay,
   metrics,
 }) => {
+  const { t } = useI18n();
+
   return (
     <div className="fixed bottom-4 left-4 z-30 w-80 rounded-xl border border-border/20 bg-background/95 backdrop-blur-sm p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-foreground">Content Layout Calibration</h2>
-        <span className="text-[11px] text-foreground-variant">Ctrl+Shift+L</span>
+        <h2 className="text-sm font-semibold text-foreground">{t("calibration.title")}</h2>
+        <span className="text-[11px] text-foreground-variant">{t("calibration.shortcut")}</span>
       </div>
 
       <div className="mt-3">
         <label className="block text-xs text-foreground-variant mb-1">
-          Target Bottom Gap: {targetBottomGap}px
+          {t("calibration.targetBottomGap")}: {targetBottomGap}px
         </label>
         <input
           type="range"
@@ -61,23 +64,23 @@ export const ContentListCalibrationPanel: React.FC<ContentListCalibrationPanelPr
           onChange={(event) => onToggleOverlay(event.target.checked)}
           className="accent-secondary"
         />
-        Show calibration overlays
+        {t("calibration.showOverlay")}
       </label>
 
       <div className="mt-3 grid grid-cols-2 gap-y-1 text-xs">
-        <span className="text-foreground-variant">Container height</span>
+        <span className="text-foreground-variant">{t("calibration.containerHeight")}</span>
         <span className="text-right tabular-nums text-foreground">
           {Math.round(metrics.containerHeight)}px
         </span>
-        <span className="text-foreground-variant">Available height</span>
+        <span className="text-foreground-variant">{t("calibration.availableHeight")}</span>
         <span className="text-right tabular-nums text-foreground">
           {Math.round(metrics.availableHeight)}px
         </span>
-        <span className="text-foreground-variant">List height</span>
+        <span className="text-foreground-variant">{t("calibration.listHeight")}</span>
         <span className="text-right tabular-nums text-foreground">
           {Math.round(metrics.listHeight)}px
         </span>
-        <span className="text-foreground-variant">Bottom gap</span>
+        <span className="text-foreground-variant">{t("calibration.bottomGap")}</span>
         <span className="text-right tabular-nums text-foreground">
           {Math.round(metrics.actualBottomGap)}px
         </span>
@@ -89,7 +92,7 @@ export const ContentListCalibrationPanel: React.FC<ContentListCalibrationPanelPr
           onClick={onReset}
           className="text-xs px-2 py-1 rounded-md bg-surface text-foreground hover:bg-surface/80 transition-colors duration-200 perfect-flat"
         >
-          Reset Calibration
+          {t("calibration.reset")}
         </button>
       </div>
     </div>

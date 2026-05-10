@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FullTextEditorModal } from "../components/modals/FullTextEditorModal";
 import { useModalStore } from "../store/useModalStore";

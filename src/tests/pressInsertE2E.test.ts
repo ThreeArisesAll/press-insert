@@ -46,7 +46,7 @@ describe("press-insert-e2e", () => {
     });
     expect(helpResult.status).toBe(0);
     expect(helpResult.stdout).toContain(
-      "Usage: npm run e2e:insert:notepad -- [--mode=all|direct|quick|combo] [--python=<command>]"
+      "Usage: npm run e2e:insert:notepad -- [--mode=all|direct|quick|combo] [--python=<command>]",
     );
     expect(helpResult.stdout).toContain("requires a manually started `npm run tauri:dev` session");
     expect(helpResult.stderr).toBe("");
@@ -75,7 +75,7 @@ describe("press-insert-e2e", () => {
 
       expect(exitCode).toBe(1);
       expect(consoleErrorSpy).toHaveBeenCalledWith(
-        "[press-insert-e2e] Press Insert window not found"
+        "[press-insert-e2e] Press Insert window not found",
       );
     } finally {
       consoleErrorSpy.mockRestore();

@@ -9,6 +9,7 @@ import {
   MODAL_OVERLAY_BASE_CLASS,
   MODAL_OVERLAY_STATE_CLASS,
 } from "./modalStyles";
+import { useI18n } from "../../../i18n";
 
 export interface ModalTemplateProps {
   isOpen: boolean;
@@ -40,13 +41,15 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   bodyClassName = "",
   showCloseButton = true,
   maxWidth = "lg",
-  closeAriaLabel = "Close",
+  closeAriaLabel: closeAriaLabelProp,
   onOpenChange,
   titleAlign = "left",
   onKeyDown,
   onConfirmShortcut,
   isConfirmShortcutDisabled = false,
 }) => {
+  const { t } = useI18n();
+  const closeAriaLabel = closeAriaLabelProp ?? t("modalTemplate.close");
   const contentRef = useRef<HTMLDivElement | null>(null);
   const maxWidthClass = {
     sm: "max-w-sm mx-auto",
@@ -99,7 +102,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
     // Keep keyboard focus away from the close button by default.
     const preferredTarget = contentElement.querySelector<HTMLElement>(
-      "[data-modal-autofocus], [autofocus]"
+      "[data-modal-autofocus], [autofocus]",
     );
 
     event.preventDefault();
@@ -113,7 +116,9 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   }, []);
 
   const fallbackDescription =
-    typeof title === "string" ? `Dialog for ${title}` : "Dialog content and actions";
+    typeof title === "string"
+      ? t("modalTemplate.dialogFor", { title })
+      : t("modalTemplate.dialogContent");
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>

@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import type { Event } from "@tauri-apps/api/event";
+import { useI18n } from "../i18n";
 import {
   cancelAiTask,
   extractTemplateVariables as extractTemplateVariablesApi,
@@ -455,6 +456,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
   },
   ref,
 ) {
+  const { t } = useI18n();
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
@@ -493,8 +495,21 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
 
   const sourceText = useMemo(() => resolveSourceText(content), [content]);
   const menuOptions = useMemo<AiMenuOption[]>(
-    () => resolveMenuOptions(aiEngineConfig),
-    [aiEngineConfig],
+    () =>
+      resolveMenuOptions(aiEngineConfig).map((option) => {
+        if (option.kind === "builtin") {
+          const builtinLabels: Record<string, string> = {
+            translation: t("aiBuiltinFunc.translate"),
+            writing_improve: t("aiBuiltinFunc.improveWriting"),
+            prompt_optimize: t("aiBuiltinFunc.optimizePrompt"),
+            tiktok_script: t("aiBuiltinFunc.tikTokScript"),
+            x_post: t("aiBuiltinFunc.xPost"),
+          };
+          return { ...option, label: builtinLabels[option.functionType] ?? option.label };
+        }
+        return option;
+      }),
+    [aiEngineConfig, t],
   );
 
   const activeMenuOption = useMemo(
@@ -1216,7 +1231,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       }}
       aria-haspopup="menu"
       aria-expanded={isMenuOpen}
-      aria-label="AI actions"
+      aria-label={t("aiActions.title")}
     >
       <span className="flex items-center justify-center">
         <Sparkles className="h-5 w-5" />
@@ -1226,7 +1241,11 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
 
   return (
     <div ref={rootRef} className={rootContainerClassName}>
-      {isOverlayOpen ? triggerButton : <Tooltip content="AI Actions">{triggerButton}</Tooltip>}
+      {isOverlayOpen ? (
+        triggerButton
+      ) : (
+        <Tooltip content={t("aiActions.title")}>{triggerButton}</Tooltip>
+      )}
 
       {isMenuOpen &&
         createPortal(
@@ -1308,23 +1327,23 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
                     void cancelAiTask(activeTaskId);
                   }}
                 >
-                  Cancel
+                  {t("aiActions.cancel")}
                 </button>
               )}
             </div>
 
             <div className="space-y-2">
               <div className="rounded-xl border border-border/20 bg-background p-3">
-                <p className="mb-1 text-xs text-foreground-variant">Input</p>
+                <p className="mb-1 text-xs text-foreground-variant">{t("aiActions.context")}</p>
                 <p className="max-h-24 overflow-auto whitespace-pre-wrap text-xs text-foreground scrollbar-hide">
                   {sourceText || "-"}
                 </p>
               </div>
 
               <div className="rounded-xl border border-border/20 bg-background p-3">
-                <p className="mb-1 text-xs text-foreground-variant">Result</p>
+                <p className="mb-1 text-xs text-foreground-variant">{t("aiActions.result")}</p>
                 {isStreaming && streamResult.length === 0 ? (
-                  <p className="text-xs text-foreground-variant">Generating...</p>
+                  <p className="text-xs text-foreground-variant">{t("aiActions.processing")}</p>
                 ) : (
                   <p className="max-h-32 overflow-auto whitespace-pre-wrap text-xs text-foreground scrollbar-hide">
                     {streamResult || "-"}
@@ -1344,7 +1363,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
                       }}
                       disabled={isStreaming}
                     >
-                      Retry
+                      {t("common.retry")}
                     </button>
                   )}
                 </div>
@@ -1360,7 +1379,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
                     cancelLibrarySelector();
                   }}
                 >
-                  Close
+                  {t("common.close")}
                 </button>
                 {showLibrarySelector ? (
                   <>
@@ -1406,7 +1425,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
                       className="h-8 rounded-sm bg-background px-2 text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat"
                       onClick={cancelLibrarySelector}
                     >
-                      Cancel
+                      {t("common.cancel")}
                     </button>
                   </>
                 ) : (
@@ -1429,7 +1448,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
                       }}
                       disabled={!streamResult.trim() || pendingResultAction !== null}
                     >
-                      {pendingResultAction === "apply" ? "Applying..." : "Apply"}
+                      {pendingResultAction === "apply" ? t("aiActions.applying") : "Apply"}
                     </button>
                   </>
                 )}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { MoveContentModal } from "../components/modals/MoveContentModal";
 import type { Content, Library } from "../types";
 
@@ -130,7 +130,7 @@ describe("MoveContentModal", () => {
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
     expect(screen.getByText("3 selected items")).toBeInTheDocument();
-    expect(screen.getByText("Rapid IDs: 22, 11, 33")).toBeInTheDocument();
+    expect(screen.getByText("Rapid ID: 22, 11, 33")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "Library C" }));
     fireEvent.click(screen.getByRole("button", { name: "Move" }));

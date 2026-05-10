@@ -1,5 +1,6 @@
 import React, { Suspense, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useI18n } from "./i18n";
 import { NavBar } from "./components/NavBar";
 import { LibraryList } from "./components/LibraryList";
 import { ContentList } from "./components/ContentList";
@@ -60,7 +61,7 @@ import { Library, Content, ThemeMode, WindowBehavior } from "./types";
 
 // Lazy-loaded modal components
 function lazyModal<TProps>(
-  selectComponent: (module: typeof import("./components/modals")) => React.ComponentType<TProps>
+  selectComponent: (module: typeof import("./components/modals")) => React.ComponentType<TProps>,
 ): React.LazyExoticComponent<React.ComponentType<TProps>> {
   return React.lazy(async () => {
     const module = await import("./components/modals");
@@ -72,7 +73,7 @@ const LazyCreateLibraryModal = lazyModal((module) => module.CreateLibraryModal);
 const LazyRenameLibraryModal = lazyModal((module) => module.RenameLibraryModal);
 const LazyDeleteLibraryModal = lazyModal((module) => module.DeleteLibraryModal);
 const LazyLibraryImportExportWizardModal = lazyModal(
-  (module) => module.LibraryImportExportWizardModal
+  (module) => module.LibraryImportExportWizardModal,
 );
 const LazySettingsCenterModal = lazyModal((module) => module.SettingsCenterModal);
 const LazyCreateContentModal = lazyModal((module) => module.CreateContentModal);
@@ -115,6 +116,8 @@ function orderLibrariesForDisplay(libraries: Library[]): Library[] {
  * delegates UI composition to focused sub-components.
  */
 const App = () => {
+  const { t } = useI18n();
+
   // ========================================================================
   // Domain Data
   // ========================================================================
@@ -188,7 +191,7 @@ const App = () => {
   const renamingLibraryId = useModalStore((state) => state.renamingLibraryId);
   const deletingLibraryId = useModalStore((state) => state.deletingLibraryId);
   const isTemplateVariablesModalOpen = useTemplateVariablesStore(
-    (state) => state.activeDialogMode === "inline" && state.isOpen
+    (state) => state.activeDialogMode === "inline" && state.isOpen,
   );
 
   // ========================================================================
@@ -199,7 +202,7 @@ const App = () => {
     (message: string, type: "info" | "error" = "info") => {
       enqueueNotification({ message, type });
     },
-    [enqueueNotification]
+    [enqueueNotification],
   );
 
   const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } =
@@ -277,7 +280,7 @@ const App = () => {
       onError: (error) => {
         console.error("[App] Failed to listen for pi://lookup_failed:", error);
       },
-    }
+    },
   );
 
   useTauriEventListener<{ requestId: string; variables: string[] }>(
@@ -290,7 +293,7 @@ const App = () => {
       onError: (error) => {
         console.error("[App] Failed to listen for pi://template_values_requested:", error);
       },
-    }
+    },
   );
 
   // ========================================================================
@@ -380,7 +383,7 @@ const App = () => {
       if (result.needs_manual_paste) {
         showAppNotice(
           result.message || "Manual paste required. Press your configured paste shortcut to paste.",
-          "info"
+          "info",
         );
       }
     },
@@ -394,8 +397,12 @@ const App = () => {
   // Library/Content Handlers
   // ========================================================================
 
-  const renamingLibraryInfo = renamingLibraryId ? libraryById.get(renamingLibraryId) ?? null : null;
-  const deletingLibraryInfo = deletingLibraryId ? libraryById.get(deletingLibraryId) ?? null : null;
+  const renamingLibraryInfo = renamingLibraryId
+    ? (libraryById.get(renamingLibraryId) ?? null)
+    : null;
+  const deletingLibraryInfo = deletingLibraryId
+    ? (libraryById.get(deletingLibraryId) ?? null)
+    : null;
 
   const handleSelectLibrary = useCallback(
     (libraryId: string) => {
@@ -403,7 +410,7 @@ const App = () => {
       setSelectedLibraryId(id);
       clearContentSelectionInStores();
     },
-    [setSelectedLibraryId]
+    [setSelectedLibraryId],
   );
 
   const handleSelectSearchResult = useCallback(
@@ -416,14 +423,14 @@ const App = () => {
 
       toggleSingleContentInStores(content.id, "search-results");
     },
-    [setSelectedLibraryId]
+    [setSelectedLibraryId],
   );
 
   const handleThemeChange = useCallback((newTheme: ThemeMode) => setTheme(newTheme), [setTheme]);
 
   const handleWindowBehaviorChange = useCallback(
     (newBehavior: WindowBehavior) => setWindowBehavior(newBehavior),
-    [setWindowBehavior]
+    [setWindowBehavior],
   );
 
   const handleCreateLibrary = useCallback(
@@ -438,7 +445,7 @@ const App = () => {
         throw new Error(errorMessage);
       }
     },
-    [createLibrary, setSelectedLibraryId]
+    [createLibrary, setSelectedLibraryId],
   );
 
   const handleRenameLibrary = useCallback(
@@ -452,7 +459,7 @@ const App = () => {
         showAppNotice(`Failed to rename library: ${message}`, "error");
       }
     },
-    [showAppNotice, updateAppLibrary]
+    [showAppNotice, updateAppLibrary],
   );
 
   const handleDeleteLibrary = useCallback(
@@ -466,7 +473,7 @@ const App = () => {
         showAppNotice(`Failed to delete library: ${message}`, "error");
       }
     },
-    [deleteLibrary, showAppNotice]
+    [deleteLibrary, showAppNotice],
   );
 
   const handleLibraryContextMenu = useCallback((_libraryId: string, event: React.MouseEvent) => {
@@ -480,12 +487,12 @@ const App = () => {
 
   const handleRenameLibraryClick = useCallback(
     (libraryId: string) => openRenameLibraryModal(parseInt(libraryId, 10)),
-    [openRenameLibraryModal]
+    [openRenameLibraryModal],
   );
 
   const handleDeleteLibraryClick = useCallback(
     (libraryId: string) => openDeleteLibraryModal(parseInt(libraryId, 10)),
-    [openDeleteLibraryModal]
+    [openDeleteLibraryModal],
   );
 
   const handleMoveContent = useCallback(
@@ -493,7 +500,7 @@ const App = () => {
       await moveContentsBetweenLibraries(contentIds, toLibraryId);
       clearContentSelectionInStores();
     },
-    []
+    [],
   );
 
   const handleMoveContents = useCallback(async (contentIds: number[], toLibraryId: number) => {
@@ -517,8 +524,8 @@ const App = () => {
             normalizedLibraries.map((library, index) =>
               invoke("update_library_position", {
                 input: { id: library.id, position: index },
-              })
-            )
+              }),
+            ),
           );
         } catch (error) {
           console.error("Failed to persist library reorder:", error);
@@ -531,7 +538,7 @@ const App = () => {
         }
       })();
     },
-    [setAppLibraries]
+    [setAppLibraries],
   );
 
   const handleReorderContent = useCallback(
@@ -540,7 +547,7 @@ const App = () => {
       const currentLibraryContents = getContentsByLibraryId(appState.contents, libraryId);
 
       const currentPositionById = new Map(
-        currentLibraryContents.map((content) => [content.id, content.position])
+        currentLibraryContents.map((content) => [content.id, content.position]),
       );
 
       const changedPositions = updatedContents
@@ -560,7 +567,7 @@ const App = () => {
         }
       })();
     },
-    [replaceLibraryContents, syncLibrariesContents]
+    [replaceLibraryContents, syncLibrariesContents],
   );
 
   // ========================================================================
@@ -572,7 +579,7 @@ const App = () => {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <LoadingState
           type="spinner"
-          message={dataLoadError ? `Error: ${dataLoadError}` : "Loading..."}
+          message={dataLoadError ? `Error: ${dataLoadError}` : t("loading.spinner")}
         />
       </div>
     );

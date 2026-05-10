@@ -1,4 +1,5 @@
 import React from "react";
+import { useI18n } from "../i18n";
 
 export interface LoadingStateProps {
   type?: "spinner" | "skeleton" | "dots";
@@ -12,9 +13,11 @@ export interface LoadingStateProps {
  */
 export const LoadingState: React.FC<LoadingStateProps> = ({
   type = "spinner",
-  message = "Loading...",
+  message,
   size = "md",
 }) => {
+  const { t } = useI18n();
+  const resolvedMessage = message ?? t("loading.spinner");
   const sizeClasses = {
     sm: "w-12 h-12",
     md: "w-16 h-16",
@@ -35,7 +38,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
           animation: "spin 1s linear infinite",
         }}
       />
-      {message && <p className="mt-4 text-foreground-variant text-sm">{message}</p>}
+      {resolvedMessage && <p className="mt-4 text-foreground-variant text-sm">{resolvedMessage}</p>}
     </div>
   );
 
@@ -69,7 +72,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
           />
         ))}
       </div>
-      {message && <p className="mt-4 text-foreground-variant text-sm">{message}</p>}
+      {resolvedMessage && <p className="mt-4 text-foreground-variant text-sm">{resolvedMessage}</p>}
     </div>
   );
 

@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "./testUtils";
 import ModalTemplate, {
   ModalActions,
   ModalButton,
@@ -12,7 +12,7 @@ describe("ModalButton", () => {
       <ModalButton>
         <svg data-testid="icon" aria-hidden="true" />
         <span>Create</span>
-      </ModalButton>
+      </ModalButton>,
     );
 
     const button = screen.getByRole("button", { name: "Create" });
@@ -29,7 +29,7 @@ describe("ModalActions", () => {
     render(
       <ModalActions>
         <ModalButton>Save</ModalButton>
-      </ModalActions>
+      </ModalActions>,
     );
 
     const button = screen.getByRole("button", { name: "Save" });
@@ -43,7 +43,7 @@ describe("ModalActions", () => {
       <ModalActions>
         <ModalButton variant="surface">Cancel</ModalButton>
         <ModalButton>Save</ModalButton>
-      </ModalActions>
+      </ModalActions>,
     );
 
     const cancelButton = screen.getByRole("button", { name: "Cancel" });
@@ -61,7 +61,7 @@ describe("ModalTemplate shortcuts", () => {
     render(
       <ModalTemplate isOpen onClose={() => {}} title="Focus Root Modal">
         <p>Body</p>
-      </ModalTemplate>
+      </ModalTemplate>,
     );
 
     expect(screen.getByRole("dialog", { name: "Focus Root Modal" })).toHaveFocus();
@@ -71,7 +71,7 @@ describe("ModalTemplate shortcuts", () => {
     render(
       <ModalTemplate isOpen onClose={() => {}} title="Focus Input Modal">
         <input aria-label="Name" autoFocus />
-      </ModalTemplate>
+      </ModalTemplate>,
     );
 
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveFocus();
@@ -83,7 +83,7 @@ describe("ModalTemplate shortcuts", () => {
     render(
       <ModalTemplate isOpen onClose={onClose} title="No Close On Enter Modal">
         <p>Body</p>
-      </ModalTemplate>
+      </ModalTemplate>,
     );
 
     fireEvent.keyDown(screen.getByRole("dialog", { name: "No Close On Enter Modal" }), {
@@ -104,7 +104,7 @@ describe("ModalTemplate shortcuts", () => {
         onConfirmShortcut={onConfirmShortcut}
       >
         <input aria-label="Any input" />
-      </ModalTemplate>
+      </ModalTemplate>,
     );
 
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Plain Enter Modal" }), {
@@ -125,7 +125,7 @@ describe("ModalTemplate shortcuts", () => {
         onConfirmShortcut={onConfirmShortcut}
       >
         <input aria-label="Any input" />
-      </ModalTemplate>
+      </ModalTemplate>,
     );
 
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Shortcut Modal" }), {
@@ -148,7 +148,7 @@ describe("ModalTemplate shortcuts", () => {
         isConfirmShortcutDisabled
       >
         <input aria-label="Any input" />
-      </ModalTemplate>
+      </ModalTemplate>,
     );
 
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Disabled Shortcut Modal" }), {

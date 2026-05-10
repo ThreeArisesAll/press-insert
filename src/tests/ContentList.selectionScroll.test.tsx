@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { render, waitFor } from "./testUtils";
 import { DndContext } from "@dnd-kit/core";
 import { ContentList } from "../components/ContentList";
 import { DRAG_TEXT_ROW_HEIGHT } from "../components/ContentList/constants";

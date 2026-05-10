@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { invoke } from "@tauri-apps/api/core";
 import { EditContentModal } from "../components/modals/EditContentModal";
 import type { Content } from "../types";
@@ -54,10 +54,10 @@ vi.mock("../utils/tauriEnvironment", () => ({
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
   useContentStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
-    selector ? selector(contentStoreState) : contentStoreState
+    selector ? selector(contentStoreState) : contentStoreState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
-    selector ? selector(appStoreState) : appStoreState
+    selector ? selector(appStoreState) : appStoreState,
   ),
 }));
 
@@ -103,14 +103,14 @@ describe("EditContentModal tags fallback", () => {
       expect.objectContaining({
         text_value: "hello updated",
         tags: ["old"],
-      })
+      }),
     );
     expect(updateAppContent).toHaveBeenCalledWith(
       7,
       expect.objectContaining({
         text_value: "hello updated",
         tags: ["old"],
-      })
+      }),
     );
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();

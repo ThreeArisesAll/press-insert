@@ -1,4 +1,5 @@
 import React from "react";
+import { useI18n } from "../i18n";
 import {
   AutoSpaceOff,
   AutoSpaceOn,
@@ -111,14 +112,16 @@ export const NavBar: React.FC<NavBarProps> = ({
     }
   };
 
-  const getWindowBehaviorLabel = () => {
+  const { t } = useI18n();
+
+  const getWindowBehaviorLabelKey = () => {
     switch (windowBehavior) {
       case "normal":
-        return "Normal";
+        return "windowBehavior.normal";
       case "minimize":
-        return "Minimize to Tray";
+        return "windowBehavior.minimizeToTray";
       default:
-        return "Always on Top";
+        return "windowBehavior.alwaysOnTop";
     }
   };
 
@@ -126,13 +129,16 @@ export const NavBar: React.FC<NavBarProps> = ({
     <nav className="flex items-center justify-between px-4 py-1 bg-surface border-b border-border/20">
       <div className="flex items-center gap-2">
         <h1 className="text-md text-foreground">
-          Press Insert <span className="text-xs text-foreground-variant">v{APP_VERSION}</span>
+          {t("app.title")}{" "}
+          <span className="text-xs text-foreground-variant">
+            {t("app.version", { version: APP_VERSION })}
+          </span>
         </h1>
       </div>
 
       <div className="flex items-center gap-3">
         <Tooltip
-          content={`Auto-Space in Combo: ${autoAppendComboSpace ? "On" : "Off"}`}
+          content={autoAppendComboSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")}
           placement="bottom"
         >
           <button
@@ -143,7 +149,7 @@ export const NavBar: React.FC<NavBarProps> = ({
             className={`${NAV_ICON_BUTTON_CLASS} ${
               autoAppendComboSpace ? "text-primary" : "text-foreground"
             }`}
-            aria-label="Toggle Auto-Space"
+            aria-label={t("nav.toggleAutoSpace")}
             aria-pressed={autoAppendComboSpace}
           >
             {autoAppendComboSpace ? (
@@ -155,7 +161,7 @@ export const NavBar: React.FC<NavBarProps> = ({
         </Tooltip>
 
         <Tooltip
-          content={`Content Tooltip: ${contentItemTooltipEnabled ? "On" : "Off"}`}
+          content={contentItemTooltipEnabled ? t("nav.tooltipOn") : t("nav.tooltipOff")}
           placement="bottom"
         >
           <button
@@ -166,7 +172,7 @@ export const NavBar: React.FC<NavBarProps> = ({
             className={`${NAV_ICON_BUTTON_CLASS} ${
               contentItemTooltipEnabled ? "text-primary" : "text-foreground"
             }`}
-            aria-label="Toggle Content Tooltip"
+            aria-label={t("nav.toggleTooltip")}
             aria-pressed={contentItemTooltipEnabled}
           >
             {contentItemTooltipEnabled ? (
@@ -177,21 +183,28 @@ export const NavBar: React.FC<NavBarProps> = ({
           </button>
         </Tooltip>
 
-        <Tooltip content={`Window Mode: ${getWindowBehaviorLabel()}`} placement="bottom">
+        <Tooltip
+          content={t("nav.windowMode", { mode: t(getWindowBehaviorLabelKey()) })}
+          placement="bottom"
+        >
           <button
             type="button"
             onClick={handleWindowBehaviorToggle}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
-            aria-label="Toggle Window Mode"
+            aria-label={t("nav.toggleWindowMode")}
           >
             {getWindowBehaviorIcon()}
           </button>
         </Tooltip>
 
         <Tooltip
-          content={`Theme: ${theme === "light" ? "Light" : theme === "dark" ? "Dark" : "System"}`}
+          content={t("nav.theme", {
+            mode: t(
+              theme === "light" ? "theme.light" : theme === "dark" ? "theme.dark" : "theme.system",
+            ),
+          })}
           placement="bottom"
         >
           <button
@@ -200,49 +213,46 @@ export const NavBar: React.FC<NavBarProps> = ({
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
-            aria-label="Toggle Theme"
+            aria-label={t("nav.toggleTheme")}
           >
             {getThemeIcon()}
           </button>
         </Tooltip>
 
-        <Tooltip content="User Guide" placement="bottom">
+        <Tooltip content={t("nav.userGuide")} placement="bottom">
           <button
             type="button"
             onClick={onUserGuideClick}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
-            aria-label="Open User Guide"
+            aria-label={t("nav.openUserGuide")}
           >
             <UserGuide className="w-4 h-4" />
           </button>
         </Tooltip>
 
-        <Tooltip content="Settings" placement="bottom">
+        <Tooltip content={t("nav.settings")} placement="bottom">
           <button
             type="button"
             onClick={onOpenSettings}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
-            aria-label="Open Settings Center"
+            aria-label={t("nav.openSettings")}
           >
             <Settings className="w-4 h-4" />
           </button>
         </Tooltip>
 
-        <Tooltip
-          content={isPremium ? "License Status (Pro Activated)" : "License Status (Free)"}
-          placement="bottom"
-        >
+        <Tooltip content={t(isPremium ? "nav.licensePro" : "nav.licenseFree")} placement="bottom">
           <button
             type="button"
             onClick={onLicenseClick}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
-            aria-label="License Status"
+            aria-label={t("nav.licenseStatus")}
           >
             {isPremium ? (
               <CrownIcon className="w-4 h-4 text-primary" />
@@ -265,6 +275,7 @@ export const ThemeToggleButton: React.FC<{
   onChange: (theme: ThemeMode) => void;
   className?: string;
 }> = ({ theme, onChange, className = "" }) => {
+  const { t } = useI18n();
   const getThemeIcon = () => {
     switch (theme) {
       case "light":
@@ -291,8 +302,12 @@ export const ThemeToggleButton: React.FC<{
       onFocus={blurOnFocus}
       onMouseDown={blurAfterClick}
       className={`transition-colors duration-200 perfect-flat text-foreground hover:text-secondary ${className}`}
-      aria-label="Toggle Theme"
-      title={`Current Theme: ${theme === "light" ? "Light" : theme === "dark" ? "Dark" : "System"}`}
+      aria-label={t("nav.toggleTheme")}
+      title={t("nav.currentTheme", {
+        mode: t(
+          theme === "light" ? "theme.light" : theme === "dark" ? "theme.dark" : "theme.system",
+        ),
+      })}
     >
       {getThemeIcon()}
     </button>

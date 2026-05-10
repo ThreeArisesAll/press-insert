@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { MoreContentIndicator, TopContentIndicator } from "../components/ScrollEdgeIndicators";
 
 class ResizeObserverMock {

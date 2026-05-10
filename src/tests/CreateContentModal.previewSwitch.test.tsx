@@ -1,6 +1,6 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { CreateContentModal } from "../components/modals/CreateContentModal";
 
 const closeCreateContentModal = vi.fn();
@@ -73,7 +73,7 @@ describe("CreateContentModal image preview switching", () => {
     fireEvent.change(noteInput, { target: { files: [noteFile] } });
 
     await waitFor(() => {
-      expect(screen.getByAltText("Note preview")).toBeInTheDocument();
+      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Image" }));
@@ -85,14 +85,14 @@ describe("CreateContentModal image preview switching", () => {
     fireEvent.change(imageInput, { target: { files: [imageFile] } });
 
     await waitFor(() => {
-      expect(screen.getByAltText("Preview")).toBeInTheDocument();
+      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
     });
 
     expect(URL.revokeObjectURL).not.toHaveBeenCalledWith("blob:note.png");
 
     fireEvent.click(screen.getByRole("button", { name: "Text" }));
 
-    const notePreview = await screen.findByAltText("Note preview");
+    const notePreview = await screen.findByAltText("Image preview");
     expect(notePreview).toHaveAttribute("src", "blob:note.png");
   });
 
@@ -108,7 +108,7 @@ describe("CreateContentModal image preview switching", () => {
     fireEvent.change(imageInput, { target: { files: [imageFile] } });
 
     await waitFor(() => {
-      expect(screen.getByAltText("Preview")).toBeInTheDocument();
+      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Text" }));
@@ -120,14 +120,14 @@ describe("CreateContentModal image preview switching", () => {
     fireEvent.change(noteInput, { target: { files: [noteFile] } });
 
     await waitFor(() => {
-      expect(screen.getByAltText("Note preview")).toBeInTheDocument();
+      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
     });
 
     expect(URL.revokeObjectURL).not.toHaveBeenCalledWith("blob:main.png");
 
     fireEvent.click(screen.getByRole("button", { name: "Image" }));
 
-    const imagePreview = await screen.findByAltText("Preview");
+    const imagePreview = await screen.findByAltText("Image preview");
     expect(imagePreview).toHaveAttribute("src", "blob:main.png");
   });
 
@@ -143,10 +143,10 @@ describe("CreateContentModal image preview switching", () => {
     fireEvent.change(imageInput, { target: { files: [imageFile] } });
 
     await waitFor(() => {
-      expect(screen.getByAltText("Preview")).toBeInTheDocument();
+      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
 
     const previewDialog = await screen.findByRole("dialog", { name: "Image Preview" });
     expect(previewDialog).toBeInTheDocument();
@@ -173,10 +173,10 @@ describe("CreateContentModal image preview switching", () => {
     fireEvent.change(imageInput, { target: { files: [imageFile] } });
 
     await waitFor(() => {
-      expect(screen.getByAltText("Preview")).toBeInTheDocument();
+      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Open image preview" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
 
     const previewDialog = await screen.findByRole("dialog", { name: "Image Preview" });
     expect(previewDialog).toBeInTheDocument();
@@ -198,11 +198,11 @@ describe("CreateContentModal image preview switching", () => {
     fireEvent.change(noteInput, { target: { files: [noteFile] } });
 
     await waitFor(() => {
-      expect(screen.getByAltText("Note preview")).toBeInTheDocument();
+      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
     });
 
     const noteInputClickSpy = vi.spyOn(noteInput, "click");
-    fireEvent.click(screen.getByRole("button", { name: "Open note image preview" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
     expect(noteInputClickSpy).not.toHaveBeenCalled();
 
     const previewDialog = await screen.findByRole("dialog", { name: "Image Preview" });
@@ -228,17 +228,17 @@ describe("CreateContentModal image preview switching", () => {
     fireEvent.change(noteInput, { target: { files: [noteFile] } });
 
     await waitFor(() => {
-      expect(screen.getByAltText("Note preview")).toBeInTheDocument();
+      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: /remove/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Open note image preview" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
     expect(await screen.findByRole("dialog", { name: "Image Preview" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("REMOVE", { selector: "button" }));
+    fireEvent.click(screen.getByText("Remove", { selector: "button" }));
 
     await waitFor(() => {
-      expect(screen.queryByAltText("Note preview")).not.toBeInTheDocument();
+      expect(screen.queryByAltText("Image preview")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
       expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
     });
@@ -258,13 +258,13 @@ describe("CreateContentModal image preview switching", () => {
     fireEvent.change(videoInput, { target: { files: [videoFile] } });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Open video preview" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Video preview" })).toBeInTheDocument();
     });
     expect(screen.getByTestId("create-video-thumbnail-play-icon")).toBeInTheDocument();
 
     const videoInputClickSpy = vi.spyOn(videoInput, "click");
 
-    fireEvent.click(screen.getByRole("button", { name: "Open video preview" }));
+    fireEvent.click(screen.getByRole("button", { name: "Video preview" }));
     expect(videoInputClickSpy).not.toHaveBeenCalled();
 
     const previewDialog = await screen.findByRole("dialog", { name: "Video Preview" });
@@ -278,7 +278,7 @@ describe("CreateContentModal image preview switching", () => {
       expect(screen.queryByRole("dialog", { name: "Video Preview" })).not.toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Click to change video" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to change" }));
     expect(videoInputClickSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -287,7 +287,7 @@ describe("CreateContentModal image preview switching", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Image" }));
 
-    const noteInput = screen.getByPlaceholderText("Enter text note...");
+    const noteInput = screen.getByPlaceholderText("Add a text note (optional)");
     expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
 
     fireEvent.change(noteInput, { target: { value: "media note" } });
@@ -313,7 +313,7 @@ describe("CreateContentModal image preview switching", () => {
       tabButton.focus();
       expect(tabButton).toHaveFocus();
       fireEvent.click(tabButton);
-      expect(screen.getByPlaceholderText("Enter text note...")).toHaveFocus();
+      expect(screen.getByPlaceholderText("Add a text note (optional)")).toHaveFocus();
     }
   });
 });

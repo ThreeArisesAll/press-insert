@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Settings, X } from "./icons";
 import { Tooltip } from "./Tooltip";
+import { useI18n } from "../i18n";
 import type { SearchContentType, SearchScope } from "../utils/contentSearch";
 
 interface SearchPanelProps {
@@ -20,13 +21,6 @@ interface SearchPanelProps {
   resultCount: number;
 }
 
-const CONTENT_TYPE_OPTIONS: Array<{ value: SearchContentType; label: string }> = [
-  { value: "text", label: "Text" },
-  { value: "image", label: "Image" },
-  { value: "video", label: "Video" },
-  { value: "audio", label: "Audio" },
-];
-
 export const SearchPanel: React.FC<SearchPanelProps> = ({
   query,
   onQueryChange,
@@ -43,6 +37,16 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   isSearchActive,
   resultCount,
 }) => {
+  const { t } = useI18n();
+  const contentTypeOptions = useMemo<Array<{ value: SearchContentType; label: string }>>(
+    () => [
+      { value: "text", label: t("search.text") },
+      { value: "image", label: t("search.image") },
+      { value: "video", label: t("search.video") },
+      { value: "audio", label: t("search.audio") },
+    ],
+    [t],
+  );
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterControlsRef = useRef<HTMLDivElement | null>(null);
 
@@ -117,8 +121,8 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             type="text"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Search contents..."
-            aria-label="Search contents"
+            placeholder={t("search.placeholder")}
+            aria-label={t("search.ariaLabel")}
             className="w-full h-10 rounded-lg bg-surface pl-[34px] pr-[40px] text-sm text-foreground placeholder:text-foreground-variant focus:outline-none perfect-flat"
           />
 
@@ -126,7 +130,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             <button
               type="button"
               onClick={() => onQueryChange("")}
-              aria-label="Clear search"
+              aria-label={t("search.clear")}
               disabled={query.length === 0}
               className={`h-6 w-6 rounded-full bg-surface-variant text-foreground flex items-center justify-center transition-colors duration-200 perfect-flat ${
                 query.length === 0 ? "cursor-not-allowed opacity-50" : "hover:bg-primary"
@@ -144,15 +148,15 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               onClick={handleResetFilters}
               className="h-10 min-w-[80px] px-3 rounded-l-lg text-xs font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap perfect-flat"
             >
-              Reset
+              {t("search.reset")}
             </button>
           )}
 
-          <Tooltip content="Search Filters" placement="bottom">
+          <Tooltip content={t("search.filters")} placement="bottom">
             <button
               type="button"
               onClick={() => setIsFilterOpen((prev) => !prev)}
-              aria-label="Toggle filters"
+              aria-label={t("search.toggleFilters")}
               aria-expanded={isFilterOpen}
               className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-xs font-semibold transition-colors duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap perfect-flat ${
                 isFilterOpen || hasActiveFilters
@@ -161,7 +165,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               }`}
             >
               <Settings className="w-3.5 h-3.5" />
-              Filters
+              {t("search.filtersShort")}
             </button>
           </Tooltip>
 
@@ -173,7 +177,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             aria-hidden={!isFilterOpen}
           >
             <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
-              Search scope
+              {t("search.scope")}
             </p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button
@@ -185,7 +189,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                     : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
-                Global
+                {t("search.global")}
               </button>
               <button
                 type="button"
@@ -196,12 +200,12 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                     : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
-                Current
+                {t("search.current")}
               </button>
             </div>
 
             <p className="mt-4 text-xs font-semibold text-foreground uppercase tracking-wide">
-              Content type
+              {t("search.contentType")}
             </p>
             <div className="mt-2 grid grid-cols-3 gap-2">
               <button
@@ -213,9 +217,9 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                     : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
-                All
+                {t("search.all")}
               </button>
-              {CONTENT_TYPE_OPTIONS.map((option) => (
+              {contentTypeOptions.map((option) => (
                 <button
                   key={option.value}
                   type="button"
@@ -233,13 +237,13 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
 
             <div className="mt-4 flex items-center justify-between rounded-lg bg-surface pl-3 pr-2 py-2 perfect-flat">
               <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
-                Match Rapid ID
+                {t("search.matchRapidId")}
               </p>
               <button
                 type="button"
                 role="switch"
                 aria-checked={matchRapidId}
-                aria-label="Match Rapid ID"
+                aria-label={t("search.matchRapidId")}
                 onClick={() => onMatchRapidIdChange(!matchRapidId)}
                 className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
                   matchRapidId
@@ -247,19 +251,21 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                     : "bg-surface-variant text-foreground hover:bg-primary"
                 }`}
               >
-                {matchRapidId ? "On" : "Off"}
+                {matchRapidId ? t("common.on") : t("common.off")}
               </button>
             </div>
 
             <div className="mt-4 flex items-center justify-between">
-              <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Tags</p>
+              <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
+                {t("search.tags")}
+              </p>
               {selectedTags.length > 0 && (
                 <button
                   type="button"
                   onClick={onClearTags}
                   className="text-xs text-foreground-variant hover:text-foreground transition-colors duration-200 perfect-flat"
                 >
-                  Clear tags
+                  {t("search.clearTags")}
                 </button>
               )}
             </div>
@@ -287,7 +293,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 </div>
               </div>
             ) : (
-              <p className="mt-2 text-xs text-foreground-variant">No tags available.</p>
+              <p className="mt-2 text-xs text-foreground-variant">{t("search.noTags")}</p>
             )}
           </div>
         </div>

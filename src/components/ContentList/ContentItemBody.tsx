@@ -14,6 +14,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
+import { useI18n } from "../../i18n";
 import { Star, StarFilled, Edit, Trash, MoveIcon } from "../icons";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
@@ -63,6 +64,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     onAiOverlayVisibilityChange,
     onContextMenuOpen,
   }) => {
+    const { t } = useI18n();
     const {
       onToggleStar,
       onEdit,
@@ -90,7 +92,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       if (content.content_type === "audio") {
         return "";
       }
-      return "[Image]";
+      return t("contentItem.imagePrefix");
     }, [content]);
 
     const truncatedPreview = useMemo(
@@ -100,7 +102,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           maxLines: 1,
           atWordBoundary: true,
         }),
-      [contentPreview]
+      [contentPreview],
     );
     const noteTextPreview = useMemo(
       () =>
@@ -109,7 +111,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           maxLines: 1,
           atWordBoundary: true,
         }),
-      [content.note_text]
+      [content.note_text],
     );
     const contentItemTooltipContent = useMemo(() => {
       if (content.content_type === "text") {
@@ -120,7 +122,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const shouldShowCardTooltip = showContentItemTooltip && contentItemTooltipContent.length > 0;
     const defaultStarActionLabel = useMemo(
       () => resolveStarActionLabel(starActionTargetContentIds),
-      [resolveStarActionLabel, starActionTargetContentIds]
+      [resolveStarActionLabel, starActionTargetContentIds],
     );
 
     // ============================================================
@@ -155,7 +157,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         content.video_path,
         content.audio_path,
         content.note_image_path,
-      ]
+      ],
     );
 
     // ============================================================
@@ -214,17 +216,17 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         left: number,
         top: number,
         width = CONTEXT_MENU_WIDTH_PX,
-        height = CONTEXT_MENU_FALLBACK_HEIGHT_PX
+        height = CONTEXT_MENU_FALLBACK_HEIGHT_PX,
       ) => {
         const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
         const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
         const maxLeft = Math.max(
           CONTEXT_MENU_VIEWPORT_MARGIN_PX,
-          viewportWidth - width - CONTEXT_MENU_VIEWPORT_MARGIN_PX
+          viewportWidth - width - CONTEXT_MENU_VIEWPORT_MARGIN_PX,
         );
         const maxTop = Math.max(
           CONTEXT_MENU_VIEWPORT_MARGIN_PX,
-          viewportHeight - height - CONTEXT_MENU_VIEWPORT_MARGIN_PX
+          viewportHeight - height - CONTEXT_MENU_VIEWPORT_MARGIN_PX,
         );
 
         return {
@@ -232,7 +234,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           top: Math.min(Math.max(top, CONTEXT_MENU_VIEWPORT_MARGIN_PX), maxTop),
         };
       },
-      []
+      [],
     );
 
     const clearRowClickSuppressionTimeout = useCallback(() => {
@@ -267,7 +269,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           }, options.autoClearAfterMs);
         }
       },
-      [clearRowClickSuppressionTimeout]
+      [clearRowClickSuppressionTimeout],
     );
 
     const closeContextMenu = useCallback(
@@ -279,7 +281,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         setIsContextAiSubmenuOpen(false);
         setContextMenuActionContentIds([]);
       },
-      [clearRowClickSuppression]
+      [clearRowClickSuppression],
     );
 
     const openContextAiSubmenu = useCallback(() => {
@@ -308,13 +310,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         menuRect.left,
         menuRect.top,
         menuRect.width || CONTEXT_MENU_WIDTH_PX,
-        menuRect.height || CONTEXT_MENU_FALLBACK_HEIGHT_PX
+        menuRect.height || CONTEXT_MENU_FALLBACK_HEIGHT_PX,
       );
 
       setContextMenuPosition((previous) =>
         previous.left === nextPosition.left && previous.top === nextPosition.top
           ? previous
-          : nextPosition
+          : nextPosition,
       );
     }, [clampContextMenuCoordinates, isContextMenuOpen]);
 
@@ -334,13 +336,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         preferredLeft,
         menuRect.top,
         submenuRect.width || CONTEXT_MENU_WIDTH_PX,
-        submenuRect.height || CONTEXT_MENU_FALLBACK_HEIGHT_PX
+        submenuRect.height || CONTEXT_MENU_FALLBACK_HEIGHT_PX,
       );
 
       setContextAiSubmenuPosition((previous) =>
         previous.left === nextPosition.left && previous.top === nextPosition.top
           ? previous
-          : nextPosition
+          : nextPosition,
       );
     }, [clampContextMenuCoordinates, isContextAiSubmenuOpen]);
 
@@ -580,7 +582,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const handleContextMenuAction = useCallback(
       (
         action: "star" | "edit" | "insert" | "move" | "delete",
-        event: React.MouseEvent<HTMLButtonElement>
+        event: React.MouseEvent<HTMLButtonElement>,
       ) => {
         event.stopPropagation();
         suppressNextRowClick({ autoClearAfterMs: 250 });
@@ -613,7 +615,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         onInsert,
         onMove,
         onToggleStar,
-      ]
+      ],
     );
 
     // ============================================================
@@ -644,11 +646,11 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   onClick={(e) => handleOpenImagePreview(e, displayImageSrc)}
                   onMouseDown={(e) => e.stopPropagation()}
                   className="h-full aspect-square rounded-md flex-shrink-0 perfect-flat"
-                  aria-label="Open content image preview"
+                  aria-label={t("contentItem.clickToPreviewImage")}
                 >
                   <img
                     src={displayImageSrc}
-                    alt="Content preview"
+                    alt={t("contentItem.imagePreview")}
                     className="h-full aspect-square object-cover rounded-md"
                     loading="lazy"
                     onError={handleImageLoadError}
@@ -669,7 +671,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   onClick={(e) => handleOpenVideoPreview(e, displayVideoSrc)}
                   onMouseDown={(e) => e.stopPropagation()}
                   className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
-                  aria-label="Open content video preview"
+                  aria-label={t("contentItem.clickToPreviewVideo")}
                 >
                   <video
                     ref={(element) => {
@@ -730,7 +732,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   onClick={(e) => handleOpenAudioPreview(e, displayAudioSrc)}
                   onMouseDown={(e) => e.stopPropagation()}
                   className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
-                  aria-label="Open content audio preview"
+                  aria-label={t("contentItem.clickToPreviewAudio")}
                 >
                   <span
                     aria-hidden="true"
@@ -791,11 +793,11 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     onClick={(e) => handleOpenImagePreview(e, displayNoteImageSrc)}
                     onMouseDown={(e) => e.stopPropagation()}
                     className="h-full aspect-square rounded-md flex-shrink-0 perfect-flat"
-                    aria-label="Open note image preview"
+                    aria-label={t("contentItem.clickToPreviewImage")}
                   >
                     <img
                       src={displayNoteImageSrc}
-                      alt="Note preview"
+                      alt={t("contentItem.imagePreview")}
                       className="h-full aspect-square object-cover rounded-md"
                       loading="lazy"
                       onError={handleNoteImageLoadError}
@@ -868,7 +870,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             </ActionButtonTooltip>
 
             {/* Edit button */}
-            <ActionButtonTooltip content="Edit">
+            <ActionButtonTooltip content={t("contentItem.edit")}>
               <button
                 type="button"
                 className={getButtonClassName(isSelected)}
@@ -876,14 +878,14 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   e.stopPropagation();
                   onEdit(content.id);
                 }}
-                aria-label="Edit"
+                aria-label={t("contentItem.edit")}
               >
                 <Edit className="w-4 h-4" />
               </button>
             </ActionButtonTooltip>
 
             {/* Move button */}
-            <ActionButtonTooltip content="Move to Another Library">
+            <ActionButtonTooltip content={t("contentItem.moveToLibrary")}>
               <button
                 type="button"
                 className={getButtonClassName(isSelected)}
@@ -891,7 +893,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   e.stopPropagation();
                   onMove(content.id);
                 }}
-                aria-label="Move to another library"
+                aria-label={t("contentItem.moveToLibrary")}
               >
                 <MoveIcon className="w-4 h-4" />
               </button>
@@ -908,7 +910,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             />
 
             {/* Delete button */}
-            <ActionButtonTooltip content="Delete">
+            <ActionButtonTooltip content={t("contentItem.delete")}>
               <button
                 type="button"
                 className={getButtonClassName(isSelected)}
@@ -916,7 +918,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   e.stopPropagation();
                   onDelete(content.id);
                 }}
-                aria-label="Delete"
+                aria-label={t("contentItem.delete")}
               >
                 <Trash className="w-4 h-4" />
               </button>
@@ -944,7 +946,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     className={`${contextMenuButtonClassName} rounded-t-sm`}
                     onClick={(event) => handleContextMenuAction("insert", event)}
                   >
-                    Insert
+                    {t("contentItem.insert")}
                   </button>
                   <button
                     type="button"
@@ -958,14 +960,14 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     className={contextMenuButtonClassName}
                     onClick={(event) => handleContextMenuAction("edit", event)}
                   >
-                    Edit
+                    {t("contentItem.edit")}
                   </button>
                   <button
                     type="button"
                     className={contextMenuButtonClassName}
                     onClick={(event) => handleContextMenuAction("move", event)}
                   >
-                    Move to Another Library
+                    {t("contentItem.moveToLibrary")}
                   </button>
                   <button
                     type="button"
@@ -986,7 +988,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     aria-expanded={isContextAiSubmenuOpen}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span>AI Actions</span>
+                      <span>{t("contentItem.aiActions")}</span>
                       <span aria-hidden="true">{">"}</span>
                     </span>
                   </button>
@@ -995,7 +997,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     className={`${contextMenuButtonClassName} rounded-b-sm`}
                     onClick={(event) => handleContextMenuAction("delete", event)}
                   >
-                    Delete
+                    {t("contentItem.delete")}
                   </button>
                 </div>
               </div>
@@ -1050,7 +1052,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </div>
               )}
             </>,
-            document.body
+            document.body,
           )}
       </>
     );
@@ -1082,5 +1084,5 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         return contentId === next.starActionTargetContentIds[index];
       })
     );
-  }
+  },
 );

@@ -20,6 +20,7 @@ import {
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { setContentTags } from "../../api/tauri";
 import { formatTagsInput, parseTagsInput } from "../../utils/tags";
+import { useI18n } from "../../i18n";
 
 type EditFormState = {
   textContent: string;
@@ -115,7 +116,7 @@ function buildUpdateInput(
     videoPath: string;
     audioPath: string;
     noteImagePath: string;
-  }
+  },
 ): UpdateContentInput {
   const trimmedNoteText = noteText.trim() || null;
 
@@ -179,11 +180,6 @@ function getContentTypeMeta(contentType: Content["content_type"]): {
   }
 }
 
-function getNotePlaceholder(contentType: Exclude<Content["content_type"], "text">): string {
-  void contentType;
-  return "Enter text note...";
-}
-
 function resolvePreviewSource(path: string): string {
   if (!path) {
     return "";
@@ -199,11 +195,19 @@ function clearFileInput(ref: React.RefObject<HTMLInputElement>): void {
 }
 
 export function EditContentModal(): React.JSX.Element | null {
+  const { t } = useI18n();
   const { isEditContentModalOpen, closeEditContentModal, editingContentId } = useModalStore();
   const contents = useContentStore((s) => s.contents);
   const updateContent = useContentStore((s) => s.updateContent);
   const updateAppContent = useAppStore((state) => state.updateContent);
   const isDesktopApp = isTauriEnvironment();
+
+  const editContentTypeLabels: Record<string, string> = {
+    text: t("createContent.tabText"),
+    image: t("createContent.tabImage"),
+    video: t("createContent.tabVideo"),
+    audio: t("createContent.tabAudio"),
+  };
 
   const [textContent, setTextContent] = useState("");
   const [noteText, setNoteText] = useState("");
@@ -328,7 +332,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setSelectedImageFile(file);
       closeImagePreview();
     },
-    [imagePreviewUrl, closeImagePreview]
+    [imagePreviewUrl, closeImagePreview],
   );
 
   const handleNoteImageSelect = useCallback(
@@ -343,7 +347,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setSelectedNoteImageFile(file);
       closeImagePreview();
     },
-    [noteImagePreviewUrl, closeImagePreview]
+    [noteImagePreviewUrl, closeImagePreview],
   );
 
   const handleVideoSelect = useCallback(
@@ -359,7 +363,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setVideoPreviewUrl(URL.createObjectURL(file));
       closeVideoPreview();
     },
-    [videoPreviewUrl, closeVideoPreview]
+    [videoPreviewUrl, closeVideoPreview],
   );
 
   const handleAudioSelect = useCallback(
@@ -375,7 +379,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setAudioPreviewUrl(URL.createObjectURL(file));
       closeAudioPreview();
     },
-    [audioPreviewUrl, closeAudioPreview]
+    [audioPreviewUrl, closeAudioPreview],
   );
 
   const handleRemoveNoteImage = useCallback(() => {
@@ -451,7 +455,7 @@ export function EditContentModal(): React.JSX.Element | null {
           videoPath: persistedVideoPath,
           audioPath: persistedAudioPath,
           noteImagePath: persistedNoteImagePath,
-        }
+        },
       );
 
       const updated = isDesktopApp
@@ -601,24 +605,24 @@ export function EditContentModal(): React.JSX.Element | null {
         onClose={handleClose}
         onConfirmShortcut={handleSave}
         isConfirmShortcutDisabled={isSaveDisabled}
-        title="Edit Content"
+        title={t("editContent.title")}
         maxWidth="lg"
         footer={
           <ModalActions>
             <ModalButton variant="surface" onClick={handleClose}>
-              Cancel
+              {t("editContent.cancel")}
             </ModalButton>
             <ModalButton variant="secondary" onClick={handleSave} disabled={isSaveDisabled}>
-              <span>Save</span>
+              <span>{t("editContent.save")}</span>
             </ModalButton>
           </ModalActions>
         }
       >
         <div className="flex items-center gap-1.5 p-4 bg-surface rounded-xl">
           <ContentTypeIcon className="w-5 h-5 text-primary" />
-          <span className="text-sm font-semibold">{contentTypeLabel}</span>
+          <span className="text-sm font-semibold">{editContentTypeLabels[contentType]}</span>
           <span className="ml-auto text-sm text-foreground-variant">
-            Rapid ID: {getContentRapidId(editingContent)}
+            {t("editContent.rapidId")}: {getContentRapidId(editingContent)}
           </span>
         </div>
 
@@ -627,7 +631,7 @@ export function EditContentModal(): React.JSX.Element | null {
             <TextareaWithExpandButton
               value={textContent}
               onChange={setTextContent}
-              placeholder="Enter text content..."
+              placeholder={t("editContent.textPlaceholder")}
               source="edit"
               autoFocus
             />
@@ -636,11 +640,11 @@ export function EditContentModal(): React.JSX.Element | null {
               inputRef={noteImageInputRef}
               onFileChange={handleNoteImageSelect}
               previewSrc={displayNoteImagePreviewSrc}
-              previewAlt="Note preview"
-              previewButtonAriaLabel="Open note image preview"
+              previewAlt={t("editContent.imagePreview")}
+              previewButtonAriaLabel={t("editContent.imagePreview")}
               onOpenPreview={() => openImagePreview(displayNoteImagePreviewSrc)}
               onOpenFilePicker={() => noteImageInputRef.current?.click()}
-              emptyStateLabel="Click to upload note image"
+              emptyStateLabel={t("editContent.uploadNoteImage")}
               removeAction={
                 noteImagePreviewUrl ? (
                   <button
@@ -648,7 +652,7 @@ export function EditContentModal(): React.JSX.Element | null {
                     className="text-xs text-foreground-variant hover:text-primary transition-colors duration-200"
                     onClick={handleRemoveNoteImage}
                   >
-                    REMOVE
+                    {t("editContent.remove")}
                   </button>
                 ) : undefined
               }
@@ -670,21 +674,21 @@ export function EditContentModal(): React.JSX.Element | null {
                   <button
                     type="button"
                     onClick={() => openImagePreview(displayImagePreviewSrc)}
-                    aria-label="Open image preview"
+                    aria-label={t("editContent.imagePreview")}
                     className="perfect-flat"
                   >
                     <img
                       src={displayImagePreviewSrc}
-                      alt="Preview"
+                      alt={t("editContent.imagePreview")}
                       className="max-h-24 object-contain rounded-[6px]"
                     />
                   </button>
                 )}
                 onOpenFilePicker={() => fileInputRef.current?.click()}
-                uploadLabel="Upload new image"
+                uploadLabel={t("editContent.uploadFile")}
                 noteValue={noteText}
                 onNoteChange={setNoteText}
-                notePlaceholder={getNotePlaceholder(contentType)}
+                notePlaceholder={t("contentMedia.textNotePlaceholder")}
                 source="edit"
                 autoFocusNoteInput
               />
@@ -702,7 +706,7 @@ export function EditContentModal(): React.JSX.Element | null {
                   <button
                     type="button"
                     onClick={() => openVideoPreview(displayVideoPreviewSrc)}
-                    aria-label="Open video preview"
+                    aria-label={t("editContent.imagePreview")}
                     className="group relative rounded-[6px] perfect-flat"
                   >
                     <video
@@ -731,11 +735,11 @@ export function EditContentModal(): React.JSX.Element | null {
                   </button>
                 )}
                 onOpenFilePicker={() => videoInputRef.current?.click()}
-                uploadLabel="Upload new video"
-                changeButtonAriaLabel="Click to change video"
+                uploadLabel={t("editContent.uploadFile")}
+                changeButtonAriaLabel={t("editContent.changeFile")}
                 noteValue={noteText}
                 onNoteChange={setNoteText}
-                notePlaceholder={getNotePlaceholder(contentType)}
+                notePlaceholder={t("contentMedia.textNotePlaceholder")}
                 source="edit"
                 autoFocusNoteInput
               />
@@ -753,7 +757,7 @@ export function EditContentModal(): React.JSX.Element | null {
                   <button
                     type="button"
                     onClick={() => openAudioPreview(displayAudioPreviewSrc)}
-                    aria-label="Open audio preview"
+                    aria-label={t("editContent.imagePreview")}
                     className="group relative h-24 w-24 rounded-[6px] overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
                   >
                     <span
@@ -789,10 +793,10 @@ export function EditContentModal(): React.JSX.Element | null {
                   </button>
                 )}
                 onOpenFilePicker={() => audioInputRef.current?.click()}
-                uploadLabel="Upload new audio"
+                uploadLabel={t("editContent.uploadFile")}
                 noteValue={noteText}
                 onNoteChange={setNoteText}
-                notePlaceholder={getNotePlaceholder(contentType)}
+                notePlaceholder={t("contentMedia.textNotePlaceholder")}
                 source="edit"
                 autoFocusNoteInput
               />
@@ -802,14 +806,14 @@ export function EditContentModal(): React.JSX.Element | null {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-foreground">Tags (Optional)</p>
+            <p className="text-sm text-foreground">{t("editContent.tags")}</p>
             {tagsInput.trim() ? (
               <button
                 type="button"
                 onClick={() => setTagsInput("")}
                 className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary"
               >
-                REMOVE
+                {t("editContent.remove")}
               </button>
             ) : null}
           </div>
@@ -817,7 +821,7 @@ export function EditContentModal(): React.JSX.Element | null {
             type="text"
             value={tagsInput}
             onChange={(event) => setTagsInput(event.target.value)}
-            placeholder="e.g. work, invoice, urgent"
+            placeholder={t("editContent.tagsPlaceholder")}
             className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
           />
         </div>

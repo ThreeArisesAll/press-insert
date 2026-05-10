@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { DndContext } from "@dnd-kit/core";
 import { LibraryList, type Library as LibraryListItem } from "../components/LibraryList";
 
@@ -12,7 +12,7 @@ function renderLibraryList(
   overrides?: Partial<{
     selectedLibraryId: string;
     onSelectLibrary: (libraryId: string) => void;
-  }>
+  }>,
 ) {
   const libraries: LibraryListItem[] = [
     { id: "1", name: "Clipboard History", contentCount: 7, isClipboardHistory: true },
@@ -30,7 +30,7 @@ function renderLibraryList(
         onSelectLibrary={onSelectLibrary}
         onReorder={vi.fn()}
       />
-    </DndContext>
+    </DndContext>,
   );
 
   return { onSelectLibrary };
@@ -62,10 +62,10 @@ describe("LibraryList all libraries dropdown", () => {
           onReorder={vi.fn()}
           onCreateLibrary={onCreateLibrary}
         />
-      </DndContext>
+      </DndContext>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Create library" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create New Library" }));
     expect(onCreateLibrary).toHaveBeenCalledTimes(1);
   });
 
@@ -86,23 +86,23 @@ describe("LibraryList all libraries dropdown", () => {
           onReorder={vi.fn()}
           onCreateLibrary={onCreateLibrary}
         />
-      </DndContext>
+      </DndContext>,
     );
 
-    const librariesButton = screen.getByRole("button", { name: "Show all libraries" });
-    const createButton = screen.getByRole("button", { name: "Create library" });
+    const librariesButton = screen.getByRole("button", { name: "All Libraries" });
+    const createButton = screen.getByRole("button", { name: "Create New Library" });
 
     expect(
-      librariesButton.compareDocumentPosition(createButton) & Node.DOCUMENT_POSITION_FOLLOWING
+      librariesButton.compareDocumentPosition(createButton) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
   it("opens dropdown and displays all libraries with counts", () => {
     renderLibraryList();
 
-    fireEvent.click(screen.getByRole("button", { name: "Show all libraries" }));
+    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
 
-    const dialog = screen.getByRole("dialog", { name: "All libraries" });
+    const dialog = screen.getByRole("dialog", { name: "All Libraries" });
     expect(within(dialog).getByText("Clipboard History")).toBeInTheDocument();
     expect(within(dialog).getByText("Work Snippets")).toBeInTheDocument();
     expect(within(dialog).getByText("Personal")).toBeInTheDocument();
@@ -129,7 +129,7 @@ describe("LibraryList all libraries dropdown", () => {
           onSelectLibrary={vi.fn()}
           onReorder={vi.fn()}
         />
-      </DndContext>
+      </DndContext>,
     );
 
     const targetLibraryItem = screen.getByLabelText("Library 11 (11 items)");
@@ -150,7 +150,7 @@ describe("LibraryList all libraries dropdown", () => {
           onSelectLibrary={vi.fn()}
           onReorder={vi.fn()}
         />
-      </DndContext>
+      </DndContext>,
     );
 
     await waitFor(() => {
@@ -164,9 +164,9 @@ describe("LibraryList all libraries dropdown", () => {
   it("filters libraries by search input", () => {
     renderLibraryList();
 
-    fireEvent.click(screen.getByRole("button", { name: "Show all libraries" }));
-    const dialog = screen.getByRole("dialog", { name: "All libraries" });
-    const searchInput = within(dialog).getByRole("textbox", { name: "Search all libraries" });
+    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
+    const dialog = screen.getByRole("dialog", { name: "All Libraries" });
+    const searchInput = within(dialog).getByRole("textbox", { name: "Search libraries..." });
 
     fireEvent.change(searchInput, { target: { value: "work" } });
 
@@ -191,12 +191,12 @@ describe("LibraryList all libraries dropdown", () => {
           onSelectLibrary={vi.fn()}
           onReorder={vi.fn()}
         />
-      </DndContext>
+      </DndContext>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Show all libraries" }));
+    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
 
-    const dialog = screen.getByRole("dialog", { name: "All libraries" });
+    const dialog = screen.getByRole("dialog", { name: "All Libraries" });
     const scrollContainer = within(dialog).getByRole("list");
     let scrollTop = 0;
 
@@ -216,6 +216,8 @@ describe("LibraryList all libraries dropdown", () => {
       configurable: true,
     });
 
+    // Trigger a scroll recalculation so MoreContentIndicator picks up the mocked dimensions
+    fireEvent.scroll(scrollContainer);
     await waitFor(() => {
       expect(screen.getByTestId("more-content-indicator")).toBeInTheDocument();
     });
@@ -233,20 +235,20 @@ describe("LibraryList all libraries dropdown", () => {
     const onSelectLibrary = vi.fn();
     renderLibraryList({ onSelectLibrary });
 
-    fireEvent.click(screen.getByRole("button", { name: "Show all libraries" }));
-    const dialog = screen.getByRole("dialog", { name: "All libraries" });
+    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
+    const dialog = screen.getByRole("dialog", { name: "All Libraries" });
     fireEvent.click(within(dialog).getByText("Work Snippets"));
 
     expect(onSelectLibrary).toHaveBeenCalledTimes(1);
     expect(onSelectLibrary).toHaveBeenCalledWith("2");
-    expect(screen.queryByRole("dialog", { name: "All libraries" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "All Libraries" })).toBeNull();
   });
 
   it("uses panel border and background colors aligned with AI action panel", () => {
     renderLibraryList();
 
-    fireEvent.click(screen.getByRole("button", { name: "Show all libraries" }));
-    const dialog = screen.getByRole("dialog", { name: "All libraries" });
+    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
+    const dialog = screen.getByRole("dialog", { name: "All Libraries" });
 
     expect(dialog).toHaveClass("border-border/20");
     expect(dialog).toHaveClass("bg-surface-variant");
@@ -255,10 +257,10 @@ describe("LibraryList all libraries dropdown", () => {
   it("closes dropdown when touching outside", () => {
     renderLibraryList();
 
-    fireEvent.click(screen.getByRole("button", { name: "Show all libraries" }));
-    expect(screen.getByRole("dialog", { name: "All libraries" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
+    expect(screen.getByRole("dialog", { name: "All Libraries" })).toBeInTheDocument();
 
     fireEvent.touchStart(document.body);
-    expect(screen.queryByRole("dialog", { name: "All libraries" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "All Libraries" })).toBeNull();
   });
 });

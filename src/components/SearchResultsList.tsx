@@ -1,5 +1,6 @@
 import React from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useI18n } from "../i18n";
 import type { Content } from "../types";
 import type { AiEngineConfig } from "../types/ai";
 import type { SearchResultsSortMode } from "../utils/contentSearch";
@@ -63,6 +64,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   sortMode = "global-search-recent",
   onSelectResult,
 }) => {
+  const { t } = useI18n();
   const inputMode = useAppStore((state) => state.inputMode);
   const updateContent = useContentStore((state) => state.updateContent);
   const updateAppContent = useAppStore((state) => state.updateContent);
@@ -315,7 +317,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       onApplyAiResult: async (contentId: number, nextValue: string) => {
         const target = contentById.get(contentId);
         if (!target) {
-          throw new Error("Content not found.");
+          throw new Error(t("searchResults.contentNotFound"));
         }
 
         const nextTextValue = target.content_type === "text" ? nextValue : target.text_value;
@@ -580,7 +582,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         className="w-full rounded-l-xl bg-surface p-4 text-sm text-foreground-variant perfect-flat"
         style={{ height }}
       >
-        No matching content found.
+        {t("searchResults.noResults")}
       </div>
     );
   }

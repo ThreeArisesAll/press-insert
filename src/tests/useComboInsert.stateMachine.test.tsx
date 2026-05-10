@@ -15,7 +15,7 @@
  * - Modal blocking
  */
 
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useComboInsert } from "../hooks/useComboInsert";
 import { useAppStore } from "../store/useAppStore";

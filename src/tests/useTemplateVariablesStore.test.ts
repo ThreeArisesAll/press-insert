@@ -1,4 +1,4 @@
-import { act } from "@testing-library/react";
+import { act } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
 import { useTemplateVariablesStore } from "../store/useTemplateVariablesStore";

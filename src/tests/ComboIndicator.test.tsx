@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "./testUtils";
 import type { ComponentProps } from "react";
 import { ComboIndicator } from "../components/ComboIndicator";
 
 const buildProps = (
-  overrides: Partial<ComponentProps<typeof ComboIndicator>> = {}
+  overrides: Partial<ComponentProps<typeof ComboIndicator>> = {},
 ): ComponentProps<typeof ComboIndicator> => ({
   comboState: "combo-input",
   selectedIds: [1],
@@ -56,7 +56,7 @@ describe("ComboIndicator", () => {
           currentIdBuffer: "888",
           error: "Content not found",
         })}
-      />
+      />,
     );
 
     expect(screen.getByText("888")).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe("ComboIndicator", () => {
           currentIdBuffer: "888",
           error: "Content not found",
         })}
-      />
+      />,
     );
 
     expect(screen.getByText("20 + 888")).toBeInTheDocument();

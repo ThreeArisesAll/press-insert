@@ -8,6 +8,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import ModalTemplate, { ModalButton } from "./modals/common/ModalTemplate";
 import ModalAlert from "./modals/common/ModalAlert";
+import { useI18n } from "../i18n";
 import { useAppStore } from "../store";
 import type { License } from "../types";
 
@@ -35,7 +36,9 @@ function normalizeActivationError(message: string): string {
     (normalized.includes("already") && normalized.includes("device")) ||
     normalized.includes("bound")
   ) {
-    return "This license is already bound to another device. License migration is disabled for this product.";
+    // This function is called outside of React context, so we return a placeholder
+    // that gets resolved in the LicenseManager component via t()
+    return "__already_bound__";
   }
 
   return message;
@@ -68,6 +71,7 @@ function formatActivationErrorMessage(error: unknown): string {
 // Machine code display removed by policy
 
 export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
+  const { t } = useI18n();
   const license = useAppStore((state) => state.license);
   const isPremium = useAppStore((state) => state.isPremium);
   const activateLicense = useAppStore((state) => state.activateLicense);
@@ -110,7 +114,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
 
   const handleActivate = async () => {
     if (!licenseKey.trim()) {
-      setMessage({ type: "error", text: "Please enter a license key" });
+      setMessage({ type: "error", text: t("license.enterKeyError") });
       return;
     }
 
@@ -123,7 +127,11 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
         setMessage({ type: "success", text: result.message });
         setLicenseKey("");
       } else {
-        setMessage({ type: "error", text: normalizeActivationError(result.message) });
+        const normalized = normalizeActivationError(result.message);
+        setMessage({
+          type: "error",
+          text: normalized === "__already_bound__" ? t("license.alreadyBound") : normalized,
+        });
       }
     } catch (error) {
       setMessage({ type: "error", text: formatActivationErrorMessage(error) });
@@ -142,20 +150,20 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
     }
   > = {
     active: {
-      label: "Active",
-      description: "License is active on this device.",
+      label: t("license.active"),
+      description: t("license.proActive"),
       containerClass: "bg-green-500/10",
       badgeClass: "text-green-500",
     },
     offline_grace_expired: {
-      label: "Offline Grace Expired",
-      description: "Reconnect to the internet to restore validation.",
+      label: t("license.offlineGraceExpired"),
+      description: "Offline Grace Expired",
       containerClass: "bg-error/10",
       badgeClass: "text-error",
     },
     inactive: {
-      label: "Inactive",
-      description: "No active license on this device.",
+      label: t("license.inactive"),
+      description: "Inactive",
       containerClass: "bg-surface-variant",
       badgeClass: "text-foreground-variant",
     },
@@ -167,8 +175,8 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
       onClose={onClose ?? (() => {})}
       onConfirmShortcut={!isPremium ? handleActivate : undefined}
       isConfirmShortcutDisabled={!isPremium && (isActivating || !licenseKey.trim())}
-      title="License Management"
-      description="Single-device lifetime license. Migration/deactivation is disabled by policy."
+      title={t("license.title")}
+      description={t("license.description")}
       maxWidth="md"
       showCloseButton={Boolean(onClose)}
     >
@@ -183,7 +191,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
           >
             <div className="flex items-center gap-2">
               <div className="flex-1">
-                <div className="font-medium text-foreground mb-2">License Status</div>
+                <div className="font-medium text-foreground mb-2">{t("license.statusSection")}</div>
                 <div className="text-sm text-foreground-variant">
                   {lifecycleUI[lifecycleStatus].description}
                 </div>
@@ -200,7 +208,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
                 type="text"
                 value={licenseKey}
                 onChange={(e) => setLicenseKey(e.target.value)}
-                placeholder="Enter Your License Key"
+                placeholder={t("license.enterKey")}
                 className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
                 disabled={isActivating}
               />
@@ -210,7 +218,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
                 onClick={handleActivate}
                 disabled={isActivating || !licenseKey.trim()}
               >
-                {isActivating ? "Activating..." : "Activate License"}
+                {isActivating ? t("license.activating") : t("license.activate")}
               </ModalButton>
             </div>
           )}
@@ -229,7 +237,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
                 rel="noopener noreferrer"
                 className="text-foreground hover:text-secondary text-sm transition-colors duration-200 perfect-flat"
               >
-                Get Pro License
+                {t("license.getPro")}
               </a>
             </div>
           )}

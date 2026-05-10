@@ -9,7 +9,7 @@
  * - Error normalization
  */
 
-import { act } from "@testing-library/react";
+import { act } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useAppStore } from "../store/useAppStore";
 import type { License, ActivationResult } from "../types";

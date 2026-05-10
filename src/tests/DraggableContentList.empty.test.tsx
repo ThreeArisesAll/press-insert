@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent, waitFor, screen, act, within } from "@testing-library/react";
+import { render, fireEvent, waitFor, screen, act, within } from "./testUtils";
 import { ContentList } from "../components/ContentList";
 import { DndContext } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
@@ -450,7 +450,7 @@ describe("ContentList - Empty List Handling", () => {
       );
 
       const previewArea = screen
-        .getByRole("button", { name: "Open content image preview" })
+        .getByRole("button", { name: "Click to preview image" })
         .closest("span[aria-describedby]");
 
       expect(previewArea).toBeInTheDocument();
@@ -484,7 +484,7 @@ describe("ContentList - Empty List Handling", () => {
         </DndContext>,
       );
 
-      expect(screen.getByAltText("Note preview")).toBeInTheDocument();
+      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
       expect(screen.queryByText("TXT")).not.toBeInTheDocument();
     });
 
@@ -504,7 +504,7 @@ describe("ContentList - Empty List Handling", () => {
         </DndContext>,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "Open note image preview" }));
+      fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
       expect(mockOpenEditContentModal).not.toHaveBeenCalled();
 
       const previewDialog = await screen.findByRole("dialog", {
@@ -560,7 +560,7 @@ describe("ContentList - Empty List Handling", () => {
         </DndContext>,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "Open content image preview" }));
+      fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
       expect(mockOpenEditContentModal).not.toHaveBeenCalled();
 
       const previewDialog = await screen.findByRole("dialog", {
@@ -597,7 +597,7 @@ describe("ContentList - Empty List Handling", () => {
       );
 
       expect(screen.getByTestId("video-thumbnail-play-icon")).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Open content video preview" }));
+      fireEvent.click(screen.getByRole("button", { name: "Click to preview video" }));
       expect(mockOpenEditContentModal).not.toHaveBeenCalled();
 
       const previewDialog = await screen.findByRole("dialog", {
@@ -863,7 +863,7 @@ describe("ContentList - Empty List Handling", () => {
           </DndContext>,
         );
 
-        const aiButton = screen.getByRole("button", { name: "AI actions" });
+        const aiButton = screen.getByRole("button", { name: "AI Actions" });
         const tooltipTrigger = aiButton.closest("span[aria-describedby]") ?? aiButton;
 
         fireEvent.mouseEnter(tooltipTrigger);
@@ -901,7 +901,7 @@ describe("ContentList - Empty List Handling", () => {
           </DndContext>,
         );
 
-        const aiButton = screen.getByRole("button", { name: "AI actions" });
+        const aiButton = screen.getByRole("button", { name: "AI Actions" });
         const tooltipTrigger = aiButton.closest("span[aria-describedby]") ?? aiButton;
 
         fireEvent.mouseEnter(tooltipTrigger);

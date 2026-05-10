@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "./testUtils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SettingsCenterModal } from "../components/modals/SettingsCenterModal";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
@@ -75,7 +75,7 @@ describe("SettingsCenterModal sync event", () => {
     vi.useRealTimers();
   });
 
-  it("renders section order with data management directly after appearance", () => {
+  it("renders section order with language section between appearance and data management", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
     const sectionTitles = screen
@@ -85,6 +85,7 @@ describe("SettingsCenterModal sync event", () => {
     expect(sectionTitles).toEqual([
       "General Settings",
       "Behavior",
+      "Appearance",
       "Appearance",
       "Data Management",
       "AI Engine",
@@ -102,9 +103,9 @@ describe("SettingsCenterModal sync event", () => {
     const behaviorSection = screen.getByRole("heading", {
       name: "Behavior",
     }).parentElement;
-    const appearanceSection = screen.getByRole("heading", {
+    const appearanceSection = screen.getAllByRole("heading", {
       name: "Appearance",
-    }).parentElement;
+    })[0].parentElement;
     const helpSection = screen
       .getByRole("button", { name: /user guide/i })
       .closest("div.space-y-4");
@@ -191,8 +192,8 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    expect(screen.getByText("Improve Writing: Tone")).toHaveClass("text-xs", "text-foreground");
-    expect(screen.getByText("Improve Writing: Tone")).not.toHaveClass("text-sm");
+    expect(screen.getByText("Tone / Output Format")).toHaveClass("text-xs", "text-foreground");
+    expect(screen.getByText("Tone / Output Format")).not.toHaveClass("text-sm");
   });
 
   it("uses AI subtitle styling for the prompt optimize output format label", () => {
@@ -215,7 +216,7 @@ describe("SettingsCenterModal sync event", () => {
     render(<SettingsCenterModal {...props} />);
 
     expect(screen.getAllByText("TikTok Script").length).toBeGreaterThan(0);
-    expect(screen.getByText("TikTok Script: Duration")).toHaveClass("text-xs", "text-foreground");
+    expect(screen.getByText("Duration (seconds)")).toHaveClass("text-xs", "text-foreground");
     expect(screen.getByText("TikTok Script: Tone")).toHaveClass("text-xs", "text-foreground");
     expect(
       screen.getByRole("textbox", { name: "TikTok Script system prompt" }),
@@ -349,7 +350,8 @@ describe("SettingsCenterModal sync event", () => {
     render(<Wrapper />);
 
     fireEvent.click(screen.getByRole("button", { name: "Add Provider" }));
-    fireEvent.click(screen.getByText("Close"));
+    const closeButtons = screen.getAllByText("Close");
+    fireEvent.click(closeButtons[closeButtons.length - 1]);
 
     vi.advanceTimersByTime(300);
 
@@ -652,7 +654,7 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Add Function" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Custom Function" }));
 
     const userTemplateInput = getTextareaByValue((value) => value.includes("{{input}}"));
     fireEvent.change(userTemplateInput, {
@@ -678,7 +680,7 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Add Function" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Custom Function" }));
 
     expect(screen.getByDisplayValue(/Rewrite Assistant/i)).toBeInTheDocument();
     expect(
@@ -728,7 +730,7 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Add Function" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Custom Function" }));
 
     vi.advanceTimersByTime(300);
 

@@ -1,4 +1,4 @@
-import { act } from "@testing-library/react";
+import { act } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveDirectInsertTemplateValues } from "../api/tauri";
 import { useTemplateVariablesStore } from "../store";

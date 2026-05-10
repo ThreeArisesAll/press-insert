@@ -1,6 +1,7 @@
 import React from "react";
 import { Upload } from "../../icons";
 import { InputWithExpandButton } from "./TextareaWithExpandButton";
+import { useI18n } from "../../../i18n";
 
 type ModalFieldSource = "create" | "edit";
 
@@ -47,10 +48,11 @@ export function NoteImageField({
   emptyStateLabel,
   removeAction,
 }: NoteImageFieldProps): React.JSX.Element {
+  const { t } = useI18n();
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-foreground">Image Note (Optional)</p>
+        <p className="text-sm text-foreground">{t("contentMedia.imageNote")}</p>
         {removeAction}
       </div>
       <input
@@ -80,7 +82,7 @@ export function NoteImageField({
             onClick={onOpenFilePicker}
             className="text-sm text-foreground-variant text-center hover:text-foreground transition-colors duration-200"
           >
-            Click to change
+            {t("contentMedia.changeFile")}
           </button>
         </div>
       ) : (
@@ -107,7 +109,7 @@ export function MediaContentField({
   renderPreviewTrigger,
   onOpenFilePicker,
   uploadLabel,
-  changeButtonLabel = "Click to change",
+  changeButtonLabel: changeButtonLabelProp,
   changeButtonAriaLabel,
   noteValue,
   onNoteChange,
@@ -115,6 +117,8 @@ export function MediaContentField({
   source,
   autoFocusNoteInput = false,
 }: MediaContentFieldProps): React.JSX.Element {
+  const { t } = useI18n();
+  const changeButtonLabel = changeButtonLabelProp ?? t("contentMedia.changeFile");
   return (
     <div className="space-y-4">
       <input
@@ -150,14 +154,14 @@ export function MediaContentField({
       )}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <p className="text-sm text-foreground">Text Note (Optional)</p>
+          <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
           {noteValue.trim() ? (
             <button
               type="button"
               onClick={() => onNoteChange("")}
               className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary"
             >
-              REMOVE
+              {t("contentMedia.remove")}
             </button>
           ) : null}
         </div>

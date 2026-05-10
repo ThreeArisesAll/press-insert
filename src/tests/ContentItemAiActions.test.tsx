@@ -1,5 +1,5 @@
 import React from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AiActions, resolveOverlayDirection } from "../components/AiActions";
 import type { AiEngineConfig, Content } from "../types";
@@ -190,9 +190,9 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
 
-    expect(screen.getByRole("button", { name: "Translation" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Translate" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Improve Writing" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Optimize Prompt" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "TikTok Script" })).toBeInTheDocument();
@@ -212,7 +212,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
 
     const tikTokIcon = screen.getByTestId("content-item-ai-menu-icon-tiktok-script");
     const xPostIcon = screen.getByTestId("content-item-ai-menu-icon-x-post");
@@ -237,7 +237,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "TikTok Script" }));
 
     await waitFor(() => {
@@ -265,7 +265,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "X Post" }));
 
     await waitFor(() => {
@@ -293,7 +293,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "X Post" }));
 
     await waitFor(() => {
@@ -327,7 +327,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "TikTok Script" }));
 
     expect(screen.getByText("TikTok Script")).toBeInTheDocument();
@@ -360,7 +360,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "X Post" }));
 
     expect(
@@ -383,7 +383,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Improve Writing" }));
 
     expect(screen.getByText("Improve Writing")).toBeInTheDocument();
@@ -424,7 +424,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Summarize" }));
 
     await waitFor(() => {
@@ -473,7 +473,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Rewrite" }));
 
     await waitFor(() => {
@@ -526,7 +526,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Rewrite" }));
 
     await waitFor(() => {
@@ -576,7 +576,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Rewrite" }));
 
     await waitFor(() => {
@@ -620,7 +620,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Rewrite" }));
 
     await waitFor(() => {
@@ -660,7 +660,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Rewrite" }));
 
     await waitFor(() => {
@@ -702,7 +702,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Rewrite" }));
 
     await waitFor(() => {
@@ -750,7 +750,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Rewrite" }));
 
     await waitFor(() => {
@@ -786,7 +786,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Improve Writing" }));
 
     const retryButton = await screen.findByRole("button", { name: "Retry" });
@@ -815,7 +815,7 @@ describe("AiActions", () => {
         />,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+      fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
       fireEvent.mouseEnter(screen.getByRole("button", { name: "Improve Writing" }));
 
       await act(async () => {
@@ -846,7 +846,7 @@ describe("AiActions", () => {
 
     // Open AI menu
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+      fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     });
 
     // Click Improve Writing to open panel
@@ -882,7 +882,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Improve Writing" }));
 
     await waitForAiCompletedListener();
@@ -930,7 +930,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Improve Writing" }));
 
     await waitForAiCompletedListener();
@@ -965,7 +965,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Improve Writing" }));
 
     await waitForAiCompletedListener();
@@ -1008,7 +1008,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Improve Writing" }));
 
     await waitForAiCompletedListener();
@@ -1040,7 +1040,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
 
     const menu = await screen.findByTestId("content-item-ai-menu");
     expect(menu.parentElement).toBe(document.body);
@@ -1067,7 +1067,7 @@ describe("AiActions", () => {
         />,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+      fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
 
       const menu = await screen.findByTestId("content-item-ai-menu");
       await waitFor(() => {
@@ -1139,7 +1139,7 @@ describe("AiActions", () => {
         />,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+      fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
 
       const menu = await screen.findByTestId("content-item-ai-menu");
       await waitFor(() => {
@@ -1177,7 +1177,7 @@ describe("AiActions", () => {
         />,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+      fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
       const menu = await screen.findByTestId("content-item-ai-menu");
 
       await waitFor(() => {
@@ -1229,7 +1229,7 @@ describe("AiActions", () => {
         />,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+      fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
 
       await screen.findByTestId("content-item-ai-menu");
       const menu = await screen.findByTestId("content-item-ai-menu-scroll");
@@ -1291,7 +1291,7 @@ describe("AiActions", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "Improve Writing" }));
 
     const panel = await screen.findByTestId("content-item-ai-panel");
@@ -1319,7 +1319,7 @@ describe("AiActions", () => {
         />,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+      fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
       fireEvent.click(screen.getByRole("button", { name: "Improve Writing" }));
 
       const panel = await screen.findByTestId("content-item-ai-panel");
@@ -1358,7 +1358,7 @@ describe("AiActions", () => {
         />,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "AI actions" }));
+      fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
       fireEvent.click(screen.getByRole("button", { name: "Improve Writing" }));
 
       const panel = await screen.findByTestId("content-item-ai-panel");

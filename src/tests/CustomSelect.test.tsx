@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "./testUtils";
 import { Select, type SelectOption } from "../components/ui/Select";
 
 const defaultOptions: SelectOption[] = [
