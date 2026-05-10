@@ -56,6 +56,7 @@ export const en = {
     licensePro: "License Status (Pro Activated)",
     licenseFree: "License Status (Free)",
     licenseStatus: "License Status",
+    switchLanguage: "Switch Language",
   },
 
   windowBehavior: {

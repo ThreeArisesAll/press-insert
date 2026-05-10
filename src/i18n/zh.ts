@@ -55,6 +55,7 @@ export const zh: I18nMessages = {
     licensePro: "许可证状态（专业版已激活）",
     licenseFree: "许可证状态（免费版）",
     licenseStatus: "许可证状态",
+    switchLanguage: "切换语言",
   },
 
   windowBehavior: {
