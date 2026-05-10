@@ -30,6 +30,9 @@ export const en = {
     on: "On",
     off: "Off",
     ok: "OK",
+    none: "None",
+    name: "Name",
+    description: "Description",
   },
 
   app: {
@@ -330,6 +333,8 @@ export const en = {
     behavior: "Behavior",
     windowMode: "Window Mode",
     pasteShortcut: "Paste Shortcut",
+    pasteShortcutDesc:
+      "Use Ctrl+Shift+V when the target input accepts paste through terminal-style shortcuts instead of standard Ctrl+V.",
     autoSpace: "Auto-Space",
     autoSpaceDesc: "Automatically add spaces between Rapid IDs in combo insert.",
     appearance: "Appearance",
@@ -382,6 +387,15 @@ export const en = {
     activatePro: "Activate Pro",
     userGuide: "User Guide",
     close: "Close",
+    launchAtStartupNotAvailable: "Launch at startup is not available in this OS.",
+    translationLanguagesDesc:
+      "Multilingual translation is supported, from left to right in priority order, separated by commas.",
+    optimizePromptOutputFormat: "Optimize Prompt: Output Format",
+    tikTokScriptTone: "TikTok Script: Tone",
+    xPostTone: "X Post: Tone",
+    xPostMaxLength: "X Post: Max Length",
+    selectProviderPlaceholder: "Select provider",
+    noProviderPlaceholder: "No provider",
   },
 
   license: {
@@ -633,6 +647,26 @@ export const en = {
     defaultCustomFuncName: "Rewrite Assistant",
     defaultCustomFuncDesc:
       "Rewrite the current content with clearer wording while preserving meaning.",
+  },
+
+  customFunction: {
+    name: "Name",
+    description: "Description",
+    provider: "Provider",
+    systemPrompt: "System Prompt",
+    userPromptTemplate: "User Prompt Template",
+    inputHintPrefix: "Use ",
+    inputHintSuffix: " to inject content text.",
+    noInputRef: "User template does not reference {{input}}.",
+    disabledUntilInputRef: "This function stays disabled until the template references {{input}}.",
+    untitledFunction: "Untitled Function",
+    noDescription: "No description",
+    templateVariableChecks: "Template Variable Checks",
+    detectedVariables: "Detected:",
+    runtimeInputRequired: "Runtime input required:",
+    resolvedByDefaults: "Resolved by defaults:",
+    variableDefaults: "Variable Defaults",
+    defaultForVariable: "Default for {{name}}",
   },
 
   aiBuiltinFunc: {

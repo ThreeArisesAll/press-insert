@@ -29,6 +29,9 @@ export const zh: I18nMessages = {
     on: "开",
     off: "关",
     ok: "确定",
+    none: "无",
+    name: "名称",
+    description: "描述",
   },
 
   app: {
@@ -320,6 +323,8 @@ export const zh: I18nMessages = {
     behavior: "行为",
     windowMode: "窗口模式",
     pasteShortcut: "粘贴快捷键",
+    pasteShortcutDesc:
+      "当目标输入通过终端式快捷键接受粘贴而非标准 Ctrl+V 时，请使用 Ctrl+Shift+V。",
     autoSpace: "自动空格",
     autoSpaceDesc: "在组合插入时自动在 Rapid ID 之间添加空格。",
     appearance: "外观",
@@ -372,6 +377,14 @@ export const zh: I18nMessages = {
     activatePro: "激活专业版",
     userGuide: "用户指南",
     close: "关闭",
+    launchAtStartupNotAvailable: "此操作系统不支持开机自启。",
+    translationLanguagesDesc: "支持多语言翻译，按从左到右的优先级顺序排列，以逗号分隔。",
+    optimizePromptOutputFormat: "优化提示词：输出格式",
+    tikTokScriptTone: "TikTok 脚本：语气",
+    xPostTone: "X 推文：语气",
+    xPostMaxLength: "X 推文：最大长度",
+    selectProviderPlaceholder: "选择提供商",
+    noProviderPlaceholder: "无提供商",
   },
 
   license: {
@@ -618,6 +631,26 @@ export const zh: I18nMessages = {
     xPostDesc: "自定义系统提示词将覆盖内置 X 推文提示词。",
     defaultCustomFuncName: "改写助手",
     defaultCustomFuncDesc: "用更清晰的措辞重写当前内容，同时保留原意。",
+  },
+
+  customFunction: {
+    name: "名称",
+    description: "描述",
+    provider: "提供商",
+    systemPrompt: "系统提示词",
+    userPromptTemplate: "用户提示词模板",
+    inputHintPrefix: "使用 ",
+    inputHintSuffix: " 来注入内容文本。",
+    noInputRef: "用户模板没有引用 {{input}}。",
+    disabledUntilInputRef: "此功能将保持禁用状态，直到模板引用 {{input}}。",
+    untitledFunction: "未命名函数",
+    noDescription: "无描述",
+    templateVariableChecks: "模板变量检查",
+    detectedVariables: "检测到：",
+    runtimeInputRequired: "需要运行时输入：",
+    resolvedByDefaults: "通过默认值解析：",
+    variableDefaults: "变量默认值",
+    defaultForVariable: "{{name}} 的默认值",
   },
 
   aiBuiltinFunc: {
