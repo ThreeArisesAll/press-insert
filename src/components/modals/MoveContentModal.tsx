@@ -49,7 +49,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     // Mixed-library search selections can target any library that would move
     // at least one selected item somewhere new.
     return libraries.filter((library) =>
-      movingContents.some((content) => content.library_id !== library.id),
+      movingContents.some((content) => content.library_id !== library.id)
     );
   }, [libraries, movingContents]);
   const contentCountsByLibrary = useMemo(() => {
@@ -105,7 +105,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     try {
       await onMoveContent(
         movingContents.map((content) => content.id),
-        targetLibraryId,
+        targetLibraryId
       );
       closeMoveContentModal();
     } catch (error) {
@@ -122,12 +122,12 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
 
   const previewText =
     primaryMovingContent.content_type === "text"
-      ? (primaryMovingContent.text_value ?? "")
+      ? primaryMovingContent.text_value ?? ""
       : primaryMovingContent.content_type === "video"
-        ? "[Video]"
-        : primaryMovingContent.content_type === "audio"
-          ? "[Audio]"
-          : "[Image]";
+      ? "[Video]"
+      : primaryMovingContent.content_type === "audio"
+      ? "[Audio]"
+      : "[Image]";
   const previewRapidIds = movingContents.map((content) => getContentRapidId(content)).join(", ");
   const isBulkMove = movingContents.length > 1;
   const isMoveDisabled = isSubmitting || targetLibraryId === null || movingContents.length === 0;
@@ -212,7 +212,11 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                         ${isSubmitting ? "cursor-not-allowed opacity-50" : "cursor-pointer"}
                       `}
                     >
-                      <span className="truncate text-foreground">{library.name}</span>
+                      <span className="truncate text-foreground">
+                        {library.library_type === "clipboard"
+                          ? t("libraryList.clipboardName")
+                          : library.name}
+                      </span>
                       <span
                         aria-hidden="true"
                         className={

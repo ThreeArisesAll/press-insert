@@ -220,21 +220,21 @@ function resolveSourceText(content: Content): string {
 
 function resolveBoundProvider(
   config: AiEngineConfig,
-  functionType: AiFunctionType,
+  functionType: AiFunctionType
 ): AiProviderConfig | null {
   return resolveProviderById(config, config.bindings[functionType].instance_id);
 }
 
 function resolveCustomBoundProvider(
   config: AiEngineConfig,
-  customFunction: CustomAiFunctionConfig,
+  customFunction: CustomAiFunctionConfig
 ): AiProviderConfig | null {
   return resolveProviderById(config, customFunction.provider_instance_id);
 }
 
 function resolveProviderById(
   config: AiEngineConfig,
-  providerId: string | null | undefined,
+  providerId: string | null | undefined
 ): AiProviderConfig | null {
   if (!providerId) {
     return null;
@@ -244,7 +244,7 @@ function resolveProviderById(
 
 function resolveOptionProvider(
   config: AiEngineConfig,
-  option: AiMenuOption,
+  option: AiMenuOption
 ): AiProviderConfig | null {
   return option.kind === "builtin"
     ? resolveBoundProvider(config, option.functionType)
@@ -305,7 +305,7 @@ function renderTemplateTextFallback(template: string, values: Record<string, str
 
 async function renderTemplateTextSafe(
   template: string,
-  values: Record<string, string>,
+  values: Record<string, string>
 ): Promise<string> {
   try {
     if (typeof renderTemplateTextApi === "function") {
@@ -320,7 +320,7 @@ async function renderTemplateTextSafe(
 
 async function resolveCustomPromptPayload(
   customFunction: CustomAiFunctionConfig,
-  sourceText: string,
+  sourceText: string
 ): Promise<{ system_prompt: string; user_prompt: string } | null> {
   const systemTemplate =
     customFunction.system_prompt_template.trim() || "You are a helpful assistant.";
@@ -377,10 +377,10 @@ async function resolveCustomPromptPayload(
 }
 
 async function customUserTemplateHasInputPlaceholder(
-  customFunction: CustomAiFunctionConfig,
+  customFunction: CustomAiFunctionConfig
 ): Promise<boolean> {
   const userVariables = await extractTemplateVariablesSafe(
-    customFunction.user_prompt_template.trim(),
+    customFunction.user_prompt_template.trim()
   );
   return userVariables.includes("input");
 }
@@ -388,7 +388,7 @@ async function customUserTemplateHasInputPlaceholder(
 export function resolveOverlayDirection(
   triggerRect: Pick<DOMRect, "top" | "bottom">,
   overlayHeight: number,
-  viewportHeight: number,
+  viewportHeight: number
 ): OverlayDirection {
   const requiredSpace = overlayHeight + OVERLAY_GAP_PX;
   const spaceBelow = viewportHeight - triggerRect.bottom;
@@ -416,17 +416,17 @@ function resolveClampedOverlayPosition(
   width: number,
   height: number,
   viewportWidth: number,
-  viewportHeight: number,
+  viewportHeight: number
 ): { left: number; top: number } {
   const minLeft = PANEL_VIEWPORT_MARGIN_PX;
   const maxLeft = Math.max(
     PANEL_VIEWPORT_MARGIN_PX,
-    viewportWidth - width - PANEL_VIEWPORT_MARGIN_PX,
+    viewportWidth - width - PANEL_VIEWPORT_MARGIN_PX
   );
   const minTop = PANEL_VIEWPORT_MARGIN_PX;
   const maxTop = Math.max(
     PANEL_VIEWPORT_MARGIN_PX,
-    viewportHeight - height - PANEL_VIEWPORT_MARGIN_PX,
+    viewportHeight - height - PANEL_VIEWPORT_MARGIN_PX
   );
 
   return {
@@ -438,7 +438,7 @@ function resolveClampedOverlayPosition(
 function resolveBoundedOverlayMaxHeight(
   availableHeight: number,
   viewportHeight: number,
-  minimumPreferredHeight: number,
+  minimumPreferredHeight: number
 ): number {
   const viewportBound = Math.max(0, viewportHeight - PANEL_VIEWPORT_MARGIN_PX * 2);
   const preferredHeight = Math.max(minimumPreferredHeight, availableHeight);
@@ -454,7 +454,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
     onOverlayVisibilityChange,
     onSaveAsNewContent,
   },
-  ref,
+  ref
 ) {
   const { t } = useI18n();
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
@@ -481,7 +481,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
   const [showLibrarySelector, setShowLibrarySelector] = useState(false);
   const [selectedSaveLibraryId, setSelectedSaveLibraryId] = useState<number | null>(null);
   const [activeMenuScrollContainer, setActiveMenuScrollContainer] = useState<HTMLDivElement | null>(
-    null,
+    null
   );
   const rootRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -509,12 +509,12 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
         }
         return option;
       }),
-    [aiEngineConfig, t],
+    [aiEngineConfig, t]
   );
 
   const activeMenuOption = useMemo(
     () => menuOptions.find((option) => option.id === activeMenuOptionId) || null,
-    [activeMenuOptionId, menuOptions],
+    [activeMenuOptionId, menuOptions]
   );
 
   // Memoize the overlay state to avoid repeated calculations
@@ -533,19 +533,19 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       first: "rounded-t-sm",
       last: "rounded-b-sm",
     }),
-    [],
+    []
   );
 
   // Compute the root button className once
   const rootButtonClassName = useMemo(
     () => `${buttonClassName} ${isOverlayOpen ? "bg-surface-variant text-foreground" : ""}`.trim(),
-    [buttonClassName, isOverlayOpen],
+    [buttonClassName, isOverlayOpen]
   );
 
   // Compute the root container className once
   const rootContainerClassName = useMemo(
     () => (isOverlayOpen ? "relative z-50" : "relative"),
-    [isOverlayOpen],
+    [isOverlayOpen]
   );
 
   const menuContainerClassName = useMemo(
@@ -553,7 +553,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       `fixed z-[1200] w-40 overflow-hidden rounded-xl border border-border/20 bg-surface-variant ${
         menuDirection === "down" ? "origin-top-right" : "origin-bottom-right"
       }`,
-    [menuDirection],
+    [menuDirection]
   );
 
   const panelContainerClassName = useMemo(
@@ -561,7 +561,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       `fixed z-[1200] ${PANEL_WIDTH_CLASS} overflow-y-auto rounded-xl border border-border/20 bg-surface-variant p-3 scrollbar-hide ${
         panelDirection === "down" ? "origin-top-right" : "origin-bottom-right"
       }`,
-    [panelDirection],
+    [panelDirection]
   );
 
   const panelContainerStyle = useMemo<React.CSSProperties>(
@@ -570,7 +570,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       left: `${panelLayout.left}px`,
       maxHeight: `${panelLayout.maxHeight}px`,
     }),
-    [panelLayout.left, panelLayout.maxHeight, panelLayout.top],
+    [panelLayout.left, panelLayout.maxHeight, panelLayout.top]
   );
 
   const menuContainerStyle = useMemo<React.CSSProperties>(
@@ -579,7 +579,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       left: `${menuLayout.left}px`,
       maxHeight: `${menuLayout.maxHeight}px`,
     }),
-    [menuLayout.left, menuLayout.maxHeight, menuLayout.top],
+    [menuLayout.left, menuLayout.maxHeight, menuLayout.top]
   );
 
   useEffect(() => {
@@ -707,14 +707,14 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
 
     const availableBelow = Math.max(
       0,
-      viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX,
+      viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX
     );
     const availableAbove = Math.max(0, triggerRect.top - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX);
     const availableHeight = nextDirection === "down" ? availableBelow : availableAbove;
     const maxHeight = resolveBoundedOverlayMaxHeight(
       availableHeight,
       viewportHeight,
-      MENU_MIN_VISIBLE_HEIGHT_PX,
+      MENU_MIN_VISIBLE_HEIGHT_PX
     );
     const renderedMenuHeight = Math.min(menuHeight, maxHeight);
     const desiredTop =
@@ -724,7 +724,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
     const minTop = PANEL_VIEWPORT_MARGIN_PX;
     const maxTop = Math.max(
       PANEL_VIEWPORT_MARGIN_PX,
-      viewportHeight - renderedMenuHeight - PANEL_VIEWPORT_MARGIN_PX,
+      viewportHeight - renderedMenuHeight - PANEL_VIEWPORT_MARGIN_PX
     );
     const top = clamp(desiredTop, minTop, maxTop);
 
@@ -732,7 +732,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
     const minLeft = PANEL_VIEWPORT_MARGIN_PX;
     const maxLeft = Math.max(
       PANEL_VIEWPORT_MARGIN_PX,
-      viewportWidth - menuWidth - PANEL_VIEWPORT_MARGIN_PX,
+      viewportWidth - menuWidth - PANEL_VIEWPORT_MARGIN_PX
     );
     const left = clamp(desiredLeft, minLeft, maxLeft);
 
@@ -763,11 +763,11 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       const viewportWidth = getViewportWidth();
       const availableBelow = Math.max(
         0,
-        viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX,
+        viewportHeight - triggerRect.bottom - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX
       );
       const availableAbove = Math.max(
         0,
-        triggerRect.top - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX,
+        triggerRect.top - OVERLAY_GAP_PX - PANEL_VIEWPORT_MARGIN_PX
       );
 
       let nextDirection =
@@ -794,7 +794,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       const maxHeight = resolveBoundedOverlayMaxHeight(
         availableHeight,
         viewportHeight,
-        PANEL_MIN_VISIBLE_HEIGHT_PX,
+        PANEL_MIN_VISIBLE_HEIGHT_PX
       );
       const renderedPanelHeight = Math.min(panelHeight, maxHeight);
       const desiredTop =
@@ -804,7 +804,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       const minTop = PANEL_VIEWPORT_MARGIN_PX;
       const maxTop = Math.max(
         PANEL_VIEWPORT_MARGIN_PX,
-        viewportHeight - renderedPanelHeight - PANEL_VIEWPORT_MARGIN_PX,
+        viewportHeight - renderedPanelHeight - PANEL_VIEWPORT_MARGIN_PX
       );
       const top = clamp(desiredTop, minTop, maxTop);
 
@@ -812,7 +812,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       const minLeft = PANEL_VIEWPORT_MARGIN_PX;
       const maxLeft = Math.max(
         PANEL_VIEWPORT_MARGIN_PX,
-        viewportWidth - panelWidth - PANEL_VIEWPORT_MARGIN_PX,
+        viewportWidth - panelWidth - PANEL_VIEWPORT_MARGIN_PX
       );
       const left = clamp(desiredLeft, minLeft, maxLeft);
 
@@ -828,7 +828,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
         };
       });
     },
-    [getViewportHeight, getViewportWidth],
+    [getViewportHeight, getViewportWidth]
   );
 
   useEffect(() => {
@@ -893,7 +893,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       menuRect.width || MENU_FALLBACK_WIDTH_PX,
       menuRect.height || MENU_FALLBACK_HEIGHT_PX,
       getViewportWidth(),
-      getViewportHeight(),
+      getViewportHeight()
     );
 
     setMenuLayout((previous) => {
@@ -995,7 +995,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       if (content.content_type !== "text" && !(content.note_text || "").trim()) {
         showTaskError(
           ERROR_CODE_INVALID_INPUT,
-          "Content note is empty. Please fill in the note text before using AI features.",
+          "Content note is empty. Please fill in the note text before using AI features."
         );
         return;
       }
@@ -1015,7 +1015,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
           if (!userTemplate) {
             showTaskError(
               ERROR_CODE_INVALID_CONFIG,
-              "Custom user prompt is empty. Please update the custom function template.",
+              "Custom user prompt is empty. Please update the custom function template."
             );
             return;
           }
@@ -1024,7 +1024,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
           if (!hasInputPlaceholder) {
             showTaskError(
               ERROR_CODE_INVALID_CONFIG,
-              "Custom user prompt must include {{input}}. Please update the custom function template.",
+              "Custom user prompt must include {{input}}. Please update the custom function template."
             );
             return;
           }
@@ -1077,7 +1077,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       isStreaming,
       openPanelForOption,
       sourceText,
-    ],
+    ]
   );
 
   const cancelLibrarySelector = useCallback(() => {
@@ -1104,7 +1104,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       // Default to content's library if valid, otherwise first library
       const defaultLibraryId = libraries.some((lib) => lib.id === content.library_id)
         ? content.library_id
-        : (libraries[0]?.id ?? null);
+        : libraries[0]?.id ?? null;
       setSelectedSaveLibraryId(defaultLibraryId);
       setShowLibrarySelector(true);
       return;
@@ -1218,7 +1218,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
         cancelLibrarySelector();
       },
     }),
-    [cancelLibrarySelector, menuOptions, runAiTask],
+    [cancelLibrarySelector, menuOptions, runAiTask]
   );
 
   const triggerButton = (
@@ -1270,8 +1270,8 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
                 const positionClass = isFirst
                   ? menuButtonClasses.first
                   : isLast
-                    ? menuButtonClasses.last
-                    : "";
+                  ? menuButtonClasses.last
+                  : "";
                 return (
                   <button
                     key={option.id}
@@ -1303,7 +1303,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
               backgroundColor="hsl(var(--surface-variant))"
             />
           </div>,
-          document.body,
+          document.body
         )}
 
       {isPanelOpen &&
@@ -1393,7 +1393,9 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
                       <option value="">Select library...</option>
                       {libraries.map((library) => (
                         <option key={library.id} value={library.id}>
-                          {library.name}
+                          {library.library_type === "clipboard"
+                            ? t("libraryList.clipboardName")
+                            : library.name}
                         </option>
                       ))}
                     </select>
@@ -1455,7 +1457,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
               </div>
             </div>
           </div>,
-          document.body,
+          document.body
         )}
     </div>
   );

@@ -78,7 +78,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
       "font-semibold",
       "text-xs",
       "text-foreground",
-      "bg-surface-variant",
+      "bg-surface-variant"
     );
     if (!disableHoverStyle) {
       baseClasses.push("hover:text-primary");
@@ -122,7 +122,9 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
             />
           </svg>
         )}
-        <span className="truncate max-w-[128px]">{name}</span>
+        <span className="truncate max-w-[128px]">
+          {isClipboardHistory ? t("libraryList.clipboardName") : name}
+        </span>
         <span className="text-xs">({contentCount})</span>
         {/* Action buttons - Only show when selected and not clipboard library */}
         {isSelected && !isClipboardHistory && (

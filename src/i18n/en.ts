@@ -82,6 +82,7 @@ export const en = {
     createLabel: "CREATE",
     createNew: "Create New Library",
     clipboard: "Clipboard",
+    clipboardName: "Clipboard History",
     dropHere: "Drop here",
     itemsCount: "{{name}} ({{count}} items)",
   },

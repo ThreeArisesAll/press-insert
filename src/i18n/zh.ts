@@ -81,6 +81,7 @@ export const zh: I18nMessages = {
     createLabel: "创建",
     createNew: "创建新库",
     clipboard: "剪贴板",
+    clipboardName: "剪贴板历史库",
     dropHere: "拖放到此处",
     itemsCount: "{{name}}（{{count}} 项）",
   },
