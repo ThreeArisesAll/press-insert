@@ -154,6 +154,9 @@ export const zh: I18nMessages = {
     clickToPreviewVideo: "点击预览视频",
     audioPreview: "音频预览",
     clickToPreviewAudio: "点击预览音频",
+    starTooltip: "星标",
+    unstarTooltip: "取消星标",
+    toggleStarStatusTooltip: "切换星标状态",
   },
 
   createContent: {

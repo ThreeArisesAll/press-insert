@@ -51,26 +51,33 @@ export function orderSearchResultStarToggleUpdates(
   return [...targetContents].reverse();
 }
 
-export function getStarToggleActionLabel(targetContents: Content[]): string {
+export function getStarToggleActionLabel(
+  targetContents: Content[],
+  t?: (key: string) => string
+): string {
+  const star = t ? t("contentItem.starTooltip") : "Star";
+  const unstar = t ? t("contentItem.unstarTooltip") : "Unstar";
+  const toggle = t ? t("contentItem.toggleStarStatusTooltip") : "Toggle Star Status";
+
   if (targetContents.length === 0) {
-    return "Star";
+    return star;
   }
 
   if (targetContents.length === 1) {
-    return targetContents[0].is_starred ? "Unstar" : "Star";
+    return targetContents[0].is_starred ? unstar : star;
   }
 
   const allStarred = targetContents.every((content) => content.is_starred);
   if (allStarred) {
-    return "Unstar";
+    return unstar;
   }
 
   const allUnstarred = targetContents.every((content) => !content.is_starred);
   if (allUnstarred) {
-    return "Star";
+    return star;
   }
 
-  return "Toggle Star Status";
+  return toggle;
 }
 
 export function repositionContentsAfterStarToggles(

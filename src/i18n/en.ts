@@ -157,6 +157,9 @@ export const en = {
     clickToPreviewVideo: "Click to preview video",
     audioPreview: "Audio preview",
     clickToPreviewAudio: "Click to preview audio",
+    starTooltip: "Star",
+    unstarTooltip: "Unstar",
+    toggleStarStatusTooltip: "Toggle Star Status",
   },
 
   createContent: {

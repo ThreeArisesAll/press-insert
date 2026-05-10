@@ -134,10 +134,10 @@ export const ContentList: React.FC<ContentListProps> = ({
   const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
   const selectionScope = useSelectionStore((state) => state.selectionScope);
   const draggedSelectionContentIds = useContentDragSelectionStore(
-    (state) => state.draggedContentIds,
+    (state) => state.draggedContentIds
   );
   const dragSelectionSourceLibraryId = useContentDragSelectionStore(
-    (state) => state.sourceLibraryId,
+    (state) => state.sourceLibraryId
   );
   const updateContent = useContentStore((state) => state.updateContent);
   const lastAddedContentId = useContentStore((state) => state.lastAddedContentId);
@@ -150,10 +150,10 @@ export const ContentList: React.FC<ContentListProps> = ({
   const openDeleteContentModal = useModalStore((state) => state.openDeleteContentModal);
   const isAnyModalOpen = useModalStore((state) => state.isAnyModalOpen);
   const setProjectedDropPlacement = useProjectedDropPlacementStore(
-    (state) => state.setProjectedDropPlacement,
+    (state) => state.setProjectedDropPlacement
   );
   const clearProjectedDropPlacement = useProjectedDropPlacementStore(
-    (state) => state.clearProjectedDropPlacement,
+    (state) => state.clearProjectedDropPlacement
   );
 
   // ============================================================
@@ -176,14 +176,14 @@ export const ContentList: React.FC<ContentListProps> = ({
   const [isShiftPressed, setIsShiftPressed] = useState(false);
   const orderedSelectedContentIds = useMemo(
     () => (selectionScope === "content-list" ? selectedContentIds : []),
-    [selectedContentIds, selectionScope],
+    [selectedContentIds, selectionScope]
   );
   const activeDragSelectionContentIds = useMemo(
     () =>
       draggedSelectionContentIds.length > 1 && dragSelectionSourceLibraryId === libraryId
         ? draggedSelectionContentIds
         : [],
-    [dragSelectionSourceLibraryId, draggedSelectionContentIds, libraryId],
+    [dragSelectionSourceLibraryId, draggedSelectionContentIds, libraryId]
   );
 
   // ============================================================
@@ -241,7 +241,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       }
       clearProjectedDropPlacement(libraryId);
     },
-    [clearProjectedDropPlacement, libraryId],
+    [clearProjectedDropPlacement, libraryId]
   );
 
   // ============================================================
@@ -288,13 +288,13 @@ export const ContentList: React.FC<ContentListProps> = ({
   const sortedContents = useMemo(() => [...contents].sort(sortContentsForDisplay), [contents]);
   const sortedContentIds = useMemo(
     () => sortedContents.map((content) => content.id),
-    [sortedContents],
+    [sortedContents]
   );
 
   useEffect(() => {
     pruneSelectedContentIdsInStores(
       sortedContents.map((content) => content.id),
-      "content-list",
+      "content-list"
     );
   }, [sortedContents]);
 
@@ -312,7 +312,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   // Generate sortable ID list
   const sortableIds = useMemo(
     () => sortedContents.map((content) => `${content.id}-${libraryId}`),
-    [libraryId, sortedContents],
+    [libraryId, sortedContents]
   );
 
   const sortableIdToIndex = useMemo(() => {
@@ -497,7 +497,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       const currentSelectedContentId = useContentStore.getState().selectedContentId;
       const currentIndex =
         currentSelectedContentId !== null
-          ? (contentIdToSortedIndex.get(currentSelectedContentId) ?? -1)
+          ? contentIdToSortedIndex.get(currentSelectedContentId) ?? -1
           : -1;
 
       switch (event.key) {
@@ -569,14 +569,14 @@ export const ContentList: React.FC<ContentListProps> = ({
               currentSelectedContentId,
               resolveDeleteTargetContentIds(
                 currentSelectedContentId,
-                latestSelectionScope === "content-list" ? latestSelectedContentIds : [],
-              ),
+                latestSelectionScope === "content-list" ? latestSelectedContentIds : []
+              )
             );
           }
           break;
       }
     },
-    [sortedContents, isAnyModalOpen, contentIdToSortedIndex, openDeleteContentModal],
+    [sortedContents, isAnyModalOpen, contentIdToSortedIndex, openDeleteContentModal]
   );
 
   useGlobalKeydown(handleGlobalKeyDown, { priority: 20 });
@@ -594,7 +594,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       return element?.isConnected ? element : null;
     }, []),
     [libraryId, sortedContents.length],
-    { clearOnChange: libraryId },
+    { clearOnChange: libraryId }
   );
   const selectionScrollFrameRef = useRef<number | null>(null);
   const selectionScrollProgressFrameRef = useRef<number | null>(null);
@@ -633,7 +633,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       }
 
       const selectedRow = activeScrollContainer.querySelector<HTMLElement>(
-        `[data-content-id="${contentId}"]`,
+        `[data-content-id="${contentId}"]`
       );
       if (!selectedRow) {
         return "missing";
@@ -670,7 +670,7 @@ export const ContentList: React.FC<ContentListProps> = ({
 
       return "scrolled";
     },
-    [resolveActiveScrollContainer],
+    [resolveActiveScrollContainer]
   );
 
   const scheduleSelectionVisibilityCorrection = useCallback(
@@ -698,7 +698,7 @@ export const ContentList: React.FC<ContentListProps> = ({
 
       selectionScrollFrameRef.current = requestAnimationFrame(runCorrection);
     },
-    [cancelPendingSelectionScrollCorrection, reconcileRenderedSelectionVisibility],
+    [cancelPendingSelectionScrollCorrection, reconcileRenderedSelectionVisibility]
   );
 
   const resolveMissingSelectionRenderAlign = useCallback(
@@ -720,7 +720,7 @@ export const ContentList: React.FC<ContentListProps> = ({
 
       return "auto";
     },
-    [],
+    []
   );
 
   const requestSelectionRowRender = useCallback(
@@ -748,13 +748,13 @@ export const ContentList: React.FC<ContentListProps> = ({
       resolveActiveScrollContainer,
       resolveMissingSelectionRenderAlign,
       scheduleSelectionVisibilityCorrection,
-    ],
+    ]
   );
 
   const handleRowsRendered = useCallback(
     (
       visibleRows: { startIndex: number; stopIndex: number },
-      allRows: { startIndex: number; stopIndex: number },
+      allRows: { startIndex: number; stopIndex: number }
     ) => {
       renderedRowRangeRef.current = {
         visibleStartIndex: visibleRows.startIndex,
@@ -795,7 +795,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       requestSelectionRowRender,
       reconcileRenderedSelectionVisibility,
       scheduleSelectionVisibilityCorrection,
-    ],
+    ]
   );
 
   useEffect(() => {
@@ -840,11 +840,11 @@ export const ContentList: React.FC<ContentListProps> = ({
     if (autoScrollDelta !== 0) {
       const maxScrollTop = Math.max(
         0,
-        currentScrollContainer.scrollHeight - currentScrollContainer.clientHeight,
+        currentScrollContainer.scrollHeight - currentScrollContainer.clientHeight
       );
       const nextScrollTop = Math.max(
         0,
-        Math.min(currentScrollContainer.scrollTop + autoScrollDelta, maxScrollTop),
+        Math.min(currentScrollContainer.scrollTop + autoScrollDelta, maxScrollTop)
       );
       if (nextScrollTop !== currentScrollContainer.scrollTop) {
         currentScrollContainer.scrollTop = nextScrollTop;
@@ -866,7 +866,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     const reorderSelection = resolveSameLibraryReorderSelection(
       sortedContents,
       activeContent.id,
-      orderedSelectedContentIdsRef.current,
+      orderedSelectedContentIdsRef.current
     );
     if (!reorderSelection) {
       hideDropLine();
@@ -889,7 +889,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       pointerClientY,
       scrollContainerRect,
       currentScrollContainer.scrollTop,
-      insertionOffsets,
+      insertionOffsets
     );
 
     let insertionIndex = insertionPlacementFromPointer?.insertionIndex ?? null;
@@ -915,7 +915,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       sortedContents,
       activeContent.id,
       orderedSelectedContentIdsRef.current,
-      clampedInsertionIndex,
+      clampedInsertionIndex
     );
     if (!reorderResolution) {
       hideDropLine();
@@ -928,7 +928,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       getDropLineTopFromInsertionIndex(
         reorderResolution.projectedInsertionIndex,
         insertionOffsets,
-        currentScrollContainer,
+        currentScrollContainer
       ) + scrollContainerOffsetTop;
 
     setProjectedDropPlacement(libraryId, {
@@ -1238,9 +1238,9 @@ export const ContentList: React.FC<ContentListProps> = ({
         .map((id) => contentById.get(id))
         .filter((content): content is Content => Boolean(content));
 
-      return getStarToggleActionLabel(targetContents);
+      return getStarToggleActionLabel(targetContents, t);
     },
-    [contentById],
+    [contentById, t]
   );
 
   const handleToggleStar = useCallback(
@@ -1251,7 +1251,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         contentIds?.length
           ? [...contentIds]
           : resolveStarToggleTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
-        sortedContentIdsRef.current,
+        sortedContentIdsRef.current
       );
 
       let shouldProceed = false;
@@ -1296,7 +1296,7 @@ export const ContentList: React.FC<ContentListProps> = ({
             const refreshedContents = await getContents(affectedLibraryId);
             refreshedAppContents = mergeRefreshedLibrariesContents(
               refreshedAppContents,
-              refreshedContents,
+              refreshedContents
             );
           }
           useAppStore.getState().setContents(refreshedAppContents);
@@ -1324,7 +1324,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         const nextContents = repositionContentsAfterStarToggles(
           currentContents,
           updatedContents,
-          targetContents.map((content) => content.id),
+          targetContents.map((content) => content.id)
         );
         const affectedLibraryIds = [
           ...new Set(updatedContents.map((content) => content.library_id)),
@@ -1336,13 +1336,13 @@ export const ContentList: React.FC<ContentListProps> = ({
 
         for (const affectedLibraryId of affectedLibraryIds) {
           const currentLibraryContents = currentContents.filter(
-            (item) => item.library_id === affectedLibraryId,
+            (item) => item.library_id === affectedLibraryId
           );
           const currentPositionById = new Map(
-            currentLibraryContents.map((item) => [item.id, item.position]),
+            currentLibraryContents.map((item) => [item.id, item.position])
           );
           const nextLibraryContents = nextContents.filter(
-            (item) => item.library_id === affectedLibraryId,
+            (item) => item.library_id === affectedLibraryId
           );
           const changedPositions = nextLibraryContents
             .filter((item) => currentPositionById.get(item.id) !== item.position)
@@ -1360,8 +1360,8 @@ export const ContentList: React.FC<ContentListProps> = ({
             await Promise.all(
               [...changedPositionsByLibrary.entries()].map(
                 ([affectedLibraryId, changedPositions]) =>
-                  updateContentsPositionsApi(affectedLibraryId, changedPositions),
-              ),
+                  updateContentsPositionsApi(affectedLibraryId, changedPositions)
+              )
             );
           } catch (positionError) {
             console.error("Failed to persist star reorder:", positionError);
@@ -1388,7 +1388,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         });
       }
     },
-    [],
+    []
   );
 
   // ============================================================
@@ -1399,7 +1399,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     (contentId: number) => {
       openEditContentModal(contentId);
     },
-    [openEditContentModal],
+    [openEditContentModal]
   );
 
   const handleInsert = useCallback(async (contentId: number, contentIds?: number[]) => {
@@ -1418,21 +1418,20 @@ export const ContentList: React.FC<ContentListProps> = ({
     (contentId: number, contentIds?: number[]) => {
       openDeleteContentModal(
         contentId,
-        contentIds ??
-          resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
+        contentIds ?? resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
       );
     },
-    [openDeleteContentModal],
+    [openDeleteContentModal]
   );
 
   const handleMove = useCallback(
     (contentId: number, contentIds?: number[]) => {
       openMoveContentModal(
         contentId,
-        contentIds ?? resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
+        contentIds ?? resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current)
       );
     },
-    [openMoveContentModal],
+    [openMoveContentModal]
   );
 
   const handleContextMenuOpen = useCallback((contentId: number) => {
@@ -1459,10 +1458,10 @@ export const ContentList: React.FC<ContentListProps> = ({
       const nextTextValue = target.content_type === "text" ? nextValue : target.text_value;
       const nextNoteText =
         target.content_type === "text"
-          ? (target.note_text ?? null)
+          ? target.note_text ?? null
           : nextValue.trim()
-            ? nextValue
-            : null;
+          ? nextValue
+          : null;
 
       const { invoke } = await import("@tauri-apps/api/core");
       const updated = await invoke<Content>("update_content", {
@@ -1486,7 +1485,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       updateContent(contentId, updates);
       updateAppContent(contentId, updates);
     },
-    [contentById, updateContent, updateAppContent],
+    [contentById, updateContent, updateAppContent]
   );
 
   // ============================================================
@@ -1503,7 +1502,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         null, // noteText
         null, // noteImagePath
         null, // videoPath
-        null, // audioPath
+        null // audioPath
       );
 
       try {
@@ -1512,10 +1511,10 @@ export const ContentList: React.FC<ContentListProps> = ({
         const appStoreState = useAppStore.getState();
 
         contentStoreState.setContents(
-          mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents),
+          mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents)
         );
         appStoreState.setContents(
-          mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents),
+          mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents)
         );
       } catch (refreshError) {
         console.error("Failed to refresh library after save as new content:", refreshError);
@@ -1523,16 +1522,16 @@ export const ContentList: React.FC<ContentListProps> = ({
         const appStoreState = useAppStore.getState();
 
         contentStoreState.setContents(
-          insertContentWithPositionShift(contentStoreState.contents, newContent),
+          insertContentWithPositionShift(contentStoreState.contents, newContent)
         );
         appStoreState.setContents(
-          insertContentWithPositionShift(appStoreState.contents, newContent),
+          insertContentWithPositionShift(appStoreState.contents, newContent)
         );
       }
       setLastAddedContentId(newContent.id);
       setSelectedContentIdInStores(newContent.id);
     },
-    [setLastAddedContentId],
+    [setLastAddedContentId]
   );
 
   // ============================================================
@@ -1555,7 +1554,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         resolveOrderedSelectionMiddleClickInsert(
           contentId,
           orderedSelectedContentIdsRef.current,
-          (selectedId) => contentByIdRef.current.get(selectedId) ?? null,
+          (selectedId) => contentByIdRef.current.get(selectedId) ?? null
         );
 
       if (shouldInsertOrderedSelection) {
@@ -1582,7 +1581,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     (index: number): number => {
       return rowHeights[index] ?? DRAG_TEXT_ROW_HEIGHT;
     },
-    [rowHeights],
+    [rowHeights]
   );
 
   const isHoverSuppressed = dragPreview.activeSortableId !== null;
@@ -1638,7 +1637,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       handleContextMenuOpen,
       handleSaveAsNewContent,
       updatingStarIds,
-    ],
+    ]
   );
 
   // ============================================================
