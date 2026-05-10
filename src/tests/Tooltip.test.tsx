@@ -32,7 +32,7 @@ const TestButton = React.forwardRef<HTMLButtonElement, { label?: string }>(
         {label}
       </button>
     );
-  },
+  }
 );
 TestButton.displayName = "TestButton";
 
@@ -54,7 +54,7 @@ describe("Tooltip", () => {
       x: rect.left,
       y: rect.top,
       toJSON: () => rect,
-    }) as DOMRect;
+    } as DOMRect);
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -69,7 +69,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Test tooltip">
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       expect(screen.getByRole("button")).toBeInTheDocument();
@@ -79,7 +79,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Test tooltip">
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       // Tooltip content should not be visible in the document initially
@@ -90,7 +90,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="String content" delay={0}>
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -119,7 +119,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content={complexContent} delay={0}>
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -146,7 +146,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Hover tooltip" delay={0}>
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       // Initially hidden
@@ -170,7 +170,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Hide tooltip" delay={0}>
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -186,11 +186,11 @@ describe("Tooltip", () => {
 
       expect(screen.getByText("Hide tooltip")).toBeInTheDocument();
 
-      // Hide tooltip
+      // Hide tooltip — enters fade-out animation (200ms before unmount)
       if (wrapper) {
         await act(async () => {
           fireEvent.mouseLeave(wrapper);
-          await new Promise((resolve) => setTimeout(resolve, 50));
+          await new Promise((resolve) => setTimeout(resolve, 250));
         });
       }
 
@@ -214,7 +214,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content={`${placement} tooltip`} placement={placement} delay={0}>
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -240,7 +240,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Accessible tooltip">
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const wrapper = screen.getByRole("button").parentElement;
@@ -253,7 +253,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Tooltip role" delay={0}>
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -275,7 +275,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Test">
           <TestButton label="Custom Label" />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -292,7 +292,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="" delay={0}>
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -315,7 +315,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content={longContent} delay={0}>
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -337,7 +337,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content={specialContent} delay={0}>
           <TestButton />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -370,7 +370,7 @@ describe("Tooltip", () => {
           <Tooltip content="Second tooltip" delay={0}>
             <TestButton label="Button 2" />
           </Tooltip>
-        </>,
+        </>
       );
 
       const buttons = screen.getAllByRole("button");
@@ -391,7 +391,7 @@ describe("Tooltip", () => {
       if (wrapper1) {
         await act(async () => {
           fireEvent.mouseLeave(wrapper1);
-          await new Promise((resolve) => setTimeout(resolve, 50));
+          await new Promise((resolve) => setTimeout(resolve, 250));
         });
       }
 
@@ -423,7 +423,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Tooltip text for small viewport" placement="top" delay={0}>
           <TestButton label="Test" />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -490,13 +490,13 @@ describe("Tooltip", () => {
             width: 0,
             height: 0,
           });
-        },
+        }
       );
 
       render(
         <Tooltip content="Edge tooltip" placement="top" delay={0}>
           <TestButton label="Edge" />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -546,13 +546,13 @@ describe("Tooltip", () => {
             width: 0,
             height: 0,
           });
-        },
+        }
       );
 
       render(
         <Tooltip content="Scroll tooltip" placement="top" delay={0}>
           <TestButton label="Scroll trigger" />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");
@@ -617,13 +617,13 @@ describe("Tooltip", () => {
             width: 0,
             height: 0,
           });
-        },
+        }
       );
 
       render(
         <Tooltip content="Tall tooltip" placement="top" delay={0}>
           <TestButton label="Tall" />
-        </Tooltip>,
+        </Tooltip>
       );
 
       const trigger = screen.getByRole("button");

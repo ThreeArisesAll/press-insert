@@ -340,6 +340,10 @@ export function Tooltip({
 
   // Track whether the tooltip is currently visible to skip redundant show cycles
   const isShownRef = useRef(false);
+  // Tracks portal mount state at ref granularity for use inside async callbacks
+  const isMountedRef = useRef(false);
+  // Timer for delayed unmount after fade-out animation
+  const leaveTimerRef = useRef<number | null>(null);
 
   const getTriggerElement = useCallback((): HTMLElement | null => {
     const wrapperElement = wrapperRef.current;
@@ -371,6 +375,9 @@ export function Tooltip({
     return () => {
       if (timeoutRef.current !== null) {
         window.clearTimeout(timeoutRef.current);
+      }
+      if (leaveTimerRef.current !== null) {
+        window.clearTimeout(leaveTimerRef.current);
       }
     };
   }, []);
@@ -455,18 +462,23 @@ export function Tooltip({
   const handleMouseEnter = useCallback(() => {
     hoverActiveRef.current = true;
 
+    // Cancel any pending leave (fade-out) timer
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+
     // Get the trigger element
     const triggerElement = getTriggerElement();
     if (triggerElement) {
       triggerRef.current = triggerElement;
     }
 
-    // Clear any existing timeout
+    // Clear any existing enter timeout
     if (timeoutRef.current !== null) {
       window.clearTimeout(timeoutRef.current);
     }
 
-    // Mount hidden tooltip first; layout effect will measure and then reveal it.
     timeoutRef.current = window.setTimeout(() => {
       if (!hoverActiveRef.current) {
         return;
@@ -477,11 +489,19 @@ export function Tooltip({
       if (isShownRef.current) {
         return;
       }
+      // If the portal is still mounted (fade-out in progress), reposition and show directly.
+      if (isMountedRef.current) {
+        computePosition();
+        setIsShown(true);
+        isShownRef.current = true;
+        return;
+      }
       setIsMounted(true);
+      isMountedRef.current = true;
     }, delay);
-  }, [delay, getTriggerElement]);
+  }, [delay, getTriggerElement, computePosition]);
 
-  // Handle mouse leave - clear timer and hide tooltip
+  // Handle mouse leave - start fade-out animation
   const handleMouseLeave = useCallback(() => {
     hoverActiveRef.current = false;
 
@@ -489,10 +509,25 @@ export function Tooltip({
       window.clearTimeout(timeoutRef.current);
     }
 
-    triggerRef.current = null;
-    isShownRef.current = false;
+    // If the portal isn't mounted yet (still in delay phase), no animation needed
+    if (!isMountedRef.current) {
+      triggerRef.current = null;
+      isShownRef.current = false;
+      setIsShown(false);
+      setIsMounted(false);
+      return;
+    }
+
+    // Start fade-out: remove .visible class (triggers CSS opacity transition)
     setIsShown(false);
-    setIsMounted(false);
+    isShownRef.current = false;
+
+    leaveTimerRef.current = window.setTimeout(() => {
+      leaveTimerRef.current = null;
+      triggerRef.current = null;
+      isMountedRef.current = false;
+      setIsMounted(false);
+    }, 200);
   }, []);
 
   // Create wrapper handlers that call both original and tooltip handlers.
@@ -529,16 +564,18 @@ export function Tooltip({
     [actualPlacement, isShown, className]
   );
 
-  // CSS custom properties for tooltip positioning
+  // CSS custom properties for tooltip positioning.
+  // Position is always set so the fade-out transition plays in place
+  // (not jumping off-screen). Visibility is controlled by the .visible class.
   const tooltipStyle = useMemo(
     () => ({
       position: "fixed" as const,
-      top: isShown ? `${position.top}px` : "-9999px",
-      left: isShown ? `${position.left}px` : "-9999px",
+      top: `${position.top}px`,
+      left: `${position.left}px`,
       zIndex: 9999,
       pointerEvents: "none" as const,
     }),
-    [isShown, position.top, position.left]
+    [position.top, position.left]
   );
 
   return (
