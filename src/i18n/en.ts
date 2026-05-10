@@ -91,9 +91,8 @@ export const en = {
     noLibrariesDesc:
       "Create a custom library to organize your content. Libraries help you categorize and manage your content efficiently.",
     createLibrary: "Create Library",
-    noContentsTitle: "This library is empty.",
-    noContentsDesc:
-      "Create some content for this library. Use the button below or try quick insert with a Rapid ID.",
+    noContentsTitle: "Empty Library",
+    noContentsDesc: "Use the button below to create some content for this library.",
     createContent: "Create Content",
   },
 

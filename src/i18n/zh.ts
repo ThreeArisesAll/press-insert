@@ -89,8 +89,8 @@ export const zh: I18nMessages = {
     noLibrariesTitle: "还没有自定义库",
     noLibrariesDesc: "创建自定义库来组织你的内容。库可以帮助你高效地分类和管理内容。",
     createLibrary: "创建库",
-    noContentsTitle: "这个库是空的。",
-    noContentsDesc: "为此库创建一些内容。使用下面的按钮或通过 Rapid ID 快速插入。",
+    noContentsTitle: "库是空的",
+    noContentsDesc: "使用下面的按钮为这个库创建一些内容。",
     createContent: "创建内容",
   },
 
