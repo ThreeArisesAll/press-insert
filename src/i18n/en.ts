@@ -634,15 +634,15 @@ export const en = {
 
   settingsPrompts: {
     translation: "Translation",
-    translationDesc: "Custom system prompt overrides the built-in translation prompt.",
+    translationDesc: "Custom system prompt will override the built-in one.",
     improveWriting: "Improve Writing",
-    improveWritingDesc: "Custom system prompt overrides the built-in writing improvement prompt.",
+    improveWritingDesc: "Custom system prompt will override the built-in one.",
     optimizePrompt: "Optimize Prompt",
-    optimizePromptDesc: "Custom system prompt overrides the built-in prompt optimization prompt.",
+    optimizePromptDesc: "Custom system prompt will override the built-in one.",
     tikTokScript: "TikTok Script",
-    tikTokScriptDesc: "Custom system prompt overrides the built-in TikTok script prompt.",
+    tikTokScriptDesc: "Custom system prompt will override the built-in one.",
     xPost: "X Post",
-    xPostDesc: "Custom system prompt overrides the built-in X post prompt.",
+    xPostDesc: "Custom system prompt will override the built-in one.",
     defaultCustomFuncName: "Rewrite Assistant",
     defaultCustomFuncDesc:
       "Rewrite the current content with clearer wording while preserving meaning.",
