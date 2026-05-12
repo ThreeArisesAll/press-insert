@@ -15,7 +15,7 @@ describe("Download page", () => {
     expect(screen.getByText(/start using Rapid ID retrieval immediately/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Need Help Installing" })).toHaveAttribute(
       "href",
-      expect.stringContaining("mailto:support@pressinsert.com")
+      expect.stringContaining("mailto:support@press-insert.threeaa.com")
     );
   });
 

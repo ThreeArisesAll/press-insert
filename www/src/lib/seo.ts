@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const DEFAULT_SITE_URL = "https://pressinsert.com";
+const DEFAULT_SITE_URL = "https://press-insert.threeaa.com";
 const DEFAULT_OG_IMAGE = "/og-image.png";
 const DEFAULT_OG_IMAGE_ALT = "Press Insert text expander desktop application preview";
 

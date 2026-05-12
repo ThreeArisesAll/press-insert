@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-
-Sitemap: https://pressinsert.com/sitemap.xml
+Sitemap: https://press-insert.threeaa.com/sitemap.xml

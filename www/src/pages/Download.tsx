@@ -124,13 +124,13 @@ const Download = () => {
 
         <div className="flex flex-col sm:flex-row gap-4 mb-6">
           <a
-            href="mailto:support@pressinsert.com?subject=Press%20Insert%20Download%20Link"
+            href="mailto:support@press-insert.threeaa.com?subject=Press%20Insert%20Download%20Link"
             onClick={() => {
               trackEvent("support_click", { source: "download_page" });
               trackEvent("outbound_click", {
                 source: "download_page",
                 destination_type: "support_email",
-                destination: "mailto:support@pressinsert.com",
+                destination: "mailto:support@press-insert.threeaa.com",
               });
             }}
             className="flex-1 bg-tertiary text-foreground text-center py-3 px-6 rounded-lg hover:bg-primary transition-colors duration-200 perfect-flat inline-flex items-center justify-center"
