@@ -116,7 +116,7 @@ function buildUpdateInput(
     videoPath: string;
     audioPath: string;
     noteImagePath: string;
-  },
+  }
 ): UpdateContentInput {
   const trimmedNoteText = noteText.trim() || null;
 
@@ -332,7 +332,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setSelectedImageFile(file);
       closeImagePreview();
     },
-    [imagePreviewUrl, closeImagePreview],
+    [imagePreviewUrl, closeImagePreview]
   );
 
   const handleNoteImageSelect = useCallback(
@@ -347,7 +347,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setSelectedNoteImageFile(file);
       closeImagePreview();
     },
-    [noteImagePreviewUrl, closeImagePreview],
+    [noteImagePreviewUrl, closeImagePreview]
   );
 
   const handleVideoSelect = useCallback(
@@ -363,7 +363,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setVideoPreviewUrl(URL.createObjectURL(file));
       closeVideoPreview();
     },
-    [videoPreviewUrl, closeVideoPreview],
+    [videoPreviewUrl, closeVideoPreview]
   );
 
   const handleAudioSelect = useCallback(
@@ -379,7 +379,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setAudioPreviewUrl(URL.createObjectURL(file));
       closeAudioPreview();
     },
-    [audioPreviewUrl, closeAudioPreview],
+    [audioPreviewUrl, closeAudioPreview]
   );
 
   const handleRemoveNoteImage = useCallback(() => {
@@ -455,7 +455,7 @@ export function EditContentModal(): React.JSX.Element | null {
           videoPath: persistedVideoPath,
           audioPath: persistedAudioPath,
           noteImagePath: persistedNoteImagePath,
-        },
+        }
       );
 
       const updated = isDesktopApp
@@ -685,7 +685,7 @@ export function EditContentModal(): React.JSX.Element | null {
                   </button>
                 )}
                 onOpenFilePicker={() => fileInputRef.current?.click()}
-                uploadLabel={t("editContent.uploadFile")}
+                uploadLabel={t("editContent.uploadImage")}
                 noteValue={noteText}
                 onNoteChange={setNoteText}
                 notePlaceholder={t("contentMedia.textNotePlaceholder")}
@@ -735,7 +735,7 @@ export function EditContentModal(): React.JSX.Element | null {
                   </button>
                 )}
                 onOpenFilePicker={() => videoInputRef.current?.click()}
-                uploadLabel={t("editContent.uploadFile")}
+                uploadLabel={t("editContent.uploadVideo")}
                 changeButtonAriaLabel={t("editContent.changeFile")}
                 noteValue={noteText}
                 onNoteChange={setNoteText}
@@ -793,7 +793,7 @@ export function EditContentModal(): React.JSX.Element | null {
                   </button>
                 )}
                 onOpenFilePicker={() => audioInputRef.current?.click()}
-                uploadLabel={t("editContent.uploadFile")}
+                uploadLabel={t("editContent.uploadAudio")}
                 noteValue={noteText}
                 onNoteChange={setNoteText}
                 notePlaceholder={t("contentMedia.textNotePlaceholder")}

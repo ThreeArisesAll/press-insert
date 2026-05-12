@@ -68,7 +68,7 @@ function buildCreateInput(
   contentType: ContentType,
   textContent: string,
   noteText: string,
-  persistedPaths: PersistedPaths,
+  persistedPaths: PersistedPaths
 ): CreateContentInput {
   const trimmedNoteText = noteText.trim() || null;
 
@@ -126,7 +126,7 @@ function buildLocalContent(
   rapidId: number,
   position: number,
   tags: string[],
-  input: CreateContentInput,
+  input: CreateContentInput
 ): Content {
   return {
     id: localId,
@@ -261,7 +261,7 @@ export function CreateContentModal(): React.JSX.Element {
       setSelectedImageFile(file);
       closeImagePreview();
     },
-    [imagePreviewUrl, closeImagePreview],
+    [imagePreviewUrl, closeImagePreview]
   );
 
   const handleNoteImageSelect = useCallback(
@@ -276,7 +276,7 @@ export function CreateContentModal(): React.JSX.Element {
       setSelectedNoteImageFile(file);
       closeImagePreview();
     },
-    [noteImagePreviewUrl, closeImagePreview],
+    [noteImagePreviewUrl, closeImagePreview]
   );
 
   const handleRemoveNoteImage = useCallback(() => {
@@ -364,7 +364,7 @@ export function CreateContentModal(): React.JSX.Element {
       setVideoPreviewUrl(URL.createObjectURL(file));
       closeVideoPreview();
     },
-    [videoPreviewUrl, closeVideoPreview],
+    [videoPreviewUrl, closeVideoPreview]
   );
 
   const handleAudioSelect = useCallback(
@@ -379,7 +379,7 @@ export function CreateContentModal(): React.JSX.Element {
       setAudioPreviewUrl(URL.createObjectURL(file));
       closeAudioPreview();
     },
-    [audioPreviewUrl, closeAudioPreview],
+    [audioPreviewUrl, closeAudioPreview]
   );
 
   useEffect(() => {
@@ -394,7 +394,7 @@ export function CreateContentModal(): React.JSX.Element {
   const getHeadInsertionPosition = useCallback(
     (existingContents: Content[], libraryId: number): number => {
       const libraryContents = existingContents.filter(
-        (content) => content.library_id === libraryId,
+        (content) => content.library_id === libraryId
       );
       const nonStarredContents = libraryContents.filter((content) => !content.is_starred);
       if (nonStarredContents.length > 0) {
@@ -402,11 +402,11 @@ export function CreateContentModal(): React.JSX.Element {
       }
       const maxPosition = libraryContents.reduce(
         (max, content) => Math.max(max, content.position),
-        -1,
+        -1
       );
       return maxPosition + 1;
     },
-    [],
+    []
   );
 
   const insertContentToStores = useCallback((newContent: Content) => {
@@ -414,7 +414,7 @@ export function CreateContentModal(): React.JSX.Element {
     const appStoreState = useAppStore.getState();
 
     contentStoreState.setContents(
-      insertContentWithPositionShift(contentStoreState.contents, newContent),
+      insertContentWithPositionShift(contentStoreState.contents, newContent)
     );
     appStoreState.setContents(insertContentWithPositionShift(appStoreState.contents, newContent));
   }, []);
@@ -526,10 +526,10 @@ export function CreateContentModal(): React.JSX.Element {
           const contentStoreState = useContentStore.getState();
           const appStoreState = useAppStore.getState();
           contentStoreState.setContents(
-            mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents),
+            mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents)
           );
           appStoreState.setContents(
-            mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents),
+            mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents)
           );
         } catch (refreshError) {
           console.error("Failed to refresh library after content creation:", refreshError);
@@ -551,7 +551,7 @@ export function CreateContentModal(): React.JSX.Element {
     const nextRapidId =
       existingContents.reduce(
         (maxId, content) => Math.max(maxId, content.rapid_id ?? content.id),
-        0,
+        0
       ) + 1;
     const insertionPosition = getHeadInsertionPosition(existingContents, selectedLibraryId);
     const newContent = buildLocalContent(
@@ -560,7 +560,7 @@ export function CreateContentModal(): React.JSX.Element {
       nextRapidId,
       insertionPosition,
       parsedTags,
-      createInput,
+      createInput
     );
 
     if (
@@ -673,7 +673,7 @@ export function CreateContentModal(): React.JSX.Element {
             </button>
           )}
           onOpenFilePicker={() => fileInputRef.current?.click()}
-          uploadLabel={t("createContent.uploadFile")}
+          uploadLabel={t("createContent.uploadImage")}
           noteValue={noteText}
           onNoteChange={setNoteText}
           notePlaceholder={t("contentMedia.textNotePlaceholder")}
@@ -723,7 +723,7 @@ export function CreateContentModal(): React.JSX.Element {
             </button>
           )}
           onOpenFilePicker={() => videoInputRef.current?.click()}
-          uploadLabel={t("createContent.uploadFile")}
+          uploadLabel={t("createContent.uploadVideo")}
           changeButtonAriaLabel={t("contentMedia.changeFile")}
           noteValue={noteText}
           onNoteChange={setNoteText}
@@ -781,7 +781,7 @@ export function CreateContentModal(): React.JSX.Element {
             </button>
           )}
           onOpenFilePicker={() => audioInputRef.current?.click()}
-          uploadLabel={t("createContent.uploadFile")}
+          uploadLabel={t("createContent.uploadAudio")}
           noteValue={noteText}
           onNoteChange={setNoteText}
           notePlaceholder={t("contentMedia.textNotePlaceholder")}
