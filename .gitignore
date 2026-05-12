@@ -112,5 +112,9 @@
 !/.github/workflows/
 !/.github/workflows/**
 
+# === 文档 ===
+**/INBOX.md
+**/ISSUES.md
+
 # === 其他 ===
 **/ONBOARDING.md
