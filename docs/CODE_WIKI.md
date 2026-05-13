@@ -98,81 +98,81 @@ press-insert/
 
 #### 4.1.1 核心布局组件
 
-| 组件 | 职责 |
-|------|------|
-| `App.tsx` | 根组件，编排所有功能模块、Hooks 和弹窗 |
-| `NavBar.tsx` | 顶部导航栏，含主题切换、窗口行为、设置入口 |
-| `LibraryList.tsx` | 库列表展示，支持拖拽排序 |
-| `ContentList.tsx` | 内容列表，支持虚拟化渲染、拖拽排序、多选 |
-| `SearchPanel.tsx` | 搜索面板，支持标签过滤、Rapid ID 匹配 |
-| `EmptyState.tsx` / `LoadingState.tsx` | 空状态与加载状态展示 |
+| 组件                                  | 职责                                       |
+| ------------------------------------- | ------------------------------------------ |
+| `App.tsx`                             | 根组件，编排所有功能模块、Hooks 和弹窗     |
+| `NavBar.tsx`                          | 顶部导航栏，含主题切换、窗口行为、设置入口 |
+| `LibraryList.tsx`                     | 库列表展示，支持拖拽排序                   |
+| `ContentList.tsx`                     | 内容列表，支持虚拟化渲染、拖拽排序、多选   |
+| `SearchPanel.tsx`                     | 搜索面板，支持标签过滤、Rapid ID 匹配      |
+| `EmptyState.tsx` / `LoadingState.tsx` | 空状态与加载状态展示                       |
 
 #### 4.1.2 ContentList 子模块
 
 位于 `src/components/ContentList/`，实现了高性能的内容列表：
 
-| 文件 | 职责 |
-|------|------|
-| `ContentList.tsx` | 列表容器，管理虚拟化与拖拽上下文 |
-| `SortableContentItem.tsx` | 可拖拽排序的单项容器 |
-| `BaseContentItem.tsx` | 内容项基础结构 |
-| `ContentItemBody.tsx` | 内容项主体渲染（文本/图片/视频/音频） |
-| `VirtualizedContentRow.tsx` | react-window 虚拟化行组件 |
-| `DragOverlayItem.tsx` | 拖拽叠加层显示 |
-| `contentUtils.ts` | 内容列表纯函数工具 |
-| `dragUtils.ts` | 拖拽交互工具函数 |
-| `selectionScroll.ts` | 选中区域滚动定位 |
-| `constants.ts` | 列表布局常量 |
-| `types.ts` | 列表类型定义 |
+| 文件                        | 职责                                  |
+| --------------------------- | ------------------------------------- |
+| `ContentList.tsx`           | 列表容器，管理虚拟化与拖拽上下文      |
+| `SortableContentItem.tsx`   | 可拖拽排序的单项容器                  |
+| `BaseContentItem.tsx`       | 内容项基础结构                        |
+| `ContentItemBody.tsx`       | 内容项主体渲染（文本/图片/视频/音频） |
+| `VirtualizedContentRow.tsx` | react-window 虚拟化行组件             |
+| `DragOverlayItem.tsx`       | 拖拽叠加层显示                        |
+| `contentUtils.ts`           | 内容列表纯函数工具                    |
+| `dragUtils.ts`              | 拖拽交互工具函数                      |
+| `selectionScroll.ts`        | 选中区域滚动定位                      |
+| `constants.ts`              | 列表布局常量                          |
+| `types.ts`                  | 列表类型定义                          |
 
 #### 4.1.3 弹窗组件 (Modals)
 
 位于 `src/components/modals/`：
 
-| 弹窗 | 职责 |
-|------|------|
-| `CreateContentModal.tsx` | 创建新内容（文本/图片/视频/音频） |
-| `EditContentModal.tsx` | 编辑已有内容 |
-| `DeleteContentModal.tsx` | 删除内容确认 |
-| `MoveContentModal.tsx` | 移动内容到其他库 |
-| `CreateLibraryModal.tsx` | 创建新库 |
-| `RenameLibraryModal.tsx` | 重命名库 |
-| `DeleteLibraryModal.tsx` | 删除库确认 |
-| `LibraryImportExportWizardModal.tsx` | 库导入导出向导 |
-| `SettingsCenterModal.tsx` | 设置中心（AI、主题、快捷键、授权） |
-| `FullTextEditorModal.tsx` | 全文编辑器 |
-| `TemplateVariablesModal.tsx` | 模板变量输入 |
-| `UserGuideModal.tsx` | 用户引导 |
-| `ImagePreviewDialog.tsx` / `VideoPreviewDialog.tsx` / `AudioPreviewDialog.tsx` | 媒体预览 |
+| 弹窗                                                                           | 职责                               |
+| ------------------------------------------------------------------------------ | ---------------------------------- |
+| `CreateContentModal.tsx`                                                       | 创建新内容（文本/图片/视频/音频）  |
+| `EditContentModal.tsx`                                                         | 编辑已有内容                       |
+| `DeleteContentModal.tsx`                                                       | 删除内容确认                       |
+| `MoveContentModal.tsx`                                                         | 移动内容到其他库                   |
+| `CreateLibraryModal.tsx`                                                       | 创建新库                           |
+| `RenameLibraryModal.tsx`                                                       | 重命名库                           |
+| `DeleteLibraryModal.tsx`                                                       | 删除库确认                         |
+| `LibraryImportExportWizardModal.tsx`                                           | 库导入导出向导                     |
+| `SettingsCenterModal.tsx`                                                      | 设置中心（AI、主题、快捷键、授权） |
+| `FullTextEditorModal.tsx`                                                      | 全文编辑器                         |
+| `TemplateVariablesModal.tsx`                                                   | 模板变量输入                       |
+| `UserGuideModal.tsx`                                                           | 用户引导                           |
+| `ImagePreviewDialog.tsx` / `VideoPreviewDialog.tsx` / `AudioPreviewDialog.tsx` | 媒体预览                           |
 
 #### 4.1.4 其他关键组件
 
-| 组件 | 职责 |
-|------|------|
-| `ComboIndicator.tsx` | Combo 插入模式指示器 |
-| `InputIndicator.tsx` | Quick Insert 输入指示器 |
-| `NotificationCenter.tsx` | 通知中心 |
-| `LicenseManager.tsx` | 授权管理界面 |
-| `LibraryDndContext.tsx` | 跨库拖拽上下文（@dnd-kit） |
-| `DroppableLibraryZone.tsx` | 可放置内容的库区域 |
-| `CreateContentButton.tsx` | 浮动创建内容按钮 |
+| 组件                       | 职责                       |
+| -------------------------- | -------------------------- |
+| `ComboIndicator.tsx`       | Combo 插入模式指示器       |
+| `InputIndicator.tsx`       | Quick Insert 输入指示器    |
+| `NotificationCenter.tsx`   | 通知中心                   |
+| `LicenseManager.tsx`       | 授权管理界面               |
+| `LibraryDndContext.tsx`    | 跨库拖拽上下文（@dnd-kit） |
+| `DroppableLibraryZone.tsx` | 可放置内容的库区域         |
+| `CreateContentButton.tsx`  | 浮动创建内容按钮           |
 
 ### 4.2 状态管理 (Store)
 
 使用 **Zustand** 进行状态管理，采用多个独立 store 的设计：
 
-| Store | 文件 | 职责 |
-|-------|------|------|
-| `useAppStore` | `useAppStore.ts` | 全局应用状态：库列表、内容列表、主题、窗口行为、授权状态、设置项 |
-| `useModalStore` | `useModalStore.ts` | 所有弹窗的开关状态与参数 |
-| `useContentStore` | `useContentStore.ts` | 内容选择、拖拽状态 |
-| `useSelectionStore` | `useSelectionStore.ts` | 选中作用域（content-list vs search-results） |
-| `useComboStore` | `useComboStore.ts` | Combo 插入模式状态 |
-| `useNotificationStore` | `useNotificationStore.ts` | 通知队列管理 |
-| `useTemplateVariablesStore` | `useTemplateVariablesStore.ts` | 模板变量输入状态 |
-| `useContentDragSelectionStore` | `useContentDragSelectionStore.ts` | 拖拽选择状态 |
-| `useProjectedDropPlacementStore` | `useProjectedDropPlacementStore.ts` | 拖拽放置预测 |
-| `useProjectedLibraryReorderStore` | `useProjectedLibraryReorderStore.ts` | 库重排序预测 |
+| Store                             | 文件                                 | 职责                                                             |
+| --------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
+| `useAppStore`                     | `useAppStore.ts`                     | 全局应用状态：库列表、内容列表、主题、窗口行为、授权状态、设置项 |
+| `useModalStore`                   | `useModalStore.ts`                   | 所有弹窗的开关状态与参数                                         |
+| `useContentStore`                 | `useContentStore.ts`                 | 内容选择、拖拽状态                                               |
+| `useSelectionStore`               | `useSelectionStore.ts`               | 选中作用域（content-list vs search-results）                     |
+| `useComboStore`                   | `useComboStore.ts`                   | Combo 插入模式状态                                               |
+| `useNotificationStore`            | `useNotificationStore.ts`            | 通知队列管理                                                     |
+| `useTemplateVariablesStore`       | `useTemplateVariablesStore.ts`       | 模板变量输入状态                                                 |
+| `useContentDragSelectionStore`    | `useContentDragSelectionStore.ts`    | 拖拽选择状态                                                     |
+| `useProjectedDropPlacementStore`  | `useProjectedDropPlacementStore.ts`  | 拖拽放置预测                                                     |
+| `useProjectedLibraryReorderStore` | `useProjectedLibraryReorderStore.ts` | 库重排序预测                                                     |
 
 **核心工具函数**：
 
@@ -181,81 +181,81 @@ press-insert/
 
 ### 4.3 自定义 Hooks
 
-| Hook | 职责 |
-|------|------|
-| `useQuickInsert` | Rapid ID 快速插入：监听数字键输入，1.5s 防抖，定位并插入内容 |
-| `useQuickInsertKeyHandler` | Quick Insert 按键仲裁与执行 |
-| `useQuickInsertWindow` | Quick Insert 窗口行为同步 |
-| `useComboInsert` | Combo 模式插入（多内容组合插入） |
-| `useContentSearch` | 内容搜索：标签过滤、文本匹配、Rapid ID 匹配 |
-| `useDataLoader` | 应用启动数据加载（库、内容、设置） |
-| `useAppInitialization` | 应用初始化流程 |
-| `useLibraryRefresh` | 库数据刷新（导入后重载等） |
-| `useAiEngineConfig` | AI 引擎配置管理 |
-| `useDesktopSettings` | 桌面设置（开机自启、粘贴热键等） |
-| `useWindowBehaviorSync` | 窗口行为同步（置顶、始终可见等） |
-| `useGlobalAppShortcuts` | 全局快捷键注册 |
-| `useGlobalKeydown` | 全局键盘事件基础 Hook |
-| `useTauriEventListener` | Tauri 事件监听封装 |
-| `useLicenseCheck` / `useLicenseLifecycle` | 授权检查与生命周期管理 |
-| `useInsertTimingLog` | 插入性能计时 |
-| `useContentListCalibration` | 内容列表高度校准工具 |
-| `useUserGuidePreference` | 用户引导偏好管理 |
-| `useResolvedElement` | DOM 元素解析工具 |
+| Hook                                      | 职责                                                         |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| `useQuickInsert`                          | Rapid ID 快速插入：监听数字键输入，1.5s 防抖，定位并插入内容 |
+| `useQuickInsertKeyHandler`                | Quick Insert 按键仲裁与执行                                  |
+| `useQuickInsertWindow`                    | Quick Insert 窗口行为同步                                    |
+| `useComboInsert`                          | Combo 模式插入（多内容组合插入）                             |
+| `useContentSearch`                        | 内容搜索：标签过滤、文本匹配、Rapid ID 匹配                  |
+| `useDataLoader`                           | 应用启动数据加载（库、内容、设置）                           |
+| `useAppInitialization`                    | 应用初始化流程                                               |
+| `useLibraryRefresh`                       | 库数据刷新（导入后重载等）                                   |
+| `useAiEngineConfig`                       | AI 引擎配置管理                                              |
+| `useDesktopSettings`                      | 桌面设置（开机自启、粘贴热键等）                             |
+| `useWindowBehaviorSync`                   | 窗口行为同步（置顶、始终可见等）                             |
+| `useGlobalAppShortcuts`                   | 全局快捷键注册                                               |
+| `useGlobalKeydown`                        | 全局键盘事件基础 Hook                                        |
+| `useTauriEventListener`                   | Tauri 事件监听封装                                           |
+| `useLicenseCheck` / `useLicenseLifecycle` | 授权检查与生命周期管理                                       |
+| `useInsertTimingLog`                      | 插入性能计时                                                 |
+| `useContentListCalibration`               | 内容列表高度校准工具                                         |
+| `useUserGuidePreference`                  | 用户引导偏好管理                                             |
+| `useResolvedElement`                      | DOM 元素解析工具                                             |
 
 ### 4.4 API 层
 
 位于 `src/api/`，封装与 Rust 后端的 IPC 通信：
 
-| 文件 | 职责 |
-|------|------|
-| `tauri.ts` | 核心 Tauri 命令封装，包含库/内容的 CRUD、AI、设置等所有 API |
-| `content.ts` | 内容相关 API（前端逻辑层） |
-| `library.ts` | 库相关 API（前端逻辑层） |
-| `license.ts` | 授权相关 API |
-| `index.ts` | 统一导出 |
+| 文件         | 职责                                                        |
+| ------------ | ----------------------------------------------------------- |
+| `tauri.ts`   | 核心 Tauri 命令封装，包含库/内容的 CRUD、AI、设置等所有 API |
+| `content.ts` | 内容相关 API（前端逻辑层）                                  |
+| `library.ts` | 库相关 API（前端逻辑层）                                    |
+| `license.ts` | 授权相关 API                                                |
+| `index.ts`   | 统一导出                                                    |
 
 ### 4.5 工具函数 (Utils)
 
 位于 `src/utils/`，提供纯函数工具：
 
-| 工具 | 职责 |
-|------|------|
-| `contentRapidId.ts` | Rapid ID 索引构建与查找 |
-| `rapidIdBuffer.ts` | 数字输入缓冲与防抖 |
-| `insertExecution.ts` | 内容插入执行逻辑 |
-| `contentSearch.ts` | 搜索过滤与排序 |
-| `contentPlacement.ts` | 内容放置位置计算 |
-| `contentReorder.ts` | 内容重排序算法 |
-| `contentImage.ts` | 内容图片处理 |
-| `contentType.ts` | 内容类型判断 |
-| `tags.ts` | 标签处理 |
-| `templateInsert.ts` | 模板变量插入 |
-| `templateVariableValues.ts` | 模板变量值解析 |
-| `templateVariablesDetachedDialog.ts` | 模板变量弹窗管理 |
-| `directInsertTemplateBridge.ts` | 直接插入模板桥接 |
-| `comboInsertKeys.ts` / `comboInsertText.ts` | Combo 插入键值处理 |
-| `digitKeys.ts` | 数字键映射 |
-| `keyboardTarget.ts` | 键盘目标元素判断 |
-| `domFocus.ts` | DOM 焦点管理 |
-| `textTruncation.ts` | 文本截断 |
-| `imageSrc.ts` | 图片源 URL 处理 |
-| `libraryContentSync.ts` | 库内容同步 |
-| `libraryReorder.ts` | 库重排序 |
-| `moveSelection.ts` | 选中项移动 |
-| `starToggle.ts` | 星标切换 |
-| `contentListLayout.ts` | 列表布局计算 |
-| `tauriEnvironment.ts` | Tauri 环境检测 |
-| `externalLinks.ts` | 外部链接处理 |
+| 工具                                        | 职责                    |
+| ------------------------------------------- | ----------------------- |
+| `contentRapidId.ts`                         | Rapid ID 索引构建与查找 |
+| `rapidIdBuffer.ts`                          | 数字输入缓冲与防抖      |
+| `insertExecution.ts`                        | 内容插入执行逻辑        |
+| `contentSearch.ts`                          | 搜索过滤与排序          |
+| `contentPlacement.ts`                       | 内容放置位置计算        |
+| `contentReorder.ts`                         | 内容重排序算法          |
+| `contentImage.ts`                           | 内容图片处理            |
+| `contentType.ts`                            | 内容类型判断            |
+| `tags.ts`                                   | 标签处理                |
+| `templateInsert.ts`                         | 模板变量插入            |
+| `templateVariableValues.ts`                 | 模板变量值解析          |
+| `templateVariablesDetachedDialog.ts`        | 模板变量弹窗管理        |
+| `directInsertTemplateBridge.ts`             | 直接插入模板桥接        |
+| `comboInsertKeys.ts` / `comboInsertText.ts` | Combo 插入键值处理      |
+| `digitKeys.ts`                              | 数字键映射              |
+| `keyboardTarget.ts`                         | 键盘目标元素判断        |
+| `domFocus.ts`                               | DOM 焦点管理            |
+| `textTruncation.ts`                         | 文本截断                |
+| `imageSrc.ts`                               | 图片源 URL 处理         |
+| `libraryContentSync.ts`                     | 库内容同步              |
+| `libraryReorder.ts`                         | 库重排序                |
+| `moveSelection.ts`                          | 选中项移动              |
+| `starToggle.ts`                             | 星标切换                |
+| `contentListLayout.ts`                      | 列表布局计算            |
+| `tauriEnvironment.ts`                       | Tauri 环境检测          |
+| `externalLinks.ts`                          | 外部链接处理            |
 
 ### 4.6 类型定义
 
 位于 `src/types/`：
 
-| 文件 | 主要类型 |
-|------|----------|
+| 文件       | 主要类型                                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------- |
 | `index.ts` | `Library`, `Content`, `ThemeMode`, `WindowBehavior`, `InputMode`, `License`, `LicenseInfo` 等 |
-| `ai.ts` | `AiEngineConfig`, `AiTaskInput`, `AiStartTaskResult`, `AiValidateProviderResult` 等 |
+| `ai.ts`    | `AiEngineConfig`, `AiTaskInput`, `AiStartTaskResult`, `AiValidateProviderResult` 等           |
 
 ### 4.7 国际化 (i18n)
 
@@ -290,15 +290,15 @@ press-insert/
 
 位于 `src-tauri/src/database/`，采用 Repository 模式：
 
-| 模块 | 职责 |
-|------|------|
-| `database.rs` | 核心文件：数据模型 (`Library`, `Content`, `License`)、输入类型、数据库连接管理、Tauri 命令暴露 |
-| `bootstrap.rs` | 数据库初始化、Schema 创建与 Migration |
-| `library_repository.rs` | 库的 CRUD、类型验证、数量限制（免费版 1 个自定义库） |
-| `content_repository.rs` | 内容的 CRUD、Rapid ID 分配、位置管理、星标、标签、跨库移动 |
-| `media_store.rs` | 媒体文件存储（图片/视频/音频），含大小限制（图片 12MB，视频/音频 500MB） |
-| `settings_repository.rs` | 应用设置键值存储 |
-| `license_repository.rs` | 授权数据持久化 |
+| 模块                     | 职责                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------- |
+| `database.rs`            | 核心文件：数据模型 (`Library`, `Content`, `License`)、输入类型、数据库连接管理、Tauri 命令暴露 |
+| `bootstrap.rs`           | 数据库初始化、Schema 创建与 Migration                                                          |
+| `library_repository.rs`  | 库的 CRUD、类型验证、数量限制（免费版 1 个自定义库）                                           |
+| `content_repository.rs`  | 内容的 CRUD、Rapid ID 分配、位置管理、星标、标签、跨库移动                                     |
+| `media_store.rs`         | 媒体文件存储（图片/视频/音频），含大小限制（图片 12MB，视频/音频 500MB）                       |
+| `settings_repository.rs` | 应用设置键值存储                                                                               |
+| `license_repository.rs`  | 授权数据持久化                                                                                 |
 
 **关键数据模型**：
 
@@ -398,25 +398,25 @@ pub struct Content {
 
 ### 5.6 AI 引擎
 
-| 文件 | 职责 |
-|------|------|
-| `ai_engine.rs` | AI 任务管理：启动/取消任务、调用 OpenAI 兼容 API |
+| 文件           | 职责                                                     |
+| -------------- | -------------------------------------------------------- |
+| `ai_engine.rs` | AI 任务管理：启动/取消任务、调用 OpenAI 兼容 API         |
 | `ai_config.rs` | AI 配置持久化（Provider、Model、API Key、System Prompt） |
 
 ### 5.7 其他后端模块
 
-| 模块 | 职责 |
-|------|------|
-| `template.rs` | 模板变量提取与渲染 |
-| `pi_trigger.rs` | `*-` 直接插入触发器（监听特定键盘序列触发内容插入） |
-| `insert_session.rs` | 插入会话管理 |
-| `window.rs` | 窗口状态管理：显示/隐藏、置顶、几何尺寸持久化、单实例恢复 |
-| `tray.rs` | 系统托盘初始化与管理 |
-| `autostart.rs` | 开机自启管理 |
-| `data_exchange.rs` | 库导入导出（JSON 格式检测、导入、导出） |
-| `file_utils.rs` | 文件工具：扩展名判断（图片/视频/音频）、文件校验 |
-| `performance.rs` | 性能监控：启动耗时测量 |
-| `constants.rs` | 全局常量：环境变量名、日志前缀、启动参数 |
+| 模块                | 职责                                                      |
+| ------------------- | --------------------------------------------------------- |
+| `template.rs`       | 模板变量提取与渲染                                        |
+| `pi_trigger.rs`     | `*-` 直接插入触发器（监听特定键盘序列触发内容插入）       |
+| `insert_session.rs` | 插入会话管理                                              |
+| `window.rs`         | 窗口状态管理：显示/隐藏、置顶、几何尺寸持久化、单实例恢复 |
+| `tray.rs`           | 系统托盘初始化与管理                                      |
+| `autostart.rs`      | 开机自启管理                                              |
+| `data_exchange.rs`  | 库导入导出（JSON 格式检测、导入、导出）                   |
+| `file_utils.rs`     | 文件工具：扩展名判断（图片/视频/音频）、文件校验          |
+| `performance.rs`    | 性能监控：启动耗时测量                                    |
+| `constants.rs`      | 全局常量：环境变量名、日志前缀、启动参数                  |
 
 ### 5.8 依赖关系
 
@@ -448,74 +448,74 @@ main.rs
 
 ### 6.1 库操作
 
-| 命令 | 参数 | 返回 | 描述 |
-|------|------|------|------|
-| `create_library` | `CreateLibraryInput` | `Library` | 创建新库 |
-| `get_libraries` | — | `Vec<Library>` | 获取所有库 |
-| `get_library` | `id: i64` | `Library` | 获取单个库 |
-| `update_library` | `UpdateLibraryInput` | `Library` | 更新库信息 |
-| `delete_library` | `id: i64` | — | 删除库 |
-| `update_library_position` | `UpdateLibraryPositionInput` | — | 更新库排序位置 |
+| 命令                      | 参数                         | 返回           | 描述           |
+| ------------------------- | ---------------------------- | -------------- | -------------- |
+| `create_library`          | `CreateLibraryInput`         | `Library`      | 创建新库       |
+| `get_libraries`           | —                            | `Vec<Library>` | 获取全部库     |
+| `get_library`             | `id: i64`                    | `Library`      | 获取单个库     |
+| `update_library`          | `UpdateLibraryInput`         | `Library`      | 更新库信息     |
+| `delete_library`          | `id: i64`                    | —              | 删除库         |
+| `update_library_position` | `UpdateLibraryPositionInput` | —              | 更新库排序位置 |
 
 ### 6.2 内容操作
 
-| 命令 | 参数 | 返回 | 描述 |
-|------|------|------|------|
-| `create_content` | `CreateContentInput` | `Content` | 创建新内容 |
-| `get_contents` | `library_id: i64` | `Vec<Content>` | 获取库内容 |
-| `get_contents_bulk` | `GetContentsBulkInput` | `Vec<Content>` | 批量获取多库内容 |
-| `get_content` | `id: i64` | `Content` | 获取单个内容 |
-| `update_content` | `UpdateContentInput` | `Content` | 更新内容 |
-| `delete_content` | `id: i64` | — | 删除内容 |
-| `set_content_tags` | `UpdateContentTagsInput` | `Content` | 设置内容标签 |
-| `update_content_position` | `UpdateContentPositionInput` | — | 更新内容位置 |
-| `update_contents_positions` | `UpdateContentPositionsInput` | — | 批量更新内容位置 |
-| `update_content_starred` | `UpdateContentStarredInput` | `Content` | 更新星标状态 |
-| `move_content_to_library` | `MoveContentInput` | `Content` | 移动内容到其他库 |
-| `save_content_image` | `SaveContentImageInput` | `String` | 保存图片文件 |
-| `save_content_video` | `SaveContentVideoInput` | `String` | 保存视频文件 |
-| `save_content_audio` | `SaveContentAudioInput` | `String` | 保存音频文件 |
-| `read_content_image_data_url` | `ReadContentImageDataUrlInput` | `String` | 读取图片为 Data URL |
+| 命令                          | 参数                           | 返回           | 描述                |
+| ----------------------------- | ------------------------------ | -------------- | ------------------- |
+| `create_content`              | `CreateContentInput`           | `Content`      | 创建新内容          |
+| `get_contents`                | `library_id: i64`              | `Vec<Content>` | 获取库内容          |
+| `get_contents_bulk`           | `GetContentsBulkInput`         | `Vec<Content>` | 批量获取多库内容    |
+| `get_content`                 | `id: i64`                      | `Content`      | 获取单个内容        |
+| `update_content`              | `UpdateContentInput`           | `Content`      | 更新内容            |
+| `delete_content`              | `id: i64`                      | —              | 删除内容            |
+| `set_content_tags`            | `UpdateContentTagsInput`       | `Content`      | 设置内容标签        |
+| `update_content_position`     | `UpdateContentPositionInput`   | —              | 更新内容位置        |
+| `update_contents_positions`   | `UpdateContentPositionsInput`  | —              | 批量更新内容位置    |
+| `update_content_starred`      | `UpdateContentStarredInput`    | `Content`      | 更新星标状态        |
+| `move_content_to_library`     | `MoveContentInput`             | `Content`      | 移动内容到其他库    |
+| `save_content_image`          | `SaveContentImageInput`        | `String`       | 保存图片文件        |
+| `save_content_video`          | `SaveContentVideoInput`        | `String`       | 保存视频文件        |
+| `save_content_audio`          | `SaveContentAudioInput`        | `String`       | 保存音频文件        |
+| `read_content_image_data_url` | `ReadContentImageDataUrlInput` | `String`       | 读取图片为 Data URL |
 
 ### 6.3 剪贴板操作
 
-| 命令 | 返回 | 描述 |
-|------|------|------|
-| `start_clipboard_monitoring` | — | 启动剪贴板监控 |
-| `stop_clipboard_monitoring` | — | 停止剪贴板监控 |
-| `is_clipboard_monitoring_enabled` | `bool` | 检查监控状态 |
-| `get_clipboard_max_items` | `usize` | 获取剪贴板最大条目数 |
-| `get_clipboard_text` | `String` | 获取剪贴板文本 |
-| `set_clipboard_text` | — | 设置剪贴板文本 |
-| `get_clipboard_image` | `Option<String>` | 获取剪贴板图片 |
+| 命令                              | 返回             | 描述                 |
+| --------------------------------- | ---------------- | -------------------- |
+| `start_clipboard_monitoring`      | —                | 启动剪贴板监控       |
+| `stop_clipboard_monitoring`       | —                | 停止剪贴板监控       |
+| `is_clipboard_monitoring_enabled` | `bool`           | 检查监控状态         |
+| `get_clipboard_max_items`         | `usize`          | 获取剪贴板最大条目数 |
+| `get_clipboard_text`              | `String`         | 获取剪贴板文本       |
+| `set_clipboard_text`              | —                | 设置剪贴板文本       |
+| `get_clipboard_image`             | `Option<String>` | 获取剪贴板图片       |
 
 ### 6.4 窗口与快捷键
 
-| 命令 | 描述 |
-|------|------|
-| `show_main_window` / `hide_main_window` | 显示/隐藏主窗口 |
-| `toggle_always_on_top` | 切换置顶 |
-| `set_window_behavior` / `get_window_behavior` | 设置/获取窗口行为 |
-| `register_insert_shortcut` / `unregister_insert_shortcut` | 注册/注销插入快捷键 |
-| `show_insert_window` / `hide_insert_window` | 显示/隐藏插入窗口 |
-| `get_foreground_window_info` | 获取前台窗口信息 |
-| `get_previous_focus_anchor_rect` / `get_previous_focus_anchor_context` | 获取焦点锚点信息 |
-| `copy_and_paste_content` | 执行复制粘贴注入 |
-| `combo_write_clipboard` / `combo_simulate_paste` / `combo_return_to_previous_window` / `combo_perform_insert` | Combo 模式注入 |
+| 命令                                                                                                          | 描述                |
+| ------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `show_main_window` / `hide_main_window`                                                                       | 显示/隐藏主窗口     |
+| `toggle_always_on_top`                                                                                        | 切换置顶            |
+| `set_window_behavior` / `get_window_behavior`                                                                 | 设置/获取窗口行为   |
+| `register_insert_shortcut` / `unregister_insert_shortcut`                                                     | 注册/注销插入快捷键 |
+| `show_insert_window` / `hide_insert_window`                                                                   | 显示/隐藏插入窗口   |
+| `get_foreground_window_info`                                                                                  | 获取前台窗口信息    |
+| `get_previous_focus_anchor_rect` / `get_previous_focus_anchor_context`                                        | 获取焦点锚点信息    |
+| `copy_and_paste_content`                                                                                      | 执行复制粘贴注入    |
+| `combo_write_clipboard` / `combo_simulate_paste` / `combo_return_to_previous_window` / `combo_perform_insert` | Combo 模式注入      |
 
 ### 6.5 其他命令
 
-| 命令 | 描述 |
-|------|------|
-| `get_setting` / `set_setting` | 设置读写 |
-| `get_ai_engine_config` / `set_ai_engine_config` | AI 配置读写 |
-| `ai_start_task` / `ai_cancel_task` / `ai_validate_provider` | AI 任务管理 |
-| `activate_license_command` / `validate_license_command` / `check_is_premium_command` / `get_license_info_command` | 授权管理 |
-| `is_autostart_enabled` / `set_autostart_enabled` | 开机自启管理 |
-| `get_machine_code_command` | 获取机器码 |
-| `resolve_pi_direct_insert_template_values` | 解析直接插入模板值 |
-| `extract_template_variables` / `render_template_text` | 模板处理 |
-| `export_custom_libraries_json` / `export_custom_libraries_to_file` / `save_export_json_file` / `detect_import_json_format` / `import_custom_libraries_json` | 导入导出 |
+| 命令                                                                                                                                                        | 描述               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `get_setting` / `set_setting`                                                                                                                               | 设置读写           |
+| `get_ai_engine_config` / `set_ai_engine_config`                                                                                                             | AI 配置读写        |
+| `ai_start_task` / `ai_cancel_task` / `ai_validate_provider`                                                                                                 | AI 任务管理        |
+| `activate_license_command` / `validate_license_command` / `check_is_premium_command` / `get_license_info_command`                                           | 授权管理           |
+| `is_autostart_enabled` / `set_autostart_enabled`                                                                                                            | 开机自启管理       |
+| `get_machine_code_command`                                                                                                                                  | 获取机器码         |
+| `resolve_pi_direct_insert_template_values`                                                                                                                  | 解析直接插入模板值 |
+| `extract_template_variables` / `render_template_text`                                                                                                       | 模板处理           |
+| `export_custom_libraries_json` / `export_custom_libraries_to_file` / `save_export_json_file` / `detect_import_json_format` / `import_custom_libraries_json` | 导入导出           |
 
 ---
 
@@ -648,36 +648,36 @@ Node.js 22.22.0（在 `package.json` engines 中指定）
 
 ### 9.1 前端依赖
 
-| 依赖 | 用途 |
-|------|------|
-| `react` / `react-dom` | UI 框架 |
-| `zustand` | 状态管理 |
-| `@tauri-apps/api` | Tauri 前端 API |
-| `@dnd-kit/*` | 拖拽系统 |
-| `react-window` | 虚拟化列表 |
-| `react-hotkeys-hook` | 键盘快捷键 |
-| `@radix-ui/react-dialog` | 对话框基础组件 |
+| 依赖                     | 用途                         |
+| ------------------------ | ---------------------------- |
+| `react` / `react-dom`    | UI 框架                      |
+| `zustand`                | 状态管理                     |
+| `@tauri-apps/api`        | Tauri 前端 API               |
+| `@dnd-kit/*`             | 拖拽系统                     |
+| `react-window`           | 虚拟化列表                   |
+| `react-hotkeys-hook`     | 键盘快捷键                   |
+| `@radix-ui/react-dialog` | 对话框基础组件               |
 | `@fontsource-variable/*` | 字体 (Outfit, Space Grotesk) |
-| `tailwindcss` | CSS 框架 |
-| `vite` | 构建工具 |
-| `vitest` | 测试框架 |
+| `tailwindcss`            | CSS 框架                     |
+| `vite`                   | 构建工具                     |
+| `vitest`                 | 测试框架                     |
 
 ### 9.2 Rust 依赖
 
-| 依赖 | 用途 |
-|------|------|
-| `tauri` (v2) | 桌面应用框架 |
-| `rusqlite` | SQLite 数据库 |
-| `arboard` | 跨平台剪贴板 |
-| `reqwest` | HTTP 客户端（授权验证、AI 调用） |
-| `tokio` | 异步运行时 |
-| `serde` / `serde_json` | 序列化 |
-| `image` | 图片处理 |
-| `keyring` | 系统密钥链 |
-| `chrono` | 时间处理 |
-| `clipboard-win` (Windows) | Windows 剪贴板 API |
-| `windows` (Windows) | Windows SDK |
-| `objc` / `cocoa` (macOS) | macOS 原生 API |
+| 依赖                      | 用途                             |
+| ------------------------- | -------------------------------- |
+| `tauri` (v2)              | 桌面应用框架                     |
+| `rusqlite`                | SQLite 数据库                    |
+| `arboard`                 | 跨平台剪贴板                     |
+| `reqwest`                 | HTTP 客户端（授权验证、AI 调用） |
+| `tokio`                   | 异步运行时                       |
+| `serde` / `serde_json`    | 序列化                           |
+| `image`                   | 图片处理                         |
+| `keyring`                 | 系统密钥链                       |
+| `chrono`                  | 时间处理                         |
+| `clipboard-win` (Windows) | Windows 剪贴板 API               |
+| `windows` (Windows)       | Windows SDK                      |
+| `objc` / `cocoa` (macOS)  | macOS 原生 API                   |
 
 ---
 
@@ -722,15 +722,15 @@ frame-src 'none'
 
 ## 11. 命名规范
 
-| 类型 | 规范 | 示例 |
-|------|------|------|
-| React 组件 | PascalCase.tsx | `QuickInsertPanel.tsx` |
-| Hooks | useSomething.ts | `useQuickInsert.ts` |
-| Stores | useSomethingStore.ts | `useModalStore.ts` |
-| Rust 模块 | snake_case.rs | `database.rs` |
-| Tauri 命令 | snake_case | `get_libraries` |
-| 前端事件 | `://` 分隔 | `clipboard://new` |
-| 前端 API | CamelCase 包装 | `createLibrary()` → `invoke("create_library")` |
+| 类型       | 规范                 | 示例                                           |
+| ---------- | -------------------- | ---------------------------------------------- |
+| React 组件 | PascalCase.tsx       | `QuickInsertPanel.tsx`                         |
+| Hooks      | useSomething.ts      | `useQuickInsert.ts`                            |
+| Stores     | useSomethingStore.ts | `useModalStore.ts`                             |
+| Rust 模块  | snake_case.rs        | `database.rs`                                  |
+| Tauri 命令 | snake_case           | `get_libraries`                                |
+| 前端事件   | `://` 分隔           | `clipboard://new`                              |
+| 前端 API   | CamelCase 包装       | `createLibrary()` → `invoke("create_library")` |
 
 ---
 
