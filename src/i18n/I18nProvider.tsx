@@ -97,12 +97,12 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return value;
     },
-    [messages],
+    [messages]
   );
 
   const ctx = useMemo<I18nContextValue>(
     () => ({ locale, setLocale, t, messages }),
-    [locale, setLocale, t, messages],
+    [locale, setLocale, t, messages]
   );
 
   return <I18nContext.Provider value={ctx}>{children}</I18nContext.Provider>;

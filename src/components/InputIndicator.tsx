@@ -106,10 +106,10 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
     contentType === "image"
       ? actualMatchedContent?.image_path
       : contentType === "video"
-        ? actualMatchedContent?.video_path
-        : contentType === "audio"
-          ? actualMatchedContent?.audio_path
-          : null;
+      ? actualMatchedContent?.video_path
+      : contentType === "audio"
+      ? actualMatchedContent?.audio_path
+      : null;
   let mediaLabel = "";
   if (contentType === "video") {
     mediaLabel = t("inputIndicator.videoContent");
@@ -176,8 +176,8 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
               {state === "inputting"
                 ? t("inputIndicator.typingId")
                 : state === "located"
-                  ? t("inputIndicator.located")
-                  : t("inputIndicator.notFound")}
+                ? t("inputIndicator.located")
+                : t("inputIndicator.notFound")}
             </p>
           </div>
         </div>

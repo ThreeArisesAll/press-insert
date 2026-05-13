@@ -102,7 +102,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           maxLines: 1,
           atWordBoundary: true,
         }),
-      [contentPreview],
+      [contentPreview]
     );
     const noteTextPreview = useMemo(
       () =>
@@ -111,7 +111,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           maxLines: 1,
           atWordBoundary: true,
         }),
-      [content.note_text],
+      [content.note_text]
     );
     const contentItemTooltipContent = useMemo(() => {
       if (content.content_type === "text") {
@@ -122,7 +122,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const shouldShowCardTooltip = showContentItemTooltip && contentItemTooltipContent.length > 0;
     const defaultStarActionLabel = useMemo(
       () => resolveStarActionLabel(starActionTargetContentIds),
-      [resolveStarActionLabel, starActionTargetContentIds],
+      [resolveStarActionLabel, starActionTargetContentIds]
     );
 
     // ============================================================
@@ -157,7 +157,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         content.video_path,
         content.audio_path,
         content.note_image_path,
-      ],
+      ]
     );
 
     // ============================================================
@@ -216,17 +216,17 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         left: number,
         top: number,
         width = CONTEXT_MENU_WIDTH_PX,
-        height = CONTEXT_MENU_FALLBACK_HEIGHT_PX,
+        height = CONTEXT_MENU_FALLBACK_HEIGHT_PX
       ) => {
         const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
         const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
         const maxLeft = Math.max(
           CONTEXT_MENU_VIEWPORT_MARGIN_PX,
-          viewportWidth - width - CONTEXT_MENU_VIEWPORT_MARGIN_PX,
+          viewportWidth - width - CONTEXT_MENU_VIEWPORT_MARGIN_PX
         );
         const maxTop = Math.max(
           CONTEXT_MENU_VIEWPORT_MARGIN_PX,
-          viewportHeight - height - CONTEXT_MENU_VIEWPORT_MARGIN_PX,
+          viewportHeight - height - CONTEXT_MENU_VIEWPORT_MARGIN_PX
         );
 
         return {
@@ -234,7 +234,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           top: Math.min(Math.max(top, CONTEXT_MENU_VIEWPORT_MARGIN_PX), maxTop),
         };
       },
-      [],
+      []
     );
 
     const clearRowClickSuppressionTimeout = useCallback(() => {
@@ -269,7 +269,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           }, options.autoClearAfterMs);
         }
       },
-      [clearRowClickSuppressionTimeout],
+      [clearRowClickSuppressionTimeout]
     );
 
     const closeContextMenu = useCallback(
@@ -281,7 +281,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         setIsContextAiSubmenuOpen(false);
         setContextMenuActionContentIds([]);
       },
-      [clearRowClickSuppression],
+      [clearRowClickSuppression]
     );
 
     const openContextAiSubmenu = useCallback(() => {
@@ -310,13 +310,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         menuRect.left,
         menuRect.top,
         menuRect.width || CONTEXT_MENU_WIDTH_PX,
-        menuRect.height || CONTEXT_MENU_FALLBACK_HEIGHT_PX,
+        menuRect.height || CONTEXT_MENU_FALLBACK_HEIGHT_PX
       );
 
       setContextMenuPosition((previous) =>
         previous.left === nextPosition.left && previous.top === nextPosition.top
           ? previous
-          : nextPosition,
+          : nextPosition
       );
     }, [clampContextMenuCoordinates, isContextMenuOpen]);
 
@@ -336,13 +336,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         preferredLeft,
         menuRect.top,
         submenuRect.width || CONTEXT_MENU_WIDTH_PX,
-        submenuRect.height || CONTEXT_MENU_FALLBACK_HEIGHT_PX,
+        submenuRect.height || CONTEXT_MENU_FALLBACK_HEIGHT_PX
       );
 
       setContextAiSubmenuPosition((previous) =>
         previous.left === nextPosition.left && previous.top === nextPosition.top
           ? previous
-          : nextPosition,
+          : nextPosition
       );
     }, [clampContextMenuCoordinates, isContextAiSubmenuOpen]);
 
@@ -582,7 +582,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const handleContextMenuAction = useCallback(
       (
         action: "star" | "edit" | "insert" | "move" | "delete",
-        event: React.MouseEvent<HTMLButtonElement>,
+        event: React.MouseEvent<HTMLButtonElement>
       ) => {
         event.stopPropagation();
         suppressNextRowClick({ autoClearAfterMs: 250 });
@@ -615,7 +615,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         onInsert,
         onMove,
         onToggleStar,
-      ],
+      ]
     );
 
     // ============================================================
@@ -1052,7 +1052,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </div>
               )}
             </>,
-            document.body,
+            document.body
           )}
       </>
     );
@@ -1084,5 +1084,5 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         return contentId === next.starActionTargetContentIds[index];
       })
     );
-  },
+  }
 );

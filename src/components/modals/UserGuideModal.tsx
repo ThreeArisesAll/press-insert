@@ -117,8 +117,8 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
               index === currentStep
                 ? "w-8 bg-secondary"
                 : index < currentStep
-                  ? "w-2 bg-secondary"
-                  : "w-2 bg-surface-variant"
+                ? "w-2 bg-secondary"
+                : "w-2 bg-surface-variant"
             }`}
           />
         ))}

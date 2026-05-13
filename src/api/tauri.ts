@@ -27,17 +27,11 @@ export interface ContentPositionUpdateItem {
 
 type ContentEditableFields = Pick<
   Content,
-  | "text_value"
-  | "image_path"
-  | "video_path"
-  | "audio_path"
-  | "note_text"
-  | "note_image_path"
+  "text_value" | "image_path" | "video_path" | "audio_path" | "note_text" | "note_image_path"
 >;
 
 type ContentUpdateFields = Partial<
-  ContentEditableFields &
-    Pick<Content, "is_starred" | "position">
+  ContentEditableFields & Pick<Content, "is_starred" | "position">
 >;
 
 const CONTENT_EDITABLE_FIELD_KEYS: Array<keyof ContentEditableFields> = [
@@ -58,7 +52,11 @@ function hasEditableContentUpdates(updates: ContentUpdateFields): boolean {
   return CONTENT_EDITABLE_FIELD_KEYS.some((key) => updates[key] !== undefined);
 }
 
-function buildContentUpdateInput(id: number, latest: Content, updates: ContentUpdateFields): {
+function buildContentUpdateInput(
+  id: number,
+  latest: Content,
+  updates: ContentUpdateFields
+): {
   id: number;
 } & ContentEditableFields {
   return {
@@ -222,10 +220,7 @@ export async function createContent(
 /**
  * Update content
  */
-export async function updateContent(
-  id: number,
-  updates: ContentUpdateFields
-): Promise<Content> {
+export async function updateContent(id: number, updates: ContentUpdateFields): Promise<Content> {
   let latest = await getRequiredContent(id);
 
   if (hasEditableContentUpdates(updates)) {

@@ -45,7 +45,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
       { value: "video", label: t("search.video") },
       { value: "audio", label: t("search.audio") },
     ],
-    [t],
+    [t]
   );
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterControlsRef = useRef<HTMLDivElement | null>(null);

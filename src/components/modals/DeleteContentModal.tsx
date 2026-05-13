@@ -27,8 +27,8 @@ export const DeleteContentModal: React.FC = () => {
     deletingContentIds.length > 0
       ? deletingContentIds
       : deletingContentId !== null
-        ? [deletingContentId]
-        : [];
+      ? [deletingContentId]
+      : [];
   const deletingContents = resolvedDeletingContentIds
     .map((contentId) => contents.find((content) => content.id === contentId) ?? null)
     .filter((content): content is NonNullable<typeof content> => content !== null);
@@ -74,7 +74,7 @@ export const DeleteContentModal: React.FC = () => {
         handleClose();
       }
     },
-    [isDeleteContentModalOpen, handleClose],
+    [isDeleteContentModalOpen, handleClose]
   );
 
   useGlobalKeydown(handleGlobalKeyDown, {
@@ -90,10 +90,10 @@ export const DeleteContentModal: React.FC = () => {
     primaryDeletingContent.content_type === "text"
       ? primaryDeletingContent.text_value || ""
       : primaryDeletingContent.content_type === "video"
-        ? t("deleteContent.video")
-        : primaryDeletingContent.content_type === "audio"
-          ? t("deleteContent.audio")
-          : t("deleteContent.image");
+      ? t("deleteContent.video")
+      : primaryDeletingContent.content_type === "audio"
+      ? t("deleteContent.audio")
+      : t("deleteContent.image");
   const previewRapidIds = deletingContents.map((content) => getContentRapidId(content)).join(", ");
 
   return (

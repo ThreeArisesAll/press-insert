@@ -57,7 +57,7 @@ export const FullTextEditorModal: React.FC = () => {
         shouldPlaceCursorAtEndRef.current = false;
       }
     },
-    [longTextEditValue],
+    [longTextEditValue]
   );
 
   const handleClose = useCallback(() => {

@@ -218,7 +218,7 @@ export const NavBar: React.FC<NavBarProps> = ({
         <Tooltip
           content={t("nav.theme", {
             mode: t(
-              theme === "light" ? "theme.light" : theme === "dark" ? "theme.dark" : "theme.system",
+              theme === "light" ? "theme.light" : theme === "dark" ? "theme.dark" : "theme.system"
             ),
           })}
           placement="bottom"
@@ -371,7 +371,7 @@ export const ThemeToggleButton: React.FC<{
       aria-label={t("nav.toggleTheme")}
       title={t("nav.currentTheme", {
         mode: t(
-          theme === "light" ? "theme.light" : theme === "dark" ? "theme.dark" : "theme.system",
+          theme === "light" ? "theme.light" : theme === "dark" ? "theme.dark" : "theme.system"
         ),
       })}
     >

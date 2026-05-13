@@ -120,7 +120,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
             if (mounted) {
               setProgress(event.payload);
             }
-          },
+          }
         );
         if (!mounted) {
           progressUnlisten();
@@ -134,7 +134,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
             if (mounted) {
               setIsRunning(false);
             }
-          },
+          }
         );
         if (!mounted) {
           completedUnlisten();
@@ -149,7 +149,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
               setIsRunning(false);
               setError(event.payload.message);
             }
-          },
+          }
         );
         if (!mounted) {
           failedUnlisten();
@@ -162,7 +162,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           setError(
             listenError instanceof Error
               ? listenError.message
-              : "Failed to subscribe to data transfer events.",
+              : "Failed to subscribe to data transfer events."
           );
         }
       }
@@ -226,7 +226,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
 
       const exportResult: ExportCustomLibrariesToFileResult = await exportCustomLibrariesToFile(
         selectedPath,
-        "best-effort",
+        "best-effort"
       );
 
       const details = [
@@ -303,7 +303,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         setIsRunning(false);
       }
     },
-    [isDataTransferEnabled],
+    [isDataTransferEnabled]
   );
 
   const handleImport = useCallback(async () => {
@@ -322,7 +322,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     try {
       const importResult: ImportCustomLibrariesJsonResult = await importCustomLibrariesJson(
         importPayload,
-        importMode,
+        importMode
       );
       if (onImportFinished) {
         await onImportFinished();

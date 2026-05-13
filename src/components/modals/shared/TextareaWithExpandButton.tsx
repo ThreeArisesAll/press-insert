@@ -99,7 +99,7 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
           shouldPlaceCursorAtEndRef.current = false;
         }
       },
-      [autoFocus],
+      [autoFocus]
     );
 
     const defaultClassName =
@@ -147,7 +147,7 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
         </button>
       </div>
     );
-  },
+  }
 );
 ExpandableInput.displayName = "ExpandableInput";
 

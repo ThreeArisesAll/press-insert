@@ -102,7 +102,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
     // Keep keyboard focus away from the close button by default.
     const preferredTarget = contentElement.querySelector<HTMLElement>(
-      "[data-modal-autofocus], [autofocus]",
+      "[data-modal-autofocus], [autofocus]"
     );
 
     event.preventDefault();

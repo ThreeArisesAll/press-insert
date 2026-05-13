@@ -36,7 +36,7 @@ const ASSEMBLE_KEY_HINTS: KeyHint[] = [
 function getRapidIds(
   comboState: ComboState,
   selectedIds: number[],
-  currentIdBuffer: string,
+  currentIdBuffer: string
 ): string {
   const confirmedIds = selectedIds.join(" + ");
   const pendingId = currentIdBuffer;
@@ -61,7 +61,7 @@ function getStatusSubtext(
   isError: boolean,
   selectedCount: number,
   error: string | null,
-  t: (key: string) => string,
+  t: (key: string) => string
 ): string {
   if (isError) {
     return t("comboIndicator.notFound");
