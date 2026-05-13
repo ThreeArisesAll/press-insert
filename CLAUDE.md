@@ -65,6 +65,13 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ---
 
+## Document Management
+
+- When adding new features, removing existing features, or making major changes to features, the README.md file must be updated synchronously
+- AGENTS.md must be updated simultaneously when updating CLAUDE.md
+
+---
+
 ## 项目结构
 
 | 目录         | 说明                                                                   |
@@ -128,14 +135,6 @@ useEffect(() => {
 ```
 
 ### 多个独立 dialog 使用独立的 useEffect
-
----
-
-## 文档管理
-
-- 新增功能、删除功能或功能重大变更时，必须同步更新 README.md
-- 更新 CLAUDE.md 时必须同步更新 AGENTS.md
-- 从 docs/TASK.md 领取的任务，必须及时更新文档反馈任务进度
 
 ---
 
