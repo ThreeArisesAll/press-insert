@@ -133,10 +133,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       if (!content.image_path) return null;
       return resolveImageSrc(content.image_path);
     }, [content.image_path]);
-    const noteImageSrc = useMemo(() => {
-      if (!content.note_image_path) return null;
-      return resolveImageSrc(content.note_image_path);
-    }, [content.note_image_path]);
     const videoSrc = useMemo(() => {
       if (!content.video_path) return null;
       return resolveImageSrc(content.video_path);
@@ -149,15 +145,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       () =>
         (content.content_type === "image" && Boolean(content.image_path)) ||
         (content.content_type === "video" && Boolean(content.video_path)) ||
-        (content.content_type === "audio" && Boolean(content.audio_path)) ||
-        (content.content_type === "text" && Boolean(content.note_image_path)),
-      [
-        content.content_type,
-        content.image_path,
-        content.video_path,
-        content.audio_path,
-        content.note_image_path,
-      ]
+        (content.content_type === "audio" && Boolean(content.audio_path)),
+      [content.content_type, content.image_path, content.video_path, content.audio_path]
     );
 
     // ============================================================
@@ -167,7 +156,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const [displayImageSrc, setDisplayImageSrc] = useState<string | null>(imageSrc);
     const [displayVideoSrc, setDisplayVideoSrc] = useState<string | null>(videoSrc);
     const [displayAudioSrc, setDisplayAudioSrc] = useState<string | null>(audioSrc);
-    const [displayNoteImageSrc, setDisplayNoteImageSrc] = useState<string | null>(noteImageSrc);
 
     // ============================================================
     // 预览对话框状态
@@ -187,7 +175,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const isMountedRef = useRef(true);
     const videoThumbnailRefs = useRef(new Map<string, HTMLVideoElement>());
     const attemptedImageFallbackRef = useRef(false);
-    const attemptedNoteImageFallbackRef = useRef(false);
     const aiActionsRef = useRef<AiActionsHandle | null>(null);
     const contextMenuAnchorRef = useRef<HTMLDivElement | null>(null);
     const contextMenuRef = useRef<HTMLDivElement | null>(null);
@@ -360,25 +347,17 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     useEffect(() => {
       setDisplayAudioSrc(audioSrc);
     }, [audioSrc]);
-    useEffect(() => {
-      attemptedNoteImageFallbackRef.current = false;
-      setDisplayNoteImageSrc(noteImageSrc);
-    }, [noteImageSrc]);
 
     // ============================================================
     // Effects: 清理预览对话框状态
     // ============================================================
 
     useEffect(() => {
-      if (
-        previewImageSrc &&
-        previewImageSrc !== (displayImageSrc || "") &&
-        previewImageSrc !== (displayNoteImageSrc || "")
-      ) {
+      if (previewImageSrc && previewImageSrc !== (displayImageSrc || "")) {
         setIsItemImagePreviewOpen(false);
         setPreviewImageSrc("");
       }
-    }, [previewImageSrc, displayImageSrc, displayNoteImageSrc]);
+    }, [previewImageSrc, displayImageSrc]);
 
     useEffect(() => {
       if (previewVideoSrc && previewVideoSrc !== (displayVideoSrc || "")) {
@@ -500,26 +479,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         console.error("Failed to load image fallback data URL:", error);
       }
     }, [content.image_path]);
-
-    const handleNoteImageLoadError = useCallback(async () => {
-      if (!content.note_image_path || attemptedNoteImageFallbackRef.current) {
-        return;
-      }
-
-      attemptedNoteImageFallbackRef.current = true;
-      try {
-        const fallbackDataUrl = await invoke<string>("read_content_image_data_url", {
-          input: {
-            image_path: content.note_image_path,
-          },
-        });
-        if (isMountedRef.current && fallbackDataUrl) {
-          setDisplayNoteImageSrc(fallbackDataUrl);
-        }
-      } catch (error) {
-        console.error("Failed to load note image fallback data URL:", error);
-      }
-    }, [content.note_image_path]);
 
     // ============================================================
     // 预览对话框打开处理
@@ -782,28 +741,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 )}
               </div>
             ) : (
-              <div
-                className={`flex items-center gap-3 min-w-0 ${
-                  displayNoteImageSrc ? "h-full" : ""
-                }`.trim()}
-              >
-                {displayNoteImageSrc && (
-                  <button
-                    type="button"
-                    onClick={(e) => handleOpenImagePreview(e, displayNoteImageSrc)}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    className="h-full aspect-square rounded-md flex-shrink-0 perfect-flat"
-                    aria-label={t("contentItem.clickToPreviewImage")}
-                  >
-                    <img
-                      src={displayNoteImageSrc}
-                      alt={t("contentItem.imagePreview")}
-                      className="h-full aspect-square object-cover rounded-md"
-                      loading="lazy"
-                      onError={handleNoteImageLoadError}
-                    />
-                  </button>
-                )}
+              <div className="flex items-center gap-3 min-w-0">
                 <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
                   {truncatedPreview}
                 </p>
@@ -1063,7 +1001,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.content.id === next.content.id &&
       prev.content.text_value === next.content.text_value &&
       prev.content.note_text === next.content.note_text &&
-      prev.content.note_image_path === next.content.note_image_path &&
       prev.content.image_path === next.content.image_path &&
       prev.content.video_path === next.content.video_path &&
       prev.content.audio_path === next.content.audio_path &&

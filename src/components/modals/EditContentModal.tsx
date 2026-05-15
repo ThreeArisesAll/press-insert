@@ -7,7 +7,7 @@ import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
 import { TextareaWithExpandButton } from "./shared/TextareaWithExpandButton";
-import { MediaContentField, NoteImageField } from "./shared/ContentMediaFields";
+import { MediaContentField } from "./shared/ContentMediaFields";
 import type { Content } from "../../types";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
@@ -32,8 +32,6 @@ type EditFormState = {
   videoPreviewUrl: string;
   audioPath: string;
   audioPreviewUrl: string;
-  noteImagePath: string;
-  noteImagePreviewUrl: string;
 };
 
 type UpdateContentInput = {
@@ -43,7 +41,6 @@ type UpdateContentInput = {
   video_path: string | null;
   audio_path: string | null;
   note_text: string | null;
-  note_image_path: string | null;
 };
 
 const EMPTY_FORM_STATE: EditFormState = {
@@ -56,8 +53,6 @@ const EMPTY_FORM_STATE: EditFormState = {
   videoPreviewUrl: "",
   audioPath: "",
   audioPreviewUrl: "",
-  noteImagePath: "",
-  noteImagePreviewUrl: "",
 };
 
 function buildFormState(content: Content): EditFormState {
@@ -68,12 +63,10 @@ function buildFormState(content: Content): EditFormState {
 
   switch (content.content_type) {
     case "text": {
-      const noteImagePath = content.note_image_path || "";
       return {
         ...baseState,
         textContent: content.text_value || "",
-        noteImagePath,
-        noteImagePreviewUrl: noteImagePath,
+        noteText: content.note_text || "",
       };
     }
     case "image": {
@@ -115,7 +108,6 @@ function buildUpdateInput(
     imagePath: string;
     videoPath: string;
     audioPath: string;
-    noteImagePath: string;
   }
 ): UpdateContentInput {
   const trimmedNoteText = noteText.trim() || null;
@@ -128,8 +120,7 @@ function buildUpdateInput(
         image_path: null,
         video_path: null,
         audio_path: null,
-        note_text: null,
-        note_image_path: persistedPaths.noteImagePath || null,
+        note_text: trimmedNoteText,
       };
     case "image":
       return {
@@ -139,7 +130,6 @@ function buildUpdateInput(
         video_path: null,
         audio_path: null,
         note_text: trimmedNoteText,
-        note_image_path: null,
       };
     case "video":
       return {
@@ -149,7 +139,6 @@ function buildUpdateInput(
         video_path: persistedPaths.videoPath,
         audio_path: null,
         note_text: trimmedNoteText,
-        note_image_path: null,
       };
     case "audio":
       return {
@@ -159,7 +148,6 @@ function buildUpdateInput(
         video_path: null,
         audio_path: persistedPaths.audioPath,
         note_text: trimmedNoteText,
-        note_image_path: null,
       };
   }
 }
@@ -221,9 +209,6 @@ export function EditContentModal(): React.JSX.Element | null {
   const [audioPath, setAudioPath] = useState<string>("");
   const [selectedAudioFile, setSelectedAudioFile] = useState<File | null>(null);
   const [audioPreviewUrl, setAudioPreviewUrl] = useState<string>("");
-  const [noteImagePath, setNoteImagePath] = useState<string>("");
-  const [noteImagePreviewUrl, setNoteImagePreviewUrl] = useState<string>("");
-  const [selectedNoteImageFile, setSelectedNoteImageFile] = useState<File | null>(null);
   const [isImagePreviewDialogOpen, setIsImagePreviewDialogOpen] = useState(false);
   const [previewImageSrc, setPreviewImageSrc] = useState<string>("");
   const [isVideoPreviewDialogOpen, setIsVideoPreviewDialogOpen] = useState(false);
@@ -233,7 +218,6 @@ export function EditContentModal(): React.JSX.Element | null {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
-  const noteImageInputRef = useRef<HTMLInputElement>(null);
 
   const editingContent = contents.find((c) => c.id === editingContentId);
   const applyFormState = useCallback((state: EditFormState): void => {
@@ -246,15 +230,12 @@ export function EditContentModal(): React.JSX.Element | null {
     setVideoPreviewUrl(state.videoPreviewUrl);
     setAudioPath(state.audioPath);
     setAudioPreviewUrl(state.audioPreviewUrl);
-    setNoteImagePath(state.noteImagePath);
-    setNoteImagePreviewUrl(state.noteImagePreviewUrl);
   }, []);
 
   const resetSelectedFiles = useCallback((): void => {
     setSelectedImageFile(null);
     setSelectedVideoFile(null);
     setSelectedAudioFile(null);
-    setSelectedNoteImageFile(null);
   }, []);
 
   const closeImagePreview = useCallback((): void => {
@@ -280,7 +261,6 @@ export function EditContentModal(): React.JSX.Element | null {
 
   const clearAllFileInputs = useCallback((): void => {
     clearFileInput(fileInputRef);
-    clearFileInput(noteImageInputRef);
     clearFileInput(videoInputRef);
     clearFileInput(audioInputRef);
   }, []);
@@ -299,7 +279,6 @@ export function EditContentModal(): React.JSX.Element | null {
     revokeBlobUrl(imagePreviewUrl);
     revokeBlobUrl(videoPreviewUrl);
     revokeBlobUrl(audioPreviewUrl);
-    revokeBlobUrl(noteImagePreviewUrl);
     applyFormState(EMPTY_FORM_STATE);
     resetSelectedFiles();
     closeAllPreviewDialogs();
@@ -308,7 +287,6 @@ export function EditContentModal(): React.JSX.Element | null {
     imagePreviewUrl,
     videoPreviewUrl,
     audioPreviewUrl,
-    noteImagePreviewUrl,
     applyFormState,
     resetSelectedFiles,
     closeAllPreviewDialogs,
@@ -333,21 +311,6 @@ export function EditContentModal(): React.JSX.Element | null {
       closeImagePreview();
     },
     [imagePreviewUrl, closeImagePreview]
-  );
-
-  const handleNoteImageSelect = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) {
-        return;
-      }
-
-      revokeBlobUrl(noteImagePreviewUrl);
-      setNoteImagePreviewUrl(URL.createObjectURL(file));
-      setSelectedNoteImageFile(file);
-      closeImagePreview();
-    },
-    [noteImagePreviewUrl, closeImagePreview]
   );
 
   const handleVideoSelect = useCallback(
@@ -382,23 +345,13 @@ export function EditContentModal(): React.JSX.Element | null {
     [audioPreviewUrl, closeAudioPreview]
   );
 
-  const handleRemoveNoteImage = useCallback(() => {
-    revokeBlobUrl(noteImagePreviewUrl);
-    setNoteImagePath("");
-    setNoteImagePreviewUrl("");
-    setSelectedNoteImageFile(null);
-    closeImagePreview();
-    clearFileInput(noteImageInputRef);
-  }, [noteImagePreviewUrl, closeImagePreview]);
-
   useEffect(() => {
     return () => {
       revokeBlobUrl(imagePreviewUrl);
       revokeBlobUrl(videoPreviewUrl);
       revokeBlobUrl(audioPreviewUrl);
-      revokeBlobUrl(noteImagePreviewUrl);
     };
-  }, [imagePreviewUrl, videoPreviewUrl, audioPreviewUrl, noteImagePreviewUrl]);
+  }, [imagePreviewUrl, videoPreviewUrl, audioPreviewUrl]);
 
   const handleSave = useCallback(async () => {
     if (editingContentId === null || !editingContent) {
@@ -430,20 +383,6 @@ export function EditContentModal(): React.JSX.Element | null {
           persistedAudioPath = selectedAudioFile.name || "audio";
         }
       }
-      let persistedNoteImagePath = noteImagePath;
-      if (editingContent.content_type === "text") {
-        if (!noteImagePreviewUrl) {
-          persistedNoteImagePath = "";
-        } else if (selectedNoteImageFile) {
-          if (isDesktopApp) {
-            persistedNoteImagePath = await saveContentImageFile(selectedNoteImageFile);
-          } else {
-            persistedNoteImagePath = noteImagePreviewUrl;
-          }
-        } else {
-          persistedNoteImagePath = noteImagePreviewUrl;
-        }
-      }
 
       const updateInput = buildUpdateInput(
         editingContent,
@@ -454,7 +393,6 @@ export function EditContentModal(): React.JSX.Element | null {
           imagePath: persistedImagePath,
           videoPath: persistedVideoPath,
           audioPath: persistedAudioPath,
-          noteImagePath: persistedNoteImagePath,
         }
       );
 
@@ -488,7 +426,6 @@ export function EditContentModal(): React.JSX.Element | null {
         video_path: updatedWithTags.video_path,
         audio_path: updatedWithTags.audio_path,
         note_text: updatedWithTags.note_text,
-        note_image_path: updatedWithTags.note_image_path,
         tags: updatedWithTags.tags,
         updated_at: updatedWithTags.updated_at,
       };
@@ -511,9 +448,6 @@ export function EditContentModal(): React.JSX.Element | null {
     audioPath,
     selectedAudioFile,
     noteText,
-    noteImagePath,
-    noteImagePreviewUrl,
-    selectedNoteImageFile,
     tagsInput,
     updateContent,
     updateAppContent,
@@ -522,19 +456,14 @@ export function EditContentModal(): React.JSX.Element | null {
   ]);
 
   const displayImagePreviewSrc = resolvePreviewSource(imagePreviewUrl);
-  const displayNoteImagePreviewSrc = resolvePreviewSource(noteImagePreviewUrl);
   const displayVideoPreviewSrc = resolvePreviewSource(videoPreviewUrl);
   const displayAudioPreviewSrc = resolvePreviewSource(audioPreviewUrl);
 
   useEffect(() => {
-    if (
-      previewImageSrc &&
-      previewImageSrc !== displayImagePreviewSrc &&
-      previewImageSrc !== displayNoteImagePreviewSrc
-    ) {
+    if (previewImageSrc && previewImageSrc !== displayImagePreviewSrc) {
       closeImagePreview();
     }
-  }, [previewImageSrc, displayImagePreviewSrc, displayNoteImagePreviewSrc, closeImagePreview]);
+  }, [previewImageSrc, displayImagePreviewSrc, closeImagePreview]);
 
   useEffect(() => {
     if (previewVideoSrc && previewVideoSrc !== displayVideoPreviewSrc) {
@@ -635,28 +564,27 @@ export function EditContentModal(): React.JSX.Element | null {
               source="edit"
               autoFocus
             />
-            <NoteImageField
-              inputId="note-image-upload-edit"
-              inputRef={noteImageInputRef}
-              onFileChange={handleNoteImageSelect}
-              previewSrc={displayNoteImagePreviewSrc}
-              previewAlt={t("editContent.imagePreview")}
-              previewButtonAriaLabel={t("editContent.imagePreview")}
-              onOpenPreview={() => openImagePreview(displayNoteImagePreviewSrc)}
-              onOpenFilePicker={() => noteImageInputRef.current?.click()}
-              emptyStateLabel={t("editContent.uploadNoteImage")}
-              removeAction={
-                noteImagePreviewUrl ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
+                {noteText.trim() ? (
                   <button
                     type="button"
-                    className="text-xs text-foreground-variant hover:text-primary transition-colors duration-200"
-                    onClick={handleRemoveNoteImage}
+                    onClick={() => setNoteText("")}
+                    className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary"
                   >
-                    {t("editContent.remove")}
+                    {t("contentMedia.remove")}
                   </button>
-                ) : undefined
-              }
-            />
+                ) : null}
+              </div>
+              <TextareaWithExpandButton
+                value={noteText}
+                onChange={setNoteText}
+                placeholder={t("contentMedia.textNotePlaceholder")}
+                source="edit"
+                className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+              />
+            </div>
           </div>
         )}
 

@@ -69,7 +69,7 @@ vi.mock("../store/useContentStore", () => ({
       ];
       const state = { libraries: mockLibraries };
       return selector ? selector(state) : state;
-    },
+    }
   ),
 }));
 
@@ -104,7 +104,6 @@ function makeContent(overrides: Partial<Content> = {}): Content {
     video_path: "/tmp/video.mp4",
     audio_path: null,
     note_text: null,
-    note_image_path: null,
     tags: [],
     is_starred: false,
     position: 0,
@@ -169,7 +168,7 @@ describe("AiActions", () => {
       async (template: string, values: Record<string, string>) =>
         template.replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g, (_token, variable: string) => {
           return values[variable] ?? "";
-        }),
+        })
     );
     tauriBridgeState.enabled = false;
     aiEventListeners.stream = [];
@@ -187,7 +186,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -209,7 +208,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -234,7 +233,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -245,7 +244,7 @@ describe("AiActions", () => {
         expect.objectContaining({
           function_type: "tiktok_script",
           input_text: "How to organize your workspace",
-        }),
+        })
       );
     });
   });
@@ -262,7 +261,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -273,7 +272,7 @@ describe("AiActions", () => {
         expect.objectContaining({
           function_type: "x_post",
           input_text: "5 ways to organize your workspace for deeper focus",
-        }),
+        })
       );
     });
   });
@@ -290,7 +289,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -301,7 +300,7 @@ describe("AiActions", () => {
         expect.objectContaining({
           function_type: "x_post",
           input_text: "Turn this product demo into a concise launch post",
-        }),
+        })
       );
     });
   });
@@ -324,7 +323,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={unboundConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -333,8 +332,8 @@ describe("AiActions", () => {
     expect(screen.getByText("TikTok Script")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "This built-in function is not bound to an LLM. Please bind a provider in AI engine settings.",
-      ),
+        "This built-in function is not bound to an LLM. Please bind a provider in AI engine settings."
+      )
     ).toBeInTheDocument();
     expect(startAiTaskMock).not.toHaveBeenCalled();
   });
@@ -357,7 +356,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={unboundConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -365,8 +364,8 @@ describe("AiActions", () => {
 
     expect(
       screen.getByText(
-        "This built-in function is not bound to an LLM. Please bind a provider in AI engine settings.",
-      ),
+        "This built-in function is not bound to an LLM. Please bind a provider in AI engine settings."
+      )
     ).toBeInTheDocument();
     expect(startAiTaskMock).not.toHaveBeenCalled();
   });
@@ -380,7 +379,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -389,8 +388,8 @@ describe("AiActions", () => {
     expect(screen.getByText("Improve Writing")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Content note is empty. Please fill in the note text before using AI features.",
-      ),
+        "Content note is empty. Please fill in the note text before using AI features."
+      )
     ).toBeInTheDocument();
     expect(startAiTaskMock).not.toHaveBeenCalled();
   });
@@ -421,7 +420,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -435,7 +434,7 @@ describe("AiActions", () => {
             system_prompt: "You are concise.",
             user_prompt: "Summarize:\nhello world",
           },
-        }),
+        })
       );
     });
   });
@@ -470,7 +469,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -485,7 +484,7 @@ describe("AiActions", () => {
             system_prompt: "You are a friendly editor.",
             user_prompt: "Rewrite: hello world",
           },
-        }),
+        })
       );
     });
 
@@ -523,7 +522,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -537,7 +536,7 @@ describe("AiActions", () => {
             system_prompt: "You are a  editor.",
             user_prompt: "Rewrite: hello world",
           },
-        }),
+        })
       );
     });
 
@@ -573,7 +572,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -617,7 +616,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -657,7 +656,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -666,9 +665,7 @@ describe("AiActions", () => {
     await waitFor(() => {
       expect(screen.getByText("Rewrite")).toBeInTheDocument();
       expect(
-        screen.getByText(
-          "Custom user prompt is empty. Please update the custom function template.",
-        ),
+        screen.getByText("Custom user prompt is empty. Please update the custom function template.")
       ).toBeInTheDocument();
       expect(startAiTaskMock).not.toHaveBeenCalled();
     });
@@ -699,7 +696,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -709,8 +706,8 @@ describe("AiActions", () => {
       expect(screen.getByText("Rewrite")).toBeInTheDocument();
       expect(
         screen.getByText(
-          "Custom user prompt must include {{input}}. Please update the custom function template.",
-        ),
+          "Custom user prompt must include {{input}}. Please update the custom function template."
+        )
       ).toBeInTheDocument();
       expect(startAiTaskMock).not.toHaveBeenCalled();
     });
@@ -747,7 +744,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -762,7 +759,7 @@ describe("AiActions", () => {
             system_prompt: "You are a formal editor.",
             user_prompt: "Rewrite: hello world",
           },
-        }),
+        })
       );
     });
 
@@ -783,7 +780,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -812,7 +809,7 @@ describe("AiActions", () => {
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />,
+        />
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -841,7 +838,7 @@ describe("AiActions", () => {
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
         onSaveAsNewContent={mockSaveAsNew}
-      />,
+      />
     );
 
     // Open AI menu
@@ -879,7 +876,7 @@ describe("AiActions", () => {
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
         onSaveAsNewContent={mockSaveAsNew}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -927,7 +924,7 @@ describe("AiActions", () => {
         aiEngineConfig={config}
         onApplyResult={mockApply}
         onSaveAsNewContent={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -962,7 +959,7 @@ describe("AiActions", () => {
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
         onSaveAsNewContent={mockSaveAsNew}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1005,7 +1002,7 @@ describe("AiActions", () => {
         aiEngineConfig={config}
         onApplyResult={mockApply}
         onSaveAsNewContent={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1037,7 +1034,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1064,7 +1061,7 @@ describe("AiActions", () => {
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />,
+        />
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1136,7 +1133,7 @@ describe("AiActions", () => {
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />,
+        />
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1174,7 +1171,7 @@ describe("AiActions", () => {
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />,
+        />
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1226,7 +1223,7 @@ describe("AiActions", () => {
           buttonClassName="btn"
           aiEngineConfig={overflowConfig}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />,
+        />
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1288,7 +1285,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1316,7 +1313,7 @@ describe("AiActions", () => {
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />,
+        />
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1355,7 +1352,7 @@ describe("AiActions", () => {
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />,
+        />
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));

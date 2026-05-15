@@ -235,13 +235,9 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         t("libraryImportExport.resultImages", { count: exportResult.image_count }),
         t("libraryImportExport.resultVideos", { count: exportResult.video_count }),
         t("libraryImportExport.resultAudios", { count: exportResult.audio_count }),
-        t("libraryImportExport.resultNoteImages", { count: exportResult.note_image_count }),
         t("libraryImportExport.resultSkippedImages", { count: exportResult.skipped_image_count }),
         t("libraryImportExport.resultSkippedVideos", { count: exportResult.skipped_video_count }),
         t("libraryImportExport.resultSkippedAudios", { count: exportResult.skipped_audio_count }),
-        t("libraryImportExport.resultSkippedNoteImages", {
-          count: exportResult.skipped_note_image_count,
-        }),
         t("libraryImportExport.resultFile", { path: exportResult.file_path }),
       ];
       if (exportResult.warnings.length > 0) {

@@ -16,7 +16,6 @@ function createMockContent(overrides?: Partial<Content>): Content {
     video_path: overrides?.video_path ?? null,
     audio_path: overrides?.audio_path ?? null,
     note_text: overrides?.note_text ?? null,
-    note_image_path: overrides?.note_image_path ?? null,
     position: overrides?.position ?? 0,
     is_starred: overrides?.is_starred ?? false,
     created_at: overrides?.created_at ?? Date.now(),

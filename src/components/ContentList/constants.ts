@@ -76,9 +76,5 @@ export const getContentRowHeight = (content: Content): number => {
     return DRAG_IMAGE_ROW_HEIGHT;
   }
 
-  if (content.content_type === "text" && content.note_image_path) {
-    return DRAG_IMAGE_ROW_HEIGHT;
-  }
-
   return DRAG_TEXT_ROW_HEIGHT;
 };

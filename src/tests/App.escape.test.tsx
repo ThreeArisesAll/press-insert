@@ -19,7 +19,7 @@ let capturedLibraryDndProps: {
       position: number;
       created_at: number;
       updated_at: number;
-    }>,
+    }>
   ) => void;
 } | null = null;
 let capturedSearchResultsListProps: {
@@ -367,7 +367,7 @@ describe("App Escape handling", () => {
   const createLibrary = (
     id: number,
     name: string,
-    libraryType: "clipboard" | "custom" = "custom",
+    libraryType: "clipboard" | "custom" = "custom"
   ) => ({
     id,
     name,
@@ -750,7 +750,6 @@ describe("App Escape handling", () => {
       video_path: null,
       audio_path: null,
       note_text: null,
-      note_image_path: null,
       tags: [],
       is_starred: false,
       position: 0,
@@ -811,7 +810,6 @@ describe("App Escape handling", () => {
       video_path: null,
       audio_path: null,
       note_text: null,
-      note_image_path: null,
       tags: [],
       is_starred: false,
       position: 0,
@@ -868,7 +866,6 @@ describe("App Escape handling", () => {
       video_path: null,
       audio_path: null,
       note_text: null,
-      note_image_path: null,
       tags: [],
       is_starred: false,
       position: 0,
@@ -1061,7 +1058,7 @@ describe("App Escape handling", () => {
         expect(
           screen.getByRole("button", {
             name: "Toggle Launch at Startup",
-          }),
+          })
         ).toBeInTheDocument();
       });
       const toggleButton = screen.getByRole("button", {

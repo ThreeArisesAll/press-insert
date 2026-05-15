@@ -98,7 +98,6 @@ describe("CreateContentModal tags fallback", () => {
         video_path: null,
         audio_path: null,
         note_text: null,
-        note_image_path: null,
         tags: [],
         is_starred: false,
         position: 0,

@@ -696,7 +696,6 @@ mod shared_tests {
             video_path: video_path.map(|v| v.to_string()),
             audio_path: audio_path.map(|v| v.to_string()),
             note_text: None,
-            note_image_path: None,
             tags: vec![],
             is_starred: false,
             position: rapid_id,

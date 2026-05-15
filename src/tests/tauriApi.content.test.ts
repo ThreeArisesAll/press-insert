@@ -19,7 +19,6 @@ describe("tauri API content mutations", () => {
       text_value: "Original",
       image_path: "old.png",
       note_text: "note",
-      note_image_path: "note.png",
     });
     const updatedContent = {
       ...existingContent,
@@ -27,9 +26,7 @@ describe("tauri API content mutations", () => {
       updated_at: existingContent.updated_at + 1,
     };
 
-    mockInvoke
-      .mockResolvedValueOnce(existingContent)
-      .mockResolvedValueOnce(updatedContent);
+    mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(updatedContent);
 
     const result = await updateContent(7, { text_value: "Updated" });
 
@@ -42,7 +39,6 @@ describe("tauri API content mutations", () => {
         video_path: existingContent.video_path,
         audio_path: existingContent.audio_path,
         note_text: existingContent.note_text,
-        note_image_path: existingContent.note_image_path,
       },
     });
     expect(result).toEqual(updatedContent);
@@ -59,9 +55,7 @@ describe("tauri API content mutations", () => {
       updated_at: existingContent.updated_at + 1,
     };
 
-    mockInvoke
-      .mockResolvedValueOnce(existingContent)
-      .mockResolvedValueOnce(updatedContent);
+    mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(updatedContent);
 
     const result = await updateContent(9, { is_starred: true });
 

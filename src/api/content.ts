@@ -13,7 +13,6 @@ export interface CreateContentParams {
   video_path?: string;
   audio_path?: string;
   note_text?: string;
-  note_image_path?: string;
 }
 
 export interface UpdateContentParams {
@@ -23,7 +22,6 @@ export interface UpdateContentParams {
   video_path?: string;
   audio_path?: string;
   note_text?: string;
-  note_image_path?: string;
   is_starred?: boolean;
   position?: number;
 }
@@ -48,13 +46,7 @@ export const contentApi = {
         image_path: params.content_type === "image" ? params.image_path ?? null : null,
         video_path: params.content_type === "video" ? params.video_path ?? null : null,
         audio_path: params.content_type === "audio" ? params.audio_path ?? null : null,
-        note_text:
-          params.content_type === "image" ||
-          params.content_type === "video" ||
-          params.content_type === "audio"
-            ? params.note_text ?? null
-            : null,
-        note_image_path: params.content_type === "text" ? params.note_image_path ?? null : null,
+        note_text: params.note_text ?? null,
       },
     });
   },
@@ -67,8 +59,7 @@ export const contentApi = {
       params.image_path !== undefined ||
       params.video_path !== undefined ||
       params.audio_path !== undefined ||
-      params.note_text !== undefined ||
-      params.note_image_path !== undefined
+      params.note_text !== undefined
     ) {
       latest = await invoke<Content>("update_content", {
         input: {
@@ -78,7 +69,6 @@ export const contentApi = {
           video_path: params.video_path ?? latest.video_path,
           audio_path: params.audio_path ?? latest.audio_path,
           note_text: params.note_text ?? latest.note_text,
-          note_image_path: params.note_image_path ?? latest.note_image_path,
         },
       });
     }

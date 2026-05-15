@@ -18,7 +18,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 vi.mock("../utils/insertExecution", async () => {
   const actual = await vi.importActual<typeof import("../utils/insertExecution")>(
-    "../utils/insertExecution",
+    "../utils/insertExecution"
   );
 
   return {
@@ -39,7 +39,6 @@ function createContent(overrides?: Partial<Content>): Content {
     video_path: overrides?.video_path ?? null,
     audio_path: overrides?.audio_path ?? null,
     note_text: overrides?.note_text ?? null,
-    note_image_path: overrides?.note_image_path ?? null,
     tags: overrides?.tags ?? [],
     is_starred: overrides?.is_starred ?? false,
     position: overrides?.position ?? 0,
@@ -98,7 +97,7 @@ describe("ContentList multi-select", () => {
           height={360}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         />
-      </DndContext>,
+      </DndContext>
     );
   }
 
@@ -196,7 +195,7 @@ describe("ContentList multi-select", () => {
         button: 1,
         bubbles: true,
         cancelable: true,
-      }),
+      })
     );
 
     await waitFor(() => {
@@ -225,7 +224,7 @@ describe("ContentList multi-select", () => {
         button: 1,
         bubbles: true,
         cancelable: true,
-      }),
+      })
     );
 
     await waitFor(() => {
@@ -246,7 +245,7 @@ describe("ContentList multi-select", () => {
           key: "ArrowDown",
           bubbles: true,
           cancelable: true,
-        }),
+        })
       );
     });
 
@@ -266,7 +265,7 @@ describe("ContentList multi-select", () => {
           key: "Home",
           bubbles: true,
           cancelable: true,
-        }),
+        })
       );
     });
 
@@ -281,7 +280,7 @@ describe("ContentList multi-select", () => {
           key: "End",
           bubbles: true,
           cancelable: true,
-        }),
+        })
       );
     });
 
@@ -296,7 +295,7 @@ describe("ContentList multi-select", () => {
         rapid_id: index + 1,
         text_value: `Item ${index + 1}`,
         position: index,
-      }),
+      })
     );
 
     renderContentList(longContents);
@@ -307,7 +306,7 @@ describe("ContentList multi-select", () => {
           key: "PageDown",
           bubbles: true,
           cancelable: true,
-        }),
+        })
       );
     });
 
@@ -320,7 +319,7 @@ describe("ContentList multi-select", () => {
           key: "PageDown",
           bubbles: true,
           cancelable: true,
-        }),
+        })
       );
     });
 
@@ -333,7 +332,7 @@ describe("ContentList multi-select", () => {
           key: "PageUp",
           bubbles: true,
           cancelable: true,
-        }),
+        })
       );
     });
 
@@ -346,7 +345,7 @@ describe("ContentList multi-select", () => {
           key: "PageUp",
           bubbles: true,
           cancelable: true,
-        }),
+        })
       );
     });
 
@@ -361,7 +360,7 @@ describe("ContentList multi-select", () => {
         rapid_id: index + 1,
         text_value: `Item ${index + 1}`,
         position: index,
-      }),
+      })
     );
 
     renderContentList(longContents);
@@ -375,7 +374,7 @@ describe("ContentList multi-select", () => {
           key: "PageDown",
           bubbles: true,
           cancelable: true,
-        }),
+        })
       );
     });
 
@@ -437,7 +436,7 @@ describe("ContentList multi-select", () => {
     fireEvent.click(
       within(firstRow as HTMLElement).getByRole("button", {
         name: "Star",
-      }),
+      })
     );
 
     await waitFor(() => {
@@ -577,7 +576,7 @@ describe("ContentList multi-select", () => {
     expect(
       within(menu).getByRole("button", {
         name: "Toggle Star Status",
-      }),
+      })
     ).toBeInTheDocument();
   });
 
@@ -649,7 +648,7 @@ describe("ContentList multi-select", () => {
           key: "Delete",
           bubbles: true,
           cancelable: true,
-        }),
+        })
       );
     });
 

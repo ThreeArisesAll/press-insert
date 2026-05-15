@@ -27,7 +27,7 @@ export interface ContentPositionUpdateItem {
 
 type ContentEditableFields = Pick<
   Content,
-  "text_value" | "image_path" | "video_path" | "audio_path" | "note_text" | "note_image_path"
+  "text_value" | "image_path" | "video_path" | "audio_path" | "note_text"
 >;
 
 type ContentUpdateFields = Partial<
@@ -40,7 +40,6 @@ const CONTENT_EDITABLE_FIELD_KEYS: Array<keyof ContentEditableFields> = [
   "video_path",
   "audio_path",
   "note_text",
-  "note_image_path",
 ];
 
 function isNotFoundErrorMessage(message: string): boolean {
@@ -66,7 +65,6 @@ function buildContentUpdateInput(
     video_path: updates.video_path ?? latest.video_path,
     audio_path: updates.audio_path ?? latest.audio_path,
     note_text: updates.note_text ?? latest.note_text,
-    note_image_path: updates.note_image_path ?? latest.note_image_path,
   };
 }
 
@@ -199,7 +197,6 @@ export async function createContent(
   textValue: string | null,
   imagePath: string | null,
   noteText: string | null = null,
-  noteImagePath: string | null = null,
   videoPath: string | null = null,
   audioPath: string | null = null
 ): Promise<Content> {
@@ -212,7 +209,6 @@ export async function createContent(
       video_path: videoPath,
       audio_path: audioPath,
       note_text: noteText,
-      note_image_path: noteImagePath,
     },
   });
 }
@@ -882,11 +878,9 @@ interface ExportCustomLibrariesJsonResult {
   image_count: number;
   video_count: number;
   audio_count: number;
-  note_image_count: number;
   skipped_image_count: number;
   skipped_video_count: number;
   skipped_audio_count: number;
-  skipped_note_image_count: number;
   warnings: string[];
 }
 
@@ -899,11 +893,9 @@ export interface ExportCustomLibrariesToFileResult {
   image_count: number;
   video_count: number;
   audio_count: number;
-  note_image_count: number;
   skipped_image_count: number;
   skipped_video_count: number;
   skipped_audio_count: number;
-  skipped_note_image_count: number;
   warnings: string[];
 }
 
@@ -916,7 +908,6 @@ export interface DetectImportJsonFormatResult {
   image_count: number;
   video_count: number;
   audio_count: number;
-  note_image_count: number;
   message: string;
 }
 

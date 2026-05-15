@@ -36,11 +36,9 @@ describe("LibraryImportExportWizardModal", () => {
       image_count: 0,
       video_count: 0,
       audio_count: 0,
-      note_image_count: 0,
       skipped_image_count: 0,
       skipped_video_count: 0,
       skipped_audio_count: 0,
-      skipped_note_image_count: 0,
       warnings: [],
     });
     mockDialogSave.mockResolvedValue("C:\\exports\\export.zip");
@@ -53,7 +51,6 @@ describe("LibraryImportExportWizardModal", () => {
       image_count: 0,
       video_count: 0,
       audio_count: 0,
-      note_image_count: 0,
       message: "Import format is supported",
     });
     mockImportCustomLibrariesJson.mockResolvedValue({
@@ -84,7 +81,7 @@ describe("LibraryImportExportWizardModal", () => {
     expect(mockDialogSave).toHaveBeenCalledTimes(1);
     expect(mockExportCustomLibrariesToFile).toHaveBeenCalledWith(
       "C:\\exports\\export.zip",
-      "best-effort",
+      "best-effort"
     );
 
     expect(await screen.findByText("Export completed successfully.")).toBeInTheDocument();
@@ -106,7 +103,7 @@ describe("LibraryImportExportWizardModal", () => {
 
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(
-      "Import and export are unavailable on the free plan. Please activate your license to continue.",
+      "Import and export are unavailable on the free plan. Please activate your license to continue."
     );
     expect(alert).toHaveClass("border-destructive/20", "bg-destructive/10", "text-destructive");
 
@@ -150,11 +147,9 @@ describe("LibraryImportExportWizardModal", () => {
       image_count: 0,
       video_count: 0,
       audio_count: 0,
-      note_image_count: 0,
       skipped_image_count: 0,
       skipped_video_count: 0,
       skipped_audio_count: 0,
-      skipped_note_image_count: 0,
       warnings: ["Streaming export failed and fallback was used"],
     });
 
@@ -167,7 +162,7 @@ describe("LibraryImportExportWizardModal", () => {
     });
 
     expect(
-      await screen.findByText("Export completed successfully (fallback mode)."),
+      await screen.findByText("Export completed successfully (fallback mode).")
     ).toBeInTheDocument();
   });
 
@@ -178,7 +173,7 @@ describe("LibraryImportExportWizardModal", () => {
         isOpen
         onClose={vi.fn()}
         onImportFinished={onImportFinished}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
@@ -207,7 +202,7 @@ describe("LibraryImportExportWizardModal", () => {
         fileName: "import.zip",
         fileDataBase64: "UEsDBA==",
       },
-      "incremental",
+      "incremental"
     );
 
     expect(onImportFinished).toHaveBeenCalledTimes(1);
@@ -244,7 +239,6 @@ describe("LibraryImportExportWizardModal", () => {
       image_count: 0,
       video_count: 0,
       audio_count: 0,
-      note_image_count: 0,
       message: "Unsupported import format",
     });
 
@@ -279,7 +273,7 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     expect(
-      await screen.findByText("Unsupported import file type. Please choose a .zip or .cpq file."),
+      await screen.findByText("Unsupported import file type. Please choose a .zip or .cpq file.")
     ).toBeInTheDocument();
     expect(mockDetectImportJsonFormat).not.toHaveBeenCalled();
   });
@@ -291,7 +285,7 @@ describe("LibraryImportExportWizardModal", () => {
         isOpen
         onClose={vi.fn()}
         onImportFinished={onImportFinished}
-      />,
+      />
     );
 
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
@@ -323,7 +317,7 @@ describe("LibraryImportExportWizardModal", () => {
         fileName: "export.cpq",
         fileDataBase64: "AAECAw==",
       },
-      "incremental",
+      "incremental"
     );
     expect(onImportFinished).toHaveBeenCalledTimes(1);
   });
@@ -360,7 +354,7 @@ describe("LibraryImportExportWizardModal", () => {
       () =>
         new Promise((resolve) => {
           resolveFirstListener = resolve as (value: () => void) => void;
-        }),
+        })
     );
 
     const { rerender } = render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
@@ -381,13 +375,13 @@ describe("LibraryImportExportWizardModal", () => {
     mockListen.mockImplementation(
       (
         eventName: string,
-        callback: (event: { payload: { percent: number; message: string } }) => void,
+        callback: (event: { payload: { percent: number; message: string } }) => void
       ) => {
         if (eventName === "data-transfer://progress") {
           progressListeners.push(callback);
         }
         return Promise.resolve(() => {});
-      },
+      }
     );
     mockDialogSave.mockImplementationOnce(() => new Promise(() => {}));
 

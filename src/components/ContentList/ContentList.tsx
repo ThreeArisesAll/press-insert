@@ -1472,7 +1472,6 @@ export const ContentList: React.FC<ContentListProps> = ({
           video_path: target.video_path ?? null,
           audio_path: target.audio_path ?? null,
           note_text: nextNoteText,
-          note_image_path: target.note_image_path ?? null,
         },
       });
 
@@ -1500,7 +1499,6 @@ export const ContentList: React.FC<ContentListProps> = ({
         text,
         null, // imagePath
         null, // noteText
-        null, // noteImagePath
         null, // videoPath
         null // audioPath
       );

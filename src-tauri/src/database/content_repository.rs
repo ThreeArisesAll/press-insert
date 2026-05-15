@@ -23,13 +23,8 @@ impl Database {
         } else {
             None
         };
-        let note_text = if normalized_content_type.is_media() {
+        let note_text = if normalized_content_type.is_media() || normalized_content_type.is_text() {
             normalize_optional_non_empty_text("note_text", &input.note_text)?
-        } else {
-            None
-        };
-        let note_image_path = if normalized_content_type.is_text() {
-            normalize_optional_non_empty_text("note_image_path", &input.note_image_path)?
         } else {
             None
         };
@@ -66,8 +61,8 @@ impl Database {
             )?;
 
             self.conn.execute(
-                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, is_starred, position, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                 params![
                     next_rapid_id,
                     input.library_id,
@@ -77,7 +72,6 @@ impl Database {
                     video_path,
                     audio_path,
                     note_text,
-                    note_image_path,
                     false,
                     insertion_position,
                     now,
@@ -102,7 +96,7 @@ impl Database {
 
     pub fn get_contents(&self, library_id: i64) -> SqliteResult<Vec<Content>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
              FROM contents
              WHERE library_id = ?1
              ORDER BY position ASC, id ASC",
@@ -119,15 +113,14 @@ impl Database {
                 video_path: row.get(6)?,
                 audio_path: row.get(7)?,
                 note_text: row.get(8)?,
-                note_image_path: row.get(9)?,
                 tags: parse_tags_json(
-                    &row.get::<_, Option<String>>(10)?
+                    &row.get::<_, Option<String>>(9)?
                         .unwrap_or_else(|| "[]".to_string()),
                 ),
-                is_starred: row.get::<_, i32>(11)? == 1,
-                position: row.get(12)?,
-                created_at: row.get(13)?,
-                updated_at: row.get(14)?,
+                is_starred: row.get::<_, i32>(10)? == 1,
+                position: row.get(11)?,
+                created_at: row.get(12)?,
+                updated_at: row.get(13)?,
             })
         })?;
 
@@ -182,7 +175,7 @@ impl Database {
             let mut duplicate_stmt = self
                 .conn
                 .prepare(
-                    "SELECT id, image_path, video_path, audio_path, note_image_path
+                    "SELECT id, image_path, video_path, audio_path
                      FROM contents
                      WHERE library_id = ?1
                        AND content_type = ?2
@@ -197,20 +190,17 @@ impl Database {
                         row.get::<_, Option<String>>(1)?,
                         row.get::<_, Option<String>>(2)?,
                         row.get::<_, Option<String>>(3)?,
-                        row.get::<_, Option<String>>(4)?,
                     ))
                 })
                 .map_err(|e| e.to_string())?;
 
             let mut duplicate_ids = Vec::new();
             for row in duplicate_rows {
-                let (id, image_path, video_path, audio_path, note_image_path) =
-                    row.map_err(|e| e.to_string())?;
+                let (id, image_path, video_path, audio_path) = row.map_err(|e| e.to_string())?;
                 duplicate_ids.push(id);
                 insert_non_empty_path(&mut duplicate_paths, &image_path);
                 insert_non_empty_path(&mut duplicate_paths, &video_path);
                 insert_non_empty_path(&mut duplicate_paths, &audio_path);
-                insert_non_empty_path(&mut duplicate_paths, &note_image_path);
             }
 
             for duplicate_id in duplicate_ids {
@@ -259,7 +249,7 @@ impl Database {
 
             self.conn
                 .execute(
-                    "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, is_starred, position, created_at, updated_at)
+                    "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at)
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
                     params![
                         next_rapid_id,
@@ -309,7 +299,7 @@ impl Database {
 
         let placeholders = vec!["?"; library_ids.len()].join(", ");
         let sql = format!(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
              FROM contents
              WHERE library_id IN ({})
              ORDER BY library_id ASC, position ASC, id ASC",
@@ -327,15 +317,14 @@ impl Database {
                 video_path: row.get(6)?,
                 audio_path: row.get(7)?,
                 note_text: row.get(8)?,
-                note_image_path: row.get(9)?,
                 tags: parse_tags_json(
-                    &row.get::<_, Option<String>>(10)?
+                    &row.get::<_, Option<String>>(9)?
                         .unwrap_or_else(|| "[]".to_string()),
                 ),
-                is_starred: row.get::<_, i32>(11)? == 1,
-                position: row.get(12)?,
-                created_at: row.get(13)?,
-                updated_at: row.get(14)?,
+                is_starred: row.get::<_, i32>(10)? == 1,
+                position: row.get(11)?,
+                created_at: row.get(12)?,
+                updated_at: row.get(13)?,
             })
         })?;
 
@@ -349,7 +338,7 @@ impl Database {
 
         let placeholders = vec!["?"; rapid_ids.len()].join(", ");
         let sql = format!(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
              FROM contents
              WHERE rapid_id IN ({})
              ORDER BY rapid_id ASC, id ASC",
@@ -367,15 +356,14 @@ impl Database {
                 video_path: row.get(6)?,
                 audio_path: row.get(7)?,
                 note_text: row.get(8)?,
-                note_image_path: row.get(9)?,
                 tags: parse_tags_json(
-                    &row.get::<_, Option<String>>(10)?
+                    &row.get::<_, Option<String>>(9)?
                         .unwrap_or_else(|| "[]".to_string()),
                 ),
-                is_starred: row.get::<_, i32>(11)? == 1,
-                position: row.get(12)?,
-                created_at: row.get(13)?,
-                updated_at: row.get(14)?,
+                is_starred: row.get::<_, i32>(10)? == 1,
+                position: row.get(11)?,
+                created_at: row.get(12)?,
+                updated_at: row.get(13)?,
             })
         })?;
 
@@ -384,7 +372,7 @@ impl Database {
 
     pub fn get_content(&self, id: i64) -> SqliteResult<Content> {
         self.conn.query_row(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
              FROM contents WHERE id = ?1",
             params![id],
             |row| {
@@ -398,15 +386,14 @@ impl Database {
                     video_path: row.get(6)?,
                     audio_path: row.get(7)?,
                     note_text: row.get(8)?,
-                    note_image_path: row.get(9)?,
                     tags: parse_tags_json(
-                        &row.get::<_, Option<String>>(10)?
+                        &row.get::<_, Option<String>>(9)?
                             .unwrap_or_else(|| "[]".to_string()),
                     ),
-                    is_starred: row.get::<_, i32>(11)? == 1,
-                    position: row.get(12)?,
-                    created_at: row.get(13)?,
-                    updated_at: row.get(14)?,
+                    is_starred: row.get::<_, i32>(10)? == 1,
+                    position: row.get(11)?,
+                    created_at: row.get(12)?,
+                    updated_at: row.get(13)?,
                 })
             },
         )
@@ -414,15 +401,14 @@ impl Database {
 
     pub fn update_content(&self, input: UpdateContentInput) -> SqliteResult<Content> {
         let existing = self.get_content(input.id)?;
-        let (text_value, image_path, video_path, audio_path, note_text, note_image_path) =
+        let (text_value, image_path, video_path, audio_path, note_text) =
             match existing.content_type {
                 ContentType::Text => (
                     Some(require_non_empty_text("text_value", &input.text_value)?),
                     None,
                     None,
                     None,
-                    None,
-                    normalize_optional_non_empty_text("note_image_path", &input.note_image_path)?,
+                    normalize_optional_non_empty_text("note_text", &input.note_text)?,
                 ),
                 ContentType::Image => (
                     None,
@@ -430,7 +416,6 @@ impl Database {
                     None,
                     None,
                     normalize_optional_non_empty_text("note_text", &input.note_text)?,
-                    None,
                 ),
                 ContentType::Video => (
                     None,
@@ -438,7 +423,6 @@ impl Database {
                     Some(require_non_empty_text("video_path", &input.video_path)?),
                     None,
                     normalize_optional_non_empty_text("note_text", &input.note_text)?,
-                    None,
                 ),
                 ContentType::Audio => (
                     None,
@@ -446,7 +430,6 @@ impl Database {
                     None,
                     Some(require_non_empty_text("audio_path", &input.audio_path)?),
                     normalize_optional_non_empty_text("note_text", &input.note_text)?,
-                    None,
                 ),
             };
 
@@ -459,20 +442,10 @@ impl Database {
                  video_path = ?3,
                  audio_path = ?4,
                  note_text = ?5,
-                 note_image_path = ?6,
                  content_fingerprint = NULL,
-                 updated_at = ?7
-             WHERE id = ?8",
-            params![
-                text_value,
-                image_path,
-                video_path,
-                audio_path,
-                note_text,
-                note_image_path,
-                now,
-                input.id
-            ],
+                 updated_at = ?6
+             WHERE id = ?7",
+            params![text_value, image_path, video_path, audio_path, note_text, now, input.id],
         )?;
 
         self.get_content(input.id)
@@ -600,9 +573,9 @@ impl Database {
         let target_key = crate::file_utils::normalize_path_key(target_path);
 
         let mut stmt = self.conn.prepare(
-            "SELECT id, image_path, video_path, audio_path, note_image_path
+            "SELECT id, image_path, video_path, audio_path
              FROM contents
-             WHERE image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL OR note_image_path IS NOT NULL",
+             WHERE image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL",
         )?;
 
         let rows = stmt.query_map([], |row| {
@@ -611,19 +584,17 @@ impl Database {
                 row.get::<_, Option<String>>(1)?,
                 row.get::<_, Option<String>>(2)?,
                 row.get::<_, Option<String>>(3)?,
-                row.get::<_, Option<String>>(4)?,
             ))
         })?;
 
         for row in rows {
-            let (content_id, image_path, video_path, audio_path, note_image_path) = row?;
+            let (content_id, image_path, video_path, audio_path) = row?;
             if excluded_content_id.is_some_and(|id| id == content_id) {
                 continue;
             }
             if Self::path_matches(&target_key, &image_path)
                 || Self::path_matches(&target_key, &video_path)
                 || Self::path_matches(&target_key, &audio_path)
-                || Self::path_matches(&target_key, &note_image_path)
             {
                 return Ok(true);
             }
@@ -645,26 +616,24 @@ impl Database {
     ) -> SqliteResult<HashSet<String>> {
         let mut paths = HashSet::new();
         let mut stmt = self.conn.prepare(
-            "SELECT image_path, video_path, audio_path, note_image_path
+            "SELECT image_path, video_path, audio_path
              FROM contents
              WHERE library_id = ?1
-               AND (image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL OR note_image_path IS NOT NULL)",
+               AND (image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL)",
         )?;
         let rows = stmt.query_map(params![library_id], |row| {
             Ok((
                 row.get::<_, Option<String>>(0)?,
                 row.get::<_, Option<String>>(1)?,
                 row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<String>>(3)?,
             ))
         })?;
 
         for row in rows {
-            let (image_path, video_path, audio_path, note_image_path) = row?;
+            let (image_path, video_path, audio_path) = row?;
             insert_non_empty_path(&mut paths, &image_path);
             insert_non_empty_path(&mut paths, &video_path);
             insert_non_empty_path(&mut paths, &audio_path);
-            insert_non_empty_path(&mut paths, &note_image_path);
         }
 
         Ok(paths)
@@ -808,7 +777,7 @@ impl Database {
             let tags_json =
                 serde_json::to_string(&original_content.tags).unwrap_or_else(|_| "[]".to_string());
             tx.execute(
-                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at)
+                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
                 params![
                     original_content.rapid_id,
@@ -819,7 +788,6 @@ impl Database {
                     video_path,
                     audio_path,
                     original_content.note_text,
-                    original_content.note_image_path,
                     tags_json,
                     original_content.is_starred,
                     insertion_position,
@@ -830,7 +798,7 @@ impl Database {
 
             let new_content_id = tx.last_insert_rowid();
             let new_content = tx.query_row(
-                "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+                "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
                  FROM contents WHERE id = ?1",
                 params![new_content_id],
                 |row| {
@@ -844,15 +812,14 @@ impl Database {
                         video_path: row.get(6)?,
                         audio_path: row.get(7)?,
                         note_text: row.get(8)?,
-                        note_image_path: row.get(9)?,
                         tags: parse_tags_json(
-                            &row.get::<_, Option<String>>(10)?
+                            &row.get::<_, Option<String>>(9)?
                                 .unwrap_or_else(|| "[]".to_string()),
                         ),
-                        is_starred: row.get::<_, i32>(11)? == 1,
-                        position: row.get(12)?,
-                        created_at: row.get(13)?,
-                        updated_at: row.get(14)?,
+                        is_starred: row.get::<_, i32>(10)? == 1,
+                        position: row.get(11)?,
+                        created_at: row.get(12)?,
+                        updated_at: row.get(13)?,
                     })
                 },
             )?;
@@ -952,7 +919,7 @@ fn collect_content_image_paths(content: &Content) -> HashSet<String> {
     insert_non_empty_path(&mut paths, &content.image_path);
     insert_non_empty_path(&mut paths, &content.video_path);
     insert_non_empty_path(&mut paths, &content.audio_path);
-    insert_non_empty_path(&mut paths, &content.note_image_path);
+
     paths
 }
 

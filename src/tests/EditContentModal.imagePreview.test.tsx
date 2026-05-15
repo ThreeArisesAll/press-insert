@@ -23,7 +23,6 @@ const mockImageContent: Content = {
   image_path: "C:/tmp/dog.png",
   video_path: null,
   note_text: "doggy",
-  note_image_path: null,
   is_starred: false,
   position: 7,
   created_at: 1,
@@ -39,7 +38,6 @@ const mockTextContent: Content = {
   image_path: null,
   video_path: null,
   note_text: null,
-  note_image_path: "C:/tmp/note-dog.png",
   is_starred: false,
   position: 8,
   created_at: 1,
@@ -55,7 +53,6 @@ const mockVideoContent: Content = {
   image_path: null,
   video_path: "C:/tmp/video-edit-preview.mp4",
   note_text: "video note",
-  note_image_path: null,
   is_starred: false,
   position: 9,
   created_at: 1,
@@ -79,10 +76,10 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
   useContentStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
-    selector ? selector(mockContentState) : mockContentState,
+    selector ? selector(mockContentState) : mockContentState
   ),
   useAppStore: vi.fn((selector?: (state: typeof mockAppState) => unknown) =>
-    selector ? selector(mockAppState) : mockAppState,
+    selector ? selector(mockAppState) : mockAppState
   ),
 }));
 

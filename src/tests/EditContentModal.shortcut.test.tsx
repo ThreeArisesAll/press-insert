@@ -19,7 +19,6 @@ const mockTextContent: Content = {
   video_path: null,
   audio_path: null,
   note_text: null,
-  note_image_path: null,
   is_starred: false,
   position: 7,
   created_at: 1,

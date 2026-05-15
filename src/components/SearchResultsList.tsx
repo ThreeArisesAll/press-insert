@@ -49,8 +49,7 @@ function getSearchResultRowHeight(content: Content): number {
   const isMediaWithPreview =
     content.content_type === "image" ||
     (content.content_type === "video" && content.video_path) ||
-    (content.content_type === "audio" && content.audio_path) ||
-    (content.content_type === "text" && content.note_image_path);
+    (content.content_type === "audio" && content.audio_path);
 
   return isMediaWithPreview ? DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP : DRAG_TEXT_ROW_HEIGHT;
 }
@@ -335,7 +334,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
             video_path: target.video_path ?? null,
             audio_path: target.audio_path ?? null,
             note_text: nextNoteText,
-            note_image_path: target.note_image_path ?? null,
           },
         });
 

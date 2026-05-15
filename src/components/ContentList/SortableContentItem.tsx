@@ -188,7 +188,6 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
       prev.content.video_path === next.content.video_path &&
       prev.content.audio_path === next.content.audio_path &&
       prev.content.note_text === next.content.note_text &&
-      prev.content.note_image_path === next.content.note_image_path &&
       prev.content.is_starred === next.content.is_starred &&
       prev.content.position === next.content.position;
 

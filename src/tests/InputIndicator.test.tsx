@@ -5,7 +5,7 @@ import type { LocateResult } from "../hooks/useQuickInsert";
 import type { Content } from "../types";
 
 const buildLocateResult = (
-  overrides: Partial<LocateResult & { cancel?: () => void }> = {},
+  overrides: Partial<LocateResult & { cancel?: () => void }> = {}
 ): LocateResult & { cancel?: () => void } => ({
   state: "inputting",
   inputBuffer: "12",
@@ -53,7 +53,6 @@ describe("InputIndicator", () => {
       video_path: null,
       audio_path: null,
       note_text: null,
-      note_image_path: null,
       tags: [],
       is_starred: false,
       position: 0,
@@ -65,7 +64,7 @@ describe("InputIndicator", () => {
       <InputIndicator
         locateResult={buildLocateResult({ matchedContent })}
         contents={[matchedContent]}
-      />,
+      />
     );
 
     expect(screen.getByText("Content Preview")).toBeInTheDocument();

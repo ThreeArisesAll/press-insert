@@ -1,28 +1,28 @@
-import { renderHook, act } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useQuickInsertWindow } from '../hooks/useQuickInsertWindow';
+import { renderHook, act } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useQuickInsertWindow } from "../hooks/useQuickInsertWindow";
 
 const mockListen = vi.fn();
 const mockInvoke = vi.fn();
 
-vi.mock('@tauri-apps/api/event', () => ({
+vi.mock("@tauri-apps/api/event", () => ({
   listen: (...args: unknown[]) => mockListen(...args),
 }));
 
-vi.mock('@tauri-apps/api/core', () => ({
+vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => mockInvoke(...args),
 }));
 
-vi.mock('@tauri-apps/api/window', () => ({
+vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: vi.fn(),
 }));
 
-describe('useQuickInsertWindow listener cleanup', () => {
+describe("useQuickInsertWindow listener cleanup", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('cleans up previous insert listener when dependencies change', async () => {
+  it("cleans up previous insert listener when dependencies change", async () => {
     const firstUnlisten = vi.fn();
     const secondUnlisten = vi.fn();
 

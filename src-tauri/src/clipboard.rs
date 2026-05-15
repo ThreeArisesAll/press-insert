@@ -980,7 +980,6 @@ impl ClipboardManager {
                 video_path,
                 audio_path,
                 note_text: None,
-                note_image_path: None,
             };
 
             if db.create_content(input).is_ok() {

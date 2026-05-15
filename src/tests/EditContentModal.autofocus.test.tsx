@@ -18,7 +18,6 @@ const baseContent: Content = {
   video_path: null,
   audio_path: null,
   note_text: null,
-  note_image_path: null,
   tags: [],
   is_starred: false,
   position: 9,
@@ -53,10 +52,10 @@ vi.mock("../utils/tauriEnvironment", () => ({
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
   useContentStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
-    selector ? selector(contentStoreState) : contentStoreState,
+    selector ? selector(contentStoreState) : contentStoreState
   ),
   useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
-    selector ? selector(appStoreState) : appStoreState,
+    selector ? selector(appStoreState) : appStoreState
   ),
 }));
 

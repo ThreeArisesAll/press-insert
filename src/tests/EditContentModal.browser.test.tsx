@@ -19,7 +19,6 @@ const baseContent: Content = {
   video_path: null,
   audio_path: null,
   note_text: null,
-  note_image_path: null,
   tags: ["old"],
   is_starred: false,
   position: 9,

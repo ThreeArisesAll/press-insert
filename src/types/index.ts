@@ -40,8 +40,6 @@ export interface Content {
   audio_path?: string | null;
   /** Text note for image/video/audio content (optional) */
   note_text?: string | null;
-  /** Image note path for text content (optional) */
-  note_image_path?: string | null;
   /** Content tags for search/filtering */
   tags?: string[];
   /** Whether starred */

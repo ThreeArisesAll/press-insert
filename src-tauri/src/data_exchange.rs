@@ -108,7 +108,6 @@ struct DbContentRowRefs<'a> {
     video_path: Option<&'a str>,
     audio_path: Option<&'a str>,
     note_text: Option<&'a str>,
-    note_image_path: Option<&'a str>,
     tags_json: Option<&'a str>,
 }
 
@@ -117,7 +116,6 @@ struct ContentMediaPaths {
     image_path: Option<String>,
     video_path: Option<String>,
     audio_path: Option<String>,
-    note_image_path: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -188,11 +186,9 @@ pub struct ExportCustomLibrariesJsonResult {
     pub image_count: usize,
     pub video_count: usize,
     pub audio_count: usize,
-    pub note_image_count: usize,
     pub skipped_image_count: usize,
     pub skipped_video_count: usize,
     pub skipped_audio_count: usize,
-    pub skipped_note_image_count: usize,
     pub warnings: Vec<String>,
 }
 
@@ -213,11 +209,9 @@ pub struct ExportCustomLibrariesToFileResult {
     pub image_count: usize,
     pub video_count: usize,
     pub audio_count: usize,
-    pub note_image_count: usize,
     pub skipped_image_count: usize,
     pub skipped_video_count: usize,
     pub skipped_audio_count: usize,
-    pub skipped_note_image_count: usize,
     pub warnings: Vec<String>,
 }
 
@@ -247,7 +241,6 @@ pub struct DetectImportJsonFormatResult {
     pub image_count: usize,
     pub video_count: usize,
     pub audio_count: usize,
-    pub note_image_count: usize,
     pub message: String,
 }
 
@@ -312,8 +305,6 @@ struct ExportContent {
     video: Option<ExportImage>,
     #[serde(skip_serializing_if = "Option::is_none")]
     audio: Option<ExportImage>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    note_image: Option<ExportImage>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     tags: Vec<String>,
     is_starred: bool,
@@ -370,8 +361,6 @@ struct LegacyContent {
     #[serde(default)]
     audio: Option<ExportImage>,
     #[serde(default)]
-    note_image: Option<ExportImage>,
-    #[serde(default)]
     tags: Vec<String>,
     #[serde(default)]
     image_base64: Option<String>,
@@ -426,7 +415,6 @@ struct NormalizedContent {
     image: Option<NormalizedImage>,
     video: Option<NormalizedImage>,
     audio: Option<NormalizedImage>,
-    note_image: Option<NormalizedImage>,
     is_starred: bool,
     position: i64,
     created_at: Option<i64>,
@@ -457,7 +445,6 @@ struct PayloadStats {
     image_count: usize,
     video_count: usize,
     audio_count: usize,
-    note_image_count: usize,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -830,7 +817,6 @@ fn build_copyq_content(
                 image: Some(image),
                 video: None,
                 audio: None,
-                note_image: None,
                 is_starred: false,
                 position: position as i64,
                 created_at: None,
@@ -850,7 +836,6 @@ fn build_copyq_content(
                 image: None,
                 video: Some(video),
                 audio: None,
-                note_image: None,
                 is_starred: false,
                 position: position as i64,
                 created_at: None,
@@ -870,7 +855,6 @@ fn build_copyq_content(
                 image: None,
                 video: None,
                 audio: Some(audio),
-                note_image: None,
                 is_starred: false,
                 position: position as i64,
                 created_at: None,
@@ -880,12 +864,7 @@ fn build_copyq_content(
     }
 
     let text_value = decode_copyq_text_field(item);
-    let note_image = item
-        .iter()
-        .find(|(mime, _)| mime.starts_with("image/"))
-        .map(|(mime, bytes)| build_copyq_image(bytes.clone(), mime));
-
-    if text_value.is_none() && note_image.is_none() {
+    if text_value.is_none() {
         return Ok(None);
     }
 
@@ -897,7 +876,6 @@ fn build_copyq_content(
         image: None,
         video: None,
         audio: None,
-        note_image,
         is_starred: false,
         position: position as i64,
         created_at: None,
@@ -1445,13 +1423,7 @@ fn compute_payload_key_from_db_row(
     match content_type {
         ContentType::Text => {
             let text_part = row.text_value.unwrap_or_default().trim().to_string();
-            let note_image_part = match row.note_image_path {
-                Some(path) => hash_cache
-                    .get_or_compute(path)
-                    .unwrap_or_else(|| hash_hex(path.as_bytes())),
-                None => String::new(),
-            };
-            format!("{}|{}|{}", text_part, note_image_part, tags_part)
+            format!("{}|{}", text_part, tags_part)
         }
         ContentType::Image => {
             let image_part = match row.image_path {
@@ -1888,10 +1860,6 @@ fn detect_and_normalize_payload_with_assets(
                         image: None,
                         video: None,
                         audio: None,
-                        note_image: match content.note_image {
-                            Some(image) => Some(decode_image_payload(image, bundle_assets)?),
-                            None => None,
-                        },
                         is_starred: content.is_starred,
                         position: content.position,
                         created_at: Some(content.created_at),
@@ -1913,7 +1881,6 @@ fn detect_and_normalize_payload_with_assets(
                             image: Some(decoded),
                             video: None,
                             audio: None,
-                            note_image: None,
                             is_starred: content.is_starred,
                             position: content.position,
                             created_at: Some(content.created_at),
@@ -1936,7 +1903,6 @@ fn detect_and_normalize_payload_with_assets(
                             image: None,
                             video: Some(decoded),
                             audio: None,
-                            note_image: None,
                             is_starred: content.is_starred,
                             position: content.position,
                             created_at: Some(content.created_at),
@@ -1959,7 +1925,6 @@ fn detect_and_normalize_payload_with_assets(
                             image: None,
                             video: None,
                             audio: Some(decoded),
-                            note_image: None,
                             is_starred: content.is_starred,
                             position: content.position,
                             created_at: Some(content.created_at),
@@ -2017,10 +1982,6 @@ fn detect_and_normalize_payload_with_assets(
                         image: None,
                         video: None,
                         audio: None,
-                        note_image: match content.note_image {
-                            Some(image) => Some(decode_image_payload(image, bundle_assets)?),
-                            None => None,
-                        },
                         is_starred: content.is_starred.unwrap_or(false),
                         position: content.position.unwrap_or(content_idx as i64),
                         created_at: content.created_at,
@@ -2052,7 +2013,6 @@ fn detect_and_normalize_payload_with_assets(
                             image: Some(decoded),
                             video: None,
                             audio: None,
-                            note_image: None,
                             is_starred: content.is_starred.unwrap_or(false),
                             position: content.position.unwrap_or(content_idx as i64),
                             created_at: content.created_at,
@@ -2085,7 +2045,6 @@ fn detect_and_normalize_payload_with_assets(
                             image: None,
                             video: Some(decoded),
                             audio: None,
-                            note_image: None,
                             is_starred: content.is_starred.unwrap_or(false),
                             position: content.position.unwrap_or(content_idx as i64),
                             created_at: content.created_at,
@@ -2118,7 +2077,6 @@ fn detect_and_normalize_payload_with_assets(
                             image: None,
                             video: None,
                             audio: Some(decoded),
-                            note_image: None,
                             is_starred: content.is_starred.unwrap_or(false),
                             position: content.position.unwrap_or(content_idx as i64),
                             created_at: content.created_at,
@@ -2214,15 +2172,6 @@ fn validate_payload(payload: &NormalizedPayload) -> Result<PayloadStats, String>
                             "Text content too long at library '{}', content {}",
                             name, content_idx
                         ));
-                    }
-                    if let Some(note_image) = content.note_image.as_ref() {
-                        if note_image.bytes.len() > MAX_IMAGE_BYTES {
-                            return Err(format!(
-                                "Text note image too large at library '{}', content {}",
-                                name, content_idx
-                            ));
-                        }
-                        stats.note_image_count += 1;
                     }
                 }
                 "image" => {
@@ -2365,9 +2314,9 @@ fn resolve_allowed_restore_path(restore_path: &str, fallback_dir: &Path) -> Opti
 fn collect_referenced_image_paths(conn: &Connection) -> Result<HashSet<String>, String> {
     let mut stmt = conn
         .prepare(
-            "SELECT image_path, video_path, audio_path, note_image_path
+            "SELECT image_path, video_path, audio_path
              FROM contents
-             WHERE image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL OR note_image_path IS NOT NULL",
+             WHERE image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL",
         )
         .map_err(|e| format!("Failed to prepare image path query: {}", e))?;
     let rows = stmt
@@ -2376,14 +2325,13 @@ fn collect_referenced_image_paths(conn: &Connection) -> Result<HashSet<String>, 
                 row.get::<_, Option<String>>(0)?,
                 row.get::<_, Option<String>>(1)?,
                 row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<String>>(3)?,
             ))
         })
         .map_err(|e| format!("Failed to query image paths: {}", e))?;
 
     let mut referenced = HashSet::new();
     for row in rows {
-        let (image_path, video_path, audio_path, note_image_path) =
+        let (image_path, video_path, audio_path) =
             row.map_err(|e| format!("Failed to read image path row: {}", e))?;
         if let Some(path) = image_path {
             referenced.insert(normalize_path_key(Path::new(&path)));
@@ -2394,9 +2342,6 @@ fn collect_referenced_image_paths(conn: &Connection) -> Result<HashSet<String>, 
         if let Some(path) = audio_path {
             referenced.insert(normalize_path_key(Path::new(&path)));
         }
-        if let Some(path) = note_image_path {
-            referenced.insert(normalize_path_key(Path::new(&path)));
-        }
     }
 
     Ok(referenced)
@@ -2405,11 +2350,11 @@ fn collect_referenced_image_paths(conn: &Connection) -> Result<HashSet<String>, 
 fn collect_custom_library_image_paths(tx: &Transaction<'_>) -> Result<HashSet<String>, String> {
     let mut stmt = tx
         .prepare(
-            "SELECT c.image_path, c.video_path, c.audio_path, c.note_image_path
+            "SELECT c.image_path, c.video_path, c.audio_path
              FROM contents c
              JOIN libraries l ON c.library_id = l.id
              WHERE l.library_type = 'custom'
-               AND (c.image_path IS NOT NULL OR c.video_path IS NOT NULL OR c.audio_path IS NOT NULL OR c.note_image_path IS NOT NULL)",
+               AND (c.image_path IS NOT NULL OR c.video_path IS NOT NULL OR c.audio_path IS NOT NULL)",
         )
         .map_err(|e| format!("Failed to prepare custom image path query: {}", e))?;
     let rows = stmt
@@ -2418,14 +2363,13 @@ fn collect_custom_library_image_paths(tx: &Transaction<'_>) -> Result<HashSet<St
                 row.get::<_, Option<String>>(0)?,
                 row.get::<_, Option<String>>(1)?,
                 row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<String>>(3)?,
             ))
         })
         .map_err(|e| format!("Failed to query custom image paths: {}", e))?;
 
     let mut paths = HashSet::new();
     for row in rows {
-        let (image_path, video_path, audio_path, note_image_path) =
+        let (image_path, video_path, audio_path) =
             row.map_err(|e| format!("Failed to read custom image path row: {}", e))?;
         if let Some(path) = image_path {
             paths.insert(path);
@@ -2434,9 +2378,6 @@ fn collect_custom_library_image_paths(tx: &Transaction<'_>) -> Result<HashSet<St
             paths.insert(path);
         }
         if let Some(path) = audio_path {
-            paths.insert(path);
-        }
-        if let Some(path) = note_image_path {
             paths.insert(path);
         }
     }
@@ -2644,12 +2585,7 @@ fn payload_key_for_content(content: &NormalizedContent) -> String {
                 .unwrap_or_default()
                 .trim()
                 .to_string();
-            let note_image_part = content
-                .note_image
-                .as_ref()
-                .map(|value| value.sha256.clone())
-                .unwrap_or_default();
-            format!("{}|{}|{}", text_part, note_image_part, tags_part)
+            format!("{}|{}", text_part, tags_part)
         }
         "image" => {
             let image_part = content
@@ -2707,7 +2643,7 @@ fn insert_content_row(
         .map_err(|e| format!("Failed to serialize content tags: {}", e))?;
     tx.execute(
         "INSERT INTO contents (
-            rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, content_fingerprint,
+            rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, content_fingerprint,
             is_starred, position, created_at, updated_at
          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         params![
@@ -2742,11 +2678,6 @@ fn insert_content_row(
             } else {
                 None
             },
-            if content.content_type == ContentType::Text {
-                paths.note_image_path
-            } else {
-                None
-            },
             tags_json,
             meta.content_fingerprint,
             if content.is_starred { 1 } else { 0 },
@@ -2777,15 +2708,12 @@ fn run_import(
     let mut image_path_cache: HashMap<String, String> = HashMap::new();
     let mut file_hash_cache = FileHashCache::new();
     let mut stale_image_candidates: HashSet<String> = HashSet::new();
-    let import_image_dir = if stats.image_count > 0
-        || stats.video_count > 0
-        || stats.audio_count > 0
-        || stats.note_image_count > 0
-    {
-        Some(ensure_import_image_dir(app_handle)?)
-    } else {
-        None
-    };
+    let import_image_dir =
+        if stats.image_count > 0 || stats.video_count > 0 || stats.audio_count > 0 {
+            Some(ensure_import_image_dir(app_handle)?)
+        } else {
+            None
+        };
 
     let mut libraries = payload.libraries.clone();
     libraries.sort_by_key(|library| library.position);
@@ -2895,7 +2823,7 @@ fn run_import(
             if matches!(mode, ImportMode::Incremental) {
                 let mut stmt = tx
                     .prepare(
-                        "SELECT id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, content_fingerprint
+                        "SELECT id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, content_fingerprint
                          FROM contents
                          WHERE library_id = ?1",
                     )
@@ -2913,7 +2841,6 @@ fn run_import(
                             row.get::<_, Option<String>>(6)?,
                             row.get::<_, Option<String>>(7)?,
                             row.get::<_, Option<String>>(8)?,
-                            row.get::<_, Option<String>>(9)?,
                         ))
                     })
                     .map_err(|e| format!("Failed to query existing contents: {}", e))?
@@ -2928,7 +2855,6 @@ fn run_import(
                     video_path,
                     audio_path,
                     note_text,
-                    note_image_path,
                     tags,
                     content_fingerprint,
                 ) in rows
@@ -2947,7 +2873,6 @@ fn run_import(
                                     video_path: video_path.as_deref(),
                                     audio_path: audio_path.as_deref(),
                                     note_text: note_text.as_deref(),
-                                    note_image_path: note_image_path.as_deref(),
                                     tags_json: tags.as_deref(),
                                 },
                             );
@@ -2973,7 +2898,6 @@ fn run_import(
                                 video_path: video_path.as_deref(),
                                 audio_path: audio_path.as_deref(),
                                 note_text: note_text.as_deref(),
-                                note_image_path: note_image_path.as_deref(),
                                 tags_json: tags.as_deref(),
                             },
                         );
@@ -2993,7 +2917,6 @@ fn run_import(
                                 image_path,
                                 video_path,
                                 audio_path,
-                                note_image_path,
                             },
                         });
                 }
@@ -3033,7 +2956,6 @@ fn run_import(
                         let existing_image_path = existing.paths.image_path;
                         let existing_video_path = existing.paths.video_path;
                         let existing_audio_path = existing.paths.audio_path;
-                        let existing_note_image_path = existing.paths.note_image_path;
                         let image_path = if content.content_type == ContentType::Image {
                             let image = content.image.as_ref().ok_or_else(|| {
                                 "Image payload missing for import content".to_string()
@@ -3154,48 +3076,6 @@ fn run_import(
                         } else {
                             None
                         };
-                        let note_image_path = if content.content_type == ContentType::Text {
-                            if let Some(note_image) = content.note_image.as_ref() {
-                                if let Some(path) = existing_note_image_path {
-                                    if should_reuse_existing_path_for_import_media(
-                                        &mut file_hash_cache,
-                                        &path,
-                                        note_image,
-                                        import_image_dir.as_ref().ok_or_else(|| {
-                                            "Import image directory is unavailable".to_string()
-                                        })?,
-                                    ) {
-                                        Some(path)
-                                    } else {
-                                        let image_dir =
-                                            import_image_dir.as_ref().ok_or_else(|| {
-                                                "Import image directory is unavailable".to_string()
-                                            })?;
-                                        stale_image_candidates.insert(path);
-                                        Some(write_import_image(
-                                            image_dir,
-                                            note_image,
-                                            &mut image_path_cache,
-                                            &mut written_files,
-                                        )?)
-                                    }
-                                } else {
-                                    let image_dir = import_image_dir.as_ref().ok_or_else(|| {
-                                        "Import image directory is unavailable".to_string()
-                                    })?;
-                                    Some(write_import_image(
-                                        image_dir,
-                                        note_image,
-                                        &mut image_path_cache,
-                                        &mut written_files,
-                                    )?)
-                                }
-                            } else {
-                                None
-                            }
-                        } else {
-                            None
-                        };
 
                         tx.execute(
                             "UPDATE contents
@@ -3205,12 +3085,11 @@ fn run_import(
                                      video_path = ?4,
                                      audio_path = ?5,
                                      note_text = ?6,
-                                     note_image_path = ?7,
-                                     tags = ?8,
-                                     content_fingerprint = ?9,
-                                     is_starred = ?10,
-                                     updated_at = ?11
-                             WHERE id = ?12",
+                                     tags = ?7,
+                                     content_fingerprint = ?8,
+                                     is_starred = ?9,
+                                     updated_at = ?10
+                             WHERE id = ?11",
                             params![
                                 content.content_type,
                                 if content.content_type == ContentType::Text {
@@ -3238,11 +3117,6 @@ fn run_import(
                                     || content.content_type == ContentType::Audio
                                 {
                                     content.note_text.clone()
-                                } else {
-                                    None
-                                },
-                                if content.content_type == ContentType::Text {
-                                    note_image_path
                                 } else {
                                     None
                                 },
@@ -3308,23 +3182,6 @@ fn run_import(
                         } else {
                             None
                         };
-                        let note_image_path = if content.content_type == ContentType::Text {
-                            if let Some(note_image) = content.note_image.as_ref() {
-                                let image_dir = import_image_dir.as_ref().ok_or_else(|| {
-                                    "Import image directory is unavailable".to_string()
-                                })?;
-                                Some(write_import_image(
-                                    image_dir,
-                                    note_image,
-                                    &mut image_path_cache,
-                                    &mut written_files,
-                                )?)
-                            } else {
-                                None
-                            }
-                        } else {
-                            None
-                        };
 
                         insert_content_row(
                             &tx,
@@ -3340,7 +3197,6 @@ fn run_import(
                                 image_path,
                                 video_path,
                                 audio_path,
-                                note_image_path,
                             },
                         )?;
 
@@ -3397,23 +3253,6 @@ fn run_import(
                     } else {
                         None
                     };
-                    let note_image_path = if content.content_type == ContentType::Text {
-                        if let Some(note_image) = content.note_image.as_ref() {
-                            let image_dir = import_image_dir.as_ref().ok_or_else(|| {
-                                "Import image directory is unavailable".to_string()
-                            })?;
-                            Some(write_import_image(
-                                image_dir,
-                                note_image,
-                                &mut image_path_cache,
-                                &mut written_files,
-                            )?)
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    };
 
                     let payload_key = payload_key_for_content(content);
                     let fingerprint = build_content_fingerprint(content.content_type, &payload_key);
@@ -3431,7 +3270,6 @@ fn run_import(
                             image_path,
                             video_path,
                             audio_path,
-                            note_image_path,
                         },
                     )?;
 
@@ -3690,18 +3528,7 @@ fn export_custom_libraries_to_file_internal(
     let export_file_name = resolve_export_output_file_name(output_path);
 
     let export_result: Result<
-        (
-            usize,
-            usize,
-            usize,
-            usize,
-            usize,
-            usize,
-            usize,
-            usize,
-            usize,
-            Vec<String>,
-        ),
+        (usize, usize, usize, usize, usize, usize, usize, Vec<String>),
         String,
     > = (|| {
         let file = fs::File::create(&temp_path).map_err(|e| {
@@ -3715,11 +3542,9 @@ fn export_custom_libraries_to_file_internal(
         let mut image_count = 0usize;
         let mut video_count = 0usize;
         let mut audio_count = 0usize;
-        let mut note_image_count = 0usize;
         let mut skipped_image_count = 0usize;
         let mut skipped_video_count = 0usize;
         let mut skipped_audio_count = 0usize;
-        let mut skipped_note_image_count = 0usize;
         let mut exported_content_count = 0usize;
         let mut warnings: Vec<String> = Vec::new();
         let mut processed_contents = 0usize;
@@ -3776,7 +3601,7 @@ fn export_custom_libraries_to_file_internal(
 
             let mut content_stmt = conn
                 .prepare(
-                    "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+                    "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
                      FROM contents
                      WHERE library_id = ?1
                      ORDER BY position ASC, id ASC",
@@ -3794,11 +3619,10 @@ fn export_custom_libraries_to_file_internal(
                         row.get::<_, Option<String>>(5)?,
                         row.get::<_, Option<String>>(6)?,
                         row.get::<_, Option<String>>(7)?,
-                        row.get::<_, Option<String>>(8)?,
-                        row.get::<_, i32>(9)? == 1,
+                        row.get::<_, i32>(8)? == 1,
+                        row.get::<_, i64>(9)?,
                         row.get::<_, i64>(10)?,
                         row.get::<_, i64>(11)?,
-                        row.get::<_, i64>(12)?,
                     ))
                 })
                 .map_err(|e| format!("Failed to query contents for '{}': {}", library_name, e))?;
@@ -3813,7 +3637,6 @@ fn export_custom_libraries_to_file_internal(
                     video_path,
                     audio_path,
                     note_text,
-                    note_image_path,
                     tags_json,
                     is_starred,
                     content_position,
@@ -3913,46 +3736,6 @@ fn export_custom_libraries_to_file_internal(
                     );
                     continue;
                 }
-                let resolved_note_image = if content_type == "text" {
-                    if let Some(note_path) = note_image_path
-                        .as_deref()
-                        .filter(|path| !path.trim().is_empty())
-                    {
-                        Some(resolve_export_media_asset(
-                            library_name,
-                            rapid_id,
-                            "image",
-                            Some(note_path),
-                            MAX_IMAGE_BYTES,
-                            missing_image_policy,
-                        )?)
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                };
-                if let Some(ExportMediaAssetResolution::Skip(warning)) =
-                    resolved_note_image.as_ref()
-                {
-                    skipped_note_image_count += 1;
-                    push_export_warning(&mut warnings, warning.clone());
-                    processed_contents += 1;
-                    emit_progress(
-                        app_handle,
-                        "export",
-                        "bundle-write",
-                        processed_contents,
-                        total_content_count.max(1),
-                        format!(
-                            "Skipping content {} of {}",
-                            processed_contents,
-                            total_content_count.max(1)
-                        ),
-                    );
-                    continue;
-                }
-
                 if content_index > 0 {
                     manifest
                         .write_all(b",")
@@ -3979,20 +3762,6 @@ fn export_custom_libraries_to_file_internal(
                     write_json_field(&mut manifest, &mut content_first, "text_value", &text_value)?;
                     if let Some(value) = note_text.as_ref() {
                         write_json_field(&mut manifest, &mut content_first, "note_text", value)?;
-                    }
-                    if let Some(ExportMediaAssetResolution::Include(image)) = resolved_note_image {
-                        note_image_count += 1;
-                        let exported = write_export_media_asset_to_zip(
-                            &mut zip_writer,
-                            &image,
-                            &mut media_entry_cache,
-                        )?;
-                        write_json_field(
-                            &mut manifest,
-                            &mut content_first,
-                            "note_image",
-                            &exported,
-                        )?;
                     }
                 } else if let Some(ExportMediaAssetResolution::Include(image)) = resolved_image {
                     image_count += 1;
@@ -4100,12 +3869,10 @@ fn export_custom_libraries_to_file_internal(
             image_count,
             video_count,
             audio_count,
-            note_image_count,
             exported_content_count,
             skipped_image_count,
             skipped_video_count,
             skipped_audio_count,
-            skipped_note_image_count,
             warnings,
         ))
     })();
@@ -4114,12 +3881,10 @@ fn export_custom_libraries_to_file_internal(
         image_count,
         video_count,
         audio_count,
-        note_image_count,
         exported_content_count,
         skipped_image_count,
         skipped_video_count,
         skipped_audio_count,
-        skipped_note_image_count,
         warnings,
     ) = match export_result {
         Ok(value) => value,
@@ -4156,11 +3921,9 @@ fn export_custom_libraries_to_file_internal(
         image_count,
         video_count,
         audio_count,
-        note_image_count,
         skipped_image_count,
         skipped_video_count,
         skipped_audio_count,
-        skipped_note_image_count,
         warnings,
     })
 }
@@ -4218,11 +3981,9 @@ fn build_export_payload(
     let mut image_count = 0usize;
     let mut video_count = 0usize;
     let mut audio_count = 0usize;
-    let mut note_image_count = 0usize;
     let mut skipped_image_count = 0usize;
     let mut skipped_video_count = 0usize;
     let mut skipped_audio_count = 0usize;
-    let mut skipped_note_image_count = 0usize;
     let mut exported_content_count = 0usize;
     let mut warnings: Vec<String> = Vec::new();
     let mut processed_contents = 0usize;
@@ -4230,7 +3991,7 @@ fn build_export_payload(
     for (library_id, library_name, position, created_at, updated_at) in library_rows {
         let mut content_stmt = conn
             .prepare(
-                "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, note_image_path, tags, is_starred, position, created_at, updated_at
+                "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
                  FROM contents
                  WHERE library_id = ?1
                  ORDER BY position ASC, id ASC",
@@ -4248,11 +4009,10 @@ fn build_export_payload(
                     row.get::<_, Option<String>>(5)?,
                     row.get::<_, Option<String>>(6)?,
                     row.get::<_, Option<String>>(7)?,
-                    row.get::<_, Option<String>>(8)?,
-                    row.get::<_, i32>(9)? == 1,
+                    row.get::<_, i32>(8)? == 1,
+                    row.get::<_, i64>(9)?,
                     row.get::<_, i64>(10)?,
                     row.get::<_, i64>(11)?,
-                    row.get::<_, i64>(12)?,
                 ))
             })
             .map_err(|e| format!("Failed to query contents for '{}': {}", library_name, e))?
@@ -4268,7 +4028,6 @@ fn build_export_payload(
             video_path,
             audio_path,
             note_text,
-            note_image_path,
             tags_json,
             is_starred,
             c_position,
@@ -4376,46 +4135,6 @@ fn build_export_payload(
             } else {
                 None
             };
-            let note_image = if content_type == "text" {
-                if let Some(note_path) = note_image_path
-                    .as_deref()
-                    .filter(|path| !path.trim().is_empty())
-                {
-                    match resolve_export_image_content(
-                        &library_name,
-                        rapid_id,
-                        Some(note_path),
-                        missing_image_policy,
-                    )? {
-                        ExportImageResolution::Include(value) => {
-                            note_image_count += 1;
-                            Some(value)
-                        }
-                        ExportImageResolution::Skip(warning) => {
-                            skipped_note_image_count += 1;
-                            push_export_warning(&mut warnings, warning);
-                            processed_contents += 1;
-                            emit_progress(
-                                app_handle,
-                                "export",
-                                "encode",
-                                processed_contents,
-                                total_content_count.max(1),
-                                format!(
-                                    "Skipping content {} of {}",
-                                    processed_contents,
-                                    total_content_count.max(1)
-                                ),
-                            );
-                            continue;
-                        }
-                    }
-                } else {
-                    None
-                }
-            } else {
-                None
-            };
 
             exported_content_count += 1;
             processed_contents += 1;
@@ -4440,7 +4159,6 @@ fn build_export_payload(
                 video,
                 audio,
                 note_text,
-                note_image,
                 tags,
                 is_starred,
                 position: c_position,
@@ -4488,11 +4206,9 @@ fn build_export_payload(
         image_count,
         video_count,
         audio_count,
-        note_image_count,
         skipped_image_count,
         skipped_video_count,
         skipped_audio_count,
-        skipped_note_image_count,
         warnings,
     })
 }
@@ -4646,7 +4362,6 @@ pub async fn detect_import_json_format(
         image_count: stats.image_count,
         video_count: stats.video_count,
         audio_count: stats.audio_count,
-        note_image_count: stats.note_image_count,
         message: "Import format is supported".to_string(),
     })
 }
@@ -4800,7 +4515,6 @@ mod tests {
         assert_eq!(stats.image_count, 0);
         assert_eq!(stats.video_count, 0);
         assert_eq!(stats.audio_count, 0);
-        assert_eq!(stats.note_image_count, 0);
     }
 
     #[test]
@@ -4880,7 +4594,6 @@ mod tests {
             image: None,
             video: None,
             audio: None,
-            note_image: None,
             is_starred: false,
             position: 0,
             created_at: Some(1),

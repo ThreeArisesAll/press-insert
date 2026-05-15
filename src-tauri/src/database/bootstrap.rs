@@ -77,7 +77,6 @@ impl Database {
                 video_path TEXT,
                 audio_path TEXT,
                 note_text TEXT,
-                note_image_path TEXT,
                 tags TEXT NOT NULL DEFAULT '[]',
                 content_fingerprint TEXT,
                 is_starred BOOLEAN NOT NULL DEFAULT 0,
@@ -474,20 +473,6 @@ impl Database {
         if has_note_text == 0 {
             self.conn
                 .execute("ALTER TABLE contents ADD COLUMN note_text TEXT", [])?;
-        }
-
-        let has_note_image_path: i64 = self
-            .conn
-            .query_row(
-                "SELECT COUNT(*) FROM pragma_table_info('contents') WHERE name='note_image_path'",
-                [],
-                |row| row.get(0),
-            )
-            .unwrap_or(0);
-
-        if has_note_image_path == 0 {
-            self.conn
-                .execute("ALTER TABLE contents ADD COLUMN note_image_path TEXT", [])?;
         }
 
         Ok(())
