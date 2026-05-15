@@ -262,7 +262,7 @@ export const zh: I18nMessages = {
     title: "删除库",
     cannotDeleteTitle: "无法删除",
     clipboardMsg: "剪贴板历史是内置库，无法删除。",
-    warning: "你将要删除库「{{name}}」及其 {{n}} 个内容项。此操作不可撤销！",
+    warning: "你将要删除库 {{name}} 及其 {{n}} 个内容项。此操作不可撤销！",
     confirmPrompt: "请输入库名称以确认删除：",
     warnPermanent: "警告：删除后库中所有内容将永久丢失。",
     cancel: "取消",
