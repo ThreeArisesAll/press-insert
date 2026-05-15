@@ -1512,8 +1512,6 @@ mod tests {
             note_text: Some("   ".to_string()),
         });
         assert!(blank_video_note.is_err());
-
-        // Note: old note_image_path test removed; text now uses note_text like other types
     }
 
     #[test]

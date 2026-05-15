@@ -322,7 +322,6 @@ pub struct Content {
     video_path: Option<String>,
     audio_path: Option<String>,
     note_text: Option<String>,
-    note_image_path: Option<String>,
     tags: Vec<String>,
     is_starred: bool,
     position: i64,
@@ -530,11 +529,6 @@ ContentType
 ├── Video     — 视频内容
 └── Audio     — 音频内容
 ```
-
-每种类型有不同的 note 字段规则：
-
-- **Text**: `note_text` 为空，`note_image_path` 可用
-- **Image/Video/Audio**: `note_text` 可用，`note_image_path` 为空
 
 ### 7.2 Rapid ID 机制
 
