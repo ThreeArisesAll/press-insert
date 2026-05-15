@@ -205,7 +205,7 @@ export const zh: I18nMessages = {
   },
 
   fullTextEditor: {
-    title: "编辑文本",
+    title: "全文编辑器",
     closeAria: "关闭全文编辑器",
     cancel: "取消",
     save: "保存",
