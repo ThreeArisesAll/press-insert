@@ -207,7 +207,7 @@ export const en = {
   },
 
   fullTextEditor: {
-    title: "Edit Text",
+    title: "Full Text Editor",
     closeAria: "Close full text editor",
     cancel: "Cancel",
     save: "Save",
