@@ -250,13 +250,12 @@ impl Database {
             self.conn
                 .execute(
                     "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                     params![
                         next_rapid_id,
                         library_id,
                         ContentType::Text,
                         text_value,
-                        Option::<String>::None,
                         Option::<String>::None,
                         Option::<String>::None,
                         Option::<String>::None,
@@ -778,7 +777,7 @@ impl Database {
                 serde_json::to_string(&original_content.tags).unwrap_or_else(|_| "[]".to_string());
             tx.execute(
                 "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
                 params![
                     original_content.rapid_id,
                     input.new_library_id,

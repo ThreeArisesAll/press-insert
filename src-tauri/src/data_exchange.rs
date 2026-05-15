@@ -2645,7 +2645,7 @@ fn insert_content_row(
         "INSERT INTO contents (
             rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, content_fingerprint,
             is_starred, position, created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             meta.rapid_id,
             library_id,

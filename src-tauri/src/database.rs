@@ -912,7 +912,7 @@ mod tests {
                     display_id, library_id, content_type, text_value, image_path, video_path,
                     audio_path, note_text, tags, content_fingerprint,
                     is_starred, position, created_at, updated_at
-                 ) VALUES (?1, ?2, ?3, ?4, NULL, NULL, NULL, NULL, NULL, ?5, NULL, 0, ?6, ?7, ?8)",
+                 ) VALUES (?1, ?2, ?3, ?4, NULL, NULL, NULL, NULL, ?5, NULL, 0, ?6, ?7, ?8)",
                 params![
                     42_i64,
                     1_i64,
