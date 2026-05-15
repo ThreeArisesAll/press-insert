@@ -22,7 +22,7 @@ import AudioPreviewDialog from "../modals/AudioPreviewDialog";
 import AiActions, { resolveAiMenuOptions, type AiActionsHandle } from "../AiActions";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
-import { smartTruncate } from "../../utils/textTruncation";
+import { smartTruncate, truncateNoteText } from "../../utils/textTruncation";
 import { ContentItemTooltip, ActionButtonTooltip } from "./TooltipComponents";
 import { getButtonClassName } from "./dragUtils";
 import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
@@ -77,6 +77,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const previewTextClassName = `text-xs font-medium truncate min-w-0 ${
       isSelected ? "text-background" : ""
     }`.trim();
+    const noteTextClassName = `text-xs font-medium truncate min-w-0 ${
+      isSelected ? "text-foreground" : "text-secondary"
+    }`.trim();
 
     // ============================================================
     // 预览文本计算
@@ -111,6 +114,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           maxLines: 1,
           atWordBoundary: true,
         }),
+      [content.note_text]
+    );
+    const noteDisplay = useMemo(
+      () => truncateNoteText(content.note_text || ""),
       [content.note_text]
     );
     const contentItemTooltipContent = useMemo(() => {
@@ -617,7 +624,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </button>
                 <div className="min-w-0 flex-1">
                   {noteTextPreview && (
-                    <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
+                    <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
                       {noteTextPreview}
                     </p>
                   )}
@@ -670,7 +677,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </button>
                 <div className="min-w-0 flex-1">
                   {noteTextPreview && (
-                    <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
+                    <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
                       {noteTextPreview}
                     </p>
                   )}
@@ -679,7 +686,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             ) : content.content_type === "video" ? (
               <div className="flex items-center gap-3 min-w-0">
                 {noteTextPreview && (
-                  <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
+                  <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
                     {noteTextPreview}
                   </p>
                 )}
@@ -726,7 +733,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </button>
                 <div className="min-w-0 flex-1">
                   {noteTextPreview && (
-                    <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
+                    <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
                       {noteTextPreview}
                     </p>
                   )}
@@ -735,13 +742,31 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             ) : content.content_type === "audio" ? (
               <div className="flex items-center gap-3 min-w-0">
                 {noteTextPreview && (
-                  <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
+                  <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
                     {noteTextPreview}
                   </p>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
+                {content.note_text && noteDisplay.text ? (
+                  <span
+                    className={`text-xs shrink-0 ${
+                      isSelected ? "text-foreground" : "text-secondary"
+                    }`}
+                    style={
+                      noteDisplay.truncated
+                        ? {
+                            maskImage: "linear-gradient(to right, black 85%, transparent 100%)",
+                            WebkitMaskImage:
+                              "linear-gradient(to right, black 85%, transparent 100%)",
+                          }
+                        : undefined
+                    }
+                  >
+                    {noteDisplay.text}
+                  </span>
+                ) : null}
                 <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
                   {truncatedPreview}
                 </p>

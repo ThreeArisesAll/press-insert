@@ -91,6 +91,54 @@ export function truncateAtBoundary(
 }
 
 /**
+ * Maximum number of CJK characters for note text display
+ */
+const NOTE_TEXT_MAX_CHARS = 16;
+
+/**
+ * Maximum number of non-CJK characters for note text display
+ */
+const NOTE_TEXT_MAX_CHARS_NON_CJK = 32;
+
+/**
+ * Check if text contains CJK (Chinese, Japanese, Korean) characters
+ */
+function hasCJK(text: string): boolean {
+  return /[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/.test(text);
+}
+
+/**
+ * Truncate note text for the Text Note label display.
+ *
+ * Rules:
+ * - CJK text: max 16 characters
+ * - Non-CJK text: max 32 characters
+ *
+ * Returns both the truncated text and whether it was truncated (for fade-out).
+ */
+export function truncateNoteText(text: string): {
+  text: string;
+  truncated: boolean;
+} {
+  if (!text) {
+    return { text: "", truncated: false };
+  }
+
+  if (hasCJK(text)) {
+    if (text.length <= NOTE_TEXT_MAX_CHARS) {
+      return { text, truncated: false };
+    }
+    return { text: text.slice(0, NOTE_TEXT_MAX_CHARS), truncated: true };
+  }
+
+  // Non-CJK: truncate to max characters
+  if (text.length <= NOTE_TEXT_MAX_CHARS_NON_CJK) {
+    return { text, truncated: false };
+  }
+  return { text: text.slice(0, NOTE_TEXT_MAX_CHARS_NON_CJK), truncated: true };
+}
+
+/**
  * Get content preview text for a Content item
  */
 export function getContentPreview(content: Content, maxLength: number): string {
