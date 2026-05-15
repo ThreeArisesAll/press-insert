@@ -339,6 +339,9 @@ pub fn set_window_behavior_mode(
         .map_err(|error| error.to_string())
     })?;
 
+    // Sync tray tooltip to reflect the new mode.
+    crate::tray::update_tray_tooltip(app_handle, &mode);
+
     Ok(())
 }
 

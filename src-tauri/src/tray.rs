@@ -27,6 +27,40 @@ const MENU_ITEM_QUIT: &str = "quit";
 /// Tray icon ID
 const TRAY_ID: &str = "main-tray";
 
+/// Application display name used in tray tooltip
+const APP_DISPLAY_NAME: &str = "Press Insert";
+
+// ============================================================================
+// Tooltip Helpers
+// ============================================================================
+
+/// Build the tray tooltip string for a given window behavior mode.
+///
+/// Format: `"Press Insert · <Mode Label>"`
+/// Uses only ASCII-safe bullet separator (`·` is U+00B7, universally rendered
+/// on both Windows and macOS system tray without any encoding issues).
+fn build_tooltip(mode: &WindowBehaviorMode) -> String {
+    let mode_label = match mode {
+        WindowBehaviorMode::Normal => "Normal",
+        WindowBehaviorMode::Minimize => "Minimize to Tray",
+        WindowBehaviorMode::AlwaysOnTop => "Always on Top",
+    };
+    format!("{} \u{00B7} {}", APP_DISPLAY_NAME, mode_label)
+}
+
+/// Update the tray icon tooltip to reflect the current window behavior mode.
+///
+/// Looks up the tray by its well-known ID. Silently skips if the tray
+/// is not found (e.g., during early startup or tests).
+pub fn update_tray_tooltip(app_handle: &AppHandle, mode: &WindowBehaviorMode) {
+    if let Some(tray) = app_handle.tray_by_id(TRAY_ID) {
+        let tooltip = build_tooltip(mode);
+        if let Err(e) = tray.set_tooltip(Some(tooltip.as_str())) {
+            eprintln!("[Tray] Failed to update tooltip: {}", e);
+        }
+    }
+}
+
 // ============================================================================
 // Tray Icon Initialization
 // ============================================================================
@@ -36,8 +70,8 @@ const TRAY_ID: &str = "main-tray";
 /// This function must be called from within the tauri::Builder::setup closure
 /// where we have access to the full App context (not just AppHandle).
 pub fn init(app: &App) -> Result<(), String> {
-    // Get current mode for menu state (for future use in menu item states)
-    let _current_mode =
+    // Get current mode so we can set the initial tooltip
+    let current_mode =
         get_stored_window_behavior(app.handle()).unwrap_or(WindowBehaviorMode::Normal);
 
     // Create menu items
@@ -92,6 +126,7 @@ pub fn init(app: &App) -> Result<(), String> {
     // Create the tray icon with handlers for both menu events and icon clicks
     let _tray = TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
+        .tooltip(build_tooltip(&current_mode))
         .menu(&menu)
         .on_menu_event(move |app, event| handle_menu_event(app, event, app_handle.clone()))
         .on_tray_icon_event(handle_tray_icon_event)
