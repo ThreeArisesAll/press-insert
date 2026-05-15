@@ -6,7 +6,7 @@ import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
-import { TextareaWithExpandButton } from "./shared/TextareaWithExpandButton";
+import { TextareaWithExpandButton, InputWithExpandButton } from "./shared/TextareaWithExpandButton";
 import { MediaContentField } from "./shared/ContentMediaFields";
 import type { Content } from "../../types";
 import { getContentRapidId } from "../../utils/contentRapidId";
@@ -577,7 +577,7 @@ export function EditContentModal(): React.JSX.Element | null {
                   </button>
                 ) : null}
               </div>
-              <TextareaWithExpandButton
+              <InputWithExpandButton
                 value={noteText}
                 onChange={setNoteText}
                 placeholder={t("contentMedia.textNotePlaceholder")}
