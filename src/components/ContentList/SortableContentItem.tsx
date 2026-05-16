@@ -82,7 +82,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
         pointerEvents: shouldApplyUnifiedDragVisual ? "none" : undefined,
         transition: shouldApplyUnifiedDragVisual ? "opacity 120ms ease-out" : "none",
       }),
-      [isDragging, shouldApplyUnifiedDragVisual, transform]
+      [isDragging, shouldApplyUnifiedDragVisual, transform],
     );
 
     // Middle mouse button handler for quick insert
@@ -99,7 +99,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
 
         onMiddleClickInsert(content.id, e);
       },
-      [content.id, onMiddleClickInsert]
+      [content.id, onMiddleClickInsert],
     );
 
     const handlePointerDownCapture = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
@@ -140,7 +140,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
         onSelect,
         setNodeRef,
         style,
-      ]
+      ],
     );
 
     // Build action callbacks
@@ -154,14 +154,14 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
         onApplyAiResult,
         onSaveAsNewContent,
       }),
-      [onApplyAiResult, onDelete, onEdit, onInsert, onMove, onToggleStar, onSaveAsNewContent]
+      [onApplyAiResult, onDelete, onEdit, onInsert, onMove, onToggleStar, onSaveAsNewContent],
     );
 
     const handleAiOverlayVisibilityChange = useCallback(
       (open: boolean) => {
         onAiOverlayVisibilityChange(sortableId, open);
       },
-      [onAiOverlayVisibilityChange, sortableId]
+      [onAiOverlayVisibilityChange, sortableId],
     );
 
     return (
@@ -181,6 +181,9 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
   },
   (prev, next) => {
     // Compare content by ID and properties, not by reference
+    const tagsEqual =
+      prev.content.tags?.length === next.content.tags?.length &&
+      (prev.content.tags ?? []).every((tag, i) => tag === next.content.tags?.[i]);
     const contentEquals =
       prev.content.id === next.content.id &&
       prev.content.text_value === next.content.text_value &&
@@ -189,7 +192,9 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
       prev.content.audio_path === next.content.audio_path &&
       prev.content.note_text === next.content.note_text &&
       prev.content.is_starred === next.content.is_starred &&
-      prev.content.position === next.content.position;
+      prev.content.position === next.content.position &&
+      prev.content.updated_at === next.content.updated_at &&
+      tagsEqual;
 
     // Note: We don't compare function references (onSelect, onToggleStar, etc.)
     // because parent components may not wrap them in useCallback.
@@ -210,5 +215,5 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
       prev.onContextMenuOpen === next.onContextMenuOpen &&
       prev.isStarUpdating === next.isStarUpdating
     );
-  }
+  },
 );
