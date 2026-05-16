@@ -1210,21 +1210,25 @@ pub async fn create_content(
     crate::database::with_database(&app_handle, |db| {
         let created_content = db
             .create_content(input)
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| format!("Failed to create content: {}", error))?;
         crate::database::enforce_library_item_limit_with_cleanup(
             db,
             created_content.library_id,
             &app_data_dir,
         )?;
         db.get_content(created_content.id)
-            .map_err(|error| error.to_string())
+            .map_err(|error| format!("Failed to read created content: {}", error))
     })
 }
 
 pub async fn get_contents(app_handle: AppHandle, library_id: i64) -> Result<Vec<Content>, String> {
     crate::database::with_database(&app_handle, |db| {
-        db.get_contents(library_id)
-            .map_err(|error| error.to_string())
+        db.get_contents(library_id).map_err(|error| {
+            format!(
+                "Failed to get contents for library {}: {}",
+                library_id, error
+            )
+        })
     })
 }
 
@@ -1234,13 +1238,14 @@ pub async fn get_contents_bulk(
 ) -> Result<Vec<Content>, String> {
     crate::database::with_database(&app_handle, |db| {
         db.get_contents_bulk(&input.library_ids)
-            .map_err(|error| error.to_string())
+            .map_err(|error| format!("Failed to get contents in bulk: {}", error))
     })
 }
 
 pub async fn get_content(app_handle: AppHandle, id: i64) -> Result<Content, String> {
     crate::database::with_database(&app_handle, |db| {
-        db.get_content(id).map_err(|error| error.to_string())
+        db.get_content(id)
+            .map_err(|error| format!("Failed to get content {}: {}", id, error))
     })
 }
 
@@ -1263,7 +1268,7 @@ pub async fn set_content_tags(
 ) -> Result<Content, String> {
     crate::database::with_database(&app_handle, |db| {
         db.set_content_tags(input)
-            .map_err(|error| error.to_string())
+            .map_err(|error| format!("Failed to set content tags: {}", error))
     })
 }
 
@@ -1273,7 +1278,7 @@ pub async fn update_content_position(
 ) -> Result<(), String> {
     crate::database::with_database(&app_handle, |db| {
         db.update_content_position(input)
-            .map_err(|error| error.to_string())
+            .map_err(|error| format!("Failed to update content position: {}", error))
     })
 }
 
@@ -1283,7 +1288,7 @@ pub async fn update_contents_positions(
 ) -> Result<(), String> {
     crate::database::with_database(&app_handle, |db| {
         db.update_contents_positions(input)
-            .map_err(|error| error.to_string())
+            .map_err(|error| format!("Failed to update content positions: {}", error))
     })
 }
 
@@ -1293,7 +1298,7 @@ pub async fn update_content_starred(
 ) -> Result<Content, String> {
     crate::database::with_database(&app_handle, |db| {
         db.update_content_starred(input)
-            .map_err(|error| error.to_string())
+            .map_err(|error| format!("Failed to update content starred status: {}", error))
     })
 }
 
@@ -1323,6 +1328,6 @@ pub async fn move_content_to_library(
             &app_data_dir,
         )?;
         db.get_content(moved_content.id)
-            .map_err(|error| error.to_string())
+            .map_err(|error| format!("Failed to read moved content: {}", error))
     })
 }

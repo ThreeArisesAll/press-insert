@@ -29,12 +29,14 @@ impl Database {
 
 pub async fn get_setting(app_handle: AppHandle, key: String) -> Result<Option<String>, String> {
     crate::database::with_database(&app_handle, |db| {
-        db.get_setting(&key).map_err(|error| error.to_string())
+        db.get_setting(&key)
+            .map_err(|error| format!("Failed to get setting '{}': {}", key, error))
     })
 }
 
 pub async fn set_setting(app_handle: AppHandle, input: SetSettingInput) -> Result<(), String> {
     crate::database::with_database(&app_handle, |db| {
-        db.set_setting(input).map_err(|error| error.to_string())
+        db.set_setting(input)
+            .map_err(|error| format!("Failed to set setting: {}", error))
     })
 }

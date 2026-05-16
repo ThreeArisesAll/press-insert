@@ -230,20 +230,22 @@ pub async fn create_library(
                 "Library limit exceeded. Free users can create only one custom library.".to_string()
             }
             LibraryError::InvalidInput(message) => message,
-            LibraryError::Database(db_err) => db_err.to_string(),
+            LibraryError::Database(db_err) => format!("Failed to create library: {}", db_err),
         })
     })
 }
 
 pub async fn get_libraries(app_handle: AppHandle) -> Result<Vec<Library>, String> {
     crate::database::with_database(&app_handle, |db| {
-        db.get_libraries().map_err(|error| error.to_string())
+        db.get_libraries()
+            .map_err(|error| format!("Failed to get libraries: {}", error))
     })
 }
 
 pub async fn get_library(app_handle: AppHandle, id: i64) -> Result<Library, String> {
     crate::database::with_database(&app_handle, |db| {
-        db.get_library(id).map_err(|error| error.to_string())
+        db.get_library(id)
+            .map_err(|error| format!("Failed to get library {}: {}", id, error))
     })
 }
 
@@ -252,7 +254,8 @@ pub async fn update_library(
     input: UpdateLibraryInput,
 ) -> Result<Library, String> {
     crate::database::with_database(&app_handle, |db| {
-        db.update_library(input).map_err(|error| error.to_string())
+        db.update_library(input)
+            .map_err(|error| format!("Failed to update library: {}", error))
     })
 }
 
@@ -262,7 +265,7 @@ pub async fn update_library_position(
 ) -> Result<(), String> {
     crate::database::with_database(&app_handle, |db| {
         db.update_library_position(input)
-            .map_err(|error| error.to_string())
+            .map_err(|error| format!("Failed to update library position: {}", error))
     })
 }
 
