@@ -45,9 +45,9 @@ static CONTENT_IMAGE_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
 const SQLITE_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const CURRENT_SCHEMA_VERSION: i64 = 8;
 const SCHEMA_META_KEY_VERSION: &str = "schema_version";
-const MAX_IMAGE_DATA_URL_FILE_BYTES: u64 = 12 * 1024 * 1024;
-const MAX_VIDEO_FILE_BYTES: u64 = 500 * 1024 * 1024;
-const MAX_AUDIO_FILE_BYTES: u64 = 500 * 1024 * 1024;
+const MAX_IMAGE_DATA_URL_FILE_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_VIDEO_FILE_BYTES: u64 = 1024 * 1024 * 1024;
+const MAX_AUDIO_FILE_BYTES: u64 = 256 * 1024 * 1024;
 
 impl std::fmt::Display for LibraryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
