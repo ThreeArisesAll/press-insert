@@ -374,6 +374,19 @@
   white-space: pre-line;
 }
 
+.content-item-tooltip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.content-item-tooltip-tags {
+  display: block;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .tooltip.visible {
   opacity: 0.9;
   visibility: visible;

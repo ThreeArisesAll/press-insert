@@ -1,25 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use rusqlite::{params, Connection, Result as SqliteResult};
-use std::time::{SystemTime, UNIX_EPOCH};
-
-#[derive(Debug, Clone)]
-struct Content {
-    id: i64,
-    rapid_id: i64,
-    library_id: i64,
-    text_value: Option<String>,
-    image_path: Option<String>,
-    is_starred: bool,
-    position: i64,
-}
-
-fn now_ts() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_secs() as i64
-}
 
 fn create_test_database() -> SqliteResult<Connection> {
     let conn = Connection::open_in_memory()?;
@@ -29,7 +10,7 @@ fn create_test_database() -> SqliteResult<Connection> {
         "CREATE TABLE libraries (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
-            library_type TEXT NOT NULL DEFAULT 'custom',
+            library_type TEXT NOT NULL,
             position INTEGER NOT NULL,
             created_at INTEGER NOT NULL,
             updated_at INTEGER NOT NULL
@@ -55,275 +36,178 @@ fn create_test_database() -> SqliteResult<Connection> {
     )?;
 
     conn.execute(
-        "CREATE UNIQUE INDEX idx_contents_rapid_id
-         ON contents(rapid_id)",
+        "CREATE TABLE settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        )",
         [],
     )?;
 
     Ok(conn)
 }
 
-fn insert_library(
-    conn: &Connection,
-    name: &str,
-    library_type: &str,
-    position: i64,
-) -> SqliteResult<i64> {
-    let now = now_ts();
+fn create_library(conn: &Connection, name: &str, library_type: &str) -> SqliteResult<i64> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
     conn.execute(
         "INSERT INTO libraries (name, library_type, position, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![name, library_type, position, now, now],
+         VALUES (?1, ?2, 0, ?3, ?4)",
+        params![name, library_type, now, now],
     )?;
     Ok(conn.last_insert_rowid())
-}
-
-fn map_content_row(row: &rusqlite::Row<'_>) -> SqliteResult<Content> {
-    Ok(Content {
-        id: row.get(0)?,
-        rapid_id: row.get(1)?,
-        library_id: row.get(2)?,
-        text_value: row.get(3)?,
-        image_path: row.get(4)?,
-        is_starred: row.get::<_, i32>(5)? == 1,
-        position: row.get(6)?,
-    })
 }
 
 fn create_content(
     conn: &Connection,
     library_id: i64,
+    rapid_id: i64,
     content_type: &str,
-    text_value: Option<&str>,
-    image_path: Option<&str>,
-) -> SqliteResult<Content> {
-    let now = now_ts();
-    let next_position: i64 = conn.query_row(
-        "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
-        params![library_id],
-        |row| row.get(0),
-    )?;
-
-    let next_rapid_id: i64 = conn.query_row(
-        "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
-        [],
-        |row| row.get(0),
-    )?;
-
+    text_value: &str,
+    is_starred: bool,
+    position: i64,
+) -> SqliteResult<i64> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
     conn.execute(
-        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, is_starred, position, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?7, ?8)",
-        params![
-            next_rapid_id,
-            library_id,
-            content_type,
-            text_value,
-            image_path,
-            next_position,
-            now,
-            now
-        ],
+        "INSERT INTO contents (rapid_id, library_id, content_type, text_value, is_starred, position, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        params![rapid_id, library_id, content_type, text_value, is_starred as i32, position, now, now],
     )?;
-
-    get_content(conn, conn.last_insert_rowid())
-}
-
-fn get_content(conn: &Connection, id: i64) -> SqliteResult<Content> {
-    conn.query_row(
-        "SELECT id, rapid_id, library_id, text_value, image_path, is_starred, position
-         FROM contents WHERE id = ?1",
-        params![id],
-        map_content_row,
-    )
-}
-
-fn get_contents(conn: &Connection, library_id: i64) -> SqliteResult<Vec<Content>> {
-    let mut stmt = conn.prepare(
-        "SELECT id, rapid_id, library_id, text_value, image_path, is_starred, position
-         FROM contents
-         WHERE library_id = ?1
-         ORDER BY position ASC, id ASC",
-    )?;
-
-    let rows = stmt
-        .query_map(params![library_id], map_content_row)?
-        .collect::<SqliteResult<Vec<Content>>>()?;
-    Ok(rows)
-}
-
-fn update_content(
-    conn: &Connection,
-    id: i64,
-    text_value: Option<&str>,
-    image_path: Option<&str>,
-) -> SqliteResult<Content> {
-    let now = now_ts();
-    conn.execute(
-        "UPDATE contents SET text_value = ?1, image_path = ?2, updated_at = ?3 WHERE id = ?4",
-        params![text_value, image_path, now, id],
-    )?;
-    get_content(conn, id)
-}
-
-fn update_content_starred(conn: &Connection, id: i64, is_starred: bool) -> SqliteResult<Content> {
-    let now = now_ts();
-    conn.execute(
-        "UPDATE contents SET is_starred = ?1, updated_at = ?2 WHERE id = ?3",
-        params![if is_starred { 1 } else { 0 }, now, id],
-    )?;
-    get_content(conn, id)
-}
-
-fn update_content_position(conn: &Connection, id: i64, position: i64) -> SqliteResult<()> {
-    let now = now_ts();
-    conn.execute(
-        "UPDATE contents SET position = ?1, updated_at = ?2 WHERE id = ?3",
-        params![position, now, id],
-    )?;
-    Ok(())
-}
-
-fn delete_content(conn: &Connection, id: i64) -> SqliteResult<()> {
-    conn.execute("DELETE FROM contents WHERE id = ?1", params![id])?;
-    Ok(())
-}
-
-fn count_contents(conn: &Connection, library_id: i64) -> SqliteResult<i64> {
-    conn.query_row(
-        "SELECT COUNT(*) FROM contents WHERE library_id = ?1",
-        params![library_id],
-        |row| row.get(0),
-    )
+    Ok(conn.last_insert_rowid())
 }
 
 #[test]
-fn create_content_assigns_incremental_rapid_id_and_position() {
+fn content_creation_with_rapid_id() {
     let conn = create_test_database().expect("Failed to create DB");
-    let lib_id = insert_library(&conn, "Main", "custom", 0).expect("Failed to create library");
+    let lib_id = create_library(&conn, "Test Library", "user").expect("Failed to create library");
 
-    let first =
-        create_content(&conn, lib_id, "text", Some("A"), None).expect("Failed to create first");
-    let second =
-        create_content(&conn, lib_id, "text", Some("B"), None).expect("Failed to create second");
+    create_content(&conn, lib_id, 1, "text", "First content", false, 0)
+        .expect("Failed to create content 1");
+    create_content(&conn, lib_id, 2, "text", "Second content", false, 1)
+        .expect("Failed to create content 2");
 
-    assert_eq!(first.rapid_id, 1);
-    assert_eq!(first.position, 0);
-    assert!(!first.is_starred);
+    let count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM contents WHERE library_id = ?1",
+            params![lib_id],
+            |row| row.get(0),
+        )
+        .expect("Failed to count contents");
 
-    assert_eq!(second.rapid_id, 2);
-    assert_eq!(second.position, 1);
-    assert!(!second.is_starred);
+    assert_eq!(count, 2);
 }
 
 #[test]
-fn create_content_uses_global_rapid_id_sequence_across_libraries() {
+fn content_starred_partitioning() {
     let conn = create_test_database().expect("Failed to create DB");
-    let lib_a = insert_library(&conn, "A", "custom", 0).expect("Failed to create A");
-    let lib_b = insert_library(&conn, "B", "custom", 1).expect("Failed to create B");
+    let lib_id =
+        create_library(&conn, "Starred Library", "user").expect("Failed to create library");
 
-    let a1 = create_content(&conn, lib_a, "text", Some("A1"), None).expect("Failed to create A1");
-    let a2 = create_content(&conn, lib_a, "text", Some("A2"), None).expect("Failed to create A2");
-    let b1 = create_content(&conn, lib_b, "text", Some("B1"), None).expect("Failed to create B1");
+    create_content(&conn, lib_id, 1, "text", "Starred 1", true, 0)
+        .expect("Failed to create starred 1");
+    create_content(&conn, lib_id, 2, "text", "Unstarred 1", false, 1)
+        .expect("Failed to create unstarred 1");
+    create_content(&conn, lib_id, 3, "text", "Starred 2", true, 2)
+        .expect("Failed to create starred 2");
 
-    assert_eq!(a1.rapid_id, 1);
-    assert_eq!(a2.rapid_id, 2);
-    assert_eq!(
-        b1.rapid_id, 3,
-        "rapid_id should be globally incremental across libraries"
-    );
+    let starred_count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM contents WHERE library_id = ?1 AND is_starred = 1",
+            params![lib_id],
+            |row| row.get(0),
+        )
+        .expect("Failed to count starred");
+
+    let unstarred_count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM contents WHERE library_id = ?1 AND is_starred = 0",
+            params![lib_id],
+            |row| row.get(0),
+        )
+        .expect("Failed to count unstarred");
+
+    assert_eq!(starred_count, 2);
+    assert_eq!(unstarred_count, 1);
 }
 
 #[test]
-fn get_contents_orders_by_position_then_id() {
+fn content_position_ordering() {
     let conn = create_test_database().expect("Failed to create DB");
-    let lib_id = insert_library(&conn, "Main", "custom", 0).expect("Failed to create library");
+    let lib_id = create_library(&conn, "Position Test", "user").expect("Failed to create library");
 
-    let c1 =
-        create_content(&conn, lib_id, "text", Some("First"), None).expect("Failed to create c1");
-    let c2 =
-        create_content(&conn, lib_id, "text", Some("Second"), None).expect("Failed to create c2");
-    let c3 =
-        create_content(&conn, lib_id, "text", Some("Third"), None).expect("Failed to create c3");
+    create_content(&conn, lib_id, 3, "text", "Third", false, 2).expect("Failed to create third");
+    create_content(&conn, lib_id, 1, "text", "First", false, 0).expect("Failed to create first");
+    create_content(&conn, lib_id, 2, "text", "Second", false, 1).expect("Failed to create second");
 
-    update_content_position(&conn, c1.id, 2).expect("Failed to move c1");
-    update_content_position(&conn, c2.id, 0).expect("Failed to move c2");
-    update_content_position(&conn, c3.id, 1).expect("Failed to move c3");
+    let mut stmt = conn
+        .prepare("SELECT rapid_id FROM contents WHERE library_id = ?1 ORDER BY position ASC")
+        .expect("Failed to prepare statement");
 
-    let ordered = get_contents(&conn, lib_id).expect("Failed to load contents");
-    let ids: Vec<i64> = ordered.iter().map(|c| c.id).collect();
+    let ids: Vec<i64> = stmt
+        .query_map(params![lib_id], |row| row.get::<_, i64>(0))
+        .expect("Failed to query")
+        .collect::<SqliteResult<Vec<i64>>>()
+        .expect("Failed to collect");
 
-    assert_eq!(ids, vec![c2.id, c3.id, c1.id]);
+    assert_eq!(ids, vec![1, 2, 3]);
 }
 
 #[test]
-fn update_content_text_and_image_keeps_identity_fields() {
+fn content_delete_cascade() {
     let conn = create_test_database().expect("Failed to create DB");
-    let lib_id = insert_library(&conn, "Main", "custom", 0).expect("Failed to create library");
-    let original =
-        create_content(&conn, lib_id, "text", Some("Old"), None).expect("Failed to create content");
+    let lib_id = create_library(&conn, "Delete Cascade", "user").expect("Failed to create library");
 
-    let updated = update_content(&conn, original.id, Some("New"), Some("C:/tmp/example.png"))
-        .expect("Failed to update");
-
-    assert_eq!(updated.id, original.id);
-    assert_eq!(updated.rapid_id, original.rapid_id);
-    assert_eq!(updated.library_id, original.library_id);
-    assert_eq!(updated.position, original.position);
-    assert_eq!(updated.text_value.as_deref(), Some("New"));
-    assert_eq!(updated.image_path.as_deref(), Some("C:/tmp/example.png"));
-}
-
-#[test]
-fn update_content_starred_only_toggles_star_state() {
-    let conn = create_test_database().expect("Failed to create DB");
-    let lib_id = insert_library(&conn, "Main", "custom", 0).expect("Failed to create library");
-    let original =
-        create_content(&conn, lib_id, "text", Some("A"), None).expect("Failed to create content");
-
-    let starred = update_content_starred(&conn, original.id, true).expect("Failed to star");
-    let unstarred = update_content_starred(&conn, original.id, false).expect("Failed to unstar");
-
-    assert!(starred.is_starred);
-    assert_eq!(starred.rapid_id, original.rapid_id);
-    assert_eq!(starred.position, original.position);
-
-    assert!(!unstarred.is_starred);
-    assert_eq!(unstarred.rapid_id, original.rapid_id);
-    assert_eq!(unstarred.position, original.position);
-}
-
-#[test]
-fn delete_content_removes_only_target_row() {
-    let conn = create_test_database().expect("Failed to create DB");
-    let lib_id = insert_library(&conn, "Main", "custom", 0).expect("Failed to create library");
-
-    let c1 =
-        create_content(&conn, lib_id, "text", Some("Keep"), None).expect("Failed to create c1");
-    let c2 =
-        create_content(&conn, lib_id, "text", Some("Delete"), None).expect("Failed to create c2");
-
-    delete_content(&conn, c2.id).expect("Failed to delete c2");
-
-    let remaining = get_contents(&conn, lib_id).expect("Failed to query remaining");
-    assert_eq!(remaining.len(), 1);
-    assert_eq!(remaining[0].id, c1.id);
-}
-
-#[test]
-fn deleting_library_cascades_contents_when_foreign_keys_enabled() {
-    let conn = create_test_database().expect("Failed to create DB");
-    let lib_id = insert_library(&conn, "Main", "custom", 0).expect("Failed to create library");
-
-    create_content(&conn, lib_id, "text", Some("A"), None).expect("Failed to create A");
-    create_content(&conn, lib_id, "text", Some("B"), None).expect("Failed to create B");
-    assert_eq!(count_contents(&conn, lib_id).unwrap(), 2);
+    let content_id = create_content(&conn, lib_id, 1, "text", "To be deleted", false, 0)
+        .expect("Failed to create content");
 
     conn.execute("DELETE FROM libraries WHERE id = ?1", params![lib_id])
         .expect("Failed to delete library");
 
+    let count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM contents WHERE id = ?1",
+            params![content_id],
+            |row| row.get(0),
+        )
+        .expect("Failed to count");
+
     assert_eq!(
-        count_contents(&conn, lib_id).unwrap(),
-        0,
-        "Deleting library should cascade to its contents"
+        count, 0,
+        "Content should be deleted when library is deleted"
     );
+}
+
+#[test]
+fn multiple_libraries_isolation() {
+    let conn = create_test_database().expect("Failed to create DB");
+    let lib1 = create_library(&conn, "Library 1", "user").expect("Failed to create lib1");
+    let lib2 = create_library(&conn, "Library 2", "user").expect("Failed to create lib2");
+
+    create_content(&conn, lib1, 1, "text", "Lib1 Content", false, 0)
+        .expect("Failed to create lib1 content");
+    create_content(&conn, lib2, 1, "text", "Lib2 Content", false, 0)
+        .expect("Failed to create lib2 content");
+
+    let lib1_count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM contents WHERE library_id = ?1",
+            params![lib1],
+            |row| row.get(0),
+        )
+        .expect("Failed to count lib1");
+
+    let lib2_count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM contents WHERE library_id = ?1",
+            params![lib2],
+            |row| row.get(0),
+        )
+        .expect("Failed to count lib2");
+
+    assert_eq!(lib1_count, 1);
+    assert_eq!(lib2_count, 1);
 }

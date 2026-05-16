@@ -25,7 +25,11 @@ import { resolveImageSrc } from "../../utils/imageSrc";
 import { smartTruncate, truncateNoteText } from "../../utils/textTruncation";
 import { ContentItemTooltip, ActionButtonTooltip } from "./TooltipComponents";
 import { getButtonClassName } from "./dragUtils";
-import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
+import {
+  CONTENT_PREVIEW_MAX_LENGTH,
+  CONTENT_ITEM_TOOLTIP_MAX_LENGTH,
+  CONTENT_ITEM_TOOLTIP_MAX_LINES,
+} from "./constants";
 import type { BaseContentItemBodyProps } from "./types";
 
 const CONTEXT_MENU_VIEWPORT_MARGIN_PX = 8;
@@ -121,12 +125,35 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       [content.note_text]
     );
     const contentItemTooltipContent = useMemo(() => {
-      if (content.content_type === "text") {
-        return contentPreview.trim();
+      const text =
+        content.content_type === "text" ? contentPreview.trim() : (content.note_text || "").trim();
+
+      const truncatedText = smartTruncate(text, {
+        maxLength: CONTENT_ITEM_TOOLTIP_MAX_LENGTH,
+        maxLines: CONTENT_ITEM_TOOLTIP_MAX_LINES,
+        atWordBoundary: true,
+      });
+
+      if (!truncatedText) {
+        return "";
       }
-      return (content.note_text || "").trim();
-    }, [content.content_type, contentPreview, content.note_text]);
-    const shouldShowCardTooltip = showContentItemTooltip && contentItemTooltipContent.length > 0;
+
+      const tags = content.tags?.map((t) => t.trim()).filter(Boolean);
+
+      if (!tags || tags.length === 0) {
+        return truncatedText;
+      }
+
+      return (
+        <div className="content-item-tooltip-body">
+          <span className="content-item-tooltip-text">{truncatedText}</span>
+          <span className="content-item-tooltip-tags text-secondary">#{tags.join(" #")}</span>
+        </div>
+      );
+    }, [content.content_type, contentPreview, content.note_text, content.tags]);
+    const shouldShowCardTooltip =
+      showContentItemTooltip &&
+      (typeof contentItemTooltipContent === "string" ? contentItemTooltipContent.length > 0 : true);
     const defaultStarActionLabel = useMemo(
       () => resolveStarActionLabel(starActionTargetContentIds),
       [resolveStarActionLabel, starActionTargetContentIds]
@@ -1022,6 +1049,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
   },
   (prev, next) => {
     // Compare content by ID and key properties, not by reference
+    const tagsEqual =
+      prev.content.tags?.length === next.content.tags?.length &&
+      (prev.content.tags ?? []).every((tag, i) => tag === next.content.tags?.[i]);
     const contentEquals =
       prev.content.id === next.content.id &&
       prev.content.text_value === next.content.text_value &&
@@ -1029,7 +1059,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.content.image_path === next.content.image_path &&
       prev.content.video_path === next.content.video_path &&
       prev.content.audio_path === next.content.audio_path &&
-      prev.content.is_starred === next.content.is_starred;
+      prev.content.is_starred === next.content.is_starred &&
+      tagsEqual;
 
     // Note: We don't compare action function references because they
     // are memoized in the parent component (SortableContentItem).
