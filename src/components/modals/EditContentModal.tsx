@@ -6,7 +6,7 @@ import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
-import { TextareaWithExpandButton, InputWithExpandButton } from "./shared/TextareaWithExpandButton";
+import { TextareaWithExpandButton } from "./shared/TextareaWithExpandButton";
 import { MediaContentField } from "./shared/ContentMediaFields";
 import type { Content } from "../../types";
 import { getContentRapidId } from "../../utils/contentRapidId";
@@ -108,7 +108,7 @@ function buildUpdateInput(
     imagePath: string;
     videoPath: string;
     audioPath: string;
-  }
+  },
 ): UpdateContentInput {
   const trimmedNoteText = noteText.trim() || null;
 
@@ -310,7 +310,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setSelectedImageFile(file);
       closeImagePreview();
     },
-    [imagePreviewUrl, closeImagePreview]
+    [imagePreviewUrl, closeImagePreview],
   );
 
   const handleVideoSelect = useCallback(
@@ -326,7 +326,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setVideoPreviewUrl(URL.createObjectURL(file));
       closeVideoPreview();
     },
-    [videoPreviewUrl, closeVideoPreview]
+    [videoPreviewUrl, closeVideoPreview],
   );
 
   const handleAudioSelect = useCallback(
@@ -342,7 +342,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setAudioPreviewUrl(URL.createObjectURL(file));
       closeAudioPreview();
     },
-    [audioPreviewUrl, closeAudioPreview]
+    [audioPreviewUrl, closeAudioPreview],
   );
 
   useEffect(() => {
@@ -393,7 +393,7 @@ export function EditContentModal(): React.JSX.Element | null {
           imagePath: persistedImagePath,
           videoPath: persistedVideoPath,
           audioPath: persistedAudioPath,
-        }
+        },
       );
 
       const updated = isDesktopApp
@@ -577,11 +577,11 @@ export function EditContentModal(): React.JSX.Element | null {
                   </button>
                 ) : null}
               </div>
-              <InputWithExpandButton
+              <input
+                type="text"
                 value={noteText}
-                onChange={setNoteText}
+                onChange={(e) => setNoteText(e.target.value)}
                 placeholder={t("contentMedia.textNotePlaceholder")}
-                source="edit"
                 className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
               />
             </div>
@@ -617,7 +617,6 @@ export function EditContentModal(): React.JSX.Element | null {
                 noteValue={noteText}
                 onNoteChange={setNoteText}
                 notePlaceholder={t("contentMedia.textNotePlaceholder")}
-                source="edit"
                 autoFocusNoteInput
               />
             )}
@@ -668,7 +667,6 @@ export function EditContentModal(): React.JSX.Element | null {
                 noteValue={noteText}
                 onNoteChange={setNoteText}
                 notePlaceholder={t("contentMedia.textNotePlaceholder")}
-                source="edit"
                 autoFocusNoteInput
               />
             )}
@@ -725,7 +723,6 @@ export function EditContentModal(): React.JSX.Element | null {
                 noteValue={noteText}
                 onNoteChange={setNoteText}
                 notePlaceholder={t("contentMedia.textNotePlaceholder")}
-                source="edit"
                 autoFocusNoteInput
               />
             )}

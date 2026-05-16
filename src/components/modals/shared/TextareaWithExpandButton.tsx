@@ -3,7 +3,6 @@ import { useModalStore, type LongTextEditSource } from "../../../store";
 import { placeTextCursorAtEnd } from "./placeTextCursorAtEnd";
 import { useI18n } from "../../../i18n";
 
-// Memoized expand icon component
 const ExpandIcon = memo(() => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -23,34 +22,33 @@ const ExpandIcon = memo(() => (
 ));
 ExpandIcon.displayName = "ExpandIcon";
 
-interface BaseExpandableInputProps {
+interface TextareaWithExpandButtonProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
   source: LongTextEditSource;
-  inputType: "textarea" | "input";
   autoFocus?: boolean;
 }
 
-/**
- * Base expandable input component that handles both textarea and input types.
- * Consolidates shared logic to reduce code duplication.
- */
-const ExpandableInput = memo<BaseExpandableInputProps>(
-  ({ value, onChange, placeholder, className, source, inputType, autoFocus = false }) => {
+export const TextareaWithExpandButton = memo(
+  ({
+    value,
+    onChange,
+    placeholder,
+    className,
+    source,
+    autoFocus = false,
+  }: TextareaWithExpandButtonProps) => {
     const { t } = useI18n();
-    // Individual selectors - only re-renders when these specific values change
-    // (following project pattern from useAppStore.ts to avoid TypeScript type issues with shallow)
     const openFullTextEditorModal = useModalStore((s) => s.openFullTextEditorModal);
     const longTextEditValue = useModalStore((s) => s.longTextEditValue);
     const isFullTextEditorModalOpen = useModalStore((s) => s.isFullTextEditorModalOpen);
 
     const didOpenModalRef = React.useRef(false);
-    const inputRef = React.useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+    const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
     const shouldPlaceCursorAtEndRef = React.useRef(autoFocus);
 
-    // When modal closes and we opened it, apply the edited value
     useEffect(() => {
       if (!isFullTextEditorModalOpen && didOpenModalRef.current) {
         if (longTextEditValue !== value) {
@@ -72,7 +70,7 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
     }, [autoFocus]);
 
     useEffect(() => {
-      const element = inputRef.current;
+      const element = textareaRef.current;
       if (
         !autoFocus ||
         !element ||
@@ -89,7 +87,7 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
     }, [autoFocus, value]);
 
     const handleFocus = useCallback(
-      (event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      (event: React.FocusEvent<HTMLTextAreaElement>) => {
         if (!autoFocus || !shouldPlaceCursorAtEndRef.current) {
           return;
         }
@@ -99,47 +97,28 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
           shouldPlaceCursorAtEndRef.current = false;
         }
       },
-      [autoFocus]
+      [autoFocus],
     );
 
     const defaultClassName =
-      inputType === "textarea"
-        ? "h-32 w-full resize-none overflow-y-auto rounded-xl bg-surface p-4 text-sm transition-colors duration-200 scrollbar-hide perfect-flat"
-        : "w-full rounded-xl bg-surface p-4 text-sm transition-colors duration-200 perfect-flat";
-
-    const buttonPositionClass =
-      inputType === "textarea" ? "top-4 right-4" : "top-1/2 right-4 -translate-y-1/2";
+      "h-32 w-full resize-none overflow-y-auto rounded-xl bg-surface p-4 text-sm transition-colors duration-200 scrollbar-hide perfect-flat";
 
     return (
       <div className="relative">
-        {inputType === "textarea" ? (
-          <textarea
-            ref={inputRef as React.RefObject<HTMLTextAreaElement>}
-            value={value}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
-            onFocus={handleFocus}
-            placeholder={placeholder}
-            className={className ?? defaultClassName}
-            data-modal-autofocus={autoFocus ? true : undefined}
-            autoFocus={autoFocus}
-          />
-        ) : (
-          <input
-            ref={inputRef as React.RefObject<HTMLInputElement>}
-            type="text"
-            value={value}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
-            onFocus={handleFocus}
-            placeholder={placeholder}
-            className={className ?? defaultClassName}
-            data-modal-autofocus={autoFocus ? true : undefined}
-            autoFocus={autoFocus}
-          />
-        )}
+        <textarea
+          ref={textareaRef}
+          value={value}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
+          onFocus={handleFocus}
+          placeholder={placeholder}
+          className={className ?? defaultClassName}
+          data-modal-autofocus={autoFocus ? true : undefined}
+          autoFocus={autoFocus}
+        />
         <button
           type="button"
           onClick={handleExpand}
-          className={`absolute ${buttonPositionClass} rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground perfect-flat`}
+          className="absolute top-4 right-4 rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground perfect-flat"
           aria-label={t("textarea.expandEditor")}
           title={t("textarea.expandEditor")}
         >
@@ -147,41 +126,6 @@ const ExpandableInput = memo<BaseExpandableInputProps>(
         </button>
       </div>
     );
-  }
+  },
 );
-ExpandableInput.displayName = "ExpandableInput";
-
-// Export types for consumers
-interface TextareaWithExpandButtonProps {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  className?: string;
-  source: LongTextEditSource;
-  autoFocus?: boolean;
-}
-
-interface InputWithExpandButtonProps {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  className?: string;
-  source: LongTextEditSource;
-  autoFocus?: boolean;
-}
-
-/**
- * Textarea with an expand button in the top-right corner for opening a larger editor.
- */
-export const TextareaWithExpandButton = memo((props: TextareaWithExpandButtonProps) => (
-  <ExpandableInput {...props} inputType="textarea" />
-));
 TextareaWithExpandButton.displayName = "TextareaWithExpandButton";
-
-/**
- * Input with an expand button for opening a larger editor.
- */
-export const InputWithExpandButton = memo((props: InputWithExpandButtonProps) => (
-  <ExpandableInput {...props} inputType="input" />
-));
-InputWithExpandButton.displayName = "InputWithExpandButton";

@@ -1,9 +1,6 @@
 import React from "react";
 import { Upload } from "../../icons";
-import { InputWithExpandButton } from "./TextareaWithExpandButton";
 import { useI18n } from "../../../i18n";
-
-type ModalFieldSource = "create" | "edit";
 
 type MediaContentFieldProps = {
   inputId: string;
@@ -19,7 +16,6 @@ type MediaContentFieldProps = {
   noteValue: string;
   onNoteChange: (value: string) => void;
   notePlaceholder: string;
-  source: ModalFieldSource;
   autoFocusNoteInput?: boolean;
 };
 
@@ -37,7 +33,6 @@ export function MediaContentField({
   noteValue,
   onNoteChange,
   notePlaceholder,
-  source,
   autoFocusNoteInput = false,
 }: MediaContentFieldProps): React.JSX.Element {
   const { t } = useI18n();
@@ -88,11 +83,11 @@ export function MediaContentField({
             </button>
           ) : null}
         </div>
-        <InputWithExpandButton
+        <input
+          type="text"
           value={noteValue}
-          onChange={onNoteChange}
+          onChange={(e) => onNoteChange(e.target.value)}
           placeholder={notePlaceholder}
-          source={source}
           autoFocus={autoFocusNoteInput}
           className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
         />
