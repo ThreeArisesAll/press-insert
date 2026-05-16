@@ -225,10 +225,7 @@ export function useDataLoader(): UseDataLoaderReturn {
     [],
   );
 
-  /**
-   * Reload clipboard history library when backend notifies about new clipboard content.
-   * Skips reload when any modal is open to avoid disrupting in-progress editing.
-   */
+  /** Skips reload when any modal is open to avoid disrupting in-progress editing. */
   const reloadClipboardLibrary = useCallback(async (): Promise<void> => {
     if (!isTauriEnvironment()) {
       return;
