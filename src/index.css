@@ -102,7 +102,9 @@
   font-size: 0.875rem;
   padding: 0.5rem 1rem;
   border-radius: 0.75rem;
-  transition: background-color 200ms ease, color 200ms ease;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
 }
 
 .button-secondary:hover {
@@ -118,7 +120,9 @@
   text-transform: uppercase;
   padding: 1rem 3rem;
   border-radius: 1rem;
-  transition: background-color 200ms ease, color 200ms ease;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
 }
 
 .button-secondary-large:hover {
@@ -262,7 +266,10 @@
 .droppable-zone {
   position: relative;
   border-radius: var(--radius);
-  transition: background-color 200ms ease, border-color 200ms ease, opacity 200ms ease;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    opacity 200ms ease;
 }
 
 .droppable-zone--idle {
@@ -362,7 +369,9 @@
   word-break: break-word;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 200ms ease, visibility 200ms ease;
+  transition:
+    opacity 200ms ease,
+    visibility 200ms ease;
 }
 
 .content-item-tooltip-text {
