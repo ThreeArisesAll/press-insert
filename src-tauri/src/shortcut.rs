@@ -1483,7 +1483,12 @@ fn apply_pre_insert_window_transition(
     state: &ShortcutGlobalState,
     log_prefix: &str,
 ) -> Result<(), String> {
-    let _ = window.set_always_on_top(false);
+    if let Err(e) = window.set_always_on_top(false) {
+        eprintln!(
+            "{} Failed to disable always-on-top before window transition: {}",
+            log_prefix, e
+        );
+    }
 
     match behavior_mode {
         crate::window::WindowBehaviorMode::AlwaysOnTop => {
@@ -1718,7 +1723,12 @@ async fn restore_post_insert_window_if_needed(
     #[cfg(not(windows))]
     {
         let _ = window.show();
-        let _ = window.set_always_on_top(true);
+        if let Err(e) = window.set_always_on_top(true) {
+            eprintln!(
+                "{} Failed to set always-on-top during post-paste restore: {}",
+                log_prefix, e
+            );
+        }
     }
 
     if let Ok(mut guard) = state
@@ -2665,17 +2675,27 @@ pub async fn show_insert_window(
         .get_webview_window("main")
         .ok_or("Main window not found")?;
 
-    // Get current window behavior mode
-    let window_state = app_handle.state::<crate::window::WindowState>();
-    let behavior_mode = window_state
-        .behavior_mode
-        .lock()
-        .map_err(|e| format!("Failed to lock window state: {}", e))?;
-    eprintln!(
-        "[show_insert_window] Current behavior mode: {:?}",
-        *behavior_mode
-    );
-    drop(behavior_mode);
+    // Determine whether the insert window should stay on top.
+    // Only AlwaysOnTop mode requires persistent top-most behavior.
+    // For Normal/Minimize modes, the focus activation from
+    // restore_main_window_for_interaction is sufficient to bring the
+    // window in front of the target app.
+    let should_always_on_top = {
+        let window_state = app_handle.state::<crate::window::WindowState>();
+        let behavior_mode = window_state
+            .behavior_mode
+            .lock()
+            .map_err(|e| format!("Failed to lock window state: {}", e))?;
+        let is_always_on_top = matches!(
+            *behavior_mode,
+            crate::window::WindowBehaviorMode::AlwaysOnTop
+        );
+        eprintln!(
+            "[show_insert_window] Current behavior mode: {:?} (always_on_top: {})",
+            *behavior_mode, is_always_on_top
+        );
+        is_always_on_top
+    };
 
     // Restore and focus through unified activation flow to avoid platform-specific
     // restore/focus races (notably taskbar flashing on Windows).
@@ -2688,10 +2708,11 @@ pub async fn show_insert_window(
                 "[show_insert_window]",
             )?;
 
-            // Keep the quick insert window above the target app once activation succeeds.
-            window
-                .set_always_on_top(true)
-                .map_err(|e| format!("Failed to set always on top: {}", e))?;
+            if should_always_on_top {
+                window
+                    .set_always_on_top(true)
+                    .map_err(|e| format!("Failed to set always on top: {}", e))?;
+            }
 
             Ok(())
         },
@@ -2737,7 +2758,12 @@ pub async fn hide_insert_window(
         behavior_mode,
         crate::window::WindowBehaviorMode::AlwaysOnTop
     ) {
-        let _ = window.set_always_on_top(false);
+        if let Err(e) = window.set_always_on_top(false) {
+            eprintln!(
+                "[hide_insert_window] Failed to disable always-on-top: {}",
+                e
+            );
+        }
     }
 
     // Handle window based on behavior mode

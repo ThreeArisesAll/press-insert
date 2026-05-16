@@ -264,7 +264,12 @@ pub fn restore_main_window_for_interaction(
                 Ok(true) => {
                     if focus_boost_active {
                         std::thread::sleep(std::time::Duration::from_millis(FOCUS_BOOST_SETTLE_MS));
-                        let _ = window.set_always_on_top(false);
+                        if let Err(e) = window.set_always_on_top(false) {
+                            eprintln!(
+                                "{} Failed to revert always-on-top after focus boost: {}",
+                                log_prefix, e
+                            );
+                        }
                     }
                     return Ok(());
                 }
@@ -283,7 +288,12 @@ pub fn restore_main_window_for_interaction(
         }
 
         if focus_boost_active {
-            let _ = window.set_always_on_top(false);
+            if let Err(e) = window.set_always_on_top(false) {
+                eprintln!(
+                    "{} Failed to revert always-on-top after focus boost timeout: {}",
+                    log_prefix, e
+                );
+            }
         }
 
         eprintln!(
@@ -514,6 +524,18 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
                     // Always send close action to tray instead of exiting the app.
                     api.prevent_close();
                     if let Some(w) = app_handle_clone.get_webview_window("main") {
+                        // For non-AlwaysOnTop modes, disable always-on-top so the
+                        // window does not stay topmost while hidden in the tray.
+                        // AlwaysOnTop mode preserves its flag since topmost is
+                        // the expected behavior when the window is shown again.
+                        if mode != WindowBehaviorMode::AlwaysOnTop {
+                            if let Err(e) = w.set_always_on_top(false) {
+                                eprintln!(
+                                    "[window] Failed to disable always-on-top on close-to-tray: {}",
+                                    e
+                                );
+                            }
+                        }
                         let _ = w.hide();
                     }
                     let shortcut_state: State<ShortcutGlobalState> = app_handle_clone.state();
