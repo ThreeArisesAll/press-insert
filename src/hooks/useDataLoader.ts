@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { Content } from "../types";
-import { useAppStore, useContentStore } from "../store";
+import { useAppStore, useContentStore, useModalStore } from "../store";
 import { setSelectedContentIdInStores } from "../store/selectedContentSync";
 import { getLibraries, getContents, getContentsBulk, type TauriEvent } from "../api/tauri";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
@@ -31,10 +31,10 @@ let globalLoadPromise: Promise<void> | null = null;
 function mergeLibraryContents(
   currentContents: Content[],
   libraryId: number,
-  incomingContents: Content[]
+  incomingContents: Content[],
 ): Content[] {
   const otherLibrariesContents = currentContents.filter(
-    (content) => content.library_id !== libraryId
+    (content) => content.library_id !== libraryId,
   );
   const uniqueIncoming = new Map(incomingContents.map((content) => [content.id, content]));
   return [...otherLibrariesContents, ...uniqueIncoming.values()];
@@ -136,7 +136,7 @@ export function useDataLoader(): UseDataLoaderReturn {
           } catch (bulkError) {
             console.error(
               "[useDataLoader] Bulk content load failed, falling back to per-library loading:",
-              bulkError
+              bulkError,
             );
             for (const library of libraries) {
               try {
@@ -145,7 +145,7 @@ export function useDataLoader(): UseDataLoaderReturn {
               } catch (err) {
                 console.error(
                   `[useDataLoader] Failed to load contents for library ${library.id}:`,
-                  err
+                  err,
                 );
               }
             }
@@ -182,7 +182,7 @@ export function useDataLoader(): UseDataLoaderReturn {
   const reloadLibraryContents = useCallback(
     async (
       libraryId: number,
-      options: { trackNewClipboardContent?: boolean } = {}
+      options: { trackNewClipboardContent?: boolean } = {},
     ): Promise<void> => {
       if (!isTauriEnvironment()) {
         return;
@@ -195,7 +195,7 @@ export function useDataLoader(): UseDataLoaderReturn {
       const oldContentIds = new Set(
         currentState.contents
           .filter((content) => content.library_id === libraryId)
-          .map((content) => content.id)
+          .map((content) => content.id),
       );
 
       try {
@@ -222,20 +222,25 @@ export function useDataLoader(): UseDataLoaderReturn {
         console.error(`[useDataLoader] Failed to reload contents for library ${libraryId}:`, err);
       }
     },
-    []
+    [],
   );
 
   /**
    * Reload clipboard history library when backend notifies about new clipboard content.
+   * Skips reload when any modal is open to avoid disrupting in-progress editing.
    */
   const reloadClipboardLibrary = useCallback(async (): Promise<void> => {
     if (!isTauriEnvironment()) {
       return;
     }
 
+    if (useModalStore.getState().isAnyModalOpen()) {
+      return;
+    }
+
     const { libraries, selectedLibraryId } = useAppStore.getState();
     const clipboardLibrary = libraries.find(
-      (library) => library.library_type === LIBRARY_TYPE_CLIPBOARD
+      (library) => library.library_type === LIBRARY_TYPE_CLIPBOARD,
     );
 
     if (!clipboardLibrary) {
