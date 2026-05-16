@@ -42,6 +42,14 @@ pub async fn save_content_image(
         return Err("Image data is empty".to_string());
     }
 
+    if input.bytes.len() as u64 > MAX_IMAGE_DATA_URL_FILE_BYTES {
+        return Err(format!(
+            "Image data too large ({} bytes > {} bytes)",
+            input.bytes.len(),
+            MAX_IMAGE_DATA_URL_FILE_BYTES
+        ));
+    }
+
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
