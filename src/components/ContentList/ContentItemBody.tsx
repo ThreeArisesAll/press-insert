@@ -748,10 +748,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex items-center gap-3 min-w-0">
                 {content.note_text && noteDisplay.text ? (
                   <span
-                    className={`text-xs shrink-0 ${
+                    className={`text-xs font-medium shrink-0 ${
                       isSelected ? "text-foreground" : "text-secondary"
                     }`}
                     style={

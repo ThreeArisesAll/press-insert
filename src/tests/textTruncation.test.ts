@@ -128,27 +128,27 @@ describe("truncateNoteText", () => {
     expect(result.truncated).toBe(false);
   });
 
-  it("should truncate mixed CJK+English text by character count when CJK is present", () => {
-    // hasCJK() detects CJK → treats whole text as CJK → truncate to 16 chars
+  it("should preserve mixed CJK+English text up to per-script limits", () => {
+    // Counts CJK (max 16) and non-CJK (max 32) separately
     const result = truncateNoteText("hello这是一段很长的中文测试文本它需要截断");
-    expect(result.text.length).toBe(16);
+    expect(result.text).toBe("hello这是一段很长的中文测试文本它需要");
+    expect(result.text.length).toBe(21);
     expect(result.truncated).toBe(true);
-    expect(result.text).toBe("hello这是一段很长的中文测试");
   });
 
-  it("should truncate mixed content with English-at-end to 16 characters", () => {
+  it("should return full mixed text when both per-script limits are within bounds", () => {
     const result = truncateNoteText("这是一段很长中文测试文本mixed末尾英文");
-    expect(result.text.length).toBe(16);
-    expect(result.truncated).toBe(true);
-    expect(result.text).toBe("这是一段很长中文测试文本mixe");
+    expect(result.text).toBe("这是一段很长中文测试文本mixed末尾英文");
+    expect(result.text.length).toBe(21);
+    expect(result.truncated).toBe(false);
   });
 
-  it("should treat CJK-prefixed English words as character-based truncation", () => {
+  it("should truncate CJK-prefixed English text when non-CJK limit is exceeded", () => {
     const result = truncateNoteText(
       "这是中文开头的英文内容very long text that goes on and on and on"
     );
-    expect(result.text.length).toBe(16);
+    expect(result.text).toBe("这是中文开头的英文内容very long text that goes on and ");
+    expect(result.text.length).toBe(43);
     expect(result.truncated).toBe(true);
-    expect(result.text).toBe("这是中文开头的英文内容very ");
   });
 });

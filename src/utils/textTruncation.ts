@@ -90,29 +90,55 @@ export function truncateAtBoundary(
   return truncated;
 }
 
-/**
- * Maximum number of CJK characters for note text display
- */
+/** Maximum number of CJK characters for note text display */
 const NOTE_TEXT_MAX_CHARS = 16;
 
-/**
- * Maximum number of non-CJK characters for note text display
- */
+/** Maximum number of non-CJK characters for note text display */
 const NOTE_TEXT_MAX_CHARS_NON_CJK = 32;
+
+/** Regex to detect CJK (Chinese, Japanese, Korean) characters */
+const CJK_REGEX = /[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/;
 
 /**
  * Check if text contains CJK (Chinese, Japanese, Korean) characters
  */
 function hasCJK(text: string): boolean {
-  return /[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/.test(text);
+  return CJK_REGEX.test(text);
+}
+
+/**
+ * Find the truncation index for mixed CJK + non-CJK text.
+ *
+ * Counts CJK and non-CJK characters separately, stopping when
+ * either limit is reached (CJK: 16, non-CJK: 32).
+ */
+function findMixedTruncationIndex(text: string): number {
+  let cjkCount = 0;
+  let nonCjkCount = 0;
+
+  for (let i = 0; i < text.length; i++) {
+    if (CJK_REGEX.test(text[i])) {
+      cjkCount++;
+    } else {
+      nonCjkCount++;
+    }
+
+    if (cjkCount > NOTE_TEXT_MAX_CHARS || nonCjkCount > NOTE_TEXT_MAX_CHARS_NON_CJK) {
+      return i;
+    }
+  }
+
+  return -1;
 }
 
 /**
  * Truncate note text for the Text Note label display.
  *
  * Rules:
- * - CJK text: max 16 characters
- * - Non-CJK text: max 32 characters
+ * - Pure CJK text: max 16 characters
+ * - Pure non-CJK text: max 32 characters
+ * - Mixed CJK/non-CJK: count each script type separately;
+ *   stop when either limit is reached (CJK: 16, non-CJK: 32).
  *
  * Returns both the truncated text and whether it was truncated (for fade-out).
  */
@@ -124,18 +150,31 @@ export function truncateNoteText(text: string): {
     return { text: "", truncated: false };
   }
 
-  if (hasCJK(text)) {
+  // Pure non-CJK path (fast path)
+  if (!hasCJK(text)) {
+    if (text.length <= NOTE_TEXT_MAX_CHARS_NON_CJK) {
+      return { text, truncated: false };
+    }
+    return { text: text.slice(0, NOTE_TEXT_MAX_CHARS_NON_CJK), truncated: true };
+  }
+
+  // Pure CJK path (fast path)
+  const cjkAtStart = CJK_REGEX.test(text[0]);
+  const allSameScript = cjkAtStart && text.split("").every((ch) => CJK_REGEX.test(ch));
+
+  if (allSameScript) {
     if (text.length <= NOTE_TEXT_MAX_CHARS) {
       return { text, truncated: false };
     }
     return { text: text.slice(0, NOTE_TEXT_MAX_CHARS), truncated: true };
   }
 
-  // Non-CJK: truncate to max characters
-  if (text.length <= NOTE_TEXT_MAX_CHARS_NON_CJK) {
+  // Mixed CJK + non-CJK: count per script type
+  const truncateIndex = findMixedTruncationIndex(text);
+  if (truncateIndex === -1) {
     return { text, truncated: false };
   }
-  return { text: text.slice(0, NOTE_TEXT_MAX_CHARS_NON_CJK), truncated: true };
+  return { text: text.slice(0, truncateIndex), truncated: true };
 }
 
 /**
