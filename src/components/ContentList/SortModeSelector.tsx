@@ -2,7 +2,7 @@
  * SortModeSelector 组件
  *
  * 内容列表排序模式切换下拉选择器。
- * 提供四种排序模式：手动排序、按类型、按 Rapid ID、按正文。
+ * 提供四种排序模式：手动排序、按类型、按 Rapid ID、按内容。
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
