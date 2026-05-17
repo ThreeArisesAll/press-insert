@@ -38,9 +38,9 @@ const COPYQ_FILE_PREFIX: &str = "FILE:";
 const EXPORT_BUNDLE_MANIFEST_FILE: &str = "press-insert-custom-libraries.json";
 const EXPORT_BUNDLE_MEDIA_DIR: &str = "media";
 const IMPORTED_MEDIA_DIR_NAME: &str = "imported_media";
-const ZIP_MEMORY_LIMIT_RATIO_NUMERATOR: u64 = 30;
+const ZIP_MEMORY_LIMIT_RATIO_NUMERATOR: u64 = 25;
 const ZIP_MEMORY_LIMIT_RATIO_DENOMINATOR: u64 = 100;
-const FALLBACK_ZIP_MEMORY_LIMIT_BYTES: usize = 256 * 1024 * 1024;
+const FALLBACK_ZIP_MEMORY_LIMIT_BYTES: usize = 2 * 1024_usize * 1024 * 1024;
 const ZIP_READ_CHUNK_BYTES: usize = 64 * 1024;
 const ALLOWED_RESTORE_MEDIA_DIR_NAMES: [&str; 7] = [
     "clipboard_audios",
@@ -52,16 +52,16 @@ const ALLOWED_RESTORE_MEDIA_DIR_NAMES: [&str; 7] = [
     IMPORTED_MEDIA_DIR_NAME,
 ];
 
-const MAX_IMPORT_SIZE: usize = 50 * 1024 * 1024;
+const MAX_IMPORT_SIZE: usize = 64 * 1024 * 1024;
 const MAX_LIBRARY_NAME: usize = 50;
-const MAX_TEXT_LENGTH: usize = 200_000;
-const MAX_IMAGE_BYTES: usize = 10 * 1024 * 1024;
-const MAX_VIDEO_BYTES: usize = 30 * 1024 * 1024;
-const MAX_AUDIO_BYTES: usize = 30 * 1024 * 1024;
-const MAX_TOTAL_LIBRARIES: usize = 500;
-const MAX_TOTAL_CONTENTS: usize = 100_000;
-const MAX_EXPORT_WARNINGS: usize = 200;
-const IMPORT_IMAGE_FULL_SWEEP_THRESHOLD: usize = 500;
+const MAX_TEXT_LENGTH: usize = 256 * 1024;
+const MAX_IMAGE_BYTES: usize = 64 * 1024 * 1024;
+const MAX_VIDEO_BYTES: usize = 1024 * 1024 * 1024;
+const MAX_AUDIO_BYTES: usize = 256 * 1024 * 1024;
+const MAX_TOTAL_LIBRARIES: usize = 1000;
+const MAX_TOTAL_CONTENTS: usize = 1_000_000;
+const MAX_EXPORT_WARNINGS: usize = 100;
+const IMPORT_IMAGE_FULL_SWEEP_THRESHOLD: usize = 512;
 const DATA_TRANSFER_LICENSE_REQUIRED_MESSAGE: &str =
     "Import and export are unavailable on the free plan. Please activate your license, then try again.";
 
@@ -1050,7 +1050,35 @@ fn detect_device_memory_bytes() -> Option<u64> {
     }
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+fn detect_device_memory_bytes() -> Option<u64> {
+    use std::ffi::CString;
+    use std::mem;
+
+    let name = CString::new("hw.memsize").ok()?;
+    let mut value: u64 = 0;
+    let mut size: libc::size_t = mem::size_of::<u64>() as libc::size_t;
+
+    // SAFETY: sysctlbyname with hw.memsize writes a u64 to value.
+    // The buffer is correctly sized and the call has no side effects on other state.
+    let result = unsafe {
+        libc::sysctlbyname(
+            name.as_ptr(),
+            &mut value as *mut _ as *mut libc::c_void,
+            &mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+
+    if result == 0 {
+        Some(value)
+    } else {
+        None
+    }
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn detect_device_memory_bytes() -> Option<u64> {
     None
 }

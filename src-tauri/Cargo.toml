@@ -60,6 +60,7 @@ windows = { version = "0.58", features = [
 objc = "0.2"
 cocoa = "0.25"
 rdev = { version = "0.5.3", features = ["unstable_grab"] }
+libc = "0.2"
 
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 tauri-plugin-autostart = "2"

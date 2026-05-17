@@ -13,12 +13,14 @@ use tauri::{AppHandle, Emitter, Manager};
 
 const CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 const CLIPBOARD_LIBRARY_TYPE: &str = "clipboard";
-/// Maximum clipboard read size to prevent DoS attacks (100MB)
-const MAX_CLIPBOARD_READ_SIZE: usize = 100 * 1024 * 1024;
+/// Maximum clipboard read size to prevent DoS attacks
+const MAX_CLIPBOARD_READ_SIZE: usize = 1024 * 1024 * 1024;
 /// Hard cap for decoded image pixels to avoid OOM on very large screenshots.
-const MAX_CLIPBOARD_IMAGE_PIXELS: u64 = 24_000_000;
+const MAX_CLIPBOARD_IMAGE_PIXELS: u64 = 32 * 1024 * 1024;
 /// Hard cap for decoded RGBA bytes (width * height * 4).
-const MAX_CLIPBOARD_IMAGE_RAW_BYTES: u64 = 96 * 1024 * 1024;
+const MAX_CLIPBOARD_IMAGE_RAW_BYTES: u64 = 64 * 1024 * 1024;
+/// Maximum length of a single text entry. Must match data_exchange::MAX_TEXT_LENGTH.
+const MAX_TEXT_LENGTH: usize = 256 * 1024;
 const CLIPBOARD_POLL_RETRY_MS: u64 = 250;
 const CLIPBOARD_POLL_ACTIVE_MS: u64 = 250;
 const CLIPBOARD_POLL_BASE_IDLE_MS: u64 = 500;
@@ -893,6 +895,9 @@ impl ClipboardManager {
                 ClipboardContent::Text(text) => {
                     if text.trim().is_empty() {
                         return Ok(None);
+                    }
+                    if text.len() > MAX_TEXT_LENGTH {
+                        return Ok(Some(lib_id));
                     }
                     db.create_text_content_replacing_duplicates(lib_id, &text, &app_data_dir)
                         .map_err(|e| {
