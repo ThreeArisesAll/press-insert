@@ -45,7 +45,7 @@ impl WindowBehaviorMode {
 /// Input for setting window behavior
 #[derive(Debug, Deserialize)]
 pub struct SetWindowBehaviorInput {
-    pub mode: String,
+    pub mode: WindowBehaviorMode,
 }
 
 /// Current window state stored in app state
@@ -82,11 +82,11 @@ fn parse_persisted_window_geometry(value: &str) -> Option<PersistedWindowGeometr
     serde_json::from_str::<PersistedWindowGeometry>(value).ok()
 }
 
-fn should_close_to_tray(mode: &WindowBehaviorMode) -> bool {
-    matches!(
-        mode,
-        WindowBehaviorMode::Normal | WindowBehaviorMode::Minimize | WindowBehaviorMode::AlwaysOnTop
-    )
+fn should_close_to_tray(_mode: &WindowBehaviorMode) -> bool {
+    // Every existing mode closes to tray. When adding a variant that should NOT
+    // close to tray, change this to an explicit match so the compiler enforces
+    // the decision for each variant.
+    true
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -196,18 +196,11 @@ pub fn apply_window_behavior(
     mode: &WindowBehaviorMode,
 ) -> Result<(), String> {
     if let Some(window) = app_handle.get_webview_window("main") {
-        match mode {
-            WindowBehaviorMode::Normal => {
-                window.set_always_on_top(false).map_err(|e| e.to_string())?;
-                window.show().map_err(|e| e.to_string())?;
-            }
-            WindowBehaviorMode::Minimize => {
-                window.set_always_on_top(false).map_err(|e| e.to_string())?;
-            }
-            WindowBehaviorMode::AlwaysOnTop => {
-                window.set_always_on_top(true).map_err(|e| e.to_string())?;
-                window.show().map_err(|e| e.to_string())?;
-            }
+        window
+            .set_always_on_top(matches!(mode, WindowBehaviorMode::AlwaysOnTop))
+            .map_err(|e| e.to_string())?;
+        if !matches!(mode, WindowBehaviorMode::Minimize) {
+            window.show().map_err(|e| e.to_string())?;
         }
     }
     Ok(())
@@ -239,7 +232,9 @@ pub fn restore_main_window_for_interaction(
         let mut focus_boost_active = false;
 
         for attempt in 0..FOCUS_RETRY_COUNT {
-            let _ = window.unminimize();
+            if window.is_minimized().unwrap_or(false) {
+                let _ = window.unminimize();
+            }
             let _ = window.show();
 
             if !original_always_on_top
@@ -327,7 +322,6 @@ pub fn set_window_behavior_mode(
     app_handle: &AppHandle,
     mode: WindowBehaviorMode,
 ) -> Result<(), String> {
-    // Update stored state
     let state: State<WindowState> = app_handle.state();
     {
         let mut current_mode = state
@@ -337,10 +331,8 @@ pub fn set_window_behavior_mode(
         *current_mode = mode.clone();
     }
 
-    // Apply the behavior
     apply_window_behavior(app_handle, &mode)?;
 
-    // Persist directly through the database state owned by the app.
     crate::database::with_database(app_handle, |db| {
         db.set_setting(crate::database::SetSettingInput {
             key: WINDOW_BEHAVIOR_SETTING_KEY.to_string(),
@@ -349,8 +341,11 @@ pub fn set_window_behavior_mode(
         .map_err(|error| error.to_string())
     })?;
 
-    // Sync tray tooltip to reflect the new mode.
     crate::tray::update_tray_tooltip(app_handle, &mode);
+
+    app_handle
+        .emit("window-behavior-changed", mode.as_str())
+        .map_err(|e| e.to_string())?;
 
     Ok(())
 }
@@ -384,16 +379,9 @@ pub async fn set_window_behavior(
     app_handle: AppHandle,
     input: SetWindowBehaviorInput,
 ) -> Result<String, String> {
-    let mode = WindowBehaviorMode::from_str(&input.mode)
-        .ok_or("Invalid window behavior mode".to_string())?;
-
-    set_window_behavior_mode(&app_handle, mode)?;
-
-    // Emit event to frontend
-    app_handle
-        .emit("window-behavior-changed", &input.mode)
-        .map_err(|e| e.to_string())?;
-    Ok(input.mode)
+    let mode_str = input.mode.as_str().to_string();
+    set_window_behavior_mode(&app_handle, input.mode)?;
+    Ok(mode_str)
 }
 
 /// Get current window behavior mode
@@ -448,17 +436,6 @@ pub async fn toggle_always_on_top(app_handle: AppHandle) -> Result<bool, String>
 // Tray Icon Management
 // ============================================================================
 
-/// Create tray icon with menu items
-///
-/// This function is now a wrapper that calls the tray module's
-/// initialization. The actual implementation is in tray.rs.
-fn create_tray_icon(app_handle: &AppHandle) -> Result<(), String> {
-    // Tray is now initialized in main.rs setup via tray::init()
-    // This function is kept for backward compatibility
-    let _ = app_handle;
-    Ok(())
-}
-
 // ============================================================================
 // Initialization
 // ============================================================================
@@ -508,9 +485,6 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
         }
     }
 
-    // Create tray icon
-    let _ = create_tray_icon(app_handle);
-
     // Setup window close event handler
     // In Tauri 2.0, we use the window's on_window_event method
     if let Some(window) = app_handle.get_webview_window("main") {
@@ -557,40 +531,22 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
             let app_handle_clone = app_handle.clone();
             let window_clone = window.clone();
 
-            // Spawn a background task to periodically check window state
-            // This is necessary because Tauri doesn't provide a direct minimize event
-            // Note: This task runs for the app lifetime. The tokio runtime will clean it up
-            // when the app exits, so we don't need explicit cancellation here.
+            // Tauri 2.0 doesn't expose a minimize event, so poll instead.
+            // This task runs for the app lifetime; tokio cleans it up on exit.
             tauri::async_runtime::spawn(async move {
                 let mut was_minimized = false;
                 loop {
-                    tokio::time::sleep(tokio::time::Duration::from_millis(200)).await;
+                    tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
 
-                    // Check if window still exists before proceeding
-                    let app_handle = app_handle_clone.clone();
-                    let window = app_handle.get_webview_window("main");
-                    let window_clone = window.clone().unwrap_or_else(|| window_clone.clone());
-
-                    // Get current behavior mode
-                    let mode = get_stored_window_behavior(&app_handle_clone).unwrap_or_default();
-
-                    if mode == WindowBehaviorMode::Minimize {
-                        if let Ok(is_minimized) = window_clone.is_minimized() {
-                            if is_minimized && !was_minimized {
-                                // Window just got minimized
-                                let _ = window_clone.hide();
-                                was_minimized = true;
-                            } else if !is_minimized {
-                                was_minimized = false;
-                            }
+                    if let Ok(true) = window_clone.is_minimized() {
+                        let mode =
+                            get_stored_window_behavior(&app_handle_clone).unwrap_or_default();
+                        if mode == WindowBehaviorMode::Minimize && !was_minimized {
+                            let _ = window_clone.hide();
+                            was_minimized = true;
                         }
                     } else {
                         was_minimized = false;
-                    }
-
-                    // Exit loop if window was closed
-                    if window.is_none() {
-                        break;
                     }
                 }
             });

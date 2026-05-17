@@ -11,7 +11,7 @@ use crate::window::{
 use tauri::image::Image;
 use tauri::menu::{MenuBuilder, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{App, AppHandle, Emitter};
+use tauri::{App, AppHandle};
 
 // ============================================================================
 // Constants
@@ -170,22 +170,12 @@ fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent, _app_handle
         MENU_ITEM_MODE_NORMAL => {
             if let Err(e) = set_window_behavior_mode(app, WindowBehaviorMode::Normal) {
                 eprintln!("[Tray] Failed to switch window behavior to normal: {}", e);
-                return;
             }
-            let _ = app.emit(
-                "window-behavior-changed",
-                WindowBehaviorMode::Normal.as_str(),
-            );
         }
         MENU_ITEM_MODE_MINIMIZE => {
             if let Err(e) = set_window_behavior_mode(app, WindowBehaviorMode::Minimize) {
                 eprintln!("[Tray] Failed to switch window behavior to minimize: {}", e);
-                return;
             }
-            let _ = app.emit(
-                "window-behavior-changed",
-                WindowBehaviorMode::Minimize.as_str(),
-            );
         }
         MENU_ITEM_MODE_ALWAYS_ON_TOP => {
             if let Err(e) = set_window_behavior_mode(app, WindowBehaviorMode::AlwaysOnTop) {
@@ -193,12 +183,7 @@ fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent, _app_handle
                     "[Tray] Failed to switch window behavior to always-on-top: {}",
                     e
                 );
-                return;
             }
-            let _ = app.emit(
-                "window-behavior-changed",
-                WindowBehaviorMode::AlwaysOnTop.as_str(),
-            );
         }
         MENU_ITEM_QUIT => {
             app.exit(0);
