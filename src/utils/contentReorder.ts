@@ -70,8 +70,8 @@ const contentSortTextCollator = new Intl.Collator("en", {
   ignorePunctuation: true,
 });
 export const compareContentTextValue = (a: Content, b: Content): number => {
-  const textA = a.text_value ?? a.note_text ?? "";
-  const textB = b.text_value ?? b.note_text ?? "";
+  const textA = a.note_text ?? a.text_value ?? "";
+  const textB = b.note_text ?? b.text_value ?? "";
   return contentSortTextCollator.compare(textA, textB) || compareContentPosition(a, b);
 };
 
