@@ -213,16 +213,20 @@ describe("contentReorder block selection helpers", () => {
       expect(sorted.map((content) => content.text_value)).toEqual(["Apple", "Banana", "Cherry"]);
     });
 
-    it("content mode falls back to note_text when text_value is null", () => {
+    it("content mode puts items with note_text first, then text type, then non-text", () => {
       const sorted = sortContentsForDisplay(
         [
           createMockContent({ id: 1, text_value: null, note_text: "Zebra" }),
           createMockContent({ id: 2, text_value: "Alpha" }),
           createMockContent({ id: 3, text_value: null, note_text: "Bravo" }),
+          createMockContent({ id: 4, content_type: "image", text_value: null }),
         ],
         "content",
       );
-      expect(sorted.map((content) => content.id)).toEqual([2, 3, 1]);
+      // Tier 1 (has note_text): 3(Bravo), 1(Zebra)
+      // Tier 2 (text type, no note): 2(Alpha)
+      // Tier 3 (non-text, no note): 4
+      expect(sorted.map((content) => content.id)).toEqual([3, 1, 2, 4]);
     });
 
     it("all modes keep starred items before non-starred", () => {

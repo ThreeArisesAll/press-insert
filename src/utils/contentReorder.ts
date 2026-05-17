@@ -70,9 +70,36 @@ const contentSortTextCollator = new Intl.Collator("en", {
   ignorePunctuation: true,
 });
 export const compareContentTextValue = (a: Content, b: Content): number => {
-  const textA = a.note_text ?? a.text_value ?? "";
-  const textB = b.note_text ?? b.text_value ?? "";
-  return contentSortTextCollator.compare(textA, textB) || compareContentPosition(a, b);
+  const aHasNote = (a.note_text ?? "").length > 0;
+  const bHasNote = (b.note_text ?? "").length > 0;
+
+  // Tier 1: items with note_text come before those without
+  if (aHasNote && !bHasNote) return -1;
+  if (!aHasNote && bHasNote) return 1;
+
+  // Both have note_text: sort by note_text
+  if (aHasNote && bHasNote) {
+    return (
+      contentSortTextCollator.compare(a.note_text!, b.note_text!) || compareContentPosition(a, b)
+    );
+  }
+
+  // Tier 2: neither has note_text, text type before non-text type
+  const aIsText = a.content_type === "text";
+  const bIsText = b.content_type === "text";
+  if (aIsText && !bIsText) return -1;
+  if (!aIsText && bIsText) return 1;
+
+  // Both are text type: sort by text_value
+  if (aIsText && bIsText) {
+    return (
+      contentSortTextCollator.compare(a.text_value ?? "", b.text_value ?? "") ||
+      compareContentPosition(a, b)
+    );
+  }
+
+  // Tier 3: both are non-text without note_text: stable fallback
+  return compareContentPosition(a, b);
 };
 
 /**
