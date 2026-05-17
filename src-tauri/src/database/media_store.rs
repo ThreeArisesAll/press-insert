@@ -1,4 +1,8 @@
 use super::*;
+use crate::file_utils;
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
+use base64::Engine as _;
+use std::sync::atomic::Ordering;
 
 pub(super) fn is_allowed_content_image_path(canonical_path: &Path, app_data_dir: &Path) -> bool {
     let allowed_dirs = [

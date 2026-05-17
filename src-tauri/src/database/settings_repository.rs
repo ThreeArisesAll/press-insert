@@ -1,4 +1,5 @@
 use super::*;
+use rusqlite::OptionalExtension;
 
 impl Database {
     pub fn get_setting(&self, key: &str) -> SqliteResult<Option<String>> {

@@ -1,8 +1,13 @@
 use super::*;
+use rusqlite::params_from_iter;
+use rusqlite::OptionalExtension;
+use std::fs;
+use std::path::PathBuf;
 
 impl Database {
     pub fn create_content(&self, input: CreateContentInput) -> SqliteResult<Content> {
-        let normalized_content_type = normalize_content_type(&input.content_type)?;
+        let normalized_content_type = ContentType::from_str(&input.content_type)
+            .map_err(rusqlite::Error::InvalidParameterName)?;
         let text_value = if normalized_content_type.is_text() {
             let text = require_non_empty_text("text_value", &input.text_value)?;
             if text.len() > MAX_TEXT_LENGTH {

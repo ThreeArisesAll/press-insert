@@ -1,4 +1,7 @@
 use super::*;
+use rusqlite::OptionalExtension;
+use std::fs;
+use std::path::PathBuf;
 
 impl Database {
     fn get_db_path(app_handle: &AppHandle) -> Result<PathBuf, String> {

@@ -1,13 +1,10 @@
-use crate::file_utils;
-use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use base64::Engine as _;
 use rusqlite::types::{FromSql, ToSql, ToSqlOutput};
-use rusqlite::{params, params_from_iter, Connection, OptionalExtension, Result as SqliteResult};
+use rusqlite::{params, Connection, Result as SqliteResult};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::path::Path;
+use std::sync::atomic::AtomicU64;
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
@@ -40,6 +37,7 @@ const CONTENT_VIDEO_DIR_NAME: &str = "content_videos";
 const CONTENT_AUDIO_DIR_NAME: &str = "content_audios";
 const DEFAULT_CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 const DEFAULT_CLIPBOARD_LIBRARY_TYPE: &str = "clipboard";
+const LIBRARY_TYPE_CUSTOM: &str = "custom";
 pub(crate) const MAX_LIBRARY_CONTENT_ITEMS: usize = 1000;
 static CONTENT_IMAGE_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
 const SQLITE_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
@@ -76,7 +74,7 @@ impl From<rusqlite::Error> for LibraryError {
 
 pub(crate) fn capped_library_item_limit(library_type: &str) -> Option<usize> {
     match library_type {
-        DEFAULT_CLIPBOARD_LIBRARY_TYPE | "custom" => Some(MAX_LIBRARY_CONTENT_ITEMS),
+        DEFAULT_CLIPBOARD_LIBRARY_TYPE | LIBRARY_TYPE_CUSTOM => Some(MAX_LIBRARY_CONTENT_ITEMS),
         _ => None,
     }
 }
@@ -194,16 +192,10 @@ impl ToSql for ContentType {
     }
 }
 
-/// Legacy normalization function for backward compatibility.
-/// Prefer using `ContentType::from_str()` directly.
-fn normalize_content_type(input: &str) -> Result<ContentType, rusqlite::Error> {
-    ContentType::from_str(input).map_err(rusqlite::Error::InvalidParameterName)
-}
-
 fn normalize_library_type(input: &str) -> Result<&'static str, LibraryError> {
     match input.trim().to_ascii_lowercase().as_str() {
-        "custom" => Ok("custom"),
-        "clipboard" => Ok("clipboard"),
+        LIBRARY_TYPE_CUSTOM => Ok(LIBRARY_TYPE_CUSTOM),
+        DEFAULT_CLIPBOARD_LIBRARY_TYPE => Ok(DEFAULT_CLIPBOARD_LIBRARY_TYPE),
         other => Err(LibraryError::InvalidInput(format!(
             "Invalid library_type '{}'. Supported values: custom, clipboard",
             other
@@ -245,7 +237,7 @@ fn normalize_optional_non_empty_text(
     }
 }
 
-fn normalize_tags(raw_tags: &[String]) -> Vec<String> {
+pub(crate) fn normalize_tags(raw_tags: &[String]) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut normalized = Vec::new();
 
@@ -685,6 +677,7 @@ pub async fn set_setting(app_handle: AppHandle, input: SetSettingInput) -> Resul
 mod tests {
     use super::*;
     use std::collections::HashSet;
+    use std::fs;
     use std::path::{Path, PathBuf};
     use std::sync::{Arc, Barrier};
     use std::thread;
