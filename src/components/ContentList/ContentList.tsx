@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentList 主组件模块
  *
  * 本模块包含 ContentList 主组件及其所有子模块的导出。
@@ -1546,7 +1546,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   // ============================================================
 
   const handleMiddleClickInsert = useCallback(async (contentId: number, e: React.MouseEvent) => {
-    if (e.defaultPrevented || inputModeRef.current !== "normal") {
+    if (e.defaultPrevented || e.button !== 1 || inputModeRef.current !== "normal") {
       return;
     }
 
