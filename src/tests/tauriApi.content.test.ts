@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getContent, toggleContentStar, updateContent } from "../api/tauri";
+import {
+  getContent,
+  getContents,
+  toggleContentStar,
+  updateContent,
+  deleteContent,
+  moveContentToLibrary,
+  reorderContents,
+} from "../api/tauri";
 import { createTestContent } from "./helpers/searchTestData";
 
 const mockInvoke = vi.fn();
@@ -8,77 +16,243 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => mockInvoke(...args),
 }));
 
-describe("tauri API content mutations", () => {
+describe("tauri API content operations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("merges unchanged editable fields from the latest content snapshot", async () => {
-    const existingContent = createTestContent({
-      id: 7,
-      text_value: "Original",
-      image_path: "old.png",
-      note_text: "note",
-    });
-    const updatedContent = {
-      ...existingContent,
-      text_value: "Updated",
-      updated_at: existingContent.updated_at + 1,
-    };
-
-    mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(updatedContent);
-
-    const result = await updateContent(7, { text_value: "Updated" });
-
-    expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_content", { id: 7 });
-    expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content", {
-      input: {
+  describe("updateContent", () => {
+    it("merges unchanged editable fields from the latest content snapshot", async () => {
+      const existingContent = createTestContent({
         id: 7,
+        text_value: "Original",
+        image_path: "old.png",
+        note_text: "note",
+      });
+      const updatedContent = {
+        ...existingContent,
         text_value: "Updated",
-        image_path: existingContent.image_path,
-        video_path: existingContent.video_path,
-        audio_path: existingContent.audio_path,
-        note_text: existingContent.note_text,
-      },
+        updated_at: existingContent.updated_at + 1,
+      };
+
+      mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(updatedContent);
+
+      const result = await updateContent(7, { text_value: "Updated" });
+
+      expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_content", { id: 7 });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content", {
+        input: {
+          id: 7,
+          text_value: "Updated",
+          image_path: existingContent.image_path,
+          video_path: existingContent.video_path,
+          audio_path: existingContent.audio_path,
+          note_text: existingContent.note_text,
+        },
+      });
+      expect(result).toEqual(updatedContent);
     });
-    expect(result).toEqual(updatedContent);
-  });
 
-  it("skips editable-field writes when only the star state changes", async () => {
-    const existingContent = createTestContent({
-      id: 9,
-      is_starred: false,
-    });
-    const updatedContent = {
-      ...existingContent,
-      is_starred: true,
-      updated_at: existingContent.updated_at + 1,
-    };
-
-    mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(updatedContent);
-
-    const result = await updateContent(9, { is_starred: true });
-
-    expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_content", { id: 9 });
-    expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content_starred", {
-      input: {
+    it("skips editable-field writes when only the star state changes", async () => {
+      const existingContent = createTestContent({
         id: 9,
+        is_starred: false,
+      });
+      const updatedContent = {
+        ...existingContent,
         is_starred: true,
-      },
+        updated_at: existingContent.updated_at + 1,
+      };
+
+      mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(updatedContent);
+
+      const result = await updateContent(9, { is_starred: true });
+
+      expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_content", { id: 9 });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content_starred", {
+        input: {
+          id: 9,
+          is_starred: true,
+        },
+      });
+      expect(mockInvoke).toHaveBeenCalledTimes(2);
+      expect(result).toEqual(updatedContent);
     });
-    expect(mockInvoke).toHaveBeenCalledTimes(2);
-    expect(result).toEqual(updatedContent);
+
+    it("updates position within the same library", async () => {
+      const content = createTestContent({ id: 5, position: 0 });
+
+      mockInvoke.mockResolvedValueOnce(content);
+      mockInvoke.mockResolvedValueOnce(undefined);
+
+      const result = await updateContent(5, { position: 3 });
+
+      expect(mockInvoke).toHaveBeenCalledWith("get_content", { id: 5 });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", {
+        input: { id: 5, position: 3 },
+      });
+      expect(result.position).toBe(3);
+    });
+
+    it("throws when content not found", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Content not found"));
+
+      await expect(updateContent(999, { text_value: "Updated" })).rejects.toThrow(
+        "Content 999 not found",
+      );
+    });
+
+    it("throws when position update fails after successful get", async () => {
+      const content = createTestContent({ id: 1 });
+
+      mockInvoke.mockResolvedValueOnce(content);
+      mockInvoke.mockRejectedValueOnce(new Error("Position update failed"));
+
+      await expect(updateContent(1, { position: 5 })).rejects.toThrow("Position update failed");
+    });
   });
 
-  it("returns null for not-found content lookup errors", async () => {
-    mockInvoke.mockRejectedValueOnce(new Error("No rows returned"));
+  describe("getContent", () => {
+    it("returns null for not-found content lookup errors", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("No rows returned"));
 
-    await expect(getContent(99)).resolves.toBeNull();
+      await expect(getContent(99)).resolves.toBeNull();
+    });
   });
 
-  it("throws a not-found error when toggling star on missing content", async () => {
-    mockInvoke.mockRejectedValueOnce(new Error("content not found"));
+  describe("getContents", () => {
+    it("fetches contents for a specific library", async () => {
+      const contents = [createTestContent({ id: 1, library_id: 5, text_value: "First" })];
 
-    await expect(toggleContentStar(42)).rejects.toThrow("Content 42 not found");
+      mockInvoke.mockResolvedValueOnce(contents);
+
+      const result = await getContents(5);
+
+      expect(mockInvoke).toHaveBeenCalledWith("get_contents", { libraryId: 5 });
+      expect(result).toEqual(contents);
+    });
+
+    it("throws when get_contents fails", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Library not found"));
+
+      await expect(getContents(999)).rejects.toThrow("Library not found");
+    });
+  });
+
+  describe("toggleContentStar", () => {
+    it("toggles star from false to true", async () => {
+      const unstarredContent = createTestContent({ id: 7, is_starred: false });
+      const starredContent = { ...unstarredContent, is_starred: true };
+
+      mockInvoke.mockResolvedValueOnce(unstarredContent).mockResolvedValueOnce(starredContent);
+
+      const result = await toggleContentStar(7);
+
+      expect(mockInvoke).toHaveBeenCalledWith("get_content", { id: 7 });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_starred", {
+        input: { id: 7, is_starred: true },
+      });
+      expect(result.is_starred).toBe(true);
+    });
+
+    it("toggles star from true to false", async () => {
+      const starredContent = createTestContent({ id: 7, is_starred: true });
+      const unstarredContent = { ...starredContent, is_starred: false };
+
+      mockInvoke.mockResolvedValueOnce(starredContent).mockResolvedValueOnce(unstarredContent);
+
+      const result = await toggleContentStar(7);
+
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_starred", {
+        input: { id: 7, is_starred: false },
+      });
+      expect(result.is_starred).toBe(false);
+    });
+
+    it("throws a not-found error when toggling star on missing content", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("content not found"));
+
+      await expect(toggleContentStar(42)).rejects.toThrow("Content 42 not found");
+    });
+
+    it("throws when update_content_starred fails", async () => {
+      const content = createTestContent({ id: 5, is_starred: false });
+
+      mockInvoke
+        .mockResolvedValueOnce(content)
+        .mockRejectedValueOnce(new Error("Star update failed"));
+
+      await expect(toggleContentStar(5)).rejects.toThrow("Star update failed");
+    });
+  });
+
+  describe("deleteContent", () => {
+    it("calls delete_content command", async () => {
+      mockInvoke.mockResolvedValueOnce(undefined);
+
+      await deleteContent(42);
+
+      expect(mockInvoke).toHaveBeenCalledWith("delete_content", { id: 42 });
+    });
+
+    it("throws when delete_content fails", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Delete operation failed"));
+
+      await expect(deleteContent(42)).rejects.toThrow("Delete operation failed");
+    });
+  });
+
+  describe("moveContentToLibrary", () => {
+    it("calls move_content_to_library for cross-library move", async () => {
+      const movedContent = createTestContent({
+        id: 10,
+        library_id: 2,
+        text_value: "Moved content",
+      });
+
+      mockInvoke.mockResolvedValueOnce(movedContent);
+
+      const result = await moveContentToLibrary(10, 2);
+
+      expect(mockInvoke).toHaveBeenCalledWith("move_content_to_library", {
+        input: { content_id: 10, new_library_id: 2 },
+      });
+      expect(mockInvoke).not.toHaveBeenCalledWith("update_content_position", expect.anything());
+      expect(result.library_id).toBe(2);
+    });
+
+    it("throws when cross-library move fails", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Move operation failed"));
+
+      await expect(moveContentToLibrary(1, 2)).rejects.toThrow("Move operation failed");
+    });
+  });
+
+  describe("reorderContents", () => {
+    it("updates all positions", async () => {
+      mockInvoke.mockResolvedValueOnce(undefined).mockResolvedValueOnce(undefined);
+
+      await reorderContents([1, 2]);
+
+      expect(mockInvoke).toHaveBeenCalledTimes(2);
+      expect(mockInvoke).toHaveBeenNthCalledWith(1, "update_content_position", {
+        input: { id: 1, position: 0 },
+      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content_position", {
+        input: { id: 2, position: 1 },
+      });
+    });
+
+    it("handles empty content ID list", async () => {
+      await reorderContents([]);
+
+      expect(mockInvoke).not.toHaveBeenCalled();
+    });
+
+    it("throws when position update fails", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Position update failed"));
+
+      await expect(reorderContents([1, 2])).rejects.toThrow("Position update failed");
+    });
   });
 });
