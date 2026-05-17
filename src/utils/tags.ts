@@ -1,5 +1,10 @@
+import { MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../constants/limits";
+
 export function normalizeTag(raw: string): string {
   const trimmed = raw.trim().replace(/^#+/, "").toLowerCase();
+  if (trimmed.length > MAX_TAG_LENGTH) {
+    return trimmed.slice(0, MAX_TAG_LENGTH);
+  }
   return trimmed;
 }
 
@@ -14,6 +19,9 @@ export function normalizeTags(rawTags: string[]): string[] {
     }
     if (seen.has(tag)) {
       continue;
+    }
+    if (normalized.length >= MAX_TAGS_PER_CONTENT) {
+      break;
     }
     seen.add(tag);
     normalized.push(tag);

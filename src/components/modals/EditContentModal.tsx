@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { useModalStore, useContentStore, useAppStore } from "../../store";
+import { useModalStore, useContentStore, useAppStore, useNotificationStore } from "../../store";
 import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
@@ -21,6 +21,8 @@ import { resolveImageSrc } from "../../utils/imageSrc";
 import { setContentTags } from "../../api/tauri";
 import { formatTagsInput, parseTagsInput } from "../../utils/tags";
 import { useI18n } from "../../i18n";
+import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../../constants/limits";
+import { validateMediaFile } from "../../utils/contentImage";
 
 type EditFormState = {
   textContent: string;
@@ -305,6 +307,13 @@ export function EditContentModal(): React.JSX.Element | null {
         return;
       }
 
+      const error = validateMediaFile(file, "image");
+      if (error) {
+        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        e.target.value = "";
+        return;
+      }
+
       revokeBlobUrl(imagePreviewUrl);
       setImagePreviewUrl(URL.createObjectURL(file));
       setSelectedImageFile(file);
@@ -317,6 +326,13 @@ export function EditContentModal(): React.JSX.Element | null {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) {
+        return;
+      }
+
+      const error = validateMediaFile(file, "video");
+      if (error) {
+        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        e.target.value = "";
         return;
       }
 
@@ -333,6 +349,13 @@ export function EditContentModal(): React.JSX.Element | null {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) {
+        return;
+      }
+
+      const error = validateMediaFile(file, "audio");
+      if (error) {
+        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        e.target.value = "";
         return;
       }
 
@@ -355,6 +378,32 @@ export function EditContentModal(): React.JSX.Element | null {
 
   const handleSave = useCallback(async () => {
     if (editingContentId === null || !editingContent) {
+      return;
+    }
+
+    const parsedTags = parseTagsInput(tagsInput);
+
+    if (editingContent.content_type === "text" && textContent.length > MAX_TEXT_LENGTH) {
+      useNotificationStore.getState().enqueue({
+        message: `Text content exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`,
+        type: "error",
+      });
+      return;
+    }
+
+    if (noteText.length > MAX_TEXT_LENGTH) {
+      useNotificationStore.getState().enqueue({
+        message: `Note text exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`,
+        type: "error",
+      });
+      return;
+    }
+
+    if (parsedTags.length > MAX_TAGS_PER_CONTENT) {
+      useNotificationStore.getState().enqueue({
+        message: `Too many tags. Maximum is ${MAX_TAGS_PER_CONTENT}.`,
+        type: "error",
+      });
       return;
     }
 
@@ -406,7 +455,6 @@ export function EditContentModal(): React.JSX.Element | null {
             updated_at: Date.now(),
           };
 
-      const parsedTags = parseTagsInput(tagsInput);
       let updatedWithTags = isDesktopApp ? updated : { ...updated, tags: parsedTags };
       if (isDesktopApp) {
         try {
@@ -582,6 +630,7 @@ export function EditContentModal(): React.JSX.Element | null {
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
                 placeholder={t("contentMedia.textNotePlaceholder")}
+                maxLength={MAX_TEXT_LENGTH}
                 className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
               />
             </div>

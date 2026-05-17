@@ -1,6 +1,7 @@
 import React from "react";
 import { Upload } from "../../icons";
 import { useI18n } from "../../../i18n";
+import { MAX_TEXT_LENGTH } from "../../../constants/limits";
 
 type MediaContentFieldProps = {
   inputId: string;
@@ -89,6 +90,7 @@ export function MediaContentField({
           onChange={(e) => onNoteChange(e.target.value)}
           placeholder={notePlaceholder}
           autoFocus={autoFocusNoteInput}
+          maxLength={MAX_TEXT_LENGTH}
           className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
         />
       </div>

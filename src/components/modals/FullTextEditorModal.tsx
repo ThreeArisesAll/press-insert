@@ -3,6 +3,7 @@ import { useModalStore } from "../../store";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import { placeTextCursorAtEnd } from "./shared/placeTextCursorAtEnd";
 import { useI18n } from "../../i18n";
+import { MAX_TEXT_LENGTH } from "../../constants/limits";
 
 /**
  * FullTextEditorModal Component
@@ -57,7 +58,7 @@ export const FullTextEditorModal: React.FC = () => {
         shouldPlaceCursorAtEndRef.current = false;
       }
     },
-    [longTextEditValue]
+    [longTextEditValue],
   );
 
   const handleClose = useCallback(() => {
@@ -101,6 +102,7 @@ export const FullTextEditorModal: React.FC = () => {
         className="block w-full h-[65vh] p-4 text-sm bg-surface rounded-xl resize-none overflow-y-auto scrollbar-hide transition-colors duration-200 perfect-flat"
         data-modal-autofocus
         autoFocus
+        maxLength={MAX_TEXT_LENGTH}
       />
     </ModalTemplate>
   );

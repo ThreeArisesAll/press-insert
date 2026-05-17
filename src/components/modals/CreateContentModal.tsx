@@ -22,6 +22,9 @@ import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { parseTagsInput } from "../../utils/tags";
 import { useI18n } from "../../i18n";
+import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../../constants/limits";
+import { useNotificationStore } from "../../store";
+import { validateMediaFile } from "../../utils/contentImage";
 
 type ContentType = Content["content_type"];
 
@@ -240,6 +243,13 @@ export function CreateContentModal(): React.JSX.Element {
         return;
       }
 
+      const error = validateMediaFile(file, "image");
+      if (error) {
+        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        e.target.value = "";
+        return;
+      }
+
       revokeBlobUrl(imagePreviewUrl);
       setImagePreviewUrl(URL.createObjectURL(file));
       setSelectedImageFile(file);
@@ -312,6 +322,13 @@ export function CreateContentModal(): React.JSX.Element {
         return;
       }
 
+      const error = validateMediaFile(file, "video");
+      if (error) {
+        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        e.target.value = "";
+        return;
+      }
+
       revokeBlobUrl(videoPreviewUrl);
       setSelectedVideoFile(file);
       setVideoPreviewUrl(URL.createObjectURL(file));
@@ -324,6 +341,13 @@ export function CreateContentModal(): React.JSX.Element {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) {
+        return;
+      }
+
+      const error = validateMediaFile(file, "audio");
+      if (error) {
+        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        e.target.value = "";
         return;
       }
 
@@ -377,6 +401,30 @@ export function CreateContentModal(): React.JSX.Element {
     }
 
     const parsedTags = parseTagsInput(tagsInput);
+
+    if (contentType === "text" && textContent.length > MAX_TEXT_LENGTH) {
+      useNotificationStore.getState().enqueue({
+        message: `Text content exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`,
+        type: "error",
+      });
+      return;
+    }
+
+    if (noteText.length > MAX_TEXT_LENGTH) {
+      useNotificationStore.getState().enqueue({
+        message: `Note text exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`,
+        type: "error",
+      });
+      return;
+    }
+
+    if (parsedTags.length > MAX_TAGS_PER_CONTENT) {
+      useNotificationStore.getState().enqueue({
+        message: `Too many tags. Maximum is ${MAX_TAGS_PER_CONTENT}.`,
+        type: "error",
+      });
+      return;
+    }
 
     let persistedImagePath: string | null = null;
     if (contentType === "image") {
@@ -572,6 +620,7 @@ export function CreateContentModal(): React.JSX.Element {
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             placeholder={t("contentMedia.textNotePlaceholder")}
+            maxLength={MAX_TEXT_LENGTH}
             className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
           />
         </div>

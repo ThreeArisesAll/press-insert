@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, memo } from "react";
 import { useModalStore, type LongTextEditSource } from "../../../store";
 import { placeTextCursorAtEnd } from "./placeTextCursorAtEnd";
 import { useI18n } from "../../../i18n";
+import { MAX_TEXT_LENGTH } from "../../../constants/limits";
 
 const ExpandIcon = memo(() => (
   <svg
@@ -114,6 +115,7 @@ export const TextareaWithExpandButton = memo(
           className={className ?? defaultClassName}
           data-modal-autofocus={autoFocus ? true : undefined}
           autoFocus={autoFocus}
+          maxLength={MAX_TEXT_LENGTH}
         />
         <button
           type="button"
