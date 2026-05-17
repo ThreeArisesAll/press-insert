@@ -175,7 +175,6 @@ impl InsertPart {
     }
 }
 
-#[cfg_attr(windows, allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ClipboardWriteMode {
     Text,
@@ -985,7 +984,7 @@ fn copy_image_to_clipboard_with_mode(image_path: &str) -> Result<ClipboardWriteM
             );
 
             #[cfg(windows)]
-            copy_image_path_to_file_list_clipboard_windows(image_path)?;
+            copy_file_path_to_file_list_clipboard_windows(image_path)?;
 
             #[cfg(not(windows))]
             copy_file_path_to_file_list_clipboard_cross_platform(image_path)?;
@@ -993,11 +992,6 @@ fn copy_image_to_clipboard_with_mode(image_path: &str) -> Result<ClipboardWriteM
             Ok(ClipboardWriteMode::FileList)
         }
     }
-}
-
-#[allow(dead_code)]
-pub fn copy_image_to_clipboard_internal(image_path: &str) -> Result<(), String> {
-    copy_image_to_clipboard_with_mode(image_path).map(|_| ())
 }
 
 fn copy_media_file_to_clipboard_internal(
@@ -1042,22 +1036,20 @@ fn copy_insert_part_to_clipboard_with_mode(
     }
 }
 
-pub fn copy_insert_part_to_clipboard(part: &InsertPart) -> Result<(), String> {
-    copy_insert_part_to_clipboard_with_mode(part).map(|_| ())
-}
-
 fn is_media_path_unavailable_error(error: &str) -> bool {
-    let error_lower = error.to_ascii_lowercase();
-    error_lower.contains("path is empty")
-        || error_lower.contains("no image path")
-        || error_lower.contains("no video path")
-        || error_lower.contains("no audio path")
-        || error_lower.contains("file not found")
-        || error_lower.contains("failed to resolve file path")
+    error.contains("path is empty")
+        || error.contains("no image path")
+        || error.contains("no video path")
+        || error.contains("no audio path")
+        || error.contains("file not found")
+        || error.contains("Failed to resolve file path")
 }
 
-fn should_skip_media_prepare_error(content_type: &str, error: &str) -> bool {
-    matches!(content_type, "image" | "video" | "audio") && is_media_path_unavailable_error(error)
+fn should_skip_media_prepare_error(
+    content_type: crate::database::ContentType,
+    error: &str,
+) -> bool {
+    content_type.is_media() && is_media_path_unavailable_error(error)
 }
 
 fn should_skip_insert_part_copy_error(part: &InsertPart, error: &str) -> bool {
@@ -1177,11 +1169,6 @@ fn copy_file_path_to_file_list_clipboard_windows(file_path: &str) -> Result<(), 
     Ok(())
 }
 
-#[cfg(windows)]
-fn copy_image_path_to_file_list_clipboard_windows(image_path: &str) -> Result<(), String> {
-    copy_file_path_to_file_list_clipboard_windows(image_path)
-}
-
 fn render_template_text(
     text: &str,
     template_values: &HashMap<String, String>,
@@ -1196,8 +1183,8 @@ fn prepare_insert_part_from_content(
 ) -> Result<InsertPart, String> {
     // Resolve the payload from the stored content only. The target app is not
     // consulted to guess whether text/image/video/audio paste is "supported".
-    match content.content_type.as_str() {
-        "text" => {
+    match content.content_type {
+        crate::database::ContentType::Text => {
             let text = content
                 .text_value
                 .as_deref()
@@ -1205,25 +1192,21 @@ fn prepare_insert_part_from_content(
             let rendered_text = render_template_text(text, template_values)?;
             Ok(InsertPart::Text(rendered_text))
         }
-        "image" => content
+        crate::database::ContentType::Image => content
             .image_path
             .clone()
             .map(InsertPart::ImagePath)
             .ok_or_else(|| "Content has no image path".to_string()),
-        "video" => content
+        crate::database::ContentType::Video => content
             .video_path
             .clone()
             .map(InsertPart::VideoPath)
             .ok_or_else(|| "Content has no video path".to_string()),
-        "audio" => content
+        crate::database::ContentType::Audio => content
             .audio_path
             .clone()
             .map(InsertPart::AudioPath)
             .ok_or_else(|| "Content has no audio path".to_string()),
-        _ => Err(format!(
-            "Unsupported content type: {}",
-            content.content_type
-        )),
     }
 }
 
@@ -1273,26 +1256,42 @@ pub const COMBO_FOCUS_STABILIZE_WAIT_MS: u64 = 100;
 pub const COMBO_TRANSITION_WAIT_MS: u64 = 100;
 
 pub fn get_insert_flow_thresholds(is_image_content: bool) -> InsertFlowThresholds {
-    if is_image_content {
-        InsertFlowThresholds {
-            clipboard_ready_timeout_ms: IMAGE_CLIPBOARD_READY_TIMEOUT_MS,
-            clipboard_poll_interval_ms: IMAGE_CLIPBOARD_POLL_INTERVAL_MS,
-            focus_confirm_timeout_ms: IMAGE_FOCUS_CONFIRM_TIMEOUT_MS,
-            focus_poll_interval_ms: IMAGE_FOCUS_POLL_INTERVAL_MS,
-            focus_unconfirmable_wait_ms: IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS,
-            image_focus_stability_timeout_ms: IMAGE_FOCUS_STABILITY_TIMEOUT_MS,
-            post_paste_restore_delay_ms: IMAGE_POST_PASTE_RESTORE_DELAY_MS,
-        }
-    } else {
-        InsertFlowThresholds {
-            clipboard_ready_timeout_ms: TEXT_CLIPBOARD_READY_TIMEOUT_MS,
-            clipboard_poll_interval_ms: TEXT_CLIPBOARD_POLL_INTERVAL_MS,
-            focus_confirm_timeout_ms: TEXT_FOCUS_CONFIRM_TIMEOUT_MS,
-            focus_poll_interval_ms: TEXT_FOCUS_POLL_INTERVAL_MS,
-            focus_unconfirmable_wait_ms: TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS,
-            image_focus_stability_timeout_ms: TEXT_FOCUS_STABILITY_TIMEOUT_MS,
-            post_paste_restore_delay_ms: TEXT_POST_PASTE_RESTORE_DELAY_MS,
-        }
+    InsertFlowThresholds {
+        clipboard_ready_timeout_ms: if is_image_content {
+            IMAGE_CLIPBOARD_READY_TIMEOUT_MS
+        } else {
+            TEXT_CLIPBOARD_READY_TIMEOUT_MS
+        },
+        clipboard_poll_interval_ms: if is_image_content {
+            IMAGE_CLIPBOARD_POLL_INTERVAL_MS
+        } else {
+            TEXT_CLIPBOARD_POLL_INTERVAL_MS
+        },
+        focus_confirm_timeout_ms: if is_image_content {
+            IMAGE_FOCUS_CONFIRM_TIMEOUT_MS
+        } else {
+            TEXT_FOCUS_CONFIRM_TIMEOUT_MS
+        },
+        focus_poll_interval_ms: if is_image_content {
+            IMAGE_FOCUS_POLL_INTERVAL_MS
+        } else {
+            TEXT_FOCUS_POLL_INTERVAL_MS
+        },
+        focus_unconfirmable_wait_ms: if is_image_content {
+            IMAGE_FOCUS_UNCONFIRMABLE_WAIT_MS
+        } else {
+            TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS
+        },
+        image_focus_stability_timeout_ms: if is_image_content {
+            IMAGE_FOCUS_STABILITY_TIMEOUT_MS
+        } else {
+            TEXT_FOCUS_STABILITY_TIMEOUT_MS
+        },
+        post_paste_restore_delay_ms: if is_image_content {
+            IMAGE_POST_PASTE_RESTORE_DELAY_MS
+        } else {
+            TEXT_POST_PASTE_RESTORE_DELAY_MS
+        },
     }
 }
 
@@ -1362,7 +1361,8 @@ fn prepare_combo_insert_parts(
     parts: Option<Vec<InsertPartInput>>,
     template_values: &HashMap<String, String>,
 ) -> Result<Vec<InsertPart>, String> {
-    let mut sequence_parts = Vec::new();
+    let capacity = parts.as_ref().map_or(0, |v| v.len());
+    let mut sequence_parts = Vec::with_capacity(capacity);
 
     if let Some(parts) = parts {
         for part in parts {
@@ -2354,25 +2354,7 @@ fn format_insert_sequence_part_error(
 
 fn detect_skippable_media_payload_error(part: &InsertPart) -> Option<String> {
     match part {
-        InsertPart::ImagePath(path) => {
-            if path.trim().is_empty() {
-                return Some("Image path is empty".to_string());
-            }
-
-            let path_ref = Path::new(path);
-            if !path_ref.exists() {
-                return Some(format!("Image file not found: {}", path));
-            }
-
-            #[cfg(not(windows))]
-            {
-                if let Err(error) = fs::canonicalize(path_ref) {
-                    return Some(format!("Failed to resolve file path: {}", error));
-                }
-            }
-
-            None
-        }
+        InsertPart::ImagePath(path) => detect_skippable_file_media_error("Image", path),
         InsertPart::VideoPath(path) => detect_skippable_file_media_error("Video", path),
         InsertPart::AudioPath(path) => detect_skippable_file_media_error("Audio", path),
         InsertPart::Text(_) => None,
@@ -2418,7 +2400,7 @@ async fn paste_sequence_part(
                 "copy",
                 error_part_label,
                 part_index,
-                &error.to_string(),
+                &error,
             ));
         }
     };
@@ -2941,7 +2923,7 @@ pub async fn copy_and_paste_content(
     let insert_part = match prepare_insert_part_from_content(&content, &template_values) {
         Ok(part) => part,
         Err(error) => {
-            if should_skip_media_prepare_error(content.content_type.as_str(), &error) {
+            if should_skip_media_prepare_error(content.content_type, &error) {
                 eprintln!(
                     "[copy_and_paste_content] Skipping content {} (type={}) due to unavailable media payload: {}",
                     content_id, content.content_type, error
@@ -3249,7 +3231,7 @@ mod tests {
     use super::{
         activate_main_window_input_flow, build_focus_restore_plan,
         build_insert_capability_diagnostics, copy_file_path_to_file_list_clipboard_windows,
-        copy_image_to_clipboard_internal, detect_skippable_media_payload_error,
+        copy_image_to_clipboard_with_mode, detect_skippable_media_payload_error,
         format_insert_sequence_part_error, get_insert_flow_thresholds,
         is_clipboard_ready_for_content, is_media_path_unavailable_error,
         preferred_clipboard_write_mode, prepare_combo_insert_parts,
@@ -3814,19 +3796,19 @@ mod tests {
     #[test]
     fn media_prepare_failures_are_skippable_for_single_insert() {
         assert!(should_skip_media_prepare_error(
-            "video",
+            ContentType::Video,
             "Content has no video path"
         ));
         assert!(should_skip_media_prepare_error(
-            "audio",
+            ContentType::Audio,
             "Content has no audio path"
         ));
         assert!(should_skip_media_prepare_error(
-            "image",
+            ContentType::Image,
             "Content has no image path"
         ));
         assert!(!should_skip_media_prepare_error(
-            "text",
+            ContentType::Text,
             "Content has no text value"
         ));
     }
@@ -4542,8 +4524,10 @@ mod tests {
         fs::write(&image_path, b"not-a-real-image-but-valid-file").expect("write test file");
 
         let path_str = image_path.to_string_lossy().to_string();
-        retry_clipboard_result(12, 30, || copy_image_to_clipboard_internal(&path_str))
-            .expect("copy image to clipboard");
+        retry_clipboard_result(12, 30, || {
+            copy_image_to_clipboard_with_mode(&path_str).map(|_| ())
+        })
+        .expect("copy image to clipboard");
 
         let mut files = Vec::<String>::new();
         let count = retry_clipboard_result(12, 30, || {
