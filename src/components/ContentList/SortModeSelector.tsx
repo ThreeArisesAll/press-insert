@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SortModeSelector 组件
  *
  * 内容列表排序模式切换下拉选择器。
@@ -138,7 +138,7 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
     <div
       ref={containerRef}
       className="relative shrink-0"
-      style={{ height: SORT_MODE_SELECTOR_HEIGHT, width: 128 }}
+      style={{ height: SORT_MODE_SELECTOR_HEIGHT }}
       onBlur={handleBlur}
       onKeyDown={handleContainerKeyDown}
       data-testid="sort-mode-selector"
@@ -194,7 +194,7 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
           role="listbox"
           aria-label={t("contentList.sortMode")}
           className={[
-            "absolute left-0 right-0 z-20 mt-1",
+            "absolute right-0 z-20 mt-2 w-[160px]",
             "bg-surface-variant border border-border/20 rounded-xl",
             "overflow-hidden",
           ].join(" ")}
