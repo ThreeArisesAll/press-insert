@@ -237,6 +237,18 @@ fn normalize_optional_non_empty_text(
     }
 }
 
+/// Truncates a string at a safe character boundary, avoiding splitting multi-byte characters
+pub(crate) fn truncate_at_char_boundary(text: &str, max_bytes: usize) -> &str {
+    if text.len() <= max_bytes {
+        return text;
+    }
+    let mut end = max_bytes;
+    while !text.is_char_boundary(end) && end > 0 {
+        end -= 1;
+    }
+    &text[..end]
+}
+
 pub(crate) fn normalize_tags(raw_tags: &[String]) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut normalized = Vec::new();
@@ -247,11 +259,7 @@ pub(crate) fn normalize_tags(raw_tags: &[String]) -> Vec<String> {
             continue;
         }
         let capped = if trimmed.len() > MAX_TAG_LENGTH {
-            let mut end = MAX_TAG_LENGTH;
-            while !trimmed.is_char_boundary(end) {
-                end -= 1;
-            }
-            trimmed[..end].to_string()
+            truncate_at_char_boundary(&trimmed, MAX_TAG_LENGTH).to_string()
         } else {
             trimmed
         };
@@ -1443,6 +1451,40 @@ mod tests {
             result.is_ok(),
             "update_content should accept text_value at exactly MAX_TEXT_LENGTH"
         );
+    }
+
+    #[test]
+    fn truncate_at_char_boundary_works_for_various_scenarios() {
+        // Test 1: Text shorter than max length
+        let short_text = "Hello world";
+        assert_eq!(truncate_at_char_boundary(short_text, 100), short_text);
+
+        // Test 2: Text exactly at max length
+        let exact_text = "abcdefghij"; // 10 bytes
+        assert_eq!(truncate_at_char_boundary(exact_text, 10), exact_text);
+
+        // Test 3: ASCII text truncated at exact boundary
+        let ascii_text = "Hello World!"; // 12 bytes
+        assert_eq!(truncate_at_char_boundary(ascii_text, 5), "Hello");
+
+        // Test 4: UTF-8 text with multi-byte characters (emojis, Chinese, etc.)
+        let emoji_text = "🎉🎉🎉"; // Each emoji is 4 bytes
+        assert_eq!(truncate_at_char_boundary(emoji_text, 4), "🎉");
+        assert_eq!(truncate_at_char_boundary(emoji_text, 6), "🎉🎉"); // 6 bytes would be in the middle of the 2nd emoji, but we go back to 4 bytes
+
+        // Test 5: Mixed text (ASCII + multi-byte)
+        let mixed_text = "Hello 你好 🌍";
+        let truncated = truncate_at_char_boundary(mixed_text, 10);
+        // Should not panic and should return valid UTF-8
+        assert!(std::str::from_utf8(truncated.as_bytes()).is_ok());
+        assert!(truncated.len() <= 10);
+        assert!(mixed_text.starts_with(truncated));
+
+        // Test 6: max_bytes=0 edge case
+        assert_eq!(truncate_at_char_boundary(short_text, 0), "");
+
+        // Test 7: Empty string
+        assert_eq!(truncate_at_char_boundary("", 10), "");
     }
 
     #[test]
