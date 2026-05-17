@@ -164,6 +164,11 @@ pub(crate) fn is_dev_super_license_key(license_key: &str) -> bool {
         .eq_ignore_ascii_case(DEV_SUPER_LICENSE_KEY)
 }
 
+#[cfg(debug_assertions)]
+fn is_super_license(license_key: Option<&str>) -> bool {
+    license_key.map(is_dev_super_license_key).unwrap_or(false)
+}
+
 /// HTTP client with timeout
 fn create_http_client() -> Client {
     Client::builder()
@@ -284,11 +289,9 @@ pub async fn validate_license_online(
 /// Validate license locally (for offline use)
 pub fn validate_license_offline(
     stored_machine_code: Option<&str>,
+    current_machine_code: &str,
     state: &LicenseState,
 ) -> Result<LicenseValidationResult, LicenseError> {
-    let current_machine_code = machine_id::get_machine_code()
-        .map_err(|_| LicenseError::ValidationError("failed to get machine code".to_string()))?;
-
     // Check if machine code matches
     let stored_machine_code = stored_machine_code.ok_or_else(|| {
         LicenseError::ValidationError("license is missing bound machine code".to_string())
@@ -393,6 +396,22 @@ pub fn record_validation_failure(state: &mut LicenseState) {
     state.last_failure_at = Some(current_unix_timestamp());
 }
 
+fn update_validation(
+    app_handle: &AppHandle,
+    is_active: bool,
+    last_validated_at: i64,
+) -> Result<(), String> {
+    use crate::database::UpdateLicenseValidationInput;
+    crate::database::with_database(app_handle, |db| {
+        db.update_license_validation(UpdateLicenseValidationInput {
+            is_active,
+            last_validated_at,
+        })
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -470,7 +489,11 @@ mod tests {
             machine_id::get_machine_code().expect("machine code should be available in tests");
         let mismatched_machine_code = format!("{}-mismatch", current_machine_code);
 
-        let result = validate_license_offline(Some(&mismatched_machine_code), &state);
+        let result = validate_license_offline(
+            Some(&mismatched_machine_code),
+            &current_machine_code,
+            &state,
+        );
         assert!(matches!(result, Err(LicenseError::MachineMismatch)));
     }
 
@@ -492,8 +515,9 @@ mod tests {
         let current_machine_code =
             machine_id::get_machine_code().expect("machine code should be available in tests");
 
-        let result = validate_license_offline(Some(&current_machine_code), &state)
-            .expect("offline validation should succeed");
+        let result =
+            validate_license_offline(Some(&current_machine_code), &current_machine_code, &state)
+                .expect("offline validation should succeed");
         assert!(result.valid);
         assert!(result.error.is_none());
     }
@@ -709,16 +733,8 @@ pub async fn validate_license_command(
         .ok_or_else(|| "license key is missing".to_string())?;
     #[cfg(debug_assertions)]
     if is_dev_super_license_key(&license_key) {
-        use crate::database::UpdateLicenseValidationInput;
         let now = current_unix_timestamp();
-        crate::database::with_database(&app_handle, |db| {
-            db.update_license_validation(UpdateLicenseValidationInput {
-                is_active: true,
-                last_validated_at: now,
-            })
-            .map(|_| ())
-            .map_err(|error| error.to_string())
-        })?;
+        update_validation(&app_handle, true, now)?;
 
         return Ok(LicenseValidationResult {
             valid: true,
@@ -740,15 +756,7 @@ pub async fn validate_license_command(
 
     // Enforce machine binding before attempting any network validation.
     if stored_machine_code.as_deref() != Some(machine_code.as_str()) {
-        use crate::database::UpdateLicenseValidationInput;
-        crate::database::with_database(&app_handle, |db| {
-            db.update_license_validation(UpdateLicenseValidationInput {
-                is_active: false,
-                last_validated_at: fallback_last_validated_at,
-            })
-            .map(|_| ())
-            .map_err(|error| error.to_string())
-        })?;
+        update_validation(&app_handle, false, fallback_last_validated_at)?;
 
         return Ok(LicenseValidationResult {
             valid: false,
@@ -774,17 +782,8 @@ pub async fn validate_license_command(
 
     match online_result {
         Ok(result) if result.valid => {
-            use crate::database::UpdateLicenseValidationInput;
             let now = current_unix_timestamp();
-
-            crate::database::with_database(&app_handle, |db| {
-                db.update_license_validation(UpdateLicenseValidationInput {
-                    is_active: true,
-                    last_validated_at: now,
-                })
-                .map(|_| ())
-                .map_err(|error| error.to_string())
-            })?;
+            update_validation(&app_handle, true, now)?;
 
             // If instance_id is returned, update it in database
             if let Some(ref instance_id) = result.instance_id {
@@ -799,55 +798,23 @@ pub async fn validate_license_command(
         }
         Ok(result) => {
             // Online response confirmed invalid license; do not fallback offline.
-            use crate::database::UpdateLicenseValidationInput;
-            crate::database::with_database(&app_handle, |db| {
-                db.update_license_validation(UpdateLicenseValidationInput {
-                    is_active: false,
-                    last_validated_at: fallback_last_validated_at,
-                })
-                .map(|_| ())
-                .map_err(|error| error.to_string())
-            })?;
+            update_validation(&app_handle, false, fallback_last_validated_at)?;
 
             Ok(result)
         }
         Err(_) => {
             // Network or transport failure: update failure counter then fallback offline.
             record_validation_failure(&mut state);
-            if let Some(last_failure_at) = state.last_failure_at {
-                crate::database::with_database(&app_handle, |db| {
-                    db.record_license_validation_failure(last_failure_at)
-                        .map(|_| ())
-                        .map_err(|error| error.to_string())
-                })?;
-            }
+            crate::database::with_database(&app_handle, |db| {
+                db.record_license_validation_failure(state.last_failure_at.unwrap())
+                    .map(|_| ())
+                    .map_err(|error| error.to_string())
+            })?;
 
-            match validate_license_offline(stored_machine_code.as_deref(), &state) {
-                Ok(result) => {
-                    if !result.valid {
-                        use crate::database::UpdateLicenseValidationInput;
-                        crate::database::with_database(&app_handle, |db| {
-                            db.update_license_validation(UpdateLicenseValidationInput {
-                                is_active: false,
-                                last_validated_at: fallback_last_validated_at,
-                            })
-                            .map(|_| ())
-                            .map_err(|error| error.to_string())
-                        })?;
-                    }
-
-                    Ok(result)
-                }
+            match validate_license_offline(stored_machine_code.as_deref(), &machine_code, &state) {
+                Ok(result) => Ok(result),
                 Err(error) => {
-                    use crate::database::UpdateLicenseValidationInput;
-                    crate::database::with_database(&app_handle, |db| {
-                        db.update_license_validation(UpdateLicenseValidationInput {
-                            is_active: false,
-                            last_validated_at: fallback_last_validated_at,
-                        })
-                        .map(|_| ())
-                        .map_err(|db_error| db_error.to_string())
-                    })?;
+                    update_validation(&app_handle, false, fallback_last_validated_at)?;
 
                     Ok(LicenseValidationResult {
                         valid: false,
@@ -872,12 +839,7 @@ pub async fn check_is_premium_command(app_handle: AppHandle) -> Result<bool, Str
     })?;
 
     #[cfg(debug_assertions)]
-    if license
-        .license_key
-        .as_deref()
-        .map(is_dev_super_license_key)
-        .unwrap_or(false)
-    {
+    if is_super_license(license.license_key.as_deref()) {
         return Ok(license.is_active);
     }
 
@@ -919,12 +881,7 @@ pub async fn get_license_info_command(app_handle: AppHandle) -> Result<LicenseIn
     })?;
 
     #[cfg(debug_assertions)]
-    if license
-        .license_key
-        .as_deref()
-        .map(is_dev_super_license_key)
-        .unwrap_or(false)
-    {
+    if is_super_license(license.license_key.as_deref()) {
         return Ok(LicenseInfo {
             is_active: license.is_active,
             is_premium: license.is_active,
