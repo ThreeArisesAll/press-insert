@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Chinese (Simplified) translation resource file.
  */
 
@@ -146,6 +146,8 @@ export const zh: I18nMessages = {
     sortByTypeDesc: "按内容类型排序",
     sortByRapidIdDesc: "按 Rapid ID 排序",
     sortByContentDesc: "按正文内容排序",
+    sortAsc: "升序",
+    sortDesc: "降序",
   },
 
   contentItem: {

@@ -5,6 +5,7 @@ import type { Content } from "../types";
 // ============================================================
 
 export type SortMode = "manual" | "content-type" | "rapid-id" | "content";
+export type SortDirection = "asc" | "desc";
 
 const CONTENT_TYPE_ORDER: Record<string, number> = {
   text: 0,
@@ -82,6 +83,7 @@ export const compareContentTextValue = (a: Content, b: Content): number => {
 export const sortContentsForDisplay = (
   contents: Content[],
   sortMode: SortMode = "manual",
+  direction: SortDirection = "asc",
 ): Content[] => {
   // Manual mode: contents from the store are always in position order,
   // so skip the O(n log n) sort entirely.
@@ -89,17 +91,19 @@ export const sortContentsForDisplay = (
     return [...contents];
   }
 
+  const dir = direction === "desc" ? -1 : 1;
+
   return [...contents].sort((a, b) => {
     const starGroup = compareContentStarGroup(a, b);
     if (starGroup !== 0) return starGroup;
 
     switch (sortMode) {
       case "content-type":
-        return compareContentType(a, b) || compareContentPosition(a, b);
+        return (compareContentType(a, b) || compareContentPosition(a, b)) * dir;
       case "rapid-id":
-        return compareContentRapidId(a, b);
+        return compareContentRapidId(a, b) * dir;
       case "content":
-        return compareContentTextValue(a, b);
+        return compareContentTextValue(a, b) * dir;
       default:
         return compareContentPosition(a, b);
     }

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Empty List Tests for ContentList
  *
  * Tests verify that:
@@ -67,7 +67,7 @@ vi.mock("../store", () => ({
         updateContent: typeof vi.fn;
         lastAddedContentId: number | null;
         clearLastAddedContentId: typeof vi.fn;
-      }) => unknown
+      }) => unknown,
     ) => {
       const state = {
         selectedContentId: mockSelectedContentId,
@@ -77,7 +77,7 @@ vi.mock("../store", () => ({
         clearLastAddedContentId: vi.fn(),
       };
       return selector ? selector(state) : state;
-    }
+    },
   ),
   useModalStore: vi.fn(
     (
@@ -85,7 +85,7 @@ vi.mock("../store", () => ({
         openEditContentModal: (...args: unknown[]) => unknown;
         openMoveContentModal: (...args: unknown[]) => unknown;
         openDeleteContentModal: (...args: unknown[]) => unknown;
-      }) => unknown
+      }) => unknown,
     ) => {
       const state = {
         openEditContentModal: mockOpenEditContentModal,
@@ -93,7 +93,7 @@ vi.mock("../store", () => ({
         openDeleteContentModal: mockOpenDeleteContentModal,
       };
       return selector ? selector(state) : state;
-    }
+    },
   ),
   useAppStore: vi.fn(
     (
@@ -101,7 +101,7 @@ vi.mock("../store", () => ({
         theme: string;
         inputMode: "normal" | "locate" | "combo" | "assemble";
         updateContent: typeof mockUpdateAppContent;
-      }) => unknown
+      }) => unknown,
     ) => {
       const state = {
         theme: "light",
@@ -109,31 +109,32 @@ vi.mock("../store", () => ({
         updateContent: mockUpdateAppContent,
       };
       return selector ? selector(state) : state;
-    }
+    },
   ),
   useProjectedDropPlacementStore: vi.fn(
     (selector: (state: typeof mockDropPlacementStore) => unknown) =>
-      selector(mockDropPlacementStore)
+      selector(mockDropPlacementStore),
   ),
   useContentDragSelectionStore: vi.fn(
     (selector: (state: typeof mockContentDragSelectionStore) => unknown) =>
-      selector(mockContentDragSelectionStore)
+      selector(mockContentDragSelectionStore),
   ),
   useSelectionStore: vi.fn(
     (
       selector?: (state: {
         selectedContentIds: number[];
         selectionScope: "content-list" | "search-results" | null;
-      }) => unknown
+      }) => unknown,
     ) => {
       const state = {
         selectedContentIds: mockSelectedContentIds,
         selectionScope: mockSelectionScope,
       };
       return selector ? selector(state) : state;
-    }
+    },
   ),
   useContentSortMode: () => "manual",
+  useContentSortDirection: () => "asc",
   useUIActions: () => ({ setContentSortMode: vi.fn() }),
 }));
 
@@ -196,7 +197,7 @@ describe("ContentList - Empty List Handling", () => {
         render(
           <DndContext onDragEnd={vi.fn()}>
             <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
-          </DndContext>
+          </DndContext>,
         );
       }).not.toThrow();
     });
@@ -205,7 +206,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       // The scroll container should still be rendered
@@ -217,7 +218,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       // MoreContentIndicator should be present
@@ -228,7 +229,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       // No draggable items should be present
@@ -246,7 +247,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       // When contents is empty, no items should be rendered
@@ -264,7 +265,7 @@ describe("ContentList - Empty List Handling", () => {
       const { rerender } = render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       // Initially, no items
@@ -280,7 +281,7 @@ describe("ContentList - Empty List Handling", () => {
       rerender(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       // Now items should be present
@@ -303,7 +304,7 @@ describe("ContentList - Empty List Handling", () => {
       const { rerender } = render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       // Initially, items are present
@@ -314,7 +315,7 @@ describe("ContentList - Empty List Handling", () => {
       rerender(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={[]} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       // Now no items should be present
@@ -342,7 +343,7 @@ describe("ContentList - Empty List Handling", () => {
             height={mockHeight}
             showContentItemTooltip
           />
-        </DndContext>
+        </DndContext>,
       );
 
       const textPreview = document.querySelector('[data-content-id="101"] p.text-xs.truncate');
@@ -376,7 +377,7 @@ describe("ContentList - Empty List Handling", () => {
             height={mockHeight}
             showContentItemTooltip
           />
-        </DndContext>
+        </DndContext>,
       );
 
       const textPreview = document.querySelector('[data-content-id="104"] p.text-xs.truncate');
@@ -410,7 +411,7 @@ describe("ContentList - Empty List Handling", () => {
               height={mockHeight}
               showContentItemTooltip={false}
             />
-          </DndContext>
+          </DndContext>,
         );
 
         const textPreview = document.querySelector('[data-content-id="102"] p.text-xs.truncate');
@@ -447,7 +448,7 @@ describe("ContentList - Empty List Handling", () => {
             height={mockHeight}
             showContentItemTooltip
           />
-        </DndContext>
+        </DndContext>,
       );
 
       const previewArea = screen
@@ -480,7 +481,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       expect(screen.getByAltText("Image preview")).toBeInTheDocument();
@@ -499,7 +500,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
@@ -535,7 +536,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       expect(screen.getByText("Image note preview text")).toBeInTheDocument();
@@ -555,7 +556,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
@@ -591,7 +592,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       expect(screen.getByTestId("video-thumbnail-play-icon")).toBeInTheDocument();
@@ -638,7 +639,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       const videoPreview = document.querySelector('[data-content-id="130"] p.text-xs.truncate');
@@ -665,7 +666,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       const textItem = document.querySelector('[data-content-id="4"]');
@@ -695,7 +696,7 @@ describe("ContentList - Empty List Handling", () => {
             libraryId={mockLibraryId}
             height={mockHeight}
           />
-        </DndContext>
+        </DndContext>,
       );
 
       const editButton = screen.getByRole("button", { name: "Edit" });
@@ -719,7 +720,7 @@ describe("ContentList - Empty List Handling", () => {
             libraryId={mockLibraryId}
             height={mockHeight}
           />
-        </DndContext>
+        </DndContext>,
       );
 
       const editButton = screen.getByRole("button", { name: "Edit" });
@@ -759,7 +760,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       const textItem = document.querySelector('[data-content-id="6"]');
@@ -796,7 +797,7 @@ describe("ContentList - Empty List Handling", () => {
       const { container } = render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       const secondRow = container.querySelector('[data-content-id="2"]');
@@ -824,7 +825,7 @@ describe("ContentList - Empty List Handling", () => {
       const { container } = render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       const secondRow = container.querySelector('[data-content-id="2"]');
@@ -858,7 +859,7 @@ describe("ContentList - Empty List Handling", () => {
               height={mockHeight}
               showContentItemTooltip
             />
-          </DndContext>
+          </DndContext>,
         );
 
         const aiButton = screen.getByRole("button", { name: "AI Actions" });
@@ -896,7 +897,7 @@ describe("ContentList - Empty List Handling", () => {
               height={mockHeight}
               showContentItemTooltip
             />
-          </DndContext>
+          </DndContext>,
         );
 
         const aiButton = screen.getByRole("button", { name: "AI Actions" });
@@ -928,7 +929,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       const contentItem = document.querySelector('[data-content-id="1"]');
@@ -940,7 +941,7 @@ describe("ContentList - Empty List Handling", () => {
           button: 1,
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
 
       await waitFor(() => {
@@ -957,7 +958,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       const contentItem = document.querySelector('[data-content-id="1"]');
@@ -969,7 +970,7 @@ describe("ContentList - Empty List Handling", () => {
           button: 1,
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
 
       expect(invoke).not.toHaveBeenCalled();
@@ -981,7 +982,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} />
-        </DndContext>
+        </DndContext>,
       );
 
       const contentItem = document.querySelector('[data-content-id="1"]');

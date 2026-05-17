@@ -1,4 +1,4 @@
-/**
+﻿/**
  * English translation resource file.
  * All user-facing text in the application.
  */
@@ -148,6 +148,8 @@ export const en = {
     sortByTypeDesc: "Sort by content type",
     sortByRapidIdDesc: "Sort by Rapid ID",
     sortByContentDesc: "Sort by text content",
+    sortAsc: "Ascending",
+    sortDesc: "Descending",
   },
 
   contentItem: {

@@ -7,6 +7,7 @@ import { ContentList } from "./components/ContentList";
 import { LicenseManager, NotificationCenter } from "./components";
 import { SearchPanel } from "./components/SearchPanel";
 import { SortModeSelector } from "./components/ContentList/SortModeSelector";
+import { SortDirectionToggle } from "./components/ContentList/SortDirectionToggle";
 import { EmptyState } from "./components/EmptyState";
 import { LoadingState } from "./components/LoadingState";
 import { LibraryDndContext } from "./components/LibraryDndContext";
@@ -31,6 +32,7 @@ import { useTauriEventListener } from "./hooks/useTauriEventListener";
 import {
   useAppStore,
   useContentSortMode,
+  useContentSortDirection,
   useModalStore,
   useContentStore,
   moveContentsBetweenLibraries,
@@ -167,6 +169,8 @@ const App = () => {
 
   const contentSortMode = useContentSortMode();
   const setContentSortMode = useAppStore((state) => state.setContentSortMode);
+  const contentSortDirection = useContentSortDirection();
+  const setContentSortDirection = useAppStore((state) => state.setContentSortDirection);
 
   // ========================================================================
   // Modal Store Selectors
@@ -655,14 +659,20 @@ const App = () => {
             isSearchActive={isSearchActive}
             resultCount={searchResults.length}
             rightSlot={
-              <SortModeSelector
-                sortMode={contentSortMode}
-                onChange={setContentSortMode}
-                disabled={currentContents.length === 0}
-              />
+              <div className="flex items-center gap-2">
+                <SortModeSelector
+                  sortMode={contentSortMode}
+                  onChange={setContentSortMode}
+                  disabled={currentContents.length === 0}
+                />
+                <SortDirectionToggle
+                  direction={contentSortDirection}
+                  onChange={setContentSortDirection}
+                  disabled={currentContents.length === 0 || contentSortMode === "manual"}
+                />
+              </div>
             }
           />
-
           {/* Content list area */}
           <div
             ref={contentListAreaRef}

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Real Empty List Tests for ContentList (with actual DnD Kit)
  *
  * These tests use the actual @dnd-kit libraries to verify real behavior
@@ -86,6 +86,7 @@ vi.mock("../store", () => ({
     sourceLibraryId: null as number | null,
   })),
   useContentSortMode: () => "manual",
+  useContentSortDirection: () => "asc",
   useUIActions: () => ({ setContentSortMode: vi.fn() }),
 }));
 

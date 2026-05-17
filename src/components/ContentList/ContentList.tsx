@@ -35,6 +35,7 @@ import {
   useProjectedDropPlacementStore,
   useSelectionStore,
   useContentSortMode,
+  useContentSortDirection,
 } from "../../store";
 import {
   clearContentSelectionInStores,
@@ -288,11 +289,12 @@ export const ContentList: React.FC<ContentListProps> = ({
   // Sort mode
   const contentSortMode = useContentSortMode();
   const isManualSort = contentSortMode === "manual";
+  const contentSortDirection = useContentSortDirection();
 
   // Sorting according to the current sort mode
   const sortedContents = useMemo(
-    () => sortContentsForDisplay(contents, contentSortMode),
-    [contents, contentSortMode],
+    () => sortContentsForDisplay(contents, contentSortMode, contentSortDirection),
+    [contents, contentSortMode, contentSortDirection],
   );
   const sortedContentIds = useMemo(
     () => sortedContents.map((content) => content.id),

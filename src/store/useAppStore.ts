@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Press Insert Application State Management
  * Uses Zustand to manage global application state
  */
@@ -25,6 +25,7 @@ import type {
   LicenseInfo,
 } from "../types";
 import type { SortMode } from "../utils/contentReorder";
+import type { SortDirection } from "../utils/contentReorder";
 
 // ============================================================================
 // Theme Utilities (Single Source of Truth)
@@ -173,6 +174,7 @@ interface AppStore {
   contentItemTooltipEnabled: boolean;
   contentSortMode: SortMode;
 
+  contentSortDirection: SortDirection;
   // ------------------------------------------------------------------------
   // Input State
   // ------------------------------------------------------------------------
@@ -213,6 +215,7 @@ interface AppStore {
   setContentItemTooltipEnabled: (enabled: boolean) => void;
   setContentSortMode: (mode: SortMode) => void;
 
+  setContentSortDirection: (direction: SortDirection) => void;
   // ------------------------------------------------------------------------
   // Input Actions
   // ------------------------------------------------------------------------
@@ -342,6 +345,7 @@ export const useAppStore = create<AppStore>()(
       contentItemTooltipEnabled: false,
       contentSortMode: "manual" as SortMode,
 
+      contentSortDirection: "asc" as SortDirection,
       // Input state
       inputMode: "normal",
       inputBuffer: "",
@@ -455,6 +459,7 @@ export const useAppStore = create<AppStore>()(
 
       setContentSortMode: (contentSortMode) => set({ contentSortMode }),
 
+      setContentSortDirection: (contentSortDirection) => set({ contentSortDirection }),
       // ====================================================================
       // Input Actions
       // ====================================================================
@@ -552,6 +557,7 @@ export const useAppStore = create<AppStore>()(
         autoAppendComboSpace: state.autoAppendComboSpace,
         contentItemTooltipEnabled: state.contentItemTooltipEnabled,
         contentSortMode: state.contentSortMode,
+        contentSortDirection: state.contentSortDirection,
         license: state.license,
         isPremium: state.isPremium,
         selectedLibraryId: state.selectedLibraryId, // Remember last active library
@@ -646,6 +652,8 @@ export const useIsPremium = () => useAppStore((state) => state.isPremium);
 /**
  * Get content sort mode
  */
+export const useContentSortDirection = () => useAppStore((state) => state.contentSortDirection);
+
 export const useContentSortMode = () => useAppStore((state) => state.contentSortMode);
 
 // ============================================================================
@@ -685,6 +693,7 @@ export const useUIActions = () =>
     setWindowBehavior: state.setWindowBehavior,
     setAutoAppendComboSpace: state.setAutoAppendComboSpace,
     setContentItemTooltipEnabled: state.setContentItemTooltipEnabled,
+    setContentSortDirection: state.setContentSortDirection,
     setContentSortMode: state.setContentSortMode,
   }));
 

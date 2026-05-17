@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, waitFor } from "./testUtils";
 import { DndContext } from "@dnd-kit/core";
@@ -97,6 +97,7 @@ vi.mock("../store", () => ({
     selector ? selector(mockState.appStoreState) : mockState.appStoreState,
   ),
   useContentSortMode: () => "manual",
+  useContentSortDirection: () => "asc",
   useUIActions: () => ({ setContentSortMode: vi.fn() }),
   useModalStore: vi.fn((selector?: (state: typeof mockState.modalStoreState) => unknown) =>
     selector ? selector(mockState.modalStoreState) : mockState.modalStoreState,

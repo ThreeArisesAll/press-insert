@@ -1,4 +1,4 @@
-export { useContentStore } from "./useContentStore";
+﻿export { useContentStore } from "./useContentStore";
 export { useLibraryStore } from "./useContentStore";
 export { moveContentBetweenLibraries } from "./useContentStore";
 export { moveContentsBetweenLibraries } from "./useContentStore";
@@ -42,6 +42,7 @@ export {
   useContentActions,
   useUIActions,
   useContentSortMode,
+  useContentSortDirection,
   useInputActions,
   useLicenseActions,
 } from "./useAppStore";
