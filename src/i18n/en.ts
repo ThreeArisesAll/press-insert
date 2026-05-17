@@ -148,7 +148,6 @@ export const en = {
     sortByTypeDesc: "Sort by content type",
     sortByRapidIdDesc: "Sort by Rapid ID",
     sortByContentDesc: "Sort by text content",
-    dragDisabled: "Switch to Manual sort to enable drag & drop",
   },
 
   contentItem: {

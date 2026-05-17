@@ -1709,14 +1709,6 @@ export const ContentList: React.FC<ContentListProps> = ({
 
         <TopContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
 
-        {!isManualSort && (
-          <div className="absolute top-2 left-2 right-2 z-10 flex justify-center pointer-events-none">
-            <span className="text-[11px] text-foreground-variant/60 bg-surface/80 px-2 py-0.5 rounded-full">
-              {t("contentList.dragDisabled")}
-            </span>
-          </div>
-        )}
-
         {dropLine.visible && (
           <div
             data-testid="drop-line-indicator"
