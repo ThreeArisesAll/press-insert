@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SortModeSelector 组件
  *
  * 内容列表排序模式切换下拉选择器。
@@ -74,18 +74,18 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative"
-      style={{ height: SORT_MODE_SELECTOR_HEIGHT }}
+      className="relative shrink-0"
+      style={{ height: SORT_MODE_SELECTOR_HEIGHT, width: 128 }}
       onBlur={handleBlur}
       data-testid="sort-mode-selector"
     >
       <button
         type="button"
         className={[
-          "flex items-center gap-1.5 w-full h-full px-2 text-xs",
-          "text-foreground-variant hover:text-foreground",
-          "bg-surface hover:bg-surface-hover active:bg-surface-active",
-          "rounded-md transition-colors duration-150",
+          "flex items-center gap-1.5 w-full h-full px-3 text-xs font-semibold whitespace-nowrap perfect-flat",
+          "text-foreground",
+          "bg-surface hover:bg-surface-variant",
+          "rounded-lg transition-colors duration-200",
           disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
         ].join(" ")}
         onClick={handleToggle}
@@ -110,7 +110,7 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
         <span className="truncate">{t(currentOption.labelKey)}</span>
         <svg
           className={[
-            "w-3 h-3 ml-auto shrink-0 transition-transform duration-150",
+            "w-3 h-3 ml-auto shrink-0 transition-transform duration-200",
             open ? "rotate-180" : "",
           ].join(" ")}
           viewBox="0 0 16 16"
@@ -131,36 +131,44 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
           aria-label={t("contentList.sortMode")}
           className={[
             "absolute left-0 right-0 z-20 mt-1",
-            "bg-surface border border-border rounded-md shadow-lg",
+            "bg-surface-variant border border-border/20 rounded-xl",
             "overflow-hidden",
           ].join(" ")}
           data-testid="sort-mode-dropdown"
         >
-          {SORT_OPTIONS.map((option) => {
-            const isActive = option.mode === sortMode;
-            return (
-              <button
-                key={option.mode}
-                type="button"
-                role="option"
-                aria-selected={isActive}
-                className={[
-                  "flex flex-col items-start w-full px-2.5 py-1.5 text-left",
-                  "transition-colors duration-100",
-                  isActive
-                    ? "bg-accent/10 text-accent"
-                    : "text-foreground hover:bg-surface-hover active:bg-surface-active",
-                ].join(" ")}
-                onClick={() => handleSelect(option.mode)}
-                data-testid={`sort-mode-option-${option.mode}`}
-              >
-                <span className="text-xs font-medium">{t(option.labelKey)}</span>
-                <span className="text-[11px] text-foreground-variant mt-0.5">
-                  {t(option.descKey)}
-                </span>
-              </button>
-            );
-          })}
+          <div className="overflow-y-auto p-1 scrollbar-hide">
+            {SORT_OPTIONS.map((option, index, array) => {
+              const isActive = option.mode === sortMode;
+              const isFirst = index === 0;
+              const isLast = index === array.length - 1;
+              return (
+                <button
+                  key={option.mode}
+                  type="button"
+                  role="option"
+                  aria-selected={isActive}
+                  className={[
+                    "flex flex-col items-start w-full px-2.5 py-1.5 text-left",
+                    "transition-colors duration-200 perfect-flat",
+                    isFirst ? "rounded-t-sm" : isLast ? "rounded-b-sm" : "",
+                    isActive ? "bg-secondary text-background" : "text-foreground hover:bg-primary",
+                  ].join(" ")}
+                  onClick={() => handleSelect(option.mode)}
+                  data-testid={`sort-mode-option-${option.mode}`}
+                >
+                  <span className="text-xs font-medium">{t(option.labelKey)}</span>
+                  <span
+                    className={[
+                      "text-[11px] mt-0.5",
+                      isActive ? "text-background/70" : "text-foreground/70",
+                    ].join(" ")}
+                  >
+                    {t(option.descKey)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ContentList 常量定义模块
  *
  * 本模块包含拖拽列表相关的所有常量配置，包括：
@@ -44,7 +44,7 @@ export const CONTENT_ITEM_TOOLTIP_MAX_LINES = 2;
 export const PAGE_JUMP_SIZE = 10;
 
 /** Sort mode selector height */
-export const SORT_MODE_SELECTOR_HEIGHT = 32;
+export const SORT_MODE_SELECTOR_HEIGHT = 40;
 
 // ============================================================
 // 自动滚动常量
