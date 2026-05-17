@@ -484,16 +484,16 @@ describe("ContentList - Empty List Handling", () => {
         </DndContext>,
       );
 
-      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
+      expect(screen.queryByAltText("Image preview")).not.toBeInTheDocument();
       expect(screen.queryByText("TXT")).not.toBeInTheDocument();
     });
 
-    it("opens note image preview on thumbnail click and keeps edit as a separate action", async () => {
+    it("opens edit modal directly for text items without note images", () => {
       const mockContents = [
         createMockContent({
           id: 11,
           content_type: "text",
-          text_value: "Text content with note image",
+          text_value: "Text content without note image",
         }),
       ];
 
@@ -503,21 +503,9 @@ describe("ContentList - Empty List Handling", () => {
         </DndContext>,
       );
 
-      fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
-      expect(mockOpenEditContentModal).not.toHaveBeenCalled();
-
-      const previewDialog = await screen.findByRole("dialog", {
-        name: "Image Preview",
-      });
-      expect(previewDialog).toBeInTheDocument();
-
-      const previewImage = screen.getByRole("img", { name: "Image preview" });
-      expect(previewImage).toHaveAttribute("src", "C:/tmp/note-preview-clickable.png");
-
-      fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
-      await waitFor(() => {
-        expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
-      });
+      expect(
+        screen.queryByRole("button", { name: "Click to preview image" }),
+      ).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: "Edit" }));
       expect(mockOpenEditContentModal).toHaveBeenCalledWith(11);

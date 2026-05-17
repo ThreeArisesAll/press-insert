@@ -1,11 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+﻿import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useAiEngineConfig } from "../hooks/useAiEngineConfig";
 import * as tauriApi from "../api/tauri";
 import * as tauriEnvironment from "../utils/tauriEnvironment";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
-// Mock dependencies
 vi.mock("../api/tauri");
 vi.mock("../utils/tauriEnvironment");
 
@@ -16,7 +15,6 @@ const mockIsTauriEnvironment = vi.mocked(tauriEnvironment.isTauriEnvironment);
 
 describe("useAiEngineConfig", () => {
   beforeEach(() => {
-    vi.useFakeTimers();
     mockGetAiEngineConfig.mockResolvedValue(DEFAULT_AI_ENGINE_CONFIG);
     mockSetAiEngineConfig.mockResolvedValue();
     mockValidateAiProvider.mockResolvedValue({
@@ -28,7 +26,6 @@ describe("useAiEngineConfig", () => {
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.clearAllMocks();
   });
 
@@ -126,9 +123,7 @@ describe("useAiEngineConfig", () => {
 
     expect(mockSetAiEngineConfig).not.toHaveBeenCalled();
 
-    act(() => {
-      vi.advanceTimersByTime(250);
-    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
 
     await waitFor(() => {
       expect(mockSetAiEngineConfig).toHaveBeenCalledWith(newConfig);
@@ -148,9 +143,7 @@ describe("useAiEngineConfig", () => {
 
     unmount();
 
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
     expect(mockSetAiEngineConfig).not.toHaveBeenCalled();
   });

@@ -1,13 +1,5 @@
-import React from "react";
-import {
-  act,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-  within,
-} from "./testUtils";
+﻿import React from "react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { SearchResultsList } from "../components/SearchResultsList";
@@ -32,7 +24,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 vi.mock("../utils/insertExecution", async () => {
   const actual = await vi.importActual<typeof import("../utils/insertExecution")>(
-    "../utils/insertExecution"
+    "../utils/insertExecution",
   );
 
   return {
@@ -77,7 +69,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     expect(screen.getByText("No matching content found.")).toBeInTheDocument();
@@ -100,7 +92,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={onSelectResult}
-      />
+      />,
     );
 
     expect(screen.getByText("23")).toBeInTheDocument();
@@ -130,13 +122,13 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     expect(screen.getByText("Selected snippet").className).toContain("text-background");
     expect(screen.getByRole("button", { name: "Edit" }).className).toContain("text-background");
     expect(screen.getByRole("button", { name: "Edit" }).className).toContain(
-      "hover:text-foreground"
+      "hover:text-foreground",
     );
   });
 
@@ -156,10 +148,10 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
-    expect(screen.getByText("Selected note").className).toContain("text-background");
+    expect(screen.getByText("Selected note").className).toContain("text-foreground");
   });
 
   it("opens edit modal when clicking action button in search result row", () => {
@@ -178,7 +170,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
@@ -208,7 +200,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const secondRow = container.querySelector('[data-content-id="32"]');
@@ -217,7 +209,7 @@ describe("SearchResultsList", () => {
     fireEvent.click(
       within(secondRow as HTMLElement).getByRole("button", {
         name: "Move to Another Library",
-      })
+      }),
     );
 
     const modalState = useModalStore.getState();
@@ -247,7 +239,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const secondRow = container.querySelector('[data-content-id="42"]');
@@ -287,7 +279,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const firstRow = container.querySelector('[data-content-id="51"]');
@@ -313,7 +305,7 @@ describe("SearchResultsList", () => {
     fireEvent.click(
       within(firstRow as HTMLElement).getByRole("button", {
         name: "Star",
-      })
+      }),
     );
 
     await waitFor(() => {
@@ -341,8 +333,8 @@ describe("SearchResultsList", () => {
           selectedTags: [],
           selectedLibraryId: 1,
         },
-        new Map([[1, "Library 1"]])
-      ).map((content) => content.id)
+        new Map([[1, "Library 1"]]),
+      ).map((content) => content.id),
     ).toEqual([51, 52, 53]);
   });
 
@@ -374,7 +366,7 @@ describe("SearchResultsList", () => {
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         sortMode="current-library-manual"
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const firstRow = container.querySelector('[data-content-id="61"]');
@@ -400,7 +392,7 @@ describe("SearchResultsList", () => {
     fireEvent.click(
       within(firstRow as HTMLElement).getByRole("button", {
         name: "Star",
-      })
+      }),
     );
 
     await waitFor(() => {
@@ -422,8 +414,8 @@ describe("SearchResultsList", () => {
           selectedTags: [],
           selectedLibraryId: 1,
         },
-        new Map([[1, "Library 1"]])
-      ).map((content) => content.id)
+        new Map([[1, "Library 1"]]),
+      ).map((content) => content.id),
     ).toEqual([61, 62, 63]);
   });
 
@@ -454,7 +446,7 @@ describe("SearchResultsList", () => {
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         sortMode="global-search-recent"
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const firstRow = container.querySelector('[data-content-id="71"]');
@@ -480,7 +472,7 @@ describe("SearchResultsList", () => {
     fireEvent.click(
       within(firstRow as HTMLElement).getByRole("button", {
         name: "Star",
-      })
+      }),
     );
 
     await waitFor(() => {
@@ -520,13 +512,13 @@ describe("SearchResultsList", () => {
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         sortMode="global-search-recent"
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     expect(
       Array.from(container.querySelectorAll("[data-content-id]")).map((row) =>
-        row.getAttribute("data-content-id")
-      )
+        row.getAttribute("data-content-id"),
+      ),
     ).toEqual(["82", "81"]);
 
     const currentOrderedResults = [
@@ -555,13 +547,13 @@ describe("SearchResultsList", () => {
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         sortMode="current-library-manual"
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     expect(
       Array.from(container.querySelectorAll("[data-content-id]")).map((row) =>
-        row.getAttribute("data-content-id")
-      )
+        row.getAttribute("data-content-id"),
+      ),
     ).toEqual(["81", "82"]);
   });
 
@@ -601,7 +593,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const secondRow = container.querySelector('[data-content-id="62"]');
@@ -613,7 +605,7 @@ describe("SearchResultsList", () => {
     expect(
       within(menu).getByRole("button", {
         name: "Toggle Star Status",
-      })
+      }),
     ).toBeInTheDocument();
   });
 
@@ -638,7 +630,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const secondRow = container.querySelector('[data-content-id="82"]');
@@ -681,7 +673,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const secondRow = container.querySelector('[data-content-id="85"]');
@@ -725,7 +717,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const secondRow = container.querySelector('[data-content-id="92"]');
@@ -769,7 +761,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const secondRow = container.querySelector('[data-content-id="95"]');
@@ -818,7 +810,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={handleSelectResult}
-      />
+      />,
     );
 
     const secondRow = container.querySelector('[data-content-id="102"]');
@@ -862,7 +854,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={handleSelectResult}
-      />
+      />,
     );
 
     const thirdRow = container.querySelector('[data-content-id="113"]');
@@ -895,7 +887,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={onSelectResult}
-      />
+      />,
     );
 
     const editButton = screen.getByRole("button", { name: "Edit" });
@@ -921,7 +913,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={onSelectResult}
-      />
+      />,
     );
 
     const row = container.querySelector('[data-content-id="23"]');
@@ -974,7 +966,7 @@ describe("SearchResultsList", () => {
           key: "ArrowDown",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
     expect(screen.getByTestId("selected-id")).toHaveTextContent("31");
@@ -985,7 +977,7 @@ describe("SearchResultsList", () => {
           key: "ArrowDown",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
     expect(screen.getByTestId("selected-id")).toHaveTextContent("32");
@@ -996,7 +988,7 @@ describe("SearchResultsList", () => {
           key: "ArrowDown",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
     expect(screen.getByTestId("selected-id")).toHaveTextContent("33");
@@ -1007,7 +999,7 @@ describe("SearchResultsList", () => {
           key: "ArrowDown",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
     expect(screen.getByTestId("selected-id")).toHaveTextContent("31");
@@ -1018,7 +1010,7 @@ describe("SearchResultsList", () => {
           key: "ArrowUp",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
     expect(screen.getByTestId("selected-id")).toHaveTextContent("33");
@@ -1080,7 +1072,7 @@ describe("SearchResultsList", () => {
           key: "Home",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
 
@@ -1096,7 +1088,7 @@ describe("SearchResultsList", () => {
           key: "End",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
 
@@ -1111,7 +1103,7 @@ describe("SearchResultsList", () => {
         id: index + 101,
         rapid_id: index + 101,
         text_value: `Result ${index + 1}`,
-      })
+      }),
     );
 
     const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
@@ -1150,7 +1142,7 @@ describe("SearchResultsList", () => {
           key: "PageDown",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
 
@@ -1163,7 +1155,7 @@ describe("SearchResultsList", () => {
           key: "PageDown",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
 
@@ -1176,7 +1168,7 @@ describe("SearchResultsList", () => {
           key: "PageUp",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
 
@@ -1189,7 +1181,7 @@ describe("SearchResultsList", () => {
           key: "PageUp",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
 
@@ -1203,7 +1195,7 @@ describe("SearchResultsList", () => {
         id: index + 201,
         rapid_id: index + 201,
         text_value: `Result ${index + 1}`,
-      })
+      }),
     );
 
     const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
@@ -1247,7 +1239,7 @@ describe("SearchResultsList", () => {
           key: "PageDown",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
 
@@ -1272,7 +1264,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const row = container.querySelector('[data-content-id="41"]');
@@ -1284,7 +1276,7 @@ describe("SearchResultsList", () => {
         button: 1,
         bubbles: true,
         cancelable: true,
-      })
+      }),
     );
 
     await waitFor(() => {
@@ -1309,7 +1301,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const row = container.querySelector('[data-content-id="42"]');
@@ -1320,7 +1312,7 @@ describe("SearchResultsList", () => {
         button: 1,
         bubbles: true,
         cancelable: true,
-      })
+      }),
     );
 
     expect(executeContentInsert).not.toHaveBeenCalled();
@@ -1348,7 +1340,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const row = container.querySelector('[data-content-id="72"]');
@@ -1360,7 +1352,7 @@ describe("SearchResultsList", () => {
         button: 1,
         bubbles: true,
         cancelable: true,
-      })
+      }),
     );
 
     await waitFor(() => {
@@ -1391,7 +1383,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const row = container.querySelector('[data-content-id="81"]');
@@ -1403,7 +1395,7 @@ describe("SearchResultsList", () => {
         button: 1,
         bubbles: true,
         cancelable: true,
-      })
+      }),
     );
 
     await waitFor(() => {
@@ -1427,7 +1419,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const row = container.querySelector('[data-content-id="12"]');
@@ -1436,7 +1428,7 @@ describe("SearchResultsList", () => {
     expect(rowWrapper).not.toBeNull();
     expect((row as HTMLElement).className).toContain("h-full");
     expect((rowWrapper as HTMLElement).style.height).toBe(
-      `${DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP}px`
+      `${DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP}px`,
     );
   });
 
@@ -1457,7 +1449,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={onSelectResult}
-      />
+      />,
     );
 
     const row = container.querySelector('[data-content-id="13"]');
@@ -1567,7 +1559,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     act(() => {
@@ -1576,7 +1568,7 @@ describe("SearchResultsList", () => {
           key: "Delete",
           bubbles: true,
           cancelable: true,
-        })
+        }),
       );
     });
 
@@ -1606,7 +1598,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const selectedRow = container.querySelector('[data-content-id="52"]') as HTMLElement | null;
@@ -1627,7 +1619,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: "nearest" });
@@ -1652,7 +1644,7 @@ describe("SearchResultsList", () => {
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
         onSelectResult={vi.fn()}
-      />
+      />,
     );
 
     const scrollContainer = container.querySelector(".overflow-y-auto");

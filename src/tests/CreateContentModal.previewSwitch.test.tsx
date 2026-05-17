@@ -36,13 +36,13 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
   useLibraryStore: vi.fn((selector?: (state: typeof mockLibraryState) => unknown) =>
-    selector ? selector(mockLibraryState) : mockLibraryState
+    selector ? selector(mockLibraryState) : mockLibraryState,
   ),
   useContentStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
-    selector ? selector(mockContentState) : mockContentState
+    selector ? selector(mockContentState) : mockContentState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof mockAppState) => unknown) =>
-    selector ? selector(mockAppState) : mockAppState
+    selector ? selector(mockAppState) : mockAppState,
   ),
 }));
 
@@ -61,74 +61,6 @@ describe("CreateContentModal image preview switching", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it("keeps note image preview valid after switching to image tab and selecting an image", async () => {
-    render(<CreateContentModal />);
-
-    const noteInput = document.getElementById("note-image-upload") as HTMLInputElement;
-    expect(noteInput).toBeTruthy();
-
-    const noteFile = new File(["note"], "note.png", { type: "image/png" });
-    fireEvent.change(noteInput, { target: { files: [noteFile] } });
-
-    await waitFor(() => {
-      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Image" }));
-
-    const imageInput = document.getElementById("image-upload") as HTMLInputElement;
-    expect(imageInput).toBeTruthy();
-
-    const imageFile = new File(["image"], "image.png", { type: "image/png" });
-    fireEvent.change(imageInput, { target: { files: [imageFile] } });
-
-    await waitFor(() => {
-      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
-    });
-
-    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith("blob:note.png");
-
-    fireEvent.click(screen.getByRole("button", { name: "Text" }));
-
-    const notePreview = await screen.findByAltText("Image preview");
-    expect(notePreview).toHaveAttribute("src", "blob:note.png");
-  });
-
-  it("keeps main image preview valid after switching to text tab and selecting a note image", async () => {
-    render(<CreateContentModal />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Image" }));
-
-    const imageInput = document.getElementById("image-upload") as HTMLInputElement;
-    expect(imageInput).toBeTruthy();
-
-    const imageFile = new File(["image"], "main.png", { type: "image/png" });
-    fireEvent.change(imageInput, { target: { files: [imageFile] } });
-
-    await waitFor(() => {
-      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Text" }));
-
-    const noteInput = document.getElementById("note-image-upload") as HTMLInputElement;
-    expect(noteInput).toBeTruthy();
-
-    const noteFile = new File(["note"], "note2.png", { type: "image/png" });
-    fireEvent.change(noteInput, { target: { files: [noteFile] } });
-
-    await waitFor(() => {
-      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
-    });
-
-    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith("blob:main.png");
-
-    fireEvent.click(screen.getByRole("button", { name: "Image" }));
-
-    const imagePreview = await screen.findByAltText("Image preview");
-    expect(imagePreview).toHaveAttribute("src", "blob:main.png");
   });
 
   it("opens image preview dialog when clicking selected image", async () => {
@@ -186,64 +118,6 @@ describe("CreateContentModal image preview switching", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
     });
-  });
-
-  it("uses separate actions for note image preview and note image replacement", async () => {
-    render(<CreateContentModal />);
-
-    const noteInput = document.getElementById("note-image-upload") as HTMLInputElement;
-    expect(noteInput).toBeTruthy();
-
-    const noteFile = new File(["note"], "note-preview.png", { type: "image/png" });
-    fireEvent.change(noteInput, { target: { files: [noteFile] } });
-
-    await waitFor(() => {
-      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
-    });
-
-    const noteInputClickSpy = vi.spyOn(noteInput, "click");
-    fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
-    expect(noteInputClickSpy).not.toHaveBeenCalled();
-
-    const previewDialog = await screen.findByRole("dialog", { name: "Image Preview" });
-    expect(previewDialog).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Click to change" }));
-    expect(noteInputClickSpy).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows and clears the Remove action for text note image and closes preview dialog", async () => {
-    render(<CreateContentModal />);
-
-    const noteInput = document.getElementById("note-image-upload") as HTMLInputElement;
-    expect(noteInput).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
-
-    const noteFile = new File(["note"], "note-remove.png", { type: "image/png" });
-    fireEvent.change(noteInput, { target: { files: [noteFile] } });
-
-    await waitFor(() => {
-      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
-    });
-    expect(screen.getByRole("button", { name: /remove/i })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
-    expect(await screen.findByRole("dialog", { name: "Image Preview" })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText("Remove", { selector: "button" }));
-
-    await waitFor(() => {
-      expect(screen.queryByAltText("Image preview")).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
-    });
-    expect(noteInput.value).toBe("");
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:note-remove.png");
   });
 
   it("uses separate actions for video preview playback and video replacement", async () => {

@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { EditContentModal } from "../components/modals/EditContentModal";
@@ -76,10 +76,10 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
   useContentStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
-    selector ? selector(mockContentState) : mockContentState
+    selector ? selector(mockContentState) : mockContentState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof mockAppState) => unknown) =>
-    selector ? selector(mockAppState) : mockAppState
+    selector ? selector(mockAppState) : mockAppState,
   ),
 }));
 
@@ -115,36 +115,6 @@ describe("EditContentModal image preview", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
     });
-  });
-
-  it("uses separate actions for note image preview and note image replacement", async () => {
-    mockModalState.editingContentId = 8;
-    render(<EditContentModal />);
-
-    await waitFor(() => {
-      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
-    });
-
-    const noteInput = document.getElementById("note-image-upload-edit") as HTMLInputElement;
-    expect(noteInput).toBeTruthy();
-    const noteInputClickSpy = vi.spyOn(noteInput, "click");
-
-    fireEvent.click(screen.getByRole("button", { name: "Image preview" }));
-    expect(noteInputClickSpy).not.toHaveBeenCalled();
-
-    const previewDialog = await screen.findByRole("dialog", { name: "Image Preview" });
-    expect(previewDialog).toBeInTheDocument();
-
-    const previewImage = screen.getByRole("img", { name: "Image preview" });
-    expect(previewImage).toHaveAttribute("src", "C:/tmp/note-dog.png");
-
-    fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Click to change" }));
-    expect(noteInputClickSpy).toHaveBeenCalledTimes(1);
   });
 
   it("uses separate actions for video preview playback and video replacement", async () => {

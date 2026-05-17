@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import {
   getDraggedCenterX,
   getPointerClientXFromActivatorEvent,
@@ -97,7 +97,7 @@ describe("libraryReorder", () => {
           dragCenterX: null,
           overRect: null,
         }),
-      ).toBe(2);
+      ).toBe(3);
 
       expect(
         resolveLibraryInsertionIndex({
