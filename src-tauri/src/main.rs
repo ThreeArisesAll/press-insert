@@ -4,19 +4,13 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-// ============================================================================
-// Module Declarations — all modules live in the library crate (lib.rs);
-// the binary just re-uses them.
-// ============================================================================
+// All modules live in the library crate (lib.rs); the binary just re-uses them.
 use press_insert_lib::{
     ai_config, ai_engine, autostart, clipboard, constants, data_exchange, database, license,
     machine_id, performance, pi_trigger, shortcut, template, tray, window,
 };
 
-// ============================================================================
-// Imports
-// ============================================================================
-use performance::{PerformanceMonitor, StartupConfig};
+use performance::PerformanceMonitor;
 use std::sync::Arc;
 use tauri::Manager;
 #[cfg(any(target_os = "macos", windows))]
@@ -54,13 +48,6 @@ fn get_secondary_instance_action(args: &[String]) -> SecondaryInstanceAction {
     }
 }
 
-fn should_restore_main_window_on_secondary_instance(args: &[String]) -> bool {
-    matches!(
-        get_secondary_instance_action(args),
-        SecondaryInstanceAction::RestoreMainWindow
-    )
-}
-
 fn has_startup_self_check_flag(args: &[String]) -> bool {
     args.iter()
         .any(|arg| arg == constants::startup::SELF_CHECK_ARGS)
@@ -78,14 +65,23 @@ fn maybe_run_startup_self_check(args: &[String]) -> bool {
     true
 }
 
+fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &str) {
+    eprintln!("{} RunEvent::{}", log_prefix::MAIN, event_name);
+    if let Err(error) = window::persist_main_window_geometry(app_handle) {
+        eprintln!(
+            "{} Failed to persist main window geometry {}: {}",
+            log_prefix::MAIN,
+            context,
+            error
+        );
+    }
+    pi_trigger::shutdown_pi_trigger_listener();
+}
+
 fn main() {
-    // Initialize performance monitoring at the very start
     let perf_monitor = Arc::new(PerformanceMonitor::new());
 
-    // Load startup configuration from environment or use defaults
-    let startup_config = StartupConfig {
-        log_performance: std::env::var(env::PRESS_INSERT_PERF_LOG).is_ok(),
-    };
+    let log_performance = std::env::var(env::PRESS_INSERT_PERF_LOG).is_ok();
     let launch_args: Vec<String> = std::env::args().collect();
     if cfg!(debug_assertions) && maybe_run_startup_self_check(&launch_args) {
         return;
@@ -101,10 +97,8 @@ fn main() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            if matches!(
-                get_secondary_instance_action(&args),
-                SecondaryInstanceAction::DevBackendQuit
-            ) {
+            let action = get_secondary_instance_action(&args);
+            if matches!(action, SecondaryInstanceAction::DevBackendQuit) {
                 eprintln!(
                     "{} Dev-only backend quit requested via secondary instance",
                     log_prefix::SINGLE_INSTANCE
@@ -113,7 +107,7 @@ fn main() {
                 return;
             }
 
-            if !should_restore_main_window_on_secondary_instance(&args) {
+            if action != SecondaryInstanceAction::RestoreMainWindow {
                 return;
             }
 
@@ -163,7 +157,6 @@ fn main() {
             })?;
             perf_monitor.checkpoint("window_init");
 
-            // Initialize system tray
             perf_monitor.checkpoint("tray_init_start");
             tray::init(app).map_err(|error| {
                 std::io::Error::other(format!("Failed to initialize system tray: {}", error))
@@ -174,7 +167,7 @@ fn main() {
             // Phase 2: Important but non-critical initialization
             // ========================================
 
-            // Initialize clipboard manager (can be lazy loaded if configured)
+            // Clipboard manager can be lazy loaded if configured
             perf_monitor.checkpoint("clipboard_init_start");
             clipboard::init_clipboard_manager(app.handle());
             if let Ok(manager) = clipboard::get_clipboard_manager() {
@@ -220,7 +213,7 @@ fn main() {
             // ========================================
             perf_monitor.checkpoint("setup_complete");
 
-            if startup_config.log_performance {
+            if log_performance {
                 perf_monitor.log_metrics();
             }
 
@@ -328,26 +321,10 @@ fn main() {
 
     app.run(|app_handle, event| match event {
         tauri::RunEvent::ExitRequested { .. } => {
-            eprintln!("{} RunEvent::ExitRequested", log_prefix::MAIN);
-            if let Err(error) = window::persist_main_window_geometry(app_handle) {
-                eprintln!(
-                    "{} Failed to persist main window geometry during exit request: {}",
-                    log_prefix::MAIN,
-                    error
-                );
-            }
-            pi_trigger::shutdown_pi_trigger_listener();
+            cleanup_on_exit(app_handle, "ExitRequested", "during exit request");
         }
         tauri::RunEvent::Exit => {
-            eprintln!("{} RunEvent::Exit", log_prefix::MAIN);
-            if let Err(error) = window::persist_main_window_geometry(app_handle) {
-                eprintln!(
-                    "{} Failed to persist main window geometry during exit: {}",
-                    log_prefix::MAIN,
-                    error
-                );
-            }
-            pi_trigger::shutdown_pi_trigger_listener();
+            cleanup_on_exit(app_handle, "Exit", "during exit");
         }
         _ => {}
     });
@@ -357,8 +334,7 @@ fn main() {
 mod tests {
     use super::{
         get_secondary_instance_action, has_autostart_flag, has_dev_backend_quit_flag,
-        has_startup_self_check_flag, maybe_run_startup_self_check,
-        should_restore_main_window_on_secondary_instance, SecondaryInstanceAction,
+        has_startup_self_check_flag, maybe_run_startup_self_check, SecondaryInstanceAction,
     };
     use crate::constants;
 
@@ -383,18 +359,12 @@ mod tests {
     }
 
     #[test]
-    fn secondary_instance_restore_is_disabled_for_autostart() {
-        let args = vec![
-            "press-insert.exe".to_string(),
-            constants::startup::AUTOSTART_ARG.to_string(),
-        ];
-        assert!(!should_restore_main_window_on_secondary_instance(&args));
-    }
-
-    #[test]
-    fn secondary_instance_restore_is_enabled_for_manual_launch() {
+    fn secondary_instance_restore_is_default_without_flags() {
         let args = vec!["press-insert.exe".to_string()];
-        assert!(should_restore_main_window_on_secondary_instance(&args));
+        assert_eq!(
+            get_secondary_instance_action(&args),
+            SecondaryInstanceAction::RestoreMainWindow
+        );
     }
 
     #[test]
