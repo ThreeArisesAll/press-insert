@@ -37,32 +37,27 @@ fn is_valid_variable_name(name: &str) -> bool {
     chars.all(|value| value.is_ascii_alphanumeric() || value == '_')
 }
 
+/// Finds the next `{{...}}` token at or after `cursor`.
+/// Returns `(start_of_token, end_after_delim, trimmed_variable_name)`.
+fn next_template_token<'a>(text: &'a str, cursor: usize) -> Option<(usize, usize, &'a str)> {
+    let relative_start = text[cursor..].find("{{")?;
+    let start = cursor + relative_start;
+    let token_start = start + 2;
+    let relative_end = text[token_start..].find("}}")?;
+    let token_end = token_start + relative_end;
+    Some((start, token_end + 2, text[token_start..token_end].trim()))
+}
+
 pub fn extract_variables(text: &str) -> Vec<String> {
     let mut variables = Vec::new();
     let mut seen = HashSet::new();
     let mut cursor = 0usize;
 
-    while cursor < text.len() {
-        let Some(relative_start) = text[cursor..].find("{{") else {
-            break;
-        };
-        let start = cursor + relative_start;
-        let token_start = start + 2;
-
-        let Some(relative_end) = text[token_start..].find("}}") else {
-            break;
-        };
-        let token_end = token_start + relative_end;
-        let variable_name = text[token_start..token_end].trim();
-
-        if is_valid_variable_name(variable_name) {
-            let candidate = variable_name.to_string();
-            if seen.insert(candidate.clone()) {
-                variables.push(candidate);
-            }
+    while let Some((_start, next_cursor, variable_name)) = next_template_token(text, cursor) {
+        if is_valid_variable_name(variable_name) && seen.insert(variable_name.to_string()) {
+            variables.push(variable_name.to_string());
         }
-
-        cursor = token_end + 2;
+        cursor = next_cursor;
     }
 
     variables
@@ -74,33 +69,15 @@ pub fn render_text(text: &str, values: &HashMap<String, String>) -> Result<Strin
     let mut missing_seen = HashSet::new();
     let mut cursor = 0usize;
 
-    while cursor < text.len() {
-        let Some(relative_start) = text[cursor..].find("{{") else {
-            rendered.push_str(&text[cursor..]);
-            break;
-        };
-
-        let start = cursor + relative_start;
+    while let Some((start, next_cursor, variable_name)) = next_template_token(text, cursor) {
         rendered.push_str(&text[cursor..start]);
 
-        let token_start = start + 2;
-        let Some(relative_end) = text[token_start..].find("}}") else {
-            rendered.push_str(&text[start..]);
-            break;
-        };
-
-        let token_end = token_start + relative_end;
-        let full_token = &text[start..token_end + 2];
-        let variable_name = text[token_start..token_end].trim();
-
         if !is_valid_variable_name(variable_name) {
-            rendered.push_str(full_token);
-            cursor = token_end + 2;
+            rendered.push_str(&text[start..next_cursor]);
+            cursor = next_cursor;
             continue;
         }
 
-        // Empty string values are now allowed - they will be replaced with empty string
-        // Only truly missing variables (not in HashMap at all) are treated as missing
         let resolved = values.get(variable_name).map(|value| value.trim());
 
         if let Some(value) = resolved {
@@ -109,8 +86,10 @@ pub fn render_text(text: &str, values: &HashMap<String, String>) -> Result<Strin
             missing.push(variable_name.to_string());
         }
 
-        cursor = token_end + 2;
+        cursor = next_cursor;
     }
+
+    rendered.push_str(&text[cursor..]);
 
     if missing.is_empty() {
         Ok(rendered)
@@ -182,10 +161,8 @@ mod tests {
         values.insert("name".to_string(), "".to_string());
         values.insert("greeting".to_string(), "   ".to_string());
 
-        // Empty and whitespace-only values are now allowed and replaced with empty string
         let rendered = render_text("Hello {{name}}, {{greeting}}!", &values)
             .expect("empty values should be allowed");
-        // name="" → "", greeting="   " trimmed to "" → ""
         assert_eq!(rendered, "Hello , !");
     }
 }
