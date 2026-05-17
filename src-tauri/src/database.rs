@@ -1464,10 +1464,10 @@ mod tests {
                 image_path: None,
                 video_path: None,
                 audio_path: None,
-                note_text: Some("ignored".to_string()),
+                note_text: Some("text note".to_string()),
             })
-            .expect("text content with note image should be created");
-        assert_eq!(text_content.note_text, None);
+            .expect("text content with note should be created");
+        assert_eq!(text_content.note_text.as_deref(), Some("text note"));
 
         let image_content = db
             .create_content(CreateContentInput {
@@ -2260,11 +2260,8 @@ mod tests {
         fs::create_dir_all(&content_images_dir).expect("content image directory should be created");
 
         let image_only_path = content_images_dir.join("library-only.png");
-        let note_only_path = content_images_dir.join("library-note-only.png");
         let shared_path = content_images_dir.join("shared.png");
         fs::write(&image_only_path, b"image-only").expect("library-only image should be created");
-        fs::write(&note_only_path, b"note-only")
-            .expect("library-only note image should be created");
         fs::write(&shared_path, b"shared").expect("shared image should be created");
 
         let library_a = db
@@ -2300,7 +2297,7 @@ mod tests {
             audio_path: None,
             note_text: None,
         })
-        .expect("text content with note image in library A should be created");
+        .expect("text content in library A should be created");
 
         db.create_content(CreateContentInput {
             library_id: library_a.id,
@@ -2330,10 +2327,6 @@ mod tests {
         assert!(
             !image_only_path.exists(),
             "image only referenced by deleted library should be removed"
-        );
-        assert!(
-            !note_only_path.exists(),
-            "note image only referenced by deleted library should be removed"
         );
         assert!(
             shared_path.exists(),
