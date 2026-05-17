@@ -56,6 +56,12 @@ impl Database {
                 "Library name cannot be empty".to_string(),
             ));
         }
+        if normalized_name.len() > MAX_LIBRARY_NAME {
+            return Err(LibraryError::InvalidInput(format!(
+                "Library name too long. Maximum length is {} characters",
+                MAX_LIBRARY_NAME
+            )));
+        }
         let normalized_library_type = normalize_library_type(&input.library_type)?;
 
         let now = chrono::Utc::now().timestamp();

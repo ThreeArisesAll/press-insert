@@ -19,8 +19,8 @@ const MAX_CLIPBOARD_READ_SIZE: usize = 1024 * 1024 * 1024;
 const MAX_CLIPBOARD_IMAGE_PIXELS: u64 = 32 * 1024 * 1024;
 /// Hard cap for decoded RGBA bytes (width * height * 4).
 const MAX_CLIPBOARD_IMAGE_RAW_BYTES: u64 = 64 * 1024 * 1024;
-/// Maximum length of a single text entry. Must match data_exchange::MAX_TEXT_LENGTH.
-const MAX_TEXT_LENGTH: usize = 256 * 1024;
+/// Maximum length of a single text entry. Uses the shared constant from database layer.
+const MAX_TEXT_LENGTH: usize = crate::database::MAX_TEXT_LENGTH;
 const CLIPBOARD_POLL_RETRY_MS: u64 = 250;
 const CLIPBOARD_POLL_ACTIVE_MS: u64 = 250;
 const CLIPBOARD_POLL_BASE_IDLE_MS: u64 = 500;

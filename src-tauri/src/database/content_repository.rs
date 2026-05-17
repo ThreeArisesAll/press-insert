@@ -4,7 +4,14 @@ impl Database {
     pub fn create_content(&self, input: CreateContentInput) -> SqliteResult<Content> {
         let normalized_content_type = normalize_content_type(&input.content_type)?;
         let text_value = if normalized_content_type.is_text() {
-            Some(require_non_empty_text("text_value", &input.text_value)?)
+            let text = require_non_empty_text("text_value", &input.text_value)?;
+            if text.len() > MAX_TEXT_LENGTH {
+                return Err(rusqlite::Error::InvalidParameterName(format!(
+                    "text_value too long. Maximum length is {} characters",
+                    MAX_TEXT_LENGTH
+                )));
+            }
+            Some(text)
         } else {
             None
         };
@@ -24,7 +31,16 @@ impl Database {
             None
         };
         let note_text = if normalized_content_type.is_media() || normalized_content_type.is_text() {
-            normalize_optional_non_empty_text("note_text", &input.note_text)?
+            let text = normalize_optional_non_empty_text("note_text", &input.note_text)?;
+            if let Some(ref note) = text {
+                if note.len() > MAX_TEXT_LENGTH {
+                    return Err(rusqlite::Error::InvalidParameterName(format!(
+                        "note_text too long. Maximum length is {} characters",
+                        MAX_TEXT_LENGTH
+                    )));
+                }
+            }
+            text
         } else {
             None
         };
@@ -162,6 +178,12 @@ impl Database {
     ) -> Result<Content, String> {
         if text_value.trim().is_empty() {
             return Err("text_value cannot be empty".to_string());
+        }
+        if text_value.len() > MAX_TEXT_LENGTH {
+            return Err(format!(
+                "text_value too long. Maximum length is {} characters",
+                MAX_TEXT_LENGTH
+            ));
         }
 
         let now = chrono::Utc::now().timestamp();

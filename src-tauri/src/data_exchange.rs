@@ -53,8 +53,8 @@ const ALLOWED_RESTORE_MEDIA_DIR_NAMES: [&str; 7] = [
 ];
 
 const MAX_IMPORT_SIZE: usize = 64 * 1024 * 1024;
-const MAX_LIBRARY_NAME: usize = 50;
-const MAX_TEXT_LENGTH: usize = 256 * 1024;
+const MAX_LIBRARY_NAME: usize = crate::database::MAX_LIBRARY_NAME;
+const MAX_TEXT_LENGTH: usize = crate::database::MAX_TEXT_LENGTH;
 const MAX_IMAGE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_VIDEO_BYTES: usize = 1024 * 1024 * 1024;
 const MAX_AUDIO_BYTES: usize = 256 * 1024 * 1024;

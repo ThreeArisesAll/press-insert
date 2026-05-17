@@ -48,6 +48,8 @@ const SCHEMA_META_KEY_VERSION: &str = "schema_version";
 const MAX_IMAGE_DATA_URL_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_VIDEO_FILE_BYTES: u64 = 1024 * 1024 * 1024;
 const MAX_AUDIO_FILE_BYTES: u64 = 256 * 1024 * 1024;
+pub(crate) const MAX_LIBRARY_NAME: usize = 50;
+pub(crate) const MAX_TEXT_LENGTH: usize = 256 * 1024;
 
 impl std::fmt::Display for LibraryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
