@@ -3,6 +3,9 @@ use tauri::AppHandle;
 #[cfg(any(target_os = "macos", windows))]
 use tauri_plugin_autostart::ManagerExt;
 
+/// Check whether autostart-on-login is currently enabled.
+///
+/// Supported on macOS and Windows. Always returns `Ok(false)` on other platforms.
 #[tauri::command]
 pub async fn is_autostart_enabled(app_handle: AppHandle) -> Result<bool, String> {
     #[cfg(any(target_os = "macos", windows))]
@@ -20,17 +23,21 @@ pub async fn is_autostart_enabled(app_handle: AppHandle) -> Result<bool, String>
     }
 }
 
+/// Enable or disable autostart-on-login, returning the resulting state.
+///
+/// Supported on macOS and Windows. Returns an error on other platforms.
 #[tauri::command]
 pub async fn set_autostart_enabled(app_handle: AppHandle, enabled: bool) -> Result<bool, String> {
     #[cfg(any(target_os = "macos", windows))]
     {
         let autolaunch = app_handle.autolaunch();
-        if enabled {
-            autolaunch.enable().map_err(|error| error.to_string())?;
+        let result = if enabled {
+            autolaunch.enable()
         } else {
-            autolaunch.disable().map_err(|error| error.to_string())?;
-        }
-        autolaunch.is_enabled().map_err(|error| error.to_string())
+            autolaunch.disable()
+        };
+        result.map_err(|error| error.to_string())?;
+        Ok(enabled)
     }
 
     #[cfg(not(any(target_os = "macos", windows)))]
