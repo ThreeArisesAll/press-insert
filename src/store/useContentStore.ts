@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Compatibility stores backed by the authoritative app store plus a small UI-only store.
  *
  * `useAppStore` owns domain data.
@@ -293,11 +293,7 @@ const contentStoreActions: Omit<
   },
   getSortedContents: () => {
     const contents = useAppStore.getState().contents;
-    return [...contents].sort((a, b) => {
-      if (a.is_starred && !b.is_starred) return -1;
-      if (!a.is_starred && b.is_starred) return 1;
-      return a.position - b.position || a.id - b.id;
-    });
+    return sortContentsForDisplay(contents, "manual");
   },
 };
 

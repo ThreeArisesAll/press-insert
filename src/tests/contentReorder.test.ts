@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import type { Content } from "../types";
 import {
   resolveSameLibraryReorder,
@@ -26,7 +26,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
 }
 
 describe("contentReorder block selection helpers", () => {
-  it("returns a shallow copy for the default manual sort mode", () => {
+  it("sorts by star group, position, then id in manual mode", () => {
     const contents = [
       createMockContent({ id: 1, position: 0, is_starred: true }),
       createMockContent({ id: 2, position: 1, is_starred: true }),
@@ -39,6 +39,17 @@ describe("contentReorder block selection helpers", () => {
     expect(sorted).not.toBe(contents);
   });
 
+  it("manual mode reorders starred items before non-starred items", () => {
+    const contents = [
+      createMockContent({ id: 4, position: 0, is_starred: false }),
+      createMockContent({ id: 3, position: 1, is_starred: true }),
+      createMockContent({ id: 2, position: 0, is_starred: true }),
+      createMockContent({ id: 1, position: 0, is_starred: true }),
+    ];
+
+    const sorted = sortContentsForDisplay(contents);
+    expect(sorted.map((content) => content.id)).toEqual([1, 2, 3, 4]);
+  });
   it("uses visual list order for same-library block reorder selection", () => {
     const libraryContents = [
       createMockContent({ id: 1, position: 0 }),
@@ -87,7 +98,7 @@ describe("contentReorder block selection helpers", () => {
   });
 
   describe("sort modes", () => {
-    it("manual mode returns a shallow copy without sorting", () => {
+    it("manual mode sorts by star group then position (no change when already ordered)", () => {
       const contents = [
         createMockContent({ id: 1, position: 0 }),
         createMockContent({ id: 2, position: 1 }),

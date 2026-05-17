@@ -1,4 +1,4 @@
-import type { Content } from "../types";
+﻿import type { Content } from "../types";
 
 // ============================================================
 // Sort Mode
@@ -69,10 +69,9 @@ const contentSortTextCollator = new Intl.Collator("en", {
   sensitivity: "base",
   ignorePunctuation: true,
 });
-
 export const compareContentTextValue = (a: Content, b: Content): number => {
-  const textA = (a.text_value ?? "") + " " + (a.note_text ?? "");
-  const textB = (b.text_value ?? "") + " " + (b.note_text ?? "");
+  const textA = a.text_value ?? a.note_text ?? "";
+  const textB = b.text_value ?? b.note_text ?? "";
   return contentSortTextCollator.compare(textA, textB) || compareContentPosition(a, b);
 };
 
@@ -85,12 +84,12 @@ export const sortContentsForDisplay = (
   sortMode: SortMode = "manual",
   direction: SortDirection = "asc",
 ): Content[] => {
-  // Manual mode: contents from the store are always in position order,
-  // so skip the O(n log n) sort entirely.
+  // Manual mode: starred first, then by position, then by id
   if (sortMode === "manual") {
-    return [...contents];
+    return [...contents].sort(
+      (a, b) => compareContentStarGroup(a, b) || compareContentPosition(a, b),
+    );
   }
-
   const dir = direction === "desc" ? -1 : 1;
 
   return [...contents].sort((a, b) => {
