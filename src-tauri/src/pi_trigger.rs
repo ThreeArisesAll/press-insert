@@ -16,6 +16,7 @@ const AUTO_APPEND_COMBO_SPACE_SETTING_KEY: &str = "pi_auto_append_combo_space";
 const AUTO_APPEND_COMBO_SPACE_DEFAULT: bool = true;
 const TRIGGER_PREFIX: &str = "*-";
 const DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT: &str = "pi://template_values_requested";
+const LOOKUP_FAILED_EVENT: &str = "pi://lookup_failed";
 const DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE: &str =
     "Direct Insert template input was cancelled.";
 const DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT: Duration = Duration::from_secs(300);
@@ -122,10 +123,10 @@ fn emit_lookup_failed_event(app_handle: &AppHandle, message: String) {
     if should_suppress_lookup_failed_event(&message) {
         return;
     }
-    if let Err(error) = app_handle.emit("pi://lookup_failed", message.clone()) {
+    if let Err(error) = app_handle.emit(LOOKUP_FAILED_EVENT, message.clone()) {
         eprintln!(
-            "[pi_trigger] Failed to emit pi://lookup_failed event ({}): {}",
-            message, error
+            "[pi_trigger] Failed to emit {} event ({}): {}",
+            LOOKUP_FAILED_EVENT, message, error
         );
     }
 }
@@ -182,6 +183,8 @@ fn normalize_trigger_expression(expression: &str) -> String {
     expression
         .chars()
         .map(|ch| match ch {
+            // East Asian IMEs often input `＋` (U+FF0B fullwidth plus) or use
+            // `=` as a composited + key — normalize all to `+` for parsing.
             '=' | '＋' => '+',
             _ => ch,
         })
@@ -291,24 +294,15 @@ fn flush_pending_text_parts(
 
 fn build_direct_media_insert_part(content: &crate::database::Content) -> Option<DirectInsertPart> {
     match content.content_type {
-        crate::database::ContentType::Image => content
-            .image_path
-            .as_deref()
-            .map(str::trim)
-            .filter(|path| !path.is_empty())
-            .map(|path| DirectInsertPart::ImagePath(path.to_string())),
-        crate::database::ContentType::Video => content
-            .video_path
-            .as_deref()
-            .map(str::trim)
-            .filter(|path| !path.is_empty())
-            .map(|path| DirectInsertPart::VideoPath(path.to_string())),
-        crate::database::ContentType::Audio => content
-            .audio_path
-            .as_deref()
-            .map(str::trim)
-            .filter(|path| !path.is_empty())
-            .map(|path| DirectInsertPart::AudioPath(path.to_string())),
+        crate::database::ContentType::Image => Some(DirectInsertPart::ImagePath(
+            crate::insert_session::trim_non_empty(content.image_path.as_deref())?,
+        )),
+        crate::database::ContentType::Video => Some(DirectInsertPart::VideoPath(
+            crate::insert_session::trim_non_empty(content.video_path.as_deref())?,
+        )),
+        crate::database::ContentType::Audio => Some(DirectInsertPart::AudioPath(
+            crate::insert_session::trim_non_empty(content.audio_path.as_deref())?,
+        )),
         _ => None,
     }
 }
@@ -319,17 +313,13 @@ fn build_direct_insert_parts_from_contents(
     auto_append_space: bool,
     template_values: &HashMap<String, String>,
 ) -> Result<Vec<DirectInsertPart>, String> {
-    let content_by_rapid_id: HashMap<i64, &crate::database::Content> = contents
-        .iter()
-        .map(|content| (content.rapid_id, content))
-        .collect();
     let mut sequence_parts: Vec<DirectInsertPart> = Vec::new();
     let mut pending_text_parts: Vec<String> = Vec::new();
 
     for rapid_id in rapid_ids {
-        let content = content_by_rapid_id
-            .get(rapid_id)
-            .copied()
+        let content = contents
+            .iter()
+            .find(|content| content.rapid_id == *rapid_id)
             .ok_or_else(|| format!("Content ID {} was not found.", rapid_id))?;
 
         match content.content_type {
@@ -370,17 +360,13 @@ fn collect_direct_insert_template_variables(
     rapid_ids: &[i64],
     contents: &[crate::database::Content],
 ) -> Result<Vec<String>, String> {
-    let content_by_rapid_id: HashMap<i64, &crate::database::Content> = contents
-        .iter()
-        .map(|content| (content.rapid_id, content))
-        .collect();
     let mut variables = Vec::new();
     let mut seen = HashSet::new();
 
     for rapid_id in rapid_ids {
-        let content = content_by_rapid_id
-            .get(rapid_id)
-            .copied()
+        let content = contents
+            .iter()
+            .find(|content| content.rapid_id == *rapid_id)
             .ok_or_else(|| format!("Content ID {} was not found.", rapid_id))?;
         let Some(text) = content.text_value.as_deref() else {
             continue;
@@ -605,16 +591,12 @@ pub async fn resolve_pi_direct_insert_template_values(
         return Ok(());
     };
 
-    let resolution = if let Some(error) = input.error.map(|value| value.trim().to_string()) {
-        if error.is_empty() {
-            DirectInsertTemplateResolution::Cancelled
-        } else {
-            DirectInsertTemplateResolution::Failed(error)
+    let resolution = match (input.values, input.error.as_deref().map(str::trim)) {
+        (Some(values), _) => DirectInsertTemplateResolution::Submitted(values),
+        (_, Some(error)) if !error.is_empty() => {
+            DirectInsertTemplateResolution::Failed(error.to_string())
         }
-    } else if let Some(values) = input.values {
-        DirectInsertTemplateResolution::Submitted(values)
-    } else {
-        DirectInsertTemplateResolution::Cancelled
+        _ => DirectInsertTemplateResolution::Cancelled,
     };
 
     let _ = sender.send(resolution);
@@ -1188,8 +1170,9 @@ mod shared_tests {
 mod windows_impl {
     use super::{
         append_buffer_char_with_limit, clear_runtime_input_buffer, derive_direct_insert_target,
-        execute_trigger_job, extract_trigger_from_buffer, run_trigger_worker_loop,
-        DirectInsertListenerStatus, InsertTargetStrength, FOCUS_CHANGED_ERROR_MESSAGE,
+        execute_trigger_job, extract_trigger_from_buffer, parse_bool_setting,
+        run_trigger_worker_loop, DirectInsertListenerStatus, InsertTargetStrength,
+        FOCUS_CHANGED_ERROR_MESSAGE,
     };
     use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
     use std::sync::mpsc::{self, Sender};
@@ -1256,12 +1239,7 @@ mod windows_impl {
 
     fn allow_injected_direct_insert() -> bool {
         *ALLOW_INJECTED_DIRECT_INSERT.get_or_init(|| {
-            std::env::var("PI_ALLOW_INJECTED_DIRECT_INSERT")
-                .map(|value| {
-                    let normalized = value.trim().to_ascii_lowercase();
-                    matches!(normalized.as_str(), "1" | "true" | "yes" | "on")
-                })
-                .unwrap_or(false)
+            parse_bool_setting(std::env::var("PI_ALLOW_INJECTED_DIRECT_INSERT").ok(), false)
         })
     }
 
@@ -1699,7 +1677,7 @@ mod unix_impl {
     };
     use rdev::{grab, listen, simulate, Event, EventType, Key};
     use std::process::Command;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
     use std::sync::mpsc::{self, Sender};
     use std::sync::{Mutex, OnceLock};
     use std::thread;
@@ -1715,19 +1693,16 @@ mod unix_impl {
         focus_target: Option<InsertTargetIdentity>,
     }
 
-    #[derive(Default)]
-    struct ModifierState {
-        ctrl: bool,
-        alt: bool,
-        meta: bool,
-        shift: bool,
-    }
+    const MOD_CTRL: u8 = 1 << 0;
+    const MOD_ALT: u8 = 1 << 1;
+    const MOD_META: u8 = 1 << 2;
+    const MOD_SHIFT: u8 = 1 << 3;
 
     struct PiTriggerRuntime {
         sender: Sender<TriggerJob>,
         input_buffer: Mutex<String>,
         capture_suspended: AtomicBool,
-        modifiers: Mutex<ModifierState>,
+        modifiers: AtomicU8,
         last_input_at: Mutex<Option<Instant>>,
     }
 
@@ -1779,7 +1754,7 @@ mod unix_impl {
                 sender,
                 input_buffer: Mutex::new(String::new()),
                 capture_suspended: AtomicBool::new(false),
-                modifiers: Mutex::new(ModifierState::default()),
+                modifiers: AtomicU8::new(0),
                 last_input_at: Mutex::new(None),
             })
             .is_err()
@@ -2041,30 +2016,25 @@ mod unix_impl {
     }
 
     fn has_blocking_modifier(runtime: &PiTriggerRuntime) -> bool {
-        if let Ok(modifiers) = runtime.modifiers.lock() {
-            modifiers.ctrl || modifiers.alt || modifiers.meta
-        } else {
-            false
-        }
+        runtime.modifiers.load(Ordering::Relaxed) & (MOD_CTRL | MOD_ALT | MOD_META) != 0
     }
 
     fn is_shift_pressed(runtime: &PiTriggerRuntime) -> bool {
-        if let Ok(modifiers) = runtime.modifiers.lock() {
-            modifiers.shift
-        } else {
-            false
-        }
+        runtime.modifiers.load(Ordering::Relaxed) & MOD_SHIFT != 0
     }
 
     fn update_modifier_state(runtime: &PiTriggerRuntime, key: Key, pressed: bool) {
-        if let Ok(mut modifiers) = runtime.modifiers.lock() {
-            match key {
-                Key::ControlLeft | Key::ControlRight => modifiers.ctrl = pressed,
-                Key::Alt | Key::AltGr => modifiers.alt = pressed,
-                Key::MetaLeft | Key::MetaRight => modifiers.meta = pressed,
-                Key::ShiftLeft | Key::ShiftRight => modifiers.shift = pressed,
-                _ => {}
-            }
+        let bit = match key {
+            Key::ControlLeft | Key::ControlRight => MOD_CTRL,
+            Key::Alt | Key::AltGr => MOD_ALT,
+            Key::MetaLeft | Key::MetaRight => MOD_META,
+            Key::ShiftLeft | Key::ShiftRight => MOD_SHIFT,
+            _ => return,
+        };
+        if pressed {
+            runtime.modifiers.fetch_or(bit, Ordering::Relaxed);
+        } else {
+            runtime.modifiers.fetch_and(!bit, Ordering::Relaxed);
         }
     }
 
