@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
-use std::fmt::Write as _;
 use std::fs;
 use std::io::{BufWriter, Cursor, Read, Write};
 use std::path::{Component, Path, PathBuf};
@@ -71,17 +70,12 @@ static DATA_TRANSFER_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 ///
 /// Maps normalized file paths to their SHA256 hashes. This significantly improves
 /// performance when the same file is referenced multiple times during incremental import.
+#[derive(Default)]
 struct FileHashCache {
     path_to_hash: HashMap<String, Option<String>>,
 }
 
 impl FileHashCache {
-    fn new() -> Self {
-        Self {
-            path_to_hash: HashMap::new(),
-        }
-    }
-
     /// Get the cached hash for a file path, or compute it if not cached.
     ///
     /// Returns `None` if the file cannot be read (cached as negative result).
@@ -92,12 +86,6 @@ impl FileHashCache {
             self.path_to_hash.insert(normalized.clone(), hash);
         }
         self.path_to_hash.get(&normalized).cloned().flatten()
-    }
-}
-
-impl Default for FileHashCache {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
@@ -492,41 +480,14 @@ enum ExportMediaAssetResolution {
 }
 
 fn hash_hex(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
-    let mut output = String::with_capacity(digest.len() * 2);
-    for value in digest {
-        let _ = write!(&mut output, "{:02x}", value);
-    }
-    output
-}
-
-fn normalize_tags(raw_tags: &[String]) -> Vec<String> {
-    let mut seen = HashSet::new();
-    let mut normalized = Vec::new();
-
-    for raw_tag in raw_tags {
-        let tag = raw_tag.trim().trim_start_matches('#').to_lowercase();
-        if tag.is_empty() {
-            continue;
-        }
-        let capped = if tag.len() > crate::database::MAX_TAG_LENGTH {
-            tag[..crate::database::MAX_TAG_LENGTH].to_string()
-        } else {
-            tag
-        };
-        if seen.insert(capped.clone()) {
-            normalized.push(capped);
-        }
-    }
-
-    normalized
+    format!("{:x}", Sha256::digest(bytes))
 }
 
 fn parse_db_tags(tags_json: Option<&str>) -> Vec<String> {
     let parsed = tags_json
         .and_then(|value| serde_json::from_str::<Vec<String>>(value).ok())
         .unwrap_or_default();
-    normalize_tags(&parsed)
+    crate::database::normalize_tags(&parsed)
 }
 
 fn normalize_missing_image_policy(value: Option<&str>) -> Result<MissingImagePolicy, String> {
@@ -1889,7 +1850,7 @@ fn detect_and_normalize_payload_with_assets(
                         content_type: ContentType::Text,
                         text_value: content.text_value,
                         note_text: None,
-                        tags: normalize_tags(&content.tags),
+                        tags: crate::database::normalize_tags(&content.tags),
                         image: None,
                         video: None,
                         audio: None,
@@ -1910,7 +1871,7 @@ fn detect_and_normalize_payload_with_assets(
                             content_type: ContentType::Image,
                             text_value: None,
                             note_text: content.note_text,
-                            tags: normalize_tags(&content.tags),
+                            tags: crate::database::normalize_tags(&content.tags),
                             image: Some(decoded),
                             video: None,
                             audio: None,
@@ -1932,7 +1893,7 @@ fn detect_and_normalize_payload_with_assets(
                             content_type: ContentType::Video,
                             text_value: None,
                             note_text: content.note_text,
-                            tags: normalize_tags(&content.tags),
+                            tags: crate::database::normalize_tags(&content.tags),
                             image: None,
                             video: Some(decoded),
                             audio: None,
@@ -1954,7 +1915,7 @@ fn detect_and_normalize_payload_with_assets(
                             content_type: ContentType::Audio,
                             text_value: None,
                             note_text: content.note_text,
-                            tags: normalize_tags(&content.tags),
+                            tags: crate::database::normalize_tags(&content.tags),
                             image: None,
                             video: None,
                             audio: Some(decoded),
@@ -2011,7 +1972,7 @@ fn detect_and_normalize_payload_with_assets(
                         content_type: ContentType::Text,
                         text_value: content.text_value,
                         note_text: None,
-                        tags: normalize_tags(&content.tags),
+                        tags: crate::database::normalize_tags(&content.tags),
                         image: None,
                         video: None,
                         audio: None,
@@ -2042,7 +2003,7 @@ fn detect_and_normalize_payload_with_assets(
                             content_type: ContentType::Image,
                             text_value: None,
                             note_text: content.note_text,
-                            tags: normalize_tags(&content.tags),
+                            tags: crate::database::normalize_tags(&content.tags),
                             image: Some(decoded),
                             video: None,
                             audio: None,
@@ -2074,7 +2035,7 @@ fn detect_and_normalize_payload_with_assets(
                             content_type: ContentType::Video,
                             text_value: None,
                             note_text: content.note_text,
-                            tags: normalize_tags(&content.tags),
+                            tags: crate::database::normalize_tags(&content.tags),
                             image: None,
                             video: Some(decoded),
                             audio: None,
@@ -2106,7 +2067,7 @@ fn detect_and_normalize_payload_with_assets(
                             content_type: ContentType::Audio,
                             text_value: None,
                             note_text: content.note_text,
-                            tags: normalize_tags(&content.tags),
+                            tags: crate::database::normalize_tags(&content.tags),
                             image: None,
                             video: None,
                             audio: Some(decoded),
@@ -2765,7 +2726,7 @@ fn run_import(
     let mut processed_contents = 0usize;
     let mut written_files: Vec<PathBuf> = Vec::new();
     let mut image_path_cache: HashMap<String, String> = HashMap::new();
-    let mut file_hash_cache = FileHashCache::new();
+    let mut file_hash_cache = FileHashCache::default();
     let mut stale_image_candidates: HashSet<String> = HashSet::new();
     let import_image_dir =
         if stats.image_count > 0 || stats.video_count > 0 || stats.audio_count > 0 {
@@ -5097,7 +5058,7 @@ mod tests {
         let image_path = dir.path().join("image.bin");
         fs::write(&image_path, b"abc").expect("write image file");
         let image_path_string = image_path.to_string_lossy().to_string();
-        let mut hash_cache = FileHashCache::new();
+        let mut hash_cache = FileHashCache::default();
 
         assert!(
             should_reuse_existing_image_path(
@@ -5136,7 +5097,7 @@ mod tests {
             .expect("create allowed media dir");
         fs::write(&image_path, b"abc").expect("write image file");
         let image_path_string = image_path.to_string_lossy().to_string();
-        let mut hash_cache = FileHashCache::new();
+        let mut hash_cache = FileHashCache::default();
 
         let matching_restore = NormalizedImage {
             bytes: b"abc".to_vec(),
