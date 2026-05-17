@@ -64,7 +64,7 @@ impl InsertTargetIdentity {
 }
 
 #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
-fn trim_non_empty(value: Option<&str>) -> Option<String> {
+pub(crate) fn trim_non_empty(value: Option<&str>) -> Option<String> {
     value
         .map(str::trim)
         .filter(|value| !value.is_empty())
@@ -154,14 +154,19 @@ pub(crate) fn derive_focus_target(window: &ForegroundWindowInfo) -> Option<Inser
     })
 }
 
+fn lock_active_session(
+    state: &ShortcutGlobalState,
+) -> Result<std::sync::MutexGuard<'_, Option<InsertSession>>, String> {
+    state
+        .active_insert_session
+        .lock()
+        .map_err(|e| format!("Failed to lock insert session: {}", e))
+}
+
 pub(crate) fn active_insert_session(
     state: &ShortcutGlobalState,
 ) -> Result<Option<InsertSession>, String> {
-    Ok(state
-        .active_insert_session
-        .lock()
-        .map_err(|e| format!("Failed to lock insert session: {}", e))?
-        .clone())
+    Ok(lock_active_session(state)?.clone())
 }
 
 pub(crate) fn begin_insert_session(
@@ -169,11 +174,7 @@ pub(crate) fn begin_insert_session(
     owner: InsertSessionOwner,
     target: Option<InsertTargetIdentity>,
 ) -> Result<(), String> {
-    *state
-        .active_insert_session
-        .lock()
-        .map_err(|e| format!("Failed to lock insert session: {}", e))? =
-        Some(build_insert_session(owner, target));
+    *lock_active_session(state)? = Some(build_insert_session(owner, target));
     Ok(())
 }
 
@@ -181,10 +182,7 @@ pub(crate) fn clear_insert_session(
     state: &ShortcutGlobalState,
     owner: InsertSessionOwner,
 ) -> Result<(), String> {
-    let mut guard = state
-        .active_insert_session
-        .lock()
-        .map_err(|e| format!("Failed to lock insert session: {}", e))?;
+    let mut guard = lock_active_session(state)?;
     if guard.as_ref().map(|session| session.owner) == Some(owner) {
         *guard = None;
     }
