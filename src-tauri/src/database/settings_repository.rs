@@ -1,22 +1,13 @@
 use super::*;
 
 impl Database {
-    /// Get a setting value by key
     pub fn get_setting(&self, key: &str) -> SqliteResult<Option<String>> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT value FROM settings WHERE key = ?1")?;
-
-        let result = stmt.query_row(params![key], |row| row.get::<_, String>(0));
-
-        match result {
-            Ok(value) => Ok(Some(value)),
-            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
-            Err(e) => Err(e),
-        }
+        self.conn
+            .prepare("SELECT value FROM settings WHERE key = ?1")?
+            .query_row(params![key], |row| row.get::<_, String>(0))
+            .optional()
     }
 
-    /// Set a setting value
     pub fn set_setting(&self, input: SetSettingInput) -> SqliteResult<()> {
         self.conn.execute(
             "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
