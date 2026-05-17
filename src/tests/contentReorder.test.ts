@@ -8,29 +8,31 @@ import {
 
 function createMockContent(overrides?: Partial<Content>): Content {
   return {
-    id: overrides?.id ?? 1,
-    library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? "text",
-    text_value: overrides?.text_value ?? "Test content",
-    image_path: overrides?.image_path ?? null,
-    video_path: overrides?.video_path ?? null,
-    audio_path: overrides?.audio_path ?? null,
-    note_text: overrides?.note_text ?? null,
-    position: overrides?.position ?? 0,
-    is_starred: overrides?.is_starred ?? false,
-    created_at: overrides?.created_at ?? Date.now(),
-    updated_at: overrides?.updated_at ?? Date.now(),
+    id: 1,
+    library_id: 1,
+    content_type: "text",
+    text_value: "Test content",
+    image_path: null,
+    video_path: null,
+    audio_path: null,
+    note_text: null,
+    tags: [],
+    position: 0,
+    is_starred: false,
+    created_at: Date.now(),
+    updated_at: Date.now(),
+    ...overrides,
   };
 }
 
 describe("contentReorder block selection helpers", () => {
   it("sorts display contents by star state, position, then id", () => {
-    const sorted = [
+    const sorted = sortContentsForDisplay([
       createMockContent({ id: 4, position: 0, is_starred: false }),
       createMockContent({ id: 3, position: 1, is_starred: true }),
       createMockContent({ id: 2, position: 0, is_starred: true }),
       createMockContent({ id: 1, position: 0, is_starred: true }),
-    ].sort(sortContentsForDisplay);
+    ]);
 
     expect(sorted.map((content) => content.id)).toEqual([1, 2, 3, 4]);
   });
@@ -80,6 +82,103 @@ describe("contentReorder block selection helpers", () => {
     expect(reorder?.draggedContentIds).toEqual([1, 3]);
     expect(reorder?.updatedContents.map((content) => content.id)).toEqual([2, 4, 5, 1, 3]);
     expect(reorder?.blocked).toBe(false);
+  });
+
+  describe("sort modes", () => {
+    it("manual mode sorts by star state, position, then id", () => {
+      const sorted = sortContentsForDisplay(
+        [
+          createMockContent({ id: 4, position: 2, is_starred: false }),
+          createMockContent({ id: 3, position: 1, is_starred: true }),
+          createMockContent({ id: 2, position: 0, is_starred: true }),
+          createMockContent({ id: 1, position: 1, is_starred: true }),
+        ],
+        "manual",
+      );
+      expect(sorted.map((content) => content.id)).toEqual([2, 1, 3, 4]);
+    });
+
+    it("content-type mode groups by type within star group", () => {
+      const sorted = sortContentsForDisplay(
+        [
+          createMockContent({ id: 1, content_type: "image", position: 0 }),
+          createMockContent({ id: 2, content_type: "text", position: 1 }),
+          createMockContent({ id: 3, content_type: "audio", position: 2 }),
+          createMockContent({ id: 4, content_type: "video", position: 3 }),
+        ],
+        "content-type",
+      );
+      // text → image → video → audio
+      expect(sorted.map((content) => content.content_type)).toEqual([
+        "text",
+        "image",
+        "video",
+        "audio",
+      ]);
+    });
+
+    it("rapid-id mode sorts by rapid_id ascending", () => {
+      const sorted = sortContentsForDisplay(
+        [
+          createMockContent({ id: 1, rapid_id: 5 }),
+          createMockContent({ id: 2, rapid_id: 1 }),
+          createMockContent({ id: 3, rapid_id: 10 }),
+          createMockContent({ id: 4, rapid_id: 3 }),
+        ],
+        "rapid-id",
+      );
+      expect(sorted.map((content) => content.rapid_id)).toEqual([1, 3, 5, 10]);
+    });
+
+    it("rapid-id mode puts null rapid_ids at the end sorted by id", () => {
+      const sorted = sortContentsForDisplay(
+        [
+          createMockContent({ id: 10, rapid_id: 5 }),
+          createMockContent({ id: 20, rapid_id: undefined }),
+          createMockContent({ id: 30, rapid_id: 1 }),
+          createMockContent({ id: 40, rapid_id: undefined }),
+        ],
+        "rapid-id",
+      );
+      expect(sorted.map((content) => content.id)).toEqual([30, 10, 20, 40]);
+    });
+
+    it("content mode sorts by text_value alphabetically", () => {
+      const sorted = sortContentsForDisplay(
+        [
+          createMockContent({ id: 1, text_value: "Banana" }),
+          createMockContent({ id: 2, text_value: "Apple" }),
+          createMockContent({ id: 3, text_value: "Cherry" }),
+        ],
+        "content",
+      );
+      expect(sorted.map((content) => content.text_value)).toEqual(["Apple", "Banana", "Cherry"]);
+    });
+
+    it("content mode falls back to note_text when text_value is null", () => {
+      const sorted = sortContentsForDisplay(
+        [
+          createMockContent({ id: 1, text_value: null, note_text: "Zebra" }),
+          createMockContent({ id: 2, text_value: "Alpha" }),
+          createMockContent({ id: 3, text_value: null, note_text: "Bravo" }),
+        ],
+        "content",
+      );
+      expect(sorted.map((content) => content.id)).toEqual([2, 3, 1]);
+    });
+
+    it("all modes keep starred items before non-starred", () => {
+      const contents = [
+        createMockContent({ id: 1, content_type: "image", is_starred: false }),
+        createMockContent({ id: 2, content_type: "image", is_starred: true }),
+        createMockContent({ id: 3, content_type: "text", is_starred: true }),
+        createMockContent({ id: 4, content_type: "audio", is_starred: true }),
+        createMockContent({ id: 5, content_type: "text", is_starred: false }),
+      ];
+      const sorted = sortContentsForDisplay(contents, "content-type");
+      const starredIndices = sorted.map((c) => c.is_starred);
+      expect(starredIndices).toEqual([true, true, true, false, false]);
+    });
   });
 
   it("clamps block reorder to the current star group boundary", () => {

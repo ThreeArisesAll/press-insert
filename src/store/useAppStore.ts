@@ -24,6 +24,7 @@ import type {
   InputMode,
   LicenseInfo,
 } from "../types";
+import type { SortMode } from "../utils/contentReorder";
 
 // ============================================================================
 // Theme Utilities (Single Source of Truth)
@@ -122,7 +123,7 @@ function normalizeError(error: unknown, fallbackMessage: string): Error {
 
 function resolveSelectedContentId(
   contents: Content[],
-  selectedContentId: number | null
+  selectedContentId: number | null,
 ): number | null {
   if (selectedContentId === null) {
     return null;
@@ -134,10 +135,12 @@ function resolveSelectedContentId(
 function updateCollectionItemWithTimestamp<T extends { id: number; updated_at: number }>(
   items: T[],
   id: number,
-  updates: Partial<Omit<T, "id" | "created_at">>
+  updates: Partial<Omit<T, "id" | "created_at">>,
 ): T[] {
   const updatedAt = Date.now();
-  return items.map((item) => (item.id === id ? { ...item, ...updates, updated_at: updatedAt } : item));
+  return items.map((item) =>
+    item.id === id ? { ...item, ...updates, updated_at: updatedAt } : item,
+  );
 }
 
 function removeContentsByLibraryId(contents: Content[], libraryId: number): Content[] {
@@ -168,6 +171,7 @@ interface AppStore {
   windowBehavior: WindowBehavior;
   autoAppendComboSpace: boolean;
   contentItemTooltipEnabled: boolean;
+  contentSortMode: SortMode;
 
   // ------------------------------------------------------------------------
   // Input State
@@ -207,6 +211,7 @@ interface AppStore {
   setWindowBehavior: (behavior: WindowBehavior) => void;
   setAutoAppendComboSpace: (enabled: boolean) => void;
   setContentItemTooltipEnabled: (enabled: boolean) => void;
+  setContentSortMode: (mode: SortMode) => void;
 
   // ------------------------------------------------------------------------
   // Input Actions
@@ -267,7 +272,7 @@ export function getContentsByLibraryId(contents: Content[], libraryId: number | 
 export function buildAppLibraryViewData(
   libraries: Library[],
   contents: Content[],
-  selectedLibraryId: number | null
+  selectedLibraryId: number | null,
 ): AppLibraryViewData {
   const contentCountByLibrary = new Map<number, number>();
   const currentContents: Content[] = [];
@@ -275,7 +280,7 @@ export function buildAppLibraryViewData(
   for (const content of contents) {
     contentCountByLibrary.set(
       content.library_id,
-      (contentCountByLibrary.get(content.library_id) ?? 0) + 1
+      (contentCountByLibrary.get(content.library_id) ?? 0) + 1,
     );
 
     if (content.library_id === selectedLibraryId) {
@@ -335,6 +340,7 @@ export const useAppStore = create<AppStore>()(
       windowBehavior: "minimize",
       autoAppendComboSpace: true,
       contentItemTooltipEnabled: false,
+      contentSortMode: "manual" as SortMode,
 
       // Input state
       inputMode: "normal",
@@ -373,12 +379,12 @@ export const useAppStore = create<AppStore>()(
           const remainingLibraries = state.libraries.filter((lib) => lib.id !== id);
           const nextSelectedLibraryId = getValidSelectedLibraryId(
             remainingLibraries,
-            state.selectedLibraryId === id ? null : state.selectedLibraryId
+            state.selectedLibraryId === id ? null : state.selectedLibraryId,
           );
           const remainingContents = removeContentsByLibraryId(state.contents, id);
           const selectedContentId = resolveSelectedContentId(
             remainingContents,
-            state.selectedContentId
+            state.selectedContentId,
           );
 
           return {
@@ -447,6 +453,8 @@ export const useAppStore = create<AppStore>()(
       setContentItemTooltipEnabled: (contentItemTooltipEnabled) =>
         set({ contentItemTooltipEnabled }),
 
+      setContentSortMode: (contentSortMode) => set({ contentSortMode }),
+
       // ====================================================================
       // Input Actions
       // ====================================================================
@@ -509,7 +517,7 @@ export const useAppStore = create<AppStore>()(
           } catch (refreshError) {
             console.error(
               "[useAppStore] Failed to refresh license after activation:",
-              refreshError
+              refreshError,
             );
           }
           return result;
@@ -543,6 +551,7 @@ export const useAppStore = create<AppStore>()(
         windowBehavior: state.windowBehavior,
         autoAppendComboSpace: state.autoAppendComboSpace,
         contentItemTooltipEnabled: state.contentItemTooltipEnabled,
+        contentSortMode: state.contentSortMode,
         license: state.license,
         isPremium: state.isPremium,
         selectedLibraryId: state.selectedLibraryId, // Remember last active library
@@ -554,8 +563,8 @@ export const useAppStore = create<AppStore>()(
               selectedContentId: state.selectedContentId,
             }),
       }),
-    }
-  )
+    },
+  ),
 );
 
 // ============================================================================
@@ -634,6 +643,11 @@ export const useLicense = () => useAppStore((state) => state.license);
  */
 export const useIsPremium = () => useAppStore((state) => state.isPremium);
 
+/**
+ * Get content sort mode
+ */
+export const useContentSortMode = () => useAppStore((state) => state.contentSortMode);
+
 // ============================================================================
 // Action Hooks
 // ============================================================================
@@ -671,6 +685,7 @@ export const useUIActions = () =>
     setWindowBehavior: state.setWindowBehavior,
     setAutoAppendComboSpace: state.setAutoAppendComboSpace,
     setContentItemTooltipEnabled: state.setContentItemTooltipEnabled,
+    setContentSortMode: state.setContentSortMode,
   }));
 
 /**

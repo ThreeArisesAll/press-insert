@@ -1,5 +1,22 @@
 import type { Content } from "../types";
 
+// ============================================================
+// Sort Mode
+// ============================================================
+
+export type SortMode = "manual" | "content-type" | "rapid-id" | "content";
+
+const CONTENT_TYPE_ORDER: Record<string, number> = {
+  text: 0,
+  image: 1,
+  video: 2,
+  audio: 3,
+};
+
+// ============================================================
+// Star Group
+// ============================================================
+
 export interface StarGroupBounds {
   start: number;
   end: number;
@@ -36,14 +53,51 @@ export const compareContentPosition = (a: Content, b: Content): number => {
   return a.position - b.position || a.id - b.id;
 };
 
-export const sortContentsForDisplay = (a: Content, b: Content): number => {
-  return compareContentStarGroup(a, b) || compareContentPosition(a, b);
+export const compareContentType = (a: Content, b: Content): number => {
+  return (CONTENT_TYPE_ORDER[a.content_type] ?? 99) - (CONTENT_TYPE_ORDER[b.content_type] ?? 99);
+};
+
+export const compareContentRapidId = (a: Content, b: Content): number => {
+  const rapidA = a.rapid_id ?? Infinity;
+  const rapidB = b.rapid_id ?? Infinity;
+  return rapidA - rapidB || a.id - b.id;
+};
+
+export const compareContentTextValue = (a: Content, b: Content): number => {
+  const textA = (a.text_value ?? a.note_text ?? "").toLowerCase();
+  const textB = (b.text_value ?? b.note_text ?? "").toLowerCase();
+  return textA.localeCompare(textB) || compareContentPosition(a, b);
+};
+
+/**
+ * Sort contents according to the given sort mode.
+ * All modes place starred items before non-starred items.
+ */
+export const sortContentsForDisplay = (
+  contents: Content[],
+  sortMode: SortMode = "manual",
+): Content[] => {
+  return [...contents].sort((a, b) => {
+    const starGroup = compareContentStarGroup(a, b);
+    if (starGroup !== 0) return starGroup;
+
+    switch (sortMode) {
+      case "content-type":
+        return compareContentType(a, b) || compareContentPosition(a, b);
+      case "rapid-id":
+        return compareContentRapidId(a, b);
+      case "content":
+        return compareContentTextValue(a, b);
+      default:
+        return compareContentPosition(a, b);
+    }
+  });
 };
 
 export const resolveDestinationIndexFromInsertion = (
   insertionIndex: number,
   activeIndex: number,
-  itemCount: number
+  itemCount: number,
 ): number => {
   const clampedInsertionIndex = Math.max(0, Math.min(insertionIndex, itemCount));
   const rawDestinationIndex =
@@ -53,7 +107,7 @@ export const resolveDestinationIndexFromInsertion = (
 
 export const getStarGroupBounds = (
   libraryContents: Content[],
-  isStarred: boolean
+  isStarred: boolean,
 ): StarGroupBounds | null => {
   const start = libraryContents.findIndex((content) => content.is_starred === isStarred);
   if (start === -1) {
@@ -74,7 +128,7 @@ export const getStarGroupBounds = (
 export const evaluateStarGroupReorder = (
   libraryContents: Content[],
   activeIndex: number,
-  destinationIndex: number
+  destinationIndex: number,
 ): StarGroupReorderEvaluation | null => {
   const activeContent = libraryContents[activeIndex];
   if (!activeContent) {
@@ -92,12 +146,12 @@ export const evaluateStarGroupReorder = (
     0,
     Math.min(
       activeContent.is_starred ? starGroupBounds.end + 1 : starGroupBounds.start,
-      libraryContents.length
-    )
+      libraryContents.length,
+    ),
   );
   const constrainedDestinationIndex = Math.max(
     starGroupBounds.start,
-    Math.min(destinationIndex, starGroupBounds.end)
+    Math.min(destinationIndex, starGroupBounds.end),
   );
 
   return {
@@ -122,7 +176,7 @@ export const evaluateStarGroupReorder = (
 export const resolveSameLibraryReorderSelection = (
   libraryContents: Content[],
   activeContentId: number,
-  orderedSelectedContentIds: number[]
+  orderedSelectedContentIds: number[],
 ): SameLibraryReorderSelection | null => {
   const activeContent = libraryContents.find((content) => content.id === activeContentId);
   if (!activeContent) {
@@ -146,7 +200,7 @@ export const resolveSameLibraryReorderSelection = (
   }
 
   const allMatchActiveStarState = visualSelection.every(
-    (content) => content.is_starred === activeContent.is_starred
+    (content) => content.is_starred === activeContent.is_starred,
   );
   if (!allMatchActiveStarState) {
     return {
@@ -164,7 +218,7 @@ export const resolveSameLibraryReorderSelection = (
 const moveContentBlock = (
   libraryContents: Content[],
   draggedContentIds: number[],
-  insertionIndex: number
+  insertionIndex: number,
 ): Content[] => {
   const draggedIdSet = new Set(draggedContentIds);
   const draggedContents = libraryContents.filter((content) => draggedIdSet.has(content.id));
@@ -174,7 +228,7 @@ const moveContentBlock = (
     .filter((content) => draggedIdSet.has(content.id)).length;
   const adjustedInsertionIndex = Math.max(
     0,
-    Math.min(insertionIndex - removedBeforeInsertion, remainingContents.length)
+    Math.min(insertionIndex - removedBeforeInsertion, remainingContents.length),
   );
 
   return [
@@ -193,12 +247,12 @@ export const resolveSameLibraryReorder = (
   libraryContents: Content[],
   activeContentId: number,
   orderedSelectedContentIds: number[],
-  insertionIndex: number
+  insertionIndex: number,
 ): SameLibraryReorderResolution | null => {
   const selection = resolveSameLibraryReorderSelection(
     libraryContents,
     activeContentId,
-    orderedSelectedContentIds
+    orderedSelectedContentIds,
   );
   if (!selection) {
     return null;
@@ -218,13 +272,13 @@ export const resolveSameLibraryReorder = (
   const maxInsertionIndex = starGroupBounds.end + 1;
   const projectedInsertionIndex = Math.max(
     minInsertionIndex,
-    Math.min(insertionIndex, maxInsertionIndex)
+    Math.min(insertionIndex, maxInsertionIndex),
   );
   const blocked = projectedInsertionIndex !== insertionIndex;
   const movedContents = moveContentBlock(
     libraryContents,
     selection.draggedContentIds,
-    projectedInsertionIndex
+    projectedInsertionIndex,
   );
 
   return {

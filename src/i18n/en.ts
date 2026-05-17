@@ -139,6 +139,16 @@ export const en = {
     failedToMove: "Failed to move content: {{message}}",
     dragFailed: "Drag operation failed: {{message}}",
     fromLibrary: "From: {{libraryName}}",
+    sortMode: "Sort mode",
+    sortManual: "Manual",
+    sortByType: "By type",
+    sortByRapidId: "By Rapid ID",
+    sortByContent: "By content",
+    sortManualDesc: "Drag to reorder manually",
+    sortByTypeDesc: "Sort by content type",
+    sortByRapidIdDesc: "Sort by Rapid ID",
+    sortByContentDesc: "Sort by text content",
+    dragDisabled: "Switch to Manual sort to enable drag & drop",
   },
 
   contentItem: {

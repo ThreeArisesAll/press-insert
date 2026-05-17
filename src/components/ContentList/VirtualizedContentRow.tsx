@@ -13,6 +13,7 @@
 import { RowComponentProps } from "react-window";
 import type { VirtualizedRowProps } from "./types";
 import { SortableContentItem } from "./SortableContentItem";
+import { BaseContentItem } from "./BaseContentItem";
 import { DRAG_ROW_GAP } from "./constants";
 import { resolveStarToggleTargetContentIds } from "../../utils/starToggle";
 
@@ -53,6 +54,7 @@ export const VirtualizedContentRow = ({
   onContextMenuOpen,
   onSaveAsNewContent,
   updatingStarIds,
+  isSortable,
 }: RowComponentProps<VirtualizedRowProps>): React.ReactElement | null => {
   const content = sortedContents[index];
   if (!content) return null;
@@ -63,8 +65,30 @@ export const VirtualizedContentRow = ({
   const isInActiveDragSelection = activeDragSelectionContentIds.includes(content.id);
   const starActionTargetContentIds = resolveStarToggleTargetContentIds(
     content.id,
-    selectedContentIds
+    selectedContentIds,
   );
+  const isSelected = selectedContentIds.includes(content.id) || selectedContentId === content.id;
+
+  const handleSelect = (event: React.MouseEvent<HTMLDivElement>) => {
+    onSelect(content.id, event);
+  };
+
+  const handleMiddleClickInsert = (event: React.MouseEvent) => {
+    onMiddleClickInsert(content.id, event);
+  };
+
+  const actions = {
+    onToggleStar: (cid: number, e: React.MouseEvent, contentIds?: number[]) =>
+      onToggleStar(cid, e, contentIds),
+    onEdit: (cid: number) => onEdit(cid),
+    onInsert: (cid: number, contentIds?: number[]) => onInsert(cid, contentIds),
+    onMove: (cid: number, contentIds?: number[]) => onMove(cid, contentIds),
+    onDelete: (cid: number, contentIds?: number[]) => onDelete(cid, contentIds),
+    onApplyAiResult: (cid: number, nextValue: string) => onApplyAiResult(cid, nextValue),
+    onSaveAsNewContent: onSaveAsNewContent
+      ? (text: string, lid: number) => onSaveAsNewContent!(text, lid)
+      : undefined,
+  };
 
   return (
     <div
@@ -76,29 +100,51 @@ export const VirtualizedContentRow = ({
         zIndex: isAiOverlayOpenOnRow ? 80 : style.zIndex,
       }}
     >
-      <SortableContentItem
-        content={content}
-        libraryId={libraryId}
-        isSelected={selectedContentIds.includes(content.id) || selectedContentId === content.id}
-        showContentItemTooltip={showContentItemTooltip}
-        aiEngineConfig={aiEngineConfig}
-        starActionTargetContentIds={starActionTargetContentIds}
-        resolveStarActionLabel={resolveStarActionLabel}
-        hideWhileDragging={shouldHideWhileDragging}
-        isInActiveDragSelection={isInActiveDragSelection}
-        onSelect={onSelect}
-        onMiddleClickInsert={onMiddleClickInsert}
-        onToggleStar={onToggleStar}
-        onEdit={onEdit}
-        onInsert={onInsert}
-        onMove={onMove}
-        onDelete={onDelete}
-        onApplyAiResult={onApplyAiResult}
-        onAiOverlayVisibilityChange={onAiOverlayVisibilityChange}
-        onContextMenuOpen={onContextMenuOpen}
-        onSaveAsNewContent={onSaveAsNewContent}
-        isStarUpdating={updatingStarIds.has(content.id)}
-      />
+      {isSortable ? (
+        <SortableContentItem
+          content={content}
+          libraryId={libraryId}
+          isSelected={isSelected}
+          showContentItemTooltip={showContentItemTooltip}
+          aiEngineConfig={aiEngineConfig}
+          starActionTargetContentIds={starActionTargetContentIds}
+          resolveStarActionLabel={resolveStarActionLabel}
+          hideWhileDragging={shouldHideWhileDragging}
+          isInActiveDragSelection={isInActiveDragSelection}
+          onSelect={onSelect}
+          onMiddleClickInsert={onMiddleClickInsert}
+          onToggleStar={onToggleStar}
+          onEdit={onEdit}
+          onInsert={onInsert}
+          onMove={onMove}
+          onDelete={onDelete}
+          onApplyAiResult={onApplyAiResult}
+          onAiOverlayVisibilityChange={onAiOverlayVisibilityChange}
+          onContextMenuOpen={onContextMenuOpen}
+          onSaveAsNewContent={onSaveAsNewContent}
+          isStarUpdating={updatingStarIds.has(content.id)}
+        />
+      ) : (
+        <BaseContentItem
+          content={content}
+          config={{
+            isSelected,
+            containerClassName: "cursor-pointer touch-none select-none gap-3 p-3 h-full",
+            containerProps: {
+              onClick: handleSelect,
+              onMouseDownCapture: handleMiddleClickInsert,
+            },
+          }}
+          actions={actions}
+          isStarUpdating={updatingStarIds.has(content.id)}
+          showContentItemTooltip={showContentItemTooltip}
+          aiEngineConfig={aiEngineConfig}
+          starActionTargetContentIds={starActionTargetContentIds}
+          resolveStarActionLabel={resolveStarActionLabel}
+          onAiOverlayVisibilityChange={(open) => onAiOverlayVisibilityChange(sortableId, open)}
+          onContextMenuOpen={onContextMenuOpen}
+        />
+      )}
     </div>
   );
 };

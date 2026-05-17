@@ -41,6 +41,7 @@ export {
   useLibraryActions,
   useContentActions,
   useUIActions,
+  useContentSortMode,
   useInputActions,
   useLicenseActions,
 } from "./useAppStore";

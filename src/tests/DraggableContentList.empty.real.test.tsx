@@ -85,6 +85,8 @@ vi.mock("../store", () => ({
     draggedContentIds: [] as number[],
     sourceLibraryId: null as number | null,
   })),
+  useContentSortMode: () => "manual",
+  useUIActions: () => ({ setContentSortMode: vi.fn() }),
 }));
 
 // ============================================================================

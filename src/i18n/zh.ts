@@ -137,6 +137,16 @@ export const zh: I18nMessages = {
     failedToMove: "移动内容失败：{{message}}",
     dragFailed: "拖拽操作失败：{{message}}",
     fromLibrary: "来自：{{libraryName}}",
+    sortMode: "排序方式",
+    sortManual: "手动排序",
+    sortByType: "按类型",
+    sortByRapidId: "按 Rapid ID",
+    sortByContent: "按正文",
+    sortManualDesc: "拖拽可自定义排序",
+    sortByTypeDesc: "按内容类型排序",
+    sortByRapidIdDesc: "按 Rapid ID 排序",
+    sortByContentDesc: "按正文内容排序",
+    dragDisabled: "切换到手动排序以使用拖拽排序",
   },
 
   contentItem: {

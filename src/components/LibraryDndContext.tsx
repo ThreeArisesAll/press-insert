@@ -236,8 +236,8 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         contentGroups.set(content.library_id, [content]);
       }
     }
-    for (const libraryContents of contentGroups.values()) {
-      libraryContents.sort(sortContentsForDisplay);
+    for (const [libraryId, libraryContents] of contentGroups) {
+      contentGroups.set(libraryId, sortContentsForDisplay(libraryContents));
     }
     return contentGroups;
   }, [contents]);

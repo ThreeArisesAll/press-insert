@@ -133,6 +133,8 @@ vi.mock("../store", () => ({
       return selector ? selector(state) : state;
     }
   ),
+  useContentSortMode: () => "manual",
+  useUIActions: () => ({ setContentSortMode: vi.fn() }),
 }));
 
 // ============================================================================

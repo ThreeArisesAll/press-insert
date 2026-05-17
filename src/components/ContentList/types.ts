@@ -162,6 +162,7 @@ export interface VirtualizedRowProps {
   onContextMenuOpen?: (contentId: number) => number[];
   onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
   updatingStarIds: Set<number>;
+  isSortable: boolean;
 }
 
 /**

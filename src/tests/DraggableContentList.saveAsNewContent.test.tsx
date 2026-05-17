@@ -199,16 +199,18 @@ vi.mock("../components/AiActions", () => ({
 vi.mock("../store", () => ({
   useContentStore: mockState.useContentStore,
   useAppStore: mockState.useAppStore,
+  useContentSortMode: () => "manual",
+  useUIActions: () => ({ setContentSortMode: vi.fn() }),
   useModalStore: (selector?: (state: typeof mockState.modalStoreState) => unknown) => {
     return selector ? selector(mockState.modalStoreState) : mockState.modalStoreState;
   },
   useProjectedDropPlacementStore: (
-    selector: (state: typeof mockState.dropPlacementStore) => unknown
+    selector: (state: typeof mockState.dropPlacementStore) => unknown,
   ) => {
     return selector(mockState.dropPlacementStore);
   },
   useContentDragSelectionStore: (
-    selector?: (state: typeof mockState.dragSelectionStoreState) => unknown
+    selector?: (state: typeof mockState.dragSelectionStoreState) => unknown,
   ) => {
     return selector
       ? selector(mockState.dragSelectionStoreState)
@@ -257,7 +259,7 @@ vi.mock("../store/selectedContentSync", () => ({
   },
   toggleCtrlSelectedContentInStores: (
     contentId: number,
-    scope: "content-list" | "search-results"
+    scope: "content-list" | "search-results",
   ) => {
     const currentIds =
       mockState.selectionStoreState.selectionScope === scope
@@ -273,7 +275,7 @@ vi.mock("../store/selectedContentSync", () => ({
   },
   pruneSelectedContentIdsInStores: (
     validIds: number[],
-    scope: "content-list" | "search-results"
+    scope: "content-list" | "search-results",
   ) => {
     if (mockState.selectionStoreState.selectionScope !== scope) {
       return mockState.selectionStoreState.selectedContentIds;
@@ -395,7 +397,7 @@ describe("ContentList - Save as New Content sync", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={existingContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     fireEvent.click(screen.getByTestId("save-as-new-2"));
@@ -409,7 +411,6 @@ describe("ContentList - Save as New Content sync", () => {
         null,
         null,
         null,
-        null
       );
       expect(mockState.getContentsMock).toHaveBeenCalledWith(1);
     });
@@ -491,7 +492,7 @@ describe("ContentList - Save as New Content sync", () => {
     const { rerender } = render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={[...existingContents]} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     fireEvent.click(screen.getByTestId("save-as-new-2"));
@@ -508,7 +509,7 @@ describe("ContentList - Save as New Content sync", () => {
           libraryId={1}
           height={360}
         />
-      </DndContext>
+      </DndContext>,
     );
 
     await waitFor(() => {
@@ -527,7 +528,7 @@ describe("ContentList - Save as New Content sync", () => {
           libraryId={1}
           height={360}
         />
-      </DndContext>
+      </DndContext>,
     );
 
     await waitFor(() => {
@@ -560,7 +561,7 @@ describe("ContentList - Save as New Content sync", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={existingContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     fireEvent.click(screen.getByTestId("save-as-new-10"));

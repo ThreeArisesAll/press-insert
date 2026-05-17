@@ -85,14 +85,14 @@ const inFlightMoveContentIds = new Set<number>();
 
 export async function moveContentBetweenLibraries(
   contentId: number,
-  toLibraryId: number
+  toLibraryId: number,
 ): Promise<void> {
   return moveContentsBetweenLibraries([contentId], toLibraryId);
 }
 
 export async function moveContentsBetweenLibraries(
   contentIds: number[],
-  toLibraryId: number
+  toLibraryId: number,
 ): Promise<void> {
   const uniqueContentIds = Array.from(new Set(contentIds));
   if (uniqueContentIds.length === 0) {
@@ -139,7 +139,7 @@ export async function moveContentsBetweenLibraries(
   const movableContentIds = movableContents.map((content) => content.id);
   const movableContentIdSet = new Set(movableContentIds);
   const affectedLibraryIds = Array.from(
-    new Set([...movableContents.map((content) => content.library_id), toLibraryId])
+    new Set([...movableContents.map((content) => content.library_id), toLibraryId]),
   );
 
   for (const contentId of movableContentIds) {
@@ -169,7 +169,7 @@ export async function moveContentsBetweenLibraries(
       const refreshedContents = await getContentsBulk(affectedLibraryIds);
       finalContents = mergeRefreshedLibrariesContents(
         useAppStore.getState().contents,
-        refreshedContents
+        refreshedContents,
       );
     } catch (refreshError) {
       console.error("Failed to refresh libraries after batch move:", refreshError);
@@ -179,7 +179,7 @@ export async function moveContentsBetweenLibraries(
         .concat(
           movableContents
             .map((content) => movedContentsByOriginalId.get(content.id) ?? null)
-            .filter((content): content is Content => content !== null)
+            .filter((content): content is Content => content !== null),
         );
     }
 
@@ -187,7 +187,8 @@ export async function moveContentsBetweenLibraries(
     const nextSelectedContentId =
       originalSelectedContentId === null
         ? null
-        : movedContentsByOriginalId.get(originalSelectedContentId)?.id ?? originalSelectedContentId;
+        : (movedContentsByOriginalId.get(originalSelectedContentId)?.id ??
+          originalSelectedContentId);
     useAppStore.getState().setSelectedContentId(nextSelectedContentId);
     useContentUiStore.getState().clearDragState();
   } catch (error) {
@@ -198,7 +199,7 @@ export async function moveContentsBetweenLibraries(
       const refreshedContents = await getContentsBulk(affectedLibraryIds);
       const recoveredContents = mergeRefreshedLibrariesContents(
         originalContents,
-        refreshedContents
+        refreshedContents,
       );
       useAppStore.getState().setContents(recoveredContents);
       useAppStore
@@ -207,7 +208,7 @@ export async function moveContentsBetweenLibraries(
           originalSelectedContentId !== null &&
             recoveredContents.some((content) => content.id === originalSelectedContentId)
             ? originalSelectedContentId
-            : null
+            : null,
         );
     } catch (refreshError) {
       console.error("Failed to recover libraries after batch move error:", refreshError);
@@ -290,7 +291,7 @@ const contentStoreActions: Omit<
   clearLastAddedContentId: () => {
     useContentUiStore.getState().clearLastAddedContentId();
   },
-  getSortedContents: () => [...useAppStore.getState().contents].sort(sortContentsForDisplay),
+  getSortedContents: () => sortContentsForDisplay(useAppStore.getState().contents),
 };
 
 const libraryStoreActions: Omit<LibraryStoreShape, "libraries" | "selectedLibraryId"> = {
@@ -412,7 +413,7 @@ useContentStoreBase.setState = (partial: ContentStoreSetState, replace?: boolean
         ...contentStoreActions,
         ...getContentStoreFields(),
       },
-      true
+      true,
     );
     return;
   }
@@ -432,7 +433,7 @@ useLibraryStoreBase.setState = (partial: LibraryStoreSetState, replace?: boolean
         ...libraryStoreActions,
         ...getLibraryStoreFields(),
       },
-      true
+      true,
     );
     return;
   }

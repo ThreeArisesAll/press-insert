@@ -6,6 +6,7 @@ import { LibraryList } from "./components/LibraryList";
 import { ContentList } from "./components/ContentList";
 import { LicenseManager, NotificationCenter } from "./components";
 import { SearchPanel } from "./components/SearchPanel";
+import { SortModeSelector } from "./components/ContentList/SortModeSelector";
 import { EmptyState } from "./components/EmptyState";
 import { LoadingState } from "./components/LoadingState";
 import { LibraryDndContext } from "./components/LibraryDndContext";
@@ -29,6 +30,7 @@ import { useGlobalAppShortcuts } from "./hooks/useGlobalAppShortcuts";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
 import {
   useAppStore,
+  useContentSortMode,
   useModalStore,
   useContentStore,
   moveContentsBetweenLibraries,
@@ -158,6 +160,13 @@ const App = () => {
   const updateAppLibrary = useAppStore((state) => state.updateLibrary);
   const deleteLibrary = useAppStore((state) => state.deleteLibrary);
   const setSelectedLibraryId = useAppStore((state) => state.setSelectedLibraryId);
+
+  // ========================================================================
+  // Sort Mode
+  // ========================================================================
+
+  const contentSortMode = useContentSortMode();
+  const setContentSortMode = useAppStore((state) => state.setContentSortMode);
 
   // ========================================================================
   // Modal Store Selectors
@@ -645,6 +654,13 @@ const App = () => {
             onClearTags={handleClearSearchTags}
             isSearchActive={isSearchActive}
             resultCount={searchResults.length}
+            leftSlot={
+              <SortModeSelector
+                sortMode={contentSortMode}
+                onChange={setContentSortMode}
+                disabled={currentContents.length === 0}
+              />
+            }
           />
 
           {/* Content list area */}
