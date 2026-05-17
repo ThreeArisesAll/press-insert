@@ -102,31 +102,19 @@ fn has_gif_signature(bytes: &[u8]) -> bool {
     bytes.starts_with(GIF87A_MAGIC) || bytes.starts_with(GIF89A_MAGIC)
 }
 
+#[cfg(target_os = "windows")]
+#[allow(dead_code)]
+fn try_read_file(path: &std::path::Path) -> Option<Vec<u8>> {
+    let bytes = fs::read(path).ok()?;
+    if !is_valid_clipboard_size(&bytes) {
+        return None;
+    }
+    Some(bytes)
+}
+
 // ============================================================================
 // Clipboard Manager
 // ============================================================================
-
-/// Configuration for platform-specific monitoring behavior
-#[allow(dead_code)]
-struct MonitorConfig {
-    /// Optional pre-check that runs before standard clipboard reading.
-    /// Returns Some(content) if platform-specific content was detected,
-    /// None to proceed with standard clipboard reading.
-    pre_check: Option<fn() -> Option<ClipboardContent>>,
-}
-
-#[allow(dead_code)]
-impl MonitorConfig {
-    /// Create a config with no pre-check (default for macOS and unsupported platforms)
-    fn standard() -> Self {
-        Self { pre_check: None }
-    }
-
-    /// Create a config with a pre-check function
-    fn with_pre_check(f: fn() -> Option<ClipboardContent>) -> Self {
-        Self { pre_check: Some(f) }
-    }
-}
 
 struct MonitorCadence {
     consecutive_idle_cycles: u32,
@@ -322,7 +310,6 @@ impl ClipboardManager {
         last_hash: Arc<Mutex<Option<u64>>>,
         monitor_epoch: Arc<AtomicU64>,
         worker_epoch: u64,
-        config: MonitorConfig,
     ) {
         use std::thread;
 
@@ -332,22 +319,6 @@ impl ClipboardManager {
             while is_running.lock().map(|g| *g).unwrap_or(false)
                 && monitor_epoch.load(Ordering::Relaxed) == worker_epoch
             {
-                // Platform-specific pre-check (e.g., Windows GIF detection)
-                if let Some(pre_check_fn) = config.pre_check {
-                    if let Some(content) = pre_check_fn() {
-                        let content_hash = content.hash_content();
-                        let saved = Self::save_if_content_changed(&last_hash, content_hash, || {
-                            Self::save_content_static(&app_handle, content)
-                        });
-                        thread::sleep(if saved {
-                            cadence.sleep_after_activity()
-                        } else {
-                            cadence.sleep_after_idle()
-                        });
-                        continue;
-                    }
-                }
-
                 // Standard clipboard reading via arboard
                 let mut ctx = match arboard::Clipboard::new() {
                     Ok(ctx) => ctx,
@@ -460,7 +431,6 @@ impl ClipboardManager {
             self.last_content_hash.clone(),
             self.monitor_epoch.clone(),
             worker_epoch,
-            MonitorConfig::standard(),
         );
         Ok(())
     }
@@ -473,7 +443,6 @@ impl ClipboardManager {
             self.last_content_hash.clone(),
             self.monitor_epoch.clone(),
             worker_epoch,
-            MonitorConfig::standard(),
         );
         Ok(())
     }
@@ -498,10 +467,11 @@ impl ClipboardManager {
         }
 
         let text_candidate = ctx.get_text().ok();
-        if let Some(text) = text_candidate.as_ref() {
-            if !text.trim().is_empty() {
-                return Self::choose_content_from_candidates(text_candidate, None);
-            }
+        if text_candidate
+            .as_ref()
+            .is_some_and(|t| !t.trim().is_empty())
+        {
+            return Some(ClipboardContent::Text(text_candidate.unwrap()));
         }
 
         let arboard_image_candidate = ctx
@@ -521,9 +491,7 @@ impl ClipboardManager {
                     ClipboardContent::AnimatedGif(bytes) => {
                         return Some(ClipboardContent::AnimatedGif(bytes));
                     }
-                    ClipboardContent::VideoFile { .. } => {}
-                    ClipboardContent::AudioFile { .. } => {}
-                    ClipboardContent::Text(_) => {}
+                    _ => {}
                 }
             }
         }
@@ -743,72 +711,43 @@ impl ClipboardManager {
             }
 
             let path = Path::new(file);
-            if !path.exists() || !path.is_file() {
-                continue;
-            }
-            if let Ok(meta) = fs::metadata(path) {
-                if meta.len() as usize > MAX_CLIPBOARD_READ_SIZE {
-                    continue;
-                }
-            }
 
             if Self::is_supported_image_file(path) {
-                let bytes = match fs::read(path) {
-                    Ok(bytes) => bytes,
-                    Err(_) => continue,
-                };
-                if !is_valid_clipboard_size(&bytes) {
-                    continue;
-                }
-                let extension = file_utils::get_extension_lowercase(path).unwrap_or_default();
+                if let Some(bytes) = try_read_file(path) {
+                    let extension = file_utils::get_extension_lowercase(path).unwrap_or_default();
 
-                if extension == "gif" && has_gif_signature(&bytes) {
-                    return Some(ClipboardContent::AnimatedGif(bytes));
-                }
+                    if extension == "gif" && has_gif_signature(&bytes) {
+                        return Some(ClipboardContent::AnimatedGif(bytes));
+                    }
 
-                if bytes.starts_with(PNG_MAGIC) {
-                    return Some(ClipboardContent::Image(bytes));
-                }
+                    if bytes.starts_with(PNG_MAGIC) {
+                        return Some(ClipboardContent::Image(bytes));
+                    }
 
-                let image = match image::load_from_memory(&bytes) {
-                    Ok(image) => image,
-                    Err(_) => continue,
-                };
-                let png_bytes = match Self::dynamic_image_to_png_bytes(&image) {
-                    Ok(png_bytes) => png_bytes,
-                    Err(_) => continue,
-                };
-                return Some(ClipboardContent::Image(png_bytes));
+                    if let Ok(image) = image::load_from_memory(&bytes) {
+                        if let Ok(png_bytes) = Self::dynamic_image_to_png_bytes(&image) {
+                            return Some(ClipboardContent::Image(png_bytes));
+                        }
+                    }
+                }
             }
 
             if Self::is_supported_video_file(path) {
-                let bytes = match fs::read(path) {
-                    Ok(bytes) => bytes,
-                    Err(_) => continue,
-                };
-                if !is_valid_clipboard_size(&bytes) {
-                    continue;
+                if let Some(bytes) = try_read_file(path) {
+                    return Some(ClipboardContent::VideoFile {
+                        data: bytes,
+                        extension: file_utils::normalize_video_extension_from_path(path),
+                    });
                 }
-
-                return Some(ClipboardContent::VideoFile {
-                    data: bytes,
-                    extension: file_utils::normalize_video_extension_from_path(path),
-                });
             }
 
             if Self::is_supported_audio_file(path) {
-                let bytes = match fs::read(path) {
-                    Ok(bytes) => bytes,
-                    Err(_) => continue,
-                };
-                if !is_valid_clipboard_size(&bytes) {
-                    continue;
+                if let Some(bytes) = try_read_file(path) {
+                    return Some(ClipboardContent::AudioFile {
+                        data: bytes,
+                        extension: file_utils::normalize_audio_extension_from_path(path),
+                    });
                 }
-
-                return Some(ClipboardContent::AudioFile {
-                    data: bytes,
-                    extension: file_utils::normalize_audio_extension_from_path(path),
-                });
             }
         }
 
@@ -864,19 +803,13 @@ impl ClipboardManager {
 
     /// Ensure a media subdirectory exists in app data, returning its full path
     fn ensure_media_dir(
-        app_handle: &AppHandle,
+        app_data_dir: &std::path::Path,
         dir_name: &str,
     ) -> Result<std::path::PathBuf, String> {
-        app_handle
-            .path()
-            .app_data_dir()
-            .map_err(|e| format!("Failed to get app data directory: {}", e))
-            .map(|path| path.join(dir_name))
-            .and_then(|dir| {
-                fs::create_dir_all(&dir)
-                    .map_err(|e| format!("Failed to create {} directory: {}", dir_name, e))?;
-                Ok(dir)
-            })
+        let dir = app_data_dir.join(dir_name);
+        fs::create_dir_all(&dir)
+            .map_err(|e| format!("Failed to create {} directory: {}", dir_name, e))?;
+        Ok(dir)
     }
 
     /// Static version of save_clipboard_content that can be called from threads
@@ -912,7 +845,7 @@ impl ClipboardManager {
                     return Ok(Some(lib_id));
                 }
                 ClipboardContent::Image(data) => {
-                    let images_dir = Self::ensure_media_dir(app_handle, CLIPBOARD_IMAGES_DIR)?;
+                    let images_dir = Self::ensure_media_dir(&app_data_dir, CLIPBOARD_IMAGES_DIR)?;
                     let filename = Self::build_clipboard_filename("png");
                     let file_path = images_dir.join(&filename);
 
@@ -928,7 +861,7 @@ impl ClipboardManager {
                     )
                 }
                 ClipboardContent::VideoFile { data, extension } => {
-                    let videos_dir = Self::ensure_media_dir(app_handle, CLIPBOARD_VIDEOS_DIR)?;
+                    let videos_dir = Self::ensure_media_dir(&app_data_dir, CLIPBOARD_VIDEOS_DIR)?;
                     let filename = Self::build_clipboard_filename(&extension);
                     let file_path = videos_dir.join(&filename);
 
@@ -944,7 +877,7 @@ impl ClipboardManager {
                     )
                 }
                 ClipboardContent::AudioFile { data, extension } => {
-                    let audios_dir = Self::ensure_media_dir(app_handle, CLIPBOARD_AUDIOS_DIR)?;
+                    let audios_dir = Self::ensure_media_dir(&app_data_dir, CLIPBOARD_AUDIOS_DIR)?;
                     let filename = Self::build_clipboard_filename(&extension);
                     let file_path = audios_dir.join(&filename);
 
@@ -960,7 +893,7 @@ impl ClipboardManager {
                     )
                 }
                 ClipboardContent::AnimatedGif(data) => {
-                    let images_dir = Self::ensure_media_dir(app_handle, CLIPBOARD_IMAGES_DIR)?;
+                    let images_dir = Self::ensure_media_dir(&app_data_dir, CLIPBOARD_IMAGES_DIR)?;
                     let filename = Self::build_clipboard_filename("gif");
                     let file_path = images_dir.join(&filename);
 
@@ -1008,6 +941,11 @@ impl ClipboardManager {
 
     /// Helper to get clipboard library ID
     fn get_clipboard_library_id(db: &Database) -> Result<i64, String> {
+        // Fast path: return cached ID
+        if let Some(&id) = CLIPBOARD_LIBRARY_ID.get() {
+            return Ok(id);
+        }
+
         let libraries = db
             .get_libraries()
             .map_err(|e| format!("Failed to get libraries: {}", e))?;
@@ -1016,6 +954,7 @@ impl ClipboardManager {
             .iter()
             .find(|l| l.library_type == CLIPBOARD_LIBRARY_TYPE)
         {
+            let _ = CLIPBOARD_LIBRARY_ID.set(lib.id);
             return Ok(lib.id);
         }
 
@@ -1035,12 +974,15 @@ impl ClipboardManager {
         })
         .map_err(|e| format!("Failed to update library position: {}", e))?;
 
+        let _ = CLIPBOARD_LIBRARY_ID.set(library.id);
         Ok(library.id)
     }
 }
 
 // Global clipboard manager instance
 static CLIPBOARD_MANAGER: OnceLock<ClipboardManager> = OnceLock::new();
+/// Cached clipboard library ID to avoid iterating all libraries on every save.
+static CLIPBOARD_LIBRARY_ID: OnceLock<i64> = OnceLock::new();
 
 /// Initialize the global clipboard manager
 pub fn init_clipboard_manager(app_handle: &AppHandle) {
