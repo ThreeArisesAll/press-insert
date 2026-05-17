@@ -1,4 +1,4 @@
-﻿use futures_util::StreamExt;
+use futures_util::StreamExt;
 use reqwest::{Client, StatusCode};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -39,24 +39,21 @@ impl InstanceLimiter {
 
     async fn wait_for_window(&self) {
         loop {
-            let wait_duration = {
-                let guard = self.next_allowed_at.lock().await;
-                guard.and_then(|deadline| {
-                    let now = Instant::now();
-                    if deadline > now {
-                        Some(deadline.saturating_duration_since(now))
-                    } else {
-                        None
-                    }
-                })
-            };
+            let guard = self.next_allowed_at.lock().await;
+            let wait_duration = guard.and_then(|deadline| {
+                let now = Instant::now();
+                if deadline > now {
+                    Some(deadline.saturating_duration_since(now))
+                } else {
+                    None
+                }
+            });
+            drop(guard);
 
-            if let Some(duration) = wait_duration {
-                tokio::time::sleep(duration).await;
-                continue;
+            match wait_duration {
+                Some(duration) => tokio::time::sleep(duration).await,
+                None => return,
             }
-
-            return;
         }
     }
 
@@ -504,79 +501,22 @@ async fn validate_provider_request(input: AiStartTaskInput) -> Result<(), AiTask
         input.custom_prompt.as_ref(),
     );
 
-    match input.provider.provider_type.as_str() {
-        "anthropic" => {
-            let url = normalize_endpoint(&input.provider.api_base_url, "v1/messages");
-            let mut request_builder = client
-                .post(url)
-                .header("Content-Type", "application/json")
-                .header("anthropic-version", "2023-06-01")
-                .json(&json!({
-                    "model": input.provider.model,
-                    "stream": false,
-                    "max_tokens": clamp_max_tokens(input.provider.max_tokens),
-                    "temperature": clamp_temperature(input.provider.temperature),
-                    "system": system_prompt,
-                    "messages": [
-                        { "role": "user", "content": user_prompt }
-                    ]
-                }));
+    let response = send_provider_chat_request(
+        &client,
+        &input.provider,
+        &system_prompt,
+        &user_prompt,
+        false,
+    )
+    .await?;
 
-            if !input.provider.api_key.trim().is_empty() {
-                request_builder =
-                    request_builder.header("x-api-key", input.provider.api_key.clone());
-            }
-
-            let response = request_builder
-                .send()
-                .await
-                .map_err(classify_reqwest_error)?;
-
-            if !response.status().is_success() {
-                let status = response.status();
-                let body = response.text().await.unwrap_or_default();
-                return Err(classify_http_error(status, body, None));
-            }
-
-            Ok(())
-        }
-        _ => {
-            let url = normalize_openai_compatible_endpoint(&input.provider.api_base_url);
-            let mut request_builder = client
-                .post(url)
-                .header("Content-Type", "application/json")
-                .json(&json!({
-                    "model": input.provider.model,
-                    "stream": false,
-                    "max_tokens": clamp_max_tokens(input.provider.max_tokens),
-                    "temperature": clamp_temperature(input.provider.temperature),
-                    "messages": [
-                        { "role": "system", "content": system_prompt },
-                        { "role": "user", "content": user_prompt }
-                    ]
-                }));
-
-            if !input.provider.api_key.trim().is_empty() {
-                request_builder = request_builder.header(
-                    "Authorization",
-                    format!("Bearer {}", input.provider.api_key),
-                );
-            }
-
-            let response = request_builder
-                .send()
-                .await
-                .map_err(classify_reqwest_error)?;
-
-            if !response.status().is_success() {
-                let status = response.status();
-                let body = response.text().await.unwrap_or_default();
-                return Err(classify_http_error(status, body, None));
-            }
-
-            Ok(())
-        }
+    if !response.status().is_success() {
+        let status = response.status();
+        let body = response.text().await.unwrap_or_default();
+        return Err(classify_http_error(status, body, None));
     }
+
+    Ok(())
 }
 
 async fn execute_provider_stream(
@@ -596,61 +536,15 @@ async fn execute_provider_stream(
     );
 
     let provider_type = input.provider.provider_type.as_str();
-
-    let response = if provider_type == "anthropic" {
-        let url = normalize_endpoint(&input.provider.api_base_url, "v1/messages");
-        let mut request_builder = client
-            .post(url)
-            .header("Content-Type", "application/json")
-            .header("anthropic-version", "2023-06-01")
-            .json(&json!({
-                "model": input.provider.model,
-                "stream": true,
-                "max_tokens": clamp_max_tokens(input.provider.max_tokens),
-                "temperature": clamp_temperature(input.provider.temperature),
-                "system": system_prompt,
-                "messages": [
-                    { "role": "user", "content": user_prompt }
-                ]
-            }));
-
-        if !input.provider.api_key.trim().is_empty() {
-            request_builder = request_builder.header("x-api-key", input.provider.api_key.clone());
-        }
-
-        request_builder
-            .send()
-            .await
-            .map_err(classify_reqwest_error)?
+    let extract_delta: fn(&Value) -> Option<String> = if provider_type == "anthropic" {
+        extract_anthropic_delta
     } else {
-        let url = normalize_openai_compatible_endpoint(&input.provider.api_base_url);
-
-        let mut request_builder = client
-            .post(url)
-            .header("Content-Type", "application/json")
-            .json(&json!({
-                "model": input.provider.model,
-                "stream": true,
-                "max_tokens": clamp_max_tokens(input.provider.max_tokens),
-                "temperature": clamp_temperature(input.provider.temperature),
-                "messages": [
-                    { "role": "system", "content": system_prompt },
-                    { "role": "user", "content": user_prompt }
-                ]
-            }));
-
-        if !input.provider.api_key.trim().is_empty() {
-            request_builder = request_builder.header(
-                "Authorization",
-                format!("Bearer {}", input.provider.api_key),
-            );
-        }
-
-        request_builder
-            .send()
-            .await
-            .map_err(classify_reqwest_error)?
+        extract_openai_delta
     };
+
+    let response =
+        send_provider_chat_request(&client, &input.provider, &system_prompt, &user_prompt, true)
+            .await?;
 
     if !response.status().is_success() {
         let status = response.status();
@@ -707,22 +601,7 @@ async fn execute_provider_stream(
                 )
             })?;
 
-            if provider_type == "anthropic" {
-                if let Some(delta_text) = extract_anthropic_delta(&parsed) {
-                    if !delta_text.is_empty() {
-                        accumulated.push_str(&delta_text);
-                        emit_stream_event(
-                            app_handle,
-                            AiStreamEvent {
-                                task_id: task_id.to_string(),
-                                delta: delta_text,
-                                accumulated: accumulated.clone(),
-                                done: false,
-                            },
-                        );
-                    }
-                }
-            } else if let Some(delta_text) = extract_openai_delta(&parsed) {
+            if let Some(delta_text) = extract_delta(&parsed) {
                 if !delta_text.is_empty() {
                     accumulated.push_str(&delta_text);
                     emit_stream_event(
@@ -848,12 +727,10 @@ fn build_prompts(
 }
 
 fn resolve_system_prompt(override_prompt: &Option<String>, default_prompt: String) -> String {
-    override_prompt
-        .as_ref()
-        .map(|value| value.trim())
-        .filter(|value| !value.is_empty())
-        .map(|value| value.to_string())
-        .unwrap_or(default_prompt)
+    match override_prompt {
+        Some(value) if !value.trim().is_empty() => value.trim().to_string(),
+        _ => default_prompt,
+    }
 }
 
 fn default_translation_system_prompt(params: &TranslationParams) -> String {
@@ -968,6 +845,71 @@ fn create_http_client(timeout_ms: i64) -> Client {
         .unwrap_or_else(|_| Client::new())
 }
 
+fn build_provider_chat_url(provider: &AiTaskProviderConfig) -> String {
+    if provider.provider_type == "anthropic" {
+        normalize_endpoint(&provider.api_base_url, "v1/messages")
+    } else {
+        normalize_openai_compatible_endpoint(&provider.api_base_url)
+    }
+}
+
+fn build_provider_chat_body(
+    provider: &AiTaskProviderConfig,
+    system_prompt: &str,
+    user_prompt: &str,
+    stream: bool,
+) -> Value {
+    if provider.provider_type == "anthropic" {
+        json!({
+            "model": provider.model,
+            "stream": stream,
+            "max_tokens": clamp_max_tokens(provider.max_tokens),
+            "temperature": clamp_temperature(provider.temperature),
+            "system": system_prompt,
+            "messages": [
+                { "role": "user", "content": user_prompt }
+            ]
+        })
+    } else {
+        json!({
+            "model": provider.model,
+            "stream": stream,
+            "max_tokens": clamp_max_tokens(provider.max_tokens),
+            "temperature": clamp_temperature(provider.temperature),
+            "messages": [
+                { "role": "system", "content": system_prompt },
+                { "role": "user", "content": user_prompt }
+            ]
+        })
+    }
+}
+
+async fn send_provider_chat_request(
+    client: &Client,
+    provider: &AiTaskProviderConfig,
+    system_prompt: &str,
+    user_prompt: &str,
+    stream: bool,
+) -> Result<reqwest::Response, AiTaskError> {
+    let url = build_provider_chat_url(provider);
+    let body = build_provider_chat_body(provider, system_prompt, user_prompt, stream);
+
+    let mut request = client
+        .post(&url)
+        .header("Content-Type", "application/json")
+        .json(&body);
+
+    if provider.provider_type == "anthropic" {
+        request = request.header("anthropic-version", "2023-06-01");
+        if !provider.api_key.trim().is_empty() {
+            request = request.header("x-api-key", provider.api_key.clone());
+        }
+    } else if !provider.api_key.trim().is_empty() {
+        request = request.header("Authorization", format!("Bearer {}", provider.api_key));
+    }
+
+    request.send().await.map_err(classify_reqwest_error)
+}
 fn classify_reqwest_error(error: reqwest::Error) -> AiTaskError {
     if error.is_timeout() {
         return AiTaskError::new(
