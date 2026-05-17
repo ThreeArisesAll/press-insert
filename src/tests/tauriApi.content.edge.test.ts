@@ -1,0 +1,333 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  getContent,
+  getContentsBulk,
+  createContent,
+  updateContent,
+  setContentTags,
+  updateContentsPositions,
+} from "../api/tauri";
+import { createTestContent } from "./helpers/searchTestData";
+
+const mockInvoke = vi.fn();
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (...args: unknown[]) => mockInvoke(...args),
+}));
+
+describe("tauri API content edge cases", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe("getContentsBulk", () => {
+    it("returns empty array for empty library IDs without backend call", async () => {
+      const result = await getContentsBulk([]);
+
+      expect(result).toEqual([]);
+      expect(mockInvoke).not.toHaveBeenCalled();
+    });
+
+    it("fetches contents for multiple libraries in a single backend round trip", async () => {
+      const contents = [
+        createTestContent({ id: 1, library_id: 10 }),
+        createTestContent({ id: 2, library_id: 20 }),
+      ];
+      mockInvoke.mockResolvedValueOnce(contents);
+
+      const result = await getContentsBulk([10, 20]);
+
+      expect(mockInvoke).toHaveBeenCalledWith("get_contents_bulk", {
+        input: { library_ids: [10, 20] },
+      });
+      expect(result).toEqual(contents);
+    });
+
+    it("throws when backend call fails", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Bulk fetch failed"));
+
+      await expect(getContentsBulk([1, 2, 3])).rejects.toThrow("Bulk fetch failed");
+    });
+  });
+
+  describe("getContent - isNotFoundErrorMessage coverage", () => {
+    it("returns null for lowercase 'not found' error", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("content not found"));
+
+      await expect(getContent(99)).resolves.toBeNull();
+    });
+
+    it("returns null for 'no rows' error", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("No rows returned"));
+
+      await expect(getContent(1)).resolves.toBeNull();
+    });
+
+    it("returns null for case-insensitive 'Not Found'", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Record Not Found"));
+
+      await expect(getContent(1)).resolves.toBeNull();
+    });
+
+    it("propagates non-not-found backend errors", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Database timeout"));
+
+      await expect(getContent(1)).rejects.toThrow("Database timeout");
+    });
+
+    it("propagates non-Error rejections (e.g. numeric)", async () => {
+      mockInvoke.mockRejectedValueOnce(42);
+
+      await expect(getContent(1)).rejects.toBe(42);
+    });
+  });
+
+  describe("createContent - all content types", () => {
+    it("creates text content passing only relevant fields", async () => {
+      const content = createTestContent({
+        id: 1,
+        content_type: "text",
+        text_value: "Hello",
+      });
+      mockInvoke.mockResolvedValueOnce(content);
+
+      const result = await createContent(1, "text", "Hello", null);
+
+      expect(mockInvoke).toHaveBeenCalledWith("create_content", {
+        input: {
+          library_id: 1,
+          content_type: "text",
+          text_value: "Hello",
+          image_path: null,
+          video_path: null,
+          audio_path: null,
+          note_text: null,
+        },
+      });
+      expect(result.content_type).toBe("text");
+      expect(result.text_value).toBe("Hello");
+    });
+
+    it("creates image content with note text", async () => {
+      const content = createTestContent({
+        id: 2,
+        content_type: "image",
+        image_path: "/img.png",
+        note_text: "Screenshot",
+      });
+      mockInvoke.mockResolvedValueOnce(content);
+
+      const result = await createContent(1, "image", null, "/img.png", "Screenshot");
+
+      expect(result.content_type).toBe("image");
+      expect(result.image_path).toBe("/img.png");
+      expect(result.note_text).toBe("Screenshot");
+    });
+
+    it("creates video content with video path", async () => {
+      const content = createTestContent({
+        id: 3,
+        content_type: "video",
+        video_path: "/vid.mp4",
+      });
+      mockInvoke.mockResolvedValueOnce(content);
+
+      const result = await createContent(1, "video", null, null, null, "/vid.mp4");
+
+      expect(result.content_type).toBe("video");
+    });
+
+    it("creates audio content with audio path", async () => {
+      mockInvoke.mockResolvedValueOnce(
+        createTestContent({
+          id: 4,
+          content_type: "audio",
+          audio_path: "/aud.mp3",
+        }),
+      );
+
+      const result = await createContent(1, "audio", null, null, null, null, "/aud.mp3");
+
+      expect(result.content_type).toBe("audio");
+    });
+
+    it("creates content without optional note text (default null)", async () => {
+      mockInvoke.mockResolvedValueOnce(createTestContent({ id: 5 }));
+
+      await createContent(1, "text", "No note", null);
+
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "create_content",
+        expect.objectContaining({
+          input: expect.objectContaining({ note_text: null }),
+        }),
+      );
+    });
+
+    it("throws when creation fails", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Library limit reached"));
+
+      await expect(createContent(1, "text", "Hi", null)).rejects.toThrow("Library limit reached");
+    });
+  });
+
+  describe("updateContent - complex/combined scenarios", () => {
+    it("applies editable field + star + position update in a single call", async () => {
+      const original = createTestContent({
+        id: 1,
+        text_value: "Old",
+        is_starred: false,
+        position: 0,
+      });
+      const afterEditable = { ...original, text_value: "New" };
+      const afterStar = { ...afterEditable, is_starred: true };
+
+      mockInvoke
+        .mockResolvedValueOnce(original) // getRequiredContent
+        .mockResolvedValueOnce(afterEditable) // update_content
+        .mockResolvedValueOnce(afterStar) // update_content_starred
+        .mockResolvedValueOnce(undefined); // update_content_position
+
+      const result = await updateContent(1, {
+        text_value: "New",
+        is_starred: true,
+        position: 5,
+      });
+
+      expect(mockInvoke).toHaveBeenCalledTimes(4);
+      expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_content", { id: 1 });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content", expect.anything());
+      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_content_starred", {
+        input: { id: 1, is_starred: true },
+      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(4, "update_content_position", {
+        input: { id: 1, position: 5 },
+      });
+      expect(result.position).toBe(5);
+      expect(result.text_value).toBe("New");
+      expect(result.is_starred).toBe(true);
+    });
+
+    it("treats position 0 as a valid update (not falsy)", async () => {
+      const content = createTestContent({ id: 1, position: 5 });
+
+      mockInvoke
+        .mockResolvedValueOnce(content) // getRequiredContent
+        .mockResolvedValueOnce(undefined); // update_content_position
+
+      const result = await updateContent(1, { position: 0 });
+
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", {
+        input: { id: 1, position: 0 },
+      });
+      expect(result.position).toBe(0);
+    });
+
+    it("only calls position update when no editable or star changes", async () => {
+      const content = createTestContent({ id: 1, position: 3 });
+      mockInvoke.mockResolvedValueOnce(content).mockResolvedValueOnce(undefined);
+
+      await updateContent(1, { position: 1 });
+
+      expect(mockInvoke).toHaveBeenCalledTimes(2);
+      expect(mockInvoke).toHaveBeenCalledWith("get_content", { id: 1 });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", {
+        input: { id: 1, position: 1 },
+      });
+    });
+
+    it("does not mutate original position when only star changes", async () => {
+      const content = createTestContent({ id: 1, position: 7 });
+      const starred = { ...content, is_starred: true };
+
+      mockInvoke.mockResolvedValueOnce(content).mockResolvedValueOnce(starred);
+
+      const result = await updateContent(1, { is_starred: true });
+
+      expect(result.position).toBe(7);
+      expect(mockInvoke).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not change is_starred when not in updates", async () => {
+      const content = createTestContent({ id: 1, is_starred: true });
+      const updated = { ...content, text_value: "New" };
+
+      mockInvoke.mockResolvedValueOnce(content).mockResolvedValueOnce(updated);
+
+      const result = await updateContent(1, { text_value: "New" });
+
+      expect(result.is_starred).toBe(true);
+    });
+  });
+
+  describe("setContentTags", () => {
+    it("sets tags on a content item and returns updated content", async () => {
+      const content = createTestContent({
+        id: 1,
+        tags: ["important", "work"],
+      });
+      mockInvoke.mockResolvedValueOnce(content);
+
+      const result = await setContentTags(1, ["important", "work"]);
+
+      expect(mockInvoke).toHaveBeenCalledWith("set_content_tags", {
+        input: { id: 1, tags: ["important", "work"] },
+      });
+      expect(result.tags).toEqual(["important", "work"]);
+    });
+
+    it("clears all tags with an empty array", async () => {
+      const content = createTestContent({ id: 1, tags: [] });
+      mockInvoke.mockResolvedValueOnce(content);
+
+      const result = await setContentTags(1, []);
+
+      expect(result.tags).toEqual([]);
+    });
+
+    it("throws when tag update fails", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Tag update failed"));
+
+      await expect(setContentTags(1, ["tag1"])).rejects.toThrow("Tag update failed");
+    });
+  });
+
+  describe("updateContentsPositions", () => {
+    it("sends batch position updates for a library", async () => {
+      mockInvoke.mockResolvedValueOnce(undefined);
+
+      await updateContentsPositions(5, [
+        { id: 1, position: 0 },
+        { id: 2, position: 1 },
+      ]);
+
+      expect(mockInvoke).toHaveBeenCalledWith("update_contents_positions", {
+        input: {
+          library_id: 5,
+          positions: [
+            { id: 1, position: 0 },
+            { id: 2, position: 1 },
+          ],
+        },
+      });
+    });
+
+    it("handles empty positions array", async () => {
+      mockInvoke.mockResolvedValueOnce(undefined);
+
+      await updateContentsPositions(5, []);
+
+      expect(mockInvoke).toHaveBeenCalledWith("update_contents_positions", {
+        input: { library_id: 5, positions: [] },
+      });
+    });
+
+    it("throws when batch update fails", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Batch update failed"));
+
+      await expect(updateContentsPositions(1, [{ id: 1, position: 0 }])).rejects.toThrow(
+        "Batch update failed",
+      );
+    });
+  });
+});
