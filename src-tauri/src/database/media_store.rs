@@ -26,16 +26,9 @@ fn build_content_media_filename(kind: &str, extension: &str) -> String {
     format!("{}{}_{}.{}", kind, timestamp, suffix, extension)
 }
 
-fn infer_image_mime_type(path: &Path) -> &'static str {
-    match file_utils::get_extension_lowercase(path).as_deref() {
-        Some("jpg") | Some("jpeg") => "image/jpeg",
-        Some("gif") => "image/gif",
-        Some("webp") => "image/webp",
-        Some("bmp") => "image/bmp",
-        Some("tiff") | Some("tif") => "image/tiff",
-        Some("png") => "image/png",
-        _ => "application/octet-stream",
-    }
+fn infer_image_mime_type(path: &Path) -> String {
+    crate::file_utils::infer_mime(path.to_string_lossy().as_ref())
+        .unwrap_or_else(|| "application/octet-stream".to_string())
 }
 
 pub async fn save_content_image(

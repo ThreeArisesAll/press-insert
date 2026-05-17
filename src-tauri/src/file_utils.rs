@@ -226,6 +226,82 @@ pub fn normalize_path_key(path: &Path) -> String {
 }
 
 // ============================================================================
+// MIME Type Mapping
+// ============================================================================
+
+/// Infer MIME type from a file path based on its extension.
+///
+/// Returns `None` if the extension is unknown.
+pub fn infer_mime(path: &str) -> Option<String> {
+    let extension = Path::new(path)
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(|value| value.to_lowercase())?;
+    Some(
+        match extension.as_str() {
+            "png" => "image/png",
+            "gif" => "image/gif",
+            "jpg" | "jpeg" => "image/jpeg",
+            "webp" => "image/webp",
+            "bmp" => "image/bmp",
+            "tiff" | "tif" => "image/tiff",
+            "mp4" => "video/mp4",
+            "mov" => "video/quicktime",
+            "avi" => "video/x-msvideo",
+            "mkv" => "video/x-matroska",
+            "webm" => "video/webm",
+            "m4v" => "video/x-m4v",
+            "wmv" => "video/x-ms-wmv",
+            "flv" => "video/x-flv",
+            "mpeg" | "mpg" => "video/mpeg",
+            "ts" => "video/mp2t",
+            "mp3" => "audio/mpeg",
+            "wav" => "audio/wav",
+            "m4a" => "audio/mp4",
+            "flac" => "audio/flac",
+            "ogg" => "audio/ogg",
+            "aac" => "audio/aac",
+            "opus" => "audio/opus",
+            "wma" => "audio/x-ms-wma",
+            _ => return None,
+        }
+        .to_string(),
+    )
+}
+
+/// Map a MIME type back to its canonical file extension.
+///
+/// Returns `"bin"` if the MIME type is unknown.
+pub fn ext_from_mime(mime: Option<&str>) -> &'static str {
+    match mime.unwrap_or("").to_ascii_lowercase().as_str() {
+        "image/png" => "png",
+        "image/gif" => "gif",
+        "image/jpeg" | "image/jpg" => "jpg",
+        "image/webp" => "webp",
+        "image/bmp" => "bmp",
+        "video/mp4" => "mp4",
+        "video/quicktime" => "mov",
+        "video/x-msvideo" => "avi",
+        "video/x-matroska" => "mkv",
+        "video/webm" => "webm",
+        "video/x-m4v" => "m4v",
+        "video/x-ms-wmv" => "wmv",
+        "video/x-flv" => "flv",
+        "video/mpeg" => "mpeg",
+        "video/mp2t" => "ts",
+        "audio/mpeg" => "mp3",
+        "audio/wav" | "audio/x-wav" => "wav",
+        "audio/mp4" | "audio/x-m4a" => "m4a",
+        "audio/flac" | "audio/x-flac" => "flac",
+        "audio/ogg" => "ogg",
+        "audio/aac" => "aac",
+        "audio/opus" => "opus",
+        "audio/x-ms-wma" => "wma",
+        _ => "bin",
+    }
+}
+
+// ============================================================================
 // Tests
 // ============================================================================
 
@@ -375,5 +451,41 @@ mod tests {
         assert!(is_supported_audio_extension(Some("MP3")));
         assert!(is_supported_audio_extension(Some("wav")));
         assert!(!is_supported_audio_extension(Some("pdf")));
+    }
+
+    // MIME type mapping tests
+    #[test]
+    fn infer_mime_handles_common_formats() {
+        assert_eq!(infer_mime("image.png"), Some("image/png".to_string()));
+        assert_eq!(infer_mime("photo.jpg"), Some("image/jpeg".to_string()));
+        assert_eq!(infer_mime("photo.JPEG"), Some("image/jpeg".to_string()));
+        assert_eq!(infer_mime("anim.gif"), Some("image/gif".to_string()));
+        assert_eq!(infer_mime("img.webp"), Some("image/webp".to_string()));
+        assert_eq!(infer_mime("img.bmp"), Some("image/bmp".to_string()));
+        assert_eq!(infer_mime("img.tiff"), Some("image/tiff".to_string()));
+        assert_eq!(infer_mime("img.TIF"), Some("image/tiff".to_string()));
+        assert_eq!(infer_mime("video.mp4"), Some("video/mp4".to_string()));
+        assert_eq!(infer_mime("audio.mp3"), Some("audio/mpeg".to_string()));
+    }
+
+    #[test]
+    fn infer_mime_returns_none_for_unknown_extension() {
+        assert_eq!(infer_mime("document.pdf"), None);
+        assert_eq!(infer_mime("noext"), None);
+    }
+
+    #[test]
+    fn ext_from_mime_roundtrips_common_types() {
+        assert_eq!(ext_from_mime(infer_mime("image.png").as_deref()), "png");
+        assert_eq!(ext_from_mime(infer_mime("photo.jpg").as_deref()), "jpg");
+        assert_eq!(ext_from_mime(infer_mime("video.mp4").as_deref()), "mp4");
+        assert_eq!(ext_from_mime(infer_mime("audio.mp3").as_deref()), "mp3");
+        assert_eq!(ext_from_mime(infer_mime("audio.wav").as_deref()), "wav");
+    }
+
+    #[test]
+    fn ext_from_mime_falls_back_to_bin() {
+        assert_eq!(ext_from_mime(Some("application/unknown")), "bin");
+        assert_eq!(ext_from_mime(None), "bin");
     }
 }
