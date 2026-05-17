@@ -63,10 +63,16 @@ export const compareContentRapidId = (a: Content, b: Content): number => {
   return rapidA - rapidB || a.id - b.id;
 };
 
+const contentSortTextCollator = new Intl.Collator("en", {
+  numeric: true,
+  sensitivity: "base",
+  ignorePunctuation: true,
+});
+
 export const compareContentTextValue = (a: Content, b: Content): number => {
-  const textA = (a.text_value ?? a.note_text ?? "").toLowerCase();
-  const textB = (b.text_value ?? b.note_text ?? "").toLowerCase();
-  return textA.localeCompare(textB) || compareContentPosition(a, b);
+  const textA = (a.text_value ?? "") + " " + (a.note_text ?? "");
+  const textB = (b.text_value ?? "") + " " + (b.note_text ?? "");
+  return contentSortTextCollator.compare(textA, textB) || compareContentPosition(a, b);
 };
 
 /**
@@ -77,6 +83,12 @@ export const sortContentsForDisplay = (
   contents: Content[],
   sortMode: SortMode = "manual",
 ): Content[] => {
+  // Manual mode: contents from the store are always in position order,
+  // so skip the O(n log n) sort entirely.
+  if (sortMode === "manual") {
+    return [...contents];
+  }
+
   return [...contents].sort((a, b) => {
     const starGroup = compareContentStarGroup(a, b);
     if (starGroup !== 0) return starGroup;

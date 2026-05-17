@@ -26,15 +26,17 @@ function createMockContent(overrides?: Partial<Content>): Content {
 }
 
 describe("contentReorder block selection helpers", () => {
-  it("sorts display contents by star state, position, then id", () => {
-    const sorted = sortContentsForDisplay([
-      createMockContent({ id: 4, position: 0, is_starred: false }),
-      createMockContent({ id: 3, position: 1, is_starred: true }),
-      createMockContent({ id: 2, position: 0, is_starred: true }),
+  it("returns a shallow copy for the default manual sort mode", () => {
+    const contents = [
       createMockContent({ id: 1, position: 0, is_starred: true }),
-    ]);
+      createMockContent({ id: 2, position: 1, is_starred: true }),
+      createMockContent({ id: 3, position: 2, is_starred: true }),
+      createMockContent({ id: 4, position: 3, is_starred: false }),
+    ];
 
+    const sorted = sortContentsForDisplay(contents);
     expect(sorted.map((content) => content.id)).toEqual([1, 2, 3, 4]);
+    expect(sorted).not.toBe(contents);
   });
 
   it("uses visual list order for same-library block reorder selection", () => {
@@ -85,19 +87,16 @@ describe("contentReorder block selection helpers", () => {
   });
 
   describe("sort modes", () => {
-    it("manual mode sorts by star state, position, then id", () => {
-      const sorted = sortContentsForDisplay(
-        [
-          createMockContent({ id: 4, position: 2, is_starred: false }),
-          createMockContent({ id: 3, position: 1, is_starred: true }),
-          createMockContent({ id: 2, position: 0, is_starred: true }),
-          createMockContent({ id: 1, position: 1, is_starred: true }),
-        ],
-        "manual",
-      );
-      expect(sorted.map((content) => content.id)).toEqual([2, 1, 3, 4]);
+    it("manual mode returns a shallow copy without sorting", () => {
+      const contents = [
+        createMockContent({ id: 1, position: 0 }),
+        createMockContent({ id: 2, position: 1 }),
+        createMockContent({ id: 3, position: 2 }),
+      ];
+      const sorted = sortContentsForDisplay(contents, "manual");
+      expect(sorted.map((c) => c.id)).toEqual([1, 2, 3]);
+      expect(sorted).not.toBe(contents);
     });
-
     it("content-type mode groups by type within star group", () => {
       const sorted = sortContentsForDisplay(
         [
@@ -143,6 +142,54 @@ describe("contentReorder block selection helpers", () => {
       expect(sorted.map((content) => content.id)).toEqual([30, 10, 20, 40]);
     });
 
+    it("content mode sorts numbers naturally (第2条 before 第10条)", () => {
+      const sorted = sortContentsForDisplay(
+        [
+          createMockContent({ id: 1, text_value: "第10条" }),
+          createMockContent({ id: 2, text_value: "第2条" }),
+          createMockContent({ id: 3, text_value: "第1条" }),
+        ],
+        "content",
+      );
+      expect(sorted.map((c) => c.text_value)).toEqual(["第1条", "第2条", "第10条"]);
+    });
+
+    it("content mode ignores punctuation for sort order", () => {
+      const sorted = sortContentsForDisplay(
+        [
+          createMockContent({ id: 1, text_value: "hello!" }),
+          createMockContent({ id: 2, text_value: "hello" }),
+          createMockContent({ id: 3, text_value: "hello?" }),
+        ],
+        "content",
+      );
+      // punctuation is ignored, so all three compare equal and fall back to position
+      expect(sorted.map((c) => c.id)).toEqual([1, 2, 3]);
+    });
+
+    it("content mode sorts numbers naturally within same prefix", () => {
+      const sorted = sortContentsForDisplay(
+        [
+          createMockContent({ id: 1, text_value: "img10.png" }),
+          createMockContent({ id: 2, text_value: "img1.png" }),
+          createMockContent({ id: 3, text_value: "img2.png" }),
+        ],
+        "content",
+      );
+      expect(sorted.map((c) => c.text_value)).toEqual(["img1.png", "img2.png", "img10.png"]);
+    });
+
+    it("content mode sorts Chinese numbers naturally", () => {
+      const sorted = sortContentsForDisplay(
+        [
+          createMockContent({ id: 1, text_value: "第10章" }),
+          createMockContent({ id: 2, text_value: "第2章" }),
+          createMockContent({ id: 3, text_value: "第1章" }),
+        ],
+        "content",
+      );
+      expect(sorted.map((c) => c.text_value)).toEqual(["第1章", "第2章", "第10章"]);
+    });
     it("content mode sorts by text_value alphabetically", () => {
       const sorted = sortContentsForDisplay(
         [

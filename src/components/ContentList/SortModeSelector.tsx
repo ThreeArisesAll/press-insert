@@ -1,10 +1,10 @@
-﻿/**
+/**
  * SortModeSelector 组件
  *
  * 内容列表排序模式切换下拉选择器。
  * 提供四种排序模式：手动排序、按类型、按 Rapid ID、按正文。
  */
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import type { SortMode } from "../../utils/contentReorder";
 import { SORT_MODE_SELECTOR_HEIGHT } from "./constants";
@@ -49,8 +49,17 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const optionRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   const currentOption = SORT_OPTIONS.find((opt) => opt.mode === sortMode) ?? SORT_OPTIONS[0];
+
+  // When dropdown opens, focus the currently active option
+  useEffect(() => {
+    if (open) {
+      const activeButton = optionRefs.current.get(sortMode);
+      activeButton?.focus();
+    }
+  }, [open, sortMode]);
 
   const handleToggle = useCallback(() => {
     if (disabled) return;
@@ -61,6 +70,9 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
     (mode: SortMode) => {
       onChange(mode);
       setOpen(false);
+      containerRef.current
+        ?.querySelector<HTMLButtonElement>('[data-testid="sort-mode-toggle"]')
+        ?.focus();
     },
     [onChange],
   );
@@ -71,12 +83,64 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
     }
   }, []);
 
+  // Escape closes the dropdown
+  const handleContainerKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === "Escape" && open) {
+        e.stopPropagation();
+        setOpen(false);
+        containerRef.current
+          ?.querySelector<HTMLButtonElement>('[data-testid="sort-mode-toggle"]')
+          ?.focus();
+      }
+    },
+    [open],
+  );
+
+  // Arrow keys, Home & End navigate between options; Enter/Space selects
+  const handleOptionKeyDown = useCallback((e: React.KeyboardEvent, modeIndex: number) => {
+    let nextIndex: number | null = null;
+
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault();
+        nextIndex = (modeIndex + 1) % SORT_OPTIONS.length;
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        nextIndex = (modeIndex - 1 + SORT_OPTIONS.length) % SORT_OPTIONS.length;
+        break;
+      case "Home":
+        e.preventDefault();
+        nextIndex = 0;
+        break;
+      case "End":
+        e.preventDefault();
+        nextIndex = SORT_OPTIONS.length - 1;
+        break;
+    }
+
+    if (nextIndex !== null) {
+      const nextMode = SORT_OPTIONS[nextIndex].mode;
+      optionRefs.current.get(nextMode)?.focus();
+    }
+  }, []);
+
+  const setOptionRef = useCallback((mode: string, el: HTMLButtonElement | null) => {
+    if (el) {
+      optionRefs.current.set(mode, el);
+    } else {
+      optionRefs.current.delete(mode);
+    }
+  }, []);
+
   return (
     <div
       ref={containerRef}
       className="relative shrink-0"
       style={{ height: SORT_MODE_SELECTOR_HEIGHT, width: 128 }}
       onBlur={handleBlur}
+      onKeyDown={handleContainerKeyDown}
       data-testid="sort-mode-selector"
     >
       <button
@@ -144,9 +208,11 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
               return (
                 <button
                   key={option.mode}
+                  ref={(el) => setOptionRef(option.mode, el)}
                   type="button"
                   role="option"
                   aria-selected={isActive}
+                  tabIndex={-1}
                   className={[
                     "flex flex-col items-start w-full px-2.5 py-1.5 text-left",
                     "transition-colors duration-200 perfect-flat",
@@ -154,6 +220,7 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
                     isActive ? "bg-secondary text-background" : "text-foreground hover:bg-primary",
                   ].join(" ")}
                   onClick={() => handleSelect(option.mode)}
+                  onKeyDown={(e) => handleOptionKeyDown(e, index)}
                   data-testid={`sort-mode-option-${option.mode}`}
                 >
                   <span className="text-xs font-medium">{t(option.labelKey)}</span>

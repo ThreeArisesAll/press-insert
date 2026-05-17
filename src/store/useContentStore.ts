@@ -291,7 +291,14 @@ const contentStoreActions: Omit<
   clearLastAddedContentId: () => {
     useContentUiStore.getState().clearLastAddedContentId();
   },
-  getSortedContents: () => sortContentsForDisplay(useAppStore.getState().contents),
+  getSortedContents: () => {
+    const contents = useAppStore.getState().contents;
+    return [...contents].sort((a, b) => {
+      if (a.is_starred && !b.is_starred) return -1;
+      if (!a.is_starred && b.is_starred) return 1;
+      return a.position - b.position || a.id - b.id;
+    });
+  },
 };
 
 const libraryStoreActions: Omit<LibraryStoreShape, "libraries" | "selectedLibraryId"> = {
