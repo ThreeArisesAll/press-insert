@@ -1,4 +1,4 @@
-use crate::database::SetSettingInput;
+﻿use crate::database::SetSettingInput;
 use crate::secure_storage::{KeyringSecretStore, SecretStore};
 use serde::Deserialize;
 use serde_json::Value;
@@ -77,7 +77,7 @@ fn materialize_runtime_provider_secrets<S: SecretStore>(
     let runtime_provider_maps = clone_provider_maps(&runtime_config);
     let sanitized_provider_maps = clone_provider_maps(&sanitized_config);
 
-    if runtime_provider_maps.is_empty() || sanitized_provider_maps.is_empty() {
+    if runtime_provider_maps.is_empty() {
         return Ok((runtime_config, None));
     }
 
@@ -206,8 +206,7 @@ fn split_runtime_and_sanitized_config<S: SecretStore>(
         sanitized_provider_maps.push(sanitized_provider);
     }
 
-    let mut sanitized_config: Value =
-        serde_json::from_str(raw_json).map_err(|error| error.to_string())?;
+    let mut sanitized_config = runtime_config.clone();
     set_provider_maps(&mut sanitized_config, sanitized_provider_maps);
     let sanitized_json =
         serde_json::to_string(&sanitized_config).map_err(|error| error.to_string())?;
