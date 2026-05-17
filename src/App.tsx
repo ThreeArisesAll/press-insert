@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback } from "react";
+﻿import React, { Suspense, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "./i18n";
 import { NavBar } from "./components/NavBar";
@@ -654,7 +654,7 @@ const App = () => {
             onClearTags={handleClearSearchTags}
             isSearchActive={isSearchActive}
             resultCount={searchResults.length}
-            leftSlot={
+            rightSlot={
               <SortModeSelector
                 sortMode={contentSortMode}
                 onChange={setContentSortMode}

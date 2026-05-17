@@ -20,7 +20,7 @@ interface SearchPanelProps {
   isSearchActive: boolean;
   resultCount: number;
   /** Optional element rendered to the left of the search input */
-  leftSlot?: React.ReactNode;
+  rightSlot?: React.ReactNode;
 }
 
 export const SearchPanel: React.FC<SearchPanelProps> = ({
@@ -38,7 +38,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   onClearTags,
   isSearchActive,
   resultCount,
-  leftSlot,
+  rightSlot,
 }) => {
   const { t } = useI18n();
   const contentTypeOptions = useMemo<Array<{ value: SearchContentType; label: string }>>(
@@ -48,7 +48,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
       { value: "video", label: t("search.video") },
       { value: "audio", label: t("search.audio") },
     ],
-    [t]
+    [t],
   );
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterControlsRef = useRef<HTMLDivElement | null>(null);
@@ -112,7 +112,6 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   return (
     <div className="relative px-4 pt-4">
       <div className="flex items-center gap-2 min-h-10">
-        {leftSlot}
         <div className="relative flex-1 min-w-0">
           <span
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground-variant"
@@ -301,6 +300,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             )}
           </div>
         </div>
+        {rightSlot}
       </div>
     </div>
   );
