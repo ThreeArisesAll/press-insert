@@ -75,8 +75,8 @@ export const libraryApi = {
             id,
             position: index,
           },
-        })
-      )
+        }),
+      ),
     );
 
     return invoke<Library[]>("get_libraries");

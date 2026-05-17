@@ -54,7 +54,7 @@ function hasEditableContentUpdates(updates: ContentUpdateFields): boolean {
 function buildContentUpdateInput(
   id: number,
   latest: Content,
-  updates: ContentUpdateFields
+  updates: ContentUpdateFields,
 ): {
   id: number;
 } & ContentEditableFields {
@@ -99,7 +99,7 @@ export async function getLibrary(id: number): Promise<Library | null> {
  */
 export async function createLibrary(
   name: string,
-  libraryType: "clipboard" | "custom"
+  libraryType: "clipboard" | "custom",
 ): Promise<Library> {
   return invoke<Library>("create_library", {
     input: {
@@ -140,8 +140,8 @@ export async function reorderLibraries(libraryIds: number[]): Promise<void> {
           id,
           position: index,
         },
-      })
-    )
+      }),
+    ),
   );
 }
 
@@ -198,7 +198,7 @@ export async function createContent(
   imagePath: string | null,
   noteText: string | null = null,
   videoPath: string | null = null,
-  audioPath: string | null = null
+  audioPath: string | null = null,
 ): Promise<Content> {
   return invoke<Content>("create_content", {
     input: {
@@ -271,7 +271,7 @@ export async function deleteContent(id: number): Promise<void> {
  */
 export async function moveContentToLibrary(
   contentId: number,
-  newLibraryId: number
+  newLibraryId: number,
 ): Promise<Content> {
   return invoke<Content>("move_content_to_library", {
     input: { content_id: contentId, new_library_id: newLibraryId },
@@ -289,8 +289,8 @@ export async function reorderContents(contentIds: number[]): Promise<void> {
           id,
           position: index,
         },
-      })
-    )
+      }),
+    ),
   );
 }
 
@@ -299,7 +299,7 @@ export async function reorderContents(contentIds: number[]): Promise<void> {
  */
 export async function updateContentsPositions(
   libraryId: number,
-  positions: ContentPositionUpdateItem[]
+  positions: ContentPositionUpdateItem[],
 ): Promise<void> {
   return invoke<void>("update_contents_positions", {
     input: {
@@ -345,7 +345,7 @@ export async function searchContents(query: string, libraryId?: number): Promise
         matchRapidId: true,
       },
       new Map(),
-      { mode: getSearchResultsSortMode("current") }
+      { mode: getSearchResultsSortMode("current") },
     );
   }
 
@@ -368,7 +368,7 @@ export async function searchContents(query: string, libraryId?: number): Promise
     {
       libraryOrderById,
       mode: getSearchResultsSortMode("global"),
-    }
+    },
   );
 }
 
@@ -524,7 +524,7 @@ export async function getPreviousFocusAnchorContext(): Promise<FocusAnchorContex
  */
 export async function copyAndPasteContent(
   contentId: number,
-  templateValues?: TemplateValues
+  templateValues?: TemplateValues,
 ): Promise<CopyPasteResult> {
   if (templateValues && Object.keys(templateValues).length > 0) {
     return invoke<CopyPasteResult>("copy_and_paste_content", {
@@ -577,7 +577,7 @@ export async function comboReturnToPreviousWindow(): Promise<ForegroundWindowInf
  */
 export async function comboPerformInsert(
   text: string,
-  templateValues?: TemplateValues
+  templateValues?: TemplateValues,
 ): Promise<CopyPasteResult> {
   if (templateValues && Object.keys(templateValues).length > 0) {
     return invoke<CopyPasteResult>("combo_perform_insert", {
@@ -594,7 +594,7 @@ export async function comboPerformInsert(
  */
 export async function comboPerformInsertSequence(
   parts: ComboInsertPart[],
-  templateValues?: TemplateValues
+  templateValues?: TemplateValues,
 ): Promise<CopyPasteResult> {
   if (templateValues && Object.keys(templateValues).length > 0) {
     return invoke<CopyPasteResult>("combo_perform_insert", {
@@ -631,7 +631,7 @@ export async function renderTemplateText(text: string, values: TemplateValues): 
 export async function resolveDirectInsertTemplateValues(
   requestId: string,
   values: TemplateValues | null,
-  error?: string
+  error?: string,
 ): Promise<void> {
   return invoke<void>("resolve_pi_direct_insert_template_values", {
     input: {
@@ -734,7 +734,7 @@ export async function getAiEngineConfig(): Promise<AiEngineConfig> {
     const parsed = JSON.parse(raw) as Partial<AiEngineConfig>;
     const parsedBindings = normalizeConfigSection<AiEngineConfig["bindings"]>(parsed.bindings);
     const parsedFunctionParams = normalizeConfigSection<AiEngineConfig["function_params"]>(
-      parsed.function_params
+      parsed.function_params,
     );
 
     return {
@@ -819,7 +819,7 @@ export async function cancelAiTask(taskId: string): Promise<void> {
 }
 
 export async function validateAiProvider(
-  input: AiTaskInput["provider"]
+  input: AiTaskInput["provider"],
 ): Promise<AiValidateProviderResult> {
   return invoke<AiValidateProviderResult>("ai_validate_provider", { input });
 }
@@ -853,7 +853,7 @@ export async function toggleAlwaysOnTop(): Promise<boolean> {
  * Set window behavior mode
  */
 export async function setWindowBehavior(
-  mode: "normal" | "minimize" | "always-on-top"
+  mode: "normal" | "minimize" | "always-on-top",
 ): Promise<void> {
   return invoke<void>("set_window_behavior", { input: { mode } });
 }
@@ -947,7 +947,7 @@ export interface DataTransferFailedEvent {
  */
 async function exportCustomLibrariesJsonInternal(
   pretty = true,
-  missingImagePolicy: ExportMissingImagePolicy = "strict"
+  missingImagePolicy: ExportMissingImagePolicy = "strict",
 ): Promise<ExportCustomLibrariesJsonResult> {
   return invoke<ExportCustomLibrariesJsonResult>("export_custom_libraries_json", {
     input: {
@@ -963,7 +963,7 @@ async function exportCustomLibrariesJsonInternal(
  */
 export async function exportCustomLibrariesToFile(
   filePath: string,
-  missingImagePolicy: ExportMissingImagePolicy = "strict"
+  missingImagePolicy: ExportMissingImagePolicy = "strict",
 ): Promise<ExportCustomLibrariesToFileResult> {
   return invoke<ExportCustomLibrariesToFileResult>("export_custom_libraries_to_file", {
     input: {
@@ -990,7 +990,7 @@ async function saveExportJsonFileInternal(filePath: string, jsonData: string): P
  * Detect and validate import file format
  */
 export async function detectImportJsonFormat(
-  payload: ImportFilePayload
+  payload: ImportFilePayload,
 ): Promise<DetectImportJsonFormatResult> {
   return invoke<DetectImportJsonFormatResult>("detect_import_json_format", {
     input: {
@@ -1005,7 +1005,7 @@ export async function detectImportJsonFormat(
  */
 export async function importCustomLibrariesJson(
   payload: ImportFilePayload,
-  mode: ImportMode
+  mode: ImportMode,
 ): Promise<ImportCustomLibrariesJsonResult> {
   return invoke<ImportCustomLibrariesJsonResult>("import_custom_libraries_json", {
     input: {
