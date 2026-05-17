@@ -1,0 +1,234 @@
+import { act, renderHook, waitFor } from "./testUtils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useAppStore } from "../store/useAppStore";
+import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
+
+const mockInvoke = vi.fn();
+const mockGetContentsBulk = vi.fn();
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (...args: unknown[]) => mockInvoke(...args),
+}));
+
+vi.mock("../api/tauri", () => ({
+  getContentsBulk: (...args: unknown[]) => mockGetContentsBulk(...args),
+}));
+
+import { useLibraryRefresh } from "../hooks/useLibraryRefresh";
+
+function createLibrary(id: number, library_type: "clipboard" | "custom" = "custom") {
+  return {
+    id,
+    name: `Library ${id}`,
+    library_type,
+    position: 0,
+    created_at: Date.now(),
+    updated_at: Date.now(),
+  };
+}
+
+function createContent(id: number, library_id: number) {
+  return {
+    id,
+    library_id,
+    content_type: "text" as const,
+    text_value: `Content ${id}`,
+    image_path: null,
+    video_path: null,
+    audio_path: null,
+    note_text: null,
+    position: 0,
+    is_starred: false,
+    tags: [],
+    created_at: Date.now(),
+    updated_at: Date.now(),
+  };
+}
+
+describe("useLibraryRefresh", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+
+    useAppStore.setState({
+      libraries: [],
+      contents: [],
+      selectedLibraryId: null,
+      selectedContentId: null,
+    });
+  });
+
+  describe("syncLibrariesContents", () => {
+    it("does nothing when libraryIds is empty", async () => {
+      const { result } = renderHook(() => useLibraryRefresh());
+
+      await act(async () => {
+        await result.current.syncLibrariesContents([]);
+      });
+
+      expect(mockGetContentsBulk).not.toHaveBeenCalled();
+    });
+
+    it("deduplicates library IDs before fetching", async () => {
+      mockGetContentsBulk.mockResolvedValue([]);
+      const { result } = renderHook(() => useLibraryRefresh());
+
+      await act(async () => {
+        await result.current.syncLibrariesContents([1, 1, 2, 2, 3]);
+      });
+
+      expect(mockGetContentsBulk).toHaveBeenCalledWith([1, 2, 3]);
+    });
+
+    it("replaces contents for specified libraries while preserving others", async () => {
+      useAppStore.setState({
+        contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)],
+      });
+
+      const refreshedContent = createContent(100, 10);
+      mockGetContentsBulk.mockResolvedValue([refreshedContent]);
+
+      const { result } = renderHook(() => useLibraryRefresh());
+
+      await act(async () => {
+        await result.current.syncLibrariesContents([10]);
+      });
+
+      const contents = useAppStore.getState().contents;
+      expect(contents.find((c) => c.id === 3)).toBeDefined();
+      expect(contents.find((c) => c.id === 100)).toBeDefined();
+      expect(contents.find((c) => c.id === 1)).toBeUndefined();
+      expect(contents.find((c) => c.id === 2)).toBeUndefined();
+    });
+
+    it("handles API errors gracefully", async () => {
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockGetContentsBulk.mockRejectedValue(new Error("Network error"));
+
+      const { result } = renderHook(() => useLibraryRefresh());
+
+      await act(async () => {
+        await result.current.syncLibrariesContents([10]);
+      });
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "[useLibraryRefresh] Failed to sync library contents:",
+        expect.any(Error),
+      );
+      consoleErrorSpy.mockRestore();
+    });
+  });
+
+  describe("replaceLibraryContents", () => {
+    it("replaces all contents for a specific library", async () => {
+      useAppStore.setState({
+        contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)],
+      });
+
+      const newContents = [createContent(100, 10), createContent(101, 10)];
+      const { result } = renderHook(() => useLibraryRefresh());
+
+      act(() => {
+        result.current.replaceLibraryContents(10, newContents);
+      });
+
+      const contents = useAppStore.getState().contents;
+      expect(contents.filter((c) => c.library_id === 10).map((c) => c.id)).toEqual([100, 101]);
+      expect(contents.filter((c) => c.library_id === 20).map((c) => c.id)).toEqual([3]);
+    });
+
+    it("handles replacing contents for a library with no existing contents", async () => {
+      useAppStore.setState({
+        contents: [createContent(1, 20)],
+      });
+
+      const newContents = [createContent(100, 10)];
+      const { result } = renderHook(() => useLibraryRefresh());
+
+      act(() => {
+        result.current.replaceLibraryContents(10, newContents);
+      });
+
+      const contents = useAppStore.getState().contents;
+      expect(contents.map((c) => c.id)).toEqual([1, 100]);
+    });
+  });
+
+  describe("reloadAllDataAfterImport", () => {
+    it("reloads libraries, contents, and updates selected library ID", async () => {
+      const libraries = [createLibrary(10, LIBRARY_TYPE_CLIPBOARD), createLibrary(20, "custom")];
+      const contents = [createContent(1, 10), createContent(2, 20)];
+
+      mockInvoke.mockImplementation((command: string) => {
+        if (command === "get_libraries") return Promise.resolve(libraries);
+        return Promise.resolve([]);
+      });
+      mockGetContentsBulk.mockResolvedValue(contents);
+
+      const { result } = renderHook(() => useLibraryRefresh());
+
+      await act(async () => {
+        await result.current.reloadAllDataAfterImport();
+      });
+
+      expect(useAppStore.getState().libraries.map((l) => l.id)).toEqual([10, 20]);
+      expect(useAppStore.getState().contents.map((c) => c.id)).toEqual([1, 2]);
+      expect(useAppStore.getState().selectedLibraryId).toBe(10);
+    });
+
+    it("preserves selected library ID when it still exists after reload", async () => {
+      useAppStore.setState({ selectedLibraryId: 20 });
+
+      const libraries = [createLibrary(10, LIBRARY_TYPE_CLIPBOARD), createLibrary(20, "custom")];
+      mockInvoke.mockImplementation((command: string) => {
+        if (command === "get_libraries") return Promise.resolve(libraries);
+        return Promise.resolve([]);
+      });
+      mockGetContentsBulk.mockResolvedValue([]);
+
+      const { result } = renderHook(() => useLibraryRefresh());
+
+      await act(async () => {
+        await result.current.reloadAllDataAfterImport();
+      });
+
+      expect(useAppStore.getState().selectedLibraryId).toBe(20);
+    });
+
+    it("falls back to clipboard library when selected library no longer exists", async () => {
+      useAppStore.setState({ selectedLibraryId: 999 });
+
+      const libraries = [createLibrary(10, LIBRARY_TYPE_CLIPBOARD), createLibrary(20, "custom")];
+      mockInvoke.mockImplementation((command: string) => {
+        if (command === "get_libraries") return Promise.resolve(libraries);
+        return Promise.resolve([]);
+      });
+      mockGetContentsBulk.mockResolvedValue([]);
+
+      const { result } = renderHook(() => useLibraryRefresh());
+
+      await act(async () => {
+        await result.current.reloadAllDataAfterImport();
+      });
+
+      expect(useAppStore.getState().selectedLibraryId).toBe(10);
+    });
+
+    it("handles API errors gracefully", async () => {
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockInvoke.mockRejectedValue(new Error("Database error"));
+
+      const { result } = renderHook(() => useLibraryRefresh());
+
+      await act(async () => {
+        await result.current.reloadAllDataAfterImport();
+      });
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "[useLibraryRefresh] Failed to reload data after import:",
+        expect.any(Error),
+      );
+      consoleErrorSpy.mockRestore();
+    });
+  });
+});
