@@ -10,6 +10,7 @@ use tauri::AppHandle;
 /// Lemon Squeezy API configuration
 const LEMON_SQUEEZY_API_BASE: &str = "https://api.lemonsqueezy.com/v1";
 const LEMON_SQUEEZY_VALIDATE_ENDPOINT: &str = "/licenses/validate";
+#[cfg(debug_assertions)]
 const DEV_SUPER_LICENSE_KEY: &str = "super-license";
 
 /// Environment variable for Lemon Squeezy API key
@@ -156,11 +157,11 @@ fn should_suggest_migration(error_message: Option<&str>) -> bool {
         .unwrap_or(false)
 }
 
+#[cfg(debug_assertions)]
 pub(crate) fn is_dev_super_license_key(license_key: &str) -> bool {
-    cfg!(debug_assertions)
-        && license_key
-            .trim()
-            .eq_ignore_ascii_case(DEV_SUPER_LICENSE_KEY)
+    license_key
+        .trim()
+        .eq_ignore_ascii_case(DEV_SUPER_LICENSE_KEY)
 }
 
 /// HTTP client with timeout
@@ -597,15 +598,12 @@ mod tests {
         }
     }
 
+    #[cfg(debug_assertions)]
     #[test]
     fn test_super_license_key_is_only_enabled_in_debug_builds() {
-        if cfg!(debug_assertions) {
-            assert!(is_dev_super_license_key("super-license"));
-            assert!(is_dev_super_license_key("SUPER-LICENSE"));
-            assert!(!is_dev_super_license_key("super-license-plus"));
-        } else {
-            assert!(!is_dev_super_license_key("super-license"));
-        }
+        assert!(is_dev_super_license_key("super-license"));
+        assert!(is_dev_super_license_key("SUPER-LICENSE"));
+        assert!(!is_dev_super_license_key("super-license-plus"));
     }
 }
 
@@ -619,6 +617,7 @@ pub async fn activate_license_command(
     app_handle: AppHandle,
     license_key: String,
 ) -> Result<ActivationResult, String> {
+    #[cfg(debug_assertions)]
     let mut result = if is_dev_super_license_key(&license_key) {
         let machine_code = machine_id::get_machine_code().map_err(|e| e.to_string())?;
         let now = current_unix_timestamp();
@@ -643,11 +642,15 @@ pub async fn activate_license_command(
             requires_migration: false,
         }
     } else {
-        // First validate the license online
         activate_license(&license_key, None)
             .await
             .map_err(|e| e.to_string())?
     };
+
+    #[cfg(not(debug_assertions))]
+    let mut result = activate_license(&license_key, None)
+        .await
+        .map_err(|e| e.to_string())?;
 
     if !result.success {
         if result.requires_migration {
@@ -704,6 +707,7 @@ pub async fn validate_license_command(
     let license_key = license
         .license_key
         .ok_or_else(|| "license key is missing".to_string())?;
+    #[cfg(debug_assertions)]
     if is_dev_super_license_key(&license_key) {
         use crate::database::UpdateLicenseValidationInput;
         let now = current_unix_timestamp();
@@ -867,6 +871,7 @@ pub async fn check_is_premium_command(app_handle: AppHandle) -> Result<bool, Str
         db.get_license().map_err(|error| error.to_string())
     })?;
 
+    #[cfg(debug_assertions)]
     if license
         .license_key
         .as_deref()
@@ -913,6 +918,7 @@ pub async fn get_license_info_command(app_handle: AppHandle) -> Result<LicenseIn
         db.get_license().map_err(|error| error.to_string())
     })?;
 
+    #[cfg(debug_assertions)]
     if license
         .license_key
         .as_deref()

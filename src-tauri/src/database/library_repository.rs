@@ -2,6 +2,7 @@ use super::*;
 
 impl Database {
     fn has_premium_entitlement(license: &License) -> bool {
+        #[cfg(debug_assertions)]
         if license
             .license_key
             .as_deref()
