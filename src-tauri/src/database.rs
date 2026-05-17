@@ -50,6 +50,8 @@ const MAX_VIDEO_FILE_BYTES: u64 = 1024 * 1024 * 1024;
 const MAX_AUDIO_FILE_BYTES: u64 = 256 * 1024 * 1024;
 pub(crate) const MAX_LIBRARY_NAME: usize = 50;
 pub(crate) const MAX_TEXT_LENGTH: usize = 256 * 1024;
+pub(crate) const MAX_TAGS_PER_CONTENT: usize = 24;
+pub(crate) const MAX_TAG_LENGTH: usize = 1024;
 
 impl std::fmt::Display for LibraryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -252,8 +254,13 @@ fn normalize_tags(raw_tags: &[String]) -> Vec<String> {
         if trimmed.is_empty() {
             continue;
         }
-        if seen.insert(trimmed.clone()) {
-            normalized.push(trimmed);
+        let capped = if trimmed.len() > MAX_TAG_LENGTH {
+            trimmed[..MAX_TAG_LENGTH].to_string()
+        } else {
+            trimmed
+        };
+        if seen.insert(capped.clone()) {
+            normalized.push(capped);
         }
     }
 

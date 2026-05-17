@@ -453,6 +453,14 @@ impl Database {
                     normalize_optional_non_empty_text("note_text", &input.note_text)?,
                 ),
             };
+        if let Some(ref note) = note_text {
+            if note.len() > MAX_TEXT_LENGTH {
+                return Err(rusqlite::Error::InvalidParameterName(format!(
+                    "note_text too long. Maximum length is {} characters",
+                    MAX_TEXT_LENGTH
+                )));
+            }
+        }
 
         let now = chrono::Utc::now().timestamp();
 
@@ -474,6 +482,12 @@ impl Database {
 
     pub fn set_content_tags(&self, input: UpdateContentTagsInput) -> SqliteResult<Content> {
         let normalized_tags = normalize_tags(&input.tags);
+        if normalized_tags.len() > MAX_TAGS_PER_CONTENT {
+            return Err(rusqlite::Error::InvalidParameterName(format!(
+                "Too many tags. Maximum is {}",
+                MAX_TAGS_PER_CONTENT
+            )));
+        }
         let tags_json = serde_json::to_string(&normalized_tags).map_err(|_| {
             rusqlite::Error::InvalidParameterName("Invalid tags payload".to_string())
         })?;

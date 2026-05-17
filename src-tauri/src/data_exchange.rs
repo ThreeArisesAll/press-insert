@@ -509,8 +509,13 @@ fn normalize_tags(raw_tags: &[String]) -> Vec<String> {
         if tag.is_empty() {
             continue;
         }
-        if seen.insert(tag.clone()) {
-            normalized.push(tag);
+        let capped = if tag.len() > crate::database::MAX_TAG_LENGTH {
+            tag[..crate::database::MAX_TAG_LENGTH].to_string()
+        } else {
+            tag
+        };
+        if seen.insert(capped.clone()) {
+            normalized.push(capped);
         }
     }
 
@@ -2186,6 +2191,24 @@ fn validate_payload(payload: &NormalizedPayload) -> Result<PayloadStats, String>
                     MAX_TOTAL_CONTENTS
                 ));
             }
+            if content.tags.len() > crate::database::MAX_TAGS_PER_CONTENT {
+                return Err(format!(
+                    "Too many tags at library '{}', content {}. Maximum is {}",
+                    name,
+                    content_idx,
+                    crate::database::MAX_TAGS_PER_CONTENT
+                ));
+            }
+            for tag in &content.tags {
+                if tag.len() > crate::database::MAX_TAG_LENGTH {
+                    return Err(format!(
+                        "Tag too long at library '{}', content {}. Maximum length is {} characters",
+                        name,
+                        content_idx,
+                        crate::database::MAX_TAG_LENGTH
+                    ));
+                }
+            }
 
             match content.content_type.as_str() {
                 "text" => {
@@ -2237,6 +2260,14 @@ fn validate_payload(payload: &NormalizedPayload) -> Result<PayloadStats, String>
                             "Video content too large at library '{}', content {}",
                             name, content_idx
                         ));
+                    }
+                    if let Some(note_text) = content.note_text.as_deref() {
+                        if note_text.len() > MAX_TEXT_LENGTH {
+                            return Err(format!(
+                                "Video note text too long at library '{}', content {}",
+                                name, content_idx
+                            ));
+                        }
                     }
                     stats.video_count += 1;
                 }
