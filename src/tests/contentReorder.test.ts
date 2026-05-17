@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Content } from "../types";
 import {
   resolveSameLibraryReorder,
@@ -240,6 +240,49 @@ describe("contentReorder block selection helpers", () => {
       const sorted = sortContentsForDisplay(contents, "content-type");
       const starredIndices = sorted.map((c) => c.is_starred);
       expect(starredIndices).toEqual([true, true, true, false, false]);
+    });
+
+    it("supports descending sort direction for content-type mode", () => {
+      const contents = [
+        createMockContent({ id: 1, content_type: "text", position: 0 }),
+        createMockContent({ id: 2, content_type: "image", position: 1 }),
+        createMockContent({ id: 3, content_type: "video", position: 2 }),
+        createMockContent({ id: 4, content_type: "audio", position: 3 }),
+      ];
+      const sorted = sortContentsForDisplay(contents, "content-type", "desc");
+      expect(sorted.map((c) => c.content_type)).toEqual(["audio", "video", "image", "text"]);
+    });
+
+    it("supports descending sort direction for rapid-id mode", () => {
+      const contents = [
+        createMockContent({ id: 1, rapid_id: 1 }),
+        createMockContent({ id: 2, rapid_id: 3 }),
+        createMockContent({ id: 3, rapid_id: 5 }),
+      ];
+      const sorted = sortContentsForDisplay(contents, "rapid-id", "desc");
+      expect(sorted.map((c) => c.rapid_id)).toEqual([5, 3, 1]);
+    });
+
+    it("supports descending sort direction for content mode", () => {
+      const contents = [
+        createMockContent({ id: 1, text_value: "Apple" }),
+        createMockContent({ id: 2, text_value: "Banana" }),
+        createMockContent({ id: 3, text_value: "Cherry" }),
+      ];
+      const sorted = sortContentsForDisplay(contents, "content", "desc");
+      expect(sorted.map((c) => c.text_value)).toEqual(["Cherry", "Banana", "Apple"]);
+    });
+
+    it("manual mode ignores sort direction", () => {
+      const contents = [
+        createMockContent({ id: 1, position: 0 }),
+        createMockContent({ id: 2, position: 1 }),
+        createMockContent({ id: 3, position: 2 }),
+      ];
+      const sortedAsc = sortContentsForDisplay(contents, "manual", "asc");
+      const sortedDesc = sortContentsForDisplay(contents, "manual", "desc");
+      expect(sortedAsc.map((c) => c.id)).toEqual([1, 2, 3]);
+      expect(sortedDesc.map((c) => c.id)).toEqual([1, 2, 3]);
     });
   });
 

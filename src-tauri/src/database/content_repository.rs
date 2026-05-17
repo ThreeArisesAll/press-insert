@@ -429,13 +429,22 @@ impl Database {
         let existing = self.get_content(input.id)?;
         let (text_value, image_path, video_path, audio_path, note_text) =
             match existing.content_type {
-                ContentType::Text => (
-                    Some(require_non_empty_text("text_value", &input.text_value)?),
-                    None,
-                    None,
-                    None,
-                    normalize_optional_non_empty_text("note_text", &input.note_text)?,
-                ),
+                ContentType::Text => {
+                    let text = require_non_empty_text("text_value", &input.text_value)?;
+                    if text.len() > MAX_TEXT_LENGTH {
+                        return Err(rusqlite::Error::InvalidParameterName(format!(
+                            "text_value too long. Maximum length is {} characters",
+                            MAX_TEXT_LENGTH
+                        )));
+                    }
+                    (
+                        Some(text),
+                        None,
+                        None,
+                        None,
+                        normalize_optional_non_empty_text("note_text", &input.note_text)?,
+                    )
+                }
                 ContentType::Image => (
                     None,
                     Some(require_non_empty_text("image_path", &input.image_path)?),

@@ -247,7 +247,11 @@ pub(crate) fn normalize_tags(raw_tags: &[String]) -> Vec<String> {
             continue;
         }
         let capped = if trimmed.len() > MAX_TAG_LENGTH {
-            trimmed[..MAX_TAG_LENGTH].to_string()
+            let mut end = MAX_TAG_LENGTH;
+            while !trimmed.is_char_boundary(end) {
+                end -= 1;
+            }
+            trimmed[..end].to_string()
         } else {
             trimmed
         };
@@ -1391,6 +1395,57 @@ mod tests {
     }
 
     #[test]
+    fn update_content_rejects_text_value_exceeding_max_length() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: "clipboard".to_string(),
+            })
+            .expect("clipboard library should be created");
+
+        let text_content = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("short".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("text content should be created");
+
+        let oversized_text = "a".repeat(MAX_TEXT_LENGTH + 1);
+        let result = db.update_content(UpdateContentInput {
+            id: text_content.id,
+            text_value: Some(oversized_text),
+            image_path: None,
+            video_path: None,
+            audio_path: None,
+            note_text: None,
+        });
+        assert!(
+            result.is_err(),
+            "update_content should reject text_value exceeding MAX_TEXT_LENGTH"
+        );
+
+        let at_limit_text = "a".repeat(MAX_TEXT_LENGTH);
+        let result = db.update_content(UpdateContentInput {
+            id: text_content.id,
+            text_value: Some(at_limit_text),
+            image_path: None,
+            video_path: None,
+            audio_path: None,
+            note_text: None,
+        });
+        assert!(
+            result.is_ok(),
+            "update_content should accept text_value at exactly MAX_TEXT_LENGTH"
+        );
+    }
+
+    #[test]
     fn enforce_library_item_limit_with_cleanup_trims_oldest_custom_content() {
         let db = setup_test_db();
         let temp_dir = tempfile::tempdir().expect("temp dir should be created");
@@ -2331,6 +2386,30 @@ mod tests {
         assert!(
             shared_path.exists(),
             "shared image still referenced by another library should be kept"
+        );
+    }
+
+    #[test]
+    fn normalize_tags_truncates_at_char_boundary() {
+        let emoji = "🎉";
+        let emoji_byte_len = emoji.len();
+        let fill_len = MAX_TAG_LENGTH - emoji_byte_len + 1;
+        let tag = "a".repeat(fill_len) + emoji;
+        assert!(tag.len() > MAX_TAG_LENGTH);
+
+        let result = normalize_tags(&[tag]);
+        assert_eq!(result.len(), 1, "should produce one tag");
+        let truncated = &result[0];
+        assert!(
+            truncated.len() <= MAX_TAG_LENGTH,
+            "truncated length {} should be <= {}",
+            truncated.len(),
+            MAX_TAG_LENGTH
+        );
+        assert!(
+            truncated.chars().all(|c| c == 'a'),
+            "truncated tag should only contain 'a' chars, got: {:?}",
+            truncated
         );
     }
 }

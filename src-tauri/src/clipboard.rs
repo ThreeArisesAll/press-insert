@@ -829,9 +829,15 @@ impl ClipboardManager {
                     if text.trim().is_empty() {
                         return Ok(None);
                     }
-                    if text.len() > MAX_TEXT_LENGTH {
-                        return Ok(Some(lib_id));
-                    }
+                    let text = if text.len() > MAX_TEXT_LENGTH {
+                        let mut end = MAX_TEXT_LENGTH;
+                        while !text.is_char_boundary(end) {
+                            end -= 1;
+                        }
+                        &text[..end]
+                    } else {
+                        &text
+                    };
                     db.create_text_content_replacing_duplicates(lib_id, &text, &app_data_dir)
                         .map_err(|e| {
                             format!("Failed to save deduplicated clipboard text: {}", e)
