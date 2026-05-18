@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ContentList 主组件模块
  *
  * 本模块包含 ContentList 主组件及其所有子模块的导出。
@@ -603,7 +603,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       const element = listRef.current?.element ?? null;
       return element?.isConnected ? element : null;
     }, []),
-    [libraryId, sortedContents.length],
+    [libraryId, sortedContents.length, isManualSort],
     { clearOnChange: libraryId },
   );
   const selectionScrollFrameRef = useRef<number | null>(null);
