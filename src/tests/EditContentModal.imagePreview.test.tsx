@@ -135,7 +135,7 @@ describe("EditContentModal image preview", () => {
   it("shows and clears the Remove action for existing media text notes", () => {
     render(<EditContentModal />);
 
-    const noteInput = screen.getByPlaceholderText("Add a text note (optional)");
+    const noteInput = screen.getByPlaceholderText("Add text note (optional)");
     expect(noteInput).toHaveValue("doggy");
     expect(screen.getByRole("button", { name: /remove/i })).toBeInTheDocument();
 

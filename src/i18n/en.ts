@@ -514,7 +514,7 @@ export const en = {
     remove: "REMOVE",
     changeFile: "Click to change",
     textNote: "Text Note (Optional)",
-    textNotePlaceholder: "Add a text note (optional)",
+    textNotePlaceholder: "Add text note (optional)",
   },
 
   textarea: { expandEditor: "Expand to full editor" },
