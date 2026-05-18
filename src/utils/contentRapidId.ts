@@ -30,7 +30,7 @@ export function findContentByRapidId(contents: Content[], rapidId: number): Cont
 export function findContentByRapidIdIndexed(
   index: ContentRapidIdIndex,
   contents: Content[],
-  rapidId: number
+  rapidId: number,
 ): Content | null {
   return index.get(rapidId) ?? findContentByRapidId(contents, rapidId);
 }

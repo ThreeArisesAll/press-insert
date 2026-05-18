@@ -69,18 +69,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     onContextMenuOpen,
   }) => {
     const { t } = useI18n();
-    const {
-      onToggleStar,
-      onEdit,
-      onInsert,
-      onMove,
-      onDelete,
-      onApplyAiResult,
-      onSaveAsNewContent,
-    } = actions;
-    const previewTextClassName = `text-xs font-medium truncate min-w-0 ${
-      isSelected ? "text-background" : ""
-    }`.trim();
+    const { onToggleStar, onEdit, onInsert, onMove, onDelete, onApplyAiResult, onSaveAsNewContent } = actions;
+    const previewTextClassName = `text-xs font-medium truncate min-w-0 ${isSelected ? "text-background" : ""}`.trim();
     const noteTextClassName = `text-xs font-medium truncate min-w-0 ${
       isSelected ? "text-foreground" : "text-secondary"
     }`.trim();
@@ -103,12 +93,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     }, [content]);
 
     const truncatedPreview = useMemo(
-      () =>
-        smartTruncate(contentPreview, {
-          maxLength: CONTENT_PREVIEW_MAX_LENGTH,
-          maxLines: 1,
-          atWordBoundary: true,
-        }),
+      () => smartTruncate(contentPreview, { maxLength: CONTENT_PREVIEW_MAX_LENGTH, maxLines: 1, atWordBoundary: true }),
       [contentPreview],
     );
     const noteTextPreview = useMemo(
@@ -120,13 +105,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         }),
       [content.note_text],
     );
-    const noteDisplay = useMemo(
-      () => truncateNoteText(content.note_text || ""),
-      [content.note_text],
-    );
+    const noteDisplay = useMemo(() => truncateNoteText(content.note_text || ""), [content.note_text]);
     const contentItemTooltipContent = useMemo(() => {
-      const text =
-        content.content_type === "text" ? contentPreview.trim() : (content.note_text || "").trim();
+      const text = content.content_type === "text" ? contentPreview.trim() : (content.note_text || "").trim();
 
       const truncatedText = smartTruncate(text, {
         maxLength: CONTENT_ITEM_TOOLTIP_MAX_LENGTH,
@@ -221,24 +202,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
     const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
     const [isContextAiSubmenuOpen, setIsContextAiSubmenuOpen] = useState(false);
-    const [contextMenuPosition, setContextMenuPosition] = useState({
-      left: 0,
-      top: 0,
-    });
-    const [contextAiSubmenuPosition, setContextAiSubmenuPosition] = useState({
-      left: 0,
-      top: 0,
-    });
+    const [contextMenuPosition, setContextMenuPosition] = useState({ left: 0, top: 0 });
+    const [contextAiSubmenuPosition, setContextAiSubmenuPosition] = useState({ left: 0, top: 0 });
     const [contextMenuActionContentIds, setContextMenuActionContentIds] = useState<number[]>([]);
     const aiMenuOptions = useMemo(() => resolveAiMenuOptions(aiEngineConfig), [aiEngineConfig]);
 
     const clampContextMenuCoordinates = useCallback(
-      (
-        left: number,
-        top: number,
-        width = CONTEXT_MENU_WIDTH_PX,
-        height = CONTEXT_MENU_FALLBACK_HEIGHT_PX,
-      ) => {
+      (left: number, top: number, width = CONTEXT_MENU_WIDTH_PX, height = CONTEXT_MENU_FALLBACK_HEIGHT_PX) => {
         const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
         const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
         const maxLeft = Math.max(
@@ -313,9 +283,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       const menuRect = contextMenuRef.current.getBoundingClientRect();
       const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
       const submenuLeft =
-        menuRect.right + CONTEXT_MENU_WIDTH_PX + CONTEXT_MENU_VIEWPORT_MARGIN_PX <= viewportWidth
-          ? menuRect.right + 2
-          : menuRect.left - CONTEXT_MENU_WIDTH_PX - 2;
+        menuRect.right + CONTEXT_MENU_WIDTH_PX + CONTEXT_MENU_VIEWPORT_MARGIN_PX <= viewportWidth ?
+          menuRect.right + 2
+        : menuRect.left - CONTEXT_MENU_WIDTH_PX - 2;
       const { left, top } = clampContextMenuCoordinates(submenuLeft, menuRect.top);
       setContextAiSubmenuPosition({ left, top });
       setIsContextAiSubmenuOpen(true);
@@ -335,9 +305,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       );
 
       setContextMenuPosition((previous) =>
-        previous.left === nextPosition.left && previous.top === nextPosition.top
-          ? previous
-          : nextPosition,
+        previous.left === nextPosition.left && previous.top === nextPosition.top ? previous : nextPosition,
       );
     }, [clampContextMenuCoordinates, isContextMenuOpen]);
 
@@ -350,9 +318,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       const submenuRect = contextMenuAiSubmenuRef.current.getBoundingClientRect();
       const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
       const preferredLeft =
-        menuRect.right + submenuRect.width + CONTEXT_MENU_VIEWPORT_MARGIN_PX <= viewportWidth
-          ? menuRect.right + 2
-          : menuRect.left - submenuRect.width - 2;
+        menuRect.right + submenuRect.width + CONTEXT_MENU_VIEWPORT_MARGIN_PX <= viewportWidth ?
+          menuRect.right + 2
+        : menuRect.left - submenuRect.width - 2;
       const nextPosition = clampContextMenuCoordinates(
         preferredLeft,
         menuRect.top,
@@ -361,9 +329,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       );
 
       setContextAiSubmenuPosition((previous) =>
-        previous.left === nextPosition.left && previous.top === nextPosition.top
-          ? previous
-          : nextPosition,
+        previous.left === nextPosition.left && previous.top === nextPosition.top ? previous : nextPosition,
       );
     }, [clampContextMenuCoordinates, isContextAiSubmenuOpen]);
 
@@ -468,9 +434,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         }
 
         const host = contextMenuAnchorRef.current?.closest("[data-content-id]");
-        closeContextMenu({
-          preserveRowClickSuppression: Boolean(host && host.contains(target)),
-        });
+        closeContextMenu({ preserveRowClickSuppression: Boolean(host && host.contains(target)) });
       };
 
       const handleEscape = (event: KeyboardEvent) => {
@@ -502,9 +466,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       attemptedImageFallbackRef.current = true;
       try {
         const fallbackDataUrl = await invoke<string>("read_content_image_data_url", {
-          input: {
-            image_path: content.image_path,
-          },
+          input: { image_path: content.image_path },
         });
         if (isMountedRef.current && fallbackDataUrl) {
           setDisplayImageSrc(fallbackDataUrl);
@@ -565,18 +527,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
     const resolveCurrentStarActionLabel = useCallback(() => {
       const targetContentIds =
-        contextMenuActionContentIds.length > 0
-          ? contextMenuActionContentIds
-          : starActionTargetContentIds;
+        contextMenuActionContentIds.length > 0 ? contextMenuActionContentIds : starActionTargetContentIds;
 
       return resolveStarActionLabel(targetContentIds);
     }, [contextMenuActionContentIds, resolveStarActionLabel, starActionTargetContentIds]);
 
     const handleContextMenuAction = useCallback(
-      (
-        action: "star" | "edit" | "insert" | "move" | "delete",
-        event: React.MouseEvent<HTMLButtonElement>,
-      ) => {
+      (action: "star" | "edit" | "insert" | "move" | "delete", event: React.MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
         suppressNextRowClick({ autoClearAfterMs: 250 });
         closeContextMenu({ preserveRowClickSuppression: true });
@@ -599,16 +556,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         }
         onDelete(content.id, contextMenuActionContentIds);
       },
-      [
-        closeContextMenu,
-        content.id,
-        contextMenuActionContentIds,
-        onDelete,
-        onEdit,
-        onInsert,
-        onMove,
-        onToggleStar,
-      ],
+      [closeContextMenu, content.id, contextMenuActionContentIds, onDelete, onEdit, onInsert, onMove, onToggleStar],
     );
 
     // ============================================================
@@ -632,7 +580,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           anchorSelector="[data-content-id]"
         >
           <div className={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? "h-full" : ""}`.trim()}>
-            {content.content_type === "image" && displayImageSrc ? (
+            {content.content_type === "image" && displayImageSrc ?
               <div className="flex items-center gap-3 h-full">
                 <button
                   type="button"
@@ -657,7 +605,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   )}
                 </div>
               </div>
-            ) : content.content_type === "video" && displayVideoSrc ? (
+            : content.content_type === "video" && displayVideoSrc ?
               <div className="flex items-center gap-3 h-full">
                 <button
                   type="button"
@@ -710,7 +658,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   )}
                 </div>
               </div>
-            ) : content.content_type === "video" ? (
+            : content.content_type === "video" ?
               <div className="flex items-center gap-3 min-w-0">
                 {noteTextPreview && (
                   <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
@@ -718,7 +666,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   </p>
                 )}
               </div>
-            ) : content.content_type === "audio" && displayAudioSrc ? (
+            : content.content_type === "audio" && displayAudioSrc ?
               <div className="flex items-center gap-3 h-full">
                 <button
                   type="button"
@@ -735,10 +683,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     aria-hidden="true"
                     className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
                   />
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 flex items-center justify-center"
-                  >
+                  <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
                     <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
                   </span>
                   <span
@@ -766,7 +711,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   )}
                 </div>
               </div>
-            ) : content.content_type === "audio" ? (
+            : content.content_type === "audio" ?
               <div className="flex items-center gap-3 min-w-0">
                 {noteTextPreview && (
                   <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
@@ -774,31 +719,27 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   </p>
                 )}
               </div>
-            ) : (
-              <div className="flex items-center gap-3 min-w-0">
-                {content.note_text && noteDisplay.text ? (
+            : <div className="flex items-center gap-3 min-w-0">
+                {content.note_text && noteDisplay.text ?
                   <span
-                    className={`text-xs font-medium shrink-0 ${
-                      isSelected ? "text-foreground" : "text-secondary"
-                    }`}
+                    className={`text-xs font-medium shrink-0 ${isSelected ? "text-foreground" : "text-secondary"}`}
                     style={
-                      noteDisplay.truncated
-                        ? {
-                            maskImage: "linear-gradient(to right, black 85%, transparent 100%)",
-                            WebkitMaskImage:
-                              "linear-gradient(to right, black 85%, transparent 100%)",
-                          }
-                        : undefined
+                      noteDisplay.truncated ?
+                        {
+                          maskImage: "linear-gradient(to right, black 85%, transparent 100%)",
+                          WebkitMaskImage: "linear-gradient(to right, black 85%, transparent 100%)",
+                        }
+                      : undefined
                     }
                   >
                     {noteDisplay.text}
                   </span>
-                ) : null}
+                : null}
                 <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
                   {truncatedPreview}
                 </p>
               </div>
-            )}
+            }
           </div>
         </ContentItemTooltip>
 
@@ -847,15 +788,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 aria-pressed={content.is_starred}
                 disabled={isStarUpdating}
               >
-                {content.is_starred ? (
+                {content.is_starred ?
                   <StarFilled
                     className={`w-4 h-4 ${
                       isSelected ? "text-background group-hover:text-foreground" : "text-tertiary"
                     }`.trim()}
                   />
-                ) : (
-                  <Star className="w-4 h-4" />
-                )}
+                : <Star className="w-4 h-4" />}
               </button>
             </ActionButtonTooltip>
 
@@ -924,10 +863,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 data-testid="content-item-context-menu"
                 data-content-context-menu="true"
                 className="fixed z-[1200] w-44 overflow-hidden rounded-xl border border-border/20 bg-surface-variant"
-                style={{
-                  left: `${contextMenuPosition.left}px`,
-                  top: `${contextMenuPosition.top}px`,
-                }}
+                style={{ left: `${contextMenuPosition.left}px`, top: `${contextMenuPosition.top}px` }}
                 onMouseDown={(event) => event.stopPropagation()}
               >
                 <div className="overflow-y-auto p-1 scrollbar-hide">
@@ -998,10 +934,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   data-testid="content-item-context-ai-submenu"
                   data-content-context-menu="true"
                   className="fixed z-[1201] w-44 overflow-hidden rounded-xl border border-border/20 bg-surface-variant"
-                  style={{
-                    left: `${contextAiSubmenuPosition.left}px`,
-                    top: `${contextAiSubmenuPosition.top}px`,
-                  }}
+                  style={{ left: `${contextAiSubmenuPosition.left}px`, top: `${contextAiSubmenuPosition.top}px` }}
                   onMouseDown={(event) => event.stopPropagation()}
                   onMouseLeave={(event) => {
                     const nextTarget = event.relatedTarget as Node | null;
@@ -1026,9 +959,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                             event.stopPropagation();
                             suppressNextRowClick({ autoClearAfterMs: 250 });
                             aiActionsRef.current?.runAiActionById(option.id);
-                            closeContextMenu({
-                              preserveRowClickSuppression: true,
-                            });
+                            closeContextMenu({ preserveRowClickSuppression: true });
                           }}
                         >
                           <span className="flex items-center gap-1">

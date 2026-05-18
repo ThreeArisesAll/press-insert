@@ -7,28 +7,28 @@
  */
 export function resolveOrderedSelectionActionContentIds(
   contentId: number,
-  orderedSelectedContentIds: number[]
+  orderedSelectedContentIds: number[],
 ): number[] {
   return orderedSelectedContentIds.includes(contentId) ? orderedSelectedContentIds : [contentId];
 }
 
 export function resolveMoveTargetContentIds(
   contentId: number,
-  orderedSelectedContentIds: number[]
+  orderedSelectedContentIds: number[],
 ): number[] {
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }
 
 export function resolveInsertTargetContentIds(
   contentId: number,
-  orderedSelectedContentIds: number[]
+  orderedSelectedContentIds: number[],
 ): number[] {
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }
 
 export function resolveDeleteTargetContentIds(
   contentId: number,
-  orderedSelectedContentIds: number[]
+  orderedSelectedContentIds: number[],
 ): number[] {
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }

@@ -67,11 +67,7 @@ export function smartTruncate(text: string, options: SmartTruncateOptions = {}):
 /**
  * Truncate text at a boundary (character or word)
  */
-export function truncateAtBoundary(
-  text: string,
-  maxLength: number,
-  atWordBoundary: boolean
-): string {
+export function truncateAtBoundary(text: string, maxLength: number, atWordBoundary: boolean): string {
   if (!atWordBoundary) {
     return text.slice(0, maxLength);
   }
@@ -142,10 +138,7 @@ function findMixedTruncationIndex(text: string): number {
  *
  * Returns both the truncated text and whether it was truncated (for fade-out).
  */
-export function truncateNoteText(text: string): {
-  text: string;
-  truncated: boolean;
-} {
+export function truncateNoteText(text: string): { text: string; truncated: boolean } {
   if (!text) {
     return { text: "", truncated: false };
   }

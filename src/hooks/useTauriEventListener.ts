@@ -9,7 +9,7 @@ interface UseTauriEventListenerOptions {
 export function useTauriEventListener<T>(
   eventName: string,
   handler: (event: Event<T>) => void,
-  options: UseTauriEventListenerOptions = {}
+  options: UseTauriEventListenerOptions = {},
 ): void {
   const { enabled = true, onError } = options;
   const handlerRef = useRef(handler);

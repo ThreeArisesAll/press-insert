@@ -52,18 +52,15 @@ function normalizeStoredBoolean(value: string | null | undefined, fallbackValue:
   return fallbackValue;
 }
 
-export function useDesktopSettings({
-  showAppNotice,
-}: UseDesktopSettingsOptions): UseDesktopSettingsResult {
+export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions): UseDesktopSettingsResult {
   const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
   const contentItemTooltipEnabled = useAppStore((state) => state.contentItemTooltipEnabled);
   const setContentItemTooltipEnabled = useAppStore((state) => state.setContentItemTooltipEnabled);
   const [launchAtStartupEnabled, setLaunchAtStartupEnabled] = useState(() =>
-    readStoredBoolean(LAUNCH_AT_STARTUP_CACHE_KEY, false)
+    readStoredBoolean(LAUNCH_AT_STARTUP_CACHE_KEY, false),
   );
   const [isLaunchAtStartupAvailable, setIsLaunchAtStartupAvailable] = useState(false);
-  const [pasteHotkeyMode, setPasteHotkeyMode] =
-    useState<PasteHotkeyMode>(DEFAULT_PASTE_HOTKEY_MODE);
+  const [pasteHotkeyMode, setPasteHotkeyMode] = useState<PasteHotkeyMode>(DEFAULT_PASTE_HOTKEY_MODE);
   const contentItemTooltipSyncReadyRef = useRef(false);
   const launchAtStartupToggleRequestSeqRef = useRef(0);
 
@@ -125,9 +122,7 @@ export function useDesktopSettings({
       return;
     }
 
-    void Promise.resolve(
-      setSettingApi("pi_auto_append_combo_space", String(autoAppendComboSpace))
-    ).catch((error) => {
+    void Promise.resolve(setSettingApi("pi_auto_append_combo_space", String(autoAppendComboSpace))).catch((error) => {
       console.error("[useDesktopSettings] Failed to sync pi_auto_append_combo_space:", error);
     });
   }, [autoAppendComboSpace]);
@@ -149,11 +144,9 @@ export function useDesktopSettings({
 
         if (value === null) {
           contentItemTooltipSyncReadyRef.current = true;
-          void setSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY, String(fallbackEnabled)).catch(
-            (error) => {
-              console.error("[useDesktopSettings] Failed to seed content tooltip setting:", error);
-            }
-          );
+          void setSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY, String(fallbackEnabled)).catch((error) => {
+            console.error("[useDesktopSettings] Failed to seed content tooltip setting:", error);
+          });
           return;
         }
 
@@ -175,11 +168,9 @@ export function useDesktopSettings({
       return;
     }
 
-    void setSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY, String(contentItemTooltipEnabled)).catch(
-      (error) => {
-        console.error("[useDesktopSettings] Failed to sync content tooltip setting:", error);
-      }
-    );
+    void setSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY, String(contentItemTooltipEnabled)).catch((error) => {
+      console.error("[useDesktopSettings] Failed to sync content tooltip setting:", error);
+    });
   }, [contentItemTooltipEnabled]);
 
   useEffect(() => {
@@ -203,14 +194,9 @@ export function useDesktopSettings({
         return;
       }
 
-      void setSettingApi("pi_auto_append_combo_space", String(state.autoAppendComboSpace)).catch(
-        (error) => {
-          console.error(
-            "[useDesktopSettings] Failed to sync pi_auto_append_combo_space after settings close:",
-            error
-          );
-        }
-      );
+      void setSettingApi("pi_auto_append_combo_space", String(state.autoAppendComboSpace)).catch((error) => {
+        console.error("[useDesktopSettings] Failed to sync pi_auto_append_combo_space after settings close:", error);
+      });
 
       void getAutostartEnabledApi()
         .then((enabled) => {
@@ -218,10 +204,7 @@ export function useDesktopSettings({
           setIsLaunchAtStartupAvailable(true);
         })
         .catch((error) => {
-          console.error(
-            "[useDesktopSettings] Failed to sync Launch at Startup setting after settings close:",
-            error
-          );
+          console.error("[useDesktopSettings] Failed to sync Launch at Startup setting after settings close:", error);
           setIsLaunchAtStartupAvailable(false);
         });
 
@@ -230,10 +213,7 @@ export function useDesktopSettings({
           setPasteHotkeyMode(normalizePasteHotkeyMode(value));
         })
         .catch((error) => {
-          console.error(
-            "[useDesktopSettings] Failed to sync paste hotkey mode after settings close:",
-            error
-          );
+          console.error("[useDesktopSettings] Failed to sync paste hotkey mode after settings close:", error);
           setPasteHotkeyMode(DEFAULT_PASTE_HOTKEY_MODE);
         });
 
@@ -242,24 +222,16 @@ export function useDesktopSettings({
           const fallbackEnabled = useAppStore.getState().contentItemTooltipEnabled;
 
           if (value === null) {
-            void setSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY, String(fallbackEnabled)).catch(
-              (error) => {
-                console.error(
-                  "[useDesktopSettings] Failed to seed content tooltip setting after settings close:",
-                  error
-                );
-              }
-            );
+            void setSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY, String(fallbackEnabled)).catch((error) => {
+              console.error("[useDesktopSettings] Failed to seed content tooltip setting after settings close:", error);
+            });
             return;
           }
 
           setContentItemTooltipEnabled(normalizeStoredBoolean(value, fallbackEnabled));
         })
         .catch((error) => {
-          console.error(
-            "[useDesktopSettings] Failed to sync content tooltip setting after settings close:",
-            error
-          );
+          console.error("[useDesktopSettings] Failed to sync content tooltip setting after settings close:", error);
         });
     };
 
@@ -313,7 +285,7 @@ export function useDesktopSettings({
         showAppNotice("Failed to update paste shortcut mode.", "error");
       });
     },
-    [pasteHotkeyMode, showAppNotice]
+    [pasteHotkeyMode, showAppNotice],
   );
 
   return {

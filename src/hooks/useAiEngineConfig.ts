@@ -11,9 +11,7 @@ import { isTauriEnvironment } from "../utils/tauriEnvironment";
 interface UseAiEngineConfigResult {
   aiEngineConfig: AiEngineConfig;
   handleAiEngineConfigChange: (config: AiEngineConfig) => void;
-  handleValidateAiProvider: (
-    provider: AiProviderConfig
-  ) => ReturnType<typeof validateAiProviderApi>;
+  handleValidateAiProvider: (provider: AiProviderConfig) => ReturnType<typeof validateAiProviderApi>;
 }
 
 export function useAiEngineConfig(): UseAiEngineConfigResult {
@@ -78,9 +76,5 @@ export function useAiEngineConfig(): UseAiEngineConfigResult {
     return () => clearTimeout(timer);
   }, [aiEngineConfig]);
 
-  return {
-    aiEngineConfig,
-    handleAiEngineConfigChange,
-    handleValidateAiProvider,
-  };
+  return { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider };
 }

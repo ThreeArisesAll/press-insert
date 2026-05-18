@@ -66,12 +66,7 @@ export const DroppableLibraryZone: React.FC<DroppableLibraryZoneProps> = ({
   errorMessage = null,
 }) => {
   const { t } = useI18n();
-  const { setNodeRef, isOver } = useDroppable({
-    id: `library-${libraryId}`,
-    data: {
-      libraryId,
-    },
-  });
+  const { setNodeRef, isOver } = useDroppable({ id: `library-${libraryId}`, data: { libraryId } });
 
   // Allow external control of drag state for more flexible styling
   const isDraggingOver = externalIsDraggingOver ?? isOver;

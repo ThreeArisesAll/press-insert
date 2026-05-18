@@ -57,9 +57,7 @@ export function useGlobalAppShortcuts({
       if (useModalStore.getState().isAnyModalOpen()) return;
 
       const target = event.target as HTMLElement | null;
-      const isEditableTarget = shouldIgnoreKeyboardTarget(target, {
-        blockedTags: ["INPUT", "TEXTAREA", "SELECT"],
-      });
+      const isEditableTarget = shouldIgnoreKeyboardTarget(target, { blockedTags: ["INPUT", "TEXTAREA", "SELECT"] });
       const normalizedKey = event.key.length === 1 ? event.key.toLowerCase() : event.key;
 
       if (isEditableTarget) return;
@@ -94,27 +92,24 @@ export function useGlobalAppShortcuts({
 
         const currentIndex = stateLibraries.findIndex((lib) => lib.id === currentSelectedId);
         const newIndex =
-          currentIndex === -1
-            ? event.key === "ArrowRight"
-              ? 0
-              : stateLibraries.length - 1
-            : event.key === "ArrowRight"
-            ? (currentIndex + 1) % stateLibraries.length
-            : (currentIndex - 1 + stateLibraries.length) % stateLibraries.length;
+          currentIndex === -1 ?
+            event.key === "ArrowRight" ?
+              0
+            : stateLibraries.length - 1
+          : event.key === "ArrowRight" ? (currentIndex + 1) % stateLibraries.length
+          : (currentIndex - 1 + stateLibraries.length) % stateLibraries.length;
 
         const nextLibraryId = stateLibraries[newIndex].id;
         state.setSelectedLibraryId(nextLibraryId);
         clearContentSelectionInStores();
 
         requestAnimationFrame(() => {
-          const libraryButton = document.querySelector(
-            `[data-library-item="${nextLibraryId}"]`
-          ) as HTMLElement | null;
+          const libraryButton = document.querySelector(`[data-library-item="${nextLibraryId}"]`) as HTMLElement | null;
           libraryButton?.focus();
         });
       }
     },
-    [handleEscapeKey, openCreateLibraryModal, openCreateContentModal]
+    [handleEscapeKey, openCreateLibraryModal, openCreateContentModal],
   );
 
   useGlobalKeydown(handleGlobalKeyDown, { priority: 10 });

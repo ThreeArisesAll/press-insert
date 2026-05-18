@@ -11,32 +11,18 @@ export interface LoadingStateProps {
  * LoadingState Component
  * Displays loading state with various loading animation styles
  */
-export const LoadingState: React.FC<LoadingStateProps> = ({
-  type = "spinner",
-  message,
-  size = "md",
-}) => {
+export const LoadingState: React.FC<LoadingStateProps> = ({ type = "spinner", message, size = "md" }) => {
   const { t } = useI18n();
   const resolvedMessage = message ?? t("loading.spinner");
-  const sizeClasses = {
-    sm: "w-12 h-12",
-    md: "w-16 h-16",
-    lg: "w-24 h-24",
-  };
+  const sizeClasses = { sm: "w-12 h-12", md: "w-16 h-16", lg: "w-24 h-24" };
 
-  const spinnerSizeClasses = {
-    sm: "w-8 h-8 border-2",
-    md: "w-12 h-12 border-3",
-    lg: "w-16 h-16 border-4",
-  };
+  const spinnerSizeClasses = { sm: "w-8 h-8 border-2", md: "w-12 h-12 border-3", lg: "w-16 h-16 border-4" };
 
   const renderSpinner = () => (
     <div className="flex flex-col items-center justify-center p-8">
       <div
         className={`${spinnerSizeClasses[size]} rounded-full border-foreground-variant border-t-secondary animate-spin`}
-        style={{
-          animation: "spin 1s linear infinite",
-        }}
+        style={{ animation: "spin 1s linear infinite" }}
       />
       {resolvedMessage && <p className="mt-4 text-foreground-variant text-sm">{resolvedMessage}</p>}
     </div>
@@ -51,9 +37,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
         <div
           key={i}
           className="h-20 bg-surface-variant rounded-xl animate-pulse"
-          style={{
-            animationDelay: `${i * 0.1}s`,
-          }}
+          style={{ animationDelay: `${i * 0.1}s` }}
         />
       ))}
     </div>
@@ -66,9 +50,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
           <div
             key={i}
             className="w-3 h-3 bg-secondary rounded-full animate-pulse"
-            style={{
-              animationDelay: `${i * 0.2}s`,
-            }}
+            style={{ animationDelay: `${i * 0.2}s` }}
           />
         ))}
       </div>

@@ -69,21 +69,13 @@ export const ContentListCalibrationPanel: React.FC<ContentListCalibrationPanelPr
 
       <div className="mt-3 grid grid-cols-2 gap-y-1 text-xs">
         <span className="text-foreground-variant">{t("calibration.containerHeight")}</span>
-        <span className="text-right tabular-nums text-foreground">
-          {Math.round(metrics.containerHeight)}px
-        </span>
+        <span className="text-right tabular-nums text-foreground">{Math.round(metrics.containerHeight)}px</span>
         <span className="text-foreground-variant">{t("calibration.availableHeight")}</span>
-        <span className="text-right tabular-nums text-foreground">
-          {Math.round(metrics.availableHeight)}px
-        </span>
+        <span className="text-right tabular-nums text-foreground">{Math.round(metrics.availableHeight)}px</span>
         <span className="text-foreground-variant">{t("calibration.listHeight")}</span>
-        <span className="text-right tabular-nums text-foreground">
-          {Math.round(metrics.listHeight)}px
-        </span>
+        <span className="text-right tabular-nums text-foreground">{Math.round(metrics.listHeight)}px</span>
         <span className="text-foreground-variant">{t("calibration.bottomGap")}</span>
-        <span className="text-right tabular-nums text-foreground">
-          {Math.round(metrics.actualBottomGap)}px
-        </span>
+        <span className="text-right tabular-nums text-foreground">{Math.round(metrics.actualBottomGap)}px</span>
       </div>
 
       <div className="mt-3 pt-3 border-t border-border/20">
@@ -99,9 +91,7 @@ export const ContentListCalibrationPanel: React.FC<ContentListCalibrationPanelPr
   );
 };
 
-export const ContentListCalibrationOverlay: React.FC<ContentListCalibrationOverlayProps> = ({
-  metrics,
-}) => {
+export const ContentListCalibrationOverlay: React.FC<ContentListCalibrationOverlayProps> = ({ metrics }) => {
   const clampedAvailableHeight = Math.max(0, metrics.availableHeight);
   const clampedListHeight = Math.max(0, Math.min(metrics.listHeight, clampedAvailableHeight));
   const bottomGapHeight = Math.max(0, clampedAvailableHeight - clampedListHeight);
@@ -110,31 +100,20 @@ export const ContentListCalibrationOverlay: React.FC<ContentListCalibrationOverl
     return null;
   }
 
-  const sharedHorizontalPosition = {
-    left: `${metrics.paddingLeft}px`,
-    right: `${metrics.paddingRight}px`,
-  };
+  const sharedHorizontalPosition = { left: `${metrics.paddingLeft}px`, right: `${metrics.paddingRight}px` };
 
   return (
     <div className="absolute inset-0 pointer-events-none z-10" aria-hidden="true">
       {/* Available area after paddings */}
       <div
         className="absolute rounded-md border border-cyan-500/70"
-        style={{
-          ...sharedHorizontalPosition,
-          top: `${metrics.paddingTop}px`,
-          height: `${clampedAvailableHeight}px`,
-        }}
+        style={{ ...sharedHorizontalPosition, top: `${metrics.paddingTop}px`, height: `${clampedAvailableHeight}px` }}
       />
 
       {/* Actual list viewport area */}
       <div
         className="absolute rounded-md border border-amber-500/90"
-        style={{
-          ...sharedHorizontalPosition,
-          top: `${metrics.paddingTop}px`,
-          height: `${clampedListHeight}px`,
-        }}
+        style={{ ...sharedHorizontalPosition, top: `${metrics.paddingTop}px`, height: `${clampedListHeight}px` }}
       />
 
       {/* Bottom gap area */}

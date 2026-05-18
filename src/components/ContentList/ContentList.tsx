@@ -47,11 +47,7 @@ import {
 } from "../../store/selectedContentSync";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import { useResolvedElement } from "../../hooks/useResolvedElement";
-import {
-  createContent,
-  getContents,
-  updateContentsPositions as updateContentsPositionsApi,
-} from "../../api/tauri";
+import { createContent, getContents, updateContentsPositions as updateContentsPositionsApi } from "../../api/tauri";
 import { sortContentsForDisplay } from "../../utils/contentReorder";
 import {
   executeContentInsert,
@@ -77,12 +73,7 @@ import { VirtualizedContentRow } from "./VirtualizedContentRow";
 import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicators";
 
 // 类型
-import type {
-  ContentListProps,
-  DragPreviewState,
-  DropLineState,
-  VirtualizedRowProps,
-} from "./types";
+import type { ContentListProps, DragPreviewState, DropLineState, VirtualizedRowProps } from "./types";
 
 // 常量
 import { DRAG_TEXT_ROW_HEIGHT, PAGE_JUMP_SIZE, getContentRowHeight } from "./constants";
@@ -99,10 +90,7 @@ import {
   getDropLineTopFromInsertionIndex,
   blurActiveElement,
 } from "./dragUtils";
-import {
-  resolveSameLibraryReorder,
-  resolveSameLibraryReorderSelection,
-} from "../../utils/contentReorder";
+import { resolveSameLibraryReorder, resolveSameLibraryReorderSelection } from "../../utils/contentReorder";
 import { resolveElementSelectionScrollTop, resolveSelectionScrollRequest } from "./selectionScroll";
 
 // ============================================================
@@ -135,12 +123,8 @@ export const ContentList: React.FC<ContentListProps> = ({
   const selectedContentId = useContentStore((state) => state.selectedContentId);
   const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
   const selectionScope = useSelectionStore((state) => state.selectionScope);
-  const draggedSelectionContentIds = useContentDragSelectionStore(
-    (state) => state.draggedContentIds,
-  );
-  const dragSelectionSourceLibraryId = useContentDragSelectionStore(
-    (state) => state.sourceLibraryId,
-  );
+  const draggedSelectionContentIds = useContentDragSelectionStore((state) => state.draggedContentIds);
+  const dragSelectionSourceLibraryId = useContentDragSelectionStore((state) => state.sourceLibraryId);
   const updateContent = useContentStore((state) => state.updateContent);
   const lastAddedContentId = useContentStore((state) => state.lastAddedContentId);
   const clearLastAddedContentId = useContentStore((state) => state.clearLastAddedContentId);
@@ -151,12 +135,8 @@ export const ContentList: React.FC<ContentListProps> = ({
   const openMoveContentModal = useModalStore((state) => state.openMoveContentModal);
   const openDeleteContentModal = useModalStore((state) => state.openDeleteContentModal);
   const isAnyModalOpen = useModalStore((state) => state.isAnyModalOpen);
-  const setProjectedDropPlacement = useProjectedDropPlacementStore(
-    (state) => state.setProjectedDropPlacement,
-  );
-  const clearProjectedDropPlacement = useProjectedDropPlacementStore(
-    (state) => state.clearProjectedDropPlacement,
-  );
+  const setProjectedDropPlacement = useProjectedDropPlacementStore((state) => state.setProjectedDropPlacement);
+  const clearProjectedDropPlacement = useProjectedDropPlacementStore((state) => state.clearProjectedDropPlacement);
 
   // ============================================================
   // 本地状态
@@ -168,11 +148,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     pointerClientY: null,
     pointerClientX: null,
   });
-  const [dropLine, setDropLine] = useState<DropLineState>({
-    visible: false,
-    top: 0,
-    blocked: false,
-  });
+  const [dropLine, setDropLine] = useState<DropLineState>({ visible: false, top: 0, blocked: false });
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
   const [aiOverlayOpenSortableId, setAiOverlayOpenSortableId] = useState<string | null>(null);
   const [isShiftPressed, setIsShiftPressed] = useState(false);
@@ -182,9 +158,9 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
   const activeDragSelectionContentIds = useMemo(
     () =>
-      draggedSelectionContentIds.length > 1 && dragSelectionSourceLibraryId === libraryId
-        ? draggedSelectionContentIds
-        : [],
+      draggedSelectionContentIds.length > 1 && dragSelectionSourceLibraryId === libraryId ?
+        draggedSelectionContentIds
+      : [],
     [dragSelectionSourceLibraryId, draggedSelectionContentIds, libraryId],
   );
 
@@ -230,10 +206,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     (deferClearProjection = false) => {
       setDropLine((prev) => {
         if (!prev.visible) return prev;
-        return {
-          ...prev,
-          visible: false,
-        };
+        return { ...prev, visible: false };
       });
       if (deferClearProjection) {
         requestAnimationFrame(() => {
@@ -296,10 +269,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     () => sortContentsForDisplay(contents, contentSortMode, contentSortDirection),
     [contents, contentSortMode, contentSortDirection],
   );
-  const sortedContentIds = useMemo(
-    () => sortedContents.map((content) => content.id),
-    [sortedContents],
-  );
+  const sortedContentIds = useMemo(() => sortedContents.map((content) => content.id), [sortedContents]);
 
   useEffect(() => {
     pruneSelectedContentIdsInStores(
@@ -351,16 +321,9 @@ export const ContentList: React.FC<ContentListProps> = ({
 
   useDndMonitor({
     onDragStart: (event) => {
-      const activeData = event.active.data.current as
-        | { type?: string; libraryId?: number }
-        | undefined;
+      const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
       if (activeData?.type !== "content") {
-        setDragPreview({
-          activeSortableId: null,
-          overSortableId: null,
-          pointerClientY: null,
-          pointerClientX: null,
-        });
+        setDragPreview({ activeSortableId: null, overSortableId: null, pointerClientY: null, pointerClientX: null });
         hideDropLine();
         return;
       }
@@ -368,12 +331,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       const activeSortableId = String(event.active.id);
       const pointerClientY = getPointerClientYFromActivatorEvent(event.activatorEvent);
       const pointerClientX = getPointerClientXFromActivatorEvent(event.activatorEvent);
-      setDragPreview({
-        activeSortableId,
-        overSortableId: null,
-        pointerClientY,
-        pointerClientX,
-      });
+      setDragPreview({ activeSortableId, overSortableId: null, pointerClientY, pointerClientX });
       hideDropLine();
     },
     onDragMove: (event) => {
@@ -384,10 +342,8 @@ export const ContentList: React.FC<ContentListProps> = ({
       const overId = event.over?.id ? String(event.over.id) : null;
       const pointerClientY = getPointerClientYFromMoveEvent(event.activatorEvent, event.delta?.y);
       const pointerClientX = getPointerClientXFromMoveEvent(event.activatorEvent, event.delta?.x);
-      const isSameLibraryContentTarget =
-        overId !== null && overId.includes("-") && overId.endsWith(`-${libraryId}`);
-      const nextOverSortableId =
-        isSameLibraryContentTarget && overId !== activeSortableId ? overId : null;
+      const isSameLibraryContentTarget = overId !== null && overId.includes("-") && overId.endsWith(`-${libraryId}`);
+      const nextOverSortableId = isSameLibraryContentTarget && overId !== activeSortableId ? overId : null;
 
       setDragPreview((prev) => {
         if (
@@ -398,30 +354,15 @@ export const ContentList: React.FC<ContentListProps> = ({
         ) {
           return prev;
         }
-        return {
-          activeSortableId,
-          overSortableId: nextOverSortableId,
-          pointerClientY,
-          pointerClientX,
-        };
+        return { activeSortableId, overSortableId: nextOverSortableId, pointerClientY, pointerClientX };
       });
     },
     onDragEnd: () => {
-      setDragPreview({
-        activeSortableId: null,
-        overSortableId: null,
-        pointerClientY: null,
-        pointerClientX: null,
-      });
+      setDragPreview({ activeSortableId: null, overSortableId: null, pointerClientY: null, pointerClientX: null });
       hideDropLine(true);
     },
     onDragCancel: () => {
-      setDragPreview({
-        activeSortableId: null,
-        overSortableId: null,
-        pointerClientY: null,
-        pointerClientX: null,
-      });
+      setDragPreview({ activeSortableId: null, overSortableId: null, pointerClientY: null, pointerClientX: null });
       hideDropLine(true);
     },
   });
@@ -446,11 +387,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       ) {
         return prev;
       }
-      return {
-        ...prev,
-        pointerClientX: clientX,
-        pointerClientY: clientY,
-      };
+      return { ...prev, pointerClientX: clientX, pointerClientY: clientY };
     });
   }, []);
 
@@ -469,9 +406,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       updateDragPointerPosition(touch.clientX, touch.clientY);
     };
 
-    window.addEventListener("pointermove", handlePointerMove, {
-      passive: true,
-    });
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
     window.addEventListener("touchmove", handleTouchMove, { passive: true });
 
@@ -506,9 +441,7 @@ export const ContentList: React.FC<ContentListProps> = ({
 
       const currentSelectedContentId = useContentStore.getState().selectedContentId;
       const currentIndex =
-        currentSelectedContentId !== null
-          ? (contentIdToSortedIndex.get(currentSelectedContentId) ?? -1)
-          : -1;
+        currentSelectedContentId !== null ? (contentIdToSortedIndex.get(currentSelectedContentId) ?? -1) : -1;
 
       switch (event.key) {
         case "ArrowUp":
@@ -560,9 +493,9 @@ export const ContentList: React.FC<ContentListProps> = ({
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
           const nextIndex =
-            currentIndex === -1
-              ? Math.min(sortedContents.length - 1, PAGE_JUMP_SIZE - 1)
-              : Math.min(sortedContents.length - 1, currentIndex + PAGE_JUMP_SIZE);
+            currentIndex === -1 ?
+              Math.min(sortedContents.length - 1, PAGE_JUMP_SIZE - 1)
+            : Math.min(sortedContents.length - 1, currentIndex + PAGE_JUMP_SIZE);
           selectSingleContentInStores(sortedContents[nextIndex].id, "content-list");
           break;
         }
@@ -571,10 +504,8 @@ export const ContentList: React.FC<ContentListProps> = ({
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
           if (currentSelectedContentId !== null) {
-            const {
-              selectedContentIds: latestSelectedContentIds,
-              selectionScope: latestSelectionScope,
-            } = useSelectionStore.getState();
+            const { selectedContentIds: latestSelectedContentIds, selectionScope: latestSelectionScope } =
+              useSelectionStore.getState();
             openDeleteContentModal(
               currentSelectedContentId,
               resolveDeleteTargetContentIds(
@@ -642,9 +573,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         return "missing";
       }
 
-      const selectedRow = activeScrollContainer.querySelector<HTMLElement>(
-        `[data-content-id="${contentId}"]`,
-      );
+      const selectedRow = activeScrollContainer.querySelector<HTMLElement>(`[data-content-id="${contentId}"]`);
       if (!selectedRow) {
         return "missing";
       }
@@ -670,10 +599,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       }
 
       if (typeof activeScrollContainer.scrollTo === "function") {
-        activeScrollContainer.scrollTo({
-          top: nextScrollTop,
-          behavior: "smooth",
-        });
+        activeScrollContainer.scrollTo({ top: nextScrollTop, behavior: "smooth" });
       } else {
         activeScrollContainer.scrollTop = nextScrollTop;
       }
@@ -711,27 +637,23 @@ export const ContentList: React.FC<ContentListProps> = ({
     [cancelPendingSelectionScrollCorrection, reconcileRenderedSelectionVisibility],
   );
 
-  const resolveMissingSelectionRenderAlign = useCallback(
-    (index: number): "auto" | "start" | "end" => {
-      const { visibleStartIndex, visibleStopIndex, overscanStartIndex, overscanStopIndex } =
-        renderedRowRangeRef.current;
+  const resolveMissingSelectionRenderAlign = useCallback((index: number): "auto" | "start" | "end" => {
+    const { visibleStartIndex, visibleStopIndex, overscanStartIndex, overscanStopIndex } = renderedRowRangeRef.current;
 
-      if (visibleStartIndex < 0 || visibleStopIndex < 0) {
-        return "auto";
-      }
-
-      if (index < overscanStartIndex) {
-        return "start";
-      }
-
-      if (index > overscanStopIndex) {
-        return "end";
-      }
-
+    if (visibleStartIndex < 0 || visibleStopIndex < 0) {
       return "auto";
-    },
-    [],
-  );
+    }
+
+    if (index < overscanStartIndex) {
+      return "start";
+    }
+
+    if (index > overscanStopIndex) {
+      return "end";
+    }
+
+    return "auto";
+  }, []);
 
   const requestSelectionRowRender = useCallback(
     (contentId: number, index: number) => {
@@ -744,11 +666,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       });
       const align = scrollRequest?.align ?? resolveMissingSelectionRenderAlign(index);
 
-      listRef.current?.scrollToRow({
-        index,
-        align,
-        behavior: "auto",
-      });
+      listRef.current?.scrollToRow({ index, align, behavior: "auto" });
 
       scheduleSelectionVisibilityCorrection(contentId);
     },
@@ -762,10 +680,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   const handleRowsRendered = useCallback(
-    (
-      visibleRows: { startIndex: number; stopIndex: number },
-      allRows: { startIndex: number; stopIndex: number },
-    ) => {
+    (visibleRows: { startIndex: number; stopIndex: number }, allRows: { startIndex: number; stopIndex: number }) => {
       renderedRowRangeRef.current = {
         visibleStartIndex: visibleRows.startIndex,
         visibleStopIndex: visibleRows.stopIndex,
@@ -778,10 +693,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         return;
       }
 
-      if (
-        pendingSelectionScroll.index < allRows.startIndex ||
-        pendingSelectionScroll.index > allRows.stopIndex
-      ) {
+      if (pendingSelectionScroll.index < allRows.startIndex || pendingSelectionScroll.index > allRows.stopIndex) {
         requestSelectionRowRender(pendingSelectionScroll.contentId, pendingSelectionScroll.index);
         return;
       }
@@ -848,14 +760,8 @@ export const ContentList: React.FC<ContentListProps> = ({
     const scrollContainerRect = currentScrollContainer.getBoundingClientRect();
     const autoScrollDelta = getAutoScrollDelta(pointerClientY, scrollContainerRect);
     if (autoScrollDelta !== 0) {
-      const maxScrollTop = Math.max(
-        0,
-        currentScrollContainer.scrollHeight - currentScrollContainer.clientHeight,
-      );
-      const nextScrollTop = Math.max(
-        0,
-        Math.min(currentScrollContainer.scrollTop + autoScrollDelta, maxScrollTop),
-      );
+      const maxScrollTop = Math.max(0, currentScrollContainer.scrollHeight - currentScrollContainer.clientHeight);
+      const nextScrollTop = Math.max(0, Math.min(currentScrollContainer.scrollTop + autoScrollDelta, maxScrollTop));
       if (nextScrollTop !== currentScrollContainer.scrollTop) {
         currentScrollContainer.scrollTop = nextScrollTop;
       }
@@ -906,11 +812,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     if (insertionIndex == null) {
       const overSortableId = currentDragPreview.overSortableId;
       const overIndex = overSortableId ? sortableIdToIndex.get(overSortableId) : null;
-      if (
-        overIndex != null &&
-        overSortableId !== activeSortableId &&
-        !draggedIndexSet.has(overIndex)
-      ) {
+      if (overIndex != null && overSortableId !== activeSortableId && !draggedIndexSet.has(overIndex)) {
         insertionIndex = overIndex > lastDraggedIndex ? overIndex + 1 : overIndex;
       }
     }
@@ -947,18 +849,10 @@ export const ContentList: React.FC<ContentListProps> = ({
     });
 
     setDropLine((prev) => {
-      if (
-        prev.visible &&
-        prev.blocked === reorderResolution.blocked &&
-        Math.abs(prev.top - top) < 0.5
-      ) {
+      if (prev.visible && prev.blocked === reorderResolution.blocked && Math.abs(prev.top - top) < 0.5) {
         return prev;
       }
-      return {
-        visible: true,
-        top,
-        blocked: reorderResolution.blocked,
-      };
+      return { visible: true, top, blocked: reorderResolution.blocked };
     });
   }, [
     clearProjectedDropPlacement,
@@ -1036,16 +930,9 @@ export const ContentList: React.FC<ContentListProps> = ({
       computeAndApplyDropLine();
     };
 
-    currentScrollContainer.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
+    currentScrollContainer.addEventListener("scroll", handleScroll, { passive: true });
     return () => currentScrollContainer.removeEventListener("scroll", handleScroll);
-  }, [
-    dragPreview.activeSortableId,
-    computeAndApplyDropLine,
-    libraryId,
-    resolveActiveScrollContainer,
-  ]);
+  }, [dragPreview.activeSortableId, computeAndApplyDropLine, libraryId, resolveActiveScrollContainer]);
 
   useEffect(() => {
     const activeScrollContainer = resolveActiveScrollContainer();
@@ -1084,9 +971,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       });
     };
 
-    activeScrollContainer.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
+    activeScrollContainer.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
       activeScrollContainer.removeEventListener("scroll", handleScroll);
@@ -1118,10 +1003,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       return;
     }
 
-    pendingSelectionScrollRef.current = {
-      contentId: selectedContentId,
-      index: selectedIndex,
-    };
+    pendingSelectionScrollRef.current = { contentId: selectedContentId, index: selectedIndex };
 
     const renderedSelectionVisibility = reconcileRenderedSelectionVisibility(selectedContentId);
     if (renderedSelectionVisibility !== "missing") {
@@ -1150,11 +1032,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       return;
     }
 
-    listRef.current?.scrollToRow({
-      index: selectedIndex,
-      align: scrollRequest.align,
-      behavior: "auto",
-    });
+    listRef.current?.scrollToRow({ index: selectedIndex, align: scrollRequest.align, behavior: "auto" });
 
     scheduleSelectionVisibilityCorrection(selectedContentId);
   }, [
@@ -1176,10 +1054,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     const index = contentIdToSortedIndex.get(lastAddedContentId) ?? -1;
     if (index === -1) return;
 
-    listRef.current?.scrollToRow({
-      index,
-      align: "start",
-    });
+    listRef.current?.scrollToRow({ index, align: "start" });
 
     clearLastAddedContentId();
   }, [lastAddedContentId, contentIdToSortedIndex, clearLastAddedContentId]);
@@ -1197,8 +1072,9 @@ export const ContentList: React.FC<ContentListProps> = ({
       return;
     }
 
-    const nextSelectedContentIds = event.ctrlKey
-      ? toggleCtrlSelectedContentInStoresRef.current(contentId, "content-list")
+    const nextSelectedContentIds =
+      event.ctrlKey ?
+        toggleCtrlSelectedContentInStoresRef.current(contentId, "content-list")
       : toggleSingleContentInStoresRef.current(contentId, "content-list");
 
     const nextSelectedContentId = nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null;
@@ -1253,153 +1129,130 @@ export const ContentList: React.FC<ContentListProps> = ({
     [contentById, t],
   );
 
-  const handleToggleStar = useCallback(
-    async (contentId: number, e: React.MouseEvent, contentIds?: number[]) => {
-      e.stopPropagation();
+  const handleToggleStar = useCallback(async (contentId: number, e: React.MouseEvent, contentIds?: number[]) => {
+    e.stopPropagation();
 
-      const targetContentIds = orderStarToggleTargetContentIds(
-        contentIds?.length
-          ? [...contentIds]
-          : resolveStarToggleTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
-        sortedContentIdsRef.current,
-      );
+    const targetContentIds = orderStarToggleTargetContentIds(
+      contentIds?.length ?
+        [...contentIds]
+      : resolveStarToggleTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
+      sortedContentIdsRef.current,
+    );
 
-      let shouldProceed = false;
+    let shouldProceed = false;
+    setUpdatingStarIds((previous) => {
+      if (targetContentIds.some((id) => previous.has(id))) {
+        return previous;
+      }
+      const next = new Set(previous);
+      targetContentIds.forEach((id) => next.add(id));
+      shouldProceed = true;
+      return next;
+    });
+
+    if (!shouldProceed) {
+      return;
+    }
+
+    const appState = useAppStore.getState();
+    const currentContents = appState.contents;
+    const currentContentById = new Map(currentContents.map((content) => [content.id, content]));
+    const targetContents = targetContentIds
+      .map((id) => currentContentById.get(id))
+      .filter((content): content is Content => Boolean(content));
+
+    if (targetContents.length === 0) {
       setUpdatingStarIds((previous) => {
-        if (targetContentIds.some((id) => previous.has(id))) {
-          return previous;
-        }
         const next = new Set(previous);
-        targetContentIds.forEach((id) => next.add(id));
-        shouldProceed = true;
+        targetContentIds.forEach((id) => next.delete(id));
         return next;
       });
+      return;
+    }
 
-      if (!shouldProceed) {
-        return;
+    const refreshAffectedLibraries = async (libraryIds: number[]) => {
+      if (libraryIds.length === 0) {
+        return false;
       }
-
-      const appState = useAppStore.getState();
-      const currentContents = appState.contents;
-      const currentContentById = new Map(currentContents.map((content) => [content.id, content]));
-      const targetContents = targetContentIds
-        .map((id) => currentContentById.get(id))
-        .filter((content): content is Content => Boolean(content));
-
-      if (targetContents.length === 0) {
-        setUpdatingStarIds((previous) => {
-          const next = new Set(previous);
-          targetContentIds.forEach((id) => next.delete(id));
-          return next;
-        });
-        return;
-      }
-
-      const refreshAffectedLibraries = async (libraryIds: number[]) => {
-        if (libraryIds.length === 0) {
-          return false;
-        }
-
-        try {
-          let refreshedAppContents = useAppStore.getState().contents;
-          for (const affectedLibraryId of libraryIds) {
-            const refreshedContents = await getContents(affectedLibraryId);
-            refreshedAppContents = mergeRefreshedLibrariesContents(
-              refreshedAppContents,
-              refreshedContents,
-            );
-          }
-          useAppStore.getState().setContents(refreshedAppContents);
-          return true;
-        } catch (refreshError) {
-          console.error("Failed to recover libraries after star reorder failure:", refreshError);
-          return false;
-        }
-      };
 
       try {
-        const { invoke } = await import("@tauri-apps/api/core");
-        const updatedContents: Content[] = [];
-
-        for (const targetContent of targetContents) {
-          const updated = await invoke<Content>("update_content_starred", {
-            input: {
-              id: targetContent.id,
-              is_starred: !targetContent.is_starred,
-            },
-          });
-          updatedContents.push(updated);
+        let refreshedAppContents = useAppStore.getState().contents;
+        for (const affectedLibraryId of libraryIds) {
+          const refreshedContents = await getContents(affectedLibraryId);
+          refreshedAppContents = mergeRefreshedLibrariesContents(refreshedAppContents, refreshedContents);
         }
-
-        const nextContents = repositionContentsAfterStarToggles(
-          currentContents,
-          updatedContents,
-          targetContents.map((content) => content.id),
-        );
-        const affectedLibraryIds = [
-          ...new Set(updatedContents.map((content) => content.library_id)),
-        ];
-        const changedPositionsByLibrary = new Map<
-          number,
-          Array<{ id: number; position: number }>
-        >();
-
-        for (const affectedLibraryId of affectedLibraryIds) {
-          const currentLibraryContents = currentContents.filter(
-            (item) => item.library_id === affectedLibraryId,
-          );
-          const currentPositionById = new Map(
-            currentLibraryContents.map((item) => [item.id, item.position]),
-          );
-          const nextLibraryContents = nextContents.filter(
-            (item) => item.library_id === affectedLibraryId,
-          );
-          const changedPositions = nextLibraryContents
-            .filter((item) => currentPositionById.get(item.id) !== item.position)
-            .map((item) => ({ id: item.id, position: item.position }));
-
-          if (changedPositions.length > 0) {
-            changedPositionsByLibrary.set(affectedLibraryId, changedPositions);
-          }
-        }
-
-        appState.setContents(nextContents);
-
-        if (changedPositionsByLibrary.size > 0) {
-          try {
-            await Promise.all(
-              [...changedPositionsByLibrary.entries()].map(
-                ([affectedLibraryId, changedPositions]) =>
-                  updateContentsPositionsApi(affectedLibraryId, changedPositions),
-              ),
-            );
-          } catch (positionError) {
-            console.error("Failed to persist star reorder:", positionError);
-            const recovered = await refreshAffectedLibraries(affectedLibraryIds);
-            if (!recovered) {
-              appState.setContents(currentContents);
-            }
-          }
-        }
-      } catch (error) {
-        const successfulLibraryIds = [
-          ...new Set(targetContents.map((content) => content.library_id)),
-        ];
-        const recovered = await refreshAffectedLibraries(successfulLibraryIds);
-        if (!recovered) {
-          appState.setContents(currentContents);
-        }
-        console.error("Failed to toggle star:", error);
-      } finally {
-        setUpdatingStarIds((previous) => {
-          const next = new Set(previous);
-          targetContentIds.forEach((id) => next.delete(id));
-          return next;
-        });
+        useAppStore.getState().setContents(refreshedAppContents);
+        return true;
+      } catch (refreshError) {
+        console.error("Failed to recover libraries after star reorder failure:", refreshError);
+        return false;
       }
-    },
-    [],
-  );
+    };
+
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      const updatedContents: Content[] = [];
+
+      for (const targetContent of targetContents) {
+        const updated = await invoke<Content>("update_content_starred", {
+          input: { id: targetContent.id, is_starred: !targetContent.is_starred },
+        });
+        updatedContents.push(updated);
+      }
+
+      const nextContents = repositionContentsAfterStarToggles(
+        currentContents,
+        updatedContents,
+        targetContents.map((content) => content.id),
+      );
+      const affectedLibraryIds = [...new Set(updatedContents.map((content) => content.library_id))];
+      const changedPositionsByLibrary = new Map<number, Array<{ id: number; position: number }>>();
+
+      for (const affectedLibraryId of affectedLibraryIds) {
+        const currentLibraryContents = currentContents.filter((item) => item.library_id === affectedLibraryId);
+        const currentPositionById = new Map(currentLibraryContents.map((item) => [item.id, item.position]));
+        const nextLibraryContents = nextContents.filter((item) => item.library_id === affectedLibraryId);
+        const changedPositions = nextLibraryContents
+          .filter((item) => currentPositionById.get(item.id) !== item.position)
+          .map((item) => ({ id: item.id, position: item.position }));
+
+        if (changedPositions.length > 0) {
+          changedPositionsByLibrary.set(affectedLibraryId, changedPositions);
+        }
+      }
+
+      appState.setContents(nextContents);
+
+      if (changedPositionsByLibrary.size > 0) {
+        try {
+          await Promise.all(
+            [...changedPositionsByLibrary.entries()].map(([affectedLibraryId, changedPositions]) =>
+              updateContentsPositionsApi(affectedLibraryId, changedPositions),
+            ),
+          );
+        } catch (positionError) {
+          console.error("Failed to persist star reorder:", positionError);
+          const recovered = await refreshAffectedLibraries(affectedLibraryIds);
+          if (!recovered) {
+            appState.setContents(currentContents);
+          }
+        }
+      }
+    } catch (error) {
+      const successfulLibraryIds = [...new Set(targetContents.map((content) => content.library_id))];
+      const recovered = await refreshAffectedLibraries(successfulLibraryIds);
+      if (!recovered) {
+        appState.setContents(currentContents);
+      }
+      console.error("Failed to toggle star:", error);
+    } finally {
+      setUpdatingStarIds((previous) => {
+        const next = new Set(previous);
+        targetContentIds.forEach((id) => next.delete(id));
+        return next;
+      });
+    }
+  }, []);
 
   // ============================================================
   // 编辑/删除/移动处理
@@ -1428,8 +1281,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     (contentId: number, contentIds?: number[]) => {
       openDeleteContentModal(
         contentId,
-        contentIds ??
-          resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
+        contentIds ?? resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
       );
     },
     [openDeleteContentModal],
@@ -1468,11 +1320,9 @@ export const ContentList: React.FC<ContentListProps> = ({
 
       const nextTextValue = target.content_type === "text" ? nextValue : target.text_value;
       const nextNoteText =
-        target.content_type === "text"
-          ? (target.note_text ?? null)
-          : nextValue.trim()
-            ? nextValue
-            : null;
+        target.content_type === "text" ? (target.note_text ?? null)
+        : nextValue.trim() ? nextValue
+        : null;
 
       const { invoke } = await import("@tauri-apps/api/core");
       const updated = await invoke<Content>("update_content", {
@@ -1486,11 +1336,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         },
       });
 
-      const updates = {
-        text_value: updated.text_value,
-        note_text: updated.note_text,
-        updated_at: updated.updated_at,
-      };
+      const updates = { text_value: updated.text_value, note_text: updated.note_text, updated_at: updated.updated_at };
 
       updateContent(contentId, updates);
       updateAppContent(contentId, updates);
@@ -1519,23 +1365,15 @@ export const ContentList: React.FC<ContentListProps> = ({
         const contentStoreState = useContentStore.getState();
         const appStoreState = useAppStore.getState();
 
-        contentStoreState.setContents(
-          mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents),
-        );
-        appStoreState.setContents(
-          mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents),
-        );
+        contentStoreState.setContents(mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents));
+        appStoreState.setContents(mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents));
       } catch (refreshError) {
         console.error("Failed to refresh library after save as new content:", refreshError);
         const contentStoreState = useContentStore.getState();
         const appStoreState = useAppStore.getState();
 
-        contentStoreState.setContents(
-          insertContentWithPositionShift(contentStoreState.contents, newContent),
-        );
-        appStoreState.setContents(
-          insertContentWithPositionShift(appStoreState.contents, newContent),
-        );
+        contentStoreState.setContents(insertContentWithPositionShift(contentStoreState.contents, newContent));
+        appStoreState.setContents(insertContentWithPositionShift(appStoreState.contents, newContent));
       }
       setLastAddedContentId(newContent.id);
       setSelectedContentIdInStores(newContent.id);
@@ -1559,12 +1397,11 @@ export const ContentList: React.FC<ContentListProps> = ({
       const content = contentByIdRef.current.get(contentId);
       // "Any selected row" means any row currently inside the ordered
       // multi-selection can trigger insertion of the full ordered selection.
-      const { shouldInsertOrderedSelection, orderedContents } =
-        resolveOrderedSelectionMiddleClickInsert(
-          contentId,
-          orderedSelectedContentIdsRef.current,
-          (selectedId) => contentByIdRef.current.get(selectedId) ?? null,
-        );
+      const { shouldInsertOrderedSelection, orderedContents } = resolveOrderedSelectionMiddleClickInsert(
+        contentId,
+        orderedSelectedContentIdsRef.current,
+        (selectedId) => contentByIdRef.current.get(selectedId) ?? null,
+      );
 
       if (shouldInsertOrderedSelection) {
         await executeOrderedContentInsert(orderedContents);
@@ -1594,9 +1431,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   const isHoverSuppressed = dragPreview.activeSortableId !== null;
-  const listContainerClassName = `relative w-full${
-    isHoverSuppressed ? " content-hover-suppressed" : ""
-  }`;
+  const listContainerClassName = `relative w-full${isHoverSuppressed ? " content-hover-suppressed" : ""}`;
 
   const rowProps = useMemo<VirtualizedRowProps>(
     () => ({
@@ -1714,16 +1549,11 @@ export const ContentList: React.FC<ContentListProps> = ({
         {dropLine.visible && (
           <div
             data-testid="drop-line-indicator"
-            className={[
-              "drop-line-indicator",
-              dropLine.blocked ? "drop-line-indicator--blocked" : "",
-            ]
+            className={["drop-line-indicator", dropLine.blocked ? "drop-line-indicator--blocked" : ""]
               .filter(Boolean)
               .join(" ")}
             data-blocked={dropLine.blocked ? "true" : "false"}
-            style={{
-              top: `${dropLine.top}px`,
-            }}
+            style={{ top: `${dropLine.top}px` }}
           />
         )}
 

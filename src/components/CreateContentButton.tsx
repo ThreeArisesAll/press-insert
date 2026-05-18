@@ -9,10 +9,7 @@ interface CreateContentButtonProps {
   onCreateContent: () => void;
 }
 
-export const CreateContentButton: React.FC<CreateContentButtonProps> = ({
-  isVisible,
-  onCreateContent,
-}) => {
+export const CreateContentButton: React.FC<CreateContentButtonProps> = ({ isVisible, onCreateContent }) => {
   const { t } = useI18n();
   const { active } = useDndContext();
 

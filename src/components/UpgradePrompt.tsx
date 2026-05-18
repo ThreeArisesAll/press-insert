@@ -6,11 +6,7 @@
 
 import React, { useState } from "react";
 import { CheckIcon } from "./icons";
-import ModalTemplate, {
-  ModalActions,
-  ModalButton,
-  ModalSection,
-} from "./modals/common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./modals/common/ModalTemplate";
 import { useI18n } from "../i18n";
 
 // ============================================================================
@@ -56,14 +52,8 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
       title: t("upgradePrompt.featureUnlimitedLibraries"),
       description: t("upgradePrompt.featureUnlimitedLibrariesDesc"),
     },
-    {
-      title: t("upgradePrompt.featurePrioritySupport"),
-      description: t("upgradePrompt.featurePrioritySupportDesc"),
-    },
-    {
-      title: t("upgradePrompt.featureEarlyAccess"),
-      description: t("upgradePrompt.featureEarlyAccessDesc"),
-    },
+    { title: t("upgradePrompt.featurePrioritySupport"), description: t("upgradePrompt.featurePrioritySupportDesc") },
+    { title: t("upgradePrompt.featureEarlyAccess"), description: t("upgradePrompt.featureEarlyAccessDesc") },
     {
       title: t("upgradePrompt.featureContinuousUpdates"),
       description: t("upgradePrompt.featureContinuousUpdatesDesc"),
@@ -76,9 +66,7 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
       onClose={handleClose}
       onConfirmShortcut={handleUpgrade}
       title={t("upgradePrompt.title")}
-      description={
-        feature ? t("upgradePrompt.featureDesc", { feature }) : t("upgradePrompt.description")
-      }
+      description={feature ? t("upgradePrompt.featureDesc", { feature }) : t("upgradePrompt.description")}
       maxWidth="lg"
       titleAlign="center"
       showCloseButton={Boolean(onClose)}
@@ -106,9 +94,7 @@ export const UpgradePrompt: React.FC<UpgradePromptProps> = ({ onClose, onUpgrade
 
       {feature && (
         <div className="p-3 bg-surface-variant/50 rounded-xl">
-          <div className="text-sm text-foreground-variant">
-            {t("upgradePrompt.freeLimit", { feature })}
-          </div>
+          <div className="text-sm text-foreground-variant">{t("upgradePrompt.freeLimit", { feature })}</div>
           <div className="text-sm text-foreground mt-1">{t("upgradePrompt.freeLimitDesc")}</div>
         </div>
       )}
@@ -132,17 +118,8 @@ interface LibraryLimitPromptProps {
   onClose?: () => void;
 }
 
-export const LibraryLimitPrompt: React.FC<LibraryLimitPromptProps> = ({
-  currentCount,
-  limit,
-  onClose,
-}) => {
-  return (
-    <UpgradePrompt
-      feature={`Custom library limit reached (${currentCount}/${limit})`}
-      onClose={onClose}
-    />
-  );
+export const LibraryLimitPrompt: React.FC<LibraryLimitPromptProps> = ({ currentCount, limit, onClose }) => {
+  return <UpgradePrompt feature={`Custom library limit reached (${currentCount}/${limit})`} onClose={onClose} />;
 };
 
 interface FeatureLockedPromptProps {
@@ -150,10 +127,7 @@ interface FeatureLockedPromptProps {
   onClose?: () => void;
 }
 
-export const FeatureLockedPrompt: React.FC<FeatureLockedPromptProps> = ({
-  featureName,
-  onClose,
-}) => {
+export const FeatureLockedPrompt: React.FC<FeatureLockedPromptProps> = ({ featureName, onClose }) => {
   return <UpgradePrompt feature={featureName} onClose={onClose} />;
 };
 

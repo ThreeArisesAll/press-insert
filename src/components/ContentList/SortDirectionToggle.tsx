@@ -16,11 +16,7 @@ interface SortDirectionToggleProps {
   disabled?: boolean;
 }
 
-export const SortDirectionToggle: React.FC<SortDirectionToggleProps> = ({
-  direction,
-  onChange,
-  disabled = false,
-}) => {
+export const SortDirectionToggle: React.FC<SortDirectionToggleProps> = ({ direction, onChange, disabled = false }) => {
   const { t } = useI18n();
 
   const handleToggle = useCallback(() => {
@@ -31,11 +27,7 @@ export const SortDirectionToggle: React.FC<SortDirectionToggleProps> = ({
   const label = direction === "asc" ? t("contentList.sortAsc") : t("contentList.sortDesc");
 
   return (
-    <Tooltip
-      content={label}
-      placement="bottom"
-      wrapperStyle={{ height: SORT_MODE_SELECTOR_HEIGHT }}
-    >
+    <Tooltip content={label} placement="bottom" wrapperStyle={{ height: SORT_MODE_SELECTOR_HEIGHT }}>
       <button
         type="button"
         className={[
@@ -52,7 +44,7 @@ export const SortDirectionToggle: React.FC<SortDirectionToggleProps> = ({
         aria-label={label}
         data-testid="sort-direction-toggle"
       >
-        {direction === "asc" ? (
+        {direction === "asc" ?
           <svg
             className="w-4 h-4"
             viewBox="0 0 16 16"
@@ -66,8 +58,7 @@ export const SortDirectionToggle: React.FC<SortDirectionToggleProps> = ({
             <path d="M8 3v10" />
             <path d="M4 7l4-4 4 4" />
           </svg>
-        ) : (
-          <svg
+        : <svg
             className="w-4 h-4"
             viewBox="0 0 16 16"
             fill="none"
@@ -80,7 +71,7 @@ export const SortDirectionToggle: React.FC<SortDirectionToggleProps> = ({
             <path d="M8 3v10" />
             <path d="M4 9l4 4 4-4" />
           </svg>
-        )}
+        }
       </button>
     </Tooltip>
   );

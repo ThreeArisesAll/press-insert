@@ -93,11 +93,7 @@ export interface ModalStore {
   closeLicenseManager: () => void;
 
   // Long text editor modal operations
-  openFullTextEditorModal: (
-    value: string,
-    source: LongTextEditSource,
-    placeholder?: string
-  ) => void;
+  openFullTextEditorModal: (value: string, source: LongTextEditSource, placeholder?: string) => void;
   closeFullTextEditorModal: () => void;
   updateLongTextEditValue: (value: string) => void;
 
@@ -122,16 +118,8 @@ export const useModalStore = create<ModalStore>((set, get) => ({
   openCreateContentModal: () => set({ isCreateContentModalOpen: true }),
   closeCreateContentModal: () => set({ isCreateContentModalOpen: false }),
 
-  openEditContentModal: (contentId) =>
-    set({
-      isEditContentModalOpen: true,
-      editingContentId: contentId,
-    }),
-  closeEditContentModal: () =>
-    set({
-      isEditContentModalOpen: false,
-      editingContentId: null,
-    }),
+  openEditContentModal: (contentId) => set({ isEditContentModalOpen: true, editingContentId: contentId }),
+  closeEditContentModal: () => set({ isEditContentModalOpen: false, editingContentId: null }),
 
   openDeleteContentModal: (contentId, contentIds) =>
     set({
@@ -139,15 +127,10 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       deletingContentId: contentId,
       // Keep the anchor content ID for compatibility while storing the actual
       // batch delete payload in click order for ordered multi-select deletion.
-      deletingContentIds:
-        contentIds && contentIds.length > 0 ? Array.from(new Set(contentIds)) : [contentId],
+      deletingContentIds: contentIds && contentIds.length > 0 ? Array.from(new Set(contentIds)) : [contentId],
     }),
   closeDeleteContentModal: () =>
-    set({
-      isDeleteContentModalOpen: false,
-      deletingContentId: null,
-      deletingContentIds: [],
-    }),
+    set({ isDeleteContentModalOpen: false, deletingContentId: null, deletingContentIds: [] }),
 
   openMoveContentModal: (contentId, contentIds) =>
     set({
@@ -155,15 +138,9 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       movingContentId: contentId,
       // Keep the anchor content ID for compatibility while storing the actual
       // batch move payload in click order for bulk cross-library moves.
-      movingContentIds:
-        contentIds && contentIds.length > 0 ? Array.from(new Set(contentIds)) : [contentId],
+      movingContentIds: contentIds && contentIds.length > 0 ? Array.from(new Set(contentIds)) : [contentId],
     }),
-  closeMoveContentModal: () =>
-    set({
-      isMoveContentModalOpen: false,
-      movingContentId: null,
-      movingContentIds: [],
-    }),
+  closeMoveContentModal: () => set({ isMoveContentModalOpen: false, movingContentId: null, movingContentIds: [] }),
 
   // ========================================================================
   // Library Modal Operations
@@ -172,27 +149,11 @@ export const useModalStore = create<ModalStore>((set, get) => ({
   openCreateLibraryModal: () => set({ isCreateLibraryModalOpen: true }),
   closeCreateLibraryModal: () => set({ isCreateLibraryModalOpen: false }),
 
-  openRenameLibraryModal: (libraryId) =>
-    set({
-      isRenameLibraryModalOpen: true,
-      renamingLibraryId: libraryId,
-    }),
-  closeRenameLibraryModal: () =>
-    set({
-      isRenameLibraryModalOpen: false,
-      renamingLibraryId: null,
-    }),
+  openRenameLibraryModal: (libraryId) => set({ isRenameLibraryModalOpen: true, renamingLibraryId: libraryId }),
+  closeRenameLibraryModal: () => set({ isRenameLibraryModalOpen: false, renamingLibraryId: null }),
 
-  openDeleteLibraryModal: (libraryId) =>
-    set({
-      isDeleteLibraryModalOpen: true,
-      deletingLibraryId: libraryId,
-    }),
-  closeDeleteLibraryModal: () =>
-    set({
-      isDeleteLibraryModalOpen: false,
-      deletingLibraryId: null,
-    }),
+  openDeleteLibraryModal: (libraryId) => set({ isDeleteLibraryModalOpen: true, deletingLibraryId: libraryId }),
+  closeDeleteLibraryModal: () => set({ isDeleteLibraryModalOpen: false, deletingLibraryId: null }),
 
   openImportExportWizard: () => set({ isImportExportWizardOpen: true }),
   closeImportExportWizard: () => set({ isImportExportWizardOpen: false }),
@@ -256,15 +217,14 @@ export const useModalStore = create<ModalStore>((set, get) => ({
   // External Dialog Registration
   // ========================================================================
 
-  registerExternalDialog: () =>
-    set((state) => ({ externalDialogOpenCount: state.externalDialogOpenCount + 1 })),
+  registerExternalDialog: () => set((state) => ({ externalDialogOpenCount: state.externalDialogOpenCount + 1 })),
 
   unregisterExternalDialog: () =>
     set((state) => {
       const newCount = Math.max(0, state.externalDialogOpenCount - 1);
       if (isDevelopment && state.externalDialogOpenCount <= 0) {
         console.warn(
-          `[${STORE_NAME}] unregisterExternalDialog called with count <= 0 (was ${state.externalDialogOpenCount}). This may indicate a registration/unregistration mismatch.`
+          `[${STORE_NAME}] unregisterExternalDialog called with count <= 0 (was ${state.externalDialogOpenCount}). This may indicate a registration/unregistration mismatch.`,
         );
       }
       return { externalDialogOpenCount: newCount };

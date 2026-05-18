@@ -21,10 +21,7 @@ import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
  * @param selectedLibraryId - Currently selected library ID
  * @returns A valid library ID or null if no libraries exist
  */
-export function getValidSelectedLibraryId(
-  libraries: Library[],
-  selectedLibraryId: number | null
-): number | null {
+export function getValidSelectedLibraryId(libraries: Library[], selectedLibraryId: number | null): number | null {
   if (libraries.length === 0) return null;
 
   let clipboardLibraryId: number | null = null;

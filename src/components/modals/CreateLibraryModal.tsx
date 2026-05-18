@@ -1,11 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { getClipboardMaxItems } from "../../api/tauri";
-import ModalTemplate, {
-  ModalActions,
-  ModalButton,
-  ModalSection,
-  ModalFieldGroup,
-} from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 
@@ -106,17 +101,17 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       onConfirmShortcut={
-        showUpgradePrompt
-          ? handleUpgradeClick
-          : () => {
-              void handleCreate();
-            }
+        showUpgradePrompt ? handleUpgradeClick : (
+          () => {
+            void handleCreate();
+          }
+        )
       }
       isConfirmShortcutDisabled={!showUpgradePrompt && (!libraryName.trim() || isCreating)}
       title={t("createLibrary.title")}
       maxWidth="lg"
     >
-      {!showUpgradePrompt ? (
+      {!showUpgradePrompt ?
         <>
           {/* Description */}
           <ModalSection>
@@ -171,7 +166,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
               }}
               disabled={!libraryName.trim() || isCreating}
             >
-              {isCreating ? (
+              {isCreating ?
                 <>
                   <svg
                     className="animate-spin h-4 w-4"
@@ -195,14 +190,11 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
                   </svg>
                   {t("createLibrary.creating")}
                 </>
-              ) : (
-                t("createLibrary.create")
-              )}
+              : t("createLibrary.create")}
             </ModalButton>
           </ModalActions>
         </>
-      ) : (
-        <>
+      : <>
           {/* Description for upgrade prompt */}
           <ModalAlert>{t("createLibrary.upgradePrompt")}</ModalAlert>
 
@@ -213,7 +205,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
             </ModalButton>
           </ModalActions>
         </>
-      )}
+      }
     </ModalTemplate>
   );
 };

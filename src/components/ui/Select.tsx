@@ -25,14 +25,9 @@ export interface SelectProps {
   menuClassName?: string;
 }
 
-const findFirstEnabledIndex = (options: SelectOption[]): number =>
-  options.findIndex((option) => !option.disabled);
+const findFirstEnabledIndex = (options: SelectOption[]): number => options.findIndex((option) => !option.disabled);
 
-const findNextEnabledIndex = (
-  options: SelectOption[],
-  startIndex: number,
-  step: 1 | -1
-): number => {
+const findNextEnabledIndex = (options: SelectOption[], startIndex: number, step: 1 | -1): number => {
   if (options.length === 0) {
     return -1;
   }
@@ -82,13 +77,10 @@ export const Select: React.FC<SelectProps> = ({
     return options.filter((option) => option.label.toLowerCase().includes(normalizedSearchQuery));
   }, [normalizedSearchQuery, options, searchable]);
 
-  const selectedOption = useMemo(
-    () => options.find((option) => option.value === value) ?? null,
-    [options, value]
-  );
+  const selectedOption = useMemo(() => options.find((option) => option.value === value) ?? null, [options, value]);
   const selectedEnabledIndex = useMemo(
     () => visibleOptions.findIndex((option) => option.value === value && !option.disabled),
-    [value, visibleOptions]
+    [value, visibleOptions],
   );
   const hasEnabledOption = useMemo(() => options.some((option) => !option.disabled), [options]);
   const isTriggerDisabled = disabled || !hasEnabledOption;
@@ -121,9 +113,7 @@ export const Select: React.FC<SelectProps> = ({
       return;
     }
 
-    setActiveIndex(
-      selectedEnabledIndex >= 0 ? selectedEnabledIndex : findFirstEnabledIndex(visibleOptions)
-    );
+    setActiveIndex(selectedEnabledIndex >= 0 ? selectedEnabledIndex : findFirstEnabledIndex(visibleOptions));
   }, [isOpen, selectedEnabledIndex, visibleOptions]);
 
   useEffect(() => {
@@ -148,7 +138,7 @@ export const Select: React.FC<SelectProps> = ({
       setIsOpen(false);
       triggerRef.current?.focus();
     },
-    [onChange]
+    [onChange],
   );
 
   const handleTriggerClick = useCallback(() => {
@@ -222,7 +212,7 @@ export const Select: React.FC<SelectProps> = ({
         setIsOpen(true);
       }
     },
-    [activeIndex, canInteract, isOpen, selectOption, selectedEnabledIndex, visibleOptions]
+    [activeIndex, canInteract, isOpen, selectOption, selectedEnabledIndex, visibleOptions],
   );
 
   const handleSearchInputKeyDown = useCallback(
@@ -260,7 +250,7 @@ export const Select: React.FC<SelectProps> = ({
         selectOption(visibleOptions[nextIndex]);
       }
     },
-    [activeIndex, selectOption, selectedEnabledIndex, visibleOptions]
+    [activeIndex, selectOption, selectedEnabledIndex, visibleOptions],
   );
 
   const displayLabel = selectedOption?.label ?? (options.length === 0 ? emptyLabel : placeholder);
@@ -286,9 +276,7 @@ export const Select: React.FC<SelectProps> = ({
           ${className}
         `}
       >
-        <span className={selectedOption ? "text-foreground" : "text-foreground-variant"}>
-          {displayLabel}
-        </span>
+        <span className={selectedOption ? "text-foreground" : "text-foreground-variant"}>{displayLabel}</span>
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
@@ -297,9 +285,7 @@ export const Select: React.FC<SelectProps> = ({
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className={`w-4 h-4 text-foreground transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
-          }`}
+          className={`w-4 h-4 text-foreground transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
           aria-hidden="true"
         >
           <polyline points="6 9 12 15 18 9" />
@@ -328,15 +314,9 @@ export const Select: React.FC<SelectProps> = ({
             </div>
           )}
 
-          {visibleOptions.length === 0 ? (
+          {visibleOptions.length === 0 ?
             <p className="p-3 text-sm text-foreground-variant">{noResultsLabel}</p>
-          ) : (
-            <ul
-              id={listboxId}
-              role="listbox"
-              aria-labelledby={id}
-              className="max-h-40 overflow-y-auto scrollbar-hide"
-            >
+          : <ul id={listboxId} role="listbox" aria-labelledby={id} className="max-h-40 overflow-y-auto scrollbar-hide">
               {visibleOptions.map((option, index) => {
                 const isSelected = option.value === value;
                 const isActive = index === activeIndex;
@@ -357,7 +337,11 @@ export const Select: React.FC<SelectProps> = ({
                       className={`
                         w-full px-3 py-2 text-left text-sm transition-colors duration-200 perfect-flat flex items-center justify-between gap-3
                         ${option.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
-                        ${isSelected ? "bg-secondary" : isActive ? "bg-tertiary" : ""}
+                        ${
+                          isSelected ? "bg-secondary"
+                          : isActive ? "bg-tertiary"
+                          : ""
+                        }
                       `}
                     >
                       {option.label}
@@ -366,7 +350,7 @@ export const Select: React.FC<SelectProps> = ({
                 );
               })}
             </ul>
-          )}
+          }
         </div>
       )}
     </div>

@@ -58,45 +58,23 @@ const EMPTY_FORM_STATE: EditFormState = {
 };
 
 function buildFormState(content: Content): EditFormState {
-  const baseState: EditFormState = {
-    ...EMPTY_FORM_STATE,
-    tagsInput: formatTagsInput(content.tags),
-  };
+  const baseState: EditFormState = { ...EMPTY_FORM_STATE, tagsInput: formatTagsInput(content.tags) };
 
   switch (content.content_type) {
     case "text": {
-      return {
-        ...baseState,
-        textContent: content.text_value || "",
-        noteText: content.note_text || "",
-      };
+      return { ...baseState, textContent: content.text_value || "", noteText: content.note_text || "" };
     }
     case "image": {
       const imagePath = content.image_path || "";
-      return {
-        ...baseState,
-        noteText: content.note_text || "",
-        imagePath,
-        imagePreviewUrl: imagePath,
-      };
+      return { ...baseState, noteText: content.note_text || "", imagePath, imagePreviewUrl: imagePath };
     }
     case "video": {
       const videoPath = content.video_path || "";
-      return {
-        ...baseState,
-        noteText: content.note_text || "",
-        videoPath,
-        videoPreviewUrl: videoPath,
-      };
+      return { ...baseState, noteText: content.note_text || "", videoPath, videoPreviewUrl: videoPath };
     }
     case "audio": {
       const audioPath = content.audio_path || "";
-      return {
-        ...baseState,
-        noteText: content.note_text || "",
-        audioPath,
-        audioPreviewUrl: audioPath,
-      };
+      return { ...baseState, noteText: content.note_text || "", audioPath, audioPreviewUrl: audioPath };
     }
   }
 }
@@ -106,11 +84,7 @@ function buildUpdateInput(
   contentId: number,
   textContent: string,
   noteText: string,
-  persistedPaths: {
-    imagePath: string;
-    videoPath: string;
-    audioPath: string;
-  },
+  persistedPaths: { imagePath: string; videoPath: string; audioPath: string },
 ): UpdateContentInput {
   const trimmedNoteText = noteText.trim() || null;
 
@@ -154,10 +128,7 @@ function buildUpdateInput(
   }
 }
 
-function getContentTypeMeta(contentType: Content["content_type"]): {
-  icon: typeof Type;
-  label: string;
-} {
+function getContentTypeMeta(contentType: Content["content_type"]): { icon: typeof Type; label: string } {
   switch (contentType) {
     case "text":
       return { icon: Type, label: "Text" };
@@ -384,26 +355,26 @@ export function EditContentModal(): React.JSX.Element | null {
     const parsedTags = parseTagsInput(tagsInput);
 
     if (editingContent.content_type === "text" && textContent.length > MAX_TEXT_LENGTH) {
-      useNotificationStore.getState().enqueue({
-        message: `Text content exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`,
-        type: "error",
-      });
+      useNotificationStore
+        .getState()
+        .enqueue({
+          message: `Text content exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`,
+          type: "error",
+        });
       return;
     }
 
     if (noteText.length > MAX_TEXT_LENGTH) {
-      useNotificationStore.getState().enqueue({
-        message: `Note text exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`,
-        type: "error",
-      });
+      useNotificationStore
+        .getState()
+        .enqueue({ message: `Note text exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`, type: "error" });
       return;
     }
 
     if (parsedTags.length > MAX_TAGS_PER_CONTENT) {
-      useNotificationStore.getState().enqueue({
-        message: `Too many tags. Maximum is ${MAX_TAGS_PER_CONTENT}.`,
-        type: "error",
-      });
+      useNotificationStore
+        .getState()
+        .enqueue({ message: `Too many tags. Maximum is ${MAX_TAGS_PER_CONTENT}.`, type: "error" });
       return;
     }
 
@@ -433,27 +404,16 @@ export function EditContentModal(): React.JSX.Element | null {
         }
       }
 
-      const updateInput = buildUpdateInput(
-        editingContent,
-        editingContentId,
-        textContent,
-        noteText,
-        {
-          imagePath: persistedImagePath,
-          videoPath: persistedVideoPath,
-          audioPath: persistedAudioPath,
-        },
-      );
+      const updateInput = buildUpdateInput(editingContent, editingContentId, textContent, noteText, {
+        imagePath: persistedImagePath,
+        videoPath: persistedVideoPath,
+        audioPath: persistedAudioPath,
+      });
 
-      const updated = isDesktopApp
-        ? await invoke<Content>("update_content", {
-            input: updateInput,
-          })
-        : {
-            ...editingContent,
-            ...updateInput,
-            updated_at: Date.now(),
-          };
+      const updated =
+        isDesktopApp ?
+          await invoke<Content>("update_content", { input: updateInput })
+        : { ...editingContent, ...updateInput, updated_at: Date.now() };
 
       let updatedWithTags = isDesktopApp ? updated : { ...updated, tags: parsedTags };
       if (isDesktopApp) {
@@ -461,10 +421,7 @@ export function EditContentModal(): React.JSX.Element | null {
           updatedWithTags = await setContentTags(editingContentId, parsedTags);
         } catch (error) {
           console.error("Failed to save content tags after update:", error);
-          updatedWithTags = {
-            ...updated,
-            tags: editingContent.tags ?? [],
-          };
+          updatedWithTags = { ...updated, tags: editingContent.tags ?? [] };
         }
       }
 
@@ -615,7 +572,7 @@ export function EditContentModal(): React.JSX.Element | null {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
-                {noteText.trim() ? (
+                {noteText.trim() ?
                   <button
                     type="button"
                     onClick={() => setNoteText("")}
@@ -623,7 +580,7 @@ export function EditContentModal(): React.JSX.Element | null {
                   >
                     {t("contentMedia.remove")}
                   </button>
-                ) : null}
+                : null}
               </div>
               <input
                 type="text"
@@ -743,10 +700,7 @@ export function EditContentModal(): React.JSX.Element | null {
                       aria-hidden="true"
                       className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
                     />
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-0 flex items-center justify-center"
-                    >
+                    <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
                       <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
                     </span>
                     <span
@@ -781,7 +735,7 @@ export function EditContentModal(): React.JSX.Element | null {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-sm text-foreground">{t("editContent.tags")}</p>
-            {tagsInput.trim() ? (
+            {tagsInput.trim() ?
               <button
                 type="button"
                 onClick={() => setTagsInput("")}
@@ -789,7 +743,7 @@ export function EditContentModal(): React.JSX.Element | null {
               >
                 {t("editContent.remove")}
               </button>
-            ) : null}
+            : null}
           </div>
           <input
             type="text"

@@ -54,10 +54,7 @@ export const ContentItemTooltip: React.FC<ContentItemTooltipProps> = ({
     });
 
     return (
-      <Tooltip
-        {...tooltipProps}
-        content={<span className="content-item-tooltip-text">{truncatedContent}</span>}
-      >
+      <Tooltip {...tooltipProps} content={<span className="content-item-tooltip-text">{truncatedContent}</span>}>
         {children}
       </Tooltip>
     );
@@ -81,9 +78,6 @@ export const ContentItemTooltip: React.FC<ContentItemTooltipProps> = ({
  * - 始终启用，不受全局 tooltip 设置影响
  * - 操作按钮是功能控件，应该始终提供 tooltip
  */
-export const ActionButtonTooltip: React.FC<ActionButtonTooltipProps> = ({
-  children,
-  ...tooltipProps
-}) => {
+export const ActionButtonTooltip: React.FC<ActionButtonTooltipProps> = ({ children, ...tooltipProps }) => {
   return <Tooltip {...tooltipProps}>{children}</Tooltip>;
 };

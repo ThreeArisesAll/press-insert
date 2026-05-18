@@ -22,9 +22,7 @@ interface UseUserGuidePreferenceResult {
 }
 
 export function useUserGuidePreference(): UseUserGuidePreferenceResult {
-  const [hideUserGuideOnStartup, setHideUserGuideOnStartup] = useState(
-    getHideUserGuideOnStartupPreference
-  );
+  const [hideUserGuideOnStartup, setHideUserGuideOnStartup] = useState(getHideUserGuideOnStartupPreference);
   const isUserGuideModalOpen = useModalStore((state) => state.isUserGuideModalOpen);
   const openUserGuideModal = useModalStore((state) => state.openUserGuideModal);
   const closeUserGuideModal = useModalStore((state) => state.closeUserGuideModal);
@@ -40,7 +38,7 @@ export function useUserGuidePreference(): UseUserGuidePreferenceResult {
       persistUserGuidePreference(hideOnStartup);
       closeUserGuideModal();
     },
-    [persistUserGuidePreference, closeUserGuideModal]
+    [persistUserGuidePreference, closeUserGuideModal],
   );
 
   const handleOpenUserGuide = useCallback(() => {
@@ -54,10 +52,5 @@ export function useUserGuidePreference(): UseUserGuidePreferenceResult {
     }
   }, [openUserGuideModal]);
 
-  return {
-    hideUserGuideOnStartup,
-    handleUserGuideModalClose,
-    handleOpenUserGuide,
-    isUserGuideModalOpen,
-  };
+  return { hideUserGuideOnStartup, handleUserGuideModalClose, handleOpenUserGuide, isUserGuideModalOpen };
 }

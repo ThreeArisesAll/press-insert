@@ -34,10 +34,7 @@ export const zh: I18nMessages = {
     description: "描述",
   },
 
-  app: {
-    title: "Press Insert",
-    version: "v{{version}}",
-  },
+  app: { title: "Press Insert", version: "v{{version}}" },
 
   nav: {
     autoSpaceOn: "组合插入模式自动添加空格：开",
@@ -61,17 +58,9 @@ export const zh: I18nMessages = {
     switchLanguage: "切换语言",
   },
 
-  windowBehavior: {
-    normal: "标准窗口",
-    minimizeToTray: "最小化到托盘",
-    alwaysOnTop: "窗口置顶",
-  },
+  windowBehavior: { normal: "标准窗口", minimizeToTray: "最小化到托盘", alwaysOnTop: "窗口置顶" },
 
-  theme: {
-    light: "浅色",
-    dark: "深色",
-    system: "跟随系统",
-  },
+  theme: { light: "浅色", dark: "深色", system: "跟随系统" },
 
   libraryList: {
     title: "全部库",
@@ -95,11 +84,7 @@ export const zh: I18nMessages = {
     createContent: "创建内容",
   },
 
-  loading: {
-    spinner: "加载中...",
-    content: "内容加载中...",
-    libraries: "库加载中...",
-  },
+  loading: { spinner: "加载中...", content: "内容加载中...", libraries: "库加载中..." },
 
   search: {
     placeholder: "搜索...",
@@ -124,10 +109,7 @@ export const zh: I18nMessages = {
     noTags: "暂无可用的标签。",
   },
 
-  searchResults: {
-    noResults: "没有找到匹配的内容。",
-    contentNotFound: "未找到内容。",
-  },
+  searchResults: { noResults: "没有找到匹配的内容。", contentNotFound: "未找到内容。" },
 
   contentList: {
     contentListAria: "内容列表",
@@ -215,12 +197,7 @@ export const zh: I18nMessages = {
     imagePreview: "图片预览",
   },
 
-  fullTextEditor: {
-    title: "全文编辑器",
-    closeAria: "关闭全文编辑器",
-    cancel: "取消",
-    save: "保存",
-  },
+  fullTextEditor: { title: "全文编辑器", closeAria: "关闭全文编辑器", cancel: "取消", save: "保存" },
 
   deleteContent: {
     titleSingular: "删除内容",
@@ -284,8 +261,7 @@ export const zh: I18nMessages = {
   libraryImportExport: {
     title: "导入 / 导出数据",
     premiumGate: "免费版不支持导入和导出功能。请激活许可证后继续。",
-    description:
-      "将所有自定义库导出为 ZIP 包（JSON + 媒体文件），或导入 ZIP/CPQ 文件并选择增量更新或完全覆盖。",
+    description: "将所有自定义库导出为 ZIP 包（JSON + 媒体文件），或导入 ZIP/CPQ 文件并选择增量更新或完全覆盖。",
     exportZip: "导出 ZIP",
     exportZipDesc: "导出所有自定义库和媒体的完整包",
     importFile: "导入文件",
@@ -339,8 +315,7 @@ export const zh: I18nMessages = {
     behavior: "行为",
     windowMode: "窗口模式",
     pasteShortcut: "粘贴快捷键",
-    pasteShortcutDesc:
-      "当目标输入通过终端式快捷键接受粘贴而非标准 Ctrl+V 时，请使用 Ctrl+Shift+V。",
+    pasteShortcutDesc: "当目标输入通过终端式快捷键接受粘贴而非标准 Ctrl+V 时，请使用 Ctrl+Shift+V。",
     autoSpace: "自动空格",
     autoSpaceDesc: "在组合插入时自动在 Rapid ID 之间添加空格。",
     appearance: "外观",
@@ -516,10 +491,7 @@ export const zh: I18nMessages = {
     enterInsert: "插入",
   },
 
-  insertWindow: {
-    title: "插入窗口",
-    minimalAria: "极简插入窗口",
-  },
+  insertWindow: { title: "插入窗口", minimalAria: "极简插入窗口" },
 
   notification: {
     dismiss: "忽略通知",
@@ -528,9 +500,7 @@ export const zh: I18nMessages = {
     resolveFailed: "无法解析 *- 触发器内容。",
   },
 
-  tooltip: {
-    createContent: "创建内容",
-  },
+  tooltip: { createContent: "创建内容" },
 
   contentMedia: {
     remove: "移除",
@@ -539,9 +509,7 @@ export const zh: I18nMessages = {
     textNotePlaceholder: "添加文本备注（可选）",
   },
 
-  textarea: {
-    expandEditor: "展开到完整编辑器",
-  },
+  textarea: { expandEditor: "展开到完整编辑器" },
 
   templateVariables: {
     title: "填充模板变量",
@@ -563,8 +531,7 @@ export const zh: I18nMessages = {
   userGuide: {
     title: "用户指南",
     step1Title: "使用库组织内容",
-    step1Desc:
-      "创建自定义库按主题、项目或工作流组织内容。拖拽内容到不同库快速重新组织。使用左侧的库列表切换库。",
+    step1Desc: "创建自定义库按主题、项目或工作流组织内容。拖拽内容到不同库快速重新组织。使用左侧的库列表切换库。",
     step2Title: "快速插入基础",
     step2Desc:
       "按配置的快捷键（默认：Ctrl+Shift+V）打开快速插入窗口。输入 Rapid ID 定位内容，然后按 Enter 插入到当前应用。按 Esc 随时取消。",
@@ -597,11 +564,7 @@ export const zh: I18nMessages = {
     videoPlayer: "视频预览播放器",
   },
 
-  modalTemplate: {
-    close: "关闭",
-    dialogFor: "{{title}} 对话框",
-    dialogContent: "对话框内容和操作",
-  },
+  modalTemplate: { close: "关闭", dialogFor: "{{title}} 对话框", dialogContent: "对话框内容和操作" },
 
   select: {
     placeholder: "选择一个选项",
@@ -623,10 +586,7 @@ export const zh: I18nMessages = {
     shortcut: "Ctrl+Shift+L",
   },
 
-  libraryItem: {
-    rename: "重命名",
-    delete: "删除",
-  },
+  libraryItem: { rename: "重命名", delete: "删除" },
 
   settingsPrompts: {
     translation: "翻译",

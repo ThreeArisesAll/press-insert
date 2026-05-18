@@ -63,10 +63,7 @@ export const VirtualizedContentRow = ({
   const shouldHideWhileDragging = activeSortableId === sortableId;
   const isAiOverlayOpenOnRow = aiOverlayOpenSortableId === sortableId;
   const isInActiveDragSelection = activeDragSelectionContentIds.includes(content.id);
-  const starActionTargetContentIds = resolveStarToggleTargetContentIds(
-    content.id,
-    selectedContentIds,
-  );
+  const starActionTargetContentIds = resolveStarToggleTargetContentIds(content.id, selectedContentIds);
   const isSelected = selectedContentIds.includes(content.id) || selectedContentId === content.id;
 
   const handleSelect = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -78,16 +75,13 @@ export const VirtualizedContentRow = ({
   };
 
   const actions = {
-    onToggleStar: (cid: number, e: React.MouseEvent, contentIds?: number[]) =>
-      onToggleStar(cid, e, contentIds),
+    onToggleStar: (cid: number, e: React.MouseEvent, contentIds?: number[]) => onToggleStar(cid, e, contentIds),
     onEdit: (cid: number) => onEdit(cid),
     onInsert: (cid: number, contentIds?: number[]) => onInsert(cid, contentIds),
     onMove: (cid: number, contentIds?: number[]) => onMove(cid, contentIds),
     onDelete: (cid: number, contentIds?: number[]) => onDelete(cid, contentIds),
     onApplyAiResult: (cid: number, nextValue: string) => onApplyAiResult(cid, nextValue),
-    onSaveAsNewContent: onSaveAsNewContent
-      ? (text: string, lid: number) => onSaveAsNewContent!(text, lid)
-      : undefined,
+    onSaveAsNewContent: onSaveAsNewContent ? (text: string, lid: number) => onSaveAsNewContent!(text, lid) : undefined,
   };
 
   return (
@@ -100,7 +94,7 @@ export const VirtualizedContentRow = ({
         zIndex: isAiOverlayOpenOnRow ? 80 : style.zIndex,
       }}
     >
-      {isSortable ? (
+      {isSortable ?
         <SortableContentItem
           content={content}
           libraryId={libraryId}
@@ -124,16 +118,12 @@ export const VirtualizedContentRow = ({
           onSaveAsNewContent={onSaveAsNewContent}
           isStarUpdating={updatingStarIds.has(content.id)}
         />
-      ) : (
-        <BaseContentItem
+      : <BaseContentItem
           content={content}
           config={{
             isSelected,
             containerClassName: "cursor-pointer touch-none select-none gap-3 p-3 h-full",
-            containerProps: {
-              onClick: handleSelect,
-              onMouseDownCapture: handleMiddleClickInsert,
-            },
+            containerProps: { onClick: handleSelect, onMouseDownCapture: handleMiddleClickInsert },
           }}
           actions={actions}
           isStarUpdating={updatingStarIds.has(content.id)}
@@ -144,7 +134,7 @@ export const VirtualizedContentRow = ({
           onAiOverlayVisibilityChange={(open) => onAiOverlayVisibilityChange(sortableId, open)}
           onContextMenuOpen={onContextMenuOpen}
         />
-      )}
+      }
     </div>
   );
 };

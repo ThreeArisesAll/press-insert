@@ -34,5 +34,5 @@ export const useProjectedLibraryReorderStore = create<ProjectedLibraryReorderSto
       set({ placement: null });
     },
     getProjectedLibraryReorderPlacement: () => get().placement,
-  })
+  }),
 );

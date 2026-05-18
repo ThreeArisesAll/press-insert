@@ -98,10 +98,7 @@ export const stopGlobalKeydownDispatch = (event: KeyboardEvent): void => {
   stoppedEvents.set(event, true);
 };
 
-export const useGlobalKeydown = (
-  handler: GlobalKeydownHandler,
-  options: UseGlobalKeydownOptions = {}
-) => {
+export const useGlobalKeydown = (handler: GlobalKeydownHandler, options: UseGlobalKeydownOptions = {}) => {
   const { enabled = true, priority = 0 } = options;
   const handlerRef = useRef(handler);
 

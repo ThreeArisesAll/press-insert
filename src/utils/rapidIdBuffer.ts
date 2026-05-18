@@ -21,7 +21,7 @@ export function appendRapidIdDigit(
   buffer: string,
   digit: string,
   maxDigits: number,
-  options: RapidIdBufferAppendOptions = {}
+  options: RapidIdBufferAppendOptions = {},
 ): string | null {
   const nextValue = options.replace ? digit : buffer + digit;
 
@@ -43,7 +43,7 @@ export function parseRapidIdBuffer(buffer: string): number | null {
 
 export function createRapidIdBufferController(
   access: RapidIdBufferAccess,
-  maxDigits: number
+  maxDigits: number,
 ): RapidIdBufferController {
   function setValue(nextValue: string): void {
     access.setValue(nextValue);

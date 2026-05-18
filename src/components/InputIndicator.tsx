@@ -96,20 +96,15 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
   const displayIndex = inputBuffer;
 
   // Get preview text
-  const previewText = actualMatchedContent
-    ? getContentPreview(actualMatchedContent, maxPreviewLength)
-    : null;
+  const previewText = actualMatchedContent ? getContentPreview(actualMatchedContent, maxPreviewLength) : null;
 
   // Get content type
   const contentType = actualMatchedContent?.content_type || null;
   const mediaPath =
-    contentType === "image"
-      ? actualMatchedContent?.image_path
-      : contentType === "video"
-      ? actualMatchedContent?.video_path
-      : contentType === "audio"
-      ? actualMatchedContent?.audio_path
-      : null;
+    contentType === "image" ? actualMatchedContent?.image_path
+    : contentType === "video" ? actualMatchedContent?.video_path
+    : contentType === "audio" ? actualMatchedContent?.audio_path
+    : null;
   let mediaLabel = "";
   if (contentType === "video") {
     mediaLabel = t("inputIndicator.videoContent");
@@ -148,9 +143,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
           ${showAnimation ? "transition-safe" : ""}
           ${isError ? "border-destructive" : "border-secondary"}
         `}
-        style={{
-          width: "max(100vw)",
-        }}
+        style={{ width: "max(100vw)" }}
         role="status"
         aria-live="polite"
         aria-label={`Input ID: ${displayIndex}`}
@@ -173,11 +166,11 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
               {isError ? t("inputIndicator.invalidId") : t("inputIndicator.title")}
             </p>
             <p className="text-xs text-foreground-variant">
-              {state === "inputting"
-                ? t("inputIndicator.typingId")
-                : state === "located"
-                ? t("inputIndicator.located")
-                : t("inputIndicator.notFound")}
+              {state === "inputting" ?
+                t("inputIndicator.typingId")
+              : state === "located" ?
+                t("inputIndicator.located")
+              : t("inputIndicator.notFound")}
             </p>
           </div>
         </div>
@@ -195,7 +188,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
                 {t("inputIndicator.contentPreview")}
               </p>
 
-              {contentType === "image" || contentType === "video" || contentType === "audio" ? (
+              {contentType === "image" || contentType === "video" || contentType === "audio" ?
                 <div className="space-y-2">
                   <p className="font-sans text-sm text-foreground">{mediaLabel}</p>
                   {mediaPath && (
@@ -204,11 +197,10 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
                     </p>
                   )}
                 </div>
-              ) : (
-                <pre className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground">
+              : <pre className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm text-foreground">
                   {previewText}
                 </pre>
-              )}
+              }
             </div>
           </div>
         )}
@@ -222,12 +214,8 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
             text-center
           `}
           >
-            <p className="text-sm text-destructive font-bold">
-              {t("inputIndicator.contentNotFound")}
-            </p>
-            <p className="text-xs text-foreground-variant">
-              {t("inputIndicator.escCancel")}, or continue typing
-            </p>
+            <p className="text-sm text-destructive font-bold">{t("inputIndicator.contentNotFound")}</p>
+            <p className="text-xs text-foreground-variant">{t("inputIndicator.escCancel")}, or continue typing</p>
           </div>
         )}
 

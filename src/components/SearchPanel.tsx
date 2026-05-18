@@ -57,10 +57,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   const hasActiveRapidIdFilter = !matchRapidId;
   const hasActiveContentTypeFilter = contentTypes.length > 0;
   const hasActiveFilters =
-    hasActiveScopeFilter ||
-    hasActiveContentTypeFilter ||
-    selectedTags.length > 0 ||
-    hasActiveRapidIdFilter;
+    hasActiveScopeFilter || hasActiveContentTypeFilter || selectedTags.length > 0 || hasActiveRapidIdFilter;
   const filterButtonCornerClass = hasActiveFilters ? "rounded-r-xl" : "rounded-xl";
 
   const selectedTagsSet = useMemo(() => new Set(selectedTags), [selectedTags]);
@@ -103,9 +100,8 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   };
 
   const handleToggleContentType = (nextType: SearchContentType) => {
-    const newSelection = contentTypes.includes(nextType)
-      ? contentTypes.filter((t) => t !== nextType)
-      : [...contentTypes, nextType];
+    const newSelection =
+      contentTypes.includes(nextType) ? contentTypes.filter((t) => t !== nextType) : [...contentTypes, nextType];
     onContentTypesChange(newSelection);
   };
 
@@ -166,9 +162,9 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               aria-label={t("search.toggleFilters")}
               aria-expanded={isFilterOpen}
               className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-sm font-semibold transition-colors duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap perfect-flat border border-border/20 ${
-                isFilterOpen || hasActiveFilters
-                  ? "bg-secondary text-background"
-                  : "bg-surface text-foreground hover:bg-surface-variant"
+                isFilterOpen || hasActiveFilters ? "bg-secondary text-background" : (
+                  "bg-surface text-foreground hover:bg-surface-variant"
+                )
               }`}
             >
               <Settings className="w-3.5 h-3.5" />
@@ -183,17 +179,13 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             }`}
             aria-hidden={!isFilterOpen}
           >
-            <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
-              {t("search.scope")}
-            </p>
+            <p className="text-xs font-semibold text-foreground uppercase tracking-wide">{t("search.scope")}</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => onScopeChange("global")}
                 className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                  scope === "global"
-                    ? "bg-secondary text-background"
-                    : "bg-surface text-foreground hover:bg-primary"
+                  scope === "global" ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
                 {t("search.global")}
@@ -202,9 +194,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 type="button"
                 onClick={() => onScopeChange("current")}
                 className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                  scope === "current"
-                    ? "bg-secondary text-background"
-                    : "bg-surface text-foreground hover:bg-primary"
+                  scope === "current" ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
                 {t("search.current")}
@@ -219,9 +209,9 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 type="button"
                 onClick={() => onContentTypesChange([])}
                 className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                  contentTypes.length === 0
-                    ? "bg-secondary text-background"
-                    : "bg-surface text-foreground hover:bg-primary"
+                  contentTypes.length === 0 ?
+                    "bg-secondary text-background"
+                  : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
                 {t("search.all")}
@@ -232,9 +222,9 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                   type="button"
                   onClick={() => handleToggleContentType(option.value)}
                   className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                    contentTypes.includes(option.value)
-                      ? "bg-secondary text-background"
-                      : "bg-surface text-foreground hover:bg-primary"
+                    contentTypes.includes(option.value) ? "bg-secondary text-background" : (
+                      "bg-surface text-foreground hover:bg-primary"
+                    )
                   }`}
                 >
                   {option.label}
@@ -253,9 +243,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 aria-label={t("search.matchRapidId")}
                 onClick={() => onMatchRapidIdChange(!matchRapidId)}
                 className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
-                  matchRapidId
-                    ? "bg-secondary text-background"
-                    : "bg-surface-variant text-foreground hover:bg-primary"
+                  matchRapidId ? "bg-secondary text-background" : "bg-surface-variant text-foreground hover:bg-primary"
                 }`}
               >
                 {matchRapidId ? t("common.on") : t("common.off")}
@@ -263,9 +251,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             </div>
 
             <div className="mt-4 flex items-center justify-between">
-              <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
-                {t("search.tags")}
-              </p>
+              <p className="text-xs font-semibold text-foreground uppercase tracking-wide">{t("search.tags")}</p>
               {selectedTags.length > 0 && (
                 <button
                   type="button"
@@ -277,7 +263,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               )}
             </div>
 
-            {availableTags.length > 0 ? (
+            {availableTags.length > 0 ?
               <div className="mt-2 max-h-32 overflow-y-auto scrollbar-hide pr-1">
                 <div className="flex flex-wrap gap-2">
                   {availableTags.map((tag) => {
@@ -288,9 +274,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                         type="button"
                         onClick={() => onToggleTag(tag)}
                         className={`px-2 py-1 rounded-full text-xs transition-colors duration-200 perfect-flat ${
-                          isSelected
-                            ? "bg-secondary text-background"
-                            : "bg-surface text-foreground hover:bg-primary"
+                          isSelected ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                         }`}
                       >
                         #{tag}
@@ -299,9 +283,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                   })}
                 </div>
               </div>
-            ) : (
-              <p className="mt-2 text-xs text-foreground-variant">{t("search.noTags")}</p>
-            )}
+            : <p className="mt-2 text-xs text-foreground-variant">{t("search.noTags")}</p>}
           </div>
         </div>
         {rightSlot}

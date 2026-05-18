@@ -40,15 +40,8 @@ export function MediaContentField({
   const changeButtonLabel = changeButtonLabelProp ?? t("contentMedia.changeFile");
   return (
     <div className="space-y-4">
-      <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        onChange={onFileChange}
-        className="hidden"
-        id={inputId}
-      />
-      {hasPreview ? (
+      <input ref={inputRef} type="file" accept={accept} onChange={onFileChange} className="hidden" id={inputId} />
+      {hasPreview ?
         <div className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface">
           {renderPreviewTrigger()}
           <button
@@ -60,8 +53,7 @@ export function MediaContentField({
             {changeButtonLabel}
           </button>
         </div>
-      ) : (
-        <label
+      : <label
           htmlFor={inputId}
           className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface cursor-pointer"
         >
@@ -70,11 +62,11 @@ export function MediaContentField({
             {uploadLabel}
           </span>
         </label>
-      )}
+      }
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
-          {noteValue.trim() ? (
+          {noteValue.trim() ?
             <button
               type="button"
               onClick={() => onNoteChange("")}
@@ -82,7 +74,7 @@ export function MediaContentField({
             >
               {t("contentMedia.remove")}
             </button>
-          ) : null}
+          : null}
         </div>
         <input
           type="text"

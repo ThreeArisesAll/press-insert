@@ -51,9 +51,7 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
           }}
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
-          <Dialog.Description className="sr-only">
-            {t("previewDialog.imageDesc")}
-          </Dialog.Description>
+          <Dialog.Description className="sr-only">{t("previewDialog.imageDesc")}</Dialog.Description>
 
           <Dialog.Close asChild>
             <button
@@ -69,11 +67,7 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
             </button>
           </Dialog.Close>
 
-          <img
-            src={imageSrc}
-            alt={alt}
-            className="max-h-[90vh] max-w-[90vw] object-contain rounded-2xl perfect-flat"
-          />
+          <img src={imageSrc} alt={alt} className="max-h-[90vh] max-w-[90vw] object-contain rounded-2xl perfect-flat" />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

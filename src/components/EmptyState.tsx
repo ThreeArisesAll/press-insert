@@ -14,20 +14,14 @@ export interface EmptyStateProps {
  * EmptyState Component
  * Displays empty state prompts to guide users to create content
  */
-export const EmptyState: React.FC<EmptyStateProps> = ({
-  type,
-  onCreateLibrary,
-  onCreateContent,
-}) => {
+export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, onCreateContent }) => {
   const { t } = useI18n();
   const renderNoLibraries = () => (
     <div className="flex flex-col items-center justify-center p-12 text-center">
       <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-6">
         <Folder className="w-12 h-12 text-foreground" />
       </div>
-      <h3 className="text-xl font-semibold text-foreground mb-2">
-        {t("emptyState.noLibrariesTitle")}
-      </h3>
+      <h3 className="text-xl font-semibold text-foreground mb-2">{t("emptyState.noLibrariesTitle")}</h3>
       <p className="text-foreground-variant mb-6 max-w-xs">{t("emptyState.noLibrariesDesc")}</p>
       {onCreateLibrary && (
         <button
@@ -46,9 +40,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-6">
         <Clipboard className="w-12 h-12 text-foreground" />
       </div>
-      <h3 className="text-xl font-semibold text-foreground mb-2">
-        {t("emptyState.noContentsTitle")}
-      </h3>
+      <h3 className="text-xl font-semibold text-foreground mb-2">{t("emptyState.noContentsTitle")}</h3>
       <p className="text-foreground-variant mb-6 max-w-xs">{t("emptyState.noContentsDesc")}</p>
       {onCreateContent && (
         <button

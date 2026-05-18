@@ -50,7 +50,9 @@ function normalizeActivationErrorCasing(message: string): string {
 
 function formatActivationErrorMessage(error: unknown): string {
   const rawMessage =
-    error instanceof Error ? error.message : typeof error === "string" ? error : "";
+    error instanceof Error ? error.message
+    : typeof error === "string" ? error
+    : "";
   const message = rawMessage.trim();
 
   if (!message) {
@@ -63,8 +65,8 @@ function formatActivationErrorMessage(error: unknown): string {
     return ACTIVATION_FAILED_MESSAGE;
   }
 
-  return detailMessage.toLowerCase() === ACTIVATION_FAILED_MESSAGE.toLowerCase()
-    ? ACTIVATION_FAILED_MESSAGE
+  return detailMessage.toLowerCase() === ACTIVATION_FAILED_MESSAGE.toLowerCase() ?
+      ACTIVATION_FAILED_MESSAGE
     : normalizeActivationErrorCasing(detailMessage);
 }
 
@@ -142,12 +144,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
 
   const lifecycleUI: Record<
     LifecycleStatus,
-    {
-      label: string;
-      description: string;
-      containerClass: string;
-      badgeClass: string;
-    }
+    { label: string; description: string; containerClass: string; badgeClass: string }
   > = {
     active: {
       label: t("license.active"),
@@ -180,21 +177,16 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
       maxWidth="md"
       showCloseButton={Boolean(onClose)}
     >
-      {isLoading ? (
+      {isLoading ?
         <div className="flex items-center justify-center">
           <div className="animate-spin w-6 h-6 border-2 border-secondary border-t-transparent rounded-full" />
         </div>
-      ) : (
-        <div className="space-y-4">
-          <div
-            className={`rounded-xl p-4 perfect-flat ${lifecycleUI[lifecycleStatus].containerClass}`}
-          >
+      : <div className="space-y-4">
+          <div className={`rounded-xl p-4 perfect-flat ${lifecycleUI[lifecycleStatus].containerClass}`}>
             <div className="flex items-center gap-2">
               <div className="flex-1">
                 <div className="font-medium text-foreground mb-2">{t("license.statusSection")}</div>
-                <div className="text-sm text-foreground-variant">
-                  {lifecycleUI[lifecycleStatus].description}
-                </div>
+                <div className="text-sm text-foreground-variant">{lifecycleUI[lifecycleStatus].description}</div>
               </div>
               <div className={`text-sm font-medium ${lifecycleUI[lifecycleStatus].badgeClass}`}>
                 {lifecycleUI[lifecycleStatus].label}
@@ -224,12 +216,10 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
           )}
 
           {message && (
-            <ModalAlert tone={message.type === "success" ? "success" : "destructive"}>
-              {message.text}
-            </ModalAlert>
+            <ModalAlert tone={message.type === "success" ? "success" : "destructive"}>{message.text}</ModalAlert>
           )}
         </div>
-      )}
+      }
     </ModalTemplate>
   );
 };

@@ -12,7 +12,7 @@ export const getDraggedCenterX = (
       }
     | null
     | undefined,
-  deltaX = 0
+  deltaX = 0,
 ): number | null => {
   const translatedRect = activeRect?.translated;
   if (translatedRect) {
@@ -28,7 +28,7 @@ export const getDraggedCenterX = (
 };
 
 export const getPointerClientXFromActivatorEvent = (
-  event: Event | null | undefined
+  event: Event | null | undefined,
 ): number | null => {
   if (!event) {
     return null;
@@ -43,7 +43,7 @@ export const getPointerClientXFromActivatorEvent = (
 };
 
 export const getPointerClientYFromActivatorEvent = (
-  event: Event | null | undefined
+  event: Event | null | undefined,
 ): number | null => {
   if (!event) {
     return null;
@@ -83,7 +83,7 @@ export const resolveLibraryInsertionIndex = ({
 
 export const getLibraryAutoScrollDelta = (
   dragCenterX: number | null,
-  scrollContainerRect: DOMRect
+  scrollContainerRect: DOMRect,
 ): number => {
   if (dragCenterX == null || scrollContainerRect.width <= 0) {
     return 0;

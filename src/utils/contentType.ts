@@ -50,6 +50,8 @@ export function isMediaContent(content: Content | null): boolean {
 /**
  * Check if a content type string is a media type
  */
-export function isMediaType(contentType: Content["content_type"] | undefined): contentType is MediaType {
+export function isMediaType(
+  contentType: Content["content_type"] | undefined,
+): contentType is MediaType {
   return contentType === "image" || contentType === "video" || contentType === "audio";
 }

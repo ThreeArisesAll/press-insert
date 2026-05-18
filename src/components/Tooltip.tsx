@@ -69,11 +69,7 @@ const TOOLTIP_OFFSET = 8; // Distance from trigger element
 const TOOLTIP_VIEWPORT_MARGIN = 16; // Minimum distance from viewport edges
 
 // CSS class constants
-const CSS_CLASSES = {
-  TOOLTIP: "tooltip",
-  PERFECT_FLAT: "perfect-flat",
-  VISIBLE: "visible",
-} as const;
+const CSS_CLASSES = { TOOLTIP: "tooltip", PERFECT_FLAT: "perfect-flat", VISIBLE: "visible" } as const;
 
 // Fallback placement order for each preferred placement
 // Prefer vertical (top/bottom) over horizontal for icon buttons
@@ -127,7 +123,7 @@ function calculateIdealPosition(
   placement: TooltipPlacement,
   triggerRect: DOMRect,
   tooltipSize: TooltipSize,
-  viewport: ViewportMetrics
+  viewport: ViewportMetrics,
 ): { top: number; left: number } {
   const triggerLeftInDocument = triggerRect.left + viewport.scrollX;
   const triggerTopInDocument = triggerRect.top + viewport.scrollY;
@@ -156,41 +152,28 @@ function calculateIdealPosition(
       break;
   }
 
-  return {
-    top: top - viewport.scrollY,
-    left: left - viewport.scrollX,
-  };
+  return { top: top - viewport.scrollY, left: left - viewport.scrollX };
 }
 
 function clampToViewport(
   top: number,
   left: number,
   tooltipSize: TooltipSize,
-  viewport: ViewportMetrics
+  viewport: ViewportMetrics,
 ): { top: number; left: number } {
   const min = TOOLTIP_VIEWPORT_MARGIN;
   const maxLeft = viewport.width - tooltipSize.width - TOOLTIP_VIEWPORT_MARGIN;
   const maxTop = viewport.height - tooltipSize.height - TOOLTIP_VIEWPORT_MARGIN;
 
   const clampedLeft =
-    maxLeft >= min
-      ? Math.min(Math.max(left, min), maxLeft)
-      : (viewport.width - tooltipSize.width) / 2;
+    maxLeft >= min ? Math.min(Math.max(left, min), maxLeft) : (viewport.width - tooltipSize.width) / 2;
 
-  const clampedTop =
-    maxTop >= min
-      ? Math.min(Math.max(top, min), maxTop)
-      : (viewport.height - tooltipSize.height) / 2;
+  const clampedTop = maxTop >= min ? Math.min(Math.max(top, min), maxTop) : (viewport.height - tooltipSize.height) / 2;
 
   return { top: clampedTop, left: clampedLeft };
 }
 
-function getOverflowDistance(
-  top: number,
-  left: number,
-  tooltipSize: TooltipSize,
-  viewport: ViewportMetrics
-): number {
+function getOverflowDistance(top: number, left: number, tooltipSize: TooltipSize, viewport: ViewportMetrics): number {
   const min = TOOLTIP_VIEWPORT_MARGIN;
   const maxRight = viewport.width - TOOLTIP_VIEWPORT_MARGIN;
   const maxBottom = viewport.height - TOOLTIP_VIEWPORT_MARGIN;
@@ -217,7 +200,7 @@ function getAlignmentDistance(
   triggerRect: DOMRect,
   top: number,
   left: number,
-  tooltipSize: TooltipSize
+  tooltipSize: TooltipSize,
 ): number {
   if (placement === "top" || placement === "bottom") {
     const tooltipCenterX = left + tooltipSize.width / 2;
@@ -238,7 +221,7 @@ function findBestPlacement(
   preferredPlacement: TooltipPlacement,
   triggerRect: DOMRect,
   tooltipSize: TooltipSize,
-  viewport: ViewportMetrics
+  viewport: ViewportMetrics,
 ): { top: number; left: number; placement: TooltipPlacement } {
   const placementsToTry = getPlacementOrder(preferredPlacement);
   const preferredAxis = getPlacementAxis(preferredPlacement);
@@ -249,13 +232,7 @@ function findBestPlacement(
     // This makes clamped top/bottom placements preferred over side flips.
     const overflow = getOverflowDistance(clamped.top, clamped.left, tooltipSize, viewport);
     const displacement = Math.abs(clamped.top - ideal.top) + Math.abs(clamped.left - ideal.left);
-    const alignmentDistance = getAlignmentDistance(
-      placement,
-      triggerRect,
-      clamped.top,
-      clamped.left,
-      tooltipSize
-    );
+    const alignmentDistance = getAlignmentDistance(placement, triggerRect, clamped.top, clamped.left, tooltipSize);
     const currentAxis = getPlacementAxis(placement); // Cache to avoid duplicate call
     const axisSwitchPenalty = currentAxis === preferredAxis ? 0 : AXIS_SWITCH_WEIGHT;
     const verticalPriorityPenalty =
@@ -269,13 +246,7 @@ function findBestPlacement(
       verticalPriorityPenalty +
       index * FALLBACK_WEIGHT;
 
-    return {
-      top: clamped.top,
-      left: clamped.left,
-      placement,
-      score,
-      overflow,
-    };
+    return { top: clamped.top, left: clamped.left, placement, score, overflow };
   });
 
   const bestByScore = (candidates: typeof scoredCandidates) => {
@@ -286,11 +257,9 @@ function findBestPlacement(
   // clamped vertical position can stay inside viewport.
   if (preferredAxis === "vertical") {
     const verticalCandidates = scoredCandidates.filter(
-      (candidate) => getPlacementAxis(candidate.placement) === "vertical"
+      (candidate) => getPlacementAxis(candidate.placement) === "vertical",
     );
-    const verticalFitCandidates = verticalCandidates.filter(
-      (candidate) => candidate.overflow === 0
-    );
+    const verticalFitCandidates = verticalCandidates.filter((candidate) => candidate.overflow === 0);
 
     if (verticalFitCandidates.length > 0) {
       const bestVertical = bestByScore(verticalFitCandidates);
@@ -530,7 +499,7 @@ export function Tooltip({
       handleMouseEnter();
       (childrenRef.current.props as React.HTMLAttributes<Element>).onMouseEnter?.(e);
     },
-    [handleMouseEnter]
+    [handleMouseEnter],
   );
 
   const handleMouseLeaveWrapper = useCallback(
@@ -538,7 +507,7 @@ export function Tooltip({
       handleMouseLeave();
       (childrenRef.current.props as React.HTMLAttributes<Element>).onMouseLeave?.(e);
     },
-    [handleMouseLeave]
+    [handleMouseLeave],
   );
 
   // Build tooltip CSS classes - use actual placement for arrow direction
@@ -553,7 +522,7 @@ export function Tooltip({
       ]
         .filter(Boolean)
         .join(" "),
-    [actualPlacement, isShown, className]
+    [actualPlacement, isShown, className],
   );
 
   // CSS custom properties for tooltip positioning.
@@ -574,26 +543,17 @@ export function Tooltip({
         onMouseEnter={handleMouseEnterWrapper}
         onMouseLeave={handleMouseLeaveWrapper}
         className={wrapperClassName}
-        style={{
-          display: "inline-flex",
-          ...wrapperStyle,
-        }}
+        style={{ display: "inline-flex", ...wrapperStyle }}
         aria-describedby={tooltipId}
       >
         {children}
       </span>
       {isMounted &&
         createPortal(
-          <div
-            id={tooltipId}
-            ref={tooltipRef}
-            role="tooltip"
-            className={tooltipClasses}
-            style={tooltipStyle}
-          >
+          <div id={tooltipId} ref={tooltipRef} role="tooltip" className={tooltipClasses} style={tooltipStyle}>
             {content}
           </div>,
-          document.body
+          document.body,
         )}
     </>
   );

@@ -15,9 +15,7 @@ export const licenseApi = {
   },
 
   activateLicense(licenseKey: string): Promise<ActivationResult> {
-    return invoke<ActivationResult>("activate_license_command", {
-      licenseKey,
-    });
+    return invoke<ActivationResult>("activate_license_command", { licenseKey });
   },
 
   validateLicense(): Promise<LicenseValidationResult> {

@@ -18,7 +18,7 @@ export function getSelectedContentIdFromStore(): number | null {
  */
 export function setSelectedContentIdInStores(
   id: number | null,
-  options: SetSelectedContentOptions = {}
+  options: SetSelectedContentOptions = {},
 ): void {
   if (!options.preserveOrderedSelection) {
     useSelectionStore.getState().clearSelection();
@@ -80,12 +80,12 @@ export function toggleSingleContentInStores(contentId: number, scope: SelectionS
  */
 export function toggleCtrlSelectedContentInStores(
   contentId: number,
-  scope: SelectionScope
+  scope: SelectionScope,
 ): number[] {
   const nextSelectedContentIds = useSelectionStore.getState().toggleWithCtrl(contentId, scope);
   const nextActiveContentId = nextSelectedContentIds.includes(contentId)
     ? contentId
-    : nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null;
+    : (nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null);
 
   setSelectedContentIdInStores(nextActiveContentId, { preserveOrderedSelection: true });
   return nextSelectedContentIds;
@@ -96,7 +96,7 @@ export function toggleCtrlSelectedContentInStores(
  */
 export function pruneSelectedContentIdsInStores(
   validContentIds: number[],
-  scope: SelectionScope
+  scope: SelectionScope,
 ): number[] {
   const nextSelectedContentIds = useSelectionStore
     .getState()
@@ -108,7 +108,7 @@ export function pruneSelectedContentIdsInStores(
       nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null,
       {
         preserveOrderedSelection: true,
-      }
+      },
     );
   }
 

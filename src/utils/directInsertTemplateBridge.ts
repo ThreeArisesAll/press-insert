@@ -1,11 +1,8 @@
-import {
-  resolveDirectInsertTemplateValues,
-  type DirectInsertTemplateValuesRequest,
-} from "../api/tauri";
+import { resolveDirectInsertTemplateValues, type DirectInsertTemplateValuesRequest } from "../api/tauri";
 import { useTemplateVariablesStore } from "../store";
 
 export async function handleDirectInsertTemplateValuesRequest(
-  payload: DirectInsertTemplateValuesRequest
+  payload: DirectInsertTemplateValuesRequest,
 ): Promise<void> {
   const requestId = payload.requestId?.trim();
   if (!requestId) {

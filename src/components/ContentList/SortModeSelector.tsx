@@ -18,21 +18,9 @@ interface SortModeOption {
 
 const SORT_OPTIONS: SortModeOption[] = [
   { mode: "manual", labelKey: "contentList.sortManual", descKey: "contentList.sortManualDesc" },
-  {
-    mode: "content-type",
-    labelKey: "contentList.sortByType",
-    descKey: "contentList.sortByTypeDesc",
-  },
-  {
-    mode: "rapid-id",
-    labelKey: "contentList.sortByRapidId",
-    descKey: "contentList.sortByRapidIdDesc",
-  },
-  {
-    mode: "content",
-    labelKey: "contentList.sortByContent",
-    descKey: "contentList.sortByContentDesc",
-  },
+  { mode: "content-type", labelKey: "contentList.sortByType", descKey: "contentList.sortByTypeDesc" },
+  { mode: "rapid-id", labelKey: "contentList.sortByRapidId", descKey: "contentList.sortByRapidIdDesc" },
+  { mode: "content", labelKey: "contentList.sortByContent", descKey: "contentList.sortByContentDesc" },
 ];
 
 interface SortModeSelectorProps {
@@ -42,11 +30,7 @@ interface SortModeSelectorProps {
   disabled?: boolean;
 }
 
-export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
-  sortMode,
-  onChange,
-  disabled = false,
-}) => {
+export const SortModeSelector: React.FC<SortModeSelectorProps> = ({ sortMode, onChange, disabled = false }) => {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -71,9 +55,7 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
     (mode: SortMode) => {
       onChange(mode);
       setOpen(false);
-      containerRef.current
-        ?.querySelector<HTMLButtonElement>('[data-testid="sort-mode-toggle"]')
-        ?.focus();
+      containerRef.current?.querySelector<HTMLButtonElement>('[data-testid="sort-mode-toggle"]')?.focus();
     },
     [onChange],
   );
@@ -90,9 +72,7 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
       if (e.key === "Escape" && open) {
         e.stopPropagation();
         setOpen(false);
-        containerRef.current
-          ?.querySelector<HTMLButtonElement>('[data-testid="sort-mode-toggle"]')
-          ?.focus();
+        containerRef.current?.querySelector<HTMLButtonElement>('[data-testid="sort-mode-toggle"]')?.focus();
       }
     },
     [open],
@@ -144,19 +124,13 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
       onKeyDown={handleContainerKeyDown}
       data-testid="sort-mode-selector"
     >
-      <Tooltip
-        content={t("contentList.sortMode")}
-        placement="bottom"
-        wrapperStyle={{ height: "100%" }}
-      >
+      <Tooltip content={t("contentList.sortMode")} placement="bottom" wrapperStyle={{ height: "100%" }}>
         <button
           type="button"
           className={[
             "flex items-center gap-1.5 h-full px-3 text-sm font-semibold whitespace-nowrap perfect-flat min-w-[104px]",
             "border border-border/20 rounded-l-xl",
-            open
-              ? "bg-secondary text-background"
-              : "bg-surface text-foreground hover:bg-surface-variant",
+            open ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-surface-variant",
             "transition-colors duration-200",
             disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
           ].join(" ")}
@@ -181,10 +155,9 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
           </svg>
           <span className="truncate">{t(currentOption.labelKey)}</span>
           <svg
-            className={[
-              "w-3 h-3 ml-auto shrink-0 transition-transform duration-200",
-              open ? "rotate-180" : "",
-            ].join(" ")}
+            className={["w-3 h-3 ml-auto shrink-0 transition-transform duration-200", open ? "rotate-180" : ""].join(
+              " ",
+            )}
             viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"
@@ -225,7 +198,9 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
                   className={[
                     "flex flex-col items-start w-full px-2.5 py-1.5 text-left",
                     "transition-colors duration-200 perfect-flat",
-                    isFirst ? "rounded-t-sm" : isLast ? "rounded-b-sm" : "",
+                    isFirst ? "rounded-t-sm"
+                    : isLast ? "rounded-b-sm"
+                    : "",
                     isActive ? "bg-secondary text-background" : "text-foreground hover:bg-primary",
                   ].join(" ")}
                   onClick={() => handleSelect(option.mode)}
@@ -234,10 +209,7 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
                 >
                   <span className="text-xs font-medium">{t(option.labelKey)}</span>
                   <span
-                    className={[
-                      "text-[11px] mt-0.5",
-                      isActive ? "text-background/70" : "text-foreground/70",
-                    ].join(" ")}
+                    className={["text-[11px] mt-0.5", isActive ? "text-background/70" : "text-foreground/70"].join(" ")}
                   >
                     {t(option.descKey)}
                   </span>

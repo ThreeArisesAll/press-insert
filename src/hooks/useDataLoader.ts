@@ -28,14 +28,8 @@ let globalLoadPromise: Promise<void> | null = null;
  * Merge library contents, deduplicating by content ID.
  * Replaces existing contents for the target library while preserving others.
  */
-function mergeLibraryContents(
-  currentContents: Content[],
-  libraryId: number,
-  incomingContents: Content[],
-): Content[] {
-  const otherLibrariesContents = currentContents.filter(
-    (content) => content.library_id !== libraryId,
-  );
+function mergeLibraryContents(currentContents: Content[], libraryId: number, incomingContents: Content[]): Content[] {
+  const otherLibrariesContents = currentContents.filter((content) => content.library_id !== libraryId);
   const uniqueIncoming = new Map(incomingContents.map((content) => [content.id, content]));
   return [...otherLibrariesContents, ...uniqueIncoming.values()];
 }
@@ -134,19 +128,13 @@ export function useDataLoader(): UseDataLoaderReturn {
           try {
             allContents = await getContentsBulk(libraryIds);
           } catch (bulkError) {
-            console.error(
-              "[useDataLoader] Bulk content load failed, falling back to per-library loading:",
-              bulkError,
-            );
+            console.error("[useDataLoader] Bulk content load failed, falling back to per-library loading:", bulkError);
             for (const library of libraries) {
               try {
                 const contents = await getContents(library.id);
                 allContents.push(...contents);
               } catch (err) {
-                console.error(
-                  `[useDataLoader] Failed to load contents for library ${library.id}:`,
-                  err,
-                );
+                console.error(`[useDataLoader] Failed to load contents for library ${library.id}:`, err);
               }
             }
           }
@@ -180,10 +168,7 @@ export function useDataLoader(): UseDataLoaderReturn {
    * Uses request ID to ignore stale results when called rapidly.
    */
   const reloadLibraryContents = useCallback(
-    async (
-      libraryId: number,
-      options: { trackNewClipboardContent?: boolean } = {},
-    ): Promise<void> => {
+    async (libraryId: number, options: { trackNewClipboardContent?: boolean } = {}): Promise<void> => {
       if (!isTauriEnvironment()) {
         return;
       }
@@ -193,9 +178,7 @@ export function useDataLoader(): UseDataLoaderReturn {
       const requestId = ++reloadRequestIdRef.current;
 
       const oldContentIds = new Set(
-        currentState.contents
-          .filter((content) => content.library_id === libraryId)
-          .map((content) => content.id),
+        currentState.contents.filter((content) => content.library_id === libraryId).map((content) => content.id),
       );
 
       try {
@@ -236,9 +219,7 @@ export function useDataLoader(): UseDataLoaderReturn {
     }
 
     const { libraries, selectedLibraryId } = useAppStore.getState();
-    const clipboardLibrary = libraries.find(
-      (library) => library.library_type === LIBRARY_TYPE_CLIPBOARD,
-    );
+    const clipboardLibrary = libraries.find((library) => library.library_type === LIBRARY_TYPE_CLIPBOARD);
 
     if (!clipboardLibrary) {
       await loadAllData();
@@ -338,10 +319,7 @@ export function useDataLoader(): UseDataLoaderReturn {
       getContents(currentId)
         .then((contents) => {
           const latestSelectedLibraryId = useAppStore.getState().selectedLibraryId;
-          if (
-            requestId !== librarySwitchRequestIdRef.current ||
-            latestSelectedLibraryId !== currentId
-          ) {
+          if (requestId !== librarySwitchRequestIdRef.current || latestSelectedLibraryId !== currentId) {
             return;
           }
 
@@ -359,9 +337,5 @@ export function useDataLoader(): UseDataLoaderReturn {
     };
   }, [selectedLibraryId]);
 
-  return {
-    isLoading,
-    error,
-    refetch: () => loadAllData(true),
-  };
+  return { isLoading, error, refetch: () => loadAllData(true) };
 }

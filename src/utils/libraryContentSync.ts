@@ -2,7 +2,7 @@ import type { Content } from "../types";
 
 export function mergeRefreshedLibrariesContents(
   existingContents: Content[],
-  refreshedContents: Content[]
+  refreshedContents: Content[],
 ): Content[] {
   const refreshedLibraryIds = new Set(refreshedContents.map((content) => content.library_id));
   if (refreshedLibraryIds.size === 0) {

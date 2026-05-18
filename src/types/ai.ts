@@ -1,11 +1,6 @@
 ﻿export type AiProviderType = "openai" | "anthropic" | "openrouter" | "ollama" | "custom";
 
-export type AiFunctionType =
-  | "translation"
-  | "writing_improve"
-  | "prompt_optimize"
-  | "tiktok_script"
-  | "x_post";
+export type AiFunctionType = "translation" | "writing_improve" | "prompt_optimize" | "tiktok_script" | "x_post";
 
 export interface CustomAiFunctionConfig {
   id: string;
@@ -105,7 +100,7 @@ function getTranslationLanguagesSummary(params: AiTranslationParams): string {
 
 export function buildDefaultTranslationSystemPrompt(params: AiTranslationParams): string {
   return `You are a professional translation assistant. Translate accurately and preserve meaning. Produce translations following priority languages: ${getTranslationLanguagesSummary(
-    params
+    params,
   )}. Do NOT add language code prefixes or labels to the output. Provide clean translation text only.`;
 }
 
@@ -133,7 +128,7 @@ export function buildDefaultXPostSystemPrompt(params: AiXPostParams): string {
 
 export function getDefaultAiSystemPrompt(
   functionType: AiFunctionType,
-  functionParams: AiEngineConfig["function_params"]
+  functionParams: AiEngineConfig["function_params"],
 ): string {
   switch (functionType) {
     case "translation":
@@ -151,7 +146,7 @@ export function getDefaultAiSystemPrompt(
 
 export function getEffectiveAiSystemPrompt(
   functionType: AiFunctionType,
-  functionParams: AiEngineConfig["function_params"]
+  functionParams: AiEngineConfig["function_params"],
 ): string {
   const override = functionParams[functionType].system_prompt_override?.trim();
   if (override) {
@@ -177,10 +172,7 @@ export interface AiTaskInput {
   input_text: string;
   provider: AiTaskProviderConfig;
   function_params: AiEngineConfig["function_params"];
-  custom_prompt?: {
-    system_prompt: string;
-    user_prompt: string;
-  } | null;
+  custom_prompt?: { system_prompt: string; user_prompt: string } | null;
 }
 
 export interface AiStartTaskResult {
@@ -223,28 +215,11 @@ export const DEFAULT_AI_ENGINE_CONFIG: AiEngineConfig = {
     x_post: { instance_id: null },
   },
   function_params: {
-    translation: {
-      target_languages_priority: ["en", "zh-CN", "ja"],
-      system_prompt_override: null,
-    },
-    writing_improve: {
-      tone: "friendly",
-      system_prompt_override: null,
-    },
-    prompt_optimize: {
-      output_format: "structured",
-      system_prompt_override: null,
-    },
-    tiktok_script: {
-      duration: "30s",
-      tone: "engaging",
-      system_prompt_override: null,
-    },
-    x_post: {
-      tone: "engaging",
-      max_length: "280",
-      system_prompt_override: null,
-    },
+    translation: { target_languages_priority: ["en", "zh-CN", "ja"], system_prompt_override: null },
+    writing_improve: { tone: "friendly", system_prompt_override: null },
+    prompt_optimize: { output_format: "structured", system_prompt_override: null },
+    tiktok_script: { duration: "30s", tone: "engaging", system_prompt_override: null },
+    x_post: { tone: "engaging", max_length: "280", system_prompt_override: null },
   },
   custom_functions: [],
 };

@@ -9,7 +9,7 @@ interface UseResolvedElementOptions {
 export function useResolvedElement<T extends HTMLElement>(
   resolveElement: () => T | null,
   dependencies: DependencyList,
-  options: UseResolvedElementOptions = {}
+  options: UseResolvedElementOptions = {},
 ): T | null {
   const { clearOnChange, maxRetries = 12 } = options;
   const [element, setElement] = useState<T | null>(null);

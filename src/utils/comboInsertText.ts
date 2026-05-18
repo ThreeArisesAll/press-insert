@@ -8,10 +8,7 @@ interface JoinComboTextPartsOptions {
   autoAppendSpace?: boolean;
 }
 
-export function joinComboTextParts(
-  parts: string[],
-  options: JoinComboTextPartsOptions = {}
-): string {
+export function joinComboTextParts(parts: string[], options: JoinComboTextPartsOptions = {}): string {
   const autoAppendSpace = options.autoAppendSpace ?? true;
   let combinedText = "";
 

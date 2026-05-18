@@ -35,10 +35,7 @@ export const en = {
     description: "Description",
   },
 
-  app: {
-    title: "Press Insert",
-    version: "v{{version}}",
-  },
+  app: { title: "Press Insert", version: "v{{version}}" },
 
   nav: {
     autoSpaceOn: "Auto-Space in Combo Insert Mode: On",
@@ -62,17 +59,9 @@ export const en = {
     switchLanguage: "Switch Language",
   },
 
-  windowBehavior: {
-    normal: "Normal",
-    minimizeToTray: "Minimize to Tray",
-    alwaysOnTop: "Always on Top",
-  },
+  windowBehavior: { normal: "Normal", minimizeToTray: "Minimize to Tray", alwaysOnTop: "Always on Top" },
 
-  theme: {
-    light: "Light",
-    dark: "Dark",
-    system: "System",
-  },
+  theme: { light: "Light", dark: "Dark", system: "System" },
 
   libraryList: {
     title: "All Libraries",
@@ -97,11 +86,7 @@ export const en = {
     createContent: "Create Content",
   },
 
-  loading: {
-    spinner: "Loading...",
-    content: "Loading content...",
-    libraries: "Loading libraries...",
-  },
+  loading: { spinner: "Loading...", content: "Loading content...", libraries: "Loading libraries..." },
 
   search: {
     placeholder: "Search...",
@@ -126,10 +111,7 @@ export const en = {
     noTags: "No tags available.",
   },
 
-  searchResults: {
-    noResults: "No matching content found.",
-    contentNotFound: "Content not found.",
-  },
+  searchResults: { noResults: "No matching content found.", contentNotFound: "Content not found." },
 
   contentList: {
     contentListAria: "Content list",
@@ -217,12 +199,7 @@ export const en = {
     imagePreview: "Image preview",
   },
 
-  fullTextEditor: {
-    title: "Full Text Editor",
-    closeAria: "Close full text editor",
-    cancel: "Cancel",
-    save: "Save",
-  },
+  fullTextEditor: { title: "Full Text Editor", closeAria: "Close full text editor", cancel: "Cancel", save: "Save" },
 
   deleteContent: {
     titleSingular: "Delete Content",
@@ -255,10 +232,8 @@ export const en = {
     title: "Create New Library",
     placeholder: "Enter library name...",
     charCount: "{{length}}/50",
-    limitMessage:
-      "Free plan includes {{n}} custom library/libraries (current: {{current}}/{{limit}})",
-    upgradePrompt:
-      "You have reached the free plan limit. Upgrade to Premium to create more libraries.",
+    limitMessage: "Free plan includes {{n}} custom library/libraries (current: {{current}}/{{limit}})",
+    upgradePrompt: "You have reached the free plan limit. Upgrade to Premium to create more libraries.",
     cancel: "Cancel",
     create: "Create",
     creating: "Creating...",
@@ -288,15 +263,13 @@ export const en = {
 
   libraryImportExport: {
     title: "Import / Export Data",
-    premiumGate:
-      "Import and export are unavailable on the free plan. Please activate your license to continue.",
+    premiumGate: "Import and export are unavailable on the free plan. Please activate your license to continue.",
     description:
       "Export all custom libraries as a ZIP bundle (JSON + media files), or import ZIP/CPQ and apply incremental updates or full overwrite.",
     exportZip: "Export ZIP",
     exportZipDesc: "Full export bundle of all custom libraries and media",
     importFile: "Import File",
-    importFileDesc:
-      "Auto-detect Press Insert ZIP or CopyQ .cpq, then choose incremental or overwrite",
+    importFileDesc: "Auto-detect Press Insert ZIP or CopyQ .cpq, then choose incremental or overwrite",
     choosePrompt: "Choose a Press Insert ZIP file or CopyQ .cpq export file:",
     chooseFile: "Choose a File",
     noFile: "No file selected.",
@@ -318,10 +291,8 @@ export const en = {
     exportSuccess: "Export completed successfully.",
     exportFallbackSuccess: "Export completed successfully (fallback mode).",
     importError: "Unsupported import file type. Please choose a .zip or .cpq file.",
-    importFormatError:
-      "Unsupported import format. Please choose a Press Insert ZIP file or CopyQ .cpq export.",
-    importInvalidError:
-      "Invalid import file. Please choose a Press Insert ZIP file or CopyQ .cpq export.",
+    importFormatError: "Unsupported import format. Please choose a Press Insert ZIP file or CopyQ .cpq export.",
+    importInvalidError: "Invalid import file. Please choose a Press Insert ZIP file or CopyQ .cpq export.",
     importSuccess: "Import completed successfully.",
     resultLibraries: "Libraries: {{count}}",
     resultContents: "Contents: {{count}}",
@@ -436,8 +407,7 @@ export const en = {
     description: "Unlock all premium features and boost your productivity.",
     featureDesc: 'Unlock "{{feature}}" for the complete experience.',
     featureUnlimitedLibraries: "Unlimited Custom Libraries",
-    featureUnlimitedLibrariesDesc:
-      "Create any number of custom content libraries to better organize your content.",
+    featureUnlimitedLibrariesDesc: "Create any number of custom content libraries to better organize your content.",
     featurePrioritySupport: "Priority Support",
     featurePrioritySupportDesc: "Get faster technical support responses.",
     featureEarlyAccess: "Early Access to Features",
@@ -482,8 +452,7 @@ export const en = {
     errorDialogTitle: "AI Action Error",
     unexpectedErrorTitle: "Unexpected AI Action Error",
     unexpectedError: "Something went wrong while processing the request.",
-    unexpectedErrorDesc:
-      "An unexpected error occurred. Please try again or contact support if the issue persists.",
+    unexpectedErrorDesc: "An unexpected error occurred. Please try again or contact support if the issue persists.",
     applying: "Applying...",
     preparingResponse: "Preparing response...",
     completed: "AI Action completed. Review the result below.",
@@ -530,10 +499,7 @@ export const en = {
     enterInsert: "INSERT",
   },
 
-  insertWindow: {
-    title: "Insert Window",
-    minimalAria: "Minimal insert window",
-  },
+  insertWindow: { title: "Insert Window", minimalAria: "Minimal insert window" },
 
   notification: {
     dismiss: "Dismiss notification",
@@ -542,9 +508,7 @@ export const en = {
     resolveFailed: "Unable to resolve *- trigger content.",
   },
 
-  tooltip: {
-    createContent: "Create Content",
-  },
+  tooltip: { createContent: "Create Content" },
 
   contentMedia: {
     remove: "REMOVE",
@@ -553,9 +517,7 @@ export const en = {
     textNotePlaceholder: "Add a text note (optional)",
   },
 
-  textarea: {
-    expandEditor: "Expand to full editor",
-  },
+  textarea: { expandEditor: "Expand to full editor" },
 
   templateVariables: {
     title: "Fill Template Variables",
@@ -611,11 +573,7 @@ export const en = {
     videoPlayer: "Video preview player",
   },
 
-  modalTemplate: {
-    close: "Close",
-    dialogFor: "Dialog for {{title}}",
-    dialogContent: "Dialog content and actions",
-  },
+  modalTemplate: { close: "Close", dialogFor: "Dialog for {{title}}", dialogContent: "Dialog content and actions" },
 
   select: {
     placeholder: "Select an option",
@@ -637,10 +595,7 @@ export const en = {
     shortcut: "Ctrl+Shift+L",
   },
 
-  libraryItem: {
-    rename: "Rename",
-    delete: "Delete",
-  },
+  libraryItem: { rename: "Rename", delete: "Delete" },
 
   settingsPrompts: {
     translation: "Translation",
@@ -654,8 +609,7 @@ export const en = {
     xPost: "X Post",
     xPostDesc: "Custom system prompt will override the built-in one.",
     defaultCustomFuncName: "Rewrite Assistant",
-    defaultCustomFuncDesc:
-      "Rewrite the current content with clearer wording while preserving meaning.",
+    defaultCustomFuncDesc: "Rewrite the current content with clearer wording while preserving meaning.",
   },
 
   customFunction: {

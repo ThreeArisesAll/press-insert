@@ -13,22 +13,15 @@ import { clearContentSelectionInStores } from "../../store/selectedContentSync";
  * Modal for confirming content deletion
  */
 export const DeleteContentModal: React.FC = () => {
-  const {
-    isDeleteContentModalOpen,
-    closeDeleteContentModal,
-    deletingContentId,
-    deletingContentIds,
-  } = useModalStore();
+  const { isDeleteContentModalOpen, closeDeleteContentModal, deletingContentId, deletingContentIds } = useModalStore();
   const contents = useContentStore((s) => s.contents);
   const setContents = useContentStore((s) => s.setContents);
   const { t } = useI18n();
 
   const resolvedDeletingContentIds =
-    deletingContentIds.length > 0
-      ? deletingContentIds
-      : deletingContentId !== null
-      ? [deletingContentId]
-      : [];
+    deletingContentIds.length > 0 ? deletingContentIds
+    : deletingContentId !== null ? [deletingContentId]
+    : [];
   const deletingContents = resolvedDeletingContentIds
     .map((contentId) => contents.find((content) => content.id === contentId) ?? null)
     .filter((content): content is NonNullable<typeof content> => content !== null);
@@ -74,26 +67,20 @@ export const DeleteContentModal: React.FC = () => {
         handleClose();
       }
     },
-    [isDeleteContentModalOpen, handleClose]
+    [isDeleteContentModalOpen, handleClose],
   );
 
-  useGlobalKeydown(handleGlobalKeyDown, {
-    enabled: isDeleteContentModalOpen,
-    priority: 110,
-  });
+  useGlobalKeydown(handleGlobalKeyDown, { enabled: isDeleteContentModalOpen, priority: 110 });
 
   if (!primaryDeletingContent) {
     return null;
   }
 
   const contentPreview =
-    primaryDeletingContent.content_type === "text"
-      ? primaryDeletingContent.text_value || ""
-      : primaryDeletingContent.content_type === "video"
-      ? t("deleteContent.video")
-      : primaryDeletingContent.content_type === "audio"
-      ? t("deleteContent.audio")
-      : t("deleteContent.image");
+    primaryDeletingContent.content_type === "text" ? primaryDeletingContent.text_value || ""
+    : primaryDeletingContent.content_type === "video" ? t("deleteContent.video")
+    : primaryDeletingContent.content_type === "audio" ? t("deleteContent.audio")
+    : t("deleteContent.image");
   const previewRapidIds = deletingContents.map((content) => getContentRapidId(content)).join(", ");
 
   return (
@@ -125,15 +112,14 @@ export const DeleteContentModal: React.FC = () => {
       <ModalSection>
         {/* Content preview */}
         <div className="p-4 bg-surface rounded-xl">
-          {isBulkDelete ? (
+          {isBulkDelete ?
             <>
               <p className="text-sm">{deletingContents.length} selected items</p>
               <p className="mt-2 text-sm text-foreground-variant truncate" title={previewRapidIds}>
                 {t("deleteContent.rapidIds")}: {previewRapidIds}
               </p>
             </>
-          ) : (
-            <>
+          : <>
               <p className="text-sm truncate" title={contentPreview}>
                 {contentPreview.slice(0, 100)}
                 {contentPreview.length > 100 ? "..." : ""}
@@ -142,14 +128,12 @@ export const DeleteContentModal: React.FC = () => {
                 {t("deleteContent.rapidId")}: {getContentRapidId(primaryDeletingContent)}
               </p>
             </>
-          )}
+          }
         </div>
 
         {/* Warning box */}
         <ModalAlert>
-          {isBulkDelete
-            ? t("deleteContent.warnPermanentPlural")
-            : t("deleteContent.warnPermanentSingular")}
+          {isBulkDelete ? t("deleteContent.warnPermanentPlural") : t("deleteContent.warnPermanentSingular")}
         </ModalAlert>
       </ModalSection>
     </ModalTemplate>

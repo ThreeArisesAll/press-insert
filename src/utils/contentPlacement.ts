@@ -126,17 +126,17 @@ function sortByPositionAndId(contents: Content[]): Content[] {
  */
 export function repositionContentsAfterStarToggle(
   contents: Content[],
-  updatedContent: Content
+  updatedContent: Content,
 ): Content[] {
   const remainingContents = contents.filter((content) => content.id !== updatedContent.id);
   const targetLibraryContents = remainingContents.filter(
-    (content) => content.library_id === updatedContent.library_id
+    (content) => content.library_id === updatedContent.library_id,
   );
   const starredContents = sortByPositionAndId(
-    targetLibraryContents.filter((content) => content.is_starred)
+    targetLibraryContents.filter((content) => content.is_starred),
   );
   const unstarredContents = sortByPositionAndId(
-    targetLibraryContents.filter((content) => !content.is_starred)
+    targetLibraryContents.filter((content) => !content.is_starred),
   );
 
   const reorderedLibraryContents = (
@@ -162,7 +162,7 @@ export function repositionContentsAfterStarToggle(
  */
 export function insertContentWithPositionShift(
   contents: Content[],
-  newContent: Content
+  newContent: Content,
 ): Content[] {
   const contentsWithoutNew = contents.filter((content) => content.id !== newContent.id);
 

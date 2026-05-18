@@ -24,9 +24,7 @@ export function useLibraryRefresh(): UseLibraryRefreshResult {
     try {
       const refreshedContents = await getContentsBulkApi(uniqueLibraryIds);
       const appState = useAppStore.getState();
-      const remainingContents = appState.contents.filter(
-        (content) => !uniqueLibraryIds.includes(content.library_id)
-      );
+      const remainingContents = appState.contents.filter((content) => !uniqueLibraryIds.includes(content.library_id));
 
       appState.setContents([...remainingContents, ...refreshedContents]);
     } catch (error) {
@@ -36,22 +34,15 @@ export function useLibraryRefresh(): UseLibraryRefreshResult {
 
   const replaceLibraryContents = useCallback((libraryId: number, libraryContents: Content[]) => {
     const appState = useAppStore.getState();
-    const remainingContents = appState.contents.filter(
-      (content) => content.library_id !== libraryId
-    );
+    const remainingContents = appState.contents.filter((content) => content.library_id !== libraryId);
     appState.setContents([...remainingContents, ...libraryContents]);
   }, []);
 
   const reloadAllDataAfterImport = useCallback(async () => {
     try {
       const refreshedLibraries = await invoke<Library[]>("get_libraries");
-      const refreshedContents = await getContentsBulkApi(
-        refreshedLibraries.map((library) => library.id)
-      );
-      const validSelectedId = getValidSelectedLibraryId(
-        refreshedLibraries,
-        useAppStore.getState().selectedLibraryId
-      );
+      const refreshedContents = await getContentsBulkApi(refreshedLibraries.map((library) => library.id));
+      const validSelectedId = getValidSelectedLibraryId(refreshedLibraries, useAppStore.getState().selectedLibraryId);
 
       setLibraries(refreshedLibraries);
       useAppStore.getState().setContents(refreshedContents);
@@ -61,9 +52,5 @@ export function useLibraryRefresh(): UseLibraryRefreshResult {
     }
   }, [setLibraries, setSelectedLibraryId]);
 
-  return {
-    reloadAllDataAfterImport,
-    replaceLibraryContents,
-    syncLibrariesContents,
-  };
+  return { reloadAllDataAfterImport, replaceLibraryContents, syncLibrariesContents };
 }

@@ -48,14 +48,14 @@ const buildDialogUrl = (
   requestId: string,
   variables: string[],
   maxHeight: number,
-  initialValues: TemplateValues
+  initialValues: TemplateValues,
 ): string => {
   const encodedVariables = encodeURIComponent(JSON.stringify(variables));
   const encodedInitialValues = encodeURIComponent(JSON.stringify(initialValues));
   return `/?view=template-variables&requestId=${encodeURIComponent(
-    requestId
+    requestId,
   )}&variables=${encodedVariables}&maxHeight=${encodeURIComponent(
-    String(maxHeight)
+    String(maxHeight),
   )}&initialValues=${encodedInitialValues}`;
 };
 
@@ -68,7 +68,7 @@ const closeExistingDialogWindow = async (): Promise<void> => {
 
 export async function requestTemplateVariablesDetached(
   variables: string[],
-  initialValues: TemplateValues = {}
+  initialValues: TemplateValues = {},
 ): Promise<TemplateValues | null> {
   if (variables.length === 0) {
     return {};
@@ -137,7 +137,7 @@ export async function requestTemplateVariablesDetached(
         return;
       }
       settle(event.payload.values ?? null);
-    }
+    },
   );
 
   const dialogWindow = new WebviewWindow(TEMPLATE_VARIABLES_WINDOW_LABEL, windowOptions);
@@ -171,7 +171,7 @@ export async function requestTemplateVariablesDetached(
 
 const positionDialogNearAnchor = async (
   dialogWindow: WebviewWindow,
-  context: FocusAnchorContext
+  context: FocusAnchorContext,
 ): Promise<boolean> => {
   try {
     const windowSize = await dialogWindow.outerSize();
@@ -184,7 +184,7 @@ const positionDialogNearAnchor = async (
   } catch (error) {
     console.error(
       "[TemplateVariablesDetachedDialog] Failed to position detached window near anchor:",
-      error
+      error,
     );
     return false;
   }

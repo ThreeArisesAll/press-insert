@@ -20,7 +20,7 @@ export function getTemplateVariableRequiredError(variable: string): string {
  */
 export function validateTemplateValues(
   variables: string[],
-  values: TemplateValues
+  values: TemplateValues,
 ): TemplateValuesValidationResult {
   const trimmedValues = trimTemplateValues(values);
   // Empty values are now allowed - they will be replaced with empty strings

@@ -59,10 +59,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
     full: "max-w-[90vw] mx-auto",
   }[maxWidth];
 
-  const titleAlignClass = {
-    left: "",
-    center: "text-center",
-  }[titleAlign];
+  const titleAlignClass = { left: "", center: "text-center" }[titleAlign];
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -77,18 +74,12 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
       return;
     }
 
-    const isComposing =
-      "isComposing" in event.nativeEvent && Boolean(event.nativeEvent.isComposing);
+    const isComposing = "isComposing" in event.nativeEvent && Boolean(event.nativeEvent.isComposing);
     if (isComposing) {
       return;
     }
 
-    if (
-      onConfirmShortcut &&
-      !isConfirmShortcutDisabled &&
-      (event.ctrlKey || event.metaKey) &&
-      event.key === "Enter"
-    ) {
+    if (onConfirmShortcut && !isConfirmShortcutDisabled && (event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
       onConfirmShortcut();
     }
@@ -101,9 +92,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
     }
 
     // Keep keyboard focus away from the close button by default.
-    const preferredTarget = contentElement.querySelector<HTMLElement>(
-      "[data-modal-autofocus], [autofocus]"
-    );
+    const preferredTarget = contentElement.querySelector<HTMLElement>("[data-modal-autofocus], [autofocus]");
 
     event.preventDefault();
 
@@ -116,9 +105,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   }, []);
 
   const fallbackDescription =
-    typeof title === "string"
-      ? t("modalTemplate.dialogFor", { title })
-      : t("modalTemplate.dialogContent");
+    typeof title === "string" ? t("modalTemplate.dialogFor", { title }) : t("modalTemplate.dialogContent");
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>
@@ -138,21 +125,13 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
             aria-modal="true"
             onKeyDown={handleKeyDown}
           >
-            <Dialog.Title
-              className={`text-lg font-bold uppercase text-foreground mb-4 ${titleAlignClass}`}
-            >
+            <Dialog.Title className={`text-lg font-bold uppercase text-foreground mb-4 ${titleAlignClass}`}>
               {title}
             </Dialog.Title>
-            <Dialog.Description className="sr-only">
-              {description ?? fallbackDescription}
-            </Dialog.Description>
+            <Dialog.Description className="sr-only">{description ?? fallbackDescription}</Dialog.Description>
 
             {showCloseButton && (
-              <Dialog.Close
-                className={MODAL_CLOSE_BUTTON_CLASS}
-                aria-label={closeAriaLabel}
-                data-modal-close-button
-              >
+              <Dialog.Close className={MODAL_CLOSE_BUTTON_CLASS} aria-label={closeAriaLabel} data-modal-close-button>
                 <X className="w-5 h-5" />
               </Dialog.Close>
             )}
@@ -186,27 +165,19 @@ export interface ModalActionsProps {
   className?: string;
 }
 
-export const ModalActions: React.FC<ModalActionsProps> = ({
-  children,
-  align = "right",
-  className = "",
-}) => {
+export const ModalActions: React.FC<ModalActionsProps> = ({ children, align = "right", className = "" }) => {
   const actionChildren = React.Children.toArray(children);
   const hasPairedActions = actionChildren.length === 2;
-  const alignClass = {
-    left: "justify-start",
-    center: "justify-center",
-    right: "justify-end",
-  }[align];
+  const alignClass = { left: "justify-start", center: "justify-center", right: "justify-end" }[align];
   const gapClass = hasPairedActions ? "gap-0" : "gap-2";
-  const renderedChildren = hasPairedActions
-    ? actionChildren.map((child, index) => {
+  const renderedChildren =
+    hasPairedActions ?
+      actionChildren.map((child, index) => {
         if (!React.isValidElement<{ className?: string }>(child)) {
           return child;
         }
 
-        const pairedCornerClass =
-          index === 0 ? "rounded-l-xl rounded-r-none" : "rounded-r-xl rounded-l-none";
+        const pairedCornerClass = index === 0 ? "rounded-l-xl rounded-r-none" : "rounded-r-xl rounded-l-none";
 
         return React.cloneElement(child, {
           className: [child.props.className, pairedCornerClass].filter(Boolean).join(" "),
@@ -214,11 +185,7 @@ export const ModalActions: React.FC<ModalActionsProps> = ({
       })
     : actionChildren;
 
-  return (
-    <div className={`flex items-center ${alignClass} ${gapClass} w-full ${className}`}>
-      {renderedChildren}
-    </div>
-  );
+  return <div className={`flex items-center ${alignClass} ${gapClass} w-full ${className}`}>{renderedChildren}</div>;
 };
 
 export interface ModalButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

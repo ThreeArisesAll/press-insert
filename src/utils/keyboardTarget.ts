@@ -10,7 +10,7 @@ const DEFAULT_BLOCKED_TAGS = ["INPUT", "TEXTAREA"];
  */
 export function shouldIgnoreKeyboardTarget(
   target: EventTarget | null,
-  options: KeyboardTargetOptions = {}
+  options: KeyboardTargetOptions = {},
 ): boolean {
   const element = target instanceof HTMLElement ? target : null;
   if (!element) {
@@ -18,7 +18,7 @@ export function shouldIgnoreKeyboardTarget(
   }
 
   const blockedTags = new Set(
-    (options.blockedTags ?? DEFAULT_BLOCKED_TAGS).map((tag) => tag.toUpperCase())
+    (options.blockedTags ?? DEFAULT_BLOCKED_TAGS).map((tag) => tag.toUpperCase()),
   );
 
   if (blockedTags.has(element.tagName.toUpperCase())) {

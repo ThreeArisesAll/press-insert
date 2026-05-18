@@ -33,11 +33,7 @@ const ASSEMBLE_KEY_HINTS: KeyHint[] = [
   { key: "Enter", label: "combokey-insert" },
 ];
 
-function getRapidIds(
-  comboState: ComboState,
-  selectedIds: number[],
-  currentIdBuffer: string
-): string {
+function getRapidIds(comboState: ComboState, selectedIds: number[], currentIdBuffer: string): string {
   const confirmedIds = selectedIds.join(" + ");
   const pendingId = currentIdBuffer;
 
@@ -61,7 +57,7 @@ function getStatusSubtext(
   isError: boolean,
   selectedCount: number,
   error: string | null,
-  t: (key: string) => string
+  t: (key: string) => string,
 ): string {
   if (isError) {
     return t("comboIndicator.notFound");
@@ -118,12 +114,8 @@ export function ComboIndicator({
 }: ComboIndicatorProps): ReactElement | null {
   const { t } = useI18n();
   const previewRef = useRef<HTMLPreElement>(null);
-  const backdropTransitionClass = showAnimation
-    ? "transition-opacity duration-200 transition-safe"
-    : "transition-none";
-  const surfaceTransitionClass = showAnimation
-    ? "transition-all duration-200 transition-safe"
-    : "transition-none";
+  const backdropTransitionClass = showAnimation ? "transition-opacity duration-200 transition-safe" : "transition-none";
+  const surfaceTransitionClass = showAnimation ? "transition-all duration-200 transition-safe" : "transition-none";
 
   useEffect(() => {
     const pre = previewRef.current;
@@ -196,9 +188,7 @@ export function ComboIndicator({
             `}
           >
             <p className="text-sm font-bold text-destructive">{error}</p>
-            <p className="text-xs text-foreground-variant">
-              {t("comboIndicator.escCancel")}, or continue typing
-            </p>
+            <p className="text-xs text-foreground-variant">{t("comboIndicator.escCancel")}, or continue typing</p>
           </div>
         )}
 

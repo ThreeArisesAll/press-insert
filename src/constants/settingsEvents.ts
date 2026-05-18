@@ -10,9 +10,6 @@ export function emitSettingsSyncEvent(): void {
     return;
   }
 
-  const detail: SettingsSyncDetail = {
-    source: "settings-center",
-    closedAt: Date.now(),
-  };
+  const detail: SettingsSyncDetail = { source: "settings-center", closedAt: Date.now() };
   window.dispatchEvent(new CustomEvent<SettingsSyncDetail>(SETTINGS_SYNC_EVENT, { detail }));
 }

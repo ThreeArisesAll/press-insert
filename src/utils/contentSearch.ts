@@ -9,7 +9,7 @@ export type SearchResultsSortMode = "current-library-manual" | "global-search-re
 const SEARCH_CONTENT_TYPE_VALUES: SearchContentType[] = ["text", "image", "video", "audio"];
 
 function normalizeSearchContentTypes(
-  contentTypes: SearchContentType[] | null | undefined
+  contentTypes: SearchContentType[] | null | undefined,
 ): SearchContentType[] {
   if (!Array.isArray(contentTypes)) {
     return [];
@@ -54,7 +54,7 @@ function normalizeUpdatedAt(updatedAt: number): number {
 export function sortContentsForSearchResults(
   a: Content,
   b: Content,
-  context: ContentSearchSortContext = {}
+  context: ContentSearchSortContext = {},
 ): number {
   const mode = context.mode ?? "global-search-recent";
   const starGroupOrder = compareContentStarGroup(a, b);
@@ -118,7 +118,7 @@ export function filterContentsForSearch(
   contents: Content[],
   filters: ContentSearchFilters,
   libraryNamesById: Map<number, string>,
-  sortContext: ContentSearchSortContext = {}
+  sortContext: ContentSearchSortContext = {},
 ): Content[] {
   const normalizedQuery = filters.query.trim().toLowerCase();
   const shouldMatchRapidId = filters.matchRapidId ?? true;

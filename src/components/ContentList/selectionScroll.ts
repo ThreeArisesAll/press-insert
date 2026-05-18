@@ -17,11 +17,7 @@ interface ResolveSelectionScrollRequestInput {
 
 const MIN_SCROLL_DELTA_PX = 0.5;
 
-const clampScrollTop = (
-  scrollTop: number,
-  scrollHeight: number,
-  viewportHeight: number
-): number => {
+const clampScrollTop = (scrollTop: number, scrollHeight: number, viewportHeight: number): number => {
   if (!Number.isFinite(scrollTop)) {
     return 0;
   }
@@ -67,20 +63,14 @@ export const resolveSelectionScrollRequest = ({
       return null;
     }
 
-    return {
-      align: "auto",
-      behavior: "smooth",
-    };
+    return { align: "auto", behavior: "smooth" };
   }
 
   if (rowTop >= viewportTop && rowTop < viewportBottom) {
     return null;
   }
 
-  return {
-    align: "start",
-    behavior: "smooth",
-  };
+  return { align: "start", behavior: "smooth" };
 };
 
 /**
@@ -121,20 +111,13 @@ export const resolveElementSelectionScrollTop = ({
     }
 
     if (rowBottom > viewportBottom + MIN_SCROLL_DELTA_PX) {
-      return clampScrollTop(
-        rowBottom - viewportHeight,
-        scrollContainer.scrollHeight,
-        viewportHeight
-      );
+      return clampScrollTop(rowBottom - viewportHeight, scrollContainer.scrollHeight, viewportHeight);
     }
 
     return null;
   }
 
-  if (
-    rowTop >= viewportTop - MIN_SCROLL_DELTA_PX &&
-    rowTop < viewportBottom - MIN_SCROLL_DELTA_PX
-  ) {
+  if (rowTop >= viewportTop - MIN_SCROLL_DELTA_PX && rowTop < viewportBottom - MIN_SCROLL_DELTA_PX) {
     return null;
   }
 

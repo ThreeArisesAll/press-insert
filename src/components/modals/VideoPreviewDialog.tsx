@@ -55,9 +55,7 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
           }}
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
-          <Dialog.Description className="sr-only">
-            {t("previewDialog.videoDesc")}
-          </Dialog.Description>
+          <Dialog.Description className="sr-only">{t("previewDialog.videoDesc")}</Dialog.Description>
 
           <Dialog.Close asChild>
             <button
@@ -94,12 +92,7 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
                 className="pointer-events-none absolute inset-0 flex items-center justify-center"
               >
                 <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 hover:scale-105">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    className="h-10 w-10"
-                  >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-10 w-10">
                     <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
                   </svg>
                 </span>

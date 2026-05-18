@@ -76,9 +76,7 @@ function lazyModal<TProps>(
 const LazyCreateLibraryModal = lazyModal((module) => module.CreateLibraryModal);
 const LazyRenameLibraryModal = lazyModal((module) => module.RenameLibraryModal);
 const LazyDeleteLibraryModal = lazyModal((module) => module.DeleteLibraryModal);
-const LazyLibraryImportExportWizardModal = lazyModal(
-  (module) => module.LibraryImportExportWizardModal,
-);
+const LazyLibraryImportExportWizardModal = lazyModal((module) => module.LibraryImportExportWizardModal);
 const LazySettingsCenterModal = lazyModal((module) => module.SettingsCenterModal);
 const LazyCreateContentModal = lazyModal((module) => module.CreateContentModal);
 const LazyEditContentModal = lazyModal((module) => module.EditContentModal);
@@ -128,13 +126,8 @@ const App = () => {
 
   const libraries = useLibraries();
   const contents = useContents();
-  const {
-    contentCountByLibrary,
-    currentContents,
-    customLibraryCount,
-    libraryById,
-    libraryListData,
-  } = useAppLibraryViewData();
+  const { contentCountByLibrary, currentContents, customLibraryCount, libraryById, libraryListData } =
+    useAppLibraryViewData();
   const selectedContentId = useContentStore((state) => state.selectedContentId);
   const dragState = useContentStore((state) => state.dragState);
 
@@ -218,8 +211,7 @@ const App = () => {
     [enqueueNotification],
   );
 
-  const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } =
-    useAiEngineConfig();
+  const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig();
 
   useInsertTimingLog();
 
@@ -239,12 +231,7 @@ const App = () => {
     setSearchMatchRapidId,
     setSearchQuery,
     setSearchScope,
-  } = useContentSearch({
-    contents,
-    currentLibraryContents: currentContents,
-    libraries,
-    selectedLibraryId,
-  });
+  } = useContentSearch({ contents, currentLibraryContents: currentContents, libraries, selectedLibraryId });
 
   const {
     handleLaunchAtStartupToggle,
@@ -254,15 +241,10 @@ const App = () => {
     pasteHotkeyMode,
   } = useDesktopSettings({ showAppNotice });
 
-  const { reloadAllDataAfterImport, replaceLibraryContents, syncLibrariesContents } =
-    useLibraryRefresh();
+  const { reloadAllDataAfterImport, replaceLibraryContents, syncLibrariesContents } = useLibraryRefresh();
 
-  const {
-    hideUserGuideOnStartup,
-    handleUserGuideModalClose,
-    handleOpenUserGuide,
-    isUserGuideModalOpen,
-  } = useUserGuidePreference();
+  const { hideUserGuideOnStartup, handleUserGuideModalClose, handleOpenUserGuide, isUserGuideModalOpen } =
+    useUserGuidePreference();
 
   // ========================================================================
   // Context Menu & Tauri Event Handling
@@ -283,9 +265,9 @@ const App = () => {
     "pi://lookup_failed",
     (event) => {
       const message =
-        typeof event.payload === "string" && event.payload.trim().length > 0
-          ? event.payload
-          : "Unable to resolve *- trigger content.";
+        typeof event.payload === "string" && event.payload.trim().length > 0 ?
+          event.payload
+        : "Unable to resolve *- trigger content.";
       showAppNotice(message, "error");
     },
     {
@@ -365,12 +347,7 @@ const App = () => {
   } = useContentListCalibration({ isLoading, isDataLoading });
 
   // Global keyboard shortcuts — called before early-return to maintain consistent hook order
-  useGlobalAppShortcuts({
-    isLicenseManagerOpen,
-    openCreateLibraryModal,
-    openCreateContentModal,
-    closeLicenseManager,
-  });
+  useGlobalAppShortcuts({ isLicenseManagerOpen, openCreateLibraryModal, openCreateContentModal, closeLicenseManager });
 
   // ========================================================================
   // Quick Insert & Combo Insert
@@ -410,12 +387,8 @@ const App = () => {
   // Library/Content Handlers
   // ========================================================================
 
-  const renamingLibraryInfo = renamingLibraryId
-    ? (libraryById.get(renamingLibraryId) ?? null)
-    : null;
-  const deletingLibraryInfo = deletingLibraryId
-    ? (libraryById.get(deletingLibraryId) ?? null)
-    : null;
+  const renamingLibraryInfo = renamingLibraryId ? (libraryById.get(renamingLibraryId) ?? null) : null;
+  const deletingLibraryInfo = deletingLibraryId ? (libraryById.get(deletingLibraryId) ?? null) : null;
 
   const handleSelectLibrary = useCallback(
     (libraryId: string) => {
@@ -508,13 +481,10 @@ const App = () => {
     [openDeleteLibraryModal],
   );
 
-  const handleMoveContent = useCallback(
-    async (contentIds: number[], _fromLibraryId: number, toLibraryId: number) => {
-      await moveContentsBetweenLibraries(contentIds, toLibraryId);
-      clearContentSelectionInStores();
-    },
-    [],
-  );
+  const handleMoveContent = useCallback(async (contentIds: number[], _fromLibraryId: number, toLibraryId: number) => {
+    await moveContentsBetweenLibraries(contentIds, toLibraryId);
+    clearContentSelectionInStores();
+  }, []);
 
   const handleMoveContents = useCallback(async (contentIds: number[], toLibraryId: number) => {
     await moveContentsBetweenLibraries(contentIds, toLibraryId);
@@ -524,10 +494,7 @@ const App = () => {
   const handleReorderLibraries = useCallback(
     (reorderedLibraries: Library[]) => {
       const orderedLibraries = orderLibrariesForDisplay(reorderedLibraries);
-      const normalizedLibraries = orderedLibraries.map((library, index) => ({
-        ...library,
-        position: index,
-      }));
+      const normalizedLibraries = orderedLibraries.map((library, index) => ({ ...library, position: index }));
 
       setAppLibraries(normalizedLibraries);
 
@@ -535,9 +502,7 @@ const App = () => {
         try {
           await Promise.all(
             normalizedLibraries.map((library, index) =>
-              invoke("update_library_position", {
-                input: { id: library.id, position: index },
-              }),
+              invoke("update_library_position", { input: { id: library.id, position: index } }),
             ),
           );
         } catch (error) {
@@ -559,9 +524,7 @@ const App = () => {
       const appState = useAppStore.getState();
       const currentLibraryContents = getContentsByLibraryId(appState.contents, libraryId);
 
-      const currentPositionById = new Map(
-        currentLibraryContents.map((content) => [content.id, content.position]),
-      );
+      const currentPositionById = new Map(currentLibraryContents.map((content) => [content.id, content.position]));
 
       const changedPositions = updatedContents
         .filter((content) => currentPositionById.get(content.id) !== content.position)
@@ -590,10 +553,7 @@ const App = () => {
   if (isLoading || isDataLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <LoadingState
-          type="spinner"
-          message={dataLoadError ? `Error: ${dataLoadError}` : t("loading.spinner")}
-        />
+        <LoadingState type="spinner" message={dataLoadError ? `Error: ${dataLoadError}` : t("loading.spinner")} />
       </div>
     );
   }
@@ -618,9 +578,7 @@ const App = () => {
           onThemeChange={handleThemeChange}
           onWindowBehaviorChange={handleWindowBehaviorChange}
           onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
-          onToggleContentItemTooltip={() =>
-            setContentItemTooltipEnabled(!contentItemTooltipEnabled)
-          }
+          onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
           onUserGuideClick={handleOpenUserGuide}
           onLicenseClick={openLicenseManager}
           onOpenSettings={openSettingsCenter}
@@ -679,9 +637,9 @@ const App = () => {
             data-testid="content-list-area"
             className="flex-1 py-4 pl-4 overflow-hidden relative z-0"
           >
-            {libraries.length === 0 ? (
+            {libraries.length === 0 ?
               <EmptyState type="no-libraries" onCreateLibrary={openCreateLibraryModal} />
-            ) : isSearchActive ? (
+            : isSearchActive ?
               <Suspense fallback={null}>
                 <LazySearchResultsList
                   results={searchResults}
@@ -693,10 +651,9 @@ const App = () => {
                   onSelectResult={handleSelectSearchResult}
                 />
               </Suspense>
-            ) : currentContents.length === 0 ? (
+            : currentContents.length === 0 ?
               <EmptyState type="no-contents" />
-            ) : (
-              <ContentList
+            : <ContentList
                 contents={currentContents}
                 libraryId={selectedLibraryId || 0}
                 aiEngineConfig={aiEngineConfig}
@@ -705,7 +662,7 @@ const App = () => {
                 errorMessage={dragState.errorMessage}
                 showContentItemTooltip={contentItemTooltipEnabled}
               />
-            )}
+            }
 
             <Suspense fallback={null}>
               {isContentListCalibrationOpen && showContentListCalibrationOverlay && (
@@ -716,10 +673,7 @@ const App = () => {
         </div>
 
         {/* Floating create content button */}
-        <CreateContentButton
-          isVisible={selectedLibraryId !== null}
-          onCreateContent={handleCreateContent}
-        />
+        <CreateContentButton isVisible={selectedLibraryId !== null} onCreateContent={handleCreateContent} />
 
         {/* Calibration panel */}
         <Suspense fallback={null}>
@@ -751,9 +705,7 @@ const App = () => {
               pasteHotkeyMode={pasteHotkeyMode}
               onPasteHotkeyModeChange={handlePasteHotkeyModeChange}
               contentItemTooltipEnabled={contentItemTooltipEnabled}
-              onToggleContentItemTooltip={() =>
-                setContentItemTooltipEnabled(!contentItemTooltipEnabled)
-              }
+              onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
               theme={theme}
               onThemeChange={handleThemeChange}
               onOpenImportExportWizard={openImportExportWizard}
@@ -791,9 +743,7 @@ const App = () => {
             <LazyRenameLibraryModal
               isOpen={isRenameLibraryModalOpen}
               onClose={closeRenameLibraryModal}
-              onRenameLibrary={(libraryId, name) =>
-                handleRenameLibrary(parseInt(libraryId, 10), name)
-              }
+              onRenameLibrary={(libraryId, name) => handleRenameLibrary(parseInt(libraryId, 10), name)}
               libraryId={renamingLibraryId?.toString() || ""}
               libraryName={renamingLibraryInfo?.name || ""}
             />

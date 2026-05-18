@@ -37,7 +37,7 @@ function flushPendingTextParts(
   parts: ComboInsertPart[],
   previewParts: string[],
   templateTextParts: string[],
-  autoAppendSpace: boolean
+  autoAppendSpace: boolean,
 ): void {
   if (pendingTextParts.length === 0) {
     return;
@@ -60,12 +60,9 @@ function flushPendingTextParts(
  */
 export async function executeContentInsert(
   contentId: number,
-  options: ExecuteContentInsertOptions = {}
+  options: ExecuteContentInsertOptions = {},
 ): Promise<CopyPasteResult | null> {
-  const content =
-    options.content ??
-    useAppStore.getState().contents.find((item) => item.id === contentId) ??
-    null;
+  const content = options.content ?? useAppStore.getState().contents.find((item) => item.id === contentId) ?? null;
 
   const templateValues = await resolveTemplateValuesForContent(content);
   if (templateValues === null) {
@@ -80,7 +77,7 @@ export async function executeContentInsert(
  */
 export function buildOrderedContentInsertPayload(
   contents: Array<Content | null | undefined>,
-  options: { autoAppendSpace?: boolean } = {}
+  options: { autoAppendSpace?: boolean } = {},
 ): OrderedContentInsertPayload {
   const autoAppendSpace = options.autoAppendSpace ?? useAppStore.getState().autoAppendComboSpace;
   const parts: ComboInsertPart[] = [];
@@ -97,13 +94,7 @@ export function buildOrderedContentInsertPayload(
     contentIds.push(content.rapid_id ?? content.id);
 
     if (isMediaContent(content)) {
-      flushPendingTextParts(
-        pendingTextParts,
-        parts,
-        previewParts,
-        templateTextParts,
-        autoAppendSpace
-      );
+      flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpace);
 
       if (content.content_type === "image") {
         const imagePath = content.image_path?.trim();
@@ -135,12 +126,7 @@ export function buildOrderedContentInsertPayload(
 
   flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpace);
 
-  return {
-    text: previewParts.join(""),
-    templateText: templateTextParts.join("\n"),
-    contentIds,
-    parts,
-  };
+  return { text: previewParts.join(""), templateText: templateTextParts.join("\n"), contentIds, parts };
 }
 
 /**
@@ -148,9 +134,7 @@ export function buildOrderedContentInsertPayload(
  */
 export async function executeOrderedInsertPayload(
   payload: OrderedContentInsertPayload,
-  options: Pick<ExecuteContentInsertOptions, "cancelledResult"> & {
-    templateValues?: TemplateValues;
-  } = {}
+  options: Pick<ExecuteContentInsertOptions, "cancelledResult"> & { templateValues?: TemplateValues } = {},
 ): Promise<CopyPasteResult | null> {
   if (payload.parts.length === 0) {
     return null;
@@ -158,9 +142,9 @@ export async function executeOrderedInsertPayload(
 
   const templateValues =
     options.templateValues ??
-    (payload.templateText.trim().length > 0
-      ? await resolveTemplateValuesForText(payload.templateText)
-      : EMPTY_TEMPLATE_VALUES);
+    (payload.templateText.trim().length > 0 ?
+      await resolveTemplateValuesForText(payload.templateText)
+    : EMPTY_TEMPLATE_VALUES);
 
   if (templateValues === null) {
     return options.cancelledResult ?? null;
@@ -175,7 +159,7 @@ export async function executeOrderedInsertPayload(
  */
 export async function executeOrderedContentInsert(
   contents: Array<Content | null | undefined>,
-  options: Pick<ExecuteContentInsertOptions, "cancelledResult"> = {}
+  options: Pick<ExecuteContentInsertOptions, "cancelledResult"> = {},
 ): Promise<CopyPasteResult | null> {
   const orderedContents = contents.filter((content): content is Content => Boolean(content));
   if (orderedContents.length === 0) {
@@ -202,15 +186,16 @@ export async function executeOrderedContentInsert(
 export function resolveOrderedSelectionMiddleClickInsert(
   clickedContentId: number,
   orderedSelectedContentIds: number[],
-  lookupContentById: (contentId: number) => Content | null | undefined
+  lookupContentById: (contentId: number) => Content | null | undefined,
 ): OrderedSelectionMiddleClickResolution {
   const shouldInsertOrderedSelection =
     orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(clickedContentId);
 
   return {
     shouldInsertOrderedSelection,
-    orderedContents: shouldInsertOrderedSelection
-      ? orderedSelectedContentIds
+    orderedContents:
+      shouldInsertOrderedSelection ?
+        orderedSelectedContentIds
           .map((selectedId) => lookupContentById(selectedId))
           .filter((content): content is Content => Boolean(content))
       : [],
@@ -219,20 +204,12 @@ export function resolveOrderedSelectionMiddleClickInsert(
 
 export function createComboPreviewItem(
   id: number,
-  content: Content
-): {
-  id: number;
-  content: Content;
-  isImage: boolean;
-  preview: string;
-} {
+  content: Content,
+): { id: number; content: Content; isImage: boolean; preview: string } {
   return {
     id,
     content,
     isImage: isMediaContent(content),
-    preview:
-      content.content_type === "text"
-        ? content.text_value || ""
-        : getMediaPlaceholder(content.content_type),
+    preview: content.content_type === "text" ? content.text_value || "" : getMediaPlaceholder(content.content_type),
   };
 }

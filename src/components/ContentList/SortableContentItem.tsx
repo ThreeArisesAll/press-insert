@@ -12,11 +12,7 @@
 
 import React, { useCallback, useMemo } from "react";
 import { useSortable } from "@dnd-kit/sortable";
-import type {
-  SortableContentItemProps,
-  ContentItemRenderConfig,
-  ContentItemActions,
-} from "./types";
+import type { SortableContentItemProps, ContentItemRenderConfig, ContentItemActions } from "./types";
 import { BaseContentItem } from "./BaseContentItem";
 
 /**
@@ -57,25 +53,17 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
 
     const { attributes, listeners, setNodeRef, transform, isDragging } = useSortable({
       id: sortableId,
-      data: {
-        content,
-        libraryId,
-        type: "content",
-      },
+      data: { content, libraryId, type: "content" },
       transition: null, // Disable sortable transition for lower drag CPU cost
     });
 
-    const shouldApplyUnifiedDragVisual =
-      (isDragging && hideWhileDragging) || isInActiveDragSelection;
+    const shouldApplyUnifiedDragVisual = (isDragging && hideWhileDragging) || isInActiveDragSelection;
 
     // Keep dragged item attached to pointer and let all members of an
     // active dragged multi-selection share the same hidden visual.
     const style = useMemo<React.CSSProperties>(
       () => ({
-        transform:
-          isDragging && transform
-            ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
-            : undefined,
+        transform: isDragging && transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
         zIndex: isDragging ? 10 : undefined,
         opacity: shouldApplyUnifiedDragVisual ? 0 : undefined,
         // Keep hidden drag-group rows from swallowing pointer hit-tests.
@@ -145,15 +133,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
 
     // Build action callbacks
     const actions = useMemo<ContentItemActions>(
-      () => ({
-        onToggleStar,
-        onEdit,
-        onInsert,
-        onMove,
-        onDelete,
-        onApplyAiResult,
-        onSaveAsNewContent,
-      }),
+      () => ({ onToggleStar, onEdit, onInsert, onMove, onDelete, onApplyAiResult, onSaveAsNewContent }),
       [onApplyAiResult, onDelete, onEdit, onInsert, onMove, onToggleStar, onSaveAsNewContent],
     );
 

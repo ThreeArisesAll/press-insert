@@ -96,16 +96,8 @@ const WINDOW_STATE_TRANSITION_DELAY_MS = 200;
  * });
  * ```
  */
-export function useQuickInsertWindow(
-  options: UseQuickInsertWindowOptions = {}
-): UseQuickInsertWindowReturn {
-  const {
-    onInsertPressed,
-    onWindowShown,
-    onWindowHidden,
-    onContentInserted,
-    enabled = true,
-  } = options;
+export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}): UseQuickInsertWindowReturn {
+  const { onInsertPressed, onWindowShown, onWindowHidden, onContentInserted, enabled = true } = options;
 
   // State
   const [state, setState] = useState<QuickInsertState>("hidden");
@@ -207,11 +199,7 @@ export function useQuickInsertWindow(
 
       try {
         const result = await executeContentInsert(contentId, {
-          cancelledResult: {
-            success: false,
-            message: "Insertion canceled.",
-            needs_manual_paste: false,
-          },
+          cancelledResult: { success: false, message: "Insertion canceled.", needs_manual_paste: false },
         });
         if (!result) {
           return { success: false, message: "Insertion canceled.", needs_manual_paste: false };
@@ -225,8 +213,7 @@ export function useQuickInsertWindow(
       } catch (error) {
         console.error("Failed to copy and paste content:", error);
         // Sanitize error message to avoid exposing sensitive system information
-        const errorMessage =
-          error instanceof Error ? error.message : "An unexpected error occurred";
+        const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred";
         const errorResult: CopyPasteResult = {
           success: false,
           message: `Copy failed: ${errorMessage}`,
@@ -242,7 +229,7 @@ export function useQuickInsertWindow(
         }
       }
     },
-    [onContentInserted]
+    [onContentInserted],
   );
 
   // Listen for Insert key events
@@ -307,9 +294,7 @@ export function useQuickInsertWindow(
 
         if (!isTauri) {
           // Pure browser environment, not an error
-          console.warn(
-            "[Dev] Running in browser mode (not Tauri) - Insert key listener not available"
-          );
+          console.warn("[Dev] Running in browser mode (not Tauri) - Insert key listener not available");
           return;
         }
 
@@ -341,20 +326,12 @@ export function useQuickInsertWindow(
       event.stopPropagation();
       void hideWindow();
     },
-    [hideWindow, state, inputMode]
+    [hideWindow, state, inputMode],
   );
 
   useGlobalKeydown(handleEscToHide, { enabled, priority: 80 });
 
-  return {
-    state,
-    foregroundWindow,
-    previousWindow,
-    showWindow,
-    hideWindow,
-    copyAndPasteContent,
-    isProcessing,
-  };
+  return { state, foregroundWindow, previousWindow, showWindow, hideWindow, copyAndPasteContent, isProcessing };
 }
 
 // ============================================================================

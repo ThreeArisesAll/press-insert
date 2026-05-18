@@ -146,63 +146,44 @@ export const NavBar: React.FC<NavBarProps> = ({
       <div className="flex items-center gap-2">
         <h1 className="text-md text-foreground">
           {t("app.title")}{" "}
-          <span className="text-xs text-foreground-variant">
-            {t("app.version", { version: APP_VERSION })}
-          </span>
+          <span className="text-xs text-foreground-variant">{t("app.version", { version: APP_VERSION })}</span>
         </h1>
       </div>
 
       <div className="flex items-center gap-3">
-        <Tooltip
-          content={autoAppendComboSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")}
-          placement="bottom"
-        >
+        <Tooltip content={autoAppendComboSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} placement="bottom">
           <button
             type="button"
             onClick={onToggleAutoAppendComboSpace}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${NAV_ICON_BUTTON_CLASS} ${
-              autoAppendComboSpace ? "text-primary" : "text-foreground"
-            }`}
+            className={`${NAV_ICON_BUTTON_CLASS} ${autoAppendComboSpace ? "text-primary" : "text-foreground"}`}
             aria-label={t("nav.toggleAutoSpace")}
             aria-pressed={autoAppendComboSpace}
           >
-            {autoAppendComboSpace ? (
+            {autoAppendComboSpace ?
               <AutoSpaceOn className="w-4 h-4" />
-            ) : (
-              <AutoSpaceOff className="w-4 h-4" />
-            )}
+            : <AutoSpaceOff className="w-4 h-4" />}
           </button>
         </Tooltip>
 
-        <Tooltip
-          content={contentItemTooltipEnabled ? t("nav.tooltipOn") : t("nav.tooltipOff")}
-          placement="bottom"
-        >
+        <Tooltip content={contentItemTooltipEnabled ? t("nav.tooltipOn") : t("nav.tooltipOff")} placement="bottom">
           <button
             type="button"
             onClick={onToggleContentItemTooltip}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${NAV_ICON_BUTTON_CLASS} ${
-              contentItemTooltipEnabled ? "text-primary" : "text-foreground"
-            }`}
+            className={`${NAV_ICON_BUTTON_CLASS} ${contentItemTooltipEnabled ? "text-primary" : "text-foreground"}`}
             aria-label={t("nav.toggleTooltip")}
             aria-pressed={contentItemTooltipEnabled}
           >
-            {contentItemTooltipEnabled ? (
+            {contentItemTooltipEnabled ?
               <ContentTooltipOn className="w-4 h-4" />
-            ) : (
-              <ContentTooltipOff className="w-4 h-4" />
-            )}
+            : <ContentTooltipOff className="w-4 h-4" />}
           </button>
         </Tooltip>
 
-        <Tooltip
-          content={t("nav.windowMode", { mode: t(getWindowBehaviorLabelKey()) })}
-          placement="bottom"
-        >
+        <Tooltip content={t("nav.windowMode", { mode: t(getWindowBehaviorLabelKey()) })} placement="bottom">
           <button
             type="button"
             onClick={handleWindowBehaviorToggle}
@@ -218,7 +199,9 @@ export const NavBar: React.FC<NavBarProps> = ({
         <Tooltip
           content={t("nav.theme", {
             mode: t(
-              theme === "light" ? "theme.light" : theme === "dark" ? "theme.dark" : "theme.system"
+              theme === "light" ? "theme.light"
+              : theme === "dark" ? "theme.dark"
+              : "theme.system",
             ),
           })}
           placement="bottom"
@@ -256,9 +239,7 @@ export const NavBar: React.FC<NavBarProps> = ({
               onClick={() => setLangOpen((prev) => !prev)}
               onFocus={blurOnFocus}
               onMouseDown={blurAfterClick}
-              className={`${NAV_ICON_BUTTON_CLASS} ${
-                langOpen ? "text-primary" : "text-foreground"
-              }`}
+              className={`${NAV_ICON_BUTTON_CLASS} ${langOpen ? "text-primary" : "text-foreground"}`}
               aria-label={t("nav.switchLanguage")}
               aria-expanded={langOpen}
             >
@@ -286,9 +267,7 @@ export const NavBar: React.FC<NavBarProps> = ({
                   setLangOpen(false);
                 }}
                 className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-3 ${
-                  locale === "zh-CN"
-                    ? "bg-secondary font-bold"
-                    : "text-foreground/70 hover:bg-primary"
+                  locale === "zh-CN" ? "bg-secondary font-bold" : "text-foreground/70 hover:bg-primary"
                 }`}
               >
                 <span>中文</span>
@@ -320,11 +299,9 @@ export const NavBar: React.FC<NavBarProps> = ({
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
             aria-label={t("nav.licenseStatus")}
           >
-            {isPremium ? (
+            {isPremium ?
               <CrownIcon className="w-4 h-4 text-primary" />
-            ) : (
-              <KeyIcon className="w-4 h-4" />
-            )}
+            : <KeyIcon className="w-4 h-4" />}
           </button>
         </Tooltip>
       </div>
@@ -371,7 +348,9 @@ export const ThemeToggleButton: React.FC<{
       aria-label={t("nav.toggleTheme")}
       title={t("nav.currentTheme", {
         mode: t(
-          theme === "light" ? "theme.light" : theme === "dark" ? "theme.dark" : "theme.system"
+          theme === "light" ? "theme.light"
+          : theme === "dark" ? "theme.dark"
+          : "theme.system",
         ),
       })}
     >

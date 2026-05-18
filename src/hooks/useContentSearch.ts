@@ -78,9 +78,7 @@ export function useContentSearch({
   }, [scopeContents]);
 
   useEffect(() => {
-    setSelectedSearchTags((previousTags) =>
-      previousTags.filter((tag) => availableSearchTags.includes(tag))
-    );
+    setSelectedSearchTags((previousTags) => previousTags.filter((tag) => availableSearchTags.includes(tag)));
   }, [availableSearchTags]);
 
   const isSearchActive = useMemo(() => {
@@ -92,14 +90,7 @@ export function useContentSearch({
       selectedTags: selectedSearchTags,
       selectedLibraryId,
     });
-  }, [
-    searchContentTypes,
-    searchMatchRapidId,
-    searchQuery,
-    searchScope,
-    selectedLibraryId,
-    selectedSearchTags,
-  ]);
+  }, [searchContentTypes, searchMatchRapidId, searchQuery, searchScope, selectedLibraryId, selectedSearchTags]);
 
   const searchResults = useMemo(() => {
     if (!isSearchActive) {
@@ -117,10 +108,7 @@ export function useContentSearch({
         selectedLibraryId,
       },
       libraryNamesById,
-      {
-        mode: searchResultsSortMode,
-        ...(searchScope === "global" ? { libraryOrderById } : {}),
-      }
+      { mode: searchResultsSortMode, ...(searchScope === "global" ? { libraryOrderById } : {}) },
     );
   }, [
     isSearchActive,

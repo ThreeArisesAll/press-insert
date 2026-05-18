@@ -24,26 +24,11 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
   const [hideOnStartup, setHideOnStartup] = useState(defaultHideOnStartup);
 
   const steps = [
-    {
-      title: t("userGuide.step1Title"),
-      description: <p>{t("userGuide.step1Desc")}</p>,
-    },
-    {
-      title: t("userGuide.step2Title"),
-      description: <p>{t("userGuide.step2Desc")}</p>,
-    },
-    {
-      title: t("userGuide.step3Title"),
-      description: <p>{t("userGuide.step3Desc")}</p>,
-    },
-    {
-      title: t("userGuide.step4Title"),
-      description: <p>{t("userGuide.step4Desc")}</p>,
-    },
-    {
-      title: t("userGuide.step5Title"),
-      description: <p>{t("userGuide.step5Desc")}</p>,
-    },
+    { title: t("userGuide.step1Title"), description: <p>{t("userGuide.step1Desc")}</p> },
+    { title: t("userGuide.step2Title"), description: <p>{t("userGuide.step2Desc")}</p> },
+    { title: t("userGuide.step3Title"), description: <p>{t("userGuide.step3Desc")}</p> },
+    { title: t("userGuide.step4Title"), description: <p>{t("userGuide.step4Desc")}</p> },
+    { title: t("userGuide.step5Title"), description: <p>{t("userGuide.step5Desc")}</p> },
   ];
 
   const handleNext = () => {
@@ -114,11 +99,9 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           <div
             key={index}
             className={`h-1 rounded-full transition-all duration-200 ${
-              index === currentStep
-                ? "w-8 bg-secondary"
-                : index < currentStep
-                ? "w-2 bg-secondary"
-                : "w-2 bg-surface-variant"
+              index === currentStep ? "w-8 bg-secondary"
+              : index < currentStep ? "w-2 bg-secondary"
+              : "w-2 bg-surface-variant"
             }`}
           />
         ))}

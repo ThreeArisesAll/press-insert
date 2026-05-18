@@ -99,13 +99,10 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
       } catch (err) {
         const message = err instanceof Error ? err.message : "Activation failed";
         setError(message);
-        return {
-          success: false,
-          message,
-        };
+        return { success: false, message };
       }
     },
-    [activateStoreLicense]
+    [activateStoreLicense],
   );
 
   const validateLicense = useCallback(async () => {

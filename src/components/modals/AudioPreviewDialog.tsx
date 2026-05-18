@@ -48,9 +48,7 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
           }}
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
-          <Dialog.Description className="sr-only">
-            {t("previewDialog.audioDesc")}
-          </Dialog.Description>
+          <Dialog.Description className="sr-only">{t("previewDialog.audioDesc")}</Dialog.Description>
 
           <Dialog.Close asChild>
             <button
@@ -67,13 +65,7 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
           </Dialog.Close>
 
           <div className="w-full max-w-[90vw] perfect-flat">
-            <audio
-              src={audioSrc}
-              controls
-              autoPlay
-              aria-label={t("previewDialog.audioPlayer")}
-              className="w-full"
-            />
+            <audio src={audioSrc} controls autoPlay aria-label={t("previewDialog.audioPlayer")} className="w-full" />
           </div>
         </Dialog.Content>
       </Dialog.Portal>

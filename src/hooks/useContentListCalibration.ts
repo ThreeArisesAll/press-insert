@@ -62,14 +62,14 @@ export function useContentListCalibration({
     clampNumber(
       getStoredNumber(CONTENT_LIST_BOTTOM_GAP_TARGET_KEY, CONTENT_LIST_BOTTOM_GAP_TARGET_DEFAULT),
       CONTENT_LIST_BOTTOM_GAP_TARGET_MIN,
-      CONTENT_LIST_BOTTOM_GAP_TARGET_MAX
-    )
+      CONTENT_LIST_BOTTOM_GAP_TARGET_MAX,
+    ),
   );
   const [isContentListCalibrationOpen, setIsContentListCalibrationOpen] = useState(() =>
-    getStoredBoolean(CONTENT_LIST_CALIBRATION_OPEN_KEY, false)
+    getStoredBoolean(CONTENT_LIST_CALIBRATION_OPEN_KEY, false),
   );
   const [showContentListCalibrationOverlay, setShowContentListCalibrationOverlay] = useState(() =>
-    getStoredBoolean(CONTENT_LIST_CALIBRATION_OVERLAY_KEY, true)
+    getStoredBoolean(CONTENT_LIST_CALIBRATION_OVERLAY_KEY, true),
   );
   const [contentListHeight, setContentListHeight] = useState(MIN_CONTENT_LIST_HEIGHT);
   const [contentListCalibrationMetrics, setContentListCalibrationMetrics] =
@@ -88,10 +88,7 @@ export function useContentListCalibration({
 
   // Persist overlay visibility
   useEffect(() => {
-    localStorage.setItem(
-      CONTENT_LIST_CALIBRATION_OVERLAY_KEY,
-      String(showContentListCalibrationOverlay)
-    );
+    localStorage.setItem(CONTENT_LIST_CALIBRATION_OVERLAY_KEY, String(showContentListCalibrationOverlay));
   }, [showContentListCalibrationOverlay]);
 
   // Ctrl+Shift+L toggles calibration panel
@@ -99,9 +96,7 @@ export function useContentListCalibration({
     const handleCalibrationToggle = (event: KeyboardEvent) => {
       const activeElement = document.activeElement as HTMLElement | null;
       const isTypingElement =
-        activeElement?.tagName === "INPUT" ||
-        activeElement?.tagName === "TEXTAREA" ||
-        activeElement?.isContentEditable;
+        activeElement?.tagName === "INPUT" || activeElement?.tagName === "TEXTAREA" || activeElement?.isContentEditable;
 
       if (isTypingElement) {
         return;
@@ -122,7 +117,7 @@ export function useContentListCalibration({
     const contentListArea = contentListAreaRef.current;
     if (!contentListArea) {
       setContentListHeight((currentHeight) =>
-        currentHeight === MIN_CONTENT_LIST_HEIGHT ? currentHeight : MIN_CONTENT_LIST_HEIGHT
+        currentHeight === MIN_CONTENT_LIST_HEIGHT ? currentHeight : MIN_CONTENT_LIST_HEIGHT,
       );
       return;
     }
@@ -133,21 +128,17 @@ export function useContentListCalibration({
       const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
       const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
       const paddingRight = Number.parseFloat(style.paddingRight) || 0;
-      const availableHeight = Math.floor(
-        Math.max(0, contentListArea.clientHeight - paddingTop - paddingBottom)
-      );
+      const availableHeight = Math.floor(Math.max(0, contentListArea.clientHeight - paddingTop - paddingBottom));
       const nextHeight = calculateContentListHeight(
         contentListArea.clientHeight,
         paddingTop,
         paddingBottom,
         MIN_CONTENT_LIST_HEIGHT,
-        contentListBottomGapTarget
+        contentListBottomGapTarget,
       );
       const actualBottomGap = Math.max(0, availableHeight - nextHeight);
 
-      setContentListHeight((currentHeight) =>
-        currentHeight === nextHeight ? currentHeight : nextHeight
-      );
+      setContentListHeight((currentHeight) => (currentHeight === nextHeight ? currentHeight : nextHeight));
 
       setContentListCalibrationMetrics({
         containerHeight: contentListArea.clientHeight,
@@ -175,7 +166,7 @@ export function useContentListCalibration({
 
   const handleTargetBottomGapChange = useCallback((value: number) => {
     setContentListBottomGapTarget(
-      clampNumber(value, CONTENT_LIST_BOTTOM_GAP_TARGET_MIN, CONTENT_LIST_BOTTOM_GAP_TARGET_MAX)
+      clampNumber(value, CONTENT_LIST_BOTTOM_GAP_TARGET_MIN, CONTENT_LIST_BOTTOM_GAP_TARGET_MAX),
     );
   }, []);
 

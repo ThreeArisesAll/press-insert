@@ -49,11 +49,7 @@ interface ContentDragRuntime {
 }
 
 function createEmptyContentDragRuntime(): ContentDragRuntime {
-  return {
-    sourceLibraryId: null,
-    pointerClientX: null,
-    pointerClientY: null,
-  };
+  return { sourceLibraryId: null, pointerClientX: null, pointerClientY: null };
 }
 
 /**
@@ -100,8 +96,9 @@ const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
 
   // Apply transform without Y-axis translation (horizontal only)
   const style = {
-    transform: transform
-      ? `translate3d(${transform.x}px, 0, 0)` // Lock Y to 0
+    transform:
+      transform ?
+        `translate3d(${transform.x}px, 0, 0)` // Lock Y to 0
       : undefined,
     opacity: isDragging ? 0.5 : 1,
     transition: isDragging ? "none" : undefined,
@@ -114,14 +111,15 @@ const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
       setNodeRef(node);
       registerItemNode(library.id, node);
     },
-    [library.id, registerItemNode, setNodeRef]
+    [library.id, registerItemNode, setNodeRef],
   );
 
   // Keep Enter as library selection/confirm key and prevent it from
   // activating keyboard-based sortable drag.
   const dndKeyDownListener = listeners?.onKeyDown;
-  const filteredDndListeners = library.isClipboardHistory
-    ? {}
+  const filteredDndListeners =
+    library.isClipboardHistory ?
+      {}
     : {
         ...listeners,
         onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
@@ -161,9 +159,7 @@ const SortableLibraryItem: React.FC<SortableLibraryItemProps> = ({
     <DroppableLibraryZone
       libraryId={libraryIdNum}
       isDraggingOver={
-        dragSourceLibraryId !== null &&
-        dragSourceLibraryId !== libraryIdNum &&
-        dragOverLibraryId === libraryIdNum
+        dragSourceLibraryId !== null && dragSourceLibraryId !== libraryIdNum && dragOverLibraryId === libraryIdNum
       }
     >
       {item}
@@ -193,17 +189,13 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const [libraryDragPreview, setLibraryDragPreview] = useState<{
     activeLibraryId: string | null;
     insertionIndex: number | null;
-  }>({
-    activeLibraryId: null,
-    insertionIndex: null,
-  });
+  }>({ activeLibraryId: null, insertionIndex: null });
   const [showLeftEdgeFade, setShowLeftEdgeFade] = useState(false);
   const [showRightEdgeFade, setShowRightEdgeFade] = useState(false);
   const [isAllLibrariesMenuOpen, setIsAllLibrariesMenuOpen] = useState(false);
   const [allLibrariesQuery, setAllLibrariesQuery] = useState("");
   const [isShiftPressed, setIsShiftPressed] = useState(false);
-  const [allLibrariesScrollContainer, setAllLibrariesScrollContainer] =
-    useState<HTMLUListElement | null>(null);
+  const [allLibrariesScrollContainer, setAllLibrariesScrollContainer] = useState<HTMLUListElement | null>(null);
   const stripViewportRef = useRef<HTMLDivElement>(null);
   const listStripRef = useRef<HTMLDivElement>(null);
   const allLibrariesMenuRef = useRef<HTMLDivElement>(null);
@@ -216,17 +208,12 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     dragCenterX: number | null;
     pointerClientX: number | null;
     pointerToCenterOffsetX: number | null;
-  }>({
-    activeLibraryId: null,
-    dragCenterX: null,
-    pointerClientX: null,
-    pointerToCenterOffsetX: null,
-  });
+  }>({ activeLibraryId: null, dragCenterX: null, pointerClientX: null, pointerToCenterOffsetX: null });
   const setProjectedLibraryReorderPlacement = useProjectedLibraryReorderStore(
-    (state) => state.setProjectedLibraryReorderPlacement
+    (state) => state.setProjectedLibraryReorderPlacement,
   );
   const clearProjectedLibraryReorderPlacement = useProjectedLibraryReorderStore(
-    (state) => state.clearProjectedLibraryReorderPlacement
+    (state) => state.clearProjectedLibraryReorderPlacement,
   );
   const resetContentDragRuntime = useCallback(() => {
     contentDragRuntimeRef.current = createEmptyContentDragRuntime();
@@ -239,7 +226,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         pointerClientY: getPointerClientYFromActivatorEvent(activatorEvent),
       };
     },
-    []
+    [],
   );
 
   useEffect(() => {
@@ -300,9 +287,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     if (!overId) return null;
     if (overId.startsWith("library-")) {
       const parsed = Number(overId.replace("library-", ""));
-      return Number.isNaN(parsed) || !libraries.some((lib) => Number(lib.id) === parsed)
-        ? null
-        : parsed;
+      return Number.isNaN(parsed) || !libraries.some((lib) => Number(lib.id) === parsed) ? null : parsed;
     }
     if (libraries.some((lib) => lib.id === overId)) {
       const parsed = Number(overId);
@@ -314,9 +299,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   // Use DnD monitor to track drag events
   useDndMonitor({
     onDragStart: (event) => {
-      const activeData = event.active.data.current as
-        | { type?: string; libraryId?: number }
-        | undefined;
+      const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
       if (activeData?.type === "content" && activeData?.libraryId !== undefined) {
         setDragSourceLibraryId(activeData.libraryId);
         setDragOverLibraryId(null);
@@ -333,14 +316,11 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           dragCenterX: initialDragCenterX,
           pointerClientX: initialPointerClientX,
           pointerToCenterOffsetX:
-            initialPointerClientX != null && initialDragCenterX != null
-              ? initialDragCenterX - initialPointerClientX
-              : null,
+            initialPointerClientX != null && initialDragCenterX != null ?
+              initialDragCenterX - initialPointerClientX
+            : null,
         };
-        setLibraryDragPreview({
-          activeLibraryId: String(event.active.id),
-          insertionIndex: null,
-        });
+        setLibraryDragPreview({ activeLibraryId: String(event.active.id), insertionIndex: null });
         computeAndApplyLibraryReorderProjection();
       } else {
         setDragSourceLibraryId(null);
@@ -350,21 +330,14 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       }
     },
     onDragMove: (event) => {
-      const activeData = event.active.data.current as
-        | { type?: string; libraryId?: number }
-        | undefined;
+      const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
       if (activeData?.type === "library") {
         setDragSourceLibraryId(null);
         setDragOverLibraryId(null);
-        const fallbackDragCenterX = getDraggedCenterX(
-          event.active.rect?.current,
-          event.delta?.x ?? 0
-        );
+        const fallbackDragCenterX = getDraggedCenterX(event.active.rect?.current, event.delta?.x ?? 0);
         const { pointerClientX, pointerToCenterOffsetX } = libraryDragRuntimeRef.current;
         const adjustedPointerDragCenterX =
-          pointerClientX != null && pointerToCenterOffsetX != null
-            ? pointerClientX + pointerToCenterOffsetX
-            : null;
+          pointerClientX != null && pointerToCenterOffsetX != null ? pointerClientX + pointerToCenterOffsetX : null;
         libraryDragRuntimeRef.current = {
           activeLibraryId: String(event.active.id),
           dragCenterX: adjustedPointerDragCenterX ?? fallbackDragCenterX,
@@ -411,10 +384,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       if (!previous.visible) {
         return previous;
       }
-      return {
-        ...previous,
-        visible: false,
-      };
+      return { ...previous, visible: false };
     });
   }, []);
   const resetLibraryReorderUi = useCallback(() => {
@@ -424,10 +394,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       pointerClientX: null,
       pointerToCenterOffsetX: null,
     };
-    setLibraryDragPreview({
-      activeLibraryId: null,
-      insertionIndex: null,
-    });
+    setLibraryDragPreview({ activeLibraryId: null, insertionIndex: null });
     hideLibraryDropLine();
   }, [hideLibraryDropLine]);
   const clearLibraryReorderProjection = useCallback(() => {
@@ -460,9 +427,9 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     libraryDragRuntimeRef.current = {
       ...libraryDragRuntimeRef.current,
       dragCenterX:
-        libraryDragRuntimeRef.current.pointerToCenterOffsetX != null
-          ? clientX + libraryDragRuntimeRef.current.pointerToCenterOffsetX
-          : clientX,
+        libraryDragRuntimeRef.current.pointerToCenterOffsetX != null ?
+          clientX + libraryDragRuntimeRef.current.pointerToCenterOffsetX
+        : clientX,
       pointerClientX: clientX,
     };
   }, []);
@@ -471,12 +438,8 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       return;
     }
 
-    const nextPointerClientX = Number.isNaN(clientX)
-      ? contentDragRuntimeRef.current.pointerClientX
-      : clientX;
-    const nextPointerClientY = Number.isNaN(clientY)
-      ? contentDragRuntimeRef.current.pointerClientY
-      : clientY;
+    const nextPointerClientX = Number.isNaN(clientX) ? contentDragRuntimeRef.current.pointerClientX : clientX;
+    const nextPointerClientY = Number.isNaN(clientY) ? contentDragRuntimeRef.current.pointerClientY : clientY;
 
     if (
       contentDragRuntimeRef.current.pointerClientX != null &&
@@ -495,34 +458,28 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       pointerClientY: nextPointerClientY,
     };
   }, []);
-  const autoScrollLibraryStrip = useCallback(
-    (pointerClientX: number | null, pointerClientY: number | null) => {
-      const strip = listStripRef.current;
-      if (!strip || pointerClientX == null || pointerClientY == null) {
-        return;
-      }
+  const autoScrollLibraryStrip = useCallback((pointerClientX: number | null, pointerClientY: number | null) => {
+    const strip = listStripRef.current;
+    if (!strip || pointerClientX == null || pointerClientY == null) {
+      return;
+    }
 
-      const stripRect = strip.getBoundingClientRect();
-      if (pointerClientY < stripRect.top || pointerClientY > stripRect.bottom) {
-        return;
-      }
+    const stripRect = strip.getBoundingClientRect();
+    if (pointerClientY < stripRect.top || pointerClientY > stripRect.bottom) {
+      return;
+    }
 
-      const autoScrollDelta = getLibraryAutoScrollDelta(pointerClientX, stripRect);
-      if (autoScrollDelta === 0) {
-        return;
-      }
+    const autoScrollDelta = getLibraryAutoScrollDelta(pointerClientX, stripRect);
+    if (autoScrollDelta === 0) {
+      return;
+    }
 
-      const maxScrollLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
-      const nextScrollLeft = Math.max(
-        0,
-        Math.min(strip.scrollLeft + autoScrollDelta, maxScrollLeft)
-      );
-      if (nextScrollLeft !== strip.scrollLeft) {
-        strip.scrollLeft = nextScrollLeft;
-      }
-    },
-    []
-  );
+    const maxScrollLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
+    const nextScrollLeft = Math.max(0, Math.min(strip.scrollLeft + autoScrollDelta, maxScrollLeft));
+    if (nextScrollLeft !== strip.scrollLeft) {
+      strip.scrollLeft = nextScrollLeft;
+    }
+  }, []);
   const computeLibraryInsertionIndex = useCallback(
     (activeLibraryId: string | null, dragCenterX: number | null): number | null => {
       if (!activeLibraryId) {
@@ -538,7 +495,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         },
       });
     },
-    [customLibraries]
+    [customLibraries],
   );
   const computeAndApplyLibraryReorderProjection = useCallback(() => {
     const { activeLibraryId, dragCenterX } = libraryDragRuntimeRef.current;
@@ -557,10 +514,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     const autoScrollDelta = getLibraryAutoScrollDelta(dragCenterX, stripRect);
     if (autoScrollDelta !== 0) {
       const maxScrollLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
-      const nextScrollLeft = Math.max(
-        0,
-        Math.min(strip.scrollLeft + autoScrollDelta, maxScrollLeft)
-      );
+      const nextScrollLeft = Math.max(0, Math.min(strip.scrollLeft + autoScrollDelta, maxScrollLeft));
       if (nextScrollLeft !== strip.scrollLeft) {
         strip.scrollLeft = nextScrollLeft;
       }
@@ -573,21 +527,12 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       return;
     }
 
-    setProjectedLibraryReorderPlacement({
-      activeLibraryId,
-      insertionIndex,
-    });
+    setProjectedLibraryReorderPlacement({ activeLibraryId, insertionIndex });
     setLibraryDragPreview((previous) => {
-      if (
-        previous.activeLibraryId === activeLibraryId &&
-        previous.insertionIndex === insertionIndex
-      ) {
+      if (previous.activeLibraryId === activeLibraryId && previous.insertionIndex === insertionIndex) {
         return previous;
       }
-      return {
-        activeLibraryId,
-        insertionIndex,
-      };
+      return { activeLibraryId, insertionIndex };
     });
   }, [
     clearProjectedLibraryReorderPlacement,
@@ -674,7 +619,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       const destinationIndex = resolveDestinationIndexFromInsertion(
         insertionIndex,
         activeIndex,
-        customLibraries.length
+        customLibraries.length,
       );
       if (destinationIndex === activeIndex) {
         hideLibraryDropLine();
@@ -706,12 +651,8 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         }
       }
 
-      const previousNode = previousLibrary
-        ? sortableItemNodesRef.current.get(previousLibrary.id) ?? null
-        : null;
-      const nextNode = nextLibrary
-        ? sortableItemNodesRef.current.get(nextLibrary.id) ?? null
-        : null;
+      const previousNode = previousLibrary ? (sortableItemNodesRef.current.get(previousLibrary.id) ?? null) : null;
+      const nextNode = nextLibrary ? (sortableItemNodesRef.current.get(nextLibrary.id) ?? null) : null;
       if (!previousNode && !nextNode) {
         hideLibraryDropLine();
         return;
@@ -734,21 +675,16 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         if (previous.visible && Math.abs(previous.left - left) < 0.5) {
           return previous;
         }
-        return {
-          visible: true,
-          left,
-        };
+        return { visible: true, left };
       });
     },
-    [customLibraries, hideLibraryDropLine]
+    [customLibraries, hideLibraryDropLine],
   );
   const visibleAllLibraries = useMemo(() => {
     if (!normalizedAllLibrariesQuery) {
       return libraries;
     }
-    return libraries.filter((library) =>
-      library.name.toLowerCase().includes(normalizedAllLibrariesQuery)
-    );
+    return libraries.filter((library) => library.name.toLowerCase().includes(normalizedAllLibrariesQuery));
   }, [libraries, normalizedAllLibrariesQuery]);
 
   const resolveActiveAllLibrariesScrollContainer = useCallback(() => {
@@ -806,7 +742,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       onSelectLibrary(libraryId);
       setIsAllLibrariesMenuOpen(false);
     },
-    [onSelectLibrary]
+    [onSelectLibrary],
   );
 
   const handleAllLibrariesSearchKeyDown = useCallback(
@@ -823,7 +759,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         handleSelectLibraryFromMenu(visibleAllLibraries[0].id);
       }
     },
-    [handleSelectLibraryFromMenu, visibleAllLibraries]
+    [handleSelectLibraryFromMenu, visibleAllLibraries],
   );
 
   const handleListWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
@@ -908,10 +844,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         return;
       }
 
-      selectedLibraryNode.scrollIntoView({
-        block: "nearest",
-        inline: "nearest",
-      });
+      selectedLibraryNode.scrollIntoView({ block: "nearest", inline: "nearest" });
       syncEdgeFades();
     });
 
@@ -963,7 +896,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
       autoScrollLibraryStrip(
         contentDragRuntimeRef.current.pointerClientX,
-        contentDragRuntimeRef.current.pointerClientY
+        contentDragRuntimeRef.current.pointerClientY,
       );
       frameId = requestAnimationFrame(updateFrame);
     };
@@ -976,12 +909,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         cancelAnimationFrame(frameId);
       }
     };
-  }, [
-    autoScrollLibraryStrip,
-    dragSourceLibraryId,
-    isShiftPressed,
-    libraryDragPreview.activeLibraryId,
-  ]);
+  }, [autoScrollLibraryStrip, dragSourceLibraryId, isShiftPressed, libraryDragPreview.activeLibraryId]);
 
   useEffect(() => {
     syncLibraryDropLine(libraryDragPreview.activeLibraryId, libraryDragPreview.insertionIndex);
@@ -1061,10 +989,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           style={listEdgeMaskStyle}
           onWheel={handleListWheel}
         >
-          <SortableContext
-            items={customLibraries.map((lib) => lib.id)}
-            strategy={horizontalListSortingStrategy}
-          >
+          <SortableContext items={customLibraries.map((lib) => lib.id)} strategy={horizontalListSortingStrategy}>
             <div className="flex items-center min-w-max rounded-md overflow-hidden">
               {clipboardLibrary && (
                 <SortableLibraryItem
@@ -1102,9 +1027,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           <div
             data-testid="library-drop-line-indicator"
             className="library-drop-line-indicator"
-            style={{
-              left: `${libraryDropLine.left}px`,
-            }}
+            style={{ left: `${libraryDropLine.left}px` }}
           />
         )}
       </div>
@@ -1127,9 +1050,9 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 } text-sm font-semibold perfect-flat transition-colors duration-200
                 border border-border/20
                 ${
-                  isAllLibrariesMenuOpen
-                    ? "bg-secondary text-background border-secondary"
-                    : "bg-surface text-foreground hover:bg-surface-variant"
+                  isAllLibrariesMenuOpen ?
+                    "bg-secondary text-background border-secondary"
+                  : "bg-surface text-foreground hover:bg-surface-variant"
                 }
               `}
             >
@@ -1160,10 +1083,9 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 />
               </div>
 
-              {visibleAllLibraries.length === 0 ? (
+              {visibleAllLibraries.length === 0 ?
                 <p className="p-3 text-xs text-foreground-variant">{t("libraryList.noResults")}</p>
-              ) : (
-                <div className="relative">
+              : <div className="relative">
                   <TopContentIndicator
                     scrollContainer={resolveActiveAllLibrariesScrollContainer()}
                     isEmpty={false}
@@ -1180,25 +1102,13 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                             className={`
                               w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat
                               flex items-center justify-between gap-3
-                              ${
-                                isSelected
-                                  ? "bg-secondary font-bold"
-                                  : "text-foreground/70 hover:bg-primary"
-                              }
+                              ${isSelected ? "bg-secondary font-bold" : "text-foreground/70 hover:bg-primary"}
                             `}
                           >
                             <span className="truncate">
-                              {library.isClipboardHistory
-                                ? t("libraryList.clipboardName")
-                                : library.name}
+                              {library.isClipboardHistory ? t("libraryList.clipboardName") : library.name}
                             </span>
-                            <span
-                              className={
-                                isSelected
-                                  ? "text-foreground font-bold"
-                                  : "text-foreground/70 text-xs"
-                              }
-                            >
+                            <span className={isSelected ? "text-foreground font-bold" : "text-foreground/70 text-xs"}>
                               ({library.contentCount})
                             </span>
                           </button>
@@ -1212,7 +1122,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                     backgroundColor="hsl(var(--surface-variant))"
                   />
                 </div>
-              )}
+              }
             </div>
           )}
         </div>

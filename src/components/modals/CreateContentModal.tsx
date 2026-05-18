@@ -38,18 +38,9 @@ type CreateContentInput = {
   note_text: string | null;
 };
 
-type PersistedPaths = {
-  imagePath: string | null;
-  videoPath: string | null;
-  audioPath: string | null;
-};
+type PersistedPaths = { imagePath: string | null; videoPath: string | null; audioPath: string | null };
 
-type TabConfig = {
-  type: ContentType;
-  label: string;
-  Icon: typeof Type;
-  className: string;
-};
+type TabConfig = { type: ContentType; label: string; Icon: typeof Type; className: string };
 
 const CONTENT_TYPE_TABS: TabConfig[] = [
   { type: "text", label: "Text", Icon: Type, className: "rounded-l-xl" },
@@ -223,13 +214,7 @@ export function CreateContentModal(): React.JSX.Element {
     setAudioPreviewUrl("");
     closeAllPreviewDialogs();
     clearAllFileInputs();
-  }, [
-    imagePreviewUrl,
-    videoPreviewUrl,
-    audioPreviewUrl,
-    closeAllPreviewDialogs,
-    clearAllFileInputs,
-  ]);
+  }, [imagePreviewUrl, videoPreviewUrl, audioPreviewUrl, closeAllPreviewDialogs, clearAllFileInputs]);
 
   const handleClose = useCallback(() => {
     resetForm();
@@ -367,31 +352,21 @@ export function CreateContentModal(): React.JSX.Element {
     };
   }, []);
 
-  const getHeadInsertionPosition = useCallback(
-    (existingContents: Content[], libraryId: number): number => {
-      const libraryContents = existingContents.filter(
-        (content) => content.library_id === libraryId,
-      );
-      const nonStarredContents = libraryContents.filter((content) => !content.is_starred);
-      if (nonStarredContents.length > 0) {
-        return Math.min(...nonStarredContents.map((content) => content.position));
-      }
-      const maxPosition = libraryContents.reduce(
-        (max, content) => Math.max(max, content.position),
-        -1,
-      );
-      return maxPosition + 1;
-    },
-    [],
-  );
+  const getHeadInsertionPosition = useCallback((existingContents: Content[], libraryId: number): number => {
+    const libraryContents = existingContents.filter((content) => content.library_id === libraryId);
+    const nonStarredContents = libraryContents.filter((content) => !content.is_starred);
+    if (nonStarredContents.length > 0) {
+      return Math.min(...nonStarredContents.map((content) => content.position));
+    }
+    const maxPosition = libraryContents.reduce((max, content) => Math.max(max, content.position), -1);
+    return maxPosition + 1;
+  }, []);
 
   const insertContentToStores = useCallback((newContent: Content) => {
     const contentStoreState = useContentStore.getState();
     const appStoreState = useAppStore.getState();
 
-    contentStoreState.setContents(
-      insertContentWithPositionShift(contentStoreState.contents, newContent),
-    );
+    contentStoreState.setContents(insertContentWithPositionShift(contentStoreState.contents, newContent));
     appStoreState.setContents(insertContentWithPositionShift(appStoreState.contents, newContent));
   }, []);
 
@@ -403,26 +378,26 @@ export function CreateContentModal(): React.JSX.Element {
     const parsedTags = parseTagsInput(tagsInput);
 
     if (contentType === "text" && textContent.length > MAX_TEXT_LENGTH) {
-      useNotificationStore.getState().enqueue({
-        message: `Text content exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`,
-        type: "error",
-      });
+      useNotificationStore
+        .getState()
+        .enqueue({
+          message: `Text content exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`,
+          type: "error",
+        });
       return;
     }
 
     if (noteText.length > MAX_TEXT_LENGTH) {
-      useNotificationStore.getState().enqueue({
-        message: `Note text exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`,
-        type: "error",
-      });
+      useNotificationStore
+        .getState()
+        .enqueue({ message: `Note text exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`, type: "error" });
       return;
     }
 
     if (parsedTags.length > MAX_TAGS_PER_CONTENT) {
-      useNotificationStore.getState().enqueue({
-        message: `Too many tags. Maximum is ${MAX_TAGS_PER_CONTENT}.`,
-        type: "error",
-      });
+      useNotificationStore
+        .getState()
+        .enqueue({ message: `Too many tags. Maximum is ${MAX_TAGS_PER_CONTENT}.`, type: "error" });
       return;
     }
 
@@ -490,9 +465,7 @@ export function CreateContentModal(): React.JSX.Element {
 
     if (isDesktopApp) {
       try {
-        const newContent = await invoke<Content>("create_content", {
-          input: createInput,
-        });
+        const newContent = await invoke<Content>("create_content", { input: createInput });
 
         let contentWithTags = newContent;
         if (parsedTags.length > 0) {
@@ -507,12 +480,8 @@ export function CreateContentModal(): React.JSX.Element {
           const refreshedContents = await getContents(selectedLibraryId);
           const contentStoreState = useContentStore.getState();
           const appStoreState = useAppStore.getState();
-          contentStoreState.setContents(
-            mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents),
-          );
-          appStoreState.setContents(
-            mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents),
-          );
+          contentStoreState.setContents(mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents));
+          appStoreState.setContents(mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents));
         } catch (refreshError) {
           console.error("Failed to refresh library after content creation:", refreshError);
           insertContentToStores(contentWithTags);
@@ -531,19 +500,9 @@ export function CreateContentModal(): React.JSX.Element {
     const timestamp = Math.floor(localId / 1000);
     const existingContents = useContentStore.getState().contents;
     const nextRapidId =
-      existingContents.reduce(
-        (maxId, content) => Math.max(maxId, content.rapid_id ?? content.id),
-        0,
-      ) + 1;
+      existingContents.reduce((maxId, content) => Math.max(maxId, content.rapid_id ?? content.id), 0) + 1;
     const insertionPosition = getHeadInsertionPosition(existingContents, selectedLibraryId);
-    const newContent = buildLocalContent(
-      localId,
-      timestamp,
-      nextRapidId,
-      insertionPosition,
-      parsedTags,
-      createInput,
-    );
+    const newContent = buildLocalContent(localId, timestamp, nextRapidId, insertionPosition, parsedTags, createInput);
 
     if (
       (contentType === "text" && !textContent.trim()) ||
@@ -605,7 +564,7 @@ export function CreateContentModal(): React.JSX.Element {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
-            {noteText.trim() ? (
+            {noteText.trim() ?
               <button
                 type="button"
                 onClick={() => setNoteText("")}
@@ -613,7 +572,7 @@ export function CreateContentModal(): React.JSX.Element {
               >
                 {t("contentMedia.remove")}
               </button>
-            ) : null}
+            : null}
           </div>
           <input
             type="text"
@@ -734,10 +693,7 @@ export function CreateContentModal(): React.JSX.Element {
                 aria-hidden="true"
                 className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
               />
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 flex items-center justify-center"
-              >
+              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
                 <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
               </span>
               <span
@@ -816,7 +772,7 @@ export function CreateContentModal(): React.JSX.Element {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-sm text-foreground">{t("createContent.tags")}</p>
-            {tagsInput.trim() ? (
+            {tagsInput.trim() ?
               <button
                 type="button"
                 onClick={() => setTagsInput("")}
@@ -824,7 +780,7 @@ export function CreateContentModal(): React.JSX.Element {
               >
                 {t("common.remove")}
               </button>
-            ) : null}
+            : null}
           </div>
           <input
             type="text"

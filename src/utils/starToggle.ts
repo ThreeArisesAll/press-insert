@@ -4,7 +4,7 @@ import { repositionContentsAfterStarToggle } from "./contentPlacement";
 
 export function resolveStarToggleTargetContentIds(
   contentId: number,
-  orderedSelectedContentIds: number[]
+  orderedSelectedContentIds: number[],
 ): number[] {
   if (orderedSelectedContentIds.includes(contentId)) {
     return [...orderedSelectedContentIds];
@@ -15,7 +15,7 @@ export function resolveStarToggleTargetContentIds(
 
 export function orderStarToggleTargetContentIds(
   targetContentIds: number[],
-  orderedVisibleContentIds: number[]
+  orderedVisibleContentIds: number[],
 ): number[] {
   if (targetContentIds.length <= 1) {
     return [...targetContentIds];
@@ -23,7 +23,7 @@ export function orderStarToggleTargetContentIds(
 
   const targetIdSet = new Set(targetContentIds);
   const orderedTargetContentIds = orderedVisibleContentIds.filter((contentId) =>
-    targetIdSet.has(contentId)
+    targetIdSet.has(contentId),
   );
 
   if (orderedTargetContentIds.length === targetContentIds.length) {
@@ -32,7 +32,7 @@ export function orderStarToggleTargetContentIds(
 
   const orderedTargetIdSet = new Set(orderedTargetContentIds);
   const missingTargetContentIds = targetContentIds.filter(
-    (contentId) => !orderedTargetIdSet.has(contentId)
+    (contentId) => !orderedTargetIdSet.has(contentId),
   );
 
   return [...orderedTargetContentIds, ...missingTargetContentIds];
@@ -40,7 +40,7 @@ export function orderStarToggleTargetContentIds(
 
 export function orderSearchResultStarToggleUpdates(
   targetContents: Content[],
-  sortMode: SearchResultsSortMode
+  sortMode: SearchResultsSortMode,
 ): Content[] {
   if (sortMode !== "global-search-recent") {
     return [...targetContents];
@@ -53,7 +53,7 @@ export function orderSearchResultStarToggleUpdates(
 
 export function getStarToggleActionLabel(
   targetContents: Content[],
-  t?: (key: string) => string
+  t?: (key: string) => string,
 ): string {
   const star = t ? t("contentItem.starTooltip") : "Star";
   const unstar = t ? t("contentItem.unstarTooltip") : "Unstar";
@@ -83,7 +83,7 @@ export function getStarToggleActionLabel(
 export function repositionContentsAfterStarToggles(
   contents: Content[],
   updatedContents: Content[],
-  targetContentIdsInOrder: number[]
+  targetContentIdsInOrder: number[],
 ): Content[] {
   const updatedContentById = new Map(updatedContents.map((content) => [content.id, content]));
   const orderedUpdatedContents = targetContentIdsInOrder

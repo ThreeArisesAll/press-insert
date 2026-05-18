@@ -2,12 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppStore, useContentStore, useLibraryStore, useModalStore } from "../../store";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { MoreContentIndicator, TopContentIndicator } from "../ScrollEdgeIndicators";
-import ModalTemplate, {
-  ModalActions,
-  ModalButton,
-  ModalFieldGroup,
-  ModalSection,
-} from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 
@@ -17,16 +12,14 @@ export interface MoveContentModalProps {
 
 export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveContent }) => {
   const { t } = useI18n();
-  const { isMoveContentModalOpen, closeMoveContentModal, movingContentId, movingContentIds } =
-    useModalStore();
+  const { isMoveContentModalOpen, closeMoveContentModal, movingContentId, movingContentIds } = useModalStore();
   const contents = useContentStore((state) => state.contents);
   const appLibraries = useAppStore((state) => state.libraries);
   const libraryStoreLibraries = useLibraryStore((state) => state.libraries);
   const [targetLibraryId, setTargetLibraryId] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [targetLibrariesScrollContainer, setTargetLibrariesScrollContainer] =
-    useState<HTMLDivElement | null>(null);
+  const [targetLibrariesScrollContainer, setTargetLibrariesScrollContainer] = useState<HTMLDivElement | null>(null);
 
   const libraries = appLibraries.length > 0 ? appLibraries : libraryStoreLibraries;
   const resolvedMovingContentIds = useMemo(() => {
@@ -48,9 +41,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     }
     // Mixed-library search selections can target any library that would move
     // at least one selected item somewhere new.
-    return libraries.filter((library) =>
-      movingContents.some((content) => content.library_id !== library.id)
-    );
+    return libraries.filter((library) => movingContents.some((content) => content.library_id !== library.id));
   }, [libraries, movingContents]);
   const contentCountsByLibrary = useMemo(() => {
     const counts = new Map<number, number>();
@@ -105,7 +96,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     try {
       await onMoveContent(
         movingContents.map((content) => content.id),
-        targetLibraryId
+        targetLibraryId,
       );
       closeMoveContentModal();
     } catch (error) {
@@ -121,13 +112,10 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
   }
 
   const previewText =
-    primaryMovingContent.content_type === "text"
-      ? primaryMovingContent.text_value ?? ""
-      : primaryMovingContent.content_type === "video"
-      ? "[Video]"
-      : primaryMovingContent.content_type === "audio"
-      ? "[Audio]"
-      : "[Image]";
+    primaryMovingContent.content_type === "text" ? (primaryMovingContent.text_value ?? "")
+    : primaryMovingContent.content_type === "video" ? "[Video]"
+    : primaryMovingContent.content_type === "audio" ? "[Audio]"
+    : "[Image]";
   const previewRapidIds = movingContents.map((content) => getContentRapidId(content)).join(", ");
   const isBulkMove = movingContents.length > 1;
   const isMoveDisabled = isSubmitting || targetLibraryId === null || movingContents.length === 0;
@@ -153,15 +141,14 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     >
       <ModalSection>
         <div className="rounded-xl bg-surface p-4">
-          {isBulkMove ? (
+          {isBulkMove ?
             <>
               <p className="text-sm">{movingContents.length} selected items</p>
               <p className="mt-2 truncate text-sm text-foreground-variant" title={previewRapidIds}>
                 {t("moveContent.rapidId")}: {previewRapidIds}
               </p>
             </>
-          ) : (
-            <>
+          : <>
               <p className="truncate text-sm" title={previewText}>
                 {previewText.slice(0, 100)}
                 {previewText.length > 100 ? "..." : ""}
@@ -170,14 +157,14 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                 {t("moveContent.rapidId")}: {getContentRapidId(primaryMovingContent)}
               </p>
             </>
-          )}
+          }
         </div>
 
         <ModalFieldGroup className="!space-y-2">
           <label id="move-content-target-library-label" className="text-sm text-foreground">
             {t("moveContent.targetLibrary")}
           </label>
-          {availableTargetLibraries.length > 0 ? (
+          {availableTargetLibraries.length > 0 ?
             <div className="relative overflow-hidden rounded-xl">
               <TopContentIndicator
                 scrollContainer={resolveActiveTargetLibrariesScrollContainer()}
@@ -205,24 +192,20 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                       className={`
                         flex w-full items-center justify-between gap-2 p-3 text-left text-sm transition-colors duration-200 perfect-flat
                         ${
-                          targetLibraryId === library.id
-                            ? "bg-secondary font-bold text-foreground"
-                            : "bg-surface text-foreground/70 hover:bg-primary"
+                          targetLibraryId === library.id ?
+                            "bg-secondary font-bold text-foreground"
+                          : "bg-surface text-foreground/70 hover:bg-primary"
                         }
                         ${isSubmitting ? "cursor-not-allowed opacity-50" : "cursor-pointer"}
                       `}
                     >
                       <span className="truncate text-foreground">
-                        {library.library_type === "clipboard"
-                          ? t("libraryList.clipboardName")
-                          : library.name}
+                        {library.library_type === "clipboard" ? t("libraryList.clipboardName") : library.name}
                       </span>
                       <span
                         aria-hidden="true"
                         className={
-                          targetLibraryId === library.id
-                            ? "font-bold text-foreground"
-                            : "text-sm text-foreground/70"
+                          targetLibraryId === library.id ? "font-bold text-foreground" : "text-sm text-foreground/70"
                         }
                       >
                         ({itemCount})
@@ -238,9 +221,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                 backgroundColor="hsl(var(--surface))"
               />
             </div>
-          ) : (
-            <ModalAlert>{t("moveContent.noLibrary")}</ModalAlert>
-          )}
+          : <ModalAlert>{t("moveContent.noLibrary")}</ModalAlert>}
         </ModalFieldGroup>
 
         {errorMessage && <ModalAlert>{errorMessage}</ModalAlert>}

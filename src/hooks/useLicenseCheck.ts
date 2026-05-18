@@ -19,26 +19,17 @@ export const useLicenseCheck = (currentCustomLibraryCount: number): UseLicenseCh
 
   const canCreateLibrary = isPremium || currentCustomLibraryCount < maxFreeLibraries;
 
-  const libraryCountText = isPremium
-    ? "Infinite"
-    : `${currentCustomLibraryCount}/${maxFreeLibraries}`;
+  const libraryCountText = isPremium ? "Infinite" : `${currentCustomLibraryCount}/${maxFreeLibraries}`;
 
   const showUpgradePrompt = () => {
     window.dispatchEvent(
       new CustomEvent("show-upgrade-prompt", {
-        detail: {
-          feature: `Custom library limit reached (${currentCustomLibraryCount}/${maxFreeLibraries})`,
-        },
-      })
+        detail: { feature: `Custom library limit reached (${currentCustomLibraryCount}/${maxFreeLibraries})` },
+      }),
     );
   };
 
-  return {
-    canCreateLibrary,
-    libraryCountText,
-    showUpgradePrompt,
-    isPremium,
-  };
+  return { canCreateLibrary, libraryCountText, showUpgradePrompt, isPremium };
 };
 
 export default useLicenseCheck;

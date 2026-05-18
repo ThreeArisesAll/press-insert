@@ -16,10 +16,7 @@ export type Locale = "zh-CN" | "en";
 
 const LOCALE_STORAGE_KEY = "press-insert-locale";
 
-const translations: Record<Locale, I18nMessages> = {
-  "zh-CN": zh,
-  en,
-};
+const translations: Record<Locale, I18nMessages> = { "zh-CN": zh, en };
 
 /**
  * Retrieve persisted locale from localStorage.
@@ -97,13 +94,10 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return value;
     },
-    [messages]
+    [messages],
   );
 
-  const ctx = useMemo<I18nContextValue>(
-    () => ({ locale, setLocale, t, messages }),
-    [locale, setLocale, t, messages]
-  );
+  const ctx = useMemo<I18nContextValue>(() => ({ locale, setLocale, t, messages }), [locale, setLocale, t, messages]);
 
   return <I18nContext.Provider value={ctx}>{children}</I18nContext.Provider>;
 };

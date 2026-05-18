@@ -10,11 +10,7 @@ export {
 
 export { useComboInsert, type ComboInsertCallbacks } from "./useComboInsert";
 
-export {
-  useQuickInsertWindow,
-  registerGlobalShortcut,
-  unregisterGlobalShortcut,
-} from "./useQuickInsertWindow";
+export { useQuickInsertWindow, registerGlobalShortcut, unregisterGlobalShortcut } from "./useQuickInsertWindow";
 export type {
   QuickInsertState,
   ForegroundWindowInfo,

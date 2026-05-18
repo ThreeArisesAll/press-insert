@@ -66,10 +66,7 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
       }
 
       if (
-        shouldIgnoreKeyboardTarget(event.target, {
-          blockedTags: QUICK_INSERT_BLOCKED_TAGS,
-          blockIfInsideDialog: true,
-        })
+        shouldIgnoreKeyboardTarget(event.target, { blockedTags: QUICK_INSERT_BLOCKED_TAGS, blockIfInsideDialog: true })
       ) {
         return;
       }
@@ -82,10 +79,7 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
 
       const { selectedContentIds } = useSelectionStore.getState();
       const orderedSelectedContents = selectedContentIds
-        .map(
-          (selectedId) =>
-            useAppStore.getState().contents.find((content) => content.id === selectedId) ?? null
-        )
+        .map((selectedId) => useAppStore.getState().contents.find((content) => content.id === selectedId) ?? null)
         .filter((content): content is NonNullable<typeof content> => Boolean(content));
 
       // Prevent event propagation to stop other handlers
@@ -94,10 +88,9 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
 
       // Fire async insert without blocking the synchronous event dispatch chain
       void (
-        orderedSelectedContents.length > 1
-          ? executeOrderedContentInsert(orderedSelectedContents)
-          : executeContentInsert(currentSelectedContentId)
-      )
+        orderedSelectedContents.length > 1 ?
+          executeOrderedContentInsert(orderedSelectedContents)
+        : executeContentInsert(currentSelectedContentId))
         .then((result) => {
           if (!result) return;
           onInserted?.(result);
@@ -107,7 +100,7 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
           onError?.(error);
         });
     },
-    [onInserted, onError]
+    [onInserted, onError],
   );
 
   useGlobalKeydown(handleKeyDown, { enabled, priority: 50 });

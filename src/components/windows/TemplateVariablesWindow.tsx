@@ -74,8 +74,7 @@ const parseWindowQuery = (): TemplateVariablesWindowQuery => {
   const params = new URLSearchParams(window.location.search);
   const rawMaxHeight = params.get("maxHeight");
   const parsedMaxHeight = Number(rawMaxHeight);
-  const maxHeight =
-    Number.isFinite(parsedMaxHeight) && parsedMaxHeight > 0 ? parsedMaxHeight : null;
+  const maxHeight = Number.isFinite(parsedMaxHeight) && parsedMaxHeight > 0 ? parsedMaxHeight : null;
   const variables = parseVariables(params.get("variables"));
 
   return {
@@ -123,10 +122,7 @@ export const TemplateVariablesWindow: React.FC = () => {
         return;
       }
 
-      const payload: TemplateVariablesResolvedPayload = {
-        requestId,
-        values: resolvedValues,
-      };
+      const payload: TemplateVariablesResolvedPayload = { requestId, values: resolvedValues };
       await emit(TEMPLATE_VARIABLES_RESOLVED_EVENT, payload);
       await closeCurrentWindow();
     },
@@ -189,8 +185,7 @@ export const TemplateVariablesWindow: React.FC = () => {
     try {
       const currentWindow = getCurrentWindow();
       const fallbackMaxHeight = Math.floor(
-        (window.screen?.availHeight || window.innerHeight || root.scrollHeight) *
-          FALLBACK_HEIGHT_RATIO,
+        (window.screen?.availHeight || window.innerHeight || root.scrollHeight) * FALLBACK_HEIGHT_RATIO,
       );
       const maxHeightLogical = Math.max(1, Math.floor(maxHeight ?? fallbackMaxHeight));
 
@@ -217,11 +212,9 @@ export const TemplateVariablesWindow: React.FC = () => {
       if (monitor) {
         const windowSize = await currentWindow.outerSize();
         const targetX =
-          monitor.workArea.position.x +
-          Math.max(0, Math.floor((monitor.workArea.size.width - windowSize.width) / 2));
+          monitor.workArea.position.x + Math.max(0, Math.floor((monitor.workArea.size.width - windowSize.width) / 2));
         const targetY =
-          monitor.workArea.position.y +
-          Math.max(0, Math.floor((monitor.workArea.size.height - windowSize.height) / 2));
+          monitor.workArea.position.y + Math.max(0, Math.floor((monitor.workArea.size.height - windowSize.height) / 2));
         await currentWindow.setPosition(new PhysicalPosition(targetX, targetY));
       }
     } catch {
@@ -275,9 +268,7 @@ export const TemplateVariablesWindow: React.FC = () => {
             });
         }}
       >
-        <h1 className="text-lg font-bold uppercase text-foreground">
-          {t("templateVariablesWindow.title")}
-        </h1>
+        <h1 className="text-lg font-bold uppercase text-foreground">{t("templateVariablesWindow.title")}</h1>
       </div>
 
       <div className="min-h-0">
@@ -287,10 +278,7 @@ export const TemplateVariablesWindow: React.FC = () => {
         >
           {variables.map((variable, index) => (
             <div key={variable} className="space-y-2">
-              <label
-                htmlFor={`template-var-window-${variable}`}
-                className="text-sm text-foreground-variant"
-              >
+              <label htmlFor={`template-var-window-${variable}`} className="text-sm text-foreground-variant">
                 {variable}
               </label>
               <input
@@ -299,10 +287,7 @@ export const TemplateVariablesWindow: React.FC = () => {
                 type="text"
                 value={values[variable] ?? ""}
                 onChange={(event) => {
-                  setValues((currentValues) => ({
-                    ...currentValues,
-                    [variable]: event.target.value,
-                  }));
+                  setValues((currentValues) => ({ ...currentValues, [variable]: event.target.value }));
                   if (error) {
                     setError(null);
                   }

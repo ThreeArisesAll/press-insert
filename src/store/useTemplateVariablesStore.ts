@@ -80,7 +80,7 @@ const getSmartDefaultValue = (variable: string): string | null => {
 
 const createDialogValues = (
   variables: string[],
-  sourceValues: TemplateValues = EMPTY_TEMPLATE_VALUES
+  sourceValues: TemplateValues = EMPTY_TEMPLATE_VALUES,
 ): TemplateValues => {
   return Object.fromEntries(
     variables.map((variable) => {
@@ -90,14 +90,14 @@ const createDialogValues = (
       }
       const smartDefault = getSmartDefaultValue(variable);
       return [variable, smartDefault ?? ""];
-    })
+    }),
   );
 };
 
 const openInlineDialog = (
   variables: string[],
   initialValues: TemplateValues,
-  set: (partial: Partial<TemplateVariablesStore>) => void
+  set: (partial: Partial<TemplateVariablesStore>) => void,
 ): Promise<TemplateValues | null> => {
   return new Promise<TemplateValues | null>((resolve) => {
     set({
@@ -148,12 +148,12 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
 
         const { errorMessage, trimmedValues } = validateTemplateValues(
           variables,
-          createDialogValues(variables, resolvedValues)
+          createDialogValues(variables, resolvedValues),
         );
         if (errorMessage) {
           console.error(
             "[TemplateVariablesStore] Detached template variables window returned unresolved values, fallback to inline modal:",
-            errorMessage
+            errorMessage,
           );
           return openInlineDialog(variables, trimmedValues, set);
         }
@@ -169,7 +169,7 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
         const errorMessage = error instanceof Error ? error.message : String(error);
         console.error(
           "[TemplateVariablesStore] Detached template variables window failed, fallback to inline modal:",
-          errorMessage
+          errorMessage,
         );
       }
     }

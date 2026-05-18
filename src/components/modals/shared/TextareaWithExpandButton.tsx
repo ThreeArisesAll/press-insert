@@ -33,14 +33,7 @@ interface TextareaWithExpandButtonProps {
 }
 
 export const TextareaWithExpandButton = memo(
-  ({
-    value,
-    onChange,
-    placeholder,
-    className,
-    source,
-    autoFocus = false,
-  }: TextareaWithExpandButtonProps) => {
+  ({ value, onChange, placeholder, className, source, autoFocus = false }: TextareaWithExpandButtonProps) => {
     const { t } = useI18n();
     const openFullTextEditorModal = useModalStore((s) => s.openFullTextEditorModal);
     const longTextEditValue = useModalStore((s) => s.longTextEditValue);
@@ -72,12 +65,7 @@ export const TextareaWithExpandButton = memo(
 
     useEffect(() => {
       const element = textareaRef.current;
-      if (
-        !autoFocus ||
-        !element ||
-        !shouldPlaceCursorAtEndRef.current ||
-        document.activeElement !== element
-      ) {
+      if (!autoFocus || !element || !shouldPlaceCursorAtEndRef.current || document.activeElement !== element) {
         return;
       }
 

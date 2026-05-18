@@ -510,7 +510,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
           {
             cancelledResult: null,
             templateValues: templateValues ?? EMPTY_TEMPLATE_VALUES,
-          }
+          },
         );
 
         if (!result) {

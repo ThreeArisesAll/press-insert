@@ -40,16 +40,11 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   const { isSelected, containerClassName, idLabelClassName, style, containerProps = {} } = config;
 
   // Merge default and custom class names
-  const finalContainerClassName = [
-    getDefaultContainerClassName(isSelected, content.content_type),
-    containerClassName,
-  ]
+  const finalContainerClassName = [getDefaultContainerClassName(isSelected, content.content_type), containerClassName]
     .filter(Boolean)
     .join(" ");
 
-  const finalIdLabelClassName = [getDefaultIdLabelClassName(), idLabelClassName]
-    .filter(Boolean)
-    .join(" ");
+  const finalIdLabelClassName = [getDefaultIdLabelClassName(), idLabelClassName].filter(Boolean).join(" ");
 
   // Separate ref and other props (ref needs special handling for useSortable)
   const { ref, ...restContainerProps } = containerProps || {};

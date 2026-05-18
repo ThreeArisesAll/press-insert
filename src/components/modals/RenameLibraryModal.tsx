@@ -1,10 +1,5 @@
 import React, { useState, useEffect } from "react";
-import ModalTemplate, {
-  ModalActions,
-  ModalButton,
-  ModalSection,
-  ModalFieldGroup,
-} from "./common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import { useI18n } from "../../i18n";
 
 export interface RenameLibraryModalProps {
@@ -71,12 +66,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
         <ModalButton variant="surface" onClick={onClose} type="button">
           {t("renameLibrary.cancel")}
         </ModalButton>
-        <ModalButton
-          variant="secondary"
-          type="button"
-          onClick={handleConfirm}
-          disabled={isSaveDisabled}
-        >
+        <ModalButton variant="secondary" type="button" onClick={handleConfirm} disabled={isSaveDisabled}>
           {t("renameLibrary.save")}
         </ModalButton>
       </ModalActions>

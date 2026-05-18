@@ -22,7 +22,7 @@ export async function resolveTemplateValuesForText(text: string): Promise<Templa
  * Resolve template values for a content item. Non-text content never requires values.
  */
 export async function resolveTemplateValuesForContent(
-  content: Content | null | undefined
+  content: Content | null | undefined,
 ): Promise<TemplateValues | null> {
   if (!content || content.content_type !== "text" || !content.text_value) {
     return EMPTY_TEMPLATE_VALUES;

@@ -31,8 +31,8 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
       selectionScope !== scope
         ? [id]
         : selectedContentIds.includes(id)
-        ? selectedContentIds.filter((selectedId) => selectedId !== id)
-        : [...selectedContentIds, id];
+          ? selectedContentIds.filter((selectedId) => selectedId !== id)
+          : [...selectedContentIds, id];
 
     set({
       selectedContentIds: nextSelectedContentIds,

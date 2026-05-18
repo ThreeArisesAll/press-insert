@@ -32,11 +32,7 @@ export interface InsertWindowProps {
  * </InsertWindow>
  * ```
  */
-export const InsertWindow: React.FC<InsertWindowProps> = ({
-  children,
-  onStateChange,
-  onContentInserted,
-}) => {
+export const InsertWindow: React.FC<InsertWindowProps> = ({ children, onStateChange, onContentInserted }) => {
   // Use quick insert hook for Insert key handling and window state management
   const quickInsert = useQuickInsertWindow({
     onContentInserted: (result) => {
@@ -49,13 +45,7 @@ export const InsertWindow: React.FC<InsertWindowProps> = ({
   }, [onStateChange, quickInsert.state]);
 
   return (
-    <div
-      className="insert-window"
-      style={{
-        minHeight: "100vh",
-        minWidth: "100vw",
-      }}
-    >
+    <div className="insert-window" style={{ minHeight: "100vh", minWidth: "100vw" }}>
       {children}
     </div>
   );

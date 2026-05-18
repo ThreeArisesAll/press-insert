@@ -43,45 +43,30 @@ const WRITING_TONE_OPTIONS: Array<{ value: AiWritingTone; label: string }> = [
   { value: "expanded", label: "Expanded" },
 ];
 
-const PROMPT_OUTPUT_OPTIONS: Array<{
-  value: AiPromptOutputFormat;
-  label: string;
-}> = [
+const PROMPT_OUTPUT_OPTIONS: Array<{ value: AiPromptOutputFormat; label: string }> = [
   { value: "structured", label: "Structured" },
   { value: "natural", label: "Natural" },
 ];
 
-const TIKTOK_SCRIPT_DURATION_OPTIONS: Array<{
-  value: AiTikTokScriptDuration;
-  label: string;
-}> = [
+const TIKTOK_SCRIPT_DURATION_OPTIONS: Array<{ value: AiTikTokScriptDuration; label: string }> = [
   { value: "15s", label: "15s" },
   { value: "30s", label: "30s" },
   { value: "60s", label: "60s" },
 ];
 
-const TIKTOK_SCRIPT_TONE_OPTIONS: Array<{
-  value: AiTikTokScriptTone;
-  label: string;
-}> = [
+const TIKTOK_SCRIPT_TONE_OPTIONS: Array<{ value: AiTikTokScriptTone; label: string }> = [
   { value: "engaging", label: "Engaging" },
   { value: "educational", label: "Educational" },
   { value: "persuasive", label: "Persuasive" },
 ];
 
-const X_POST_TONE_OPTIONS: Array<{
-  value: AiXPostTone;
-  label: string;
-}> = [
+const X_POST_TONE_OPTIONS: Array<{ value: AiXPostTone; label: string }> = [
   { value: "engaging", label: "Engaging" },
   { value: "professional", label: "Professional" },
   { value: "casual", label: "Casual" },
 ];
 
-const X_POST_MAX_LENGTH_OPTIONS: Array<{
-  value: AiXPostMaxLength;
-  label: string;
-}> = [
+const X_POST_MAX_LENGTH_OPTIONS: Array<{ value: AiXPostMaxLength; label: string }> = [
   { value: "140", label: "140" },
   { value: "220", label: "220" },
   { value: "280", label: "280" },
@@ -104,7 +89,7 @@ const AI_TEXTAREA_CLASS = `${AI_INPUT_CLASS} min-h-32 resize-y`;
 const CUSTOM_TEMPLATE_VARIABLE_PATTERN = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
 
 function getAiSystemPromptSection(
-  t: (key: string, params?: Record<string, string | number>) => string
+  t: (key: string, params?: Record<string, string | number>) => string,
 ): Array<{ functionType: AiFunctionType; title: string; description: string }> {
   return [
     {
@@ -127,11 +112,7 @@ function getAiSystemPromptSection(
       title: t("settingsPrompts.tikTokScript"),
       description: t("settingsPrompts.tikTokScriptDesc"),
     },
-    {
-      functionType: "x_post",
-      title: t("settingsPrompts.xPost"),
-      description: t("settingsPrompts.xPostDesc"),
-    },
+    { functionType: "x_post", title: t("settingsPrompts.xPost"), description: t("settingsPrompts.xPostDesc") },
   ];
 }
 
@@ -153,8 +134,8 @@ const DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE =
 
 function getSegmentButtonClass(isActive: boolean): string {
   const baseClass = "rounded-sm p-2 text-xs uppercase transition-colors duration-200";
-  return isActive
-    ? `${baseClass} bg-secondary text-foreground`
+  return isActive ?
+      `${baseClass} bg-secondary text-foreground`
     : `${baseClass} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`;
 }
 
@@ -166,20 +147,15 @@ function renderSegmentedControl<T extends string>(params: {
   value: T;
   onChange: (value: T) => void;
 }): React.JSX.Element {
-  const {
-    label,
-    description,
-    labelClassName = "text-sm text-foreground",
-    options,
-    value,
-    onChange,
-  } = params;
+  const { label, description, labelClassName = "text-sm text-foreground", options, value, onChange } = params;
   const gridClassName = options.length === 2 ? "mt-2 grid grid-cols-2 gap-2" : SEGMENT_GRID_CLASS;
 
   return (
     <div className={PANEL_CLASS}>
       <p className={labelClassName}>{label}</p>
-      {description ? <p className="mt-1 text-xs text-foreground-variant">{description}</p> : null}
+      {description ?
+        <p className="mt-1 text-xs text-foreground-variant">{description}</p>
+      : null}
       <div className={gridClassName}>
         {options.map((option) => (
           <button
@@ -279,38 +255,30 @@ function parseLanguageList(raw: string): string[] {
 
 function bindUnboundBuiltinsToProvider(
   bindings: AiEngineConfig["bindings"],
-  providerId: string
+  providerId: string,
 ): AiEngineConfig["bindings"] {
-  return BUILTIN_AI_FUNCTION_TYPES.reduce<AiEngineConfig["bindings"]>(
-    (nextBindings, functionType) => {
-      if (nextBindings[functionType].instance_id) {
-        return nextBindings;
-      }
+  return BUILTIN_AI_FUNCTION_TYPES.reduce<AiEngineConfig["bindings"]>((nextBindings, functionType) => {
+    if (nextBindings[functionType].instance_id) {
+      return nextBindings;
+    }
 
-      return {
-        ...nextBindings,
-        [functionType]: { instance_id: providerId },
-      };
-    },
-    bindings
-  );
+    return { ...nextBindings, [functionType]: { instance_id: providerId } };
+  }, bindings);
 }
 
 function unbindProviderFromBuiltins(
   bindings: AiEngineConfig["bindings"],
-  providerId: string
+  providerId: string,
 ): AiEngineConfig["bindings"] {
   return BUILTIN_AI_FUNCTION_TYPES.reduce<AiEngineConfig["bindings"]>(
     (nextBindings, functionType) => ({
       ...nextBindings,
       [functionType]: {
         instance_id:
-          nextBindings[functionType].instance_id === providerId
-            ? null
-            : nextBindings[functionType].instance_id,
+          nextBindings[functionType].instance_id === providerId ? null : nextBindings[functionType].instance_id,
       },
     }),
-    bindings
+    bindings,
   );
 }
 
@@ -343,9 +311,7 @@ function extractTemplateVariables(template: string): string[] {
   return variables;
 }
 
-function normalizeVariableDefaults(
-  defaults: CustomAiFunctionConfig["variable_defaults"]
-): Record<string, string> {
+function normalizeVariableDefaults(defaults: CustomAiFunctionConfig["variable_defaults"]): Record<string, string> {
   if (!defaults || typeof defaults !== "object") {
     return {};
   }
@@ -360,44 +326,39 @@ function normalizeVariableDefaults(
 }
 
 function getCustomFunctionRuntimeVariables(
-  customFunction: Pick<CustomAiFunctionConfig, "system_prompt_template" | "user_prompt_template">
+  customFunction: Pick<CustomAiFunctionConfig, "system_prompt_template" | "user_prompt_template">,
 ): string[] {
   const systemTemplateVariables = extractTemplateVariables(customFunction.system_prompt_template);
   const userTemplateVariables = extractTemplateVariables(customFunction.user_prompt_template);
 
   return Array.from(new Set([...systemTemplateVariables, ...userTemplateVariables])).filter(
-    (variable) => variable !== "input"
+    (variable) => variable !== "input",
   );
 }
 
 function customFunctionHasInputPlaceholder(
-  customFunction: Pick<CustomAiFunctionConfig, "user_prompt_template">
+  customFunction: Pick<CustomAiFunctionConfig, "user_prompt_template">,
 ): boolean {
   return extractTemplateVariables(customFunction.user_prompt_template).includes("input");
 }
 
-function normalizeCustomFunctionAuthoringState(
-  customFunction: CustomAiFunctionConfig
-): CustomAiFunctionConfig {
+function normalizeCustomFunctionAuthoringState(customFunction: CustomAiFunctionConfig): CustomAiFunctionConfig {
   if (customFunctionHasInputPlaceholder(customFunction)) {
     return customFunction;
   }
 
-  return {
-    ...customFunction,
-    enabled: false,
-  };
+  return { ...customFunction, enabled: false };
 }
 
 function normalizeCustomFunctionsAuthoringState(
-  customFunctions: CustomAiFunctionConfig[] | undefined
+  customFunctions: CustomAiFunctionConfig[] | undefined,
 ): CustomAiFunctionConfig[] {
   return (customFunctions ?? []).map(normalizeCustomFunctionAuthoringState);
 }
 
 function pruneVariableDefaultsToTemplate(
   defaults: CustomAiFunctionConfig["variable_defaults"],
-  allowedVariables: string[]
+  allowedVariables: string[],
 ): Record<string, string> {
   const normalizedDefaults = normalizeVariableDefaults(defaults);
   const allowed = new Set(allowedVariables);
@@ -408,29 +369,29 @@ function pruneVariableDefaultsToTemplate(
 function updateProviderById(
   providers: AiProviderConfig[],
   providerId: string,
-  updater: (provider: AiProviderConfig) => AiProviderConfig
+  updater: (provider: AiProviderConfig) => AiProviderConfig,
 ): AiProviderConfig[] {
   return providers.map((provider) => (provider.id === providerId ? updater(provider) : provider));
 }
 
 function clearCustomFunctionProviderReferences(
   customFunctions: CustomAiFunctionConfig[] | undefined,
-  providerId: string
+  providerId: string,
 ): CustomAiFunctionConfig[] {
   return (customFunctions ?? []).map((customFunction) =>
-    customFunction.provider_instance_id === providerId
-      ? { ...customFunction, provider_instance_id: null }
-      : customFunction
+    customFunction.provider_instance_id === providerId ?
+      { ...customFunction, provider_instance_id: null }
+    : customFunction,
   );
 }
 
 function updateCustomFunctionById(
   customFunctions: CustomAiFunctionConfig[] | undefined,
   functionId: string,
-  updater: (customFunction: CustomAiFunctionConfig) => CustomAiFunctionConfig
+  updater: (customFunction: CustomAiFunctionConfig) => CustomAiFunctionConfig,
 ): CustomAiFunctionConfig[] {
   return (customFunctions ?? []).map((customFunction) =>
-    customFunction.id === functionId ? updater(customFunction) : customFunction
+    customFunction.id === functionId ? updater(customFunction) : customFunction,
   );
 }
 
@@ -491,7 +452,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       { value: "minimize", label: t("windowBehavior.minimizeToTray") },
       { value: "always-on-top", label: t("windowBehavior.alwaysOnTop") },
     ],
-    [t]
+    [t],
   );
 
   const themeOptions = useMemo(
@@ -500,7 +461,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       { value: "dark", label: t("theme.dark") },
       { value: "light", label: t("theme.light") },
     ],
-    [t]
+    [t],
   );
 
   const [draftConfig, setDraftConfig] = useState<AiEngineConfig>(aiEngineConfig);
@@ -509,7 +470,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const [validationMessages, setValidationMessages] = useState<Record<string, string>>({});
   // Local state for translation priority input to allow free typing
   const [translationPriorityInput, setTranslationPriorityInput] = useState(
-    draftConfig.function_params.translation.target_languages_priority.join(", ")
+    draftConfig.function_params.translation.target_languages_priority.join(", "),
   );
 
   useEffect(() => {
@@ -523,9 +484,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     });
     setValidationMessages({});
     setValidationLoadingId(null);
-    setTranslationPriorityInput(
-      aiEngineConfig.function_params.translation.target_languages_priority.join(", ")
-    );
+    setTranslationPriorityInput(aiEngineConfig.function_params.translation.target_languages_priority.join(", "));
   }, [isOpen, aiEngineConfig]);
 
   useEffect(() => {
@@ -542,10 +501,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
   const providerOptions = useMemo(() => {
     return [
-      {
-        value: "__none__",
-        label: t("settings.notConfigured"),
-      },
+      { value: "__none__", label: t("settings.notConfigured") },
       ...draftConfig.providers.map((provider) => ({
         value: provider.id,
         label: `${provider.name} (${provider.model})`,
@@ -587,10 +543,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     updateDraft((prev) => ({
       ...prev,
       providers: [...prev.providers, provider],
-      bindings:
-        prev.providers.length === 0
-          ? bindUnboundBuiltinsToProvider(prev.bindings, provider.id)
-          : prev.bindings,
+      bindings: prev.providers.length === 0 ? bindUnboundBuiltinsToProvider(prev.bindings, provider.id) : prev.bindings,
     }));
     setEditingProviderId(provider.id);
   };
@@ -611,25 +564,20 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const handleProviderFieldChange = <K extends keyof AiProviderConfig>(
     providerId: string,
     key: K,
-    value: AiProviderConfig[K]
+    value: AiProviderConfig[K],
   ) => {
     updateDraft((prev) => ({
       ...prev,
-      providers: updateProviderById(prev.providers, providerId, (provider) => ({
-        ...provider,
-        [key]: value,
-      })),
+      providers: updateProviderById(prev.providers, providerId, (provider) => ({ ...provider, [key]: value })),
     }));
   };
 
-  function normalizeUpdatedCustomFunction(
-    customFunction: CustomAiFunctionConfig
-  ): CustomAiFunctionConfig {
+  function normalizeUpdatedCustomFunction(customFunction: CustomAiFunctionConfig): CustomAiFunctionConfig {
     return normalizeCustomFunctionAuthoringState({
       ...customFunction,
       variable_defaults: pruneVariableDefaultsToTemplate(
         customFunction.variable_defaults,
-        getCustomFunctionRuntimeVariables(customFunction)
+        getCustomFunctionRuntimeVariables(customFunction),
       ),
     });
   }
@@ -640,16 +588,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       const result = await onValidateAiProvider(provider);
       setValidationMessages((prev) => ({
         ...prev,
-        [provider.id]: result.ok
-          ? `Connection successful${result.latency_ms ? ` (${result.latency_ms}ms)` : ""}`
+        [provider.id]:
+          result.ok ?
+            `Connection successful${result.latency_ms ? ` (${result.latency_ms}ms)` : ""}`
           : result.error || "Validation failed",
       }));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      setValidationMessages((prev) => ({
-        ...prev,
-        [provider.id]: message,
-      }));
+      setValidationMessages((prev) => ({ ...prev, [provider.id]: message }));
     } finally {
       setValidationLoadingId(null);
     }
@@ -659,76 +605,52 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const customFunctions = draftConfig.custom_functions ?? [];
 
   const handleAddCustomFunction = () => {
-    const providerInstanceId =
-      draftConfig.providers.length === 1 ? draftConfig.providers[0].id : null;
+    const providerInstanceId = draftConfig.providers.length === 1 ? draftConfig.providers[0].id : null;
     updateDraft((prev) => ({
       ...prev,
-      custom_functions: [
-        ...(prev.custom_functions ?? []),
-        createCustomFunctionDraft(providerInstanceId),
-      ],
+      custom_functions: [...(prev.custom_functions ?? []), createCustomFunctionDraft(providerInstanceId)],
     }));
   };
 
   const handleDeleteCustomFunction = (functionId: string) => {
     updateDraft((prev) => ({
       ...prev,
-      custom_functions: (prev.custom_functions ?? []).filter(
-        (customFunction) => customFunction.id !== functionId
-      ),
+      custom_functions: (prev.custom_functions ?? []).filter((customFunction) => customFunction.id !== functionId),
     }));
   };
 
   const handleCustomFunctionFieldChange = <K extends keyof CustomAiFunctionConfig>(
     functionId: string,
     key: K,
-    value: CustomAiFunctionConfig[K]
+    value: CustomAiFunctionConfig[K],
   ) => {
     updateDraft((prev) => ({
       ...prev,
-      custom_functions: updateCustomFunctionById(
-        prev.custom_functions,
-        functionId,
-        (customFunction) => {
-          const nextCustomFunction = {
-            ...customFunction,
-            [key]: value,
-          };
+      custom_functions: updateCustomFunctionById(prev.custom_functions, functionId, (customFunction) => {
+        const nextCustomFunction = { ...customFunction, [key]: value };
 
-          if (key === "system_prompt_template" || key === "user_prompt_template") {
-            return normalizeUpdatedCustomFunction(nextCustomFunction);
-          }
-
-          return normalizeCustomFunctionAuthoringState(nextCustomFunction);
+        if (key === "system_prompt_template" || key === "user_prompt_template") {
+          return normalizeUpdatedCustomFunction(nextCustomFunction);
         }
-      ),
+
+        return normalizeCustomFunctionAuthoringState(nextCustomFunction);
+      }),
     }));
   };
 
-  const handleCustomFunctionVariableDefaultChange = (
-    functionId: string,
-    variableName: string,
-    value: string
-  ) => {
+  const handleCustomFunctionVariableDefaultChange = (functionId: string, variableName: string, value: string) => {
     updateDraft((prev) => ({
       ...prev,
-      custom_functions: updateCustomFunctionById(
-        prev.custom_functions,
-        functionId,
-        (customFunction) => {
-          const currentDefaults = normalizeVariableDefaults(customFunction.variable_defaults);
-          if (value.trim()) {
-            currentDefaults[variableName] = value;
-          } else {
-            delete currentDefaults[variableName];
-          }
-
-          return {
-            ...customFunction,
-            variable_defaults: currentDefaults,
-          };
+      custom_functions: updateCustomFunctionById(prev.custom_functions, functionId, (customFunction) => {
+        const currentDefaults = normalizeVariableDefaults(customFunction.variable_defaults);
+        if (value.trim()) {
+          currentDefaults[variableName] = value;
+        } else {
+          delete currentDefaults[variableName];
         }
-      ),
+
+        return { ...customFunction, variable_defaults: currentDefaults };
+      }),
     }));
   };
 
@@ -747,9 +669,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <SettingsSwitchRow
             title={t("settings.launchAtStartup")}
             description={
-              isLaunchAtStartupAvailable
-                ? t("settings.launchAtStartupDesc")
-                : t("settings.launchAtStartupNotAvailable")
+              isLaunchAtStartupAvailable ? t("settings.launchAtStartupDesc") : t("settings.launchAtStartupNotAvailable")
             }
             checked={launchAtStartupEnabled}
             onToggle={onToggleLaunchAtStartup}
@@ -809,11 +729,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               >
                 中文
               </button>
-              <button
-                type="button"
-                className={getSegmentButtonClass(locale === "en")}
-                onClick={() => setLocale("en")}
-              >
+              <button type="button" className={getSegmentButtonClass(locale === "en")} onClick={() => setLocale("en")}>
                 English
               </button>
             </div>
@@ -851,12 +767,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           </div>
 
           <div className="space-y-2">
-            {draftConfig.providers.length === 0 ? (
-              <div className={`${AI_CARD_CLASS} text-xs text-foreground-variant`}>
-                {t("settings.noProviders")}
-              </div>
-            ) : (
-              draftConfig.providers.map((provider) => (
+            {draftConfig.providers.length === 0 ?
+              <div className={`${AI_CARD_CLASS} text-xs text-foreground-variant`}>{t("settings.noProviders")}</div>
+            : draftConfig.providers.map((provider) => (
                 <div key={provider.id} className={`${AI_CARD_CLASS} space-y-2`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0 flex-1 space-y-1">
@@ -879,9 +792,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                         onClick={() => void handleProviderValidation(provider)}
                         disabled={validationLoadingId === provider.id}
                       >
-                        {validationLoadingId === provider.id
-                          ? `${t("settings.test").toUpperCase()}ING...`
-                          : t("settings.test").toUpperCase()}
+                        {validationLoadingId === provider.id ?
+                          `${t("settings.test").toUpperCase()}ING...`
+                        : t("settings.test").toUpperCase()}
                       </button>
                       <button
                         type="button"
@@ -893,17 +806,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     </div>
                   </div>
                   {validationMessages[provider.id] && (
-                    <p
-                      className={`text-xs ${getValidationMessageClass(
-                        validationMessages[provider.id]
-                      )}`}
-                    >
+                    <p className={`text-xs ${getValidationMessageClass(validationMessages[provider.id])}`}>
                       {validationMessages[provider.id]}
                     </p>
                   )}
                 </div>
               ))
-            )}
+            }
           </div>
 
           {editingProvider && (
@@ -925,9 +834,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   <input
                     className={AI_INPUT_CLASS}
                     value={editingProvider.name}
-                    onChange={(event) =>
-                      handleProviderFieldChange(editingProvider.id, "name", event.target.value)
-                    }
+                    onChange={(event) => handleProviderFieldChange(editingProvider.id, "name", event.target.value)}
                     placeholder="Provider name"
                   />
                 </div>
@@ -936,11 +843,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   <Select
                     value={editingProvider.provider_type}
                     onChange={(value) =>
-                      handleProviderFieldChange(
-                        editingProvider.id,
-                        "provider_type",
-                        value as AiProviderType
-                      )
+                      handleProviderFieldChange(editingProvider.id, "provider_type", value as AiProviderType)
                     }
                     options={PROVIDER_TYPE_OPTIONS}
                     className={AI_SELECT_CLASS}
@@ -953,11 +856,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     className={AI_INPUT_CLASS}
                     value={editingProvider.api_base_url}
                     onChange={(event) =>
-                      handleProviderFieldChange(
-                        editingProvider.id,
-                        "api_base_url",
-                        event.target.value
-                      )
+                      handleProviderFieldChange(editingProvider.id, "api_base_url", event.target.value)
                     }
                     placeholder="https://api.openai.com/v1"
                   />
@@ -968,9 +867,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     className={AI_INPUT_CLASS}
                     type="password"
                     value={editingProvider.api_key}
-                    onChange={(event) =>
-                      handleProviderFieldChange(editingProvider.id, "api_key", event.target.value)
-                    }
+                    onChange={(event) => handleProviderFieldChange(editingProvider.id, "api_key", event.target.value)}
                     placeholder="sk-..."
                   />
                 </div>
@@ -979,9 +876,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   <input
                     className={AI_INPUT_CLASS}
                     value={editingProvider.model}
-                    onChange={(event) =>
-                      handleProviderFieldChange(editingProvider.id, "model", event.target.value)
-                    }
+                    onChange={(event) => handleProviderFieldChange(editingProvider.id, "model", event.target.value)}
                     placeholder="gpt-5.4"
                   />
                 </div>
@@ -992,11 +887,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     type="number"
                     value={editingProvider.max_tokens}
                     onChange={(event) =>
-                      handleProviderFieldChange(
-                        editingProvider.id,
-                        "max_tokens",
-                        Number(event.target.value || 0)
-                      )
+                      handleProviderFieldChange(editingProvider.id, "max_tokens", Number(event.target.value || 0))
                     }
                     placeholder="12800"
                   />
@@ -1011,11 +902,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     max="2"
                     value={editingProvider.temperature}
                     onChange={(event) =>
-                      handleProviderFieldChange(
-                        editingProvider.id,
-                        "temperature",
-                        Number(event.target.value || 0)
-                      )
+                      handleProviderFieldChange(editingProvider.id, "temperature", Number(event.target.value || 0))
                     }
                     placeholder="0.3"
                   />
@@ -1027,11 +914,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     type="number"
                     value={editingProvider.timeout_ms}
                     onChange={(event) =>
-                      handleProviderFieldChange(
-                        editingProvider.id,
-                        "timeout_ms",
-                        Number(event.target.value || 0)
-                      )
+                      handleProviderFieldChange(editingProvider.id, "timeout_ms", Number(event.target.value || 0))
                     }
                     placeholder="30000"
                   />
@@ -1041,9 +924,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           )}
 
           <div className={`${AI_CARD_CLASS} grid grid-cols-1 gap-4`}>
-            <p className="text-sm font-semibold text-foreground">
-              {t("settings.providerBindings")}
-            </p>
+            <p className="text-sm font-semibold text-foreground">{t("settings.providerBindings")}</p>
             <div className="grid grid-cols-1 gap-2">
               <div className="space-y-2 rounded-md bg-surface p-4">
                 <p className="text-xs text-foreground">{t("aiBuiltinFunc.translate")}</p>
@@ -1053,17 +934,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     const nextValue = String(value) === "__none__" ? null : String(value);
                     updateDraft((prev) => ({
                       ...prev,
-                      bindings: {
-                        ...prev.bindings,
-                        translation: { instance_id: nextValue },
-                      },
+                      bindings: { ...prev.bindings, translation: { instance_id: nextValue } },
                     }));
                   }}
                   options={providerOptions}
                   placeholder={
-                    isAiConfigReady
-                      ? t("settings.selectProviderPlaceholder")
-                      : t("settings.noProviderPlaceholder")
+                    isAiConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
                   }
                   disabled={!isAiConfigReady}
                   className={AI_SELECT_CLASS}
@@ -1078,17 +954,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     const nextValue = String(value) === "__none__" ? null : String(value);
                     updateDraft((prev) => ({
                       ...prev,
-                      bindings: {
-                        ...prev.bindings,
-                        writing_improve: { instance_id: nextValue },
-                      },
+                      bindings: { ...prev.bindings, writing_improve: { instance_id: nextValue } },
                     }));
                   }}
                   options={providerOptions}
                   placeholder={
-                    isAiConfigReady
-                      ? t("settings.selectProviderPlaceholder")
-                      : t("settings.noProviderPlaceholder")
+                    isAiConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
                   }
                   disabled={!isAiConfigReady}
                   className={AI_SELECT_CLASS}
@@ -1103,17 +974,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     const nextValue = String(value) === "__none__" ? null : String(value);
                     updateDraft((prev) => ({
                       ...prev,
-                      bindings: {
-                        ...prev.bindings,
-                        prompt_optimize: { instance_id: nextValue },
-                      },
+                      bindings: { ...prev.bindings, prompt_optimize: { instance_id: nextValue } },
                     }));
                   }}
                   options={providerOptions}
                   placeholder={
-                    isAiConfigReady
-                      ? t("settings.selectProviderPlaceholder")
-                      : t("settings.noProviderPlaceholder")
+                    isAiConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
                   }
                   disabled={!isAiConfigReady}
                   className={AI_SELECT_CLASS}
@@ -1128,17 +994,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     const nextValue = String(value) === "__none__" ? null : String(value);
                     updateDraft((prev) => ({
                       ...prev,
-                      bindings: {
-                        ...prev.bindings,
-                        tiktok_script: { instance_id: nextValue },
-                      },
+                      bindings: { ...prev.bindings, tiktok_script: { instance_id: nextValue } },
                     }));
                   }}
                   options={providerOptions}
                   placeholder={
-                    isAiConfigReady
-                      ? t("settings.selectProviderPlaceholder")
-                      : t("settings.noProviderPlaceholder")
+                    isAiConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
                   }
                   disabled={!isAiConfigReady}
                   className={AI_SELECT_CLASS}
@@ -1153,17 +1014,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     const nextValue = String(value) === "__none__" ? null : String(value);
                     updateDraft((prev) => ({
                       ...prev,
-                      bindings: {
-                        ...prev.bindings,
-                        x_post: { instance_id: nextValue },
-                      },
+                      bindings: { ...prev.bindings, x_post: { instance_id: nextValue } },
                     }));
                   }}
                   options={providerOptions}
                   placeholder={
-                    isAiConfigReady
-                      ? t("settings.selectProviderPlaceholder")
-                      : t("settings.noProviderPlaceholder")
+                    isAiConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
                   }
                   disabled={!isAiConfigReady}
                   className={AI_SELECT_CLASS}
@@ -1202,9 +1058,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 }}
                 placeholder="en, zh-CN, ja"
               />
-              <p className="text-xs text-foreground-variant">
-                {t("settings.translationLanguagesDesc")}
-              </p>
+              <p className="text-xs text-foreground-variant">{t("settings.translationLanguagesDesc")}</p>
             </div>
 
             {renderSegmentedControl({
@@ -1217,10 +1071,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   ...prev,
                   function_params: {
                     ...prev.function_params,
-                    writing_improve: {
-                      ...prev.function_params.writing_improve,
-                      tone: value,
-                    },
+                    writing_improve: { ...prev.function_params.writing_improve, tone: value },
                   },
                 }));
               },
@@ -1236,10 +1087,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   ...prev,
                   function_params: {
                     ...prev.function_params,
-                    prompt_optimize: {
-                      ...prev.function_params.prompt_optimize,
-                      output_format: value,
-                    },
+                    prompt_optimize: { ...prev.function_params.prompt_optimize, output_format: value },
                   },
                 }));
               },
@@ -1255,10 +1103,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   ...prev,
                   function_params: {
                     ...prev.function_params,
-                    tiktok_script: {
-                      ...prev.function_params.tiktok_script,
-                      duration: value,
-                    },
+                    tiktok_script: { ...prev.function_params.tiktok_script, duration: value },
                   },
                 }));
               },
@@ -1274,10 +1119,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   ...prev,
                   function_params: {
                     ...prev.function_params,
-                    tiktok_script: {
-                      ...prev.function_params.tiktok_script,
-                      tone: value,
-                    },
+                    tiktok_script: { ...prev.function_params.tiktok_script, tone: value },
                   },
                 }));
               },
@@ -1291,13 +1133,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               onChange: (value) => {
                 updateDraft((prev) => ({
                   ...prev,
-                  function_params: {
-                    ...prev.function_params,
-                    x_post: {
-                      ...prev.function_params.x_post,
-                      tone: value,
-                    },
-                  },
+                  function_params: { ...prev.function_params, x_post: { ...prev.function_params.x_post, tone: value } },
                 }));
               },
             })}
@@ -1312,10 +1148,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   ...prev,
                   function_params: {
                     ...prev.function_params,
-                    x_post: {
-                      ...prev.function_params.x_post,
-                      max_length: value,
-                    },
+                    x_post: { ...prev.function_params.x_post, max_length: value },
                   },
                 }));
               },
@@ -1328,14 +1161,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               const functionParams = draftConfig.function_params[functionType];
               const overrideValue = functionParams.system_prompt_override;
               const isCustom = hasCustomSystemPrompt(overrideValue);
-              const effectivePrompt = getEffectiveAiSystemPrompt(
-                functionType,
-                draftConfig.function_params
-              );
-              const defaultPrompt = getDefaultAiSystemPrompt(
-                functionType,
-                draftConfig.function_params
-              );
+              const effectivePrompt = getEffectiveAiSystemPrompt(functionType, draftConfig.function_params);
+              const defaultPrompt = getDefaultAiSystemPrompt(functionType, draftConfig.function_params);
 
               return (
                 <div key={functionType} className="space-y-2 rounded-md bg-surface p-4">
@@ -1352,10 +1179,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                           ...prev,
                           function_params: {
                             ...prev.function_params,
-                            [functionType]: {
-                              ...prev.function_params[functionType],
-                              system_prompt_override: null,
-                            },
+                            [functionType]: { ...prev.function_params[functionType], system_prompt_override: null },
                           },
                         }));
                       }}
@@ -1391,9 +1215,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
           <div className={`${AI_CARD_CLASS} grid grid-cols-1 gap-4`}>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-foreground">
-                {t("settings.customFunctions")}
-              </p>
+              <p className="text-sm font-semibold text-foreground">{t("settings.customFunctions")}</p>
               <ModalButton
                 type="button"
                 variant="secondary"
@@ -1405,31 +1227,20 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               </ModalButton>
             </div>
 
-            {customFunctions.length === 0 ? (
+            {customFunctions.length === 0 ?
               <div className="rounded-md bg-surface p-4 text-xs text-foreground-variant">
                 {t("settings.noProviders")}
               </div>
-            ) : (
-              customFunctions.map((customFunction) => {
-                const systemTemplateVariables = extractTemplateVariables(
-                  customFunction.system_prompt_template
-                );
-                const userTemplateVariables = extractTemplateVariables(
-                  customFunction.user_prompt_template
-                );
+            : customFunctions.map((customFunction) => {
+                const systemTemplateVariables = extractTemplateVariables(customFunction.system_prompt_template);
+                const userTemplateVariables = extractTemplateVariables(customFunction.user_prompt_template);
                 const allTemplateVariables = Array.from(
-                  new Set([...systemTemplateVariables, ...userTemplateVariables])
+                  new Set([...systemTemplateVariables, ...userTemplateVariables]),
                 );
                 const defaults = normalizeVariableDefaults(customFunction.variable_defaults);
-                const runtimeVariableNames = allTemplateVariables.filter(
-                  (variable) => variable !== "input"
-                );
-                const resolvedVariableNames = runtimeVariableNames.filter((variable) =>
-                  defaults[variable]?.trim()
-                );
-                const unresolvedVariableNames = runtimeVariableNames.filter(
-                  (variable) => !defaults[variable]?.trim()
-                );
+                const runtimeVariableNames = allTemplateVariables.filter((variable) => variable !== "input");
+                const resolvedVariableNames = runtimeVariableNames.filter((variable) => defaults[variable]?.trim());
+                const unresolvedVariableNames = runtimeVariableNames.filter((variable) => !defaults[variable]?.trim());
                 const hasInputPlaceholder = userTemplateVariables.includes("input");
 
                 return (
@@ -1448,17 +1259,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                           type="button"
                           className={AI_INLINE_BUTTON_CLASS}
                           onClick={() =>
-                            handleCustomFunctionFieldChange(
-                              customFunction.id,
-                              "enabled",
-                              !customFunction.enabled
-                            )
+                            handleCustomFunctionFieldChange(customFunction.id, "enabled", !customFunction.enabled)
                           }
                           disabled={!hasInputPlaceholder}
                         >
-                          {customFunction.enabled
-                            ? t("settings.enabled").toUpperCase()
-                            : t("settings.disabled").toUpperCase()}
+                          {customFunction.enabled ?
+                            t("settings.enabled").toUpperCase()
+                          : t("settings.disabled").toUpperCase()}
                         </button>
                         <button
                           type="button"
@@ -1477,11 +1284,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                           className={AI_INPUT_CLASS}
                           value={customFunction.name}
                           onChange={(event) =>
-                            handleCustomFunctionFieldChange(
-                              customFunction.id,
-                              "name",
-                              event.target.value
-                            )
+                            handleCustomFunctionFieldChange(customFunction.id, "name", event.target.value)
                           }
                           placeholder="Summarize for Chat"
                         />
@@ -1492,11 +1295,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                           className={AI_INPUT_CLASS}
                           value={customFunction.description}
                           onChange={(event) =>
-                            handleCustomFunctionFieldChange(
-                              customFunction.id,
-                              "description",
-                              event.target.value
-                            )
+                            handleCustomFunctionFieldChange(customFunction.id, "description", event.target.value)
                           }
                           placeholder={DEFAULT_CUSTOM_FUNCTION_DESCRIPTION}
                         />
@@ -1507,17 +1306,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                           value={customFunction.provider_instance_id}
                           onChange={(value) => {
                             const nextValue = String(value) === "__none__" ? null : String(value);
-                            handleCustomFunctionFieldChange(
-                              customFunction.id,
-                              "provider_instance_id",
-                              nextValue
-                            );
+                            handleCustomFunctionFieldChange(customFunction.id, "provider_instance_id", nextValue);
                           }}
                           options={providerOptions}
                           placeholder={
-                            isAiConfigReady
-                              ? t("settings.selectProviderPlaceholder")
-                              : t("settings.noProviderPlaceholder")
+                            isAiConfigReady ?
+                              t("settings.selectProviderPlaceholder")
+                            : t("settings.noProviderPlaceholder")
                           }
                           disabled={!isAiConfigReady}
                           className={AI_SELECT_CLASS}
@@ -1533,16 +1328,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                             handleCustomFunctionFieldChange(
                               customFunction.id,
                               "system_prompt_template",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                           placeholder={DEFAULT_CUSTOM_FUNCTION_SYSTEM_PROMPT}
                         />
                       </div>
                       <div className="space-y-1">
-                        <p className={AI_SUBTITLE_CLASS}>
-                          {t("customFunction.userPromptTemplate")}
-                        </p>
+                        <p className={AI_SUBTITLE_CLASS}>{t("customFunction.userPromptTemplate")}</p>
                         <textarea
                           className={AI_TEXTAREA_CLASS}
                           value={customFunction.user_prompt_template}
@@ -1550,7 +1343,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                             handleCustomFunctionFieldChange(
                               customFunction.id,
                               "user_prompt_template",
-                              event.target.value
+                              event.target.value,
                             )
                           }
                           placeholder={DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE}
@@ -1569,34 +1362,24 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                       </div>
 
                       <div className="space-y-2 rounded-md border border-border/20 p-3">
-                        <p className="text-xs text-foreground">
-                          {t("customFunction.templateVariableChecks")}
-                        </p>
+                        <p className="text-xs text-foreground">{t("customFunction.templateVariableChecks")}</p>
                         <p className={AI_SUBTITLE_CLASS}>
                           {t("customFunction.detectedVariables")}{" "}
-                          {allTemplateVariables.length > 0
-                            ? allTemplateVariables.join(", ")
-                            : t("common.none")}
+                          {allTemplateVariables.length > 0 ? allTemplateVariables.join(", ") : t("common.none")}
                         </p>
                         <p className={AI_SUBTITLE_CLASS}>
                           {t("customFunction.runtimeInputRequired")}{" "}
-                          {unresolvedVariableNames.length > 0
-                            ? unresolvedVariableNames.join(", ")
-                            : t("common.none")}
+                          {unresolvedVariableNames.length > 0 ? unresolvedVariableNames.join(", ") : t("common.none")}
                         </p>
                         <p className={AI_SUBTITLE_CLASS}>
                           {t("customFunction.resolvedByDefaults")}{" "}
-                          {resolvedVariableNames.length > 0
-                            ? resolvedVariableNames.join(", ")
-                            : t("common.none")}
+                          {resolvedVariableNames.length > 0 ? resolvedVariableNames.join(", ") : t("common.none")}
                         </p>
                       </div>
 
                       {runtimeVariableNames.length > 0 && (
                         <div className="space-y-2 rounded-md border border-border/20 p-3">
-                          <p className="text-xs text-foreground">
-                            {t("customFunction.variableDefaults")}
-                          </p>
+                          <p className="text-xs text-foreground">{t("customFunction.variableDefaults")}</p>
                           {runtimeVariableNames.map((variableName) => (
                             <div key={`${customFunction.id}-${variableName}`} className="space-y-1">
                               <p className={AI_SUBTITLE_CLASS}>{variableName}</p>
@@ -1607,12 +1390,10 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                                   handleCustomFunctionVariableDefaultChange(
                                     customFunction.id,
                                     variableName,
-                                    event.target.value
+                                    event.target.value,
                                   )
                                 }
-                                placeholder={t("customFunction.defaultForVariable", {
-                                  name: variableName,
-                                })}
+                                placeholder={t("customFunction.defaultForVariable", { name: variableName })}
                               />
                             </div>
                           ))}
@@ -1622,7 +1403,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   </div>
                 );
               })
-            )}
+            }
           </div>
         </ModalSection>
 
@@ -1652,7 +1433,9 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 className="min-w-[128px] shrink-0 whitespace-nowrap px-3 py-2 gap-1 text-xs leading-none !rounded-sm"
                 onClick={handleOpenLicenseManagerFromSettings}
               >
-                {isPremium ? <CrownIcon className="h-4 w-4" /> : <KeyIcon className="h-4 w-4" />}
+                {isPremium ?
+                  <CrownIcon className="h-4 w-4" />
+                : <KeyIcon className="h-4 w-4" />}
                 {isPremium ? t("settings.viewLicense") : t("settings.activatePro")}
               </ModalButton>
             </div>

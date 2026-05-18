@@ -93,9 +93,7 @@ export const MoreContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
       {/* Gradient mask */}
       <div
         className="absolute inset-0"
-        style={{
-          background: `linear-gradient(to bottom, transparent, ${backgroundColor})`,
-        }}
+        style={{ background: `linear-gradient(to bottom, transparent, ${backgroundColor})` }}
       />
     </div>
   );
@@ -162,9 +160,7 @@ export const TopContentIndicator: React.FC<ScrollEdgeIndicatorProps> = ({
     >
       <div
         className="absolute inset-0"
-        style={{
-          background: `linear-gradient(to bottom, ${backgroundColor}, transparent)`,
-        }}
+        style={{ background: `linear-gradient(to bottom, ${backgroundColor}, transparent)` }}
       />
     </div>
   );
