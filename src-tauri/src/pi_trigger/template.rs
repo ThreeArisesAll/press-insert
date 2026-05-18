@@ -1,0 +1,118 @@
+use std::collections::HashMap;
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    mpsc, Mutex,
+};
+
+use tauri::{AppHandle, Emitter};
+
+use super::types::{
+    DirectInsertTemplateValuesRequest, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
+    DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT, DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT,
+};
+
+#[derive(Debug)]
+pub(super) enum DirectInsertTemplateResolution {
+    Submitted(HashMap<String, String>),
+    Cancelled,
+    Failed(String),
+}
+
+type PendingDirectInsertTemplateRequestSender = mpsc::SyncSender<DirectInsertTemplateResolution>;
+
+pub struct DirectInsertTemplateState {
+    next_request_id: AtomicU64,
+    pending_requests: Mutex<HashMap<String, PendingDirectInsertTemplateRequestSender>>,
+}
+
+impl DirectInsertTemplateState {
+    pub fn new() -> Self {
+        Self {
+            next_request_id: AtomicU64::new(1),
+            pending_requests: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn allocate_request_id(&self) -> String {
+        format!(
+            "direct-insert-template-{}",
+            self.next_request_id.fetch_add(1, Ordering::Relaxed)
+        )
+    }
+}
+
+pub fn init_direct_insert_template_state() -> DirectInsertTemplateState {
+    DirectInsertTemplateState::new()
+}
+
+fn insert_pending_direct_insert_template_request(
+    state: &DirectInsertTemplateState,
+    request_id: &str,
+    sender: PendingDirectInsertTemplateRequestSender,
+) -> Result<(), String> {
+    state
+        .pending_requests
+        .lock()
+        .map_err(|error| format!("Failed to lock Direct Insert template requests: {}", error))?
+        .insert(request_id.to_string(), sender);
+    Ok(())
+}
+
+pub(crate) fn remove_pending_direct_insert_template_request(
+    state: &DirectInsertTemplateState,
+    request_id: &str,
+) -> Result<Option<PendingDirectInsertTemplateRequestSender>, String> {
+    Ok(state
+        .pending_requests
+        .lock()
+        .map_err(|error| format!("Failed to lock Direct Insert template requests: {}", error))?
+        .remove(request_id))
+}
+
+pub(crate) fn request_direct_insert_template_values(
+    app_handle: &AppHandle,
+    template_state: &DirectInsertTemplateState,
+    variables: Vec<String>,
+) -> Result<HashMap<String, String>, String> {
+    if variables.is_empty() {
+        return Ok(HashMap::new());
+    }
+
+    let request_id = template_state.allocate_request_id();
+    let (sender, receiver) = mpsc::sync_channel::<DirectInsertTemplateResolution>(1);
+    insert_pending_direct_insert_template_request(template_state, &request_id, sender)?;
+
+    let emit_result = app_handle.emit(
+        DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT,
+        DirectInsertTemplateValuesRequest {
+            request_id: request_id.clone(),
+            variables,
+        },
+    );
+    if let Err(error) = emit_result {
+        let _ = remove_pending_direct_insert_template_request(template_state, &request_id);
+        return Err(format!(
+            "Failed to request Direct Insert template values: {}",
+            error
+        ));
+    }
+
+    match receiver.recv_timeout(DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT) {
+        Ok(DirectInsertTemplateResolution::Submitted(values)) => Ok(values),
+        Ok(DirectInsertTemplateResolution::Cancelled) => {
+            Err(DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE.to_string())
+        }
+        Ok(DirectInsertTemplateResolution::Failed(error)) => Err(format!(
+            "Failed to resolve Direct Insert template values: {}",
+            error
+        )),
+        Err(mpsc::RecvTimeoutError::Timeout) => {
+            let _ = remove_pending_direct_insert_template_request(template_state, &request_id);
+            Err("Timed out waiting for Direct Insert template input.".to_string())
+        }
+        Err(mpsc::RecvTimeoutError::Disconnected) => {
+            let _ = remove_pending_direct_insert_template_request(template_state, &request_id);
+            Err("Direct Insert template input channel closed unexpectedly.".to_string())
+        }
+    }
+}

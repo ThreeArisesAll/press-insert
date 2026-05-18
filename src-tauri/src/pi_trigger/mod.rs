@@ -1,0 +1,111 @@
+mod insert;
+mod parsing;
+mod template;
+mod types;
+
+#[cfg(windows)]
+mod windows_impl;
+
+#[cfg(target_os = "macos")]
+mod unix_impl;
+
+use tauri::{AppHandle, Emitter};
+
+use insert::should_suppress_lookup_failed_event;
+use template::DirectInsertTemplateState;
+use types::{ResolveDirectInsertTemplateValuesInput, LOOKUP_FAILED_EVENT};
+
+pub(crate) use insert::{join_combo_text_parts, load_auto_append_combo_space_from_db};
+pub use template::init_direct_insert_template_state;
+pub use types::DirectInsertListenerStatus;
+
+fn emit_lookup_failed_event(app_handle: &AppHandle, message: String) {
+    eprintln!("[pi_trigger] lookup_failed: {}", message);
+    if should_suppress_lookup_failed_event(&message) {
+        return;
+    }
+    if let Err(error) = app_handle.emit(LOOKUP_FAILED_EVENT, message.clone()) {
+        eprintln!(
+            "[pi_trigger] Failed to emit {} event ({}): {}",
+            LOOKUP_FAILED_EVENT, message, error
+        );
+    }
+}
+
+fn run_trigger_worker_loop<T, F>(
+    app_handle: AppHandle,
+    receiver: std::sync::mpsc::Receiver<T>,
+    process_job: F,
+) where
+    F: Fn(&AppHandle, T) -> Result<(), String>,
+{
+    while let Ok(job) = receiver.recv() {
+        if let Err(error) = process_job(&app_handle, job) {
+            emit_lookup_failed_event(&app_handle, error);
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn resolve_pi_direct_insert_template_values(
+    input: ResolveDirectInsertTemplateValuesInput,
+    state: tauri::State<'_, DirectInsertTemplateState>,
+) -> Result<(), String> {
+    use template::{remove_pending_direct_insert_template_request, DirectInsertTemplateResolution};
+
+    let Some(sender) =
+        remove_pending_direct_insert_template_request(state.inner(), &input.request_id)?
+    else {
+        return Ok(());
+    };
+
+    let resolution = match (input.values, input.error.as_deref().map(str::trim)) {
+        (Some(values), _) => DirectInsertTemplateResolution::Submitted(values),
+        (_, Some(error)) if !error.is_empty() => {
+            DirectInsertTemplateResolution::Failed(error.to_string())
+        }
+        _ => DirectInsertTemplateResolution::Cancelled,
+    };
+
+    let _ = sender.send(resolution);
+    Ok(())
+}
+
+pub fn init_pi_trigger_listener(app_handle: &AppHandle) {
+    #[cfg(windows)]
+    windows_impl::init(app_handle);
+
+    #[cfg(target_os = "macos")]
+    unix_impl::init(app_handle);
+
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let _ = app_handle;
+}
+
+pub fn shutdown_pi_trigger_listener() {
+    #[cfg(windows)]
+    windows_impl::shutdown();
+}
+
+pub fn get_direct_insert_listener_status() -> DirectInsertListenerStatus {
+    #[cfg(windows)]
+    {
+        return windows_impl::listener_status();
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        return unix_impl::listener_status();
+    }
+
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        DirectInsertListenerStatus {
+            ready: false,
+            mode: "unsupported".to_string(),
+            detail: Some(
+                "Direct Insert trigger listener is not implemented on this platform.".to_string(),
+            ),
+        }
+    }
+}

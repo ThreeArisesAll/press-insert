@@ -1,0 +1,477 @@
+use super::insert::execute_trigger_job;
+use super::parsing::{
+    append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
+};
+use super::types::DirectInsertListenerStatus;
+use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
+use rdev::{grab, listen, simulate, Event, EventType, Key};
+use std::process::Command;
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::mpsc::{self, Sender};
+use std::sync::{Mutex, OnceLock};
+use std::thread;
+use std::time::{Duration, Instant};
+use tauri::AppHandle;
+
+use super::types::FOCUS_CHANGED_ERROR_MESSAGE;
+
+const BUFFER_IDLE_RESET: Duration = Duration::from_secs(8);
+
+#[derive(Debug, Clone)]
+struct TriggerJob {
+    rapid_ids: Vec<i64>,
+    token_length: usize,
+    focus_target: Option<InsertTargetIdentity>,
+}
+
+const MOD_CTRL: u8 = 1 << 0;
+const MOD_ALT: u8 = 1 << 1;
+const MOD_META: u8 = 1 << 2;
+const MOD_SHIFT: u8 = 1 << 3;
+
+struct PiTriggerRuntime {
+    sender: Sender<TriggerJob>,
+    input_buffer: Mutex<String>,
+    capture_suspended: AtomicBool,
+    modifiers: AtomicU8,
+    last_input_at: Mutex<Option<Instant>>,
+}
+
+static PI_RUNTIME: OnceLock<PiTriggerRuntime> = OnceLock::new();
+static LISTENER_STATUS: OnceLock<Mutex<DirectInsertListenerStatus>> = OnceLock::new();
+
+fn listener_status_state() -> &'static Mutex<DirectInsertListenerStatus> {
+    LISTENER_STATUS.get_or_init(|| {
+        Mutex::new(DirectInsertListenerStatus {
+            ready: false,
+            mode: "starting".to_string(),
+            detail: Some("Direct Insert listener is still starting.".to_string()),
+        })
+    })
+}
+
+fn update_listener_status(ready: bool, mode: &str, detail: Option<String>) {
+    if let Ok(mut status) = listener_status_state().lock() {
+        *status = DirectInsertListenerStatus {
+            ready,
+            mode: mode.to_string(),
+            detail,
+        };
+    }
+}
+
+pub(super) fn listener_status() -> DirectInsertListenerStatus {
+    listener_status_state()
+        .lock()
+        .map(|status| status.clone())
+        .unwrap_or(DirectInsertListenerStatus {
+            ready: false,
+            mode: "unknown".to_string(),
+            detail: Some("Direct Insert listener status is temporarily unavailable.".to_string()),
+        })
+}
+
+pub(super) fn init(app_handle: &AppHandle) {
+    if PI_RUNTIME.get().is_some() {
+        return;
+    }
+
+    let (sender, receiver) = mpsc::channel::<TriggerJob>();
+
+    if PI_RUNTIME
+        .set(PiTriggerRuntime {
+            sender,
+            input_buffer: Mutex::new(String::new()),
+            capture_suspended: AtomicBool::new(false),
+            modifiers: AtomicU8::new(0),
+            last_input_at: Mutex::new(None),
+        })
+        .is_err()
+    {
+        return;
+    }
+
+    update_listener_status(
+        false,
+        "starting",
+        Some("Direct Insert listener is starting for macOS.".to_string()),
+    );
+
+    let worker_app = app_handle.clone();
+    thread::spawn(move || {
+        super::run_trigger_worker_loop(worker_app, receiver, process_trigger_job);
+    });
+    thread::spawn(listener_loop);
+
+    eprintln!("[pi_trigger] Global *- trigger listener initialized (macOS)");
+}
+
+fn listener_loop() {
+    update_listener_status(
+        true,
+        "grab",
+        Some("Direct Insert listener is using global keyboard grab mode.".to_string()),
+    );
+    let grab_result = grab(|event| {
+        if handle_event(event.clone(), true) {
+            None
+        } else {
+            Some(event)
+        }
+    });
+
+    if let Err(error) = grab_result {
+        update_listener_status(
+            false,
+            "grab-failed",
+            Some(format!("Global keyboard grab failed: {}", error)),
+        );
+        eprintln!(
+            "[pi_trigger] Global keyboard grab unavailable ({}). Falling back to passive listener.",
+            error
+        );
+        update_listener_status(
+            true,
+            "listen",
+            Some("Direct Insert listener is using passive keyboard listener mode.".to_string()),
+        );
+        if let Err(listen_error) = listen(|event| {
+            let _ = handle_event(event, false);
+        }) {
+            update_listener_status(
+                false,
+                "unavailable",
+                Some(format!(
+                    "Direct Insert listener failed in both grab and passive modes: {}",
+                    listen_error
+                )),
+            );
+            eprintln!(
+                "[pi_trigger] Failed to start passive keyboard listener: {}",
+                listen_error
+            );
+        }
+    }
+}
+
+fn handle_event(event: Event, can_swallow_enter: bool) -> bool {
+    let runtime = match PI_RUNTIME.get() {
+        Some(runtime) => runtime,
+        None => return false,
+    };
+
+    match event.event_type {
+        EventType::KeyPress(key) => {
+            handle_key_press(runtime, key, event.name.as_deref(), can_swallow_enter)
+        }
+        EventType::KeyRelease(key) => {
+            update_modifier_state(runtime, key, false);
+            false
+        }
+        _ => false,
+    }
+}
+
+fn handle_key_press(
+    runtime: &PiTriggerRuntime,
+    key: Key,
+    key_name: Option<&str>,
+    can_swallow_enter: bool,
+) -> bool {
+    if runtime.capture_suspended.load(Ordering::Relaxed) {
+        return false;
+    }
+
+    update_modifier_state(runtime, key, true);
+
+    if is_current_process_foreground_window() {
+        clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
+        touch_last_input(runtime);
+        return false;
+    }
+
+    reset_buffer_if_idle(runtime);
+
+    if matches!(key, Key::Return | Key::KpReturn) {
+        let mut swallow_enter = false;
+        if let Ok(mut buffer) = runtime.input_buffer.lock() {
+            if let Some((rapid_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
+                let job = TriggerJob {
+                    rapid_ids,
+                    token_length,
+                    focus_target: current_focus_target(),
+                };
+                swallow_enter = runtime.sender.send(job).is_ok() && can_swallow_enter;
+            }
+            buffer.clear();
+        }
+
+        touch_last_input(runtime);
+        return swallow_enter;
+    }
+
+    if key == Key::Backspace {
+        if let Ok(mut buffer) = runtime.input_buffer.lock() {
+            buffer.pop();
+        }
+        touch_last_input(runtime);
+        return false;
+    }
+
+    if has_blocking_modifier(runtime) {
+        touch_last_input(runtime);
+        return false;
+    }
+
+    if let Some(ch) = map_keypress_to_char(key_name, key, is_shift_pressed(runtime)) {
+        if let Ok(mut buffer) = runtime.input_buffer.lock() {
+            append_buffer_char_with_limit(&mut buffer, ch);
+        }
+        touch_last_input(runtime);
+    }
+
+    false
+}
+
+fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), String> {
+    let TriggerJob {
+        rapid_ids,
+        token_length,
+        focus_target,
+    } = job;
+
+    let _capture_guard = InputCaptureSuspendGuard::new();
+    execute_trigger_job(
+        app_handle,
+        &rapid_ids,
+        token_length,
+        focus_target.clone(),
+        move || {
+            if let Some(expected_target) = focus_target.as_ref() {
+                if let Some(current_target) = current_focus_target() {
+                    if current_target != *expected_target {
+                        return Err(FOCUS_CHANGED_ERROR_MESSAGE.to_string());
+                    }
+                }
+            }
+            Ok(())
+        },
+        simulate_backspace,
+    )
+}
+
+fn simulate_backspace(count: usize) -> Result<(), String> {
+    if count == 0 {
+        return Ok(());
+    }
+
+    let primary_result = simulate_backspace_with_rdev(count);
+    if primary_result.is_ok() {
+        return Ok(());
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        return simulate_backspace_with_osascript(count).map_err(|fallback_error| {
+            format!(
+                "{}; fallback failed: {}",
+                primary_result
+                    .err()
+                    .unwrap_or_else(|| "backspace simulation failed".to_string()),
+                fallback_error
+            )
+        });
+    }
+
+    Err(primary_result
+        .err()
+        .unwrap_or_else(|| "backspace simulation failed".to_string()))
+}
+
+fn simulate_backspace_with_rdev(count: usize) -> Result<(), String> {
+    for _ in 0..count {
+        simulate(&EventType::KeyPress(Key::Backspace))
+            .map_err(map_simulate_error("Backspace press"))?;
+        simulate(&EventType::KeyRelease(Key::Backspace))
+            .map_err(map_simulate_error("Backspace release"))?;
+        thread::sleep(Duration::from_millis(2));
+    }
+    Ok(())
+}
+
+fn map_simulate_error(stage: &'static str) -> impl Fn(rdev::SimulateError) -> String {
+    move |_| format!("Failed to simulate {}", stage)
+}
+
+#[cfg(target_os = "macos")]
+fn simulate_backspace_with_osascript(count: usize) -> Result<(), String> {
+    let script = format!(
+        "tell application \"System Events\"\nrepeat {} times\nkey code 51\nend repeat\nend tell",
+        count
+    );
+    let output = Command::new("osascript")
+        .arg("-e")
+        .arg(script)
+        .output()
+        .map_err(|error| format!("Failed to execute osascript for Backspace: {}", error))?;
+
+    if output.status.success() {
+        Ok(())
+    } else {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        Err(format!(
+            "osascript Backspace simulation failed: {}",
+            stderr.trim()
+        ))
+    }
+}
+
+fn touch_last_input(runtime: &PiTriggerRuntime) {
+    if let Ok(mut last_input_at) = runtime.last_input_at.lock() {
+        *last_input_at = Some(Instant::now());
+    }
+}
+
+fn reset_buffer_if_idle(runtime: &PiTriggerRuntime) {
+    let should_reset = if let Ok(last_input_at) = runtime.last_input_at.lock() {
+        last_input_at
+            .map(|instant| instant.elapsed() > BUFFER_IDLE_RESET)
+            .unwrap_or(false)
+    } else {
+        false
+    };
+
+    if should_reset {
+        clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
+    }
+}
+
+fn has_blocking_modifier(runtime: &PiTriggerRuntime) -> bool {
+    runtime.modifiers.load(Ordering::Relaxed) & (MOD_CTRL | MOD_ALT | MOD_META) != 0
+}
+
+fn is_shift_pressed(runtime: &PiTriggerRuntime) -> bool {
+    runtime.modifiers.load(Ordering::Relaxed) & MOD_SHIFT != 0
+}
+
+fn update_modifier_state(runtime: &PiTriggerRuntime, key: Key, pressed: bool) {
+    let bit = match key {
+        Key::ControlLeft | Key::ControlRight => MOD_CTRL,
+        Key::Alt | Key::AltGr => MOD_ALT,
+        Key::MetaLeft | Key::MetaRight => MOD_META,
+        Key::ShiftLeft | Key::ShiftRight => MOD_SHIFT,
+        _ => return,
+    };
+    if pressed {
+        runtime.modifiers.fetch_or(bit, Ordering::Relaxed);
+    } else {
+        runtime.modifiers.fetch_and(!bit, Ordering::Relaxed);
+    }
+}
+
+fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -> Option<char> {
+    if let Some(name) = key_name {
+        let mut chars = name.chars();
+        if let Some(ch) = chars.next() {
+            if chars.next().is_none() && !ch.is_control() {
+                return Some(ch);
+            }
+        }
+    }
+
+    fn map_key_to_digit(key: Key) -> Option<char> {
+        match key {
+            Key::Num0 | Key::Kp0 => Some('0'),
+            Key::Num1 | Key::Kp1 => Some('1'),
+            Key::Num2 | Key::Kp2 => Some('2'),
+            Key::Num3 | Key::Kp3 => Some('3'),
+            Key::Num4 | Key::Kp4 => Some('4'),
+            Key::Num5 | Key::Kp5 => Some('5'),
+            Key::Num6 | Key::Kp6 => Some('6'),
+            Key::Num7 | Key::Kp7 => Some('7'),
+            Key::Num8 | Key::Kp8 => Some('8'),
+            Key::Num9 | Key::Kp9 => Some('9'),
+            _ => None,
+        }
+    }
+
+    match key {
+        Key::Space => Some(' '),
+        Key::Minus | Key::KpMinus => Some('-'),
+        Key::KpPlus => Some('+'),
+        Key::KpAsterisk => Some('*'),
+        Key::Equal => Some(if shift_pressed { '+' } else { '=' }),
+        _ => map_key_to_digit(key),
+    }
+}
+
+fn is_current_process_foreground_window() -> bool {
+    match current_focus_process_id() {
+        Some(process_id) => process_id == std::process::id(),
+        None => false,
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn current_focus_process_id() -> Option<u32> {
+    crate::shortcut::get_foreground_window_info_internal()
+        .window_handle
+        .as_deref()
+        .and_then(|window_handle| window_handle.strip_prefix("pid:"))
+        .and_then(|raw_pid| raw_pid.trim().parse::<u32>().ok())
+        .or_else(|| {
+            run_command_capture(
+                "osascript",
+                &[
+                    "-e",
+                    "tell application \"System Events\" to get unix id of first process whose frontmost is true",
+                ],
+            )
+            .and_then(|raw| raw.trim().parse::<u32>().ok())
+        })
+}
+
+#[cfg(target_os = "macos")]
+fn current_focus_target() -> Option<InsertTargetIdentity> {
+    let foreground = crate::shortcut::get_foreground_window_info_internal();
+    crate::insert_session::derive_focus_target(&foreground)
+}
+
+fn run_command_capture(command: &str, args: &[&str]) -> Option<String> {
+    let output = Command::new(command).args(args).output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let value = String::from_utf8(output.stdout).ok()?;
+    if value.trim().is_empty() {
+        None
+    } else {
+        Some(value)
+    }
+}
+
+struct InputCaptureSuspendGuard {
+    resume_needed: bool,
+}
+
+impl InputCaptureSuspendGuard {
+    fn new() -> Self {
+        let mut resume_needed = false;
+        if let Some(runtime) = PI_RUNTIME.get() {
+            runtime.capture_suspended.store(true, Ordering::Relaxed);
+            resume_needed = true;
+        }
+        Self { resume_needed }
+    }
+}
+
+impl Drop for InputCaptureSuspendGuard {
+    fn drop(&mut self) {
+        if !self.resume_needed {
+            return;
+        }
+        if let Some(runtime) = PI_RUNTIME.get() {
+            runtime.capture_suspended.store(false, Ordering::Relaxed);
+        }
+    }
+}

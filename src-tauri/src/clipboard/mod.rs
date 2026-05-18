@@ -1,0 +1,455 @@
+//! Clipboard history monitoring module.
+//!
+//! This module is split into several sub-modules following the single-responsibility
+//! principle:
+//!
+//! | Module | Responsibility |
+//! |---|---|
+//! | [`content`] | ClipboardContent enum, format-detection constants, size/signature helpers |
+//! | [`image`] | PNG encoding / decoding / dimension validation |
+//! | [`monitor`] | MonitorCadence adaptive sleep interval |
+//! | [`persistence`] | Disk + database persistence for clipboard entries |
+//! | [`manager`] | ClipboardManager lifecycle, content reading, platform monitoring |
+
+pub mod content;
+pub mod image;
+pub mod monitor;
+pub mod persistence;
+pub mod manager;
+
+// Re-export the primary public API
+pub use content::ClipboardContent;
+pub use manager::ClipboardManager;
+
+use std::sync::OnceLock;
+use tauri::AppHandle;
+
+// Global clipboard manager instance
+static CLIPBOARD_MANAGER: OnceLock<ClipboardManager> = OnceLock::new();
+
+/// Initialize the global clipboard manager.
+pub fn init_clipboard_manager(app_handle: &AppHandle) {
+    if CLIPBOARD_MANAGER
+        .set(ClipboardManager::new(app_handle.clone()))
+        .is_err()
+    {
+        eprintln!("[Clipboard] Clipboard manager is already initialized");
+    }
+}
+
+/// Get the global clipboard manager.
+pub fn get_clipboard_manager() -> Result<&'static ClipboardManager, String> {
+    CLIPBOARD_MANAGER
+        .get()
+        .ok_or_else(|| "Clipboard manager not initialized".to_string())
+}
+
+// ============================================================================
+// Tauri Commands
+// ============================================================================
+
+#[tauri::command]
+pub async fn start_clipboard_monitoring(_app_handle: AppHandle) -> Result<(), String> {
+    let manager = get_clipboard_manager()?;
+    manager.start()
+}
+
+#[tauri::command]
+pub async fn stop_clipboard_monitoring() -> Result<(), String> {
+    let manager = get_clipboard_manager()?;
+    manager.stop()
+}
+
+#[tauri::command]
+pub async fn is_clipboard_monitoring_enabled() -> Result<bool, String> {
+    let manager = get_clipboard_manager()?;
+    Ok(manager.is_running())
+}
+
+#[tauri::command]
+pub async fn get_clipboard_max_items() -> Result<usize, String> {
+    Ok(crate::database::MAX_LIBRARY_CONTENT_ITEMS)
+}
+
+#[tauri::command]
+pub async fn get_clipboard_text() -> Result<String, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use clipboard_win::get_clipboard_string;
+        get_clipboard_string().map_err(|e| e.to_string())
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        use cocoa::appkit::NSPasteboard;
+        use cocoa::base::{id, nil};
+        use cocoa::foundation::NSString;
+        use objc::{class, msg_send, sel, sel_impl};
+
+        unsafe {
+            let pasteboard: id = msg_send![class!(NSPasteboard), generalPasteboard];
+            let string_type: id = NSString::alloc(nil).init_str("public.utf8-plain-text");
+            let content: id = msg_send![pasteboard, stringForType: string_type];
+
+            if content == nil {
+                return Err("No text content in clipboard".to_string());
+            }
+
+            let text: *const i8 = msg_send![content, UTF8String];
+            if text.is_null() {
+                return Err("Failed to get clipboard text".to_string());
+            }
+
+            Ok(std::ffi::CStr::from_ptr(text).to_string_lossy().to_string())
+        }
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        let mut ctx =
+            arboard::Clipboard::new().map_err(|e| format!("Clipboard read failed: {}", e))?;
+        ctx.get_text()
+            .map_err(|e| format!("Clipboard read failed: {}", e))
+    }
+}
+
+#[tauri::command]
+pub async fn set_clipboard_text(text: String) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use clipboard_win::set_clipboard_string;
+        set_clipboard_string(&text).map_err(|e| e.to_string())
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        use cocoa::appkit::NSPasteboard;
+        use cocoa::base::{id, nil};
+        use cocoa::foundation::NSString;
+        use objc::{class, msg_send, sel, sel_impl};
+
+        unsafe {
+            let pasteboard: id = msg_send![class!(NSPasteboard), generalPasteboard];
+            let _: id = msg_send![pasteboard, clearContents];
+            let ns_string: id = NSString::alloc(nil).init_str(&text);
+            let _: i32 = msg_send![pasteboard, setString: ns_string forType: NSString::alloc(nil).init_str("public.utf8-plain-text")];
+            Ok(())
+        }
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        let mut ctx =
+            arboard::Clipboard::new().map_err(|e| format!("Clipboard write failed: {}", e))?;
+        ctx.set_text(&text)
+            .map_err(|e| format!("Clipboard write failed: {}", e))
+    }
+}
+
+#[tauri::command]
+pub async fn get_clipboard_image(_app_handle: AppHandle) -> Result<Option<String>, String> {
+    // For now, image clipboard support is not fully implemented
+    // It would require additional dependencies like the image crate
+    // and more complex bitmap handling
+    Ok(None)
+}
+
+// ============================================================================
+// Tests
+// ============================================================================
+
+#[cfg(test)]
+mod tests {
+    use crate::clipboard::content::{self, ClipboardContent, has_gif_signature};
+    use crate::clipboard::image::validate_image_dimensions;
+    use crate::clipboard::manager::ClipboardManager;
+    use crate::clipboard::monitor::MonitorCadence;
+    #[cfg(target_os = "windows")]
+    use std::path::Path;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    #[test]
+    fn detects_gif_signatures() {
+        assert!(has_gif_signature(b"GIF87a-trace"));
+        assert!(has_gif_signature(b"GIF89a-trace"));
+        assert!(!has_gif_signature(b"GIF00a-trace"));
+        assert!(!has_gif_signature(b"not-a-gif"));
+    }
+
+    #[test]
+    fn choose_content_prefers_non_empty_text_over_image() {
+        let content = ClipboardManager::choose_content_from_candidates(
+            Some("hello".to_string()),
+            Some(vec![1, 2, 3]),
+        );
+
+        assert_eq!(content, Some(ClipboardContent::Text("hello".to_string())));
+    }
+
+    #[test]
+    fn choose_content_falls_back_to_image_when_text_is_blank() {
+        let content = ClipboardManager::choose_content_from_candidates(
+            Some("   ".to_string()),
+            Some(vec![4, 5, 6]),
+        );
+
+        assert_eq!(content, Some(ClipboardContent::Image(vec![4, 5, 6])));
+    }
+
+    #[test]
+    fn choose_content_returns_none_for_blank_text_without_image() {
+        let content = ClipboardManager::choose_content_from_candidates(Some("".to_string()), None);
+
+        assert_eq!(content, None);
+    }
+
+    #[test]
+    fn save_if_content_changed_does_not_update_hash_on_save_failure() {
+        let last_hash = Arc::new(Mutex::new(None));
+        let calls = Arc::new(AtomicUsize::new(0));
+
+        ClipboardManager::save_if_content_changed(&last_hash, 42, || {
+            calls.fetch_add(1, Ordering::SeqCst);
+            Err("save failed".to_string())
+        });
+
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            *last_hash.lock().expect("hash lock should be available"),
+            None,
+            "hash should not be updated when save fails"
+        );
+    }
+
+    #[test]
+    fn save_if_content_changed_updates_hash_only_after_success() {
+        let last_hash = Arc::new(Mutex::new(None));
+        let calls = Arc::new(AtomicUsize::new(0));
+
+        ClipboardManager::save_if_content_changed(&last_hash, 99, || {
+            calls.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        });
+        ClipboardManager::save_if_content_changed(&last_hash, 99, || {
+            calls.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        });
+
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            1,
+            "same hash should not trigger a second save after successful persistence"
+        );
+        assert_eq!(
+            *last_hash.lock().expect("hash lock should be available"),
+            Some(99)
+        );
+    }
+
+    #[test]
+    fn monitor_cadence_resets_to_fast_poll_after_activity() {
+        let mut cadence = MonitorCadence::new();
+
+        assert_eq!(cadence.sleep_after_idle(), Duration::from_millis(500));
+        assert_eq!(cadence.sleep_after_idle(), Duration::from_millis(500));
+        assert_eq!(cadence.sleep_after_activity(), Duration::from_millis(250));
+        assert_eq!(cadence.sleep_after_idle(), Duration::from_millis(500));
+    }
+
+    #[test]
+    fn monitor_cadence_backs_off_during_extended_idle_periods() {
+        let mut cadence = MonitorCadence::new();
+
+        for _ in 0..4 {
+            assert_eq!(cadence.sleep_after_idle(), Duration::from_millis(500));
+        }
+
+        for _ in 0..15 {
+            assert_eq!(cadence.sleep_after_idle(), Duration::from_millis(750));
+        }
+
+        assert_eq!(cadence.sleep_after_idle(), Duration::from_millis(1000));
+        assert_eq!(cadence.sleep_after_idle(), Duration::from_millis(1000));
+    }
+
+    #[test]
+    fn monitor_cadence_uses_fast_retry_interval_after_errors() {
+        let mut cadence = MonitorCadence::new();
+
+        let _ = cadence.sleep_after_idle();
+        let _ = cadence.sleep_after_idle();
+
+        assert_eq!(
+            cadence.sleep_after_retryable_error(),
+            Duration::from_millis(250)
+        );
+        assert_eq!(cadence.sleep_after_idle(), Duration::from_millis(500));
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn supported_image_file_extensions_include_common_formats() {
+        assert!(ClipboardManager::is_supported_image_file(Path::new(
+            "C:/tmp/a.png"
+        )));
+        assert!(ClipboardManager::is_supported_image_file(Path::new(
+            "C:/tmp/a.jpg"
+        )));
+        assert!(ClipboardManager::is_supported_image_file(Path::new(
+            "C:/tmp/a.jpeg"
+        )));
+        assert!(ClipboardManager::is_supported_image_file(Path::new(
+            "C:/tmp/a.gif"
+        )));
+        assert!(ClipboardManager::is_supported_image_file(Path::new(
+            "C:/tmp/a.webp"
+        )));
+        assert!(ClipboardManager::is_supported_image_file(Path::new(
+            "C:/tmp/a.WEBP"
+        )));
+        assert!(ClipboardManager::is_supported_image_file(Path::new(
+            "C:/tmp/a.bmp"
+        )));
+        assert!(ClipboardManager::is_supported_image_file(Path::new(
+            "C:/tmp/a.tif"
+        )));
+        assert!(ClipboardManager::is_supported_image_file(Path::new(
+            "C:/tmp/a.tiff"
+        )));
+        assert!(!ClipboardManager::is_supported_image_file(Path::new(
+            "C:/tmp/a.txt"
+        )));
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn supported_video_file_extensions_include_common_formats() {
+        assert!(ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.mp4"
+        )));
+        assert!(ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.mov"
+        )));
+        assert!(ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.mkv"
+        )));
+        assert!(ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.avi"
+        )));
+        assert!(ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.webm"
+        )));
+        assert!(ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.m4v"
+        )));
+        assert!(ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.wmv"
+        )));
+        assert!(ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.flv"
+        )));
+        assert!(ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.mpeg"
+        )));
+        assert!(ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.mpg"
+        )));
+        assert!(ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.ts"
+        )));
+        assert!(!ClipboardManager::is_supported_video_file(Path::new(
+            "C:/tmp/a.png"
+        )));
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn supported_audio_file_extensions_include_common_formats() {
+        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+            "C:/tmp/a.mp3"
+        )));
+        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+            "C:/tmp/a.wav"
+        )));
+        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+            "C:/tmp/a.m4a"
+        )));
+        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+            "C:/tmp/a.flac"
+        )));
+        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+            "C:/tmp/a.ogg"
+        )));
+        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+            "C:/tmp/a.aac"
+        )));
+        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+            "C:/tmp/a.opus"
+        )));
+        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+            "C:/tmp/a.wma"
+        )));
+        assert!(!ClipboardManager::is_supported_audio_file(Path::new(
+            "C:/tmp/a.png"
+        )));
+    }
+
+    #[test]
+    fn webp_signature_detection_recognizes_valid_header() {
+        let bytes = b"RIFF\x2A\x00\x00\x00WEBPVP8 ";
+        assert!(content::is_webp_signature(bytes));
+    }
+
+    #[test]
+    fn webp_signature_detection_rejects_invalid_header() {
+        assert!(!content::is_webp_signature(b""));
+        assert!(!content::is_webp_signature(b"NOTRiffHeader"));
+        assert!(!content::is_webp_signature(
+            b"RIFF\x2A\x00\x00\x00NOPEVP8 "
+        ));
+    }
+
+    #[test]
+    fn image_dimensions_validation_rejects_zero() {
+        let result = validate_image_dimensions(0, 100);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn image_dimensions_validation_rejects_over_limit_pixels() {
+        let result = validate_image_dimensions(10000, 5000);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn image_dimensions_validation_accepts_reasonable_size() {
+        let result = validate_image_dimensions(1920, 1080);
+        assert!(result.is_ok());
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn wrap_dib_with_bitmap_header_rejects_short_payload() {
+        let wrapped = ClipboardManager::wrap_dib_with_bitmap_file_header(&[1, 2, 3]);
+        assert!(wrapped.is_none());
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn wrap_dib_with_bitmap_header_builds_bm_prefix() {
+        let mut dib = vec![0u8; 44];
+        dib[0..4].copy_from_slice(&40u32.to_le_bytes()); // BITMAPINFOHEADER size
+        dib[4..8].copy_from_slice(&1i32.to_le_bytes()); // width
+        dib[8..12].copy_from_slice(&1i32.to_le_bytes()); // height
+        dib[12..14].copy_from_slice(&1u16.to_le_bytes()); // planes
+        dib[14..16].copy_from_slice(&24u16.to_le_bytes()); // bit count
+        dib[20..24].copy_from_slice(&4u32.to_le_bytes()); // image size (1 row padded to 4 bytes)
+
+        let wrapped =
+            ClipboardManager::wrap_dib_with_bitmap_file_header(&dib).expect("DIB should wrap");
+        assert!(wrapped.starts_with(b"BM"));
+        assert_eq!(wrapped.len(), 58);
+    }
+}

@@ -1,0 +1,169 @@
+use super::types::{PI_TRIGGER_MAX_BUFFER_LEN, TRIGGER_PREFIX};
+
+pub(crate) fn extract_trigger_from_buffer(buffer: &str) -> Option<(Vec<i64>, usize)> {
+    let token_index = buffer.rfind(TRIGGER_PREFIX)?;
+    let token = &buffer[token_index..];
+    if token.len() <= TRIGGER_PREFIX.len() {
+        return None;
+    }
+
+    let expression = &token[TRIGGER_PREFIX.len()..];
+    let ids = parse_trigger_expression(expression)?;
+    Some((ids, token.chars().count()))
+}
+
+fn parse_trigger_expression(expression: &str) -> Option<Vec<i64>> {
+    let normalized_expression = normalize_trigger_expression(expression);
+    let mut ids = Vec::new();
+    for segment in normalized_expression.split('+') {
+        let trimmed_segment = segment.trim();
+        if trimmed_segment.is_empty() || !trimmed_segment.chars().all(|ch| ch.is_ascii_digit()) {
+            return None;
+        }
+
+        let parsed = trimmed_segment.parse::<i64>().ok()?;
+        if parsed <= 0 {
+            return None;
+        }
+        ids.push(parsed);
+    }
+
+    if ids.is_empty() {
+        return None;
+    }
+    Some(ids)
+}
+
+fn normalize_trigger_expression(expression: &str) -> String {
+    expression
+        .chars()
+        .map(|ch| match ch {
+            '=' | '＋' => '+',
+            _ => ch,
+        })
+        .collect()
+}
+
+pub(crate) fn append_buffer_char_with_limit(buffer: &mut String, ch: char) {
+    buffer.push(ch);
+    if buffer.len() > PI_TRIGGER_MAX_BUFFER_LEN {
+        let overflow = buffer.len() - PI_TRIGGER_MAX_BUFFER_LEN;
+        buffer.drain(..overflow);
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn extract_trigger_from_runtime_chars(chars: &str) -> Option<(Vec<i64>, usize)> {
+    let mut buffer = String::new();
+
+    for ch in chars.chars() {
+        append_buffer_char_with_limit(&mut buffer, ch);
+    }
+
+    extract_trigger_from_buffer(&buffer)
+}
+
+pub(crate) fn clear_runtime_input_buffer<T>(
+    runtime: &T,
+    input_buffer: impl Fn(&T) -> &std::sync::Mutex<String>,
+) {
+    if let Ok(mut buffer) = input_buffer(runtime).lock() {
+        buffer.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{extract_trigger_from_buffer, extract_trigger_from_runtime_chars};
+
+    #[test]
+    fn extract_trigger_parses_single_id() {
+        assert_eq!(extract_trigger_from_buffer("*-123"), Some((vec![123], 5)));
+    }
+
+    #[test]
+    fn extract_trigger_parses_combo_ids() {
+        assert_eq!(
+            extract_trigger_from_buffer("hello *-3+12+99"),
+            Some((vec![3, 12, 99], 9))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_parses_inline_suffix_without_whitespace_boundary() {
+        assert_eq!(extract_trigger_from_buffer("333*-56"), Some((vec![56], 4)));
+        assert_eq!(
+            extract_trigger_from_buffer("333*-56+20"),
+            Some((vec![56, 20], 7))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_rejects_invalid_combo_expression() {
+        assert_eq!(extract_trigger_from_buffer("*-3++4"), None);
+        assert_eq!(extract_trigger_from_buffer("*-3+"), None);
+        assert_eq!(extract_trigger_from_buffer("*-3+a"), None);
+    }
+
+    #[test]
+    fn extract_trigger_accepts_runtime_plus_aliases() {
+        assert_eq!(
+            extract_trigger_from_buffer("*-56=20"),
+            Some((vec![56, 20], 7))
+        );
+        assert_eq!(
+            extract_trigger_from_buffer("*-56＋20"),
+            Some((vec![56, 20], 7))
+        );
+    }
+
+    #[test]
+    fn runtime_buffer_capture_extracts_direct_insert_combo_expression() {
+        assert_eq!(
+            extract_trigger_from_runtime_chars("*-56+20"),
+            Some((vec![56, 20], 7))
+        );
+    }
+
+    #[test]
+    fn runtime_buffer_capture_extracts_inline_suffix_expression() {
+        assert_eq!(
+            extract_trigger_from_runtime_chars("333*-56"),
+            Some((vec![56], 4))
+        );
+        assert_eq!(
+            extract_trigger_from_runtime_chars("333*-56+20"),
+            Some((vec![56, 20], 7))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_uses_the_last_suffix_token_in_mixed_text() {
+        assert_eq!(
+            extract_trigger_from_buffer("keep*-12 and replace*-34+55"),
+            Some((vec![34, 55], 7))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_rejects_non_numeric_id() {
+        assert_eq!(extract_trigger_from_buffer("*-abc"), None);
+    }
+
+    #[test]
+    fn extract_trigger_rejects_non_positive_id() {
+        assert_eq!(extract_trigger_from_buffer("*-0"), None);
+    }
+
+    #[test]
+    fn extract_trigger_rejects_invalid_combo_segments() {
+        assert_eq!(extract_trigger_from_buffer("*-12+"), None);
+        assert_eq!(extract_trigger_from_buffer("*-12++3"), None);
+        assert_eq!(extract_trigger_from_buffer("*-12+a"), None);
+    }
+
+    #[test]
+    fn extract_trigger_uses_only_the_suffix_token_length() {
+        assert_eq!(extract_trigger_from_buffer("ab*-42"), Some((vec![42], 4)));
+    }
+}

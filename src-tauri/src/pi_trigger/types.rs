@@ -1,0 +1,59 @@
+pub const AUTO_APPEND_COMBO_SPACE_SETTING_KEY: &str = "pi_auto_append_combo_space";
+pub const AUTO_APPEND_COMBO_SPACE_DEFAULT: bool = true;
+pub const TRIGGER_PREFIX: &str = "*-";
+pub const DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT: &str = "pi://template_values_requested";
+pub const LOOKUP_FAILED_EVENT: &str = "pi://lookup_failed";
+pub const DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE: &str =
+    "Direct Insert template input was cancelled.";
+pub const DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT: std::time::Duration =
+    std::time::Duration::from_secs(300);
+pub const FOCUS_CHANGED_ERROR_MESSAGE: &str =
+    "Focus changed before insertion finished. Re-enter the *- trigger.";
+pub const PI_TRIGGER_MAX_BUFFER_LEN: usize = 128;
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DirectInsertListenerStatus {
+    pub ready: bool,
+    pub mode: String,
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DirectInsertTemplateValuesRequest {
+    pub request_id: String,
+    pub variables: Vec<String>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResolveDirectInsertTemplateValuesInput {
+    pub request_id: String,
+    pub values: Option<std::collections::HashMap<String, String>>,
+    pub error: Option<String>,
+}
+
+pub(crate) type DirectInsertPart = crate::shortcut::InsertPart;
+
+pub(crate) fn parse_bool_setting(raw_value: Option<String>, default_value: bool) -> bool {
+    match raw_value.as_deref().map(str::trim) {
+        Some(value)
+            if value.eq_ignore_ascii_case("true")
+                || value == "1"
+                || value.eq_ignore_ascii_case("on")
+                || value.eq_ignore_ascii_case("yes") =>
+        {
+            true
+        }
+        Some(value)
+            if value.eq_ignore_ascii_case("false")
+                || value == "0"
+                || value.eq_ignore_ascii_case("off")
+                || value.eq_ignore_ascii_case("no") =>
+        {
+            false
+        }
+        Some(_) => default_value,
+        None => default_value,
+    }
+}
