@@ -65,7 +65,7 @@ export const en = {
 
   libraryList: {
     title: "All Libraries",
-    searchPlaceholder: "Search libraries...",
+    searchPlaceholder: "Search...",
     noResults: "No matching libraries.",
     sectionLabel: "LIBRARIES",
     createLabel: "CREATE",

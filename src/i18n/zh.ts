@@ -64,7 +64,7 @@ export const zh: I18nMessages = {
 
   libraryList: {
     title: "全部库",
-    searchPlaceholder: "搜索库...",
+    searchPlaceholder: "搜索...",
     noResults: "没有匹配的库。",
     sectionLabel: "库",
     createLabel: "创建",

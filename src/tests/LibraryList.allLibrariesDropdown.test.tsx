@@ -9,10 +9,7 @@ class ResizeObserverMock {
 }
 
 function renderLibraryList(
-  overrides?: Partial<{
-    selectedLibraryId: string;
-    onSelectLibrary: (libraryId: string) => void;
-  }>,
+  overrides?: Partial<{ selectedLibraryId: string; onSelectLibrary: (libraryId: string) => void }>,
 ) {
   const libraries: LibraryListItem[] = [
     { id: "1", name: "Clipboard History", contentCount: 7, isClipboardHistory: true },
@@ -92,9 +89,7 @@ describe("LibraryList all libraries dropdown", () => {
     const librariesButton = screen.getByRole("button", { name: "All Libraries" });
     const createButton = screen.getByRole("button", { name: "Create New Library" });
 
-    expect(
-      librariesButton.compareDocumentPosition(createButton) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(librariesButton.compareDocumentPosition(createButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("opens dropdown and displays all libraries with counts", () => {
@@ -123,12 +118,7 @@ describe("LibraryList all libraries dropdown", () => {
 
     const { rerender } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
       </DndContext>,
     );
 
@@ -137,27 +127,16 @@ describe("LibraryList all libraries dropdown", () => {
     expect(targetSortableNode).not.toBeNull();
 
     const scrollIntoViewMock = vi.fn();
-    Object.defineProperty(targetSortableNode!, "scrollIntoView", {
-      value: scrollIntoViewMock,
-      configurable: true,
-    });
+    Object.defineProperty(targetSortableNode!, "scrollIntoView", { value: scrollIntoViewMock, configurable: true });
 
     rerender(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="11"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
+        <LibraryList libraries={libraries} selectedLibraryId="11" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
       </DndContext>,
     );
 
     await waitFor(() => {
-      expect(scrollIntoViewMock).toHaveBeenCalledWith({
-        block: "nearest",
-        inline: "nearest",
-      });
+      expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
     });
   });
 
@@ -166,7 +145,7 @@ describe("LibraryList all libraries dropdown", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
     const dialog = screen.getByRole("dialog", { name: "All Libraries" });
-    const searchInput = within(dialog).getByRole("textbox", { name: "Search libraries..." });
+    const searchInput = within(dialog).getByRole("textbox", { name: "Search..." });
 
     fireEvent.change(searchInput, { target: { value: "work" } });
 
@@ -185,12 +164,7 @@ describe("LibraryList all libraries dropdown", () => {
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
       </DndContext>,
     );
 
@@ -207,14 +181,8 @@ describe("LibraryList all libraries dropdown", () => {
       },
       configurable: true,
     });
-    Object.defineProperty(scrollContainer, "scrollHeight", {
-      value: 480,
-      configurable: true,
-    });
-    Object.defineProperty(scrollContainer, "clientHeight", {
-      value: 160,
-      configurable: true,
-    });
+    Object.defineProperty(scrollContainer, "scrollHeight", { value: 480, configurable: true });
+    Object.defineProperty(scrollContainer, "clientHeight", { value: 160, configurable: true });
 
     // Trigger a scroll recalculation so MoreContentIndicator picks up the mocked dimensions
     fireEvent.scroll(scrollContainer);

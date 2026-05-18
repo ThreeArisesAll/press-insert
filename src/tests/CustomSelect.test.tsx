@@ -31,7 +31,7 @@ const SelectHarness: React.FC<SelectHarnessProps> = ({
       emptyLabel="No options available"
       noResultsLabel="No matching libraries."
       searchable={searchable}
-      searchPlaceholder="Search libraries..."
+      searchPlaceholder="Search..."
     />
   );
 };
@@ -77,7 +77,7 @@ describe("Select", () => {
     const combobox = screen.getByRole("combobox");
     fireEvent.click(combobox);
 
-    const searchInput = screen.getByRole("textbox", { name: "Search libraries..." });
+    const searchInput = screen.getByRole("textbox", { name: "Search..." });
     fireEvent.change(searchInput, { target: { value: "C" } });
 
     expect(screen.queryByRole("option", { name: "Library A" })).not.toBeInTheDocument();
@@ -91,7 +91,7 @@ describe("Select", () => {
     const combobox = screen.getByRole("combobox");
     fireEvent.click(combobox);
 
-    const searchInput = screen.getByRole("textbox", { name: "Search libraries..." });
+    const searchInput = screen.getByRole("textbox", { name: "Search..." });
     fireEvent.change(searchInput, { target: { value: "ZZZ" } });
 
     expect(screen.getByText("No matching libraries.")).toBeInTheDocument();
@@ -103,7 +103,7 @@ describe("Select", () => {
     const combobox = screen.getByRole("combobox");
     fireEvent.click(combobox);
 
-    const searchInput = screen.getByRole("textbox", { name: "Search libraries..." });
+    const searchInput = screen.getByRole("textbox", { name: "Search..." });
     fireEvent.change(searchInput, { target: { value: "C" } });
     fireEvent.keyDown(searchInput, { key: "Enter" });
 
