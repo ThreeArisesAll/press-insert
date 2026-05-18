@@ -1,8 +1,4 @@
-﻿/**
- * Chinese (Simplified) translation resource file.
- */
-
-import type { I18nMessages } from "./en";
+﻿import type { I18nMessages } from "./en";
 
 export const zh: I18nMessages = {
   common: {

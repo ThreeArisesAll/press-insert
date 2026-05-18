@@ -1,9 +1,4 @@
-﻿/**
- * English translation resource file.
- * All user-facing text in the application.
- */
-
-export type I18nMessages = typeof en;
+﻿export type I18nMessages = typeof en;
 
 export const en = {
   common: {
