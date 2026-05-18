@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import type { SortMode } from "../../utils/contentReorder";
+import { Tooltip } from "../Tooltip";
 import { SORT_MODE_SELECTOR_HEIGHT } from "./constants";
 
 interface SortModeOption {
@@ -143,51 +144,57 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
       onKeyDown={handleContainerKeyDown}
       data-testid="sort-mode-selector"
     >
-      <button
-        type="button"
-        className={[
-          "flex items-center gap-1.5 w-full h-full px-3 text-xs font-semibold whitespace-nowrap perfect-flat",
-          "text-foreground",
-          "bg-surface hover:bg-surface-variant",
-          "rounded-lg transition-colors duration-200",
-          disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
-        ].join(" ")}
-        onClick={handleToggle}
-        disabled={disabled}
-        aria-label={t("contentList.sortMode")}
-        aria-expanded={open}
-        aria-haspopup="listbox"
-        data-testid="sort-mode-toggle"
+      <Tooltip
+        content={t("contentList.sortMode")}
+        placement="bottom"
+        wrapperStyle={{ height: "100%" }}
       >
-        <svg
-          className="w-3.5 h-3.5 shrink-0"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M2 4h12M4 8h8M6 12h4" />
-        </svg>
-        <span className="truncate">{t(currentOption.labelKey)}</span>
-        <svg
+        <button
+          type="button"
           className={[
-            "w-3 h-3 ml-auto shrink-0 transition-transform duration-200",
-            open ? "rotate-180" : "",
+            "flex items-center gap-1.5 w-full h-full px-3 text-xs font-semibold whitespace-nowrap perfect-flat",
+            "text-foreground",
+            "bg-surface hover:bg-surface-variant",
+            "rounded-lg transition-colors duration-200",
+            disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
           ].join(" ")}
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
+          onClick={handleToggle}
+          disabled={disabled}
+          aria-label={t("contentList.sortMode")}
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          data-testid="sort-mode-toggle"
         >
-          <path d="M4 6l4 4 4-4" />
-        </svg>
-      </button>
+          <svg
+            className="w-3.5 h-3.5 shrink-0"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2 4h12M4 8h8M6 12h4" />
+          </svg>
+          <span className="truncate">{t(currentOption.labelKey)}</span>
+          <svg
+            className={[
+              "w-3 h-3 ml-auto shrink-0 transition-transform duration-200",
+              open ? "rotate-180" : "",
+            ].join(" ")}
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6l4 4 4-4" />
+          </svg>
+        </button>
+      </Tooltip>
 
       {open && (
         <div

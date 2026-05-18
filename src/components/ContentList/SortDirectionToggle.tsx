@@ -1,4 +1,4 @@
-﻿/**
+/**
  * SortDirectionToggle 组件
  *
  * 升序/降序切换按钮，放置在 SortModeSelector 右侧。
@@ -7,6 +7,7 @@
 import React, { useCallback } from "react";
 import { useI18n } from "../../i18n";
 import type { SortDirection } from "../../utils/contentReorder";
+import { Tooltip } from "../Tooltip";
 import { SORT_MODE_SELECTOR_HEIGHT } from "./constants";
 
 interface SortDirectionToggleProps {
@@ -30,52 +31,57 @@ export const SortDirectionToggle: React.FC<SortDirectionToggleProps> = ({
   const label = direction === "asc" ? t("contentList.sortAsc") : t("contentList.sortDesc");
 
   return (
-    <button
-      type="button"
-      className={[
-        "flex items-center justify-center shrink-0",
-        "w-10 h-full",
-        "text-foreground",
-        "bg-surface hover:bg-surface-variant",
-        "rounded-lg transition-colors duration-200",
-        disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
-      ].join(" ")}
-      style={{ height: SORT_MODE_SELECTOR_HEIGHT }}
-      onClick={handleToggle}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      data-testid="sort-direction-toggle"
+    <Tooltip
+      content={label}
+      placement="bottom"
+      wrapperStyle={{ height: SORT_MODE_SELECTOR_HEIGHT }}
     >
-      {direction === "asc" ? (
-        <svg
-          className="w-4 h-4"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M8 3v10" />
-          <path d="M4 7l4-4 4 4" />
-        </svg>
-      ) : (
-        <svg
-          className="w-4 h-4"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M8 3v10" />
-          <path d="M4 9l4 4 4-4" />
-        </svg>
-      )}
-    </button>
+      <button
+        type="button"
+        className={[
+          "flex items-center justify-center shrink-0",
+          "w-10 h-full",
+          "text-foreground",
+          "bg-surface hover:bg-surface-variant",
+          "rounded-lg transition-colors duration-200",
+          disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
+        ].join(" ")}
+        style={{ height: SORT_MODE_SELECTOR_HEIGHT }}
+        onClick={handleToggle}
+        disabled={disabled}
+        aria-label={label}
+        data-testid="sort-direction-toggle"
+      >
+        {direction === "asc" ? (
+          <svg
+            className="w-4 h-4"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M8 3v10" />
+            <path d="M4 7l4-4 4 4" />
+          </svg>
+        ) : (
+          <svg
+            className="w-4 h-4"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M8 3v10" />
+            <path d="M4 9l4 4 4-4" />
+          </svg>
+        )}
+      </button>
+    </Tooltip>
   );
 };
