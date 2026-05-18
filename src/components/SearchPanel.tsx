@@ -126,33 +126,37 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             onChange={(event) => onQueryChange(event.target.value)}
             placeholder={t("search.placeholder")}
             aria-label={t("search.ariaLabel")}
-            className="w-full h-10 rounded-lg bg-surface pl-[34px] pr-[40px] text-sm text-foreground placeholder:text-foreground-variant focus:outline-none perfect-flat"
+            className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-sm text-foreground placeholder:text-foreground-variant focus:outline-none perfect-flat border border-border/20"
           />
 
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => onQueryChange("")}
-              aria-label={t("search.clear")}
-              disabled={query.length === 0}
-              className={`h-6 w-6 rounded-full bg-surface-variant text-foreground flex items-center justify-center transition-colors duration-200 perfect-flat ${
-                query.length === 0 ? "cursor-not-allowed opacity-50" : "hover:bg-primary"
-              }`}
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+            <Tooltip content={t("search.clear")} placement="bottom">
+              <button
+                type="button"
+                onClick={() => onQueryChange("")}
+                aria-label={t("search.clear")}
+                disabled={query.length === 0}
+                className={`h-6 w-6 rounded-full bg-surface-variant text-foreground flex items-center justify-center transition-colors duration-200 perfect-flat ${
+                  query.length === 0 ? "cursor-not-allowed opacity-50" : "hover:bg-primary"
+                }`}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </Tooltip>
           </div>
         </div>
 
         <div ref={filterControlsRef} className="relative flex shrink-0 items-center">
           {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="h-10 min-w-[80px] px-3 rounded-l-xl text-sm font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap perfect-flat border border-border/20"
-            >
-              {t("search.reset")}
-            </button>
+            <Tooltip content={t("search.reset")} placement="bottom">
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="h-10 min-w-[80px] px-3 rounded-l-xl text-sm font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap perfect-flat border border-border/20"
+              >
+                {t("search.reset")}
+              </button>
+            </Tooltip>
           )}
 
           <Tooltip content={t("search.filters")} placement="bottom">

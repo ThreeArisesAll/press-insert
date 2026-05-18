@@ -102,11 +102,11 @@ export const zh: I18nMessages = {
   },
 
   search: {
-    placeholder: "搜索内容...",
-    ariaLabel: "搜索内容",
-    clear: "清除搜索",
+    placeholder: "搜索...",
+    ariaLabel: "搜索",
+    clear: "清空",
     reset: "重置",
-    filters: "搜索过滤",
+    filters: "过滤",
     toggleFilters: "切换过滤",
     filtersShort: "过滤",
     scope: "搜索范围",
