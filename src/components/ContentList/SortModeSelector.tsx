@@ -1,4 +1,4 @@
-﻿/**
+/**
  * SortModeSelector 组件
  *
  * 内容列表排序模式切换下拉选择器。
@@ -152,10 +152,12 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({
         <button
           type="button"
           className={[
-            "flex items-center gap-1.5 w-full h-full px-3 text-xs font-semibold whitespace-nowrap perfect-flat",
-            "text-foreground",
-            "bg-surface hover:bg-surface-variant",
-            "rounded-lg transition-colors duration-200",
+            "flex items-center gap-1.5 h-full px-3 text-sm font-semibold whitespace-nowrap perfect-flat min-w-[104px]",
+            "border border-border/20 rounded-l-xl",
+            open
+              ? "bg-secondary text-background"
+              : "bg-surface text-foreground hover:bg-surface-variant",
+            "transition-colors duration-200",
             disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
           ].join(" ")}
           onClick={handleToggle}

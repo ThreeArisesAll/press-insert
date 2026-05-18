@@ -1,4 +1,4 @@
-﻿import React, { Suspense, useCallback } from "react";
+import React, { Suspense, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "./i18n";
 import { NavBar } from "./components/NavBar";
@@ -659,7 +659,7 @@ const App = () => {
             isSearchActive={isSearchActive}
             resultCount={searchResults.length}
             rightSlot={
-              <div className="flex items-center gap-2">
+              <div className="flex items-center">
                 <SortModeSelector
                   sortMode={contentSortMode}
                   onChange={setContentSortMode}
