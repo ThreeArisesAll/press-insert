@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import { useI18n } from "../../i18n";
+import { MAX_LIBRARY_NAME } from "../../constants/limits";
 
 export interface RenameLibraryModalProps {
   isOpen: boolean;
@@ -53,11 +54,11 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
             onChange={(e) => setNewName(e.target.value)}
             placeholder={t("renameLibrary.placeholder")}
             className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat"
-            maxLength={50}
+            maxLength={MAX_LIBRARY_NAME}
             autoFocus
           />
           <p className="text-xs text-foreground-variant text-right">
-            {t("renameLibrary.charCount", { length: newName.length })}
+            {t("renameLibrary.charCount", { length: newName.length, max: MAX_LIBRARY_NAME })}
           </p>
         </ModalFieldGroup>
       </ModalSection>

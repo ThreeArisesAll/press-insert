@@ -231,7 +231,7 @@ export const en = {
   createLibrary: {
     title: "Create New Library",
     placeholder: "Enter library name...",
-    charCount: "{{length}}/50",
+    charCount: "{{length}}/{{max}}",
     limitMessage: "Free plan includes {{n}} custom library/libraries (current: {{current}}/{{limit}})",
     upgradePrompt: "You have reached the free plan limit. Upgrade to Premium to create more libraries.",
     cancel: "Cancel",
@@ -243,7 +243,7 @@ export const en = {
   renameLibrary: {
     title: "Rename Library",
     placeholder: "Enter new name...",
-    charCount: "{{length}}/50",
+    charCount: "{{length}}/{{max}}",
     cancel: "Cancel",
     save: "Save",
   },

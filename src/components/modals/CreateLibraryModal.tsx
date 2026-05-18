@@ -3,6 +3,7 @@ import { getClipboardMaxItems } from "../../api/tauri";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
+import { MAX_LIBRARY_NAME } from "../../constants/limits";
 
 export interface CreateLibraryModalProps {
   isOpen: boolean;
@@ -127,7 +128,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
                 }}
                 placeholder={t("createLibrary.placeholder")}
                 className="w-full p-4 bg-surface rounded-xl text-foreground text-sm placeholder:text-foreground-variant perfect-flat disabled:opacity-50"
-                maxLength={50}
+                maxLength={MAX_LIBRARY_NAME}
                 autoFocus
                 disabled={isCreating}
               />
@@ -144,7 +145,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
                   )}
                 </p>
                 <p className="text-xs text-foreground-variant ml-auto">
-                  {t("createLibrary.charCount", { length: libraryName.length })}
+                  {t("createLibrary.charCount", { length: libraryName.length, max: MAX_LIBRARY_NAME })}
                 </p>
               </div>
             </ModalFieldGroup>

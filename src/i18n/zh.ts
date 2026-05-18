@@ -229,7 +229,7 @@ export const zh: I18nMessages = {
   createLibrary: {
     title: "创建新库",
     placeholder: "输入库名称...",
-    charCount: "{{length}}/50",
+    charCount: "{{length}}/{{max}}",
     limitMessage: "免费版包含 {{n}} 个自定义库（当前：{{current}}/{{limit}}）",
     upgradePrompt: "已达到免费版限制。升级到专业版可创建更多库。",
     cancel: "取消",
@@ -241,7 +241,7 @@ export const zh: I18nMessages = {
   renameLibrary: {
     title: "重命名库",
     placeholder: "输入新名称...",
-    charCount: "{{length}}/50",
+    charCount: "{{length}}/{{max}}",
     cancel: "取消",
     save: "保存",
   },
