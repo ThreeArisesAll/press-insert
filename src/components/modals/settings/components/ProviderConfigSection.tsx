@@ -1,0 +1,399 @@
+import React, { useMemo } from "react";
+import type { AiEngineConfig, AiProviderConfig, AiProviderType, AiValidateProviderResult } from "../../../../types";
+import { useI18n } from "../../../../i18n";
+import {
+  createProviderDraft,
+  bindUnboundBuiltinsToProvider,
+  unbindProviderFromBuiltins,
+  clearCustomFunctionProviderReferences,
+  updateProviderById,
+  getValidationMessageClass,
+} from "../utils";
+import { PROVIDER_TYPE_OPTIONS, STYLES } from "../constants";
+import { ModalButton } from "../../common/ModalTemplate";
+import Select from "../../../ui/Select";
+
+/**
+ * Provider配置区组件属性接口
+ */
+export interface ProviderConfigSectionProps {
+  /**
+   * 当前AI引擎配置
+   */
+  config: AiEngineConfig;
+
+  /**
+   * 配置更新回调
+   */
+  onConfigChange: (config: AiEngineConfig) => void;
+
+  /**
+   * Provider验证回调
+   */
+  onValidateProvider: (provider: AiProviderConfig) => Promise<AiValidateProviderResult>;
+
+  /**
+   * 当前正在编辑的Provider ID
+   */
+  editingProviderId: string | null;
+
+  /**
+   * 编辑状态更新回调
+   */
+  onEditingProviderIdChange: (id: string | null) => void;
+
+  /**
+   * 验证加载状态
+   */
+  validationLoadingId: string | null;
+
+  /**
+   * 验证加载状态更新回调
+   */
+  onValidationLoadingIdChange: (id: string | null) => void;
+
+  /**
+   * 验证消息映射
+   */
+  validationMessages: Record<string, string>;
+
+  /**
+   * 验证消息更新回调
+   * 支持直接传递新值或函数式更新
+   */
+  onValidationMessagesChange: (
+    messages: Record<string, string> | ((prev: Record<string, string>) => Record<string, string>),
+  ) => void;
+}
+
+/**
+ * Provider配置区组件
+ * 负责管理AI Provider的配置、验证和绑定
+ */
+export const ProviderConfigSection: React.FC<ProviderConfigSectionProps> = ({
+  config,
+  onConfigChange,
+  onValidateProvider,
+  editingProviderId,
+  onEditingProviderIdChange,
+  validationLoadingId,
+  onValidationLoadingIdChange,
+  validationMessages,
+  onValidationMessagesChange,
+}) => {
+  const { t } = useI18n();
+
+  /**
+   * 更新配置的辅助函数
+   */
+  const updateConfig = (updater: (prev: AiEngineConfig) => AiEngineConfig) => {
+    onConfigChange(updater(config));
+  };
+
+  /**
+   * 当前正在编辑的Provider
+   */
+  const editingProvider = useMemo(() => {
+    if (!editingProviderId) return null;
+    return config.providers.find((provider) => provider.id === editingProviderId) ?? null;
+  }, [config.providers, editingProviderId]);
+
+  /**
+   * Provider选项列表（用于下拉选择）
+   */
+  const providerOptions = useMemo(() => {
+    return [
+      { value: "__none__", label: t("settings.notConfigured") },
+      ...config.providers.map((provider) => ({ value: provider.id, label: `${provider.name} (${provider.model})` })),
+    ];
+  }, [config.providers, t]);
+
+  /**
+   * 是否有配置好的Provider
+   */
+  const isAiConfigReady = config.providers.length > 0;
+
+  /**
+   * 添加新Provider
+   */
+  const handleAddProvider = () => {
+    const provider = createProviderDraft();
+    updateConfig((prev) => ({
+      ...prev,
+      providers: [...prev.providers, provider],
+      bindings: prev.providers.length === 0 ? bindUnboundBuiltinsToProvider(prev.bindings, provider.id) : prev.bindings,
+    }));
+    onEditingProviderIdChange(provider.id);
+  };
+
+  /**
+   * 删除Provider
+   */
+  const handleDeleteProvider = (providerId: string) => {
+    updateConfig((prev) => ({
+      ...prev,
+      providers: prev.providers.filter((provider) => provider.id !== providerId),
+      bindings: unbindProviderFromBuiltins(prev.bindings, providerId),
+      custom_functions: clearCustomFunctionProviderReferences(prev.custom_functions, providerId),
+    }));
+    if (editingProviderId === providerId) {
+      onEditingProviderIdChange(null);
+    }
+  };
+
+  /**
+   * 更新Provider字段
+   */
+  const handleProviderFieldChange = <K extends keyof AiProviderConfig>(
+    providerId: string,
+    key: K,
+    value: AiProviderConfig[K],
+  ) => {
+    updateConfig((prev) => ({
+      ...prev,
+      providers: updateProviderById(prev.providers, providerId, (provider) => ({ ...provider, [key]: value })),
+    }));
+  };
+
+  /**
+   * 验证Provider连接
+   */
+  const handleProviderValidation = async (provider: AiProviderConfig) => {
+    onValidationLoadingIdChange(provider.id);
+    try {
+      const result = await onValidateProvider(provider);
+      onValidationMessagesChange((prev) => ({
+        ...prev,
+        [provider.id]:
+          result.ok ?
+            `Connection successful${result.latency_ms ? ` (${result.latency_ms}ms)` : ""}`
+          : result.error || "Validation failed",
+      }));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      onValidationMessagesChange((prev) => ({ ...prev, [provider.id]: message }));
+    } finally {
+      onValidationLoadingIdChange(null);
+    }
+  };
+
+  /**
+   * 更新绑定配置
+   */
+  const handleBindingChange = (functionType: keyof AiEngineConfig["bindings"], instanceId: string | null) => {
+    updateConfig((prev) => ({ ...prev, bindings: { ...prev.bindings, [functionType]: { instance_id: instanceId } } }));
+  };
+
+  /**
+   * 内置函数绑定配置列表
+   */
+  const bindingConfigs = [
+    { key: "translation" as const, label: t("aiBuiltinFunc.translate") },
+    { key: "writing_improve" as const, label: t("aiBuiltinFunc.improveWriting") },
+    { key: "prompt_optimize" as const, label: t("aiBuiltinFunc.optimizePrompt") },
+    { key: "tiktok_script" as const, label: t("aiBuiltinFunc.tikTokScript") },
+    { key: "x_post" as const, label: t("aiBuiltinFunc.xPost") },
+  ];
+
+  return (
+    <div className="space-y-4">
+      {/* Provider列表 */}
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-semibold text-foreground">{t("settings.aiEngine")}</h3>
+        <ModalButton
+          type="button"
+          variant="secondary"
+          fullWidth={false}
+          className="px-3 py-2 text-xs !rounded-sm"
+          onClick={handleAddProvider}
+        >
+          {t("settings.addProvider")}
+        </ModalButton>
+      </div>
+
+      <div className="space-y-2">
+        {config.providers.length === 0 ?
+          <div className={`${STYLES.aiCard} text-xs text-foreground-variant`}>{t("settings.noProviders")}</div>
+        : config.providers.map((provider) => (
+            <div key={provider.id} className={`${STYLES.aiCard} space-y-2`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="truncate text-sm text-foreground">{provider.name}</p>
+                  <p className={STYLES.aiSubtitle}>
+                    {provider.provider_type} · {provider.model}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    className={STYLES.aiInlineButton}
+                    onClick={() => onEditingProviderIdChange(provider.id)}
+                  >
+                    {t("settings.edit").toUpperCase()}
+                  </button>
+                  <button
+                    type="button"
+                    className={STYLES.aiInlineButton}
+                    onClick={() => void handleProviderValidation(provider)}
+                    disabled={validationLoadingId === provider.id}
+                  >
+                    {validationLoadingId === provider.id ?
+                      `${t("settings.test").toUpperCase()}ING...`
+                    : t("settings.test").toUpperCase()}
+                  </button>
+                  <button
+                    type="button"
+                    className={STYLES.aiDangerButton}
+                    onClick={() => handleDeleteProvider(provider.id)}
+                  >
+                    {t("settings.delete").toUpperCase()}
+                  </button>
+                </div>
+              </div>
+              {validationMessages[provider.id] && (
+                <p className={`text-xs ${getValidationMessageClass(validationMessages[provider.id])}`}>
+                  {validationMessages[provider.id]}
+                </p>
+              )}
+            </div>
+          ))
+        }
+      </div>
+
+      {/* Provider编辑表单 */}
+      {editingProvider && (
+        <div className={`${STYLES.aiCard} space-y-2`}>
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-foreground">{t("settings.edit")}</p>
+            <button
+              type="button"
+              className="text-sm text-foreground transition-colors duration-200 hover:text-secondary"
+              onClick={() => onEditingProviderIdChange(null)}
+            >
+              {t("common.close")}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2">
+            <div className="space-y-1">
+              <p className={STYLES.aiSubtitle}>{t("settings.providerName")}</p>
+              <input
+                className={STYLES.aiInput}
+                value={editingProvider.name}
+                onChange={(event) => handleProviderFieldChange(editingProvider.id, "name", event.target.value)}
+                placeholder="Provider name"
+              />
+            </div>
+            <div className="space-y-1">
+              <p className={STYLES.aiSubtitle}>{t("settings.providerType")}</p>
+              <Select
+                value={editingProvider.provider_type}
+                onChange={(value) =>
+                  handleProviderFieldChange(editingProvider.id, "provider_type", value as AiProviderType)
+                }
+                options={PROVIDER_TYPE_OPTIONS}
+                className={STYLES.aiSelect}
+                menuClassName="border border-border/20"
+              />
+            </div>
+            <div className="space-y-1">
+              <p className={STYLES.aiSubtitle}>{t("settings.endpoint")}</p>
+              <input
+                className={STYLES.aiInput}
+                value={editingProvider.api_base_url}
+                onChange={(event) => handleProviderFieldChange(editingProvider.id, "api_base_url", event.target.value)}
+                placeholder="https://api.openai.com/v1"
+              />
+            </div>
+            <div className="space-y-1">
+              <p className={STYLES.aiSubtitle}>{t("settings.apiKey")}</p>
+              <input
+                className={STYLES.aiInput}
+                type="password"
+                value={editingProvider.api_key}
+                onChange={(event) => handleProviderFieldChange(editingProvider.id, "api_key", event.target.value)}
+                placeholder="sk-..."
+              />
+            </div>
+            <div className="space-y-1">
+              <p className={STYLES.aiSubtitle}>{t("settings.model")}</p>
+              <input
+                className={STYLES.aiInput}
+                value={editingProvider.model}
+                onChange={(event) => handleProviderFieldChange(editingProvider.id, "model", event.target.value)}
+                placeholder="gpt-5.4"
+              />
+            </div>
+            <div className="space-y-1">
+              <p className={STYLES.aiSubtitle}>{t("settings.maxTokens")}</p>
+              <input
+                className={STYLES.aiInput}
+                type="number"
+                value={editingProvider.max_tokens}
+                onChange={(event) =>
+                  handleProviderFieldChange(editingProvider.id, "max_tokens", Number(event.target.value || 0))
+                }
+                placeholder="12800"
+              />
+            </div>
+            <div className="space-y-1">
+              <p className={STYLES.aiSubtitle}>{t("settings.temperature")}</p>
+              <input
+                className={STYLES.aiInput}
+                type="number"
+                step="0.1"
+                min="0"
+                max="2"
+                value={editingProvider.temperature}
+                onChange={(event) =>
+                  handleProviderFieldChange(editingProvider.id, "temperature", Number(event.target.value || 0))
+                }
+                placeholder="0.3"
+              />
+            </div>
+            <div className="space-y-1">
+              <p className={STYLES.aiSubtitle}>{t("settings.timeout")}</p>
+              <input
+                className={STYLES.aiInput}
+                type="number"
+                value={editingProvider.timeout_ms}
+                onChange={(event) =>
+                  handleProviderFieldChange(editingProvider.id, "timeout_ms", Number(event.target.value || 0))
+                }
+                placeholder="30000"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Provider绑定配置 */}
+      <div className={`${STYLES.aiCard} grid grid-cols-1 gap-4`}>
+        <p className="text-sm font-semibold text-foreground">{t("settings.providerBindings")}</p>
+        <div className="grid grid-cols-1 gap-2">
+          {bindingConfigs.map(({ key, label }) => (
+            <div key={key} className="space-y-2 rounded-md bg-surface p-4">
+              <p className="text-xs text-foreground">{label}</p>
+              <Select
+                value={config.bindings[key].instance_id}
+                onChange={(value) => {
+                  const nextValue = String(value) === "__none__" ? null : String(value);
+                  handleBindingChange(key, nextValue);
+                }}
+                options={providerOptions}
+                placeholder={
+                  isAiConfigReady ? t("settings.selectProviderPlaceholder") : t("settings.noProviderPlaceholder")
+                }
+                disabled={!isAiConfigReady}
+                className={STYLES.aiSelect}
+                menuClassName="border border-border/20"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ProviderConfigSection;
