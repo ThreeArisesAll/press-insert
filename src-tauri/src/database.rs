@@ -1470,7 +1470,8 @@ mod tests {
         // Test 4: UTF-8 text with multi-byte characters (emojis, Chinese, etc.)
         let emoji_text = "🎉🎉🎉"; // Each emoji is 4 bytes
         assert_eq!(truncate_at_char_boundary(emoji_text, 4), "🎉");
-        assert_eq!(truncate_at_char_boundary(emoji_text, 6), "🎉🎉"); // 6 bytes would be in the middle of the 2nd emoji, but we go back to 4 bytes
+        assert_eq!(truncate_at_char_boundary(emoji_text, 6), "🎉"); // 6 bytes falls inside the 2nd emoji, back up to 4 bytes (end of 1st emoji)
+        assert_eq!(truncate_at_char_boundary(emoji_text, 8), "🎉🎉"); // 8 bytes = exactly 2 emojis
 
         // Test 5: Mixed text (ASCII + multi-byte)
         let mixed_text = "Hello 你好 🌍";
@@ -2452,6 +2453,245 @@ mod tests {
             truncated.chars().all(|c| c == 'a'),
             "truncated tag should only contain 'a' chars, got: {:?}",
             truncated
+        );
+    }
+
+    #[test]
+    fn create_content_rejects_text_value_exceeding_max_length() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: "clipboard".to_string(),
+            })
+            .expect("clipboard library should be created");
+
+        let oversized_text = "a".repeat(MAX_TEXT_LENGTH + 1);
+        let result = db.create_content(CreateContentInput {
+            library_id: library.id,
+            content_type: "text".to_string(),
+            text_value: Some(oversized_text),
+            image_path: None,
+            video_path: None,
+            audio_path: None,
+            note_text: None,
+        });
+        assert!(
+            result.is_err(),
+            "create_content should reject text_value exceeding MAX_TEXT_LENGTH"
+        );
+
+        let at_limit_text = "a".repeat(MAX_TEXT_LENGTH);
+        let result = db.create_content(CreateContentInput {
+            library_id: library.id,
+            content_type: "text".to_string(),
+            text_value: Some(at_limit_text),
+            image_path: None,
+            video_path: None,
+            audio_path: None,
+            note_text: None,
+        });
+        assert!(
+            result.is_ok(),
+            "create_content should accept text_value at exactly MAX_TEXT_LENGTH"
+        );
+    }
+
+    #[test]
+    fn create_content_rejects_note_text_exceeding_max_length() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: "clipboard".to_string(),
+            })
+            .expect("clipboard library should be created");
+
+        let oversized_note = "a".repeat(MAX_TEXT_LENGTH + 1);
+        let result = db.create_content(CreateContentInput {
+            library_id: library.id,
+            content_type: "text".to_string(),
+            text_value: Some("short".to_string()),
+            image_path: None,
+            video_path: None,
+            audio_path: None,
+            note_text: Some(oversized_note),
+        });
+        assert!(
+            result.is_err(),
+            "create_content should reject note_text exceeding MAX_TEXT_LENGTH"
+        );
+
+        let at_limit_note = "a".repeat(MAX_TEXT_LENGTH);
+        let result = db.create_content(CreateContentInput {
+            library_id: library.id,
+            content_type: "text".to_string(),
+            text_value: Some("short".to_string()),
+            image_path: None,
+            video_path: None,
+            audio_path: None,
+            note_text: Some(at_limit_note),
+        });
+        assert!(
+            result.is_ok(),
+            "create_content should accept note_text at exactly MAX_TEXT_LENGTH"
+        );
+    }
+
+    #[test]
+    fn update_content_rejects_note_text_exceeding_max_length() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: "clipboard".to_string(),
+            })
+            .expect("clipboard library should be created");
+
+        let text_content = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("short".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("text content should be created");
+
+        let oversized_note = "a".repeat(MAX_TEXT_LENGTH + 1);
+        let result = db.update_content(UpdateContentInput {
+            id: text_content.id,
+            text_value: Some("short".to_string()),
+            image_path: None,
+            video_path: None,
+            audio_path: None,
+            note_text: Some(oversized_note),
+        });
+        assert!(
+            result.is_err(),
+            "update_content should reject note_text exceeding MAX_TEXT_LENGTH"
+        );
+
+        let at_limit_note = "a".repeat(MAX_TEXT_LENGTH);
+        let result = db.update_content(UpdateContentInput {
+            id: text_content.id,
+            text_value: Some("short".to_string()),
+            image_path: None,
+            video_path: None,
+            audio_path: None,
+            note_text: Some(at_limit_note),
+        });
+        assert!(
+            result.is_ok(),
+            "update_content should accept note_text at exactly MAX_TEXT_LENGTH"
+        );
+    }
+
+    #[test]
+    fn set_content_tags_rejects_exceeding_max_tags() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: "clipboard".to_string(),
+            })
+            .expect("clipboard library should be created");
+
+        let content = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("hello".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("text content should be created");
+
+        let too_many_tags: Vec<String> = (0..=MAX_TAGS_PER_CONTENT)
+            .map(|i| format!("tag{}", i))
+            .collect();
+        let result = db.set_content_tags(UpdateContentTagsInput {
+            id: content.id,
+            tags: too_many_tags,
+        });
+        assert!(
+            result.is_err(),
+            "set_content_tags should reject tags exceeding MAX_TAGS_PER_CONTENT"
+        );
+
+        let at_limit_tags: Vec<String> = (0..MAX_TAGS_PER_CONTENT)
+            .map(|i| format!("tag{}", i))
+            .collect();
+        let result = db.set_content_tags(UpdateContentTagsInput {
+            id: content.id,
+            tags: at_limit_tags,
+        });
+        assert!(
+            result.is_ok(),
+            "set_content_tags should accept tags at exactly MAX_TAGS_PER_CONTENT"
+        );
+    }
+
+    #[test]
+    fn create_library_rejects_name_exceeding_max_length() {
+        let db = setup_test_db();
+
+        let oversized_name = "a".repeat(MAX_LIBRARY_NAME + 1);
+        let result = db.create_library(CreateLibraryInput {
+            name: oversized_name,
+            library_type: "clipboard".to_string(),
+        });
+        assert!(
+            result.is_err(),
+            "create_library should reject name exceeding MAX_LIBRARY_NAME"
+        );
+
+        let at_limit_name = "a".repeat(MAX_LIBRARY_NAME);
+        let result = db.create_library(CreateLibraryInput {
+            name: at_limit_name,
+            library_type: "clipboard".to_string(),
+        });
+        assert!(
+            result.is_ok(),
+            "create_library should accept name at exactly MAX_LIBRARY_NAME"
+        );
+    }
+
+    #[test]
+    fn create_text_content_replacing_duplicates_rejects_text_exceeding_max_length() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: "clipboard".to_string(),
+            })
+            .expect("clipboard library should be created");
+        let temp_dir = tempfile::tempdir().expect("temp dir should be created");
+
+        let oversized_text = "a".repeat(MAX_TEXT_LENGTH + 1);
+        let result = db.create_text_content_replacing_duplicates(
+            library.id,
+            &oversized_text,
+            temp_dir.path(),
+        );
+        assert!(
+            result.is_err(),
+            "create_text_content_replacing_duplicates should reject text exceeding MAX_TEXT_LENGTH"
+        );
+
+        let at_limit_text = "a".repeat(MAX_TEXT_LENGTH);
+        let result = db.create_text_content_replacing_duplicates(
+            library.id,
+            &at_limit_text,
+            temp_dir.path(),
+        );
+        assert!(
+            result.is_ok(),
+            "create_text_content_replacing_duplicates should accept text at exactly MAX_TEXT_LENGTH"
         );
     }
 }
