@@ -28,14 +28,7 @@ vi.mock("../components/AiActions", async () => {
   const ReactModule = await import("react");
   const icon = ({ className }: { className?: string }) => <span className={className}>AI</span>;
   const MockAiActions = ReactModule.forwardRef((_props: unknown, ref) => {
-    ReactModule.useImperativeHandle(
-      ref,
-      () => ({
-        runAiActionById: mockRunAiActionById,
-        closeOverlays: vi.fn(),
-      }),
-      []
-    );
+    ReactModule.useImperativeHandle(ref, () => ({ runAiActionById: mockRunAiActionById, closeOverlays: vi.fn() }), []);
 
     return <button type="button">AI trigger</button>;
   });
@@ -122,13 +115,8 @@ describe("ContentItemBody tooltip tags", () => {
     it("shows tags line in tooltip when content has tags", async () => {
       const { container } = render(
         <div data-content-id="1">
-          <BaseContentItemBody
-            content={createContent({
-              tags: ["tag1", "tag2", "tag3"],
-            })}
-            {...commonBodyProps()}
-          />
-        </div>
+          <BaseContentItemBody content={createContent({ tags: ["tag1", "tag2", "tag3"] })} {...commonBodyProps()} />
+        </div>,
       );
 
       triggerTooltip(container);
@@ -144,7 +132,7 @@ describe("ContentItemBody tooltip tags", () => {
           expect(tagsEl).toBeInTheDocument();
           expect(tagsEl?.textContent).toBe("#tag1 #tag2 #tag3");
         },
-        { timeout: 1500 }
+        { timeout: 1500 },
       );
     });
 
@@ -160,7 +148,7 @@ describe("ContentItemBody tooltip tags", () => {
             })}
             {...commonBodyProps()}
           />
-        </div>
+        </div>,
       );
 
       triggerTooltip(container);
@@ -173,7 +161,7 @@ describe("ContentItemBody tooltip tags", () => {
           const tagsEl = tooltip.querySelector(".content-item-tooltip-tags");
           expect(tagsEl).toBeInTheDocument();
         },
-        { timeout: 1500 }
+        { timeout: 1500 },
       );
     });
 
@@ -181,12 +169,10 @@ describe("ContentItemBody tooltip tags", () => {
       const { container } = render(
         <div data-content-id="1">
           <BaseContentItemBody
-            content={createContent({
-              tags: ["z-last", "a-first", "middle"],
-            })}
+            content={createContent({ tags: ["z-last", "a-first", "middle"] })}
             {...commonBodyProps()}
           />
-        </div>
+        </div>,
       );
 
       triggerTooltip(container);
@@ -197,7 +183,7 @@ describe("ContentItemBody tooltip tags", () => {
           const tagsEl = tooltip.querySelector(".content-item-tooltip-tags");
           expect(tagsEl?.textContent).toBe("#z-last #a-first #middle");
         },
-        { timeout: 1500 }
+        { timeout: 1500 },
       );
     });
   });
@@ -211,7 +197,7 @@ describe("ContentItemBody tooltip tags", () => {
       const { container } = render(
         <div data-content-id="1">
           <BaseContentItemBody content={createContent()} {...commonBodyProps()} />
-        </div>
+        </div>,
       );
 
       triggerTooltip(container);
@@ -225,20 +211,15 @@ describe("ContentItemBody tooltip tags", () => {
           // Should still have the text class
           expect(tooltip.querySelector(".content-item-tooltip-text")).toBeInTheDocument();
         },
-        { timeout: 1500 }
+        { timeout: 1500 },
       );
     });
 
     it("shows only text in tooltip when tags is empty array", async () => {
       const { container } = render(
         <div data-content-id="1">
-          <BaseContentItemBody
-            content={createContent({
-              tags: [],
-            })}
-            {...commonBodyProps()}
-          />
-        </div>
+          <BaseContentItemBody content={createContent({ tags: [] })} {...commonBodyProps()} />
+        </div>,
       );
 
       triggerTooltip(container);
@@ -249,20 +230,15 @@ describe("ContentItemBody tooltip tags", () => {
           expect(tooltip.textContent).toBe("Hello world");
           expect(tooltip.querySelector(".content-item-tooltip-tags")).not.toBeInTheDocument();
         },
-        { timeout: 1500 }
+        { timeout: 1500 },
       );
     });
 
     it("filters out empty-string tags and behaves as no tags", async () => {
       const { container } = render(
         <div data-content-id="1">
-          <BaseContentItemBody
-            content={createContent({
-              tags: [""],
-            })}
-            {...commonBodyProps()}
-          />
-        </div>
+          <BaseContentItemBody content={createContent({ tags: [""] })} {...commonBodyProps()} />
+        </div>,
       );
 
       triggerTooltip(container);
@@ -274,7 +250,7 @@ describe("ContentItemBody tooltip tags", () => {
           expect(tooltip.textContent).toBe("Hello world");
           expect(tooltip.querySelector(".content-item-tooltip-tags")).not.toBeInTheDocument();
         },
-        { timeout: 1500 }
+        { timeout: 1500 },
       );
     });
   });
@@ -288,13 +264,8 @@ describe("ContentItemBody tooltip tags", () => {
       const longTag = "a".repeat(80);
       const { container } = render(
         <div data-content-id="1">
-          <BaseContentItemBody
-            content={createContent({
-              tags: [longTag, "short"],
-            })}
-            {...commonBodyProps()}
-          />
-        </div>
+          <BaseContentItemBody content={createContent({ tags: [longTag, "short"] })} {...commonBodyProps()} />
+        </div>,
       );
 
       triggerTooltip(container);
@@ -307,20 +278,15 @@ describe("ContentItemBody tooltip tags", () => {
           // CSS class should include word-break: break-word
           expect(tagsEl?.textContent).toBe(`#${longTag} #short`);
         },
-        { timeout: 1500 }
+        { timeout: 1500 },
       );
     });
 
     it("renders tooltip body with flex column layout", async () => {
       const { container } = render(
         <div data-content-id="1">
-          <BaseContentItemBody
-            content={createContent({
-              tags: ["tag1", "tag2"],
-            })}
-            {...commonBodyProps()}
-          />
-        </div>
+          <BaseContentItemBody content={createContent({ tags: ["tag1", "tag2"] })} {...commonBodyProps()} />
+        </div>,
       );
 
       triggerTooltip(container);
@@ -333,7 +299,7 @@ describe("ContentItemBody tooltip tags", () => {
           // Text and tags are inside the body
           expect(bodyEl?.querySelector(".content-item-tooltip-tags")).toBeInTheDocument();
         },
-        { timeout: 1500 }
+        { timeout: 1500 },
       );
     });
   });
@@ -349,13 +315,11 @@ describe("ContentItemBody tooltip tags", () => {
         const { container } = render(
           <div data-content-id="1">
             <BaseContentItemBody
-              content={createContent({
-                tags: ["tag1"],
-              })}
+              content={createContent({ tags: ["tag1"] })}
               {...commonBodyProps()}
               showContentItemTooltip={false}
             />
-          </div>
+          </div>,
         );
 
         const textPreview = container.querySelector('[data-content-id="1"] p.text-xs');

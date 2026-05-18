@@ -2,11 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act } from "./testUtils";
 import { LibraryDndContext } from "../components/LibraryDndContext";
 import type { Content, Library } from "../types";
-import {
-  useProjectedDropPlacementStore,
-  useProjectedLibraryReorderStore,
-  useSelectionStore,
-} from "../store";
+import { useProjectedDropPlacementStore, useProjectedLibraryReorderStore, useSelectionStore } from "../store";
 import { pointerWithin, rectIntersection } from "@dnd-kit/core";
 
 let capturedCollisionDetection: ((args: any) => any) | null = null;
@@ -71,12 +67,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
       createMockLibrary({ id: 2, name: "Custom" }),
     ];
     const largeContents: Content[] = Array.from({ length: 220 }, (_, index) =>
-      createMockContent({
-        id: index + 1,
-        library_id: 1,
-        position: index,
-        text_value: `Content ${index + 1}`,
-      })
+      createMockContent({ id: index + 1, library_id: 1, position: index, text_value: `Content ${index + 1}` }),
     );
 
     render(
@@ -87,17 +78,14 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={vi.fn()}
       >
         <div data-testid="children">Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(screen.getByTestId("children")).toBeInTheDocument();
     expect(capturedCollisionDetection).toBeTypeOf("function");
 
     const collisions = capturedCollisionDetection?.({
-      active: {
-        id: "1-1",
-        data: { current: { type: "content" } },
-      },
+      active: { id: "1-1", data: { current: { type: "content" } } },
       pointerCoordinates: { x: 100, y: 100 },
       droppableRects: new Map(),
     });
@@ -119,53 +107,21 @@ describe("LibraryDndContext - Large List Behavior", () => {
     render(
       <LibraryDndContext libraries={libraries} contents={[]} onMoveContent={vi.fn()}>
         <div data-testid="children">Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedCollisionDetection).toBeTypeOf("function");
 
     const collisions = capturedCollisionDetection?.({
-      active: {
-        id: "2",
-        data: { current: { type: "library" } },
-      },
+      active: { id: "2", data: { current: { type: "library" } } },
       pointerCoordinates: { x: 420, y: 20 },
       droppableRects: new Map([
-        [
-          "1",
-          {
-            left: 0,
-            right: 100,
-            top: 0,
-            bottom: 40,
-          },
-        ],
-        [
-          "2",
-          {
-            left: 110,
-            right: 210,
-            top: 0,
-            bottom: 40,
-          },
-        ],
-        [
-          "3",
-          {
-            left: 220,
-            right: 320,
-            top: 0,
-            bottom: 40,
-          },
-        ],
+        ["1", { left: 0, right: 100, top: 0, bottom: 40 }],
+        ["2", { left: 110, right: 210, top: 0, bottom: 40 }],
+        ["3", { left: 220, right: 320, top: 0, bottom: 40 }],
       ]),
       droppableContainers: [],
-      collisionRect: {
-        left: 360,
-        right: 420,
-        top: 0,
-        bottom: 40,
-      },
+      collisionRect: { left: 360, right: 420, top: 0, bottom: 40 },
     });
 
     expect(collisions?.[0]?.id).toBe("3");
@@ -184,26 +140,18 @@ describe("LibraryDndContext - Large List Behavior", () => {
     render(
       <LibraryDndContext libraries={libraries} contents={[]} onMoveContent={vi.fn()}>
         <div data-testid="children">Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     const collisions = capturedCollisionDetection?.({
-      active: {
-        id: "2",
-        data: { current: { type: "library" } },
-      },
+      active: { id: "2", data: { current: { type: "library" } } },
       pointerCoordinates: { x: 420, y: 20 },
       droppableRects: new Map([
         ["2", { left: 110, right: 210, top: 0, bottom: 40 }],
         ["3", { left: 220, right: 320, top: 0, bottom: 40 }],
       ]),
       droppableContainers: [],
-      collisionRect: {
-        left: 360,
-        right: 420,
-        top: 0,
-        bottom: 40,
-      },
+      collisionRect: { left: 360, right: 420, top: 0, bottom: 40 },
     });
 
     expect(collisions?.[0]?.id).toBe("3");
@@ -215,11 +163,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
       createMockLibrary({ id: 2, name: "Custom" }),
     ];
     const largeContents: Content[] = Array.from({ length: 220 }, (_, index) =>
-      createMockContent({
-        id: index + 1,
-        library_id: 1,
-        position: index,
-      })
+      createMockContent({ id: index + 1, library_id: 1, position: index }),
     );
 
     render(
@@ -230,7 +174,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={vi.fn()}
       >
         <div data-testid="children">Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedCollisionDetection).toBeTypeOf("function");
@@ -239,10 +183,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     vi.mocked(rectIntersection).mockReturnValueOnce([{ id: "2-1" }] as any);
 
     const collisions = capturedCollisionDetection?.({
-      active: {
-        id: "1-1",
-        data: { current: { type: "content" } },
-      },
+      active: { id: "1-1", data: { current: { type: "content" } } },
       pointerCoordinates: { x: 100, y: 100 },
       droppableRects: new Map(),
     });
@@ -259,7 +200,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     render(
       <LibraryDndContext libraries={libraries} contents={[]} onMoveContent={vi.fn()}>
         <div data-testid="children">Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedCollisionDetection).toBeTypeOf("function");
@@ -268,10 +209,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     vi.mocked(rectIntersection).mockReturnValueOnce([] as any);
 
     const collisions = capturedCollisionDetection?.({
-      active: {
-        id: "1-1",
-        data: { current: { type: "content" } },
-      },
+      active: { id: "1-1", data: { current: { type: "content" } } },
       pointerCoordinates: { x: 100, y: 100 },
       droppableRects: new Map(),
     });
@@ -288,7 +226,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     render(
       <LibraryDndContext libraries={libraries} contents={[]} onMoveContent={vi.fn()}>
         <div data-testid="children">Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedCollisionDetection).toBeTypeOf("function");
@@ -299,10 +237,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     vi.mocked(rectIntersection).mockReturnValueOnce([{ id: "2-1" }] as any);
 
     const collisions = capturedCollisionDetection?.({
-      active: {
-        id: "1-1",
-        data: { current: { type: "content" } },
-      },
+      active: { id: "1-1", data: { current: { type: "content" } } },
       pointerCoordinates: { x: 100, y: 100 },
       droppableRects: new Map(),
     });
@@ -319,7 +254,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     render(
       <LibraryDndContext libraries={libraries} contents={[]} onMoveContent={vi.fn()}>
         <div data-testid="children">Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedCollisionDetection).toBeTypeOf("function");
@@ -330,10 +265,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     vi.mocked(rectIntersection).mockReturnValueOnce([{ id: "2-1" }] as any);
 
     const collisions = capturedCollisionDetection?.({
-      active: {
-        id: "1-1",
-        data: { current: { type: "content" } },
-      },
+      active: { id: "1-1", data: { current: { type: "content" } } },
       pointerCoordinates: { x: 100, y: 100 },
       droppableRects: new Map(),
     });
@@ -347,11 +279,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
       createMockLibrary({ id: 2, name: "Custom" }),
     ];
     const largeContents: Content[] = Array.from({ length: 220 }, (_, index) =>
-      createMockContent({
-        id: index + 1,
-        library_id: 1,
-        position: index,
-      })
+      createMockContent({ id: index + 1, library_id: 1, position: index }),
     );
 
     render(
@@ -362,7 +290,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={vi.fn()}
       >
         <div data-testid="children">Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedCollisionDetection).toBeTypeOf("function");
@@ -375,10 +303,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     vi.mocked(rectIntersection).mockReturnValueOnce([{ id: "10-1" }] as any);
 
     const collisions = capturedCollisionDetection?.({
-      active: {
-        id: "1-1",
-        data: { current: { type: "content" } },
-      },
+      active: { id: "1-1", data: { current: { type: "content" } } },
       pointerCoordinates: { x: 100, y: 100 },
       droppableRects: new Map(),
     });
@@ -399,7 +324,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     render(
       <LibraryDndContext libraries={libraries} contents={[]} onMoveContent={vi.fn()}>
         <div data-testid="children">Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedCollisionDetection).toBeTypeOf("function");
@@ -412,10 +337,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     vi.mocked(rectIntersection).mockReturnValueOnce([] as any);
 
     const collisions = capturedCollisionDetection?.({
-      active: {
-        id: "1-1",
-        data: { current: { type: "content" } },
-      },
+      active: { id: "1-1", data: { current: { type: "content" } } },
       pointerCoordinates: { x: 240, y: 40 },
       droppableRects: new Map([
         ["library-1", { left: 0, right: 180, top: 0, bottom: 80, width: 180, height: 80 }],
@@ -434,17 +356,13 @@ describe("LibraryDndContext - Large List Behavior", () => {
   it("should keep pointer, touch, and keyboard sensors enabled for large libraries", () => {
     const libraries: Library[] = [createMockLibrary({ id: 1 })];
     const largeContents: Content[] = Array.from({ length: 220 }, (_, index) =>
-      createMockContent({
-        id: index + 1,
-        library_id: 1,
-        position: index,
-      })
+      createMockContent({ id: index + 1, library_id: 1, position: index }),
     );
 
     render(
       <LibraryDndContext libraries={libraries} contents={largeContents} onMoveContent={vi.fn()}>
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(Array.isArray(capturedSensors)).toBe(true);
@@ -459,12 +377,10 @@ describe("LibraryDndContext - Large List Behavior", () => {
       createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
     ];
     const onReorderContent = vi.fn();
-    const rafSpy = vi
-      .spyOn(window, "requestAnimationFrame")
-      .mockImplementation((cb: FrameRequestCallback) => {
-        cb(0);
-        return 0;
-      });
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
+    });
 
     render(
       <LibraryDndContext
@@ -474,21 +390,13 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={onReorderContent}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
 
     await act(async () => {
-      await capturedOnDragEnd?.({
-        active: {
-          id: "3-1",
-          data: { current: { type: "content" } },
-        },
-        over: {
-          id: "1-1",
-        },
-      });
+      await capturedOnDragEnd?.({ active: { id: "3-1", data: { current: { type: "content" } } }, over: { id: "1-1" } });
     });
 
     expect(onReorderContent).toHaveBeenCalledTimes(1);
@@ -505,17 +413,14 @@ describe("LibraryDndContext - Large List Behavior", () => {
       createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
     ];
     const onReorderContent = vi.fn();
-    const rafSpy = vi
-      .spyOn(window, "requestAnimationFrame")
-      .mockImplementation((cb: FrameRequestCallback) => {
-        cb(0);
-        return 0;
-      });
-
-    useProjectedDropPlacementStore.getState().setProjectedDropPlacement(1, {
-      activeSortableId: "3-1",
-      insertionIndex: 1,
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
     });
+
+    useProjectedDropPlacementStore
+      .getState()
+      .setProjectedDropPlacement(1, { activeSortableId: "3-1", insertionIndex: 1 });
 
     render(
       <LibraryDndContext
@@ -525,19 +430,13 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={onReorderContent}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
 
     await act(async () => {
-      await capturedOnDragEnd?.({
-        active: {
-          id: "3-1",
-          data: { current: { type: "content" } },
-        },
-        over: null,
-      });
+      await capturedOnDragEnd?.({ active: { id: "3-1", data: { current: { type: "content" } } }, over: null });
     });
 
     expect(onReorderContent).toHaveBeenCalledTimes(1);
@@ -554,12 +453,10 @@ describe("LibraryDndContext - Large List Behavior", () => {
       createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
     ];
     const onReorderContent = vi.fn();
-    const rafSpy = vi
-      .spyOn(window, "requestAnimationFrame")
-      .mockImplementation((cb: FrameRequestCallback) => {
-        cb(0);
-        return 0;
-      });
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
+    });
 
     render(
       <LibraryDndContext
@@ -569,21 +466,13 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={onReorderContent}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
 
     await act(async () => {
-      await capturedOnDragEnd?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content" } },
-        },
-        over: {
-          id: "3-1",
-        },
-      });
+      await capturedOnDragEnd?.({ active: { id: "1-1", data: { current: { type: "content" } } }, over: { id: "3-1" } });
     });
 
     expect(onReorderContent).toHaveBeenCalledTimes(1);
@@ -599,12 +488,10 @@ describe("LibraryDndContext - Large List Behavior", () => {
       createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
     ];
     const onReorderContent = vi.fn();
-    const rafSpy = vi
-      .spyOn(window, "requestAnimationFrame")
-      .mockImplementation((cb: FrameRequestCallback) => {
-        cb(0);
-        return 0;
-      });
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
+    });
 
     render(
       <LibraryDndContext
@@ -614,21 +501,13 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={onReorderContent}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
 
     await act(async () => {
-      await capturedOnDragEnd?.({
-        active: {
-          id: "2-1",
-          data: { current: { type: "content" } },
-        },
-        over: {
-          id: "1-1",
-        },
-      });
+      await capturedOnDragEnd?.({ active: { id: "2-1", data: { current: { type: "content" } } }, over: { id: "1-1" } });
     });
 
     expect(onReorderContent).toHaveBeenCalledTimes(1);
@@ -642,12 +521,10 @@ describe("LibraryDndContext - Large List Behavior", () => {
       createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
     ];
     const onReorderContent = vi.fn();
-    const rafSpy = vi
-      .spyOn(window, "requestAnimationFrame")
-      .mockImplementation((cb: FrameRequestCallback) => {
-        cb(0);
-        return 0;
-      });
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
+    });
 
     render(
       <LibraryDndContext
@@ -657,7 +534,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={onReorderContent}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
@@ -667,15 +544,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     });
 
     await act(async () => {
-      await capturedOnDragEnd?.({
-        active: {
-          id: "2-1",
-          data: { current: { type: "content" } },
-        },
-        over: {
-          id: "1-1",
-        },
-      });
+      await capturedOnDragEnd?.({ active: { id: "2-1", data: { current: { type: "content" } } }, over: { id: "1-1" } });
     });
 
     expect(onReorderContent).not.toHaveBeenCalled();
@@ -703,7 +572,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={vi.fn()}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
@@ -714,13 +583,8 @@ describe("LibraryDndContext - Large List Behavior", () => {
 
     await act(async () => {
       await capturedOnDragEnd?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content" } },
-        },
-        over: {
-          id: "library-2",
-        },
+        active: { id: "1-1", data: { current: { type: "content" } } },
+        over: { id: "library-2" },
       });
     });
 
@@ -742,17 +606,12 @@ describe("LibraryDndContext - Large List Behavior", () => {
       createMockContent({ id: 5, library_id: 1, position: 4, is_starred: false }),
     ];
     const onReorderContent = vi.fn();
-    const rafSpy = vi
-      .spyOn(window, "requestAnimationFrame")
-      .mockImplementation((cb: FrameRequestCallback) => {
-        cb(0);
-        return 0;
-      });
-
-    useSelectionStore.setState({
-      selectedContentIds: [3, 1],
-      selectionScope: "content-list",
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
     });
+
+    useSelectionStore.setState({ selectedContentIds: [3, 1], selectionScope: "content-list" });
 
     render(
       <LibraryDndContext
@@ -762,21 +621,13 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={onReorderContent}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
 
     await act(async () => {
-      await capturedOnDragEnd?.({
-        active: {
-          id: "3-1",
-          data: { current: { type: "content" } },
-        },
-        over: {
-          id: "5-1",
-        },
-      });
+      await capturedOnDragEnd?.({ active: { id: "3-1", data: { current: { type: "content" } } }, over: { id: "5-1" } });
     });
 
     expect(onReorderContent).toHaveBeenCalledTimes(1);
@@ -794,17 +645,12 @@ describe("LibraryDndContext - Large List Behavior", () => {
       createMockContent({ id: 4, library_id: 1, position: 3, is_starred: false }),
     ];
     const onReorderContent = vi.fn();
-    const rafSpy = vi
-      .spyOn(window, "requestAnimationFrame")
-      .mockImplementation((cb: FrameRequestCallback) => {
-        cb(0);
-        return 0;
-      });
-
-    useSelectionStore.setState({
-      selectedContentIds: [1, 3],
-      selectionScope: "content-list",
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
     });
+
+    useSelectionStore.setState({ selectedContentIds: [1, 3], selectionScope: "content-list" });
 
     render(
       <LibraryDndContext
@@ -814,21 +660,13 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={onReorderContent}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
 
     await act(async () => {
-      await capturedOnDragEnd?.({
-        active: {
-          id: "3-1",
-          data: { current: { type: "content" } },
-        },
-        over: {
-          id: "4-1",
-        },
-      });
+      await capturedOnDragEnd?.({ active: { id: "3-1", data: { current: { type: "content" } } }, over: { id: "4-1" } });
     });
 
     expect(onReorderContent).toHaveBeenCalledTimes(1);
@@ -856,7 +694,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={vi.fn()}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
@@ -867,13 +705,8 @@ describe("LibraryDndContext - Large List Behavior", () => {
 
     await act(async () => {
       await capturedOnDragEnd?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content" } },
-        },
-        over: {
-          id: "99-2",
-        },
+        active: { id: "1-1", data: { current: { type: "content" } } },
+        over: { id: "99-2" },
       });
     });
 
@@ -897,10 +730,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     ];
     const onMoveContent = vi.fn();
 
-    useSelectionStore.setState({
-      selectedContentIds: [1, 2, 3],
-      selectionScope: "content-list",
-    });
+    useSelectionStore.setState({ selectedContentIds: [1, 2, 3], selectionScope: "content-list" });
 
     render(
       <LibraryDndContext
@@ -910,20 +740,15 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={vi.fn()}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
 
     await act(async () => {
       await capturedOnDragEnd?.({
-        active: {
-          id: "2-1",
-          data: { current: { type: "content" } },
-        },
-        over: {
-          id: "library-2",
-        },
+        active: { id: "2-1", data: { current: { type: "content" } } },
+        over: { id: "library-2" },
       });
     });
 
@@ -938,17 +763,14 @@ describe("LibraryDndContext - Large List Behavior", () => {
       createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
     ];
     const onReorderContent = vi.fn();
-    const rafSpy = vi
-      .spyOn(window, "requestAnimationFrame")
-      .mockImplementation((cb: FrameRequestCallback) => {
-        cb(0);
-        return 0;
-      });
-
-    useProjectedDropPlacementStore.getState().setProjectedDropPlacement(1, {
-      activeSortableId: "2-1",
-      insertionIndex: 0,
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
     });
+
+    useProjectedDropPlacementStore
+      .getState()
+      .setProjectedDropPlacement(1, { activeSortableId: "2-1", insertionIndex: 0 });
 
     render(
       <LibraryDndContext
@@ -958,19 +780,13 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderContent={onReorderContent}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
 
     await act(async () => {
-      await capturedOnDragEnd?.({
-        active: {
-          id: "2-1",
-          data: { current: { type: "content" } },
-        },
-        over: null,
-      });
+      await capturedOnDragEnd?.({ active: { id: "2-1", data: { current: { type: "content" } } }, over: null });
     });
 
     expect(onReorderContent).toHaveBeenCalledTimes(1);
@@ -981,12 +797,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
 
   it("should reorder libraries using projected geometry placement", async () => {
     const libraries: Library[] = [
-      createMockLibrary({
-        id: 1,
-        name: "Clipboard History",
-        library_type: "clipboard",
-        position: 0,
-      }),
+      createMockLibrary({ id: 1, name: "Clipboard History", library_type: "clipboard", position: 0 }),
       createMockLibrary({ id: 2, name: "Work", position: 1 }),
       createMockLibrary({ id: 3, name: "Personal", position: 2 }),
     ];
@@ -1000,23 +811,16 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderLibraries={onReorderLibraries}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
-    useProjectedLibraryReorderStore.getState().setProjectedLibraryReorderPlacement({
-      activeLibraryId: "2",
-      insertionIndex: 2,
-    });
+    useProjectedLibraryReorderStore
+      .getState()
+      .setProjectedLibraryReorderPlacement({ activeLibraryId: "2", insertionIndex: 2 });
 
     await act(async () => {
-      await capturedOnDragEnd?.({
-        active: {
-          id: "2",
-          data: { current: { type: "library" } },
-        },
-        over: null,
-      });
+      await capturedOnDragEnd?.({ active: { id: "2", data: { current: { type: "library" } } }, over: null });
     });
 
     expect(onReorderLibraries).toHaveBeenCalledTimes(1);
@@ -1026,12 +830,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
 
   it("should not reorder libraries when dropped on the leading half of the next library", async () => {
     const libraries: Library[] = [
-      createMockLibrary({
-        id: 1,
-        name: "Clipboard History",
-        library_type: "clipboard",
-        position: 0,
-      }),
+      createMockLibrary({ id: 1, name: "Clipboard History", library_type: "clipboard", position: 0 }),
       createMockLibrary({ id: 2, name: "Work", position: 1 }),
       createMockLibrary({ id: 3, name: "Personal", position: 2 }),
     ];
@@ -1045,23 +844,16 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderLibraries={onReorderLibraries}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
-    useProjectedLibraryReorderStore.getState().setProjectedLibraryReorderPlacement({
-      activeLibraryId: "2",
-      insertionIndex: 1,
-    });
+    useProjectedLibraryReorderStore
+      .getState()
+      .setProjectedLibraryReorderPlacement({ activeLibraryId: "2", insertionIndex: 1 });
 
     await act(async () => {
-      await capturedOnDragEnd?.({
-        active: {
-          id: "2",
-          data: { current: { type: "library" } },
-        },
-        over: null,
-      });
+      await capturedOnDragEnd?.({ active: { id: "2", data: { current: { type: "library" } } }, over: null });
     });
 
     expect(onReorderLibraries).not.toHaveBeenCalled();
@@ -1069,12 +861,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
 
   it("should reorder to the end using the last valid library target when drop loses over", async () => {
     const libraries: Library[] = [
-      createMockLibrary({
-        id: 1,
-        name: "Clipboard History",
-        library_type: "clipboard",
-        position: 0,
-      }),
+      createMockLibrary({ id: 1, name: "Clipboard History", library_type: "clipboard", position: 0 }),
       createMockLibrary({ id: 2, name: "Work", position: 1 }),
       createMockLibrary({ id: 3, name: "Personal", position: 2 }),
     ];
@@ -1088,23 +875,16 @@ describe("LibraryDndContext - Large List Behavior", () => {
         onReorderLibraries={onReorderLibraries}
       >
         <div>Children</div>
-      </LibraryDndContext>
+      </LibraryDndContext>,
     );
 
     expect(capturedOnDragEnd).toBeTypeOf("function");
-    useProjectedLibraryReorderStore.getState().setProjectedLibraryReorderPlacement({
-      activeLibraryId: "2",
-      insertionIndex: 2,
-    });
+    useProjectedLibraryReorderStore
+      .getState()
+      .setProjectedLibraryReorderPlacement({ activeLibraryId: "2", insertionIndex: 2 });
 
     await act(async () => {
-      await capturedOnDragEnd?.({
-        active: {
-          id: "2",
-          data: { current: { type: "library" } },
-        },
-        over: null,
-      });
+      await capturedOnDragEnd?.({ active: { id: "2", data: { current: { type: "library" } } }, over: null });
     });
 
     expect(onReorderLibraries).toHaveBeenCalledTimes(1);

@@ -11,9 +11,7 @@ import { createTestContent } from "./helpers/searchTestData";
 
 const mockInvoke = vi.fn();
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
 describe("tauri API content edge cases", () => {
   beforeEach(() => {
@@ -29,17 +27,12 @@ describe("tauri API content edge cases", () => {
     });
 
     it("fetches contents for multiple libraries in a single backend round trip", async () => {
-      const contents = [
-        createTestContent({ id: 1, library_id: 10 }),
-        createTestContent({ id: 2, library_id: 20 }),
-      ];
+      const contents = [createTestContent({ id: 1, library_id: 10 }), createTestContent({ id: 2, library_id: 20 })];
       mockInvoke.mockResolvedValueOnce(contents);
 
       const result = await getContentsBulk([10, 20]);
 
-      expect(mockInvoke).toHaveBeenCalledWith("get_contents_bulk", {
-        input: { library_ids: [10, 20] },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("get_contents_bulk", { input: { library_ids: [10, 20] } });
       expect(result).toEqual(contents);
     });
 
@@ -84,11 +77,7 @@ describe("tauri API content edge cases", () => {
 
   describe("createContent - all content types", () => {
     it("creates text content passing only relevant fields", async () => {
-      const content = createTestContent({
-        id: 1,
-        content_type: "text",
-        text_value: "Hello",
-      });
+      const content = createTestContent({ id: 1, content_type: "text", text_value: "Hello" });
       mockInvoke.mockResolvedValueOnce(content);
 
       const result = await createContent(1, "text", "Hello", null);
@@ -125,11 +114,7 @@ describe("tauri API content edge cases", () => {
     });
 
     it("creates video content with video path", async () => {
-      const content = createTestContent({
-        id: 3,
-        content_type: "video",
-        video_path: "/vid.mp4",
-      });
+      const content = createTestContent({ id: 3, content_type: "video", video_path: "/vid.mp4" });
       mockInvoke.mockResolvedValueOnce(content);
 
       const result = await createContent(1, "video", null, null, null, "/vid.mp4");
@@ -138,13 +123,7 @@ describe("tauri API content edge cases", () => {
     });
 
     it("creates audio content with audio path", async () => {
-      mockInvoke.mockResolvedValueOnce(
-        createTestContent({
-          id: 4,
-          content_type: "audio",
-          audio_path: "/aud.mp3",
-        }),
-      );
+      mockInvoke.mockResolvedValueOnce(createTestContent({ id: 4, content_type: "audio", audio_path: "/aud.mp3" }));
 
       const result = await createContent(1, "audio", null, null, null, null, "/aud.mp3");
 
@@ -158,9 +137,7 @@ describe("tauri API content edge cases", () => {
 
       expect(mockInvoke).toHaveBeenCalledWith(
         "create_content",
-        expect.objectContaining({
-          input: expect.objectContaining({ note_text: null }),
-        }),
+        expect.objectContaining({ input: expect.objectContaining({ note_text: null }) }),
       );
     });
 
@@ -173,12 +150,7 @@ describe("tauri API content edge cases", () => {
 
   describe("updateContent - complex/combined scenarios", () => {
     it("applies editable field + star + position update in a single call", async () => {
-      const original = createTestContent({
-        id: 1,
-        text_value: "Old",
-        is_starred: false,
-        position: 0,
-      });
+      const original = createTestContent({ id: 1, text_value: "Old", is_starred: false, position: 0 });
       const afterEditable = { ...original, text_value: "New" };
       const afterStar = { ...afterEditable, is_starred: true };
 
@@ -188,21 +160,13 @@ describe("tauri API content edge cases", () => {
         .mockResolvedValueOnce(afterStar) // update_content_starred
         .mockResolvedValueOnce(undefined); // update_content_position
 
-      const result = await updateContent(1, {
-        text_value: "New",
-        is_starred: true,
-        position: 5,
-      });
+      const result = await updateContent(1, { text_value: "New", is_starred: true, position: 5 });
 
       expect(mockInvoke).toHaveBeenCalledTimes(4);
       expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_content", { id: 1 });
       expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content", expect.anything());
-      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_content_starred", {
-        input: { id: 1, is_starred: true },
-      });
-      expect(mockInvoke).toHaveBeenNthCalledWith(4, "update_content_position", {
-        input: { id: 1, position: 5 },
-      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_content_starred", { input: { id: 1, is_starred: true } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(4, "update_content_position", { input: { id: 1, position: 5 } });
       expect(result.position).toBe(5);
       expect(result.text_value).toBe("New");
       expect(result.is_starred).toBe(true);
@@ -217,9 +181,7 @@ describe("tauri API content edge cases", () => {
 
       const result = await updateContent(1, { position: 0 });
 
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", {
-        input: { id: 1, position: 0 },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", { input: { id: 1, position: 0 } });
       expect(result.position).toBe(0);
     });
 
@@ -231,9 +193,7 @@ describe("tauri API content edge cases", () => {
 
       expect(mockInvoke).toHaveBeenCalledTimes(2);
       expect(mockInvoke).toHaveBeenCalledWith("get_content", { id: 1 });
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", {
-        input: { id: 1, position: 1 },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", { input: { id: 1, position: 1 } });
     });
 
     it("does not mutate original position when only star changes", async () => {
@@ -262,17 +222,12 @@ describe("tauri API content edge cases", () => {
 
   describe("setContentTags", () => {
     it("sets tags on a content item and returns updated content", async () => {
-      const content = createTestContent({
-        id: 1,
-        tags: ["important", "work"],
-      });
+      const content = createTestContent({ id: 1, tags: ["important", "work"] });
       mockInvoke.mockResolvedValueOnce(content);
 
       const result = await setContentTags(1, ["important", "work"]);
 
-      expect(mockInvoke).toHaveBeenCalledWith("set_content_tags", {
-        input: { id: 1, tags: ["important", "work"] },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("set_content_tags", { input: { id: 1, tags: ["important", "work"] } });
       expect(result.tags).toEqual(["important", "work"]);
     });
 
@@ -317,17 +272,13 @@ describe("tauri API content edge cases", () => {
 
       await updateContentsPositions(5, []);
 
-      expect(mockInvoke).toHaveBeenCalledWith("update_contents_positions", {
-        input: { library_id: 5, positions: [] },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("update_contents_positions", { input: { library_id: 5, positions: [] } });
     });
 
     it("throws when batch update fails", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Batch update failed"));
 
-      await expect(updateContentsPositions(1, [{ id: 1, position: 0 }])).rejects.toThrow(
-        "Batch update failed",
-      );
+      await expect(updateContentsPositions(1, [{ id: 1, position: 0 }])).rejects.toThrow("Batch update failed");
     });
   });
 });

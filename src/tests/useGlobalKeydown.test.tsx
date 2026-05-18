@@ -3,11 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 
 const dispatchKeydown = (key = "Enter"): KeyboardEvent => {
-  const event = new KeyboardEvent("keydown", {
-    key,
-    bubbles: true,
-    cancelable: true,
-  });
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
   window.dispatchEvent(event);
   return event;
 };
@@ -40,8 +36,8 @@ describe("useGlobalKeydown", () => {
           calls.push("first");
           stopGlobalKeydownDispatch(event);
         },
-        { priority: 20 }
-      )
+        { priority: 20 },
+      ),
     );
     renderHook(() => useGlobalKeydown(() => calls.push("second"), { priority: 10 }));
 
@@ -61,8 +57,8 @@ describe("useGlobalKeydown", () => {
           calls.push("first");
           event.stopPropagation();
         },
-        { priority: 20 }
-      )
+        { priority: 20 },
+      ),
     );
     renderHook(() => useGlobalKeydown(() => calls.push("second"), { priority: 10 }));
 
@@ -77,14 +73,8 @@ describe("useGlobalKeydown", () => {
     const handler = vi.fn();
 
     const { rerender } = renderHook(
-      ({ enabled }: { enabled: boolean }) =>
-        useGlobalKeydown(handler, {
-          enabled,
-          priority: 10,
-        }),
-      {
-        initialProps: { enabled: false },
-      }
+      ({ enabled }: { enabled: boolean }) => useGlobalKeydown(handler, { enabled, priority: 10 }),
+      { initialProps: { enabled: false } },
     );
 
     act(() => {
@@ -110,11 +100,8 @@ describe("useGlobalKeydown", () => {
     const secondHandler = vi.fn();
 
     const { rerender } = renderHook(
-      ({ handler }: { handler: (event: KeyboardEvent) => void }) =>
-        useGlobalKeydown(handler, { priority: 10 }),
-      {
-        initialProps: { handler: firstHandler },
-      }
+      ({ handler }: { handler: (event: KeyboardEvent) => void }) => useGlobalKeydown(handler, { priority: 10 }),
+      { initialProps: { handler: firstHandler } },
     );
 
     act(() => {
@@ -155,11 +142,9 @@ describe("useGlobalKeydown", () => {
           () => {
             firstHandler();
           },
-          { enabled, priority: 30 }
+          { enabled, priority: 30 },
         ),
-      {
-        initialProps: { enabled: false },
-      }
+      { initialProps: { enabled: false } },
     );
 
     const second = renderHook(
@@ -168,11 +153,9 @@ describe("useGlobalKeydown", () => {
           () => {
             secondHandler();
           },
-          { enabled, priority: 10 }
+          { enabled, priority: 10 },
         ),
-      {
-        initialProps: { enabled: true },
-      }
+      { initialProps: { enabled: true } },
     );
 
     act(() => {

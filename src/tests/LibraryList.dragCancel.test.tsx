@@ -39,12 +39,9 @@ describe("LibraryList drag cancel cleanup", () => {
   const mockLibraryStripGeometry = (container: HTMLElement) => {
     const strip = container.querySelector(".overflow-x-auto") as HTMLDivElement;
     const viewport = strip.parentElement as HTMLDivElement;
-    const sourceItem = container.querySelector('[data-library-item="1"]')
-      ?.parentElement as HTMLDivElement;
-    const targetItem = container.querySelector('[data-library-item="2"]')
-      ?.parentElement as HTMLDivElement;
-    const otherItem = container.querySelector('[data-library-item="3"]')
-      ?.parentElement as HTMLDivElement;
+    const sourceItem = container.querySelector('[data-library-item="1"]')?.parentElement as HTMLDivElement;
+    const targetItem = container.querySelector('[data-library-item="2"]')?.parentElement as HTMLDivElement;
+    const otherItem = container.querySelector('[data-library-item="3"]')?.parentElement as HTMLDivElement;
 
     expect(strip).toBeTruthy();
     expect(viewport).toBeTruthy();
@@ -65,7 +62,7 @@ describe("LibraryList drag cancel cleanup", () => {
           width: 300,
           height: 40,
           toJSON: () => ({}),
-        } as DOMRect),
+        }) as DOMRect,
     });
 
     Object.defineProperty(sourceItem, "getBoundingClientRect", {
@@ -81,7 +78,7 @@ describe("LibraryList drag cancel cleanup", () => {
           width: 70,
           height: 40,
           toJSON: () => ({}),
-        } as DOMRect),
+        }) as DOMRect,
     });
 
     Object.defineProperty(targetItem, "getBoundingClientRect", {
@@ -97,7 +94,7 @@ describe("LibraryList drag cancel cleanup", () => {
           width: 80,
           height: 40,
           toJSON: () => ({}),
-        } as DOMRect),
+        }) as DOMRect,
     });
 
     Object.defineProperty(otherItem, "getBoundingClientRect", {
@@ -113,36 +110,22 @@ describe("LibraryList drag cancel cleanup", () => {
           width: 90,
           height: 40,
           toJSON: () => ({}),
-        } as DOMRect),
+        }) as DOMRect,
     });
   };
 
   it("highlights only hovered target library and clears on drag cancel", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     expect(latestMonitorCallbacks?.onDragStart).toBeDefined();
     expect(latestMonitorCallbacks?.onDragCancel).toBeDefined();
 
     act(() => {
-      latestMonitorCallbacks?.onDragStart?.({
-        active: {
-          data: {
-            current: {
-              type: "content",
-              libraryId: 1,
-            },
-          },
-        },
-      });
+      latestMonitorCallbacks?.onDragStart?.({ active: { data: { current: { type: "content", libraryId: 1 } } } });
     });
 
     const targetZoneAfterStart = document.querySelector('[data-library-zone="2"]');
@@ -152,17 +135,8 @@ describe("LibraryList drag cancel cleanup", () => {
 
     act(() => {
       latestMonitorCallbacks?.onDragMove?.({
-        active: {
-          data: {
-            current: {
-              type: "content",
-              libraryId: 1,
-            },
-          },
-        },
-        over: {
-          id: "library-2",
-        },
+        active: { data: { current: { type: "content", libraryId: 1 } } },
+        over: { id: "library-2" },
       });
     });
 
@@ -182,28 +156,14 @@ describe("LibraryList drag cancel cleanup", () => {
   it("shows a gradient drop line for library reordering and clears it on cancel", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     mockLibraryStripGeometry(container);
 
     act(() => {
-      latestMonitorCallbacks?.onDragStart?.({
-        active: {
-          id: "1",
-          data: {
-            current: {
-              type: "library",
-            },
-          },
-        },
-      });
+      latestMonitorCallbacks?.onDragStart?.({ active: { id: "1", data: { current: { type: "library" } } } });
     });
 
     expect(screen.queryByTestId("library-drop-line-indicator")).toBeNull();
@@ -212,26 +172,11 @@ describe("LibraryList drag cancel cleanup", () => {
       latestMonitorCallbacks?.onDragMove?.({
         active: {
           id: "1",
-          rect: {
-            current: {
-              initial: null,
-              translated: {
-                left: 150,
-                right: 210,
-              },
-            },
-          },
-          data: {
-            current: {
-              type: "library",
-            },
-          },
+          rect: { current: { initial: null, translated: { left: 150, right: 210 } } },
+          data: { current: { type: "library" } },
         },
         over: null,
-        delta: {
-          x: 0,
-          y: 0,
-        },
+        delta: { x: 0, y: 0 },
       });
     });
 
@@ -250,32 +195,18 @@ describe("LibraryList drag cancel cleanup", () => {
   it("uses the raw pointer X when the dragged tab is clamped at the strip edge", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     const strip = container.querySelector(".overflow-x-auto") as HTMLDivElement;
     const viewport = strip.parentElement as HTMLDivElement;
-    const sourceItem = container.querySelector('[data-library-item="1"]')
-      ?.parentElement as HTMLDivElement;
-    const targetItem = container.querySelector('[data-library-item="2"]')
-      ?.parentElement as HTMLDivElement;
-    const otherItem = container.querySelector('[data-library-item="3"]')
-      ?.parentElement as HTMLDivElement;
+    const sourceItem = container.querySelector('[data-library-item="1"]')?.parentElement as HTMLDivElement;
+    const targetItem = container.querySelector('[data-library-item="2"]')?.parentElement as HTMLDivElement;
+    const otherItem = container.querySelector('[data-library-item="3"]')?.parentElement as HTMLDivElement;
 
-    Object.defineProperty(strip, "scrollWidth", {
-      configurable: true,
-      value: 264,
-    });
-    Object.defineProperty(strip, "clientWidth", {
-      configurable: true,
-      value: 264,
-    });
+    Object.defineProperty(strip, "scrollWidth", { configurable: true, value: 264 });
+    Object.defineProperty(strip, "clientWidth", { configurable: true, value: 264 });
 
     Object.defineProperty(viewport, "getBoundingClientRect", {
       configurable: true,
@@ -290,7 +221,7 @@ describe("LibraryList drag cancel cleanup", () => {
           width: 264,
           height: 40,
           toJSON: () => ({}),
-        } as DOMRect),
+        }) as DOMRect,
     });
 
     Object.defineProperty(sourceItem, "getBoundingClientRect", {
@@ -306,7 +237,7 @@ describe("LibraryList drag cancel cleanup", () => {
           width: 100,
           height: 40,
           toJSON: () => ({}),
-        } as DOMRect),
+        }) as DOMRect,
     });
 
     Object.defineProperty(targetItem, "getBoundingClientRect", {
@@ -322,7 +253,7 @@ describe("LibraryList drag cancel cleanup", () => {
           width: 80,
           height: 40,
           toJSON: () => ({}),
-        } as DOMRect),
+        }) as DOMRect,
     });
 
     Object.defineProperty(otherItem, "getBoundingClientRect", {
@@ -338,77 +269,36 @@ describe("LibraryList drag cancel cleanup", () => {
           width: 58,
           height: 40,
           toJSON: () => ({}),
-        } as DOMRect),
+        }) as DOMRect,
     });
 
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({
         active: {
           id: "1",
-          rect: {
-            current: {
-              initial: {
-                left: 20,
-                right: 120,
-              },
-              translated: null,
-            },
-          },
-          data: {
-            current: {
-              type: "library",
-            },
-          },
+          rect: { current: { initial: { left: 20, right: 120 }, translated: null } },
+          data: { current: { type: "library" } },
         },
-        activatorEvent: new MouseEvent("mousedown", {
-          clientX: 70,
-          clientY: 20,
-        }),
+        activatorEvent: new MouseEvent("mousedown", { clientX: 70, clientY: 20 }),
       });
     });
 
-    fireEvent.mouseMove(window, {
-      clientX: 330,
-      clientY: 20,
-    });
+    fireEvent.mouseMove(window, { clientX: 330, clientY: 20 });
 
     act(() => {
       latestMonitorCallbacks?.onDragMove?.({
         active: {
           id: "1",
-          rect: {
-            current: {
-              initial: {
-                left: 20,
-                right: 120,
-              },
-              translated: {
-                left: 184,
-                right: 284,
-              },
-            },
-          },
-          data: {
-            current: {
-              type: "library",
-            },
-          },
+          rect: { current: { initial: { left: 20, right: 120 }, translated: { left: 184, right: 284 } } },
+          data: { current: { type: "library" } },
         },
-        activatorEvent: new MouseEvent("mousedown", {
-          clientX: 70,
-          clientY: 20,
-        }),
+        activatorEvent: new MouseEvent("mousedown", { clientX: 70, clientY: 20 }),
         over: null,
-        delta: {
-          x: 164,
-          y: 0,
-        },
+        delta: { x: 164, y: 0 },
       });
     });
 
-    expect(
-      useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()
-    ).toEqual({
+    expect(useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()).toEqual({
       activeLibraryId: "1",
       insertionIndex: 3,
     });
@@ -418,13 +308,8 @@ describe("LibraryList drag cancel cleanup", () => {
   it("preserves the dragged tab center when the pointer starts off-center", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     mockLibraryStripGeometry(container);
@@ -433,70 +318,29 @@ describe("LibraryList drag cancel cleanup", () => {
       latestMonitorCallbacks?.onDragStart?.({
         active: {
           id: "1",
-          rect: {
-            current: {
-              initial: {
-                left: 20,
-                right: 90,
-              },
-              translated: null,
-            },
-          },
-          data: {
-            current: {
-              type: "library",
-            },
-          },
+          rect: { current: { initial: { left: 20, right: 90 }, translated: null } },
+          data: { current: { type: "library" } },
         },
-        activatorEvent: new MouseEvent("mousedown", {
-          clientX: 25,
-          clientY: 20,
-        }),
+        activatorEvent: new MouseEvent("mousedown", { clientX: 25, clientY: 20 }),
       });
     });
 
-    fireEvent.mouseMove(window, {
-      clientX: 125,
-      clientY: 20,
-    });
+    fireEvent.mouseMove(window, { clientX: 125, clientY: 20 });
 
     act(() => {
       latestMonitorCallbacks?.onDragMove?.({
         active: {
           id: "1",
-          rect: {
-            current: {
-              initial: {
-                left: 20,
-                right: 90,
-              },
-              translated: {
-                left: 120,
-                right: 190,
-              },
-            },
-          },
-          data: {
-            current: {
-              type: "library",
-            },
-          },
+          rect: { current: { initial: { left: 20, right: 90 }, translated: { left: 120, right: 190 } } },
+          data: { current: { type: "library" } },
         },
-        activatorEvent: new MouseEvent("mousedown", {
-          clientX: 25,
-          clientY: 20,
-        }),
+        activatorEvent: new MouseEvent("mousedown", { clientX: 25, clientY: 20 }),
         over: null,
-        delta: {
-          x: 100,
-          y: 0,
-        },
+        delta: { x: 100, y: 0 },
       });
     });
 
-    expect(
-      useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()
-    ).toEqual({
+    expect(useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()).toEqual({
       activeLibraryId: "1",
       insertionIndex: 2,
     });
@@ -506,13 +350,8 @@ describe("LibraryList drag cancel cleanup", () => {
   it("keeps advancing library reorder projection for keyboard drags", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     mockLibraryStripGeometry(container);
@@ -521,24 +360,10 @@ describe("LibraryList drag cancel cleanup", () => {
       latestMonitorCallbacks?.onDragStart?.({
         active: {
           id: "1",
-          rect: {
-            current: {
-              initial: {
-                left: 20,
-                right: 90,
-              },
-              translated: null,
-            },
-          },
-          data: {
-            current: {
-              type: "library",
-            },
-          },
+          rect: { current: { initial: { left: 20, right: 90 }, translated: null } },
+          data: { current: { type: "library" } },
         },
-        activatorEvent: new KeyboardEvent("keydown", {
-          key: " ",
-        }),
+        activatorEvent: new KeyboardEvent("keydown", { key: " " }),
       });
     });
 
@@ -546,38 +371,16 @@ describe("LibraryList drag cancel cleanup", () => {
       latestMonitorCallbacks?.onDragMove?.({
         active: {
           id: "1",
-          rect: {
-            current: {
-              initial: {
-                left: 20,
-                right: 90,
-              },
-              translated: {
-                left: 214,
-                right: 284,
-              },
-            },
-          },
-          data: {
-            current: {
-              type: "library",
-            },
-          },
+          rect: { current: { initial: { left: 20, right: 90 }, translated: { left: 214, right: 284 } } },
+          data: { current: { type: "library" } },
         },
-        activatorEvent: new KeyboardEvent("keydown", {
-          key: "ArrowRight",
-        }),
+        activatorEvent: new KeyboardEvent("keydown", { key: "ArrowRight" }),
         over: null,
-        delta: {
-          x: 194,
-          y: 0,
-        },
+        delta: { x: 194, y: 0 },
       });
     });
 
-    expect(
-      useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()
-    ).toEqual({
+    expect(useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()).toEqual({
       activeLibraryId: "1",
       insertionIndex: 3,
     });
@@ -587,13 +390,8 @@ describe("LibraryList drag cancel cleanup", () => {
   it("keeps the drop line hidden until the drag crosses the hovered library midpoint", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     mockLibraryStripGeometry(container);
@@ -602,32 +400,11 @@ describe("LibraryList drag cancel cleanup", () => {
       latestMonitorCallbacks?.onDragMove?.({
         active: {
           id: "1",
-          rect: {
-            current: {
-              initial: null,
-              translated: {
-                left: 90,
-                right: 150,
-              },
-            },
-          },
-          data: {
-            current: {
-              type: "library",
-            },
-          },
+          rect: { current: { initial: null, translated: { left: 90, right: 150 } } },
+          data: { current: { type: "library" } },
         },
-        over: {
-          id: "2",
-          rect: {
-            left: 102,
-            right: 182,
-          },
-        },
-        delta: {
-          x: 0,
-          y: 0,
-        },
+        over: { id: "2", rect: { left: 102, right: 182 } },
+        delta: { x: 0, y: 0 },
       });
     });
 
@@ -637,44 +414,22 @@ describe("LibraryList drag cancel cleanup", () => {
   it("disables hover background styling on other libraries while reordering libraries", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
-    const targetLibraryItemBeforeDrag = document.querySelector(
-      '[data-library-item="2"]'
-    ) as HTMLDivElement | null;
-    const otherLibraryItemBeforeDrag = document.querySelector(
-      '[data-library-item="3"]'
-    ) as HTMLDivElement | null;
+    const targetLibraryItemBeforeDrag = document.querySelector('[data-library-item="2"]') as HTMLDivElement | null;
+    const otherLibraryItemBeforeDrag = document.querySelector('[data-library-item="3"]') as HTMLDivElement | null;
 
     expect(targetLibraryItemBeforeDrag?.className).toContain("hover:text-primary");
     expect(otherLibraryItemBeforeDrag?.className).toContain("hover:text-primary");
 
     act(() => {
-      latestMonitorCallbacks?.onDragStart?.({
-        active: {
-          id: "1",
-          data: {
-            current: {
-              type: "library",
-            },
-          },
-        },
-      });
+      latestMonitorCallbacks?.onDragStart?.({ active: { id: "1", data: { current: { type: "library" } } } });
     });
 
-    const targetLibraryItemDuringDrag = document.querySelector(
-      '[data-library-item="2"]'
-    ) as HTMLDivElement | null;
-    const otherLibraryItemDuringDrag = document.querySelector(
-      '[data-library-item="3"]'
-    ) as HTMLDivElement | null;
+    const targetLibraryItemDuringDrag = document.querySelector('[data-library-item="2"]') as HTMLDivElement | null;
+    const otherLibraryItemDuringDrag = document.querySelector('[data-library-item="3"]') as HTMLDivElement | null;
 
     expect(targetLibraryItemDuringDrag?.className).not.toContain("hover:text-primary");
     expect(otherLibraryItemDuringDrag?.className).not.toContain("hover:text-primary");
@@ -683,12 +438,8 @@ describe("LibraryList drag cancel cleanup", () => {
       latestMonitorCallbacks?.onDragCancel?.({});
     });
 
-    const targetLibraryItemAfterCancel = document.querySelector(
-      '[data-library-item="2"]'
-    ) as HTMLDivElement | null;
-    const otherLibraryItemAfterCancel = document.querySelector(
-      '[data-library-item="3"]'
-    ) as HTMLDivElement | null;
+    const targetLibraryItemAfterCancel = document.querySelector('[data-library-item="2"]') as HTMLDivElement | null;
+    const otherLibraryItemAfterCancel = document.querySelector('[data-library-item="3"]') as HTMLDivElement | null;
 
     expect(targetLibraryItemAfterCancel?.className).toContain("hover:text-primary");
     expect(otherLibraryItemAfterCancel?.className).toContain("hover:text-primary");
@@ -697,13 +448,8 @@ describe("LibraryList drag cancel cleanup", () => {
   it("flips the library drop line to the midpoint of the target gap when dragging backward", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     mockLibraryStripGeometry(container);
@@ -712,26 +458,11 @@ describe("LibraryList drag cancel cleanup", () => {
       latestMonitorCallbacks?.onDragMove?.({
         active: {
           id: "3",
-          rect: {
-            current: {
-              initial: null,
-              translated: {
-                left: 60,
-                right: 120,
-              },
-            },
-          },
-          data: {
-            current: {
-              type: "library",
-            },
-          },
+          rect: { current: { initial: null, translated: { left: 60, right: 120 } } },
+          data: { current: { type: "library" } },
         },
         over: null,
-        delta: {
-          x: 0,
-          y: 0,
-        },
+        delta: { x: 0, y: 0 },
       });
     });
 
@@ -741,13 +472,8 @@ describe("LibraryList drag cancel cleanup", () => {
   it("keeps library tab strip vertical overflow hidden during drag", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     const strip = container.querySelector(".overflow-x-auto");
@@ -758,26 +484,15 @@ describe("LibraryList drag cancel cleanup", () => {
   it("maps mouse wheel to horizontal scrolling without requiring shift", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     const strip = container.querySelector(".overflow-x-auto") as HTMLDivElement;
     expect(strip).toBeTruthy();
 
-    Object.defineProperty(strip, "scrollWidth", {
-      configurable: true,
-      value: 600,
-    });
-    Object.defineProperty(strip, "clientWidth", {
-      configurable: true,
-      value: 200,
-    });
+    Object.defineProperty(strip, "scrollWidth", { configurable: true, value: 600 });
+    Object.defineProperty(strip, "clientWidth", { configurable: true, value: 200 });
 
     let currentScrollLeft = 0;
     Object.defineProperty(strip, "scrollLeft", {
@@ -788,11 +503,7 @@ describe("LibraryList drag cancel cleanup", () => {
       },
     });
 
-    const wheelEvent = new WheelEvent("wheel", {
-      bubbles: true,
-      cancelable: true,
-      deltaY: 120,
-    });
+    const wheelEvent = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 120 });
 
     strip.dispatchEvent(wheelEvent);
     fireEvent.wheel(strip, { deltaY: 0, deltaX: 40 });
@@ -804,26 +515,15 @@ describe("LibraryList drag cancel cleanup", () => {
   it("shows edge fades only when strip overflows and updates with scroll position", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     const strip = container.querySelector(".overflow-x-auto") as HTMLDivElement;
     expect(strip).toBeTruthy();
 
-    Object.defineProperty(strip, "scrollWidth", {
-      configurable: true,
-      value: 600,
-    });
-    Object.defineProperty(strip, "clientWidth", {
-      configurable: true,
-      value: 200,
-    });
+    Object.defineProperty(strip, "scrollWidth", { configurable: true, value: 600 });
+    Object.defineProperty(strip, "clientWidth", { configurable: true, value: 200 });
 
     let currentScrollLeft = 0;
     Object.defineProperty(strip, "scrollLeft", {
@@ -852,30 +552,15 @@ describe("LibraryList drag cancel cleanup", () => {
   it("keeps edge fades hidden when strip does not overflow", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     const strip = container.querySelector(".overflow-x-auto") as HTMLDivElement;
 
-    Object.defineProperty(strip, "scrollWidth", {
-      configurable: true,
-      value: 200,
-    });
-    Object.defineProperty(strip, "clientWidth", {
-      configurable: true,
-      value: 200,
-    });
-    Object.defineProperty(strip, "scrollLeft", {
-      configurable: true,
-      value: 0,
-      writable: true,
-    });
+    Object.defineProperty(strip, "scrollWidth", { configurable: true, value: 200 });
+    Object.defineProperty(strip, "clientWidth", { configurable: true, value: 200 });
+    Object.defineProperty(strip, "scrollLeft", { configurable: true, value: 0, writable: true });
 
     fireEvent.scroll(strip);
     expect(strip.style.maskImage).toBeFalsy();
@@ -888,32 +573,21 @@ describe("LibraryList drag cancel cleanup", () => {
       vi.fn((callback: FrameRequestCallback) => {
         rafCallbacks.push(callback);
         return rafCallbacks.length;
-      })
+      }),
     );
     vi.stubGlobal("cancelAnimationFrame", vi.fn());
 
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     const strip = container.querySelector(".overflow-x-auto") as HTMLDivElement;
     expect(strip).toBeTruthy();
 
-    Object.defineProperty(strip, "scrollWidth", {
-      configurable: true,
-      value: 600,
-    });
-    Object.defineProperty(strip, "clientWidth", {
-      configurable: true,
-      value: 200,
-    });
+    Object.defineProperty(strip, "scrollWidth", { configurable: true, value: 600 });
+    Object.defineProperty(strip, "clientWidth", { configurable: true, value: 200 });
     Object.defineProperty(strip, "getBoundingClientRect", {
       configurable: true,
       value: () =>
@@ -927,7 +601,7 @@ describe("LibraryList drag cancel cleanup", () => {
           width: 200,
           height: 40,
           toJSON: () => ({}),
-        } as DOMRect),
+        }) as DOMRect,
     });
 
     let currentScrollLeft = 100;
@@ -941,19 +615,8 @@ describe("LibraryList drag cancel cleanup", () => {
 
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({
-        active: {
-          id: "1-1",
-          data: {
-            current: {
-              type: "content",
-              libraryId: 1,
-            },
-          },
-        },
-        activatorEvent: new MouseEvent("mousedown", {
-          clientX: 214,
-          clientY: 20,
-        }),
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
+        activatorEvent: new MouseEvent("mousedown", { clientX: 214, clientY: 20 }),
       });
     });
 
@@ -975,13 +638,8 @@ describe("LibraryList drag cancel cleanup", () => {
   it("blurs focused library item on ArrowDown when keydown target is the library item", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     const selectedLibraryItem = document.querySelector('[data-library-item="1"]') as HTMLElement;
@@ -997,13 +655,8 @@ describe("LibraryList drag cancel cleanup", () => {
   it("blurs focused library item on ArrowUp when keydown target is window", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     const selectedLibraryItem = document.querySelector('[data-library-item="1"]') as HTMLElement;
@@ -1022,13 +675,8 @@ describe("LibraryList drag cancel cleanup", () => {
   it("keeps library item focus on non-updown keys", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
-      </DndContext>
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
+      </DndContext>,
     );
 
     const selectedLibraryItem = document.querySelector('[data-library-item="1"]') as HTMLElement;
@@ -1052,7 +700,7 @@ describe("LibraryList drag cancel cleanup", () => {
           onSelectLibrary={onSelectLibrary}
           onReorder={vi.fn()}
         />
-      </DndContext>
+      </DndContext>,
     );
 
     const selectedLibraryItem = document.querySelector('[data-library-item="1"]') as HTMLElement;
@@ -1064,8 +712,6 @@ describe("LibraryList drag cancel cleanup", () => {
     expect(onSelectLibrary).toHaveBeenCalledWith("1");
     expect(onSelectLibrary).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("library-drop-line-indicator")).toBeNull();
-    expect(
-      useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()
-    ).toBeNull();
+    expect(useProjectedLibraryReorderStore.getState().getProjectedLibraryReorderPlacement()).toBeNull();
   });
 });

@@ -26,21 +26,13 @@ describe("librarySelectionUtils", () => {
     });
 
     it("should fall back to clipboard library if selected ID doesn't exist", () => {
-      const libraries = [
-        createLibrary(1),
-        createLibrary(2, LIBRARY_TYPE_CLIPBOARD),
-        createLibrary(3),
-      ];
+      const libraries = [createLibrary(1), createLibrary(2, LIBRARY_TYPE_CLIPBOARD), createLibrary(3)];
       const result = getValidSelectedLibraryId(libraries, 999);
       expect(result).toBe(2);
     });
 
     it("should fall back to clipboard library when selected ID is null", () => {
-      const libraries = [
-        createLibrary(1),
-        createLibrary(2, LIBRARY_TYPE_CLIPBOARD),
-        createLibrary(3),
-      ];
+      const libraries = [createLibrary(1), createLibrary(2, LIBRARY_TYPE_CLIPBOARD), createLibrary(3)];
       const result = getValidSelectedLibraryId(libraries, null);
       expect(result).toBe(2);
     });

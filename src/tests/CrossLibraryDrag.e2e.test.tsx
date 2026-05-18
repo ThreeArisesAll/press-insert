@@ -25,10 +25,7 @@ vi.mock("@dnd-kit/core", async () => {
 
 vi.mock("@dnd-kit/sortable", async () => {
   const actual = await vi.importActual<typeof import("@dnd-kit/sortable")>("@dnd-kit/sortable");
-  return {
-    ...actual,
-    useSortable: vi.fn(),
-  };
+  return { ...actual, useSortable: vi.fn() };
 });
 
 function createMockAttributes(): DraggableAttributes {
@@ -47,13 +44,7 @@ function createMockSortableReturnValue(isDragging: boolean) {
     active: null,
     activeIndex: -1,
     attributes: createMockAttributes(),
-    data: {
-      sortable: {
-        containerId: "test-container",
-        items: [],
-        index: 0,
-      },
-    },
+    data: { sortable: { containerId: "test-container", items: [], index: 0 } },
     rect: { current: null },
     index: 0,
     newIndex: 0,
@@ -126,12 +117,7 @@ describe("Cross-library drag E2E regression", () => {
   it("keeps cross-library drag visuals stable when cursor enters library list area", () => {
     const { container } = render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
         <ContentList contents={sourceLibraryContents} libraryId={1} height={360} />
       </DndContext>,
     );
@@ -141,17 +127,11 @@ describe("Cross-library drag E2E regression", () => {
     expect(libraryStrip.className).toContain("overflow-y-hidden");
 
     emitDragLifecycleEvent("onDragStart", {
-      active: {
-        id: "1-1",
-        data: { current: { type: "content", libraryId: 1 } },
-      },
+      active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
     });
 
     emitDragLifecycleEvent("onDragMove", {
-      active: {
-        id: "1-1",
-        data: { current: { type: "content", libraryId: 1 } },
-      },
+      active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
       over: { id: "library-2" },
     });
 
@@ -172,10 +152,7 @@ describe("Cross-library drag E2E regression", () => {
     expect(document.querySelector('[data-testid="drop-line-indicator"]')).toBeNull();
 
     emitDragLifecycleEvent("onDragMove", {
-      active: {
-        id: "1-1",
-        data: { current: { type: "content", libraryId: 1 } },
-      },
+      active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
       over: { id: "library-3" },
     });
 
@@ -185,16 +162,11 @@ describe("Cross-library drag E2E regression", () => {
     expect(otherZoneAfterSwitch?.className).toContain("droppable-zone--can-drop");
 
     emitDragLifecycleEvent("onDragMove", {
-      active: {
-        id: "1-1",
-        data: { current: { type: "content", libraryId: 1 } },
-      },
+      active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
       over: { id: "2-1" },
     });
 
-    const sourceItemWhileDragging = document.querySelector(
-      '[data-sortable-id="1-1"]',
-    ) as HTMLElement;
+    const sourceItemWhileDragging = document.querySelector('[data-sortable-id="1-1"]') as HTMLElement;
     expect(sourceItemWhileDragging.style.opacity).toBe("0");
     expect(document.querySelector('[data-testid="drop-line-indicator"]')).toBeTruthy();
 
@@ -206,28 +178,17 @@ describe("Cross-library drag E2E regression", () => {
   });
 
   it("hides every selected item as soon as a multi-selection drag starts", () => {
-    useSelectionStore.setState({
-      selectedContentIds: [1, 2],
-      selectionScope: "content-list",
-    });
+    useSelectionStore.setState({ selectedContentIds: [1, 2], selectionScope: "content-list" });
 
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
         <ContentList contents={sourceLibraryContents} libraryId={1} height={360} />
       </DndContext>,
     );
 
     emitDragLifecycleEvent("onDragStart", {
-      active: {
-        id: "1-1",
-        data: { current: { type: "content", libraryId: 1 } },
-      },
+      active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
     });
 
     act(() => {
@@ -262,28 +223,17 @@ describe("Cross-library drag E2E regression", () => {
   it("does not hide extra rows for a single-item drag", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-        />
+        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
         <ContentList contents={sourceLibraryContents} libraryId={1} height={360} />
       </DndContext>,
     );
 
     emitDragLifecycleEvent("onDragStart", {
-      active: {
-        id: "1-1",
-        data: { current: { type: "content", libraryId: 1 } },
-      },
+      active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
     });
 
     emitDragLifecycleEvent("onDragMove", {
-      active: {
-        id: "1-1",
-        data: { current: { type: "content", libraryId: 1 } },
-      },
+      active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
       over: { id: "2-1" },
     });
 

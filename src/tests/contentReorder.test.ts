@@ -60,10 +60,7 @@ describe("contentReorder block selection helpers", () => {
 
     const selection = resolveSameLibraryReorderSelection(libraryContents, 3, [3, 1]);
 
-    expect(selection).toEqual({
-      draggedContentIds: [1, 3],
-      isMultiDragBlock: true,
-    });
+    expect(selection).toEqual({ draggedContentIds: [1, 3], isMultiDragBlock: true });
   });
 
   it("falls back to single-item reorder when the ordered selection spans star groups", () => {
@@ -75,10 +72,7 @@ describe("contentReorder block selection helpers", () => {
 
     const selection = resolveSameLibraryReorderSelection(libraryContents, 3, [1, 3]);
 
-    expect(selection).toEqual({
-      draggedContentIds: [3],
-      isMultiDragBlock: false,
-    });
+    expect(selection).toEqual({ draggedContentIds: [3], isMultiDragBlock: false });
   });
 
   it("reorders a multi-selection block while preserving visual order", () => {
@@ -119,12 +113,7 @@ describe("contentReorder block selection helpers", () => {
         "content-type",
       );
       // text → image → video → audio
-      expect(sorted.map((content) => content.content_type)).toEqual([
-        "text",
-        "image",
-        "video",
-        "audio",
-      ]);
+      expect(sorted.map((content) => content.content_type)).toEqual(["text", "image", "video", "audio"]);
     });
 
     it("rapid-id mode sorts by rapid_id ascending", () => {

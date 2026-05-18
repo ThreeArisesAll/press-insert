@@ -120,18 +120,11 @@ describe("SearchPanel", () => {
   });
 
   it("renders reset button to the left of the filters button", () => {
-    renderSearchPanel({
-      scope: "global",
-      contentTypes: ["image"],
-      selectedTags: ["urgent"],
-      isSearchActive: true,
-    });
+    renderSearchPanel({ scope: "global", contentTypes: ["image"], selectedTags: ["urgent"], isSearchActive: true });
 
     const resetButton = screen.getByRole("button", { name: "Reset" });
     const filterButton = screen.getByRole("button", { name: "Toggle filters" });
-    expect(resetButton.compareDocumentPosition(filterButton)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
+    expect(resetButton.compareDocumentPosition(filterButton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("uses a standalone rounded shape for filters when reset is hidden", () => {
@@ -144,12 +137,7 @@ describe("SearchPanel", () => {
   });
 
   it("uses split button corners and min widths when reset is visible", () => {
-    renderSearchPanel({
-      scope: "global",
-      contentTypes: ["image"],
-      selectedTags: ["urgent"],
-      isSearchActive: true,
-    });
+    renderSearchPanel({ scope: "global", contentTypes: ["image"], selectedTags: ["urgent"], isSearchActive: true });
 
     const resetButton = screen.getByRole("button", { name: "Reset" });
     const filterButton = screen.getByRole("button", { name: "Toggle filters" });
@@ -170,11 +158,7 @@ describe("SearchPanel", () => {
   });
 
   it("resets Rapid ID matching when it is disabled", () => {
-    const { props } = renderSearchPanel({
-      query: "",
-      matchRapidId: false,
-      isSearchActive: false,
-    });
+    const { props } = renderSearchPanel({ query: "", matchRapidId: false, isSearchActive: false });
 
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
@@ -183,12 +167,7 @@ describe("SearchPanel", () => {
   });
 
   it("shows reset button when only scope is global and search is inactive", () => {
-    const { props } = renderSearchPanel({
-      scope: "global",
-      isSearchActive: false,
-      contentTypes: [],
-      selectedTags: [],
-    });
+    const { props } = renderSearchPanel({ scope: "global", isSearchActive: false, contentTypes: [], selectedTags: [] });
 
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
@@ -196,44 +175,27 @@ describe("SearchPanel", () => {
   });
 
   it("highlights filters button when scope is global", () => {
-    renderSearchPanel({
-      scope: "global",
-      isSearchActive: false,
-    });
+    renderSearchPanel({ scope: "global", isSearchActive: false });
 
     const filterButton = screen.getByRole("button", { name: "Toggle filters" });
     expect(filterButton).toHaveClass("bg-secondary");
   });
 
   it("highlights filters button when Rapid ID matching is disabled without query", () => {
-    renderSearchPanel({
-      query: "",
-      matchRapidId: false,
-      isSearchActive: false,
-    });
+    renderSearchPanel({ query: "", matchRapidId: false, isSearchActive: false });
 
     const filterButton = screen.getByRole("button", { name: "Toggle filters" });
     expect(filterButton).toHaveClass("bg-secondary");
   });
 
   it("shows reset button when content type filter is active even without query", () => {
-    renderSearchPanel({
-      scope: "current",
-      isSearchActive: true,
-      contentTypes: ["image"],
-      selectedTags: [],
-    });
+    renderSearchPanel({ scope: "current", isSearchActive: true, contentTypes: ["image"], selectedTags: [] });
 
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
   });
 
   it("does not render inline filter chips when filters are active", () => {
-    renderSearchPanel({
-      scope: "current",
-      contentTypes: ["image"],
-      selectedTags: ["urgent"],
-      isSearchActive: true,
-    });
+    renderSearchPanel({ scope: "current", contentTypes: ["image"], selectedTags: ["urgent"], isSearchActive: true });
 
     // Filter panel is rendered but hidden via CSS (not in DOM via conditional rendering)
     // The panel exists in DOM but is visually hidden using visibility:hidden
@@ -329,9 +291,7 @@ describe("SearchPanel", () => {
   });
 
   it("supports selecting multiple content types", () => {
-    const { props } = renderSearchPanel({
-      contentTypes: ["image"],
-    });
+    const { props } = renderSearchPanel({ contentTypes: ["image"] });
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
     fireEvent.click(screen.getByRole("button", { name: "Video" }));
@@ -340,9 +300,7 @@ describe("SearchPanel", () => {
   });
 
   it("clears type filter when toggling off the last selected content type", () => {
-    const { props } = renderSearchPanel({
-      contentTypes: ["image"],
-    });
+    const { props } = renderSearchPanel({ contentTypes: ["image"] });
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
     fireEvent.click(screen.getByRole("button", { name: "Image" }));

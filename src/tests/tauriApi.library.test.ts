@@ -1,19 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  getLibraries,
-  getLibrary,
-  createLibrary,
-  updateLibrary,
-  deleteLibrary,
-  reorderLibraries,
-} from "../api/tauri";
+import { getLibraries, getLibrary, createLibrary, updateLibrary, deleteLibrary, reorderLibraries } from "../api/tauri";
 import { createTestLibrary } from "./helpers/searchTestData";
 
 const mockInvoke = vi.fn();
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
 describe("tauri API library operations", () => {
   beforeEach(() => {
@@ -22,10 +13,7 @@ describe("tauri API library operations", () => {
 
   describe("getLibraries", () => {
     it("returns all libraries", async () => {
-      const libraries = [
-        createTestLibrary({ id: 1, name: "Work" }),
-        createTestLibrary({ id: 2, name: "Personal" }),
-      ];
+      const libraries = [createTestLibrary({ id: 1, name: "Work" }), createTestLibrary({ id: 2, name: "Personal" })];
       mockInvoke.mockResolvedValueOnce(libraries);
 
       const result = await getLibraries();
@@ -70,27 +58,17 @@ describe("tauri API library operations", () => {
 
   describe("createLibrary", () => {
     it("creates a custom library", async () => {
-      const library = createTestLibrary({
-        id: 10,
-        name: "New Lib",
-        library_type: "custom",
-      });
+      const library = createTestLibrary({ id: 10, name: "New Lib", library_type: "custom" });
       mockInvoke.mockResolvedValueOnce(library);
 
       const result = await createLibrary("New Lib", "custom");
 
-      expect(mockInvoke).toHaveBeenCalledWith("create_library", {
-        input: { name: "New Lib", library_type: "custom" },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("create_library", { input: { name: "New Lib", library_type: "custom" } });
       expect(result.library_type).toBe("custom");
     });
 
     it("creates a clipboard library", async () => {
-      const library = createTestLibrary({
-        id: 11,
-        name: "Clipboard",
-        library_type: "clipboard",
-      });
+      const library = createTestLibrary({ id: 11, name: "Clipboard", library_type: "clipboard" });
       mockInvoke.mockResolvedValueOnce(library);
 
       const result = await createLibrary("Clipboard", "clipboard");
@@ -115,9 +93,7 @@ describe("tauri API library operations", () => {
 
       const result = await updateLibrary(1, "Renamed");
 
-      expect(mockInvoke).toHaveBeenCalledWith("update_library", {
-        input: { id: 1, name: "Renamed" },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("update_library", { input: { id: 1, name: "Renamed" } });
       expect(result.name).toBe("Renamed");
     });
 
@@ -151,15 +127,9 @@ describe("tauri API library operations", () => {
       await reorderLibraries([10, 20, 30]);
 
       expect(mockInvoke).toHaveBeenCalledTimes(3);
-      expect(mockInvoke).toHaveBeenNthCalledWith(1, "update_library_position", {
-        input: { id: 10, position: 0 },
-      });
-      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library_position", {
-        input: { id: 20, position: 1 },
-      });
-      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_library_position", {
-        input: { id: 30, position: 2 },
-      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(1, "update_library_position", { input: { id: 10, position: 0 } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library_position", { input: { id: 20, position: 1 } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_library_position", { input: { id: 30, position: 2 } });
     });
 
     it("handles empty ID list without invoking backend", async () => {
@@ -169,9 +139,7 @@ describe("tauri API library operations", () => {
     });
 
     it("propagates error when one position update fails (all calls already dispatched)", async () => {
-      mockInvoke
-        .mockResolvedValueOnce(undefined)
-        .mockRejectedValueOnce(new Error("Position update failed"));
+      mockInvoke.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Position update failed"));
 
       await expect(reorderLibraries([1, 2, 3])).rejects.toThrow("Position update failed");
       // Promise.all dispatches all calls simultaneously, so all 3 fire

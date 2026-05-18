@@ -10,17 +10,7 @@ import {
 
 function mockDOMRect(overrides: Partial<DOMRect> = {}): DOMRect {
   return Object.assign(
-    {
-      x: 0,
-      y: 0,
-      width: 0,
-      height: 0,
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
-      toJSON: () => ({}),
-    },
+    { x: 0, y: 0, width: 0, height: 0, top: 0, right: 0, bottom: 0, left: 0, toJSON: () => ({}) },
     overrides,
   );
 }
@@ -39,10 +29,7 @@ describe("libraryReorder", () => {
     it("returns center of initial rect + delta when translated not available", () => {
       expect(
         getDraggedCenterX(
-          {
-            initial: { left: 100, right: 200, top: 0, bottom: 0, width: 100, height: 100 },
-            translated: null,
-          },
+          { initial: { left: 100, right: 200, top: 0, bottom: 0, width: 100, height: 100 }, translated: null },
           50,
         ),
       ).toBe(200);
@@ -62,11 +49,7 @@ describe("libraryReorder", () => {
     });
 
     it("returns x coordinate from event when available", () => {
-      const mockEvent = {
-        type: "mousedown",
-        clientX: 123,
-        clientY: 456,
-      } as unknown as Event;
+      const mockEvent = { type: "mousedown", clientX: 123, clientY: 456 } as unknown as Event;
       expect(getPointerClientXFromActivatorEvent(mockEvent)).toBe(123);
     });
   });
@@ -78,11 +61,7 @@ describe("libraryReorder", () => {
     });
 
     it("returns y coordinate from event when available", () => {
-      const mockEvent = {
-        type: "mousedown",
-        clientX: 123,
-        clientY: 456,
-      } as unknown as Event;
+      const mockEvent = { type: "mousedown", clientX: 123, clientY: 456 } as unknown as Event;
       expect(getPointerClientYFromActivatorEvent(mockEvent)).toBe(456);
     });
   });
@@ -90,23 +69,11 @@ describe("libraryReorder", () => {
   describe("resolveLibraryInsertionIndex", () => {
     it("returns fallback index when dragCenterX or overRect is null", () => {
       expect(
-        resolveLibraryInsertionIndex({
-          activeIndex: 0,
-          overIndex: 2,
-          itemCount: 5,
-          dragCenterX: null,
-          overRect: null,
-        }),
+        resolveLibraryInsertionIndex({ activeIndex: 0, overIndex: 2, itemCount: 5, dragCenterX: null, overRect: null }),
       ).toBe(3);
 
       expect(
-        resolveLibraryInsertionIndex({
-          activeIndex: 3,
-          overIndex: 1,
-          itemCount: 5,
-          dragCenterX: null,
-          overRect: null,
-        }),
+        resolveLibraryInsertionIndex({ activeIndex: 3, overIndex: 1, itemCount: 5, dragCenterX: null, overRect: null }),
       ).toBe(1);
     });
 
@@ -159,40 +126,24 @@ describe("libraryReorder", () => {
 
   describe("getLibraryAutoScrollDelta", () => {
     it("returns 0 when dragCenterX is null or container is invalid", () => {
-      expect(
-        getLibraryAutoScrollDelta(
-          null,
-          mockDOMRect({ left: 0, right: 1000, width: 1000, height: 800 }),
-        ),
-      ).toBe(0);
+      expect(getLibraryAutoScrollDelta(null, mockDOMRect({ left: 0, right: 1000, width: 1000, height: 800 }))).toBe(0);
       expect(getLibraryAutoScrollDelta(500, mockDOMRect({ width: 0 }))).toBe(0);
     });
 
     it("returns negative delta when near left edge", () => {
-      expect(
-        getLibraryAutoScrollDelta(
-          20,
-          mockDOMRect({ left: 0, right: 500, width: 500, height: 800 }),
-        ),
-      ).toBeLessThan(0);
+      expect(getLibraryAutoScrollDelta(20, mockDOMRect({ left: 0, right: 500, width: 500, height: 800 }))).toBeLessThan(
+        0,
+      );
     });
 
     it("returns positive delta when near right edge", () => {
       expect(
-        getLibraryAutoScrollDelta(
-          480,
-          mockDOMRect({ left: 0, right: 500, width: 500, height: 800 }),
-        ),
+        getLibraryAutoScrollDelta(480, mockDOMRect({ left: 0, right: 500, width: 500, height: 800 })),
       ).toBeGreaterThan(0);
     });
 
     it("returns 0 when in the middle", () => {
-      expect(
-        getLibraryAutoScrollDelta(
-          250,
-          mockDOMRect({ left: 0, right: 500, width: 500, height: 800 }),
-        ),
-      ).toBe(0);
+      expect(getLibraryAutoScrollDelta(250, mockDOMRect({ left: 0, right: 500, width: 500, height: 800 }))).toBe(0);
     });
   });
 

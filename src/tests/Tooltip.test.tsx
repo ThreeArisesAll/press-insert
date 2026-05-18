@@ -25,15 +25,13 @@ import { Tooltip } from "../components/Tooltip";
  */
 import React from "react";
 
-const TestButton = React.forwardRef<HTMLButtonElement, { label?: string }>(
-  ({ label = "Trigger" }, ref) => {
-    return (
-      <button type="button" ref={ref}>
-        {label}
-      </button>
-    );
-  }
-);
+const TestButton = React.forwardRef<HTMLButtonElement, { label?: string }>(({ label = "Trigger" }, ref) => {
+  return (
+    <button type="button" ref={ref}>
+      {label}
+    </button>
+  );
+});
 TestButton.displayName = "TestButton";
 
 // ============================================================================
@@ -41,12 +39,7 @@ TestButton.displayName = "TestButton";
 // ============================================================================
 
 describe("Tooltip", () => {
-  const createDomRect = (rect: {
-    top: number;
-    left: number;
-    width: number;
-    height: number;
-  }): DOMRect =>
+  const createDomRect = (rect: { top: number; left: number; width: number; height: number }): DOMRect =>
     ({
       ...rect,
       right: rect.left + rect.width,
@@ -54,7 +47,7 @@ describe("Tooltip", () => {
       x: rect.left,
       y: rect.top,
       toJSON: () => rect,
-    } as DOMRect);
+    }) as DOMRect;
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -69,7 +62,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Test tooltip">
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       expect(screen.getByRole("button")).toBeInTheDocument();
@@ -79,7 +72,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Test tooltip">
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       // Tooltip content should not be visible in the document initially
@@ -90,7 +83,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="String content" delay={0}>
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -119,7 +112,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content={complexContent} delay={0}>
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -146,7 +139,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Hover tooltip" delay={0}>
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       // Initially hidden
@@ -170,7 +163,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Hide tooltip" delay={0}>
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -203,18 +196,13 @@ describe("Tooltip", () => {
   // ========================================================================
 
   describe("placement", () => {
-    const placements: Array<"top" | "bottom" | "left" | "right"> = [
-      "top",
-      "bottom",
-      "left",
-      "right",
-    ];
+    const placements: Array<"top" | "bottom" | "left" | "right"> = ["top", "bottom", "left", "right"];
 
     it.each(placements)("should render with %s placement", async (placement) => {
       render(
         <Tooltip content={`${placement} tooltip`} placement={placement} delay={0}>
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -240,7 +228,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Accessible tooltip">
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const wrapper = screen.getByRole("button").parentElement;
@@ -253,7 +241,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Tooltip role" delay={0}>
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -275,7 +263,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="Test">
           <TestButton label="Custom Label" />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -292,7 +280,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content="" delay={0}>
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -315,7 +303,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content={longContent} delay={0}>
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -337,7 +325,7 @@ describe("Tooltip", () => {
       render(
         <Tooltip content={specialContent} delay={0}>
           <TestButton />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -370,7 +358,7 @@ describe("Tooltip", () => {
           <Tooltip content="Second tooltip" delay={0}>
             <TestButton label="Button 2" />
           </Tooltip>
-        </>
+        </>,
       );
 
       const buttons = screen.getAllByRole("button");
@@ -409,21 +397,13 @@ describe("Tooltip", () => {
 
     it("should handle different viewport sizes", async () => {
       // Mock a small viewport
-      Object.defineProperty(window, "innerWidth", {
-        writable: true,
-        configurable: true,
-        value: 400,
-      });
-      Object.defineProperty(window, "innerHeight", {
-        writable: true,
-        configurable: true,
-        value: 300,
-      });
+      Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 400 });
+      Object.defineProperty(window, "innerHeight", { writable: true, configurable: true, value: 300 });
 
       render(
         <Tooltip content="Tooltip text for small viewport" placement="top" delay={0}>
           <TestButton label="Test" />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -440,63 +420,30 @@ describe("Tooltip", () => {
       expect(screen.getByText("Tooltip text for small viewport")).toBeInTheDocument();
 
       // Reset viewport
-      Object.defineProperty(window, "innerWidth", {
-        writable: true,
-        configurable: true,
-        value: 1024,
-      });
-      Object.defineProperty(window, "innerHeight", {
-        writable: true,
-        configurable: true,
-        value: 768,
-      });
+      Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 1024 });
+      Object.defineProperty(window, "innerHeight", { writable: true, configurable: true, value: 768 });
     });
 
     it("should keep a vertical placement near viewport edge before showing", async () => {
-      Object.defineProperty(window, "innerWidth", {
-        writable: true,
-        configurable: true,
-        value: 320,
-      });
-      Object.defineProperty(window, "innerHeight", {
-        writable: true,
-        configurable: true,
-        value: 240,
-      });
+      Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 320 });
+      Object.defineProperty(window, "innerHeight", { writable: true, configurable: true, value: 240 });
 
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-        function mockRect() {
-          if (this.tagName === "BUTTON") {
-            return createDomRect({
-              top: 4,
-              left: 130,
-              width: 40,
-              height: 24,
-            });
-          }
-
-          if ((this as HTMLElement).getAttribute("role") === "tooltip") {
-            return createDomRect({
-              top: 0,
-              left: 0,
-              width: 120,
-              height: 40,
-            });
-          }
-
-          return createDomRect({
-            top: 0,
-            left: 0,
-            width: 0,
-            height: 0,
-          });
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function mockRect() {
+        if (this.tagName === "BUTTON") {
+          return createDomRect({ top: 4, left: 130, width: 40, height: 24 });
         }
-      );
+
+        if ((this as HTMLElement).getAttribute("role") === "tooltip") {
+          return createDomRect({ top: 0, left: 0, width: 120, height: 40 });
+        }
+
+        return createDomRect({ top: 0, left: 0, width: 0, height: 0 });
+      });
 
       render(
         <Tooltip content="Edge tooltip" placement="top" delay={0}>
           <TestButton label="Edge" />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -520,39 +467,22 @@ describe("Tooltip", () => {
     it("should recompute position on scroll while visible", async () => {
       let triggerTop = 120;
 
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-        function mockRect() {
-          if (this.tagName === "BUTTON") {
-            return createDomRect({
-              top: triggerTop,
-              left: 100,
-              width: 40,
-              height: 24,
-            });
-          }
-
-          if ((this as HTMLElement).getAttribute("role") === "tooltip") {
-            return createDomRect({
-              top: 0,
-              left: 0,
-              width: 120,
-              height: 32,
-            });
-          }
-
-          return createDomRect({
-            top: 0,
-            left: 0,
-            width: 0,
-            height: 0,
-          });
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function mockRect() {
+        if (this.tagName === "BUTTON") {
+          return createDomRect({ top: triggerTop, left: 100, width: 40, height: 24 });
         }
-      );
+
+        if ((this as HTMLElement).getAttribute("role") === "tooltip") {
+          return createDomRect({ top: 0, left: 0, width: 120, height: 32 });
+        }
+
+        return createDomRect({ top: 0, left: 0, width: 0, height: 0 });
+      });
 
       render(
         <Tooltip content="Scroll tooltip" placement="top" delay={0}>
           <TestButton label="Scroll trigger" />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");
@@ -580,50 +510,25 @@ describe("Tooltip", () => {
     });
 
     it("should keep vertical placement preference even when horizontal has less ideal overflow", async () => {
-      Object.defineProperty(window, "innerWidth", {
-        writable: true,
-        configurable: true,
-        value: 320,
-      });
-      Object.defineProperty(window, "innerHeight", {
-        writable: true,
-        configurable: true,
-        value: 200,
-      });
+      Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 320 });
+      Object.defineProperty(window, "innerHeight", { writable: true, configurable: true, value: 200 });
 
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-        function mockRect() {
-          if (this.tagName === "BUTTON") {
-            return createDomRect({
-              top: 90,
-              left: 140,
-              width: 24,
-              height: 20,
-            });
-          }
-
-          if ((this as HTMLElement).getAttribute("role") === "tooltip") {
-            return createDomRect({
-              top: 0,
-              left: 0,
-              width: 120,
-              height: 150,
-            });
-          }
-
-          return createDomRect({
-            top: 0,
-            left: 0,
-            width: 0,
-            height: 0,
-          });
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function mockRect() {
+        if (this.tagName === "BUTTON") {
+          return createDomRect({ top: 90, left: 140, width: 24, height: 20 });
         }
-      );
+
+        if ((this as HTMLElement).getAttribute("role") === "tooltip") {
+          return createDomRect({ top: 0, left: 0, width: 120, height: 150 });
+        }
+
+        return createDomRect({ top: 0, left: 0, width: 0, height: 0 });
+      });
 
       render(
         <Tooltip content="Tall tooltip" placement="top" delay={0}>
           <TestButton label="Tall" />
-        </Tooltip>
+        </Tooltip>,
       );
 
       const trigger = screen.getByRole("button");

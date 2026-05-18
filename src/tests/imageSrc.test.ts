@@ -2,9 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { clearImageSrcCache, resolveImageSrc } from "../utils/imageSrc";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  convertFileSrc: vi.fn(),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: vi.fn() }));
 
 const convertFileSrcMock = vi.mocked(convertFileSrc);
 

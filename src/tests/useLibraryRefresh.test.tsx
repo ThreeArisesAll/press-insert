@@ -6,25 +6,14 @@ import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
 const mockInvoke = vi.fn();
 const mockGetContentsBulk = vi.fn();
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-vi.mock("../api/tauri", () => ({
-  getContentsBulk: (...args: unknown[]) => mockGetContentsBulk(...args),
-}));
+vi.mock("../api/tauri", () => ({ getContentsBulk: (...args: unknown[]) => mockGetContentsBulk(...args) }));
 
 import { useLibraryRefresh } from "../hooks/useLibraryRefresh";
 
 function createLibrary(id: number, library_type: "clipboard" | "custom" = "custom") {
-  return {
-    id,
-    name: `Library ${id}`,
-    library_type,
-    position: 0,
-    created_at: Date.now(),
-    updated_at: Date.now(),
-  };
+  return { id, name: `Library ${id}`, library_type, position: 0, created_at: Date.now(), updated_at: Date.now() };
 }
 
 function createContent(id: number, library_id: number) {
@@ -50,12 +39,7 @@ describe("useLibraryRefresh", () => {
     vi.clearAllMocks();
     localStorage.clear();
 
-    useAppStore.setState({
-      libraries: [],
-      contents: [],
-      selectedLibraryId: null,
-      selectedContentId: null,
-    });
+    useAppStore.setState({ libraries: [], contents: [], selectedLibraryId: null, selectedContentId: null });
   });
 
   describe("syncLibrariesContents", () => {
@@ -81,9 +65,7 @@ describe("useLibraryRefresh", () => {
     });
 
     it("replaces contents for specified libraries while preserving others", async () => {
-      useAppStore.setState({
-        contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)],
-      });
+      useAppStore.setState({ contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)] });
 
       const refreshedContent = createContent(100, 10);
       mockGetContentsBulk.mockResolvedValue([refreshedContent]);
@@ -121,9 +103,7 @@ describe("useLibraryRefresh", () => {
 
   describe("replaceLibraryContents", () => {
     it("replaces all contents for a specific library", async () => {
-      useAppStore.setState({
-        contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)],
-      });
+      useAppStore.setState({ contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)] });
 
       const newContents = [createContent(100, 10), createContent(101, 10)];
       const { result } = renderHook(() => useLibraryRefresh());
@@ -138,9 +118,7 @@ describe("useLibraryRefresh", () => {
     });
 
     it("handles replacing contents for a library with no existing contents", async () => {
-      useAppStore.setState({
-        contents: [createContent(1, 20)],
-      });
+      useAppStore.setState({ contents: [createContent(1, 20)] });
 
       const newContents = [createContent(100, 10)];
       const { result } = renderHook(() => useLibraryRefresh());

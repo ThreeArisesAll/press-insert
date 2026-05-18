@@ -82,11 +82,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       const onMoveContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div data-testid="test-children">Test Content</div>
         </LibraryDndContext>,
       );
@@ -102,11 +98,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       const onMoveContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>,
       );
@@ -131,11 +123,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       const onMoveContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>,
       );
@@ -150,11 +138,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       const onMoveContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>,
       );
@@ -178,11 +162,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       const onMoveContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>,
       );
@@ -197,11 +177,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       const onMoveContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>,
       );
@@ -226,11 +202,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       const onMoveContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>,
       );
@@ -246,11 +218,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       const onMoveContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>,
       );
@@ -286,11 +254,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       const onMoveContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>,
       );
@@ -331,22 +295,14 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       const onMoveContent = vi.fn();
 
       const { rerender } = render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>,
       );
 
       // Rerender with same props
       rerender(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>,
       );
@@ -368,11 +324,7 @@ describe("LibraryDndContext - Collision Detection Edge Cases", () => {
       const onMoveContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          contents={mockContents}
-          onMoveContent={onMoveContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={onMoveContent}>
           <div>Test</div>
         </LibraryDndContext>,
       );

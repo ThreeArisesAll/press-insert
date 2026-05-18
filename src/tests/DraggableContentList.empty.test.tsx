@@ -21,14 +21,8 @@ import type { Content } from "../types";
 // ============================================================================
 // Mocks
 // ============================================================================
-const mockDropPlacementStore = {
-  setProjectedDropPlacement: vi.fn(),
-  clearProjectedDropPlacement: vi.fn(),
-};
-const mockContentDragSelectionStore = {
-  draggedContentIds: [] as number[],
-  sourceLibraryId: null as number | null,
-};
+const mockDropPlacementStore = { setProjectedDropPlacement: vi.fn(), clearProjectedDropPlacement: vi.fn() };
+const mockContentDragSelectionStore = { draggedContentIds: [] as number[], sourceLibraryId: null as number | null };
 const mockUpdateAppContent = vi.fn();
 const mockOpenEditContentModal = vi.fn();
 const mockOpenMoveContentModal = vi.fn();
@@ -38,10 +32,7 @@ let mockSelectedContentId: number | null = null;
 let mockSelectedContentIds: number[] = [];
 let mockSelectionScope: "content-list" | "search-results" | null = null;
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-  convertFileSrc: (path: string) => path,
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
 // Mock useSortable to track calls
 vi.mock("@dnd-kit/sortable", () => ({
@@ -103,21 +94,15 @@ vi.mock("../store", () => ({
         updateContent: typeof mockUpdateAppContent;
       }) => unknown,
     ) => {
-      const state = {
-        theme: "light",
-        inputMode: mockInputMode,
-        updateContent: mockUpdateAppContent,
-      };
+      const state = { theme: "light", inputMode: mockInputMode, updateContent: mockUpdateAppContent };
       return selector ? selector(state) : state;
     },
   ),
-  useProjectedDropPlacementStore: vi.fn(
-    (selector: (state: typeof mockDropPlacementStore) => unknown) =>
-      selector(mockDropPlacementStore),
+  useProjectedDropPlacementStore: vi.fn((selector: (state: typeof mockDropPlacementStore) => unknown) =>
+    selector(mockDropPlacementStore),
   ),
-  useContentDragSelectionStore: vi.fn(
-    (selector: (state: typeof mockContentDragSelectionStore) => unknown) =>
-      selector(mockContentDragSelectionStore),
+  useContentDragSelectionStore: vi.fn((selector: (state: typeof mockContentDragSelectionStore) => unknown) =>
+    selector(mockContentDragSelectionStore),
   ),
   useSelectionStore: vi.fn(
     (
@@ -126,10 +111,7 @@ vi.mock("../store", () => ({
         selectionScope: "content-list" | "search-results" | null;
       }) => unknown,
     ) => {
-      const state = {
-        selectedContentIds: mockSelectedContentIds,
-        selectionScope: mockSelectionScope,
-      };
+      const state = { selectedContentIds: mockSelectedContentIds, selectionScope: mockSelectionScope };
       return selector ? selector(state) : state;
     },
   ),
@@ -177,11 +159,7 @@ describe("ContentList - Empty List Handling", () => {
         return Promise.resolve([]);
       }
       if (command === "copy_and_paste_content") {
-        return Promise.resolve({
-          success: true,
-          message: "ok",
-          needs_manual_paste: false,
-        });
+        return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
       }
       return Promise.resolve(undefined);
     });
@@ -273,10 +251,7 @@ describe("ContentList - Empty List Handling", () => {
       expect(items.length).toBe(0);
 
       // Rerender with contents
-      const mockContents = [
-        createMockContent({ id: 1, position: 0 }),
-        createMockContent({ id: 2, position: 1 }),
-      ];
+      const mockContents = [createMockContent({ id: 1, position: 0 }), createMockContent({ id: 2, position: 1 })];
 
       rerender(
         <DndContext onDragEnd={vi.fn()}>
@@ -296,10 +271,7 @@ describe("ContentList - Empty List Handling", () => {
 
   describe("transition from populated to empty list", () => {
     it("should handle removal of all items gracefully", () => {
-      const mockContents = [
-        createMockContent({ id: 1, position: 0 }),
-        createMockContent({ id: 2, position: 1 }),
-      ];
+      const mockContents = [createMockContent({ id: 1, position: 0 }), createMockContent({ id: 2, position: 1 })];
 
       const { rerender } = render(
         <DndContext onDragEnd={vi.fn()}>
@@ -327,22 +299,11 @@ describe("ContentList - Empty List Handling", () => {
   describe("note rendering", () => {
     it("replaces native title tooltip on text preview with a truncated Tooltip when enabled", async () => {
       const fullText = "This is a long tooltip content for text preview ".repeat(12);
-      const mockContents = [
-        createMockContent({
-          id: 101,
-          content_type: "text",
-          text_value: fullText,
-        }),
-      ];
+      const mockContents = [createMockContent({ id: 101, content_type: "text", text_value: fullText })];
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <ContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-            showContentItemTooltip
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} showContentItemTooltip />
         </DndContext>,
       );
 
@@ -361,22 +322,11 @@ describe("ContentList - Empty List Handling", () => {
 
     it("truncates content item tooltip to at most two lines", async () => {
       const fullText = "Line 1\nLine 2\nLine 3 should be hidden";
-      const mockContents = [
-        createMockContent({
-          id: 104,
-          content_type: "text",
-          text_value: fullText,
-        }),
-      ];
+      const mockContents = [createMockContent({ id: 104, content_type: "text", text_value: fullText })];
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <ContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-            showContentItemTooltip
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} showContentItemTooltip />
         </DndContext>,
       );
 
@@ -395,13 +345,7 @@ describe("ContentList - Empty List Handling", () => {
       vi.useFakeTimers();
       try {
         const fullText = "Tooltip should stay hidden when toggle is off";
-        const mockContents = [
-          createMockContent({
-            id: 102,
-            content_type: "text",
-            text_value: fullText,
-          }),
-        ];
+        const mockContents = [createMockContent({ id: 102, content_type: "text", text_value: fullText })];
 
         render(
           <DndContext onDragEnd={vi.fn()}>
@@ -442,12 +386,7 @@ describe("ContentList - Empty List Handling", () => {
 
       render(
         <DndContext onDragEnd={vi.fn()}>
-          <ContentList
-            contents={mockContents}
-            libraryId={mockLibraryId}
-            height={mockHeight}
-            showContentItemTooltip
-          />
+          <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} showContentItemTooltip />
         </DndContext>,
       );
 
@@ -465,17 +404,8 @@ describe("ContentList - Empty List Handling", () => {
 
     it("renders text item note image preview on the left without placeholder fallback", () => {
       const mockContents = [
-        createMockContent({
-          id: 1,
-          content_type: "text",
-          text_value: "Text content",
-        }),
-        createMockContent({
-          id: 2,
-          content_type: "text",
-          text_value: "Text without note image",
-          position: 1,
-        }),
+        createMockContent({ id: 1, content_type: "text", text_value: "Text content" }),
+        createMockContent({ id: 2, content_type: "text", text_value: "Text without note image", position: 1 }),
       ];
 
       render(
@@ -490,11 +420,7 @@ describe("ContentList - Empty List Handling", () => {
 
     it("opens edit modal directly for text items without note images", () => {
       const mockContents = [
-        createMockContent({
-          id: 11,
-          content_type: "text",
-          text_value: "Text content without note image",
-        }),
+        createMockContent({ id: 11, content_type: "text", text_value: "Text content without note image" }),
       ];
 
       render(
@@ -503,9 +429,7 @@ describe("ContentList - Empty List Handling", () => {
         </DndContext>,
       );
 
-      expect(
-        screen.queryByRole("button", { name: "Click to preview image" }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Click to preview image" })).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: "Edit" }));
       expect(mockOpenEditContentModal).toHaveBeenCalledWith(11);
@@ -550,9 +474,7 @@ describe("ContentList - Empty List Handling", () => {
       fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
       expect(mockOpenEditContentModal).not.toHaveBeenCalled();
 
-      const previewDialog = await screen.findByRole("dialog", {
-        name: "Image Preview",
-      });
+      const previewDialog = await screen.findByRole("dialog", { name: "Image Preview" });
       expect(previewDialog).toBeInTheDocument();
 
       const previewImage = screen.getByRole("img", { name: "Image preview" });
@@ -587,9 +509,7 @@ describe("ContentList - Empty List Handling", () => {
       fireEvent.click(screen.getByRole("button", { name: "Click to preview video" }));
       expect(mockOpenEditContentModal).not.toHaveBeenCalled();
 
-      const previewDialog = await screen.findByRole("dialog", {
-        name: "Video Preview",
-      });
+      const previewDialog = await screen.findByRole("dialog", { name: "Video Preview" });
       expect(previewDialog).toBeInTheDocument();
 
       const previewPlayer = screen.getByLabelText("Video preview player");
@@ -637,18 +557,8 @@ describe("ContentList - Empty List Handling", () => {
 
     it("uses the same base background and hover style for text and image items", () => {
       const mockContents = [
-        createMockContent({
-          id: 4,
-          content_type: "text",
-          text_value: "Text item",
-          position: 0,
-        }),
-        createMockContent({
-          id: 5,
-          content_type: "image",
-          image_path: "C:/tmp/image-item.png",
-          position: 1,
-        }),
+        createMockContent({ id: 4, content_type: "text", text_value: "Text item", position: 0 }),
+        createMockContent({ id: 5, content_type: "image", image_path: "C:/tmp/image-item.png", position: 1 }),
       ];
 
       render(
@@ -674,13 +584,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList
-            contents={[
-              createMockContent({
-                id: 4,
-                content_type: "text",
-                text_value: "Selected item",
-              }),
-            ]}
+            contents={[createMockContent({ id: 4, content_type: "text", text_value: "Selected item" })]}
             libraryId={mockLibraryId}
             height={mockHeight}
           />
@@ -698,13 +602,7 @@ describe("ContentList - Empty List Handling", () => {
       render(
         <DndContext onDragEnd={vi.fn()}>
           <ContentList
-            contents={[
-              createMockContent({
-                id: 5,
-                content_type: "text",
-                text_value: "Unselected item",
-              }),
-            ]}
+            contents={[createMockContent({ id: 5, content_type: "text", text_value: "Unselected item" })]}
             libraryId={mockLibraryId}
             height={mockHeight}
           />
@@ -719,30 +617,10 @@ describe("ContentList - Empty List Handling", () => {
 
     it("uses different left border colors for text, image, video and audio items", () => {
       const mockContents = [
-        createMockContent({
-          id: 6,
-          content_type: "text",
-          text_value: "Text border marker",
-          position: 0,
-        }),
-        createMockContent({
-          id: 7,
-          content_type: "image",
-          image_path: "C:/tmp/image-border-marker.png",
-          position: 1,
-        }),
-        createMockContent({
-          id: 8,
-          content_type: "video",
-          video_path: "C:/tmp/video-border-marker.mp4",
-          position: 2,
-        }),
-        createMockContent({
-          id: 9,
-          content_type: "audio",
-          audio_path: "C:/tmp/audio-border-marker.mp3",
-          position: 3,
-        }),
+        createMockContent({ id: 6, content_type: "text", text_value: "Text border marker", position: 0 }),
+        createMockContent({ id: 7, content_type: "image", image_path: "C:/tmp/image-border-marker.png", position: 1 }),
+        createMockContent({ id: 8, content_type: "video", video_path: "C:/tmp/video-border-marker.mp4", position: 2 }),
+        createMockContent({ id: 9, content_type: "audio", audio_path: "C:/tmp/audio-border-marker.mp3", position: 3 }),
       ];
 
       render(
@@ -831,22 +709,11 @@ describe("ContentList - Empty List Handling", () => {
     it("shows tooltip for the AI action button when content item tooltip is enabled", async () => {
       vi.useFakeTimers();
       try {
-        const mockContents = [
-          createMockContent({
-            id: 140,
-            content_type: "text",
-            text_value: "AI tooltip content",
-          }),
-        ];
+        const mockContents = [createMockContent({ id: 140, content_type: "text", text_value: "AI tooltip content" })];
 
         render(
           <DndContext onDragEnd={vi.fn()}>
-            <ContentList
-              contents={mockContents}
-              libraryId={mockLibraryId}
-              height={mockHeight}
-              showContentItemTooltip
-            />
+            <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} showContentItemTooltip />
           </DndContext>,
         );
 
@@ -870,21 +737,12 @@ describe("ContentList - Empty List Handling", () => {
       vi.useFakeTimers();
       try {
         const mockContents = [
-          createMockContent({
-            id: 141,
-            content_type: "text",
-            text_value: "AI menu hover regression case",
-          }),
+          createMockContent({ id: 141, content_type: "text", text_value: "AI menu hover regression case" }),
         ];
 
         render(
           <DndContext onDragEnd={vi.fn()}>
-            <ContentList
-              contents={mockContents}
-              libraryId={mockLibraryId}
-              height={mockHeight}
-              showContentItemTooltip
-            />
+            <ContentList contents={mockContents} libraryId={mockLibraryId} height={mockHeight} showContentItemTooltip />
           </DndContext>,
         );
 
@@ -923,19 +781,10 @@ describe("ContentList - Empty List Handling", () => {
       const contentItem = document.querySelector('[data-content-id="1"]');
       expect(contentItem).toBeInTheDocument();
 
-      fireEvent(
-        contentItem as Element,
-        new MouseEvent("mousedown", {
-          button: 1,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      fireEvent(contentItem as Element, new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true }));
 
       await waitFor(() => {
-        expect(invoke).toHaveBeenCalledWith("copy_and_paste_content", {
-          contentId: 1,
-        });
+        expect(invoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
       });
     });
 
@@ -952,14 +801,7 @@ describe("ContentList - Empty List Handling", () => {
       const contentItem = document.querySelector('[data-content-id="1"]');
       expect(contentItem).toBeInTheDocument();
 
-      fireEvent(
-        contentItem as Element,
-        new MouseEvent("mousedown", {
-          button: 1,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      fireEvent(contentItem as Element, new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true }));
 
       expect(invoke).not.toHaveBeenCalled();
     });

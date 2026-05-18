@@ -7,13 +7,9 @@ import { DeleteLibraryModal } from "../components/modals/DeleteLibraryModal";
 import { getClipboardMaxItems } from "../api/tauri";
 import { openPurchasePage } from "../utils/externalLinks";
 
-vi.mock("../api/tauri", () => ({
-  getClipboardMaxItems: vi.fn(),
-}));
+vi.mock("../api/tauri", () => ({ getClipboardMaxItems: vi.fn() }));
 
-vi.mock("../utils/externalLinks", () => ({
-  openPurchasePage: vi.fn(),
-}));
+vi.mock("../utils/externalLinks", () => ({ openPurchasePage: vi.fn() }));
 
 describe("Library modal shortcuts", () => {
   beforeEach(() => {
@@ -28,14 +24,9 @@ describe("Library modal shortcuts", () => {
 
     render(<CreateLibraryModal isOpen onClose={onClose} onCreateLibrary={onCreateLibrary} />);
 
-    fireEvent.change(screen.getByPlaceholderText("Enter library name..."), {
-      target: { value: "  Project Alpha  " },
-    });
+    fireEvent.change(screen.getByPlaceholderText("Enter library name..."), { target: { value: "  Project Alpha  " } });
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Create New Library" }), {
-      key: "Enter",
-      ctrlKey: true,
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Create New Library" }), { key: "Enter", ctrlKey: true });
 
     await waitFor(() => {
       expect(onCreateLibrary).toHaveBeenCalledWith("Project Alpha");
@@ -54,15 +45,12 @@ describe("Library modal shortcuts", () => {
         customLibraryCount={1}
         isPremiumUser={false}
         maxFreeLibraries={1}
-      />
+      />,
     );
 
     await screen.findByText(/You have reached the free plan limit/);
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Create New Library" }), {
-      key: "Enter",
-      ctrlKey: true,
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Create New Library" }), { key: "Enter", ctrlKey: true });
 
     await waitFor(() => {
       expect(openPurchasePage).not.toHaveBeenCalled();
@@ -81,17 +69,12 @@ describe("Library modal shortcuts", () => {
         onRenameLibrary={onRenameLibrary}
         libraryId="42"
         libraryName="Current Name"
-      />
+      />,
     );
 
-    fireEvent.change(screen.getByPlaceholderText("Enter new name..."), {
-      target: { value: "Renamed Library" },
-    });
+    fireEvent.change(screen.getByPlaceholderText("Enter new name..."), { target: { value: "Renamed Library" } });
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Rename Library" }), {
-      key: "Enter",
-      ctrlKey: true,
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Rename Library" }), { key: "Enter", ctrlKey: true });
 
     expect(onRenameLibrary).toHaveBeenCalledWith("42", "Renamed Library");
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -109,17 +92,12 @@ describe("Library modal shortcuts", () => {
         libraryId="9"
         libraryName="Danger Zone"
         contentCount={3}
-      />
+      />,
     );
 
-    fireEvent.change(screen.getByPlaceholderText("Danger Zone"), {
-      target: { value: "Danger Zone" },
-    });
+    fireEvent.change(screen.getByPlaceholderText("Danger Zone"), { target: { value: "Danger Zone" } });
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Delete Library" }), {
-      key: "Enter",
-      ctrlKey: true,
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Delete Library" }), { key: "Enter", ctrlKey: true });
 
     expect(onDeleteLibrary).toHaveBeenCalledWith("9");
     expect(onClose).toHaveBeenCalledTimes(1);

@@ -34,14 +34,10 @@ export function createTestLibrary(overrides: Partial<Library> = {}): Library {
 
 // These helpers mirror the runtime maps passed into search sorting so tests can
 // focus on the tie-breaker under review instead of repeating map setup.
-export function createLibraryNamesById(
-  libraries: Array<Pick<Library, "id" | "name">>
-): Map<number, string> {
+export function createLibraryNamesById(libraries: Array<Pick<Library, "id" | "name">>): Map<number, string> {
   return new Map(libraries.map((library) => [library.id, library.name]));
 }
 
-export function createLibraryOrderById(
-  libraries: Array<Pick<Library, "id" | "position">>
-): Map<number, number> {
+export function createLibraryOrderById(libraries: Array<Pick<Library, "id" | "position">>): Map<number, number> {
   return new Map(libraries.map((library) => [library.id, library.position]));
 }

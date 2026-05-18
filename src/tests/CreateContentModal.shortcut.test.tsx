@@ -9,25 +9,13 @@ const mocked = vi.hoisted(() => {
   const setContentStoreContents = vi.fn();
   const setAppStoreContents = vi.fn();
 
-  const modalState = {
-    isCreateContentModalOpen: true,
-    closeCreateContentModal,
-  };
+  const modalState = { isCreateContentModalOpen: true, closeCreateContentModal };
 
-  const libraryState = {
-    selectedLibraryId: 1,
-  };
+  const libraryState = { selectedLibraryId: 1 };
 
-  const contentStoreState = {
-    contents: [] as unknown[],
-    setLastAddedContentId,
-    setContents: setContentStoreContents,
-  };
+  const contentStoreState = { contents: [] as unknown[], setLastAddedContentId, setContents: setContentStoreContents };
 
-  const appStoreState = {
-    contents: [] as unknown[],
-    setContents: setAppStoreContents,
-  };
+  const appStoreState = { contents: [] as unknown[], setContents: setAppStoreContents };
 
   const useContentStore = Object.assign(
     vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
@@ -54,17 +42,11 @@ const mocked = vi.hoisted(() => {
   };
 });
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
-vi.mock("../utils/tauriEnvironment", () => ({
-  isTauriEnvironment: () => false,
-}));
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
 
-vi.mock("../store/selectedContentSync", () => ({
-  setSelectedContentIdInStores: vi.fn(),
-}));
+vi.mock("../store/selectedContentSync", () => ({ setSelectedContentIdInStores: vi.fn() }));
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mocked.modalState),
@@ -91,10 +73,7 @@ describe("CreateContentModal shortcuts", () => {
       target: { value: "New shortcut content" },
     });
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Create Content" }), {
-      key: "Enter",
-      ctrlKey: true,
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Create Content" }), { key: "Enter", ctrlKey: true });
 
     await waitFor(() => {
       expect(mocked.closeCreateContentModal).toHaveBeenCalledTimes(1);

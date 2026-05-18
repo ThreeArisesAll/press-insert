@@ -12,20 +12,12 @@ import { executeContentInsert, executeOrderedContentInsert } from "../utils/inse
 import { filterContentsForSearch } from "../utils/contentSearch";
 import { useAppStore, useContentStore, useModalStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
-import {
-  selectSingleContentInStores,
-  toggleCtrlSelectedContentInStores,
-} from "../store/selectedContentSync";
+import { selectSingleContentInStores, toggleCtrlSelectedContentInStores } from "../store/selectedContentSync";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-  convertFileSrc: (path: string) => path,
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
 vi.mock("../utils/insertExecution", async () => {
-  const actual = await vi.importActual<typeof import("../utils/insertExecution")>(
-    "../utils/insertExecution",
-  );
+  const actual = await vi.importActual<typeof import("../utils/insertExecution")>("../utils/insertExecution");
 
   return {
     ...actual,
@@ -43,13 +35,8 @@ describe("SearchResultsList", () => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
         const currentContents = useAppStore.getState().contents;
-        const target =
-          currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
-        return Promise.resolve({
-          ...target,
-          is_starred: input?.is_starred ?? !target.is_starred,
-          updated_at: 2,
-        });
+        const target = currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
+        return Promise.resolve({ ...target, is_starred: input?.is_starred ?? !target.is_starred, updated_at: 2 });
       }
 
       return Promise.resolve(undefined);
@@ -77,12 +64,7 @@ describe("SearchResultsList", () => {
 
   it("renders original content item style with action buttons and keeps select behavior", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({
-      id: 11,
-      rapid_id: 23,
-      content_type: "text",
-      text_value: "Raw snippet text",
-    });
+    const content = createContent({ id: 11, rapid_id: 23, content_type: "text", text_value: "Raw snippet text" });
 
     const { container } = render(
       <SearchResultsList
@@ -107,12 +89,7 @@ describe("SearchResultsList", () => {
   });
 
   it("uses background-colored text and buttons for selected rows", () => {
-    const content = createContent({
-      id: 14,
-      rapid_id: 14,
-      content_type: "text",
-      text_value: "Selected snippet",
-    });
+    const content = createContent({ id: 14, rapid_id: 14, content_type: "text", text_value: "Selected snippet" });
 
     render(
       <SearchResultsList
@@ -127,18 +104,11 @@ describe("SearchResultsList", () => {
 
     expect(screen.getByText("Selected snippet").className).toContain("text-background");
     expect(screen.getByRole("button", { name: "Edit" }).className).toContain("text-background");
-    expect(screen.getByRole("button", { name: "Edit" }).className).toContain(
-      "hover:text-foreground",
-    );
+    expect(screen.getByRole("button", { name: "Edit" }).className).toContain("hover:text-foreground");
   });
 
   it("uses background-colored note text for selected media rows", () => {
-    const content = createContent({
-      id: 15,
-      rapid_id: 15,
-      content_type: "video",
-      note_text: "Selected note",
-    });
+    const content = createContent({ id: 15, rapid_id: 15, content_type: "video", note_text: "Selected note" });
 
     render(
       <SearchResultsList
@@ -155,12 +125,7 @@ describe("SearchResultsList", () => {
   });
 
   it("opens edit modal when clicking action button in search result row", () => {
-    const content = createContent({
-      id: 21,
-      rapid_id: 21,
-      content_type: "text",
-      text_value: "Editable row",
-    });
+    const content = createContent({ id: 21, rapid_id: 21, content_type: "text", text_value: "Editable row" });
 
     render(
       <SearchResultsList
@@ -206,11 +171,7 @@ describe("SearchResultsList", () => {
     const secondRow = container.querySelector('[data-content-id="32"]');
     expect(secondRow).not.toBeNull();
 
-    fireEvent.click(
-      within(secondRow as HTMLElement).getByRole("button", {
-        name: "Move to Another Library",
-      }),
-    );
+    fireEvent.click(within(secondRow as HTMLElement).getByRole("button", { name: "Move to Another Library" }));
 
     const modalState = useModalStore.getState();
     expect(modalState.isMoveContentModalOpen).toBe(true);
@@ -256,12 +217,7 @@ describe("SearchResultsList", () => {
   it("keeps the current search-result order when starring a reverse-selected block", async () => {
     const contents = [
       createContent({ id: 51, rapid_id: 51, text_value: "First", position: 0 }),
-      createContent({
-        id: 52,
-        rapid_id: 52,
-        text_value: "Second",
-        position: 1,
-      }),
+      createContent({ id: 52, rapid_id: 52, text_value: "Second", position: 1 }),
       createContent({ id: 53, rapid_id: 53, text_value: "Third", position: 2 }),
     ];
 
@@ -290,8 +246,7 @@ describe("SearchResultsList", () => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
         const currentContents = useAppStore.getState().contents;
-        const target =
-          currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
+        const target = currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
         return Promise.resolve({
           ...target,
           is_starred: input?.is_starred ?? !target.is_starred,
@@ -302,11 +257,7 @@ describe("SearchResultsList", () => {
       return Promise.resolve(undefined);
     });
 
-    fireEvent.click(
-      within(firstRow as HTMLElement).getByRole("button", {
-        name: "Star",
-      }),
-    );
+    fireEvent.click(within(firstRow as HTMLElement).getByRole("button", { name: "Star" }));
 
     await waitFor(() => {
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
@@ -326,13 +277,7 @@ describe("SearchResultsList", () => {
     expect(
       filterContentsForSearch(
         useAppStore.getState().contents,
-        {
-          query: "",
-          scope: "global",
-          contentTypes: [],
-          selectedTags: [],
-          selectedLibraryId: 1,
-        },
+        { query: "", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
         new Map([[1, "Library 1"]]),
       ).map((content) => content.id),
     ).toEqual([51, 52, 53]);
@@ -341,13 +286,7 @@ describe("SearchResultsList", () => {
   it("keeps current-scope manual ordering without reversing star updates", async () => {
     const contents = [
       createContent({ id: 61, rapid_id: 61, text_value: "First", position: 0, updated_at: 10 }),
-      createContent({
-        id: 62,
-        rapid_id: 62,
-        text_value: "Second",
-        position: 1,
-        updated_at: 20,
-      }),
+      createContent({ id: 62, rapid_id: 62, text_value: "Second", position: 1, updated_at: 20 }),
       createContent({ id: 63, rapid_id: 63, text_value: "Third", position: 2, updated_at: 30 }),
     ];
 
@@ -377,8 +316,7 @@ describe("SearchResultsList", () => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
         const currentContents = useAppStore.getState().contents;
-        const target =
-          currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
+        const target = currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
         return Promise.resolve({
           ...target,
           is_starred: input?.is_starred ?? !target.is_starred,
@@ -389,11 +327,7 @@ describe("SearchResultsList", () => {
       return Promise.resolve(undefined);
     });
 
-    fireEvent.click(
-      within(firstRow as HTMLElement).getByRole("button", {
-        name: "Star",
-      }),
-    );
+    fireEvent.click(within(firstRow as HTMLElement).getByRole("button", { name: "Star" }));
 
     await waitFor(() => {
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
@@ -407,13 +341,7 @@ describe("SearchResultsList", () => {
     expect(
       filterContentsForSearch(
         useAppStore.getState().contents,
-        {
-          query: "",
-          scope: "current",
-          contentTypes: [],
-          selectedTags: [],
-          selectedLibraryId: 1,
-        },
+        { query: "", scope: "current", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
         new Map([[1, "Library 1"]]),
       ).map((content) => content.id),
     ).toEqual([61, 62, 63]);
@@ -422,12 +350,7 @@ describe("SearchResultsList", () => {
   it("uses explicit global-search-recent mode to reverse batch star updates", async () => {
     const contents = [
       createContent({ id: 71, rapid_id: 71, text_value: "First", position: 0 }),
-      createContent({
-        id: 72,
-        rapid_id: 72,
-        text_value: "Second",
-        position: 1,
-      }),
+      createContent({ id: 72, rapid_id: 72, text_value: "Second", position: 1 }),
       createContent({ id: 73, rapid_id: 73, text_value: "Third", position: 2 }),
     ];
 
@@ -457,8 +380,7 @@ describe("SearchResultsList", () => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
         const currentContents = useAppStore.getState().contents;
-        const target =
-          currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
+        const target = currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
         return Promise.resolve({
           ...target,
           is_starred: input?.is_starred ?? !target.is_starred,
@@ -469,11 +391,7 @@ describe("SearchResultsList", () => {
       return Promise.resolve(undefined);
     });
 
-    fireEvent.click(
-      within(firstRow as HTMLElement).getByRole("button", {
-        name: "Star",
-      }),
-    );
+    fireEvent.click(within(firstRow as HTMLElement).getByRole("button", { name: "Star" }));
 
     await waitFor(() => {
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
@@ -487,20 +405,8 @@ describe("SearchResultsList", () => {
 
   it("renders rows in the provided results order without re-sorting by sortMode", () => {
     const globalOrderedResults = [
-      createContent({
-        id: 82,
-        rapid_id: 82,
-        text_value: "Newer global result",
-        position: 5,
-        updated_at: 20,
-      }),
-      createContent({
-        id: 81,
-        rapid_id: 81,
-        text_value: "Older global result",
-        position: 0,
-        updated_at: 10,
-      }),
+      createContent({ id: 82, rapid_id: 82, text_value: "Newer global result", position: 5, updated_at: 20 }),
+      createContent({ id: 81, rapid_id: 81, text_value: "Older global result", position: 0, updated_at: 10 }),
     ];
 
     const { container, rerender } = render(
@@ -516,26 +422,12 @@ describe("SearchResultsList", () => {
     );
 
     expect(
-      Array.from(container.querySelectorAll("[data-content-id]")).map((row) =>
-        row.getAttribute("data-content-id"),
-      ),
+      Array.from(container.querySelectorAll("[data-content-id]")).map((row) => row.getAttribute("data-content-id")),
     ).toEqual(["82", "81"]);
 
     const currentOrderedResults = [
-      createContent({
-        id: 81,
-        rapid_id: 81,
-        text_value: "Manual first result",
-        position: 0,
-        updated_at: 10,
-      }),
-      createContent({
-        id: 82,
-        rapid_id: 82,
-        text_value: "Manual second result",
-        position: 5,
-        updated_at: 20,
-      }),
+      createContent({ id: 81, rapid_id: 81, text_value: "Manual first result", position: 0, updated_at: 10 }),
+      createContent({ id: 82, rapid_id: 82, text_value: "Manual second result", position: 5, updated_at: 20 }),
     ];
 
     rerender(
@@ -551,32 +443,15 @@ describe("SearchResultsList", () => {
     );
 
     expect(
-      Array.from(container.querySelectorAll("[data-content-id]")).map((row) =>
-        row.getAttribute("data-content-id"),
-      ),
+      Array.from(container.querySelectorAll("[data-content-id]")).map((row) => row.getAttribute("data-content-id")),
     ).toEqual(["81", "82"]);
   });
 
   it("uses neutral star wording for mixed search-result selection", async () => {
     const contents = [
-      createContent({
-        id: 61,
-        rapid_id: 61,
-        text_value: "First",
-        is_starred: true,
-      }),
-      createContent({
-        id: 62,
-        rapid_id: 62,
-        text_value: "Second",
-        is_starred: false,
-      }),
-      createContent({
-        id: 63,
-        rapid_id: 63,
-        text_value: "Third",
-        is_starred: false,
-      }),
+      createContent({ id: 61, rapid_id: 61, text_value: "First", is_starred: true }),
+      createContent({ id: 62, rapid_id: 62, text_value: "Second", is_starred: false }),
+      createContent({ id: 63, rapid_id: 63, text_value: "Third", is_starred: false }),
     ];
 
     act(() => {
@@ -602,11 +477,7 @@ describe("SearchResultsList", () => {
     fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
     const menu = await screen.findByTestId("content-item-context-menu");
 
-    expect(
-      within(menu).getByRole("button", {
-        name: "Toggle Star Status",
-      }),
-    ).toBeInTheDocument();
+    expect(within(menu).getByRole("button", { name: "Toggle Star Status" })).toBeInTheDocument();
   });
 
   it("opens move modal with the full ordered search selection from the context menu", async () => {
@@ -872,12 +743,7 @@ describe("SearchResultsList", () => {
 
   it("does not trigger row selection when activating action button with keyboard", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({
-      id: 22,
-      rapid_id: 22,
-      content_type: "text",
-      text_value: "Keyboard action row",
-    });
+    const content = createContent({ id: 22, rapid_id: 22, content_type: "text", text_value: "Keyboard action row" });
 
     render(
       <SearchResultsList
@@ -898,12 +764,7 @@ describe("SearchResultsList", () => {
 
   it("passes Ctrl-click intent through row selection", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({
-      id: 23,
-      rapid_id: 23,
-      content_type: "text",
-      text_value: "Ctrl target",
-    });
+    const content = createContent({ id: 23, rapid_id: 23, content_type: "text", text_value: "Ctrl target" });
 
     const { container } = render(
       <SearchResultsList
@@ -924,21 +785,9 @@ describe("SearchResultsList", () => {
   });
 
   it("supports global ArrowDown and ArrowUp navigation with wrap-around", () => {
-    const first = createContent({
-      id: 31,
-      rapid_id: 31,
-      text_value: "First row",
-    });
-    const second = createContent({
-      id: 32,
-      rapid_id: 32,
-      text_value: "Second row",
-    });
-    const third = createContent({
-      id: 33,
-      rapid_id: 33,
-      text_value: "Third row",
-    });
+    const first = createContent({ id: 31, rapid_id: 31, text_value: "First row" });
+    const second = createContent({ id: 32, rapid_id: 32, text_value: "Second row" });
+    const third = createContent({ id: 33, rapid_id: 33, text_value: "Third row" });
 
     const Harness: React.FC = () => {
       const [selectedId, setSelectedId] = React.useState<number | null>(null);
@@ -961,77 +810,35 @@ describe("SearchResultsList", () => {
     expect(screen.getByTestId("selected-id")).toHaveTextContent("none");
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "ArrowDown",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     });
     expect(screen.getByTestId("selected-id")).toHaveTextContent("31");
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "ArrowDown",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     });
     expect(screen.getByTestId("selected-id")).toHaveTextContent("32");
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "ArrowDown",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     });
     expect(screen.getByTestId("selected-id")).toHaveTextContent("33");
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "ArrowDown",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     });
     expect(screen.getByTestId("selected-id")).toHaveTextContent("31");
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "ArrowUp",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
     });
     expect(screen.getByTestId("selected-id")).toHaveTextContent("33");
   });
 
   it("supports Home and End navigation in search results and collapses multi-selection", () => {
-    const first = createContent({
-      id: 34,
-      rapid_id: 34,
-      text_value: "First row",
-    });
-    const second = createContent({
-      id: 35,
-      rapid_id: 35,
-      text_value: "Second row",
-    });
-    const third = createContent({
-      id: 36,
-      rapid_id: 36,
-      text_value: "Third row",
-    });
+    const first = createContent({ id: 34, rapid_id: 34, text_value: "First row" });
+    const second = createContent({ id: 35, rapid_id: 35, text_value: "Second row" });
+    const third = createContent({ id: 36, rapid_id: 36, text_value: "Third row" });
     const results = [first, second, third];
 
     const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
@@ -1067,13 +874,7 @@ describe("SearchResultsList", () => {
       toggleCtrlSelectedContentInStores(34, "search-results");
       toggleCtrlSelectedContentInStores(35, "search-results");
       useContentStore.getState().setSelectedContentId(35);
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "Home",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
     });
 
     expect(screen.getByTestId("selected-id")).toHaveTextContent("34");
@@ -1083,13 +884,7 @@ describe("SearchResultsList", () => {
     act(() => {
       toggleCtrlSelectedContentInStores(35, "search-results");
       useContentStore.getState().setSelectedContentId(35);
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "End",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
     });
 
     expect(screen.getByTestId("selected-id")).toHaveTextContent("36");
@@ -1099,11 +894,7 @@ describe("SearchResultsList", () => {
 
   it("supports PageUp and PageDown jump navigation in search results with boundary clamp", () => {
     const results = Array.from({ length: 15 }, (_, index) =>
-      createContent({
-        id: index + 101,
-        rapid_id: index + 101,
-        text_value: `Result ${index + 1}`,
-      }),
+      createContent({ id: index + 101, rapid_id: index + 101, text_value: `Result ${index + 1}` }),
     );
 
     const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
@@ -1137,52 +928,28 @@ describe("SearchResultsList", () => {
     expect(screen.getByTestId("selected-id")).toHaveTextContent("none");
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "PageDown",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true }));
     });
 
     expect(screen.getByTestId("selected-id")).toHaveTextContent("110");
     expect(useSelectionStore.getState().selectedContentIds).toEqual([110]);
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "PageDown",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true }));
     });
 
     expect(screen.getByTestId("selected-id")).toHaveTextContent("115");
     expect(useSelectionStore.getState().selectedContentIds).toEqual([115]);
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "PageUp",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true, cancelable: true }));
     });
 
     expect(screen.getByTestId("selected-id")).toHaveTextContent("105");
     expect(useSelectionStore.getState().selectedContentIds).toEqual([105]);
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "PageUp",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true, cancelable: true }));
     });
 
     expect(screen.getByTestId("selected-id")).toHaveTextContent("101");
@@ -1191,11 +958,7 @@ describe("SearchResultsList", () => {
 
   it("collapses search multi-selection to a single active item on PageDown navigation", () => {
     const results = Array.from({ length: 15 }, (_, index) =>
-      createContent({
-        id: index + 201,
-        rapid_id: index + 201,
-        text_value: `Result ${index + 1}`,
-      }),
+      createContent({ id: index + 201, rapid_id: index + 201, text_value: `Result ${index + 1}` }),
     );
 
     const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
@@ -1234,13 +997,7 @@ describe("SearchResultsList", () => {
     render(<Harness />);
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "PageDown",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true }));
     });
 
     expect(screen.getByTestId("selected-id")).toHaveTextContent("213");
@@ -1270,14 +1027,7 @@ describe("SearchResultsList", () => {
     const row = container.querySelector('[data-content-id="41"]');
     expect(row).not.toBeNull();
 
-    fireEvent(
-      row as HTMLElement,
-      new MouseEvent("mousedown", {
-        button: 1,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
+    fireEvent(row as HTMLElement, new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true }));
 
     await waitFor(() => {
       expect(executeContentInsert).toHaveBeenCalledWith(41, { content });
@@ -1286,12 +1036,7 @@ describe("SearchResultsList", () => {
 
   it("does not trigger quick insert on middle-click when input mode is not normal", () => {
     useAppStore.setState({ inputMode: "locate" });
-    const content = createContent({
-      id: 42,
-      rapid_id: 42,
-      content_type: "text",
-      text_value: "Non-normal mode row",
-    });
+    const content = createContent({ id: 42, rapid_id: 42, content_type: "text", text_value: "Non-normal mode row" });
 
     const { container } = render(
       <SearchResultsList
@@ -1306,25 +1051,14 @@ describe("SearchResultsList", () => {
 
     const row = container.querySelector('[data-content-id="42"]');
     expect(row).not.toBeNull();
-    fireEvent(
-      row as HTMLElement,
-      new MouseEvent("mousedown", {
-        button: 1,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
+    fireEvent(row as HTMLElement, new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true }));
 
     expect(executeContentInsert).not.toHaveBeenCalled();
   });
 
   it("uses ordered insert when middle-clicking a selected row in a multi-selection", async () => {
     const first = createContent({ id: 71, rapid_id: 71, text_value: "First" });
-    const second = createContent({
-      id: 72,
-      rapid_id: 72,
-      text_value: "Second",
-    });
+    const second = createContent({ id: 72, rapid_id: 72, text_value: "Second" });
 
     act(() => {
       useSelectionStore.getState().toggleWithCtrl(71, "search-results");
@@ -1346,14 +1080,7 @@ describe("SearchResultsList", () => {
     const row = container.querySelector('[data-content-id="72"]');
     expect(row).not.toBeNull();
 
-    fireEvent(
-      row as HTMLElement,
-      new MouseEvent("mousedown", {
-        button: 1,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
+    fireEvent(row as HTMLElement, new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true }));
 
     await waitFor(() => {
       expect(executeOrderedContentInsert).toHaveBeenCalledWith([first, second]);
@@ -1363,11 +1090,7 @@ describe("SearchResultsList", () => {
 
   it("uses ordered insert when middle-clicking an earlier selected search result", async () => {
     const first = createContent({ id: 81, rapid_id: 81, text_value: "First" });
-    const second = createContent({
-      id: 82,
-      rapid_id: 82,
-      text_value: "Second",
-    });
+    const second = createContent({ id: 82, rapid_id: 82, text_value: "Second" });
 
     act(() => {
       useSelectionStore.getState().toggleWithCtrl(81, "search-results");
@@ -1389,14 +1112,7 @@ describe("SearchResultsList", () => {
     const row = container.querySelector('[data-content-id="81"]');
     expect(row).not.toBeNull();
 
-    fireEvent(
-      row as HTMLElement,
-      new MouseEvent("mousedown", {
-        button: 1,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
+    fireEvent(row as HTMLElement, new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true }));
 
     await waitFor(() => {
       expect(executeOrderedContentInsert).toHaveBeenCalledWith([first, second]);
@@ -1405,11 +1121,7 @@ describe("SearchResultsList", () => {
   });
 
   it("uses media row height when search result has media preview", () => {
-    const imageContent = createContent({
-      id: 12,
-      content_type: "image",
-      note_text: "Screenshot",
-    });
+    const imageContent = createContent({ id: 12, content_type: "image", note_text: "Screenshot" });
 
     const { container } = render(
       <SearchResultsList
@@ -1427,19 +1139,12 @@ describe("SearchResultsList", () => {
     const rowWrapper = (row as HTMLElement).parentElement;
     expect(rowWrapper).not.toBeNull();
     expect((row as HTMLElement).className).toContain("h-full");
-    expect((rowWrapper as HTMLElement).style.height).toBe(
-      `${DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP}px`,
-    );
+    expect((rowWrapper as HTMLElement).style.height).toBe(`${DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP}px`);
   });
 
   it("supports keyboard selection on focused search result rows with Space", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({
-      id: 13,
-      rapid_id: 77,
-      content_type: "text",
-      text_value: "Keyboard target",
-    });
+    const content = createContent({ id: 13, rapid_id: 77, content_type: "text", text_value: "Keyboard target" });
 
     const { container } = render(
       <SearchResultsList
@@ -1455,11 +1160,7 @@ describe("SearchResultsList", () => {
     const row = container.querySelector('[data-content-id="13"]');
     expect(row).not.toBeNull();
     (row as HTMLElement).focus();
-    const spaceEvent = new KeyboardEvent("keydown", {
-      key: " ",
-      bubbles: true,
-      cancelable: true,
-    });
+    const spaceEvent = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
     (row as HTMLElement).dispatchEvent(spaceEvent);
     expect(spaceEvent.defaultPrevented).toBe(true);
     expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: false });
@@ -1522,11 +1223,7 @@ describe("SearchResultsList", () => {
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2, 3]);
 
     (secondRow as HTMLElement).focus();
-    const enterEvent = new KeyboardEvent("keydown", {
-      key: "Enter",
-      bubbles: true,
-      cancelable: true,
-    });
+    const enterEvent = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
     (secondRow as HTMLElement).dispatchEvent(enterEvent);
 
     await waitFor(() => {
@@ -1563,13 +1260,7 @@ describe("SearchResultsList", () => {
     );
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "Delete",
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
     });
 
     const modalState = useModalStore.getState();
@@ -1579,16 +1270,8 @@ describe("SearchResultsList", () => {
   });
 
   it("auto-scrolls selected search result into view when selection changes", () => {
-    const first = createContent({
-      id: 51,
-      rapid_id: 51,
-      text_value: "Scroll first",
-    });
-    const second = createContent({
-      id: 52,
-      rapid_id: 52,
-      text_value: "Scroll second",
-    });
+    const first = createContent({ id: 51, rapid_id: 51, text_value: "Scroll first" });
+    const second = createContent({ id: 52, rapid_id: 52, text_value: "Scroll second" });
 
     const { container, rerender } = render(
       <SearchResultsList
@@ -1626,11 +1309,7 @@ describe("SearchResultsList", () => {
   });
 
   it("clears selected content when clicking blank area in search results", () => {
-    const content = createContent({
-      id: 61,
-      rapid_id: 61,
-      text_value: "Selected row",
-    });
+    const content = createContent({ id: 61, rapid_id: 61, text_value: "Selected row" });
 
     act(() => {
       useContentStore.setState({ selectedContentId: 61 });

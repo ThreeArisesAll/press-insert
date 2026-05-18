@@ -66,13 +66,7 @@ describe("tags utils", () => {
     });
 
     it("handles mixed separators", () => {
-      expect(parseTagsInput("tag1, tag2; tag3\ntag4，tag5")).toEqual([
-        "tag1",
-        "tag2",
-        "tag3",
-        "tag4",
-        "tag5",
-      ]);
+      expect(parseTagsInput("tag1, tag2; tag3\ntag4，tag5")).toEqual(["tag1", "tag2", "tag3", "tag4", "tag5"]);
     });
 
     it("trims and normalizes tags", () => {

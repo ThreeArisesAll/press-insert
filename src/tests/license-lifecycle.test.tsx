@@ -15,15 +15,9 @@ const mockRefreshLicenseLifecycle = vi.fn<() => Promise<void>>();
 let mockLicense: License | null = null;
 let mockIsPremium = false;
 
-vi.mock("../api/license", () => ({
-  licenseApi: {
-    getMachineCode: () => mockGetMachineCode(),
-  },
-}));
+vi.mock("../api/license", () => ({ licenseApi: { getMachineCode: () => mockGetMachineCode() } }));
 
-vi.mock("../api/tauri", () => ({
-  getClipboardMaxItems: () => mockGetClipboardMaxItems(),
-}));
+vi.mock("../api/tauri", () => ({ getClipboardMaxItems: () => mockGetClipboardMaxItems() }));
 
 vi.mock("../store", () => ({
   useAppStore: (
@@ -32,7 +26,7 @@ vi.mock("../store", () => ({
       isPremium: boolean;
       activateLicense: (licenseKey: string) => Promise<ActivationResult>;
       refreshLicenseLifecycle: () => Promise<void>;
-    }) => unknown
+    }) => unknown,
   ) =>
     selector({
       license: mockLicense,
@@ -76,12 +70,7 @@ beforeEach(() => {
   mockRefreshLicenseLifecycle.mockResolvedValue();
   mockClipboardWriteText.mockResolvedValue();
 
-  Object.defineProperty(navigator, "clipboard", {
-    value: {
-      writeText: mockClipboardWriteText,
-    },
-    configurable: true,
-  });
+  Object.defineProperty(navigator, "clipboard", { value: { writeText: mockClipboardWriteText }, configurable: true });
 
   mockActivateLicense.mockResolvedValue({
     success: true,
@@ -99,9 +88,7 @@ describe("License lifecycle UI logic", () => {
     render(<LicenseManager />);
 
     expect(
-      await screen.findByText(
-        /single-device lifetime license\. activate your license to enable all features/i
-      )
+      await screen.findByText(/single-device lifetime license\. activate your license to enable all features/i),
     ).toBeInTheDocument();
     expect(screen.getByText("License Status")).toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
@@ -112,10 +99,7 @@ describe("License lifecycle UI logic", () => {
 
   it("activates once for non-premium users and trims input", async () => {
     mockIsPremium = false;
-    mockLicense = createLicense({
-      is_active: false,
-      validation_status: "inactive",
-    });
+    mockLicense = createLicense({ is_active: false, validation_status: "inactive" });
 
     render(<LicenseManager />);
 
@@ -131,10 +115,7 @@ describe("License lifecycle UI logic", () => {
 
   it("shows failure message when activation request fails", async () => {
     mockIsPremium = false;
-    mockLicense = createLicense({
-      is_active: false,
-      validation_status: "inactive",
-    });
+    mockLicense = createLicense({ is_active: false, validation_status: "inactive" });
     mockActivateLicense.mockResolvedValue({
       success: false,
       message: "Invalid license key",
@@ -144,9 +125,7 @@ describe("License lifecycle UI logic", () => {
 
     render(<LicenseManager />);
 
-    fireEvent.change(await screen.findByPlaceholderText(/enter your license key/i), {
-      target: { value: "BAD-KEY" },
-    });
+    fireEvent.change(await screen.findByPlaceholderText(/enter your license key/i), { target: { value: "BAD-KEY" } });
     fireEvent.click(screen.getByRole("button", { name: /activate license/i }));
 
     const alert = await screen.findByRole("alert");
@@ -157,17 +136,12 @@ describe("License lifecycle UI logic", () => {
 
   it("does not duplicate the fallback activation failure message when the request throws", async () => {
     mockIsPremium = false;
-    mockLicense = createLicense({
-      is_active: false,
-      validation_status: "inactive",
-    });
+    mockLicense = createLicense({ is_active: false, validation_status: "inactive" });
     mockActivateLicense.mockRejectedValue(new Error("Activation failed."));
 
     render(<LicenseManager />);
 
-    fireEvent.change(await screen.findByPlaceholderText(/enter your license key/i), {
-      target: { value: "BAD-KEY" },
-    });
+    fireEvent.change(await screen.findByPlaceholderText(/enter your license key/i), { target: { value: "BAD-KEY" } });
     fireEvent.click(screen.getByRole("button", { name: /activate license/i }));
 
     expect(await screen.findByText("Activation failed")).toBeInTheDocument();
@@ -178,39 +152,24 @@ describe("License lifecycle UI logic", () => {
 
   it("normalizes a prefixed activation error and preserves the actual reason", async () => {
     mockIsPremium = false;
-    mockLicense = createLicense({
-      is_active: false,
-      validation_status: "inactive",
-    });
-    mockActivateLicense.mockRejectedValue(
-      new Error("Activation failed.: validation failed: license_key not found.")
-    );
+    mockLicense = createLicense({ is_active: false, validation_status: "inactive" });
+    mockActivateLicense.mockRejectedValue(new Error("Activation failed.: validation failed: license_key not found."));
 
     render(<LicenseManager />);
 
-    fireEvent.change(await screen.findByPlaceholderText(/enter your license key/i), {
-      target: { value: "BAD-KEY" },
-    });
+    fireEvent.change(await screen.findByPlaceholderText(/enter your license key/i), { target: { value: "BAD-KEY" } });
     fireEvent.click(screen.getByRole("button", { name: /activate license/i }));
 
-    expect(
-      await screen.findByText("Validation failed: license_key not found.")
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("Activation failed.: validation failed: license_key not found.")
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Activation failed: validation failed: license_key not found.")
-    ).not.toBeInTheDocument();
+    expect(await screen.findByText("Validation failed: license_key not found.")).toBeInTheDocument();
+    expect(screen.queryByText("Activation failed.: validation failed: license_key not found.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Activation failed: validation failed: license_key not found.")).not.toBeInTheDocument();
     expect(screen.queryByText("validation failed: license_key not found.")).not.toBeInTheDocument();
     expect(mockActivateLicense).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("Create library free-limit regression", () => {
-  function renderCreateLibraryModal(
-    overrides?: Partial<React.ComponentProps<typeof CreateLibraryModal>>
-  ) {
+  function renderCreateLibraryModal(overrides?: Partial<React.ComponentProps<typeof CreateLibraryModal>>) {
     const onClose = vi.fn();
     const onCreateLibrary = vi.fn().mockResolvedValue(undefined);
 
@@ -222,7 +181,7 @@ describe("Create library free-limit regression", () => {
         isPremiumUser={false}
         customLibraryCount={0}
         {...overrides}
-      />
+      />,
     );
 
     return { onClose, onCreateLibrary };

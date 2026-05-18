@@ -55,10 +55,7 @@ describe("useAppStore refreshLicenseLifecycle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useAppStore.setState({
-      license: createLicense(),
-      isPremium: true,
-    });
+    useAppStore.setState({ license: createLicense(), isPremium: true });
   });
 
   it("fails closed when getLicenseInfo fails", async () => {
@@ -74,9 +71,7 @@ describe("useAppStore refreshLicenseLifecycle", () => {
     });
     vi.mocked(licenseApi.getLicenseInfo).mockRejectedValue(new Error("db unavailable"));
 
-    await expect(useAppStore.getState().refreshLicenseLifecycle()).rejects.toThrow(
-      "db unavailable"
-    );
+    await expect(useAppStore.getState().refreshLicenseLifecycle()).rejects.toThrow("db unavailable");
 
     const state = useAppStore.getState();
     expect(state.license).toBeNull();
@@ -94,7 +89,7 @@ describe("useAppStore refreshLicenseLifecycle", () => {
         deactivation_pending_sync: true,
         is_active: false,
         is_premium: false,
-      })
+      }),
     );
 
     await expect(useAppStore.getState().refreshLicenseLifecycle()).resolves.toBeUndefined();

@@ -23,10 +23,7 @@ import type { Content, Library } from "../types";
 // Mock @dnd-kit/core to control drag behavior
 vi.mock("@dnd-kit/core", async () => {
   const actual = await vi.importActual("@dnd-kit/core");
-  return {
-    ...actual,
-    useDndContext: vi.fn(),
-  };
+  return { ...actual, useDndContext: vi.fn() };
 });
 
 // ============================================================================
@@ -75,21 +72,13 @@ function DraggableTestItem({ id, content, onDragStart }: DraggableTestItemProps)
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.effectAllowed = "move";
     // Set drag data with content and library info
-    const dragData = {
-      content,
-      libraryId: content.library_id,
-    };
+    const dragData = { content, libraryId: content.library_id };
     e.dataTransfer.setData("application/json", JSON.stringify(dragData));
     onDragStart?.();
   };
 
   return (
-    <div
-      data-testid={`draggable-${id}`}
-      draggable
-      onDragStart={handleDragStart}
-      className="test-draggable"
-    >
+    <div data-testid={`draggable-${id}`} draggable onDragStart={handleDragStart} className="test-draggable">
       {content.text_value || "Content"}
     </div>
   );
@@ -113,9 +102,7 @@ function DroppableTestZone({ libraryId, children }: DroppableTestZoneProps) {
     e.preventDefault();
     const data = e.dataTransfer.getData("application/json");
     // Simulate drop event
-    const event = new CustomEvent("test-drop", {
-      detail: { libraryId, data: JSON.parse(data) },
-    });
+    const event = new CustomEvent("test-drop", { detail: { libraryId, data: JSON.parse(data) } });
     window.dispatchEvent(event);
   };
 
@@ -161,7 +148,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div data-testid="test-children">Child Content</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       expect(screen.getByTestId("test-children")).toHaveTextContent("Child Content");
@@ -173,7 +160,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       expect(screen.getByText("Test")).toBeInTheDocument();
@@ -185,7 +172,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
     });
   });
@@ -200,13 +187,9 @@ describe("LibraryDndContext", () => {
       const onReorderContent = vi.fn();
 
       const { container } = render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          onMoveContent={onMoveContent}
-          onReorderContent={onReorderContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent} onReorderContent={onReorderContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Simulate drag end with cross-library move
@@ -222,7 +205,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       expect(onMoveContent).toBeDefined();
@@ -240,7 +223,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       const overlay = document.querySelector(".drag-overlay");
@@ -256,7 +239,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Verify overlay structure exists in DOM
@@ -277,13 +260,9 @@ describe("LibraryDndContext", () => {
       const onReorderContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          onMoveContent={onMoveContent}
-          onReorderContent={onReorderContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent} onReorderContent={onReorderContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Legacy format "5" should be parsed as contentId=5, libraryId=0
@@ -296,13 +275,9 @@ describe("LibraryDndContext", () => {
       const onReorderContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          onMoveContent={onMoveContent}
-          onReorderContent={onReorderContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent} onReorderContent={onReorderContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Composite format "5-1" should be parsed as contentId=5, libraryId=1
@@ -315,7 +290,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // IDs with negative numbers should parse correctly
@@ -333,14 +308,10 @@ describe("LibraryDndContext", () => {
       const onReorderContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          onMoveContent={onMoveContent}
-          onReorderContent={onReorderContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent} onReorderContent={onReorderContent}>
           <div data-testid="source-content">Content</div>
           <div data-testid="destination-library">Library</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Verify structure is ready for DnD operations
@@ -353,13 +324,9 @@ describe("LibraryDndContext", () => {
       const onReorderContent = vi.fn();
 
       render(
-        <LibraryDndContext
-          libraries={mockLibraries}
-          onMoveContent={onMoveContent}
-          onReorderContent={onReorderContent}
-        >
+        <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent} onReorderContent={onReorderContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Both callbacks should be available for the component to route correctly
@@ -379,7 +346,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Verify component has access to library data
@@ -393,7 +360,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Unknown library IDs should fall back to "Library {id}" format
@@ -412,7 +379,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Component should not introduce accessibility issues
@@ -431,7 +398,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Component should render without errors, indicating sensor is configured
@@ -444,7 +411,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Component should render without errors, indicating touch sensor is configured
@@ -457,7 +424,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Component should render without errors, indicating keyboard sensor is configured
@@ -475,7 +442,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       expect(screen.getByText("Test")).toBeInTheDocument();
@@ -487,7 +454,7 @@ describe("LibraryDndContext", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
           <div>Test</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Component should detect device capabilities without errors

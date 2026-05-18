@@ -29,9 +29,7 @@ describe("AI config helpers", () => {
       },
     };
 
-    expect(getEffectiveAiSystemPrompt("x_post", functionParams)).toBe(
-      "Write as a sharp founder update."
-    );
+    expect(getEffectiveAiSystemPrompt("x_post", functionParams)).toBe("Write as a sharp founder update.");
   });
 
   it("falls back to the default X Post prompt when override is blank", () => {
@@ -46,7 +44,7 @@ describe("AI config helpers", () => {
     };
 
     expect(getEffectiveAiSystemPrompt("x_post", functionParams)).toBe(
-      getDefaultAiSystemPrompt("x_post", functionParams)
+      getDefaultAiSystemPrompt("x_post", functionParams),
     );
   });
 });

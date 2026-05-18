@@ -61,27 +61,20 @@ vi.mock("../utils/tauriEnvironment", () => ({
 }));
 
 vi.mock("../store/useContentStore", () => ({
-  useLibraryStore: vi.fn(
-    (selector?: (state: { libraries: Array<{ id: number; name: string }> }) => unknown) => {
-      const mockLibraries = [
-        { id: 1, name: "Library 1" },
-        { id: 2, name: "Library 2" },
-      ];
-      const state = { libraries: mockLibraries };
-      return selector ? selector(state) : state;
-    }
-  ),
+  useLibraryStore: vi.fn((selector?: (state: { libraries: Array<{ id: number; name: string }> }) => unknown) => {
+    const mockLibraries = [
+      { id: 1, name: "Library 1" },
+      { id: 2, name: "Library 2" },
+    ];
+    const state = { libraries: mockLibraries };
+    return selector ? selector(state) : state;
+  }),
 }));
 
 async function emitAiCompleted(taskId: string, resultText: string) {
   await act(async () => {
     aiEventListeners.completed.forEach((listener) => {
-      listener({
-        payload: {
-          task_id: taskId,
-          result_text: resultText,
-        },
-      });
+      listener({ payload: { task_id: taskId, result_text: resultText } });
     });
     await Promise.resolve();
   });
@@ -136,25 +129,11 @@ const config: AiEngineConfig = {
     x_post: { instance_id: "p1" },
   },
   function_params: {
-    translation: {
-      target_languages_priority: ["en", "zh-CN"],
-      system_prompt_override: null,
-    },
+    translation: { target_languages_priority: ["en", "zh-CN"], system_prompt_override: null },
     writing_improve: { tone: "friendly", system_prompt_override: null },
-    prompt_optimize: {
-      output_format: "structured",
-      system_prompt_override: null,
-    },
-    tiktok_script: {
-      duration: "30s",
-      tone: "engaging",
-      system_prompt_override: null,
-    },
-    x_post: {
-      tone: "engaging",
-      max_length: "280",
-      system_prompt_override: null,
-    },
+    prompt_optimize: { output_format: "structured", system_prompt_override: null },
+    tiktok_script: { duration: "30s", tone: "engaging", system_prompt_override: null },
+    x_post: { tone: "engaging", max_length: "280", system_prompt_override: null },
   },
   custom_functions: [],
 };
@@ -164,11 +143,10 @@ describe("AiActions", () => {
     cleanup();
     startAiTaskMock.mockReset();
     renderTemplateTextMock.mockReset();
-    renderTemplateTextMock.mockImplementation(
-      async (template: string, values: Record<string, string>) =>
-        template.replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g, (_token, variable: string) => {
-          return values[variable] ?? "";
-        })
+    renderTemplateTextMock.mockImplementation(async (template: string, values: Record<string, string>) =>
+      template.replace(/\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g, (_token, variable: string) => {
+        return values[variable] ?? "";
+      }),
     );
     tauriBridgeState.enabled = false;
     aiEventListeners.stream = [];
@@ -179,14 +157,11 @@ describe("AiActions", () => {
   it("opens AI menu and shows expected options", () => {
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -201,14 +176,11 @@ describe("AiActions", () => {
   it("uses distinct semantic icons for TikTok Script and X Post menu items", () => {
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "Plan a short-form launch teaser",
-        })}
+        content={makeContent({ content_type: "text", text_value: "Plan a short-form launch teaser" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -226,14 +198,11 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "How to organize your workspace",
-        })}
+        content={makeContent({ content_type: "text", text_value: "How to organize your workspace" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -241,10 +210,7 @@ describe("AiActions", () => {
 
     await waitFor(() => {
       expect(startAiTaskMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          function_type: "tiktok_script",
-          input_text: "How to organize your workspace",
-        })
+        expect.objectContaining({ function_type: "tiktok_script", input_text: "How to organize your workspace" }),
       );
     });
   });
@@ -261,7 +227,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -272,7 +238,7 @@ describe("AiActions", () => {
         expect.objectContaining({
           function_type: "x_post",
           input_text: "5 ways to organize your workspace for deeper focus",
-        })
+        }),
       );
     });
   });
@@ -282,14 +248,11 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "video",
-          note_text: "Turn this product demo into a concise launch post",
-        })}
+        content={makeContent({ content_type: "video", note_text: "Turn this product demo into a concise launch post" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -300,7 +263,7 @@ describe("AiActions", () => {
         expect.objectContaining({
           function_type: "x_post",
           input_text: "Turn this product demo into a concise launch post",
-        })
+        }),
       );
     });
   });
@@ -308,22 +271,16 @@ describe("AiActions", () => {
   it("shows an error when TikTok Script is not bound to a provider", () => {
     const unboundConfig: AiEngineConfig = {
       ...config,
-      bindings: {
-        ...config.bindings,
-        tiktok_script: { instance_id: null },
-      },
+      bindings: { ...config.bindings, tiktok_script: { instance_id: null } },
     };
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "How to organize your workspace",
-        })}
+        content={makeContent({ content_type: "text", text_value: "How to organize your workspace" })}
         buttonClassName="btn"
         aiEngineConfig={unboundConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -331,9 +288,7 @@ describe("AiActions", () => {
 
     expect(screen.getByText("TikTok Script")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "This built-in function is not bound to an LLM. Please bind a provider in AI engine settings."
-      )
+      screen.getByText("This built-in function is not bound to an LLM. Please bind a provider in AI engine settings."),
     ).toBeInTheDocument();
     expect(startAiTaskMock).not.toHaveBeenCalled();
   });
@@ -341,31 +296,23 @@ describe("AiActions", () => {
   it("shows an error when X Post is not bound to a provider", () => {
     const unboundConfig: AiEngineConfig = {
       ...config,
-      bindings: {
-        ...config.bindings,
-        x_post: { instance_id: null },
-      },
+      bindings: { ...config.bindings, x_post: { instance_id: null } },
     };
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "A practical lesson about async workflows",
-        })}
+        content={makeContent({ content_type: "text", text_value: "A practical lesson about async workflows" })}
         buttonClassName="btn"
         aiEngineConfig={unboundConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
     fireEvent.click(screen.getByRole("button", { name: "X Post" }));
 
     expect(
-      screen.getByText(
-        "This built-in function is not bound to an LLM. Please bind a provider in AI engine settings."
-      )
+      screen.getByText("This built-in function is not bound to an LLM. Please bind a provider in AI engine settings."),
     ).toBeInTheDocument();
     expect(startAiTaskMock).not.toHaveBeenCalled();
   });
@@ -379,7 +326,7 @@ describe("AiActions", () => {
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -387,9 +334,7 @@ describe("AiActions", () => {
 
     expect(screen.getByText("Improve Writing")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Content note is empty. Please fill in the note text before using AI features."
-      )
+      screen.getByText("Content note is empty. Please fill in the note text before using AI features."),
     ).toBeInTheDocument();
     expect(startAiTaskMock).not.toHaveBeenCalled();
   });
@@ -413,14 +358,11 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -430,11 +372,8 @@ describe("AiActions", () => {
       expect(startAiTaskMock).toHaveBeenCalledWith(
         expect.objectContaining({
           function_type: "custom",
-          custom_prompt: {
-            system_prompt: "You are concise.",
-            user_prompt: "Summarize:\nhello world",
-          },
-        })
+          custom_prompt: { system_prompt: "You are concise.", user_prompt: "Summarize:\nhello world" },
+        }),
       );
     });
   });
@@ -462,14 +401,11 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -480,11 +416,8 @@ describe("AiActions", () => {
       expect(startAiTaskMock).toHaveBeenCalledWith(
         expect.objectContaining({
           function_type: "custom",
-          custom_prompt: {
-            system_prompt: "You are a friendly editor.",
-            user_prompt: "Rewrite: hello world",
-          },
-        })
+          custom_prompt: { system_prompt: "You are a friendly editor.", user_prompt: "Rewrite: hello world" },
+        }),
       );
     });
 
@@ -515,14 +448,11 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -532,11 +462,8 @@ describe("AiActions", () => {
       expect(startAiTaskMock).toHaveBeenCalledWith(
         expect.objectContaining({
           function_type: "custom",
-          custom_prompt: {
-            system_prompt: "You are a  editor.",
-            user_prompt: "Rewrite: hello world",
-          },
-        })
+          custom_prompt: { system_prompt: "You are a  editor.", user_prompt: "Rewrite: hello world" },
+        }),
       );
     });
 
@@ -565,14 +492,11 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -609,14 +533,11 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -649,14 +570,11 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -665,7 +583,7 @@ describe("AiActions", () => {
     await waitFor(() => {
       expect(screen.getByText("Rewrite")).toBeInTheDocument();
       expect(
-        screen.getByText("Custom user prompt is empty. Please update the custom function template.")
+        screen.getByText("Custom user prompt is empty. Please update the custom function template."),
       ).toBeInTheDocument();
       expect(startAiTaskMock).not.toHaveBeenCalled();
     });
@@ -689,14 +607,11 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -705,9 +620,7 @@ describe("AiActions", () => {
     await waitFor(() => {
       expect(screen.getByText("Rewrite")).toBeInTheDocument();
       expect(
-        screen.getByText(
-          "Custom user prompt must include {{input}}. Please update the custom function template."
-        )
+        screen.getByText("Custom user prompt must include {{input}}. Please update the custom function template."),
       ).toBeInTheDocument();
       expect(startAiTaskMock).not.toHaveBeenCalled();
     });
@@ -728,23 +641,18 @@ describe("AiActions", () => {
           provider_instance_id: "p1",
           system_prompt_template: "You are a {{tone}} editor.",
           user_prompt_template: "Rewrite: {{input}}",
-          variable_defaults: {
-            tone: "formal",
-          },
+          variable_defaults: { tone: "formal" },
         },
       ],
     };
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={customConfig}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -755,11 +663,8 @@ describe("AiActions", () => {
       expect(startAiTaskMock).toHaveBeenCalledWith(
         expect.objectContaining({
           function_type: "custom",
-          custom_prompt: {
-            system_prompt: "You are a formal editor.",
-            user_prompt: "Rewrite: hello world",
-          },
-        })
+          custom_prompt: { system_prompt: "You are a formal editor.", user_prompt: "Rewrite: hello world" },
+        }),
       );
     });
 
@@ -767,20 +672,15 @@ describe("AiActions", () => {
   });
 
   it("allows immediate retry after a failed request", async () => {
-    startAiTaskMock
-      .mockRejectedValueOnce(new Error("request failed"))
-      .mockResolvedValueOnce({ task_id: "t2" });
+    startAiTaskMock.mockRejectedValueOnce(new Error("request failed")).mockResolvedValueOnce({ task_id: "t2" });
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -802,14 +702,11 @@ describe("AiActions", () => {
     try {
       render(
         <AiActions
-          content={makeContent({
-            content_type: "text",
-            text_value: "hello world",
-          })}
+          content={makeContent({ content_type: "text", text_value: "hello world" })}
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -830,15 +727,12 @@ describe("AiActions", () => {
     const mockSaveAsNew = vi.fn().mockResolvedValue(undefined);
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
         onSaveAsNewContent={mockSaveAsNew}
-      />
+      />,
     );
 
     // Open AI menu
@@ -868,15 +762,12 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
         onSaveAsNewContent={mockSaveAsNew}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -916,15 +807,12 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={mockApply}
         onSaveAsNewContent={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -951,15 +839,12 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
         onSaveAsNewContent={mockSaveAsNew}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -994,15 +879,12 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={mockApply}
         onSaveAsNewContent={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1027,14 +909,11 @@ describe("AiActions", () => {
   it("renders AI menu in a body portal with fixed positioning", async () => {
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1054,14 +933,11 @@ describe("AiActions", () => {
 
       render(
         <AiActions
-          content={makeContent({
-            content_type: "text",
-            text_value: "hello world",
-          })}
+          content={makeContent({ content_type: "text", text_value: "hello world" })}
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1073,14 +949,8 @@ describe("AiActions", () => {
         expect(menu.style.maxHeight).toMatch(/px$/);
       });
     } finally {
-      Object.defineProperty(window, "innerWidth", {
-        configurable: true,
-        value: originalInnerWidth,
-      });
-      Object.defineProperty(window, "innerHeight", {
-        configurable: true,
-        value: originalInnerHeight,
-      });
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: originalInnerWidth });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: originalInnerHeight });
     }
   });
 
@@ -1126,14 +996,11 @@ describe("AiActions", () => {
 
       render(
         <AiActions
-          content={makeContent({
-            content_type: "text",
-            text_value: "hello world",
-          })}
+          content={makeContent({ content_type: "text", text_value: "hello world" })}
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1145,14 +1012,8 @@ describe("AiActions", () => {
       });
     } finally {
       getBoundingClientRectSpy.mockRestore();
-      Object.defineProperty(window, "innerWidth", {
-        configurable: true,
-        value: originalInnerWidth,
-      });
-      Object.defineProperty(window, "innerHeight", {
-        configurable: true,
-        value: originalInnerHeight,
-      });
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: originalInnerWidth });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: originalInnerHeight });
     }
   });
 
@@ -1164,14 +1025,11 @@ describe("AiActions", () => {
 
       render(
         <AiActions
-          content={makeContent({
-            content_type: "text",
-            text_value: "hello world",
-          })}
+          content={makeContent({ content_type: "text", text_value: "hello world" })}
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1183,10 +1041,7 @@ describe("AiActions", () => {
         expect(maxHeight).toBeLessThanOrEqual(window.innerHeight - 16);
       });
     } finally {
-      Object.defineProperty(window, "innerHeight", {
-        configurable: true,
-        value: originalInnerHeight,
-      });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: originalInnerHeight });
     }
   });
 
@@ -1216,14 +1071,11 @@ describe("AiActions", () => {
 
       render(
         <AiActions
-          content={makeContent({
-            content_type: "text",
-            text_value: "hello world",
-          })}
+          content={makeContent({ content_type: "text", text_value: "hello world" })}
           buttonClassName="btn"
           aiEngineConfig={overflowConfig}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1238,14 +1090,8 @@ describe("AiActions", () => {
           scrollTop = value;
         },
       });
-      Object.defineProperty(menu, "scrollHeight", {
-        configurable: true,
-        get: () => 480,
-      });
-      Object.defineProperty(menu, "clientHeight", {
-        configurable: true,
-        get: () => 120,
-      });
+      Object.defineProperty(menu, "scrollHeight", { configurable: true, get: () => 480 });
+      Object.defineProperty(menu, "clientHeight", { configurable: true, get: () => 120 });
 
       await act(async () => {
         fireEvent.scroll(menu);
@@ -1268,24 +1114,18 @@ describe("AiActions", () => {
       });
     } finally {
       requestAnimationFrameSpy.mockRestore();
-      Object.defineProperty(window, "innerHeight", {
-        configurable: true,
-        value: originalInnerHeight,
-      });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: originalInnerHeight });
     }
   });
 
   it("renders AI panel in a body portal with fixed positioning", async () => {
     render(
       <AiActions
-        content={makeContent({
-          content_type: "text",
-          text_value: "hello world",
-        })}
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1306,14 +1146,11 @@ describe("AiActions", () => {
 
       render(
         <AiActions
-          content={makeContent({
-            content_type: "text",
-            text_value: "hello world",
-          })}
+          content={makeContent({ content_type: "text", text_value: "hello world" })}
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1326,14 +1163,8 @@ describe("AiActions", () => {
         expect(panel.style.maxHeight).toMatch(/px$/);
       });
     } finally {
-      Object.defineProperty(window, "innerWidth", {
-        configurable: true,
-        value: originalInnerWidth,
-      });
-      Object.defineProperty(window, "innerHeight", {
-        configurable: true,
-        value: originalInnerHeight,
-      });
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: originalInnerWidth });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: originalInnerHeight });
     }
   });
 
@@ -1345,14 +1176,11 @@ describe("AiActions", () => {
 
       render(
         <AiActions
-          content={makeContent({
-            content_type: "text",
-            text_value: "hello world",
-          })}
+          content={makeContent({ content_type: "text", text_value: "hello world" })}
           buttonClassName="btn"
           aiEngineConfig={config}
           onApplyResult={vi.fn().mockResolvedValue(undefined)}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
@@ -1365,10 +1193,7 @@ describe("AiActions", () => {
         expect(maxHeight).toBeLessThanOrEqual(window.innerHeight - 16);
       });
     } finally {
-      Object.defineProperty(window, "innerHeight", {
-        configurable: true,
-        value: originalInnerHeight,
-      });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: originalInnerHeight });
     }
   });
 });

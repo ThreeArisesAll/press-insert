@@ -28,22 +28,17 @@ describe("AI system prompt helpers", () => {
       },
     };
 
-    expect(getEffectiveAiSystemPrompt("x_post", functionParams)).toBe(
-      "Custom X post instructions."
-    );
+    expect(getEffectiveAiSystemPrompt("x_post", functionParams)).toBe("Custom X post instructions.");
   });
 
   it("falls back to the default X Post prompt when override is blank", () => {
     const functionParams = {
       ...DEFAULT_AI_ENGINE_CONFIG.function_params,
-      x_post: {
-        ...DEFAULT_AI_ENGINE_CONFIG.function_params.x_post,
-        system_prompt_override: "   ",
-      },
+      x_post: { ...DEFAULT_AI_ENGINE_CONFIG.function_params.x_post, system_prompt_override: "   " },
     };
 
     expect(getEffectiveAiSystemPrompt("x_post", functionParams)).toBe(
-      getDefaultAiSystemPrompt("x_post", functionParams)
+      getDefaultAiSystemPrompt("x_post", functionParams),
     );
   });
 });

@@ -4,13 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockListen = vi.fn();
 const mockInvoke = vi.fn();
 
-vi.mock("@tauri-apps/api/event", () => ({
-  listen: (...args: unknown[]) => mockListen(...args),
-}));
+vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockListen(...args) }));
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
 describe("useWindowBehaviorSync", () => {
   beforeEach(() => {

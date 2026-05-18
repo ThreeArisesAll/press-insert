@@ -25,12 +25,7 @@ describe("libraryContentSync utils", () => {
     });
 
     it("replaces contents from refreshed libraries", () => {
-      const existing = [
-        createContent(1, 1),
-        createContent(2, 1),
-        createContent(3, 2),
-        createContent(4, 3),
-      ];
+      const existing = [createContent(1, 1), createContent(2, 1), createContent(3, 2), createContent(4, 3)];
       const refreshed = [createContent(10, 1), createContent(11, 1), createContent(12, 3)];
 
       const result = mergeRefreshedLibrariesContents(existing, refreshed);

@@ -38,11 +38,11 @@ import {
 } from "./templates";
 import { getFriendlyErrorMessage, resolveSourceText } from "./utils";
 import {
-  resolveOverlayDirection,
   resolveClampedOverlayPosition,
   calculateMenuLayout,
   calculatePanelLayout,
 } from "./layout";
+export { resolveOverlayDirection } from "./layout";
 import type { AiFunctionType } from "../../types/ai";
 import type {
   OverlayDirection,
@@ -264,8 +264,8 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
     };
   }, []);
 
-  const getViewportHeight = () => window.innerHeight || document.documentElement.clientHeight || 0;
-  const getViewportWidth = () => window.innerWidth || document.documentElement.clientWidth || 0;
+  const getViewportHeight = useCallback(() => window.innerHeight || document.documentElement.clientHeight || 0, []);
+  const getViewportWidth = useCallback(() => window.innerWidth || document.documentElement.clientWidth || 0, []);
 
   const updateMenuDirection = useCallback(() => {
     if (!rootRef.current) {

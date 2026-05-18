@@ -14,19 +14,13 @@ import type { Content } from "../types";
 // ============================================================================
 // Mocks
 // ============================================================================
-const mockDropPlacementStore = {
-  setProjectedDropPlacement: vi.fn(),
-  clearProjectedDropPlacement: vi.fn(),
-};
+const mockDropPlacementStore = { setProjectedDropPlacement: vi.fn(), clearProjectedDropPlacement: vi.fn() };
 const mockSelectionState = {
   selectedContentIds: [] as number[],
   selectionScope: null as "content-list" | "search-results" | null,
 };
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-  convertFileSrc: (path: string) => path,
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
 const mockContentStoreState = {
   contents: [],
@@ -62,21 +56,13 @@ vi.mock("../store", () => ({
         openDeleteContentModal: (...args: unknown[]) => unknown;
       }) => unknown,
     ) => {
-      const state = {
-        openEditContentModal: vi.fn(),
-        openMoveContentModal: vi.fn(),
-        openDeleteContentModal: vi.fn(),
-      };
+      const state = { openEditContentModal: vi.fn(), openMoveContentModal: vi.fn(), openDeleteContentModal: vi.fn() };
       return selector ? selector(state) : state;
     },
   ),
-  useAppStore: vi.fn(() => ({
-    theme: "light",
-    inputMode: "normal",
-  })),
-  useProjectedDropPlacementStore: vi.fn(
-    (selector: (state: typeof mockDropPlacementStore) => unknown) =>
-      selector(mockDropPlacementStore),
+  useAppStore: vi.fn(() => ({ theme: "light", inputMode: "normal" })),
+  useProjectedDropPlacementStore: vi.fn((selector: (state: typeof mockDropPlacementStore) => unknown) =>
+    selector(mockDropPlacementStore),
   ),
   useSelectionStore: vi.fn((selector?: (state: typeof mockSelectionState) => unknown) => {
     return selector ? selector(mockSelectionState) : mockSelectionState;

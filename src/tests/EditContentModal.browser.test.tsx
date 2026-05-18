@@ -26,37 +26,23 @@ const baseContent: Content = {
   updated_at: 1,
 };
 
-const modalState = {
-  isEditContentModalOpen: true,
-  closeEditContentModal,
-  editingContentId: 9,
-};
+const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 9 };
 
-const contentStoreState = {
-  contents: [baseContent],
-  updateContent,
-};
+const contentStoreState = { contents: [baseContent], updateContent };
 
-const appStoreState = {
-  updateContent: updateAppContent,
-};
+const appStoreState = { updateContent: updateAppContent };
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-  convertFileSrc: (path: string) => path,
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
-vi.mock("../utils/tauriEnvironment", () => ({
-  isTauriEnvironment: () => false,
-}));
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
   useContentStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
-    selector ? selector(contentStoreState) : contentStoreState
+    selector ? selector(contentStoreState) : contentStoreState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
-    selector ? selector(appStoreState) : appStoreState
+    selector ? selector(appStoreState) : appStoreState,
   ),
 }));
 
@@ -74,9 +60,7 @@ describe("EditContentModal browser fallback", () => {
     fireEvent.change(screen.getByPlaceholderText("Enter text content..."), {
       target: { value: "updated in browser mode" },
     });
-    fireEvent.change(screen.getByPlaceholderText("e.g. work, urgent"), {
-      target: { value: "new-tag, #urgent" },
-    });
+    fireEvent.change(screen.getByPlaceholderText("e.g. work, urgent"), { target: { value: "new-tag, #urgent" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -87,17 +71,11 @@ describe("EditContentModal browser fallback", () => {
     expect(invoke).not.toHaveBeenCalled();
     expect(updateContent).toHaveBeenCalledWith(
       9,
-      expect.objectContaining({
-        text_value: "updated in browser mode",
-        tags: ["new-tag", "urgent"],
-      })
+      expect.objectContaining({ text_value: "updated in browser mode", tags: ["new-tag", "urgent"] }),
     );
     expect(updateAppContent).toHaveBeenCalledWith(
       9,
-      expect.objectContaining({
-        text_value: "updated in browser mode",
-        tags: ["new-tag", "urgent"],
-      })
+      expect.objectContaining({ text_value: "updated in browser mode", tags: ["new-tag", "urgent"] }),
     );
   });
 });

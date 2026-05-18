@@ -9,13 +9,9 @@ const mockImportCustomLibrariesJson = vi.fn();
 const mockListen = vi.fn();
 const mockDialogSave = vi.fn();
 
-vi.mock("@tauri-apps/api/event", () => ({
-  listen: (...args: unknown[]) => mockListen(...args),
-}));
+vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockListen(...args) }));
 
-vi.mock("@tauri-apps/plugin-dialog", () => ({
-  save: (...args: unknown[]) => mockDialogSave(...args),
-}));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ save: (...args: unknown[]) => mockDialogSave(...args) }));
 
 vi.mock("../api/tauri", () => ({
   exportCustomLibrariesToFile: (...args: unknown[]) => mockExportCustomLibrariesToFile(...args),
@@ -79,10 +75,7 @@ describe("LibraryImportExportWizardModal", () => {
       expect(mockExportCustomLibrariesToFile).toHaveBeenCalledTimes(1);
     });
     expect(mockDialogSave).toHaveBeenCalledTimes(1);
-    expect(mockExportCustomLibrariesToFile).toHaveBeenCalledWith(
-      "C:\\exports\\export.zip",
-      "best-effort",
-    );
+    expect(mockExportCustomLibrariesToFile).toHaveBeenCalledWith("C:\\exports\\export.zip", "best-effort");
 
     expect(await screen.findByText("Export completed successfully.")).toBeInTheDocument();
     expect(screen.getByText("Libraries: 1")).toBeInTheDocument();
@@ -161,27 +154,17 @@ describe("LibraryImportExportWizardModal", () => {
       expect(mockExportCustomLibrariesToFile).toHaveBeenCalledTimes(1);
     });
 
-    expect(
-      await screen.findByText("Export completed successfully (fallback mode)."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Export completed successfully (fallback mode).")).toBeInTheDocument();
   });
 
   it("runs import flow from file detection to import", async () => {
     const onImportFinished = vi.fn().mockResolvedValue(undefined);
-    render(
-      <LibraryImportExportWizardModal
-        isOpen
-        onClose={vi.fn()}
-        onImportFinished={onImportFinished}
-      />,
-    );
+    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} onImportFinished={onImportFinished} />);
 
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "import.zip", {
-      type: "application/zip",
-    });
+    const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "import.zip", { type: "application/zip" });
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {
@@ -193,15 +176,9 @@ describe("LibraryImportExportWizardModal", () => {
     await waitFor(() => {
       expect(mockImportCustomLibrariesJson).toHaveBeenCalledTimes(1);
     });
-    expect(mockDetectImportJsonFormat).toHaveBeenCalledWith({
-      fileName: "import.zip",
-      fileDataBase64: "UEsDBA==",
-    });
+    expect(mockDetectImportJsonFormat).toHaveBeenCalledWith({ fileName: "import.zip", fileDataBase64: "UEsDBA==" });
     expect(mockImportCustomLibrariesJson).toHaveBeenCalledWith(
-      {
-        fileName: "import.zip",
-        fileDataBase64: "UEsDBA==",
-      },
+      { fileName: "import.zip", fileDataBase64: "UEsDBA==" },
       "incremental",
     );
 
@@ -216,9 +193,7 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "import.zip", {
-      type: "application/zip",
-    });
+    const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "import.zip", { type: "application/zip" });
     fireEvent.change(input, { target: { files: [file] } });
 
     const importButton = await screen.findByRole("button", { name: /^import$/i });
@@ -247,9 +222,7 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "wrong.zip", {
-      type: "application/zip",
-    });
+    const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "wrong.zip", { type: "application/zip" });
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {
@@ -267,9 +240,7 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File([new Uint8Array([0x7b, 0x7d])], "wrong.json", {
-      type: "application/json",
-    });
+    const file = new File([new Uint8Array([0x7b, 0x7d])], "wrong.json", { type: "application/json" });
     fireEvent.change(input, { target: { files: [file] } });
 
     expect(
@@ -280,20 +251,12 @@ describe("LibraryImportExportWizardModal", () => {
 
   it("detects and imports CopyQ .cpq files as binary payloads", async () => {
     const onImportFinished = vi.fn().mockResolvedValue(undefined);
-    render(
-      <LibraryImportExportWizardModal
-        isOpen
-        onClose={vi.fn()}
-        onImportFinished={onImportFinished}
-      />,
-    );
+    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} onImportFinished={onImportFinished} />);
 
     fireEvent.click(screen.getByRole("button", { name: /import file/i }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File([new Uint8Array([0, 1, 2, 3])], "export.cpq", {
-      type: "application/octet-stream",
-    });
+    const file = new File([new Uint8Array([0, 1, 2, 3])], "export.cpq", { type: "application/octet-stream" });
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {
@@ -301,9 +264,7 @@ describe("LibraryImportExportWizardModal", () => {
     });
 
     const detectionPayload = mockDetectImportJsonFormat.mock.calls[0][0];
-    expect(detectionPayload).toMatchObject({
-      fileName: "export.cpq",
-    });
+    expect(detectionPayload).toMatchObject({ fileName: "export.cpq" });
     expect(detectionPayload.fileDataBase64).toBe("AAECAw==");
 
     fireEvent.click(await screen.findByRole("button", { name: /^import$/i }));
@@ -313,10 +274,7 @@ describe("LibraryImportExportWizardModal", () => {
     });
 
     expect(mockImportCustomLibrariesJson).toHaveBeenCalledWith(
-      {
-        fileName: "export.cpq",
-        fileDataBase64: "AAECAw==",
-      },
+      { fileName: "export.cpq", fileDataBase64: "AAECAw==" },
       "incremental",
     );
     expect(onImportFinished).toHaveBeenCalledTimes(1);
@@ -369,14 +327,9 @@ describe("LibraryImportExportWizardModal", () => {
   });
 
   it("keeps import/export progress animation forward when progress events go backward", async () => {
-    const progressListeners: Array<
-      (event: { payload: { percent: number; message: string } }) => void
-    > = [];
+    const progressListeners: Array<(event: { payload: { percent: number; message: string } }) => void> = [];
     mockListen.mockImplementation(
-      (
-        eventName: string,
-        callback: (event: { payload: { percent: number; message: string } }) => void,
-      ) => {
+      (eventName: string, callback: (event: { payload: { percent: number; message: string } }) => void) => {
         if (eventName === "data-transfer://progress") {
           progressListeners.push(callback);
         }

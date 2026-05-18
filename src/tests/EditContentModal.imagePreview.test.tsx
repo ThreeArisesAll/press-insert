@@ -8,11 +8,7 @@ const closeEditContentModal = vi.fn();
 const updateContent = vi.fn();
 const updateAppContent = vi.fn();
 
-const mockModalState = {
-  isEditContentModalOpen: true,
-  closeEditContentModal,
-  editingContentId: 7,
-};
+const mockModalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
 
 const mockImageContent: Content = {
   id: 7,
@@ -59,19 +55,11 @@ const mockVideoContent: Content = {
   updated_at: 1,
 };
 
-const mockContentState = {
-  contents: [mockImageContent, mockTextContent, mockVideoContent],
-  updateContent,
-};
+const mockContentState = { contents: [mockImageContent, mockTextContent, mockVideoContent], updateContent };
 
-const mockAppState = {
-  updateContent: updateAppContent,
-};
+const mockAppState = { updateContent: updateAppContent };
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-  convertFileSrc: (path: string) => path,
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
@@ -88,11 +76,7 @@ describe("EditContentModal image preview", () => {
     vi.clearAllMocks();
     mockModalState.isEditContentModalOpen = true;
     mockModalState.editingContentId = 7;
-    mockContentState.contents = [
-      { ...mockImageContent },
-      { ...mockTextContent },
-      { ...mockVideoContent },
-    ];
+    mockContentState.contents = [{ ...mockImageContent }, { ...mockTextContent }, { ...mockVideoContent }];
   });
 
   it("opens image preview dialog when clicking the thumbnail", async () => {

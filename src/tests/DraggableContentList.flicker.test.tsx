@@ -9,10 +9,7 @@ import { useContentStore, useModalStore, useProjectedDropPlacementStore, useSele
 
 vi.mock("@dnd-kit/sortable", async () => {
   const actual = await vi.importActual<typeof import("@dnd-kit/sortable")>("@dnd-kit/sortable");
-  return {
-    ...actual,
-    useSortable: vi.fn(),
-  };
+  return { ...actual, useSortable: vi.fn() };
 });
 
 let latestMonitorCallbacks: Record<string, ((event: unknown) => void) | undefined> | null = null;
@@ -43,13 +40,7 @@ function createMockSortableReturnValue(isDragging: boolean) {
     active: null,
     activeIndex: -1,
     attributes: createMockAttributes(),
-    data: {
-      sortable: {
-        containerId: "test-container",
-        items: [1, 2, 3],
-        index: 0,
-      },
-    },
+    data: { sortable: { containerId: "test-container", items: [1, 2, 3], index: 0 } },
     rect: { current: null },
     index: 0,
     newIndex: 0,
@@ -110,7 +101,7 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     const draggableItems = document.querySelectorAll("[data-content-id]");
@@ -124,7 +115,7 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     const aiButtons = screen.getAllByRole("button", { name: "AI Actions" });
@@ -143,13 +134,7 @@ describe("ContentList - simple drag visuals", () => {
 
   it("remounts the virtual list when switching libraries to avoid stale row layout cache", () => {
     const textContents: Content[] = [
-      createMockContent({
-        id: 1,
-        library_id: 1,
-        content_type: "text",
-        text_value: "Text item",
-        position: 0,
-      }),
+      createMockContent({ id: 1, library_id: 1, content_type: "text", text_value: "Text item", position: 0 }),
     ];
     const imageContents: Content[] = [
       createMockContent({
@@ -164,22 +149,22 @@ describe("ContentList - simple drag visuals", () => {
     const { rerender } = render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={textContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     const firstListElement = document.querySelector(
-      '[data-testid="draggable-content-list-container"] .scrollbar-hide'
+      '[data-testid="draggable-content-list-container"] .scrollbar-hide',
     ) as HTMLElement | null;
     expect(firstListElement).toBeTruthy();
 
     rerender(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={imageContents} libraryId={2} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     const secondListElement = document.querySelector(
-      '[data-testid="draggable-content-list-container"] .scrollbar-hide'
+      '[data-testid="draggable-content-list-container"] .scrollbar-hide',
     ) as HTMLElement | null;
     expect(secondListElement).toBeTruthy();
     expect(secondListElement).not.toBe(firstListElement);
@@ -195,23 +180,17 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
     const listContainer = screen.getByTestId("draggable-content-list-container");
     expect(listContainer.className).not.toContain("content-hover-suppressed");
 
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
       });
       latestMonitorCallbacks?.onDragMove?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
         over: { id: "library-2" },
       });
     });
@@ -226,10 +205,7 @@ describe("ContentList - simple drag visuals", () => {
 
     act(() => {
       latestMonitorCallbacks?.onDragMove?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
         over: { id: "2-1" },
       });
     });
@@ -265,21 +241,15 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={starredBoundaryContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({
-        active: {
-          id: "3-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "3-1", data: { current: { type: "content", libraryId: 1 } } },
       });
       latestMonitorCallbacks?.onDragMove?.({
-        active: {
-          id: "3-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "3-1", data: { current: { type: "content", libraryId: 1 } } },
         over: { id: "1-1" },
       });
     });
@@ -310,21 +280,15 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
       });
       latestMonitorCallbacks?.onDragMove?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
         over: { id: "2-1" },
       });
     });
@@ -340,10 +304,7 @@ describe("ContentList - simple drag visuals", () => {
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
       latestMonitorCallbacks?.onDragMove?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
         over: { id: "2-1" },
       });
     });
@@ -355,7 +316,7 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     const listContainer = screen.getByTestId("draggable-content-list-container");
@@ -363,16 +324,10 @@ describe("ContentList - simple drag visuals", () => {
 
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({
-        active: {
-          id: "library-1",
-          data: { current: { type: "library", libraryId: 1 } },
-        },
+        active: { id: "library-1", data: { current: { type: "library", libraryId: 1 } } },
       });
       latestMonitorCallbacks?.onDragMove?.({
-        active: {
-          id: "library-1",
-          data: { current: { type: "library", libraryId: 1 } },
-        },
+        active: { id: "library-1", data: { current: { type: "library", libraryId: 1 } } },
         over: { id: "library-2" },
       });
     });
@@ -383,7 +338,7 @@ describe("ContentList - simple drag visuals", () => {
 
   it("keeps drop line visible after scroll when over target row is virtualized out", () => {
     const longContents: Content[] = Array.from({ length: 24 }, (_, index) =>
-      createMockContent({ id: index + 1, position: index })
+      createMockContent({ id: index + 1, position: index }),
     );
 
     vi.mocked(useSortable).mockImplementation((args: unknown) => {
@@ -394,7 +349,7 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={longContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     const listContainer = screen.getByTestId("draggable-content-list-container");
@@ -416,17 +371,11 @@ describe("ContentList - simple drag visuals", () => {
 
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
         activatorEvent: new MouseEvent("mousedown", { clientY: 180 }),
       });
       latestMonitorCallbacks?.onDragMove?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
         over: { id: "2-1" },
         activatorEvent: new MouseEvent("mousemove", { clientY: 180 }),
         delta: { x: 0, y: 140 },
@@ -456,7 +405,7 @@ describe("ContentList - simple drag visuals", () => {
 
   it("flips drop line direction when drag pointer reverses in virtual fallback mode", () => {
     const longContents: Content[] = Array.from({ length: 24 }, (_, index) =>
-      createMockContent({ id: index + 1, position: index })
+      createMockContent({ id: index + 1, position: index }),
     );
 
     vi.mocked(useSortable).mockImplementation((args: unknown) => {
@@ -467,7 +416,7 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={longContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     const listContainer = screen.getByTestId("draggable-content-list-container");
@@ -489,17 +438,11 @@ describe("ContentList - simple drag visuals", () => {
 
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
         activatorEvent: new MouseEvent("mousedown", { clientY: 180 }),
       });
       latestMonitorCallbacks?.onDragMove?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
         over: { id: "2-1" },
         activatorEvent: new MouseEvent("mousemove", { clientY: 180 }),
         delta: { x: 0, y: 120 },
@@ -515,10 +458,7 @@ describe("ContentList - simple drag visuals", () => {
 
     act(() => {
       latestMonitorCallbacks?.onDragMove?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
         over: { id: "2-1" },
         activatorEvent: new MouseEvent("mousemove", { clientY: 180 }),
         delta: { x: 0, y: -150 },
@@ -538,22 +478,16 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
     const listContainer = screen.getByTestId("draggable-content-list-container");
 
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
       });
       latestMonitorCallbacks?.onDragMove?.({
-        active: {
-          id: "1-1",
-          data: { current: { type: "content", libraryId: 1 } },
-        },
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
         over: { id: "2-1" },
       });
     });
@@ -577,7 +511,7 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     const firstItem = document.querySelector('[data-content-id="1"]') as HTMLElement;
@@ -597,7 +531,7 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     const focusTarget = document.createElement("button");
@@ -619,44 +553,28 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
-    const firstArrowDown = new KeyboardEvent("keydown", {
-      key: "ArrowDown",
-      bubbles: true,
-      cancelable: true,
-    });
+    const firstArrowDown = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
     act(() => {
       window.dispatchEvent(firstArrowDown);
     });
     expect(useContentStore.getState().selectedContentId).toBe(1);
 
-    const secondArrowDown = new KeyboardEvent("keydown", {
-      key: "ArrowDown",
-      bubbles: true,
-      cancelable: true,
-    });
+    const secondArrowDown = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
     act(() => {
       window.dispatchEvent(secondArrowDown);
     });
     expect(useContentStore.getState().selectedContentId).toBe(2);
 
-    const thirdArrowDown = new KeyboardEvent("keydown", {
-      key: "ArrowDown",
-      bubbles: true,
-      cancelable: true,
-    });
+    const thirdArrowDown = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
     act(() => {
       window.dispatchEvent(thirdArrowDown);
     });
     expect(useContentStore.getState().selectedContentId).toBe(3);
 
-    const wrapArrowDown = new KeyboardEvent("keydown", {
-      key: "ArrowDown",
-      bubbles: true,
-      cancelable: true,
-    });
+    const wrapArrowDown = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
     act(() => {
       window.dispatchEvent(wrapArrowDown);
     });
@@ -669,14 +587,10 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
-    const event = new KeyboardEvent("keydown", {
-      key: "ArrowUp",
-      bubbles: true,
-      cancelable: true,
-    });
+    const event = new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true });
     act(() => {
       window.dispatchEvent(event);
     });
@@ -691,14 +605,10 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
-    const event = new KeyboardEvent("keydown", {
-      key: "ArrowDown",
-      bubbles: true,
-      cancelable: true,
-    });
+    const event = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
     act(() => {
       window.dispatchEvent(event);
     });
@@ -713,7 +623,7 @@ describe("ContentList - simple drag visuals", () => {
     render(
       <DndContext onDragEnd={vi.fn()}>
         <ContentList contents={mockContents} libraryId={1} height={360} />
-      </DndContext>
+      </DndContext>,
     );
 
     const input = document.createElement("input");

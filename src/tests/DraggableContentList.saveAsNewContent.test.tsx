@@ -53,15 +53,9 @@ const mockState = vi.hoisted(() => {
     isAnyModalOpen: () => false,
   };
 
-  const dropPlacementStore = {
-    setProjectedDropPlacement: vi.fn(),
-    clearProjectedDropPlacement: vi.fn(),
-  };
+  const dropPlacementStore = { setProjectedDropPlacement: vi.fn(), clearProjectedDropPlacement: vi.fn() };
 
-  const dragSelectionStoreState = {
-    draggedContentIds: [] as number[],
-    sourceLibraryId: null as number | null,
-  };
+  const dragSelectionStoreState = { draggedContentIds: [] as number[], sourceLibraryId: null as number | null };
 
   const selectionStoreState = {
     selectedContentIds: [] as number[],
@@ -103,10 +97,7 @@ const mockState = vi.hoisted(() => {
   };
 });
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-  convertFileSrc: (path: string) => path,
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
 vi.mock("react-window", async () => {
   const React = await vi.importActual<typeof import("react")>("react");
@@ -124,11 +115,7 @@ vi.mock("react-window", async () => {
       scrollToRow: (config: { index: number; align?: string }) => void;
     } | null>;
     rowCount: number;
-    rowComponent: React.ComponentType<{
-      index: number;
-      style: React.CSSProperties;
-      [key: string]: unknown;
-    }>;
+    rowComponent: React.ComponentType<{ index: number; style: React.CSSProperties; [key: string]: unknown }>;
     rowProps?: Record<string, unknown>;
     className?: string;
     defaultHeight?: number;
@@ -140,10 +127,7 @@ vi.mock("react-window", async () => {
         return;
       }
 
-      listRef.current = {
-        element: elementRef.current,
-        scrollToRow: mockState.scrollToRowMock,
-      };
+      listRef.current = { element: elementRef.current, scrollToRow: mockState.scrollToRowMock };
 
       return () => {
         if (listRef.current?.element === elementRef.current) {
@@ -161,9 +145,7 @@ vi.mock("react-window", async () => {
     );
   };
 
-  return {
-    List,
-  };
+  return { List };
 });
 
 vi.mock("../api/tauri", () => ({
@@ -175,10 +157,7 @@ vi.mock("../components/AiActions", () => ({
   resolveAiMenuOptions: () => [],
   default: React.forwardRef<
     HTMLButtonElement,
-    {
-      content: Content;
-      onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
-    }
+    { content: Content; onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void> }
   >((props, ref) => (
     <button
       ref={ref}
@@ -186,9 +165,7 @@ vi.mock("../components/AiActions", () => ({
       data-testid={`save-as-new-${props.content.id}`}
       onClick={(event) => {
         event.stopPropagation();
-        void props
-          .onSaveAsNewContent?.("AI generated result", props.content.library_id)
-          .catch(() => {});
+        void props.onSaveAsNewContent?.("AI generated result", props.content.library_id).catch(() => {});
       }}
     >
       Save as New Content
@@ -205,17 +182,11 @@ vi.mock("../store", () => ({
   useModalStore: (selector?: (state: typeof mockState.modalStoreState) => unknown) => {
     return selector ? selector(mockState.modalStoreState) : mockState.modalStoreState;
   },
-  useProjectedDropPlacementStore: (
-    selector: (state: typeof mockState.dropPlacementStore) => unknown,
-  ) => {
+  useProjectedDropPlacementStore: (selector: (state: typeof mockState.dropPlacementStore) => unknown) => {
     return selector(mockState.dropPlacementStore);
   },
-  useContentDragSelectionStore: (
-    selector?: (state: typeof mockState.dragSelectionStoreState) => unknown,
-  ) => {
-    return selector
-      ? selector(mockState.dragSelectionStoreState)
-      : mockState.dragSelectionStoreState;
+  useContentDragSelectionStore: (selector?: (state: typeof mockState.dragSelectionStoreState) => unknown) => {
+    return selector ? selector(mockState.dragSelectionStoreState) : mockState.dragSelectionStoreState;
   },
   useSelectionStore: (selector?: (state: typeof mockState.selectionStoreState) => unknown) => {
     return selector ? selector(mockState.selectionStoreState) : mockState.selectionStoreState;
@@ -258,38 +229,29 @@ vi.mock("../store/selectedContentSync", () => ({
     mockState.contentStoreState.setSelectedContentId(contentId);
     return [contentId];
   },
-  toggleCtrlSelectedContentInStores: (
-    contentId: number,
-    scope: "content-list" | "search-results",
-  ) => {
+  toggleCtrlSelectedContentInStores: (contentId: number, scope: "content-list" | "search-results") => {
     const currentIds =
-      mockState.selectionStoreState.selectionScope === scope
-        ? mockState.selectionStoreState.selectedContentIds
-        : [];
-    const nextIds = currentIds.includes(contentId)
-      ? currentIds.filter((id) => id !== contentId)
-      : [...currentIds, contentId];
+      mockState.selectionStoreState.selectionScope === scope ? mockState.selectionStoreState.selectedContentIds : [];
+    const nextIds =
+      currentIds.includes(contentId) ? currentIds.filter((id) => id !== contentId) : [...currentIds, contentId];
     mockState.selectionStoreState.selectedContentIds = nextIds;
     mockState.selectionStoreState.selectionScope = nextIds.length > 0 ? scope : null;
     mockState.contentStoreState.setSelectedContentId(nextIds[nextIds.length - 1] ?? null);
     return nextIds;
   },
-  pruneSelectedContentIdsInStores: (
-    validIds: number[],
-    scope: "content-list" | "search-results",
-  ) => {
+  pruneSelectedContentIdsInStores: (validIds: number[], scope: "content-list" | "search-results") => {
     if (mockState.selectionStoreState.selectionScope !== scope) {
       return mockState.selectionStoreState.selectedContentIds;
     }
-    mockState.selectionStoreState.selectedContentIds =
-      mockState.selectionStoreState.selectedContentIds.filter((id) => validIds.includes(id));
+    mockState.selectionStoreState.selectedContentIds = mockState.selectionStoreState.selectedContentIds.filter((id) =>
+      validIds.includes(id),
+    );
     mockState.selectionStoreState.selectionScope =
       mockState.selectionStoreState.selectedContentIds.length > 0 ? scope : null;
     return mockState.selectionStoreState.selectedContentIds;
   },
   toggleSelectedContentIdInStores: (contentId: number) => {
-    const nextSelectedContentId =
-      mockState.contentStoreState.selectedContentId === contentId ? null : contentId;
+    const nextSelectedContentId = mockState.contentStoreState.selectedContentId === contentId ? null : contentId;
     mockState.contentStoreState.setSelectedContentId(nextSelectedContentId);
     return nextSelectedContentId;
   },
@@ -344,30 +306,9 @@ describe("ContentList - Save as New Content sync", () => {
 
   it("updates both stores with shifted positions immediately after save as new", async () => {
     const existingContents = [
-      createMockContent({
-        id: 1,
-        rapid_id: 1,
-        library_id: 1,
-        is_starred: true,
-        position: 0,
-        text_value: "starred",
-      }),
-      createMockContent({
-        id: 2,
-        rapid_id: 2,
-        library_id: 1,
-        is_starred: false,
-        position: 1,
-        text_value: "old A",
-      }),
-      createMockContent({
-        id: 3,
-        rapid_id: 3,
-        library_id: 1,
-        is_starred: false,
-        position: 2,
-        text_value: "old B",
-      }),
+      createMockContent({ id: 1, rapid_id: 1, library_id: 1, is_starred: true, position: 0, text_value: "starred" }),
+      createMockContent({ id: 2, rapid_id: 2, library_id: 1, is_starred: false, position: 1, text_value: "old A" }),
+      createMockContent({ id: 3, rapid_id: 3, library_id: 1, is_starred: false, position: 2, text_value: "old B" }),
     ];
     const newContent = createMockContent({
       id: 99,
@@ -380,14 +321,8 @@ describe("ContentList - Save as New Content sync", () => {
     const refreshedContents = [
       existingContents[0],
       newContent,
-      createMockContent({
-        ...existingContents[1],
-        position: 2,
-      }),
-      createMockContent({
-        ...existingContents[2],
-        position: 3,
-      }),
+      createMockContent({ ...existingContents[1], position: 2 }),
+      createMockContent({ ...existingContents[2], position: 3 }),
     ];
 
     mockState.contentStoreState.contents = [...existingContents];
@@ -438,30 +373,9 @@ describe("ContentList - Save as New Content sync", () => {
 
   it("keeps scroll targeting the new item on follow-up renders after save as new", async () => {
     const existingContents = [
-      createMockContent({
-        id: 1,
-        rapid_id: 1,
-        library_id: 1,
-        is_starred: true,
-        position: 0,
-        text_value: "starred",
-      }),
-      createMockContent({
-        id: 2,
-        rapid_id: 2,
-        library_id: 1,
-        is_starred: false,
-        position: 1,
-        text_value: "old A",
-      }),
-      createMockContent({
-        id: 3,
-        rapid_id: 3,
-        library_id: 1,
-        is_starred: false,
-        position: 2,
-        text_value: "old B",
-      }),
+      createMockContent({ id: 1, rapid_id: 1, library_id: 1, is_starred: true, position: 0, text_value: "starred" }),
+      createMockContent({ id: 2, rapid_id: 2, library_id: 1, is_starred: false, position: 1, text_value: "old A" }),
+      createMockContent({ id: 3, rapid_id: 3, library_id: 1, is_starred: false, position: 2, text_value: "old B" }),
     ];
     const newContent = createMockContent({
       id: 99,
@@ -474,14 +388,8 @@ describe("ContentList - Save as New Content sync", () => {
     const refreshedContents = [
       existingContents[0],
       newContent,
-      createMockContent({
-        ...existingContents[1],
-        position: 2,
-      }),
-      createMockContent({
-        ...existingContents[2],
-        position: 3,
-      }),
+      createMockContent({ ...existingContents[1], position: 2 }),
+      createMockContent({ ...existingContents[2], position: 3 }),
     ];
 
     mockState.contentStoreState.selectedContentId = 2;
@@ -505,30 +413,19 @@ describe("ContentList - Save as New Content sync", () => {
 
     rerender(
       <DndContext onDragEnd={vi.fn()}>
-        <ContentList
-          contents={[...(mockState.appStoreState.contents as Content[])]}
-          libraryId={1}
-          height={360}
-        />
+        <ContentList contents={[...(mockState.appStoreState.contents as Content[])]} libraryId={1} height={360} />
       </DndContext>,
     );
 
     await waitFor(() => {
-      expect(mockState.scrollToRowMock).toHaveBeenLastCalledWith({
-        index: 1,
-        align: "start",
-      });
+      expect(mockState.scrollToRowMock).toHaveBeenLastCalledWith({ index: 1, align: "start" });
     });
 
     mockState.contentStoreState.clearLastAddedContentId();
 
     rerender(
       <DndContext onDragEnd={vi.fn()}>
-        <ContentList
-          contents={[...(mockState.appStoreState.contents as Content[])]}
-          libraryId={1}
-          height={360}
-        />
+        <ContentList contents={[...(mockState.appStoreState.contents as Content[])]} libraryId={1} height={360} />
       </DndContext>,
     );
 
@@ -539,20 +436,8 @@ describe("ContentList - Save as New Content sync", () => {
 
   it("does not mutate stores when create content fails", async () => {
     const existingContents = [
-      createMockContent({
-        id: 10,
-        rapid_id: 10,
-        library_id: 1,
-        position: 0,
-        text_value: "old A",
-      }),
-      createMockContent({
-        id: 11,
-        rapid_id: 11,
-        library_id: 1,
-        position: 1,
-        text_value: "old B",
-      }),
+      createMockContent({ id: 10, rapid_id: 10, library_id: 1, position: 0, text_value: "old A" }),
+      createMockContent({ id: 11, rapid_id: 11, library_id: 1, position: 1, text_value: "old B" }),
     ];
 
     mockState.contentStoreState.contents = [...existingContents];

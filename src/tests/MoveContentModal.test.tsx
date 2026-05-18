@@ -12,17 +12,11 @@ const mockModalState = {
   movingContentIds: [1],
 };
 
-const mockContentState: { contents: Content[] } = {
-  contents: [],
-};
+const mockContentState: { contents: Content[] } = { contents: [] };
 
-const mockAppState: { libraries: Library[] } = {
-  libraries: [],
-};
+const mockAppState: { libraries: Library[] } = { libraries: [] };
 
-const mockLibraryState: { libraries: Library[] } = {
-  libraries: [],
-};
+const mockLibraryState: { libraries: Library[] } = { libraries: [] };
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
@@ -65,9 +59,7 @@ describe("MoveContentModal", () => {
     mockModalState.isMoveContentModalOpen = true;
     mockModalState.movingContentId = 1;
     mockModalState.movingContentIds = [1];
-    mockContentState.contents = [
-      createContent({ id: 1, library_id: 1, text_value: "Text to move" }),
-    ];
+    mockContentState.contents = [createContent({ id: 1, library_id: 1, text_value: "Text to move" })];
     mockAppState.libraries = [createLibrary(1, "Library A"), createLibrary(2, "Library B")];
     mockLibraryState.libraries = [];
   });
@@ -101,10 +93,7 @@ describe("MoveContentModal", () => {
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Move Content" }), {
-      key: "Enter",
-      ctrlKey: true,
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Move Content" }), { key: "Enter", ctrlKey: true });
 
     await waitFor(() => {
       expect(onMoveContent).toHaveBeenCalledWith([1], 2);
@@ -195,18 +184,9 @@ describe("MoveContentModal", () => {
     const scrollContainer = screen.getByRole("radiogroup");
     let scrollTop = 0;
 
-    Object.defineProperty(scrollContainer, "scrollTop", {
-      configurable: true,
-      get: () => scrollTop,
-    });
-    Object.defineProperty(scrollContainer, "scrollHeight", {
-      configurable: true,
-      get: () => 500,
-    });
-    Object.defineProperty(scrollContainer, "clientHeight", {
-      configurable: true,
-      get: () => 220,
-    });
+    Object.defineProperty(scrollContainer, "scrollTop", { configurable: true, get: () => scrollTop });
+    Object.defineProperty(scrollContainer, "scrollHeight", { configurable: true, get: () => 500 });
+    Object.defineProperty(scrollContainer, "clientHeight", { configurable: true, get: () => 220 });
 
     fireEvent.scroll(scrollContainer);
 

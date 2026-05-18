@@ -98,7 +98,7 @@ describe("LibraryDndContext - Same-Library Reorder Flicker", () => {
           onReorderContent={onReorderContent}
         >
           <div data-testid="test-children">Test Content</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Verify component renders
@@ -118,7 +118,7 @@ describe("LibraryDndContext - Same-Library Reorder Flicker", () => {
           onReorderContent={onReorderContent}
         >
           <div data-testid="test-children">Test Content</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // The reorder operation should:
@@ -146,7 +146,7 @@ describe("LibraryDndContext - Same-Library Reorder Flicker", () => {
           onReorderContent={onReorderContent}
         >
           <div data-testid="test-children">Test Content</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // The callback should be set up correctly
@@ -191,10 +191,7 @@ describe("LibraryDndContext - Same-Library Reorder Flicker", () => {
       const reordered = arrayMove(libraryContents, activeIndex, overIndex);
 
       // Update positions
-      const updatedContents = reordered.map((content, idx) => ({
-        ...content,
-        position: idx,
-      }));
+      const updatedContents = reordered.map((content, idx) => ({ ...content, position: idx }));
 
       // Verify positions are sequential
       updatedContents.forEach((content, index) => {
@@ -228,7 +225,7 @@ describe("LibraryDndContext - Same-Library Reorder Flicker", () => {
           onReorderContent={onReorderContent}
         >
           <div data-testid="test-children">Test Content</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Note: We can't directly trigger the drag handler in tests,
@@ -252,7 +249,7 @@ describe("LibraryDndContext - Same-Library Reorder Flicker", () => {
           onReorderContent={onReorderContent}
         >
           <div data-testid="test-children">Test Content</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Verify the component has the callback mechanism
@@ -282,7 +279,7 @@ describe("LibraryDndContext - Same-Library Reorder Flicker", () => {
           onReorderContent={onReorderContent}
         >
           <div data-testid="test-children">Test Content</div>
-        </LibraryDndContext>
+        </LibraryDndContext>,
       );
 
       // Verify component structure

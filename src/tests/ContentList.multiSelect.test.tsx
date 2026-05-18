@@ -11,15 +11,10 @@ import { useSelectionStore } from "../store/useSelectionStore";
 import { useModalStore } from "../store/useModalStore";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-  convertFileSrc: (path: string) => path,
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
 vi.mock("../utils/insertExecution", async () => {
-  const actual = await vi.importActual<typeof import("../utils/insertExecution")>(
-    "../utils/insertExecution"
-  );
+  const actual = await vi.importActual<typeof import("../utils/insertExecution")>("../utils/insertExecution");
 
   return {
     ...actual,
@@ -60,25 +55,15 @@ describe("ContentList multi-select", () => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
         const currentContents = useAppStore.getState().contents;
-        const target =
-          currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
-        return Promise.resolve({
-          ...target,
-          is_starred: input?.is_starred ?? !target.is_starred,
-          updated_at: 2,
-        });
+        const target = currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
+        return Promise.resolve({ ...target, is_starred: input?.is_starred ?? !target.is_starred, updated_at: 2 });
       }
 
       return Promise.resolve(undefined);
     });
     useSelectionStore.getState().clearSelection();
     useModalStore.getState().closeAllModals();
-    useAppStore.setState({
-      contents,
-      selectedContentId: null,
-      selectedLibraryId: 1,
-      inputMode: "normal",
-    });
+    useAppStore.setState({ contents, selectedContentId: null, selectedLibraryId: 1, inputMode: "normal" });
   });
 
   function renderContentList(customContents = contents) {
@@ -91,13 +76,8 @@ describe("ContentList multi-select", () => {
 
     return render(
       <DndContext onDragEnd={vi.fn()}>
-        <ContentList
-          contents={customContents}
-          libraryId={1}
-          height={360}
-          aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
-        />
-      </DndContext>
+        <ContentList contents={customContents} libraryId={1} height={360} aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG} />
+      </DndContext>,
     );
   }
 
@@ -113,10 +93,7 @@ describe("ContentList multi-select", () => {
 
     fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
     fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
-    fireEvent.contextMenu(actionRow as HTMLElement, {
-      clientX: 160,
-      clientY: 120,
-    });
+    fireEvent.contextMenu(actionRow as HTMLElement, { clientX: 160, clientY: 120 });
 
     return {
       ...renderResult,
@@ -189,14 +166,7 @@ describe("ContentList multi-select", () => {
     fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
     fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
 
-    fireEvent(
-      secondRow as HTMLElement,
-      new MouseEvent("mousedown", {
-        button: 1,
-        bubbles: true,
-        cancelable: true,
-      })
-    );
+    fireEvent(secondRow as HTMLElement, new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true }));
 
     await waitFor(() => {
       expect(executeOrderedContentInsert).toHaveBeenCalledWith([contents[0], contents[1]]);
@@ -220,11 +190,7 @@ describe("ContentList multi-select", () => {
 
     fireEvent(
       selectedFirstRow as HTMLElement,
-      new MouseEvent("mousedown", {
-        button: 1,
-        bubbles: true,
-        cancelable: true,
-      })
+      new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true }),
     );
 
     await waitFor(() => {
@@ -240,13 +206,7 @@ describe("ContentList multi-select", () => {
       useSelectionStore.getState().toggleWithCtrl(1, "content-list");
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
       useAppStore.getState().setSelectedContentId(2);
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "ArrowDown",
-          bubbles: true,
-          cancelable: true,
-        })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([3]);
@@ -260,13 +220,7 @@ describe("ContentList multi-select", () => {
       useSelectionStore.getState().toggleWithCtrl(1, "content-list");
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
       useAppStore.getState().setSelectedContentId(2);
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "Home",
-          bubbles: true,
-          cancelable: true,
-        })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1]);
@@ -275,13 +229,7 @@ describe("ContentList multi-select", () => {
     act(() => {
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
       useAppStore.getState().setSelectedContentId(2);
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "End",
-          bubbles: true,
-          cancelable: true,
-        })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([3]);
@@ -290,63 +238,34 @@ describe("ContentList multi-select", () => {
 
   it("supports PageUp and PageDown jump navigation from empty selection and clamps at boundaries", () => {
     const longContents = Array.from({ length: 15 }, (_, index) =>
-      createContent({
-        id: index + 1,
-        rapid_id: index + 1,
-        text_value: `Item ${index + 1}`,
-        position: index,
-      })
+      createContent({ id: index + 1, rapid_id: index + 1, text_value: `Item ${index + 1}`, position: index }),
     );
 
     renderContentList(longContents);
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "PageDown",
-          bubbles: true,
-          cancelable: true,
-        })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([10]);
     expect(useAppStore.getState().selectedContentId).toBe(10);
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "PageDown",
-          bubbles: true,
-          cancelable: true,
-        })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([15]);
     expect(useAppStore.getState().selectedContentId).toBe(15);
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "PageUp",
-          bubbles: true,
-          cancelable: true,
-        })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([5]);
     expect(useAppStore.getState().selectedContentId).toBe(5);
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "PageUp",
-          bubbles: true,
-          cancelable: true,
-        })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1]);
@@ -355,12 +274,7 @@ describe("ContentList multi-select", () => {
 
   it("collapses multi-selection to a single active item on PageDown navigation", () => {
     const longContents = Array.from({ length: 15 }, (_, index) =>
-      createContent({
-        id: index + 1,
-        rapid_id: index + 1,
-        text_value: `Item ${index + 1}`,
-        position: index,
-      })
+      createContent({ id: index + 1, rapid_id: index + 1, text_value: `Item ${index + 1}`, position: index }),
     );
 
     renderContentList(longContents);
@@ -369,13 +283,7 @@ describe("ContentList multi-select", () => {
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
       useSelectionStore.getState().toggleWithCtrl(3, "content-list");
       useAppStore.getState().setSelectedContentId(3);
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "PageDown",
-          bubbles: true,
-          cancelable: true,
-        })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([13]);
@@ -405,24 +313,9 @@ describe("ContentList multi-select", () => {
 
   it("keeps the current list order when starring a reverse-selected block", async () => {
     const customContents = [
-      createContent({
-        id: 1,
-        rapid_id: 11,
-        text_value: "First item",
-        position: 0,
-      }),
-      createContent({
-        id: 2,
-        rapid_id: 12,
-        text_value: "Second item",
-        position: 1,
-      }),
-      createContent({
-        id: 3,
-        rapid_id: 13,
-        text_value: "Third item",
-        position: 2,
-      }),
+      createContent({ id: 1, rapid_id: 11, text_value: "First item", position: 0 }),
+      createContent({ id: 2, rapid_id: 12, text_value: "Second item", position: 1 }),
+      createContent({ id: 3, rapid_id: 13, text_value: "Third item", position: 2 }),
     ];
     const { container } = renderContentList(customContents);
     const firstRow = container.querySelector('[data-content-id="1"]');
@@ -433,11 +326,7 @@ describe("ContentList multi-select", () => {
 
     fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
     fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
-    fireEvent.click(
-      within(firstRow as HTMLElement).getByRole("button", {
-        name: "Star",
-      })
-    );
+    fireEvent.click(within(firstRow as HTMLElement).getByRole("button", { name: "Star" }));
 
     await waitFor(() => {
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
@@ -466,10 +355,7 @@ describe("ContentList multi-select", () => {
     fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
     fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
 
-    fireEvent.contextMenu(secondRow as HTMLElement, {
-      clientX: 160,
-      clientY: 120,
-    });
+    fireEvent.contextMenu(secondRow as HTMLElement, { clientX: 160, clientY: 120 });
     await screen.findByTestId("content-item-context-menu");
     fireEvent.mouseDown(secondRow as HTMLElement);
     fireEvent.mouseUp(secondRow as HTMLElement);
@@ -493,10 +379,7 @@ describe("ContentList multi-select", () => {
     fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
     fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
 
-    fireEvent.contextMenu(thirdRow as HTMLElement, {
-      clientX: 160,
-      clientY: 160,
-    });
+    fireEvent.contextMenu(thirdRow as HTMLElement, { clientX: 160, clientY: 160 });
     await screen.findByTestId("content-item-context-menu");
     fireEvent.mouseDown(thirdRow as HTMLElement);
     fireEvent.mouseUp(thirdRow as HTMLElement);
@@ -509,9 +392,7 @@ describe("ContentList multi-select", () => {
 
   it("keeps selection after invoking Move from a selected row context menu", async () => {
     const { actionRow, menu } = await renderSelectedContextMenu();
-    const actionButton = within(menu).getByRole("button", {
-      name: "Move to Another Library",
-    });
+    const actionButton = within(menu).getByRole("button", { name: "Move to Another Library" });
     fireEvent.mouseDown(actionButton);
     expectContentListSelectionPreserved();
     fireEvent.click(actionButton);
@@ -523,9 +404,7 @@ describe("ContentList multi-select", () => {
 
   it("keeps selection after invoking Star from a selected row context menu", async () => {
     const { actionRow, menu } = await renderSelectedContextMenu();
-    const actionButton = within(menu).getByRole("button", {
-      name: "Star",
-    });
+    const actionButton = within(menu).getByRole("button", { name: "Star" });
     fireEvent.mouseDown(actionButton);
     expectContentListSelectionPreserved();
     fireEvent.click(actionButton);
@@ -536,27 +415,9 @@ describe("ContentList multi-select", () => {
 
   it("uses neutral star wording in the context menu for mixed selection state", async () => {
     const mixedContents = [
-      createContent({
-        id: 1,
-        rapid_id: 11,
-        text_value: "First item",
-        is_starred: true,
-        position: 0,
-      }),
-      createContent({
-        id: 2,
-        rapid_id: 12,
-        text_value: "Second item",
-        is_starred: false,
-        position: 1,
-      }),
-      createContent({
-        id: 3,
-        rapid_id: 13,
-        text_value: "Third item",
-        is_starred: false,
-        position: 2,
-      }),
+      createContent({ id: 1, rapid_id: 11, text_value: "First item", is_starred: true, position: 0 }),
+      createContent({ id: 2, rapid_id: 12, text_value: "Second item", is_starred: false, position: 1 }),
+      createContent({ id: 3, rapid_id: 13, text_value: "Third item", is_starred: false, position: 2 }),
     ];
     const { container } = renderContentList(mixedContents);
     const firstRow = container.querySelector('[data-content-id="1"]');
@@ -567,17 +428,10 @@ describe("ContentList multi-select", () => {
 
     fireEvent.click(firstRow as HTMLElement, { ctrlKey: true });
     fireEvent.click(secondRow as HTMLElement, { ctrlKey: true });
-    fireEvent.contextMenu(secondRow as HTMLElement, {
-      clientX: 160,
-      clientY: 120,
-    });
+    fireEvent.contextMenu(secondRow as HTMLElement, { clientX: 160, clientY: 120 });
 
     const menu = await screen.findByTestId("content-item-context-menu");
-    expect(
-      within(menu).getByRole("button", {
-        name: "Toggle Star Status",
-      })
-    ).toBeInTheDocument();
+    expect(within(menu).getByRole("button", { name: "Toggle Star Status" })).toBeInTheDocument();
   });
 
   it("keeps selection after invoking Edit from a selected row context menu", async () => {
@@ -610,9 +464,7 @@ describe("ContentList multi-select", () => {
 
   it("keeps selection after invoking AI Actions from a selected row context menu", async () => {
     const { actionRow, menu } = await renderSelectedContextMenu();
-    const actionButton = within(menu).getByRole("button", {
-      name: "AI Actions",
-    });
+    const actionButton = within(menu).getByRole("button", { name: "AI Actions" });
     fireEvent.mouseDown(actionButton);
     expectContentListSelectionPreserved();
     fireEvent.click(actionButton);
@@ -643,13 +495,7 @@ describe("ContentList multi-select", () => {
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
       useSelectionStore.getState().toggleWithCtrl(3, "content-list");
       useAppStore.getState().setSelectedContentId(2);
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "Delete",
-          bubbles: true,
-          cancelable: true,
-        })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
     });
 
     const modalState = useModalStore.getState();

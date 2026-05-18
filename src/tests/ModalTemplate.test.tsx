@@ -1,10 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "./testUtils";
-import ModalTemplate, {
-  ModalActions,
-  ModalButton,
-} from "../components/modals/common/ModalTemplate";
+import ModalTemplate, { ModalActions, ModalButton } from "../components/modals/common/ModalTemplate";
 
 describe("ModalButton", () => {
   it("uses centered row layout for icon + label content", () => {
@@ -86,9 +83,7 @@ describe("ModalTemplate shortcuts", () => {
       </ModalTemplate>,
     );
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "No Close On Enter Modal" }), {
-      key: "Enter",
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "No Close On Enter Modal" }), { key: "Enter" });
 
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -97,19 +92,12 @@ describe("ModalTemplate shortcuts", () => {
     const onConfirmShortcut = vi.fn();
 
     render(
-      <ModalTemplate
-        isOpen
-        onClose={() => {}}
-        title="Plain Enter Modal"
-        onConfirmShortcut={onConfirmShortcut}
-      >
+      <ModalTemplate isOpen onClose={() => {}} title="Plain Enter Modal" onConfirmShortcut={onConfirmShortcut}>
         <input aria-label="Any input" />
       </ModalTemplate>,
     );
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Plain Enter Modal" }), {
-      key: "Enter",
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Plain Enter Modal" }), { key: "Enter" });
 
     expect(onConfirmShortcut).not.toHaveBeenCalled();
   });
@@ -118,20 +106,12 @@ describe("ModalTemplate shortcuts", () => {
     const onConfirmShortcut = vi.fn();
 
     render(
-      <ModalTemplate
-        isOpen
-        onClose={() => {}}
-        title="Shortcut Modal"
-        onConfirmShortcut={onConfirmShortcut}
-      >
+      <ModalTemplate isOpen onClose={() => {}} title="Shortcut Modal" onConfirmShortcut={onConfirmShortcut}>
         <input aria-label="Any input" />
       </ModalTemplate>,
     );
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Shortcut Modal" }), {
-      key: "Enter",
-      ctrlKey: true,
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Shortcut Modal" }), { key: "Enter", ctrlKey: true });
 
     expect(onConfirmShortcut).toHaveBeenCalledTimes(1);
   });
@@ -151,10 +131,7 @@ describe("ModalTemplate shortcuts", () => {
       </ModalTemplate>,
     );
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Disabled Shortcut Modal" }), {
-      key: "Enter",
-      ctrlKey: true,
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Disabled Shortcut Modal" }), { key: "Enter", ctrlKey: true });
 
     expect(onConfirmShortcut).not.toHaveBeenCalled();
   });

@@ -126,10 +126,7 @@ describe("useComboInsert Combined Preview", () => {
   });
 
   it("keeps the first digit in combo mode when - and a number are pressed back to back", () => {
-    const { result } = renderHook(() => ({
-      combo: useComboInsert(),
-      quick: useQuickInsert(),
-    }));
+    const { result } = renderHook(() => ({ combo: useComboInsert(), quick: useQuickInsert() }));
 
     act(() => {
       pressKey("-");
@@ -144,10 +141,7 @@ describe("useComboInsert Combined Preview", () => {
   });
 
   it("does not let combo mode activate while quick insert input is already active", () => {
-    const { result } = renderHook(() => ({
-      combo: useComboInsert(),
-      quick: useQuickInsert(),
-    }));
+    const { result } = renderHook(() => ({ combo: useComboInsert(), quick: useQuickInsert() }));
 
     act(() => {
       pressKey("1");

@@ -23,11 +23,9 @@ describe("NotificationCenter e2e flow", () => {
     render(<NotificationCenter />);
 
     act(() => {
-      useNotificationStore.getState().enqueue({
-        type: "error",
-        message: "Failed to move content: db locked",
-        autoDismissMs: null,
-      });
+      useNotificationStore
+        .getState()
+        .enqueue({ type: "error", message: "Failed to move content: db locked", autoDismissMs: null });
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent("Failed to move content: db locked");
@@ -41,11 +39,7 @@ describe("NotificationCenter e2e flow", () => {
     render(<NotificationCenter />);
 
     act(() => {
-      useNotificationStore.getState().enqueue({
-        type: "info",
-        message: "Manual paste required",
-        autoDismissMs: 1000,
-      });
+      useNotificationStore.getState().enqueue({ type: "info", message: "Manual paste required", autoDismissMs: 1000 });
     });
 
     expect(screen.getByRole("status")).toHaveTextContent("Manual paste required");

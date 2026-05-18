@@ -38,21 +38,12 @@ describe("contentSearch utils", () => {
     }),
   ];
 
-  const libraries = [
-    createLibrary({ id: 1, name: "Work" }),
-    createLibrary({ id: 2, name: "Assets" }),
-  ];
+  const libraries = [createLibrary({ id: 1, name: "Work" }), createLibrary({ id: 2, name: "Assets" })];
   const libraryNamesById = createLibraryNamesById(libraries);
 
   it("detects active search criteria", () => {
     expect(
-      hasActiveContentSearch({
-        query: "",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      }),
+      hasActiveContentSearch({ query: "", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 }),
     ).toBe(false);
 
     expect(
@@ -85,13 +76,7 @@ describe("contentSearch utils", () => {
   it("filters by current library scope and type", () => {
     const result = filterContentsForSearch(
       contents,
-      {
-        query: "",
-        scope: "current",
-        contentTypes: ["text"],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "", scope: "current", contentTypes: ["text"], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -118,13 +103,7 @@ describe("contentSearch utils", () => {
           updated_at: 20,
         }),
       ],
-      {
-        query: "shared",
-        scope: "current",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "shared", scope: "current", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -134,13 +113,7 @@ describe("contentSearch utils", () => {
   it("filters by query and tags", () => {
     const result = filterContentsForSearch(
       contents,
-      {
-        query: "invoice",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: ["work"],
-        selectedLibraryId: 1,
-      },
+      { query: "invoice", scope: "global", contentTypes: [], selectedTags: ["work"], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -150,13 +123,7 @@ describe("contentSearch utils", () => {
   it("does not match by library name when scope is current", () => {
     const result = filterContentsForSearch(
       contents,
-      {
-        query: "assets",
-        scope: "current",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 2,
-      },
+      { query: "assets", scope: "current", contentTypes: [], selectedTags: [], selectedLibraryId: 2 },
       libraryNamesById,
     );
 
@@ -166,13 +133,7 @@ describe("contentSearch utils", () => {
   it("matches by library name when scope is global", () => {
     const result = filterContentsForSearch(
       contents,
-      {
-        query: "assets",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "assets", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -201,13 +162,7 @@ describe("contentSearch utils", () => {
           updated_at: 12,
         }),
       ],
-      {
-        query: "42",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "42", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -227,13 +182,7 @@ describe("contentSearch utils", () => {
 
     const result = filterContentsForSearch(
       [legacyContent],
-      {
-        query: "5",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "5", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -253,14 +202,7 @@ describe("contentSearch utils", () => {
           updated_at: 14,
         }),
       ],
-      {
-        query: "33",
-        scope: "global",
-        contentTypes: [],
-        matchRapidId: false,
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "33", scope: "global", contentTypes: [], matchRapidId: false, selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -279,13 +221,7 @@ describe("contentSearch utils", () => {
           updated_at: 11,
         }),
       ],
-      {
-        query: "",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: ["work", "urgent"],
-        selectedLibraryId: 1,
-      },
+      { query: "", scope: "global", contentTypes: [], selectedTags: ["work", "urgent"], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -295,13 +231,7 @@ describe("contentSearch utils", () => {
   it("supports filtering by multiple content types", () => {
     const result = filterContentsForSearch(
       contents,
-      {
-        query: "",
-        scope: "global",
-        contentTypes: ["text", "image"],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "", scope: "global", contentTypes: ["text", "image"], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -328,13 +258,7 @@ describe("contentSearch utils", () => {
           updated_at: 1,
         }),
       ],
-      {
-        query: "shared",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "shared", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -363,13 +287,7 @@ describe("contentSearch utils", () => {
           position: 0,
         }),
       ],
-      {
-        query: "shared",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "shared", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -398,13 +316,7 @@ describe("contentSearch utils", () => {
           position: 0,
         }),
       ],
-      {
-        query: "shared",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "shared", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -431,13 +343,7 @@ describe("contentSearch utils", () => {
           position: 5,
         }),
       ],
-      {
-        query: "shared",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "shared", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
       {
         libraryOrderById: createLibraryOrderById([
@@ -470,13 +376,7 @@ describe("contentSearch utils", () => {
           position: 5,
         }),
       ],
-      {
-        query: "shared",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "shared", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
       {
         libraryOrderById: createLibraryOrderById([
@@ -512,11 +412,7 @@ describe("contentSearch utils", () => {
         position: 1,
         updated_at: 20,
       }),
-    ].sort((a, b) =>
-      sortContentsForSearchResults(a, b, {
-        mode: "global-search-recent",
-      }),
-    );
+    ].sort((a, b) => sortContentsForSearchResults(a, b, { mode: "global-search-recent" }));
 
     expect(result.map((content) => content.id)).toEqual([22, 21]);
   });
@@ -572,13 +468,7 @@ describe("contentSearch utils", () => {
           position: 0,
         }),
       ],
-      {
-        query: "shared",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "shared", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
     );
 
@@ -605,13 +495,7 @@ describe("contentSearch utils", () => {
           position: 1,
         }),
       ],
-      {
-        query: "shared",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "shared", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
       {
         libraryOrderById: createLibraryOrderById([
@@ -652,13 +536,7 @@ describe("contentSearch utils", () => {
           position: 9,
         }),
       ],
-      {
-        query: "shared",
-        scope: "global",
-        contentTypes: [],
-        selectedTags: [],
-        selectedLibraryId: 1,
-      },
+      { query: "shared", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
       libraryNamesById,
       {
         libraryOrderById: createLibraryOrderById([
@@ -688,12 +566,9 @@ describe("contentSearch utils", () => {
   });
 
   it("treats missing contentTypes as no type filter (legacy-safe)", () => {
-    const filters = {
-      query: "",
-      scope: "global",
-      selectedTags: [],
-      selectedLibraryId: 1,
-    } as unknown as Parameters<typeof hasActiveContentSearch>[0];
+    const filters = { query: "", scope: "global", selectedTags: [], selectedLibraryId: 1 } as unknown as Parameters<
+      typeof hasActiveContentSearch
+    >[0];
 
     expect(hasActiveContentSearch(filters)).toBe(false);
   });

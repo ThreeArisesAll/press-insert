@@ -37,26 +37,17 @@ describe("getStarToggleActionLabel", () => {
   });
 
   it("returns 'Unstar' when all targets are starred", () => {
-    const contents = [
-      createContent({ id: 1, is_starred: true }),
-      createContent({ id: 2, is_starred: true }),
-    ];
+    const contents = [createContent({ id: 1, is_starred: true }), createContent({ id: 2, is_starred: true })];
     expect(getStarToggleActionLabel(contents)).toBe("Unstar");
   });
 
   it("returns 'Star' when all targets are unstarred", () => {
-    const contents = [
-      createContent({ id: 1, is_starred: false }),
-      createContent({ id: 2, is_starred: false }),
-    ];
+    const contents = [createContent({ id: 1, is_starred: false }), createContent({ id: 2, is_starred: false })];
     expect(getStarToggleActionLabel(contents)).toBe("Star");
   });
 
   it("returns 'Toggle Star Status' for mixed star states", () => {
-    const contents = [
-      createContent({ id: 1, is_starred: true }),
-      createContent({ id: 2, is_starred: false }),
-    ];
+    const contents = [createContent({ id: 1, is_starred: true }), createContent({ id: 2, is_starred: false })];
     expect(getStarToggleActionLabel(contents)).toBe("Toggle Star Status");
   });
 
@@ -77,15 +68,11 @@ describe("repositionContentsAfterStarToggles", () => {
       createContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
     ];
 
-    const updated = [
-      createContent({ id: 2, library_id: 1, position: 2, is_starred: true, updated_at: 99 }),
-    ];
+    const updated = [createContent({ id: 2, library_id: 1, position: 2, is_starred: true, updated_at: 99 })];
 
     const result = repositionContentsAfterStarToggles(existing, updated, [2]);
 
-    const libraryContents = result
-      .filter((c) => c.library_id === 1)
-      .sort((a, b) => a.position - b.position);
+    const libraryContents = result.filter((c) => c.library_id === 1).sort((a, b) => a.position - b.position);
 
     expect(libraryContents.map((c) => c.id)).toEqual([2, 1]);
     expect(libraryContents.map((c) => c.position)).toEqual([0, 1]);
@@ -106,9 +93,7 @@ describe("repositionContentsAfterStarToggles", () => {
 
     const result = repositionContentsAfterStarToggles(existing, updated, [2, 3]);
 
-    const libraryContents = result
-      .filter((c) => c.library_id === 1)
-      .sort((a, b) => a.position - b.position);
+    const libraryContents = result.filter((c) => c.library_id === 1).sort((a, b) => a.position - b.position);
 
     expect(libraryContents.map((c) => c.id)).toEqual([2, 3, 1, 4]);
   });
@@ -119,9 +104,7 @@ describe("repositionContentsAfterStarToggles", () => {
       createContent({ id: 10, library_id: 2, position: 0, is_starred: false }),
     ];
 
-    const updated = [
-      createContent({ id: 1, library_id: 1, position: 1, is_starred: false, updated_at: 99 }),
-    ];
+    const updated = [createContent({ id: 1, library_id: 1, position: 1, is_starred: false, updated_at: 99 })];
 
     const result = repositionContentsAfterStarToggles(existing, updated, [1]);
 
@@ -141,9 +124,7 @@ describe("repositionContentsAfterStarToggles", () => {
   it("handles empty target order gracefully", () => {
     const existing = [createContent({ id: 1, library_id: 1, position: 0, is_starred: true })];
 
-    const updated = [
-      createContent({ id: 1, library_id: 1, position: 1, is_starred: false, updated_at: 99 }),
-    ];
+    const updated = [createContent({ id: 1, library_id: 1, position: 1, is_starred: false, updated_at: 99 })];
 
     const result = repositionContentsAfterStarToggles(existing, updated, []);
 

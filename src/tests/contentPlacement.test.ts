@@ -47,13 +47,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
  * Creates an array of mock contents with sequential IDs
  */
 function createMockContents(count: number, libraryId: number = 1): Content[] {
-  return Array.from({ length: count }, (_, i) =>
-    createMockContent({
-      id: i + 1,
-      library_id: libraryId,
-      position: i,
-    })
-  );
+  return Array.from({ length: count }, (_, i) => createMockContent({ id: i + 1, library_id: libraryId, position: i }));
 }
 
 // ============================================================================
@@ -74,11 +68,7 @@ describe("calculateNewContentId", () => {
   });
 
   it("should handle non-sequential IDs", () => {
-    const contents = [
-      createMockContent({ id: 1 }),
-      createMockContent({ id: 5 }),
-      createMockContent({ id: 10 }),
-    ];
+    const contents = [createMockContent({ id: 1 }), createMockContent({ id: 5 }), createMockContent({ id: 10 })];
     const result = calculateNewContentId(contents);
     expect(result).toBe(11);
   });
@@ -119,11 +109,7 @@ describe("isContentIdUnique", () => {
   });
 
   it("should return false when ID exists at any position", () => {
-    const contents = [
-      createMockContent({ id: 5 }),
-      createMockContent({ id: 1 }),
-      createMockContent({ id: 3 }),
-    ];
+    const contents = [createMockContent({ id: 5 }), createMockContent({ id: 1 }), createMockContent({ id: 3 })];
     const result = isContentIdUnique(3, contents);
     expect(result).toBe(false);
   });
@@ -214,10 +200,7 @@ describe("shiftPositions", () => {
   });
 
   it("should handle shifting from position 0", () => {
-    const contents = [
-      createMockContent({ id: 1, position: 0 }),
-      createMockContent({ id: 2, position: 1 }),
-    ];
+    const contents = [createMockContent({ id: 1, position: 0 }), createMockContent({ id: 2, position: 1 })];
     const result = shiftPositions(contents, 0);
     expect(result).toEqual([
       expect.objectContaining({ id: 1, position: 1 }),
@@ -231,10 +214,7 @@ describe("shiftPositions", () => {
   });
 
   it("should not shift when fromPosition is beyond all positions", () => {
-    const contents = [
-      createMockContent({ id: 1, position: 0 }),
-      createMockContent({ id: 2, position: 1 }),
-    ];
+    const contents = [createMockContent({ id: 1, position: 0 }), createMockContent({ id: 2, position: 1 })];
     const result = shiftPositions(contents, 5);
     expect(result).toEqual([
       expect.objectContaining({ id: 1, position: 0 }),
@@ -346,12 +326,7 @@ describe("insertContentWithPositionShift", () => {
       createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false }),
       createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
     ];
-    const newContent = createMockContent({
-      id: 99,
-      library_id: 1,
-      position: 1,
-      is_starred: false,
-    });
+    const newContent = createMockContent({ id: 99, library_id: 1, position: 1, is_starred: false });
 
     const result = insertContentWithPositionShift(existing, newContent);
     const byId = new Map(result.map((content) => [content.id, content]));
@@ -367,11 +342,7 @@ describe("insertContentWithPositionShift", () => {
       createMockContent({ id: 1, library_id: 1, position: 0 }),
       createMockContent({ id: 2, library_id: 2, position: 0 }),
     ];
-    const newContent = createMockContent({
-      id: 50,
-      library_id: 1,
-      position: 0,
-    });
+    const newContent = createMockContent({ id: 50, library_id: 1, position: 0 });
 
     const result = insertContentWithPositionShift(existing, newContent);
     const libraryTwoItem = result.find((content) => content.id === 2);
@@ -384,11 +355,7 @@ describe("insertContentWithPositionShift", () => {
       createMockContent({ id: 8, library_id: 1, position: 0 }),
       createMockContent({ id: 9, library_id: 1, position: 1 }),
     ];
-    const replacement = createMockContent({
-      id: 8,
-      library_id: 1,
-      position: 1,
-    });
+    const replacement = createMockContent({ id: 8, library_id: 1, position: 1 });
 
     const result = insertContentWithPositionShift(existing, replacement);
     const idList = result.map((content) => content.id);
@@ -405,13 +372,7 @@ describe("repositionContentsAfterStarToggle", () => {
       createMockContent({ id: 2, library_id: 1, position: 1, is_starred: true }),
       createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
     ];
-    const updated = createMockContent({
-      id: 3,
-      library_id: 1,
-      position: 2,
-      is_starred: true,
-      updated_at: 99,
-    });
+    const updated = createMockContent({ id: 3, library_id: 1, position: 2, is_starred: true, updated_at: 99 });
 
     const result = repositionContentsAfterStarToggle(existing, updated)
       .filter((content) => content.library_id === 1)
@@ -428,13 +389,7 @@ describe("repositionContentsAfterStarToggle", () => {
       createMockContent({ id: 3, library_id: 1, position: 2, is_starred: false }),
       createMockContent({ id: 9, library_id: 2, position: 0, is_starred: false }),
     ];
-    const updated = createMockContent({
-      id: 2,
-      library_id: 1,
-      position: 1,
-      is_starred: false,
-      updated_at: 99,
-    });
+    const updated = createMockContent({ id: 2, library_id: 1, position: 1, is_starred: false, updated_at: 99 });
 
     const result = repositionContentsAfterStarToggle(existing, updated);
     const libraryOneContents = result

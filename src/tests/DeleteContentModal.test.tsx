@@ -18,24 +18,12 @@ const mockModalState = {
 
 const setContents = vi.fn();
 
-const mockContentState: {
-  contents: Content[];
-  removeContent: typeof removeContent;
-  setContents: typeof setContents;
-} = {
-  contents: [],
-  removeContent,
-  setContents,
-};
+const mockContentState: { contents: Content[]; removeContent: typeof removeContent; setContents: typeof setContents } =
+  { contents: [], removeContent, setContents };
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
-vi.mock("../hooks/useGlobalKeydown", () => ({
-  useGlobalKeydown: vi.fn(),
-  stopGlobalKeydownDispatch: vi.fn(),
-}));
+vi.mock("../hooks/useGlobalKeydown", () => ({ useGlobalKeydown: vi.fn(), stopGlobalKeydownDispatch: vi.fn() }));
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
@@ -76,9 +64,7 @@ describe("DeleteContentModal", () => {
     expect(
       screen.getByText("You are about to delete this content item. This action cannot be undone!"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Warning: This content will be permanently lost after deletion."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Warning: This content will be permanently lost after deletion.")).toBeInTheDocument();
     expect(screen.getByText("Rapid ID: 10")).toBeInTheDocument();
   });
 
@@ -97,10 +83,7 @@ describe("DeleteContentModal", () => {
   it("deletes content when pressing Ctrl+Enter", async () => {
     render(<DeleteContentModal />);
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Delete Content" }), {
-      key: "Enter",
-      ctrlKey: true,
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Delete Content" }), { key: "Enter", ctrlKey: true });
 
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith("delete_content", { id: 1 });
@@ -112,9 +95,7 @@ describe("DeleteContentModal", () => {
   it("does not delete content when pressing Enter without modifiers", async () => {
     render(<DeleteContentModal />);
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Delete Content" }), {
-      key: "Enter",
-    });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Delete Content" }), { key: "Enter" });
 
     await waitFor(() => {
       expect(invoke).not.toHaveBeenCalled();
@@ -136,9 +117,7 @@ describe("DeleteContentModal", () => {
 
     expect(screen.getByText("Delete Content Items")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "You are about to delete these content items. This action cannot be undone!",
-      ),
+      screen.getByText("You are about to delete these content items. This action cannot be undone!"),
     ).toBeInTheDocument();
     expect(screen.getByText("2 selected items")).toBeInTheDocument();
     expect(screen.getByText("Rapid IDs: 22, 11")).toBeInTheDocument();

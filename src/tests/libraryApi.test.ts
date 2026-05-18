@@ -4,9 +4,7 @@ import type { Library } from "../types";
 
 const mockInvoke = vi.fn();
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
 function createLibrary(overrides: Partial<Library> = {}): Library {
   return {
@@ -30,10 +28,7 @@ describe("libraryApi", () => {
   // ==========================================================================
   describe("getAll", () => {
     it("returns all libraries", async () => {
-      const libraries = [
-        createLibrary({ id: 1, name: "Work" }),
-        createLibrary({ id: 2, name: "Personal" }),
-      ];
+      const libraries = [createLibrary({ id: 1, name: "Work" }), createLibrary({ id: 2, name: "Personal" })];
       mockInvoke.mockResolvedValueOnce(libraries);
 
       const result = await libraryApi.getAll();
@@ -106,23 +101,14 @@ describe("libraryApi", () => {
       const result = await libraryApi.create({ name: "New Lib" });
 
       expect(result).toEqual(library);
-      expect(mockInvoke).toHaveBeenCalledWith("create_library", {
-        input: { name: "New Lib", library_type: "custom" },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("create_library", { input: { name: "New Lib", library_type: "custom" } });
     });
 
     it("creates a library with explicit clipboard type", async () => {
-      const library = createLibrary({
-        id: 11,
-        name: "Clipboard History",
-        library_type: "clipboard",
-      });
+      const library = createLibrary({ id: 11, name: "Clipboard History", library_type: "clipboard" });
       mockInvoke.mockResolvedValueOnce(library);
 
-      const result = await libraryApi.create({
-        name: "Clipboard History",
-        library_type: "clipboard",
-      });
+      const result = await libraryApi.create({ name: "Clipboard History", library_type: "clipboard" });
 
       expect(result).toEqual(library);
       expect(mockInvoke).toHaveBeenCalledWith("create_library", {
@@ -137,9 +123,7 @@ describe("libraryApi", () => {
       const result = await libraryApi.create({ name: "Custom", library_type: "custom" });
 
       expect(result).toEqual(library);
-      expect(mockInvoke).toHaveBeenCalledWith("create_library", {
-        input: { name: "Custom", library_type: "custom" },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("create_library", { input: { name: "Custom", library_type: "custom" } });
     });
 
     it("handles empty name string", async () => {
@@ -154,9 +138,7 @@ describe("libraryApi", () => {
     it("propagates backend errors (e.g., duplicate name)", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Library name already exists"));
 
-      await expect(libraryApi.create({ name: "Duplicate" })).rejects.toThrow(
-        "Library name already exists",
-      );
+      await expect(libraryApi.create({ name: "Duplicate" })).rejects.toThrow("Library name already exists");
     });
   });
 
@@ -176,9 +158,7 @@ describe("libraryApi", () => {
 
       expect(result).toEqual(updated);
       expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_library", { id: 5 });
-      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library", {
-        input: { id: 5, name: "New Name" },
-      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library", { input: { id: 5, name: "New Name" } });
       // Should NOT call update_library_position
       expect(mockInvoke).not.toHaveBeenCalledWith("update_library_position", expect.anything());
     });
@@ -195,9 +175,7 @@ describe("libraryApi", () => {
 
       expect(result).toEqual({ ...original, position: 5 });
       expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_library", { id: 5 });
-      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library_position", {
-        input: { id: 5, position: 5 },
-      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library_position", { input: { id: 5, position: 5 } });
       expect(mockInvoke).toHaveBeenNthCalledWith(3, "get_library", { id: 5 });
     });
 
@@ -216,13 +194,9 @@ describe("libraryApi", () => {
 
       expect(result).toEqual(finallyUpdated);
       // Name update
-      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library", {
-        input: { id: 5, name: "New" },
-      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library", { input: { id: 5, name: "New" } });
       // Position update
-      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_library_position", {
-        input: { id: 5, position: 10 },
-      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_library_position", { input: { id: 5, position: 10 } });
       // Final re-fetch
       expect(mockInvoke).toHaveBeenNthCalledWith(4, "get_library", { id: 5 });
     });
@@ -250,9 +224,7 @@ describe("libraryApi", () => {
       const result = await libraryApi.update({ id: 5, name: "" });
 
       expect(result.name).toBe("");
-      expect(mockInvoke).toHaveBeenCalledWith("update_library", {
-        input: { id: 5, name: "" },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("update_library", { input: { id: 5, name: "" } });
     });
 
     it("updates position to 0 (first position)", async () => {
@@ -266,9 +238,7 @@ describe("libraryApi", () => {
       const result = await libraryApi.update({ id: 5, position: 0 });
 
       expect(result.position).toBe(0);
-      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", {
-        input: { id: 5, position: 0 },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", { input: { id: 5, position: 0 } });
     });
 
     it("propagates error when name update fails (previous get_library succeeded)", async () => {
@@ -278,9 +248,7 @@ describe("libraryApi", () => {
         .mockResolvedValueOnce(original) // get_library succeeds
         .mockRejectedValueOnce(new Error("Name is too long")); // update_library fails
 
-      await expect(libraryApi.update({ id: 5, name: "A".repeat(300) })).rejects.toThrow(
-        "Name is too long",
-      );
+      await expect(libraryApi.update({ id: 5, name: "A".repeat(300) })).rejects.toThrow("Name is too long");
     });
 
     it("propagates error when position update fails (name update succeeded)", async () => {
@@ -292,9 +260,7 @@ describe("libraryApi", () => {
         .mockResolvedValueOnce(nameUpdated) // update_library succeeds
         .mockRejectedValueOnce(new Error("Position out of range")); // update_library_position fails
 
-      await expect(libraryApi.update({ id: 5, name: "New", position: 9999 })).rejects.toThrow(
-        "Position out of range",
-      );
+      await expect(libraryApi.update({ id: 5, name: "New", position: 9999 })).rejects.toThrow("Position out of range");
     });
 
     it("propagates error when initial get_library fails", async () => {
@@ -351,15 +317,9 @@ describe("libraryApi", () => {
 
       expect(result).toEqual(libraries);
       // Called in parallel — order within Promise.all is deterministic by Array.map
-      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", {
-        input: { id: 3, position: 0 },
-      });
-      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", {
-        input: { id: 2, position: 1 },
-      });
-      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", {
-        input: { id: 1, position: 2 },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", { input: { id: 3, position: 0 } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", { input: { id: 2, position: 1 } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", { input: { id: 1, position: 2 } });
       expect(mockInvoke).toHaveBeenLastCalledWith("get_libraries");
     });
 
@@ -371,9 +331,7 @@ describe("libraryApi", () => {
       const result = await libraryApi.reorder([1]);
 
       expect(result).toHaveLength(1);
-      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", {
-        input: { id: 1, position: 0 },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", { input: { id: 1, position: 0 } });
     });
 
     it("handles empty array — no position updates, returns all libraries", async () => {
@@ -396,12 +354,8 @@ describe("libraryApi", () => {
 
       expect(result).toEqual(libraries);
       // Both entries are processed — backend receives duplicate positions
-      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", {
-        input: { id: 1, position: 0 },
-      });
-      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", {
-        input: { id: 1, position: 1 },
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", { input: { id: 1, position: 0 } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_library_position", { input: { id: 1, position: 1 } });
     });
 
     it("propagates error when one position update fails", async () => {

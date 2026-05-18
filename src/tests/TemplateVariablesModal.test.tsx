@@ -6,9 +6,7 @@ import { useModalStore } from "../store/useModalStore";
 import { useTemplateVariablesStore } from "../store/useTemplateVariablesStore";
 import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
 
-vi.mock("../utils/templateVariablesDetachedDialog", () => ({
-  requestTemplateVariablesDetached: vi.fn(),
-}));
+vi.mock("../utils/templateVariablesDetachedDialog", () => ({ requestTemplateVariablesDetached: vi.fn() }));
 
 const resetTemplateVariablesStore = () => {
   useTemplateVariablesStore.setState({
@@ -48,10 +46,7 @@ describe("TemplateVariablesModal", () => {
       useTemplateVariablesStore.getState().setDialogMode("detached");
     });
     // Whitespace-only values are now allowed - detached result is accepted directly
-    vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({
-      tone: "  Formal  ",
-      name: "   ",
-    });
+    vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ tone: "  Formal  ", name: "   " });
 
     render(<TemplateVariablesModal />);
 
@@ -62,9 +57,6 @@ describe("TemplateVariablesModal", () => {
     // Dialog is not shown since detached resolved immediately
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    await expect(pending).resolves.toEqual({
-      tone: "Formal",
-      name: "",
-    });
+    await expect(pending).resolves.toEqual({ tone: "Formal", name: "" });
   });
 });

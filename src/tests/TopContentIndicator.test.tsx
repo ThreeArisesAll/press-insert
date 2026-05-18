@@ -18,14 +18,8 @@ const createScrollContainer = (initialScrollTop = 0) => {
     },
     configurable: true,
   });
-  Object.defineProperty(scrollContainer, "scrollHeight", {
-    value: 400,
-    configurable: true,
-  });
-  Object.defineProperty(scrollContainer, "clientHeight", {
-    value: 100,
-    configurable: true,
-  });
+  Object.defineProperty(scrollContainer, "scrollHeight", { value: 400, configurable: true });
+  Object.defineProperty(scrollContainer, "clientHeight", { value: 100, configurable: true });
 
   return {
     scrollContainer,

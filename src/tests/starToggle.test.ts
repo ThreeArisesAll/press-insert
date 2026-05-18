@@ -49,11 +49,9 @@ describe("starToggle utils", () => {
       createContent({ id: 3, text_value: "Third" }),
     ];
 
-    expect(
-      orderSearchResultStarToggleUpdates(contents, "global-search-recent").map(
-        (content) => content.id
-      )
-    ).toEqual([3, 2, 1]);
+    expect(orderSearchResultStarToggleUpdates(contents, "global-search-recent").map((content) => content.id)).toEqual([
+      3, 2, 1,
+    ]);
   });
 
   it("preserves current-library manual order for current-scope search star updates", () => {
@@ -63,10 +61,8 @@ describe("starToggle utils", () => {
       createContent({ id: 3, text_value: "Third" }),
     ];
 
-    expect(
-      orderSearchResultStarToggleUpdates(contents, "current-library-manual").map(
-        (content) => content.id
-      )
-    ).toEqual([1, 2, 3]);
+    expect(orderSearchResultStarToggleUpdates(contents, "current-library-manual").map((content) => content.id)).toEqual(
+      [1, 2, 3],
+    );
   });
 });

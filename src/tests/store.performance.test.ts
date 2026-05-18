@@ -65,12 +65,7 @@ function p95Ms(fn: () => void, iterations: number): number {
 
 describe("Store performance benchmarks", () => {
   beforeEach(() => {
-    useAppStore.setState({
-      libraries: [],
-      contents: [],
-      selectedLibraryId: null,
-      selectedContentId: null,
-    });
+    useAppStore.setState({ libraries: [], contents: [], selectedLibraryId: null, selectedContentId: null });
   });
 
   describe("setContents", () => {
@@ -149,7 +144,7 @@ describe("Store performance benchmarks", () => {
         buildAppLibraryViewData(
           useAppStore.getState().libraries,
           useAppStore.getState().contents,
-          useAppStore.getState().selectedLibraryId
+          useAppStore.getState().selectedLibraryId,
         ).contentCountByLibrary;
       }, 20);
 
@@ -163,11 +158,7 @@ describe("Store performance benchmarks", () => {
       const contents = makeContents(1000, lib0.id);
 
       const ms = p95Ms(() => {
-        useAppStore.setState({
-          libraries: [lib0],
-          contents,
-          selectedLibraryId: lib0.id,
-        });
+        useAppStore.setState({ libraries: [lib0], contents, selectedLibraryId: lib0.id });
       }, 20);
 
       expect(ms).toBeLessThan(10);

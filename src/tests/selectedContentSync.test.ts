@@ -15,16 +15,13 @@ import { useSelectionStore } from "../store/useSelectionStore";
 
 vi.mock("../store/useAppStore", async () => {
   const { create } = await import("zustand");
-  const actual =
-    await vi.importActual<typeof import("../store/useAppStore")>("../store/useAppStore");
+  const actual = await vi.importActual<typeof import("../store/useAppStore")>("../store/useAppStore");
   return actual;
 });
 
 vi.mock("../store/useSelectionStore", async () => {
   const { create } = await import("zustand");
-  const actual = await vi.importActual<typeof import("../store/useSelectionStore")>(
-    "../store/useSelectionStore",
-  );
+  const actual = await vi.importActual<typeof import("../store/useSelectionStore")>("../store/useSelectionStore");
   return actual;
 });
 

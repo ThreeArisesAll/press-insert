@@ -21,8 +21,7 @@ vi.mock("../api/tauri", () => ({
 
 vi.mock("../utils/templateInsert", () => ({
   EMPTY_TEMPLATE_VALUES: {},
-  resolveTemplateValuesForContent: (...args: unknown[]) =>
-    mockResolveTemplateValuesForContent(...args),
+  resolveTemplateValuesForContent: (...args: unknown[]) => mockResolveTemplateValuesForContent(...args),
   resolveTemplateValuesForText: (...args: unknown[]) => mockResolveTemplateValuesForText(...args),
 }));
 
@@ -50,16 +49,8 @@ describe("insertExecution", () => {
     vi.clearAllMocks();
     useAppStore.getState().setAutoAppendComboSpace(true);
     useAppStore.getState().setContents([]);
-    mockCopyAndPasteContent.mockResolvedValue({
-      success: true,
-      message: "ok",
-      needs_manual_paste: false,
-    });
-    mockComboPerformInsertSequence.mockResolvedValue({
-      success: true,
-      message: "ok",
-      needs_manual_paste: false,
-    });
+    mockCopyAndPasteContent.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
     mockResolveTemplateValuesForContent.mockResolvedValue({});
     mockResolveTemplateValuesForText.mockResolvedValue({});
   });
@@ -99,12 +90,7 @@ describe("insertExecution", () => {
 
   it("executes multi-select insert through combo sequence with one template resolution", async () => {
     const first = createContent({ id: 1, text_value: "Alpha" });
-    const second = createContent({
-      id: 2,
-      content_type: "image",
-      text_value: null,
-      image_path: "/tmp/image.png",
-    });
+    const second = createContent({ id: 2, content_type: "image", text_value: null, image_path: "/tmp/image.png" });
     const third = createContent({ id: 3, text_value: "Beta" });
 
     await executeOrderedContentInsert([first, second, third]);
@@ -116,24 +102,14 @@ describe("insertExecution", () => {
         { kind: "image", imagePath: "/tmp/image.png" },
         { kind: "text", text: "Beta" },
       ],
-      {}
+      {},
     );
   });
 
   it("returns null for fully non-insertable ordered media payloads", async () => {
     const result = await executeOrderedContentInsert([
-      createContent({
-        id: 5,
-        content_type: "image",
-        text_value: null,
-        image_path: "   ",
-      }),
-      createContent({
-        id: 6,
-        content_type: "audio",
-        text_value: null,
-        audio_path: "   ",
-      }),
+      createContent({ id: 5, content_type: "image", text_value: null, image_path: "   " }),
+      createContent({ id: 6, content_type: "audio", text_value: null, audio_path: "   " }),
     ]);
 
     expect(result).toBeNull();
@@ -154,11 +130,7 @@ describe("insertExecution", () => {
       parts: [{ kind: "text", text: "Alpha Beta" }],
     });
 
-    expect(result).toEqual({
-      success: false,
-      message: "paste manually",
-      needs_manual_paste: true,
-    });
+    expect(result).toEqual({ success: false, message: "paste manually", needs_manual_paste: true });
   });
 
   it("falls back to app-store lookup for single content execution", async () => {
@@ -181,20 +153,12 @@ describe("insertExecution", () => {
       [3, third],
     ]);
 
-    expect(
-      resolveOrderedSelectionMiddleClickInsert(1, [1, 2, 3], (contentId) =>
-        contentById.get(contentId)
-      )
-    ).toEqual({
+    expect(resolveOrderedSelectionMiddleClickInsert(1, [1, 2, 3], (contentId) => contentById.get(contentId))).toEqual({
       shouldInsertOrderedSelection: true,
       orderedContents: [first, second, third],
     });
 
-    expect(
-      resolveOrderedSelectionMiddleClickInsert(2, [1, 2, 3], (contentId) =>
-        contentById.get(contentId)
-      )
-    ).toEqual({
+    expect(resolveOrderedSelectionMiddleClickInsert(2, [1, 2, 3], (contentId) => contentById.get(contentId))).toEqual({
       shouldInsertOrderedSelection: true,
       orderedContents: [first, second, third],
     });
@@ -208,16 +172,12 @@ describe("insertExecution", () => {
       [2, second],
     ]);
 
-    expect(
-      resolveOrderedSelectionMiddleClickInsert(2, [1], (contentId) => contentById.get(contentId))
-    ).toEqual({
+    expect(resolveOrderedSelectionMiddleClickInsert(2, [1], (contentId) => contentById.get(contentId))).toEqual({
       shouldInsertOrderedSelection: false,
       orderedContents: [],
     });
 
-    expect(
-      resolveOrderedSelectionMiddleClickInsert(2, [1, 3], (contentId) => contentById.get(contentId))
-    ).toEqual({
+    expect(resolveOrderedSelectionMiddleClickInsert(2, [1, 3], (contentId) => contentById.get(contentId))).toEqual({
       shouldInsertOrderedSelection: false,
       orderedContents: [],
     });

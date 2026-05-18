@@ -11,14 +11,7 @@ vi.mock("../components/AiActions", async () => {
   const ReactModule = await import("react");
   const icon = ({ className }: { className?: string }) => <span className={className}>AI</span>;
   const MockAiActions = ReactModule.forwardRef((_props: unknown, ref) => {
-    ReactModule.useImperativeHandle(
-      ref,
-      () => ({
-        runAiActionById: mockRunAiActionById,
-        closeOverlays: vi.fn(),
-      }),
-      []
-    );
+    ReactModule.useImperativeHandle(ref, () => ({ runAiActionById: mockRunAiActionById, closeOverlays: vi.fn() }), []);
 
     return <button type="button">AI trigger</button>;
   });
@@ -72,14 +65,7 @@ describe("ContentItemBody context menu", () => {
           content={createContent()}
           isSelected={false}
           idLabelClassName=""
-          actions={{
-            onToggleStar,
-            onEdit,
-            onInsert,
-            onMove,
-            onDelete,
-            onApplyAiResult: vi.fn(async () => undefined),
-          }}
+          actions={{ onToggleStar, onEdit, onInsert, onMove, onDelete, onApplyAiResult: vi.fn(async () => undefined) }}
           isStarUpdating={false}
           showContentItemTooltip={false}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -87,7 +73,7 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
         />
-      </div>
+      </div>,
     );
 
     const host = container.querySelector("[data-content-id='1']");
@@ -97,11 +83,9 @@ describe("ContentItemBody context menu", () => {
     const menu = screen.getByTestId("content-item-context-menu");
     expect(menu).toBeInTheDocument();
     const scoped = within(menu);
-    expect(
-      scoped
-        .getAllByRole("button")
-        .map((button) => (button.textContent?.trim() ?? "").replace(/>$/, ""))
-    ).toEqual(["Insert", "Star", "Edit", "Move to Another Library", "AI Actions", "Delete"]);
+    expect(scoped.getAllByRole("button").map((button) => (button.textContent?.trim() ?? "").replace(/>$/, ""))).toEqual(
+      ["Insert", "Star", "Edit", "Move to Another Library", "AI Actions", "Delete"],
+    );
     expect(scoped.getByRole("button", { name: "Star" })).toBeInTheDocument();
     expect(scoped.getByRole("button", { name: "Edit" })).toBeInTheDocument();
     expect(scoped.getByRole("button", { name: "Insert" })).toBeInTheDocument();
@@ -134,7 +118,7 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
         />
-      </div>
+      </div>,
     );
 
     const host = container.querySelector("[data-content-id='1']");
@@ -171,7 +155,7 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
         />
-      </div>
+      </div>,
     );
 
     const host = container.querySelector("[data-content-id='1']");
@@ -206,7 +190,7 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
         />
-      </div>
+      </div>,
     );
 
     const host = container.querySelector("[data-content-id='1']");
@@ -297,7 +281,7 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
         />
-      </div>
+      </div>,
     );
 
     const host = container.querySelector("[data-content-id='1']");
@@ -320,9 +304,6 @@ describe("ContentItemBody context menu", () => {
 
     getBoundingClientRectSpy.mockRestore();
     Object.defineProperty(window, "innerWidth", { configurable: true, value: originalInnerWidth });
-    Object.defineProperty(window, "innerHeight", {
-      configurable: true,
-      value: originalInnerHeight,
-    });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: originalInnerHeight });
   });
 });

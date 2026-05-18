@@ -5,9 +5,7 @@ import type { Content, Library, License } from "../types";
 
 const mockInvoke = vi.fn();
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
 vi.mock("../api/license", () => ({
   licenseApi: {
@@ -113,10 +111,7 @@ describe("useAppStore core state transitions", () => {
   it("setLibraries falls back to clipboard library", () => {
     useAppStore.setState({
       selectedLibraryId: 999,
-      contents: [
-        createContent({ id: 100, library_id: 10 }),
-        createContent({ id: 200, library_id: 20 }),
-      ],
+      contents: [createContent({ id: 100, library_id: 10 }), createContent({ id: 200, library_id: 20 })],
     });
 
     useAppStore
@@ -142,10 +137,7 @@ describe("useAppStore core state transitions", () => {
 
     useAppStore
       .getState()
-      .setContents([
-        createContent({ id: 2, library_id: 20 }),
-        createContent({ id: 3, library_id: 10 }),
-      ]);
+      .setContents([createContent({ id: 2, library_id: 20 }), createContent({ id: 3, library_id: 10 })]);
 
     const state = useAppStore.getState();
     expect(state.selectedLibraryId).toBe(20);
@@ -154,10 +146,7 @@ describe("useAppStore core state transitions", () => {
 
   it("setContents clears selectedContentId when the selected item is no longer present", () => {
     useAppStore.setState({
-      contents: [
-        createContent({ id: 1, library_id: 10 }),
-        createContent({ id: 2, library_id: 20 }),
-      ],
+      contents: [createContent({ id: 1, library_id: 10 }), createContent({ id: 2, library_id: 20 })],
       selectedContentId: 2,
     });
 
@@ -175,10 +164,7 @@ describe("useAppStore core state transitions", () => {
         createLibrary({ id: 20, name: "Custom A" }),
       ],
       selectedLibraryId: 20,
-      contents: [
-        createContent({ id: 1, library_id: 20 }),
-        createContent({ id: 2, library_id: 10 }),
-      ],
+      contents: [createContent({ id: 1, library_id: 20 }), createContent({ id: 2, library_id: 10 })],
       selectedContentId: 1,
     });
 
@@ -192,21 +178,13 @@ describe("useAppStore core state transitions", () => {
   });
 
   it("buildAppLibraryViewData derives library list, counts, and current contents in one pass", () => {
-    const clipboardLibrary = createLibrary({
-      id: 10,
-      name: "Clipboard",
-      library_type: "clipboard",
-    });
+    const clipboardLibrary = createLibrary({ id: 10, name: "Clipboard", library_type: "clipboard" });
     const customLibrary = createLibrary({ id: 20, name: "Custom A" });
     const contentA = createContent({ id: 1, library_id: 20 });
     const contentB = createContent({ id: 2, library_id: 20 });
     const contentC = createContent({ id: 3, library_id: 10 });
 
-    const viewData = buildAppLibraryViewData(
-      [clipboardLibrary, customLibrary],
-      [contentA, contentB, contentC],
-      20
-    );
+    const viewData = buildAppLibraryViewData([clipboardLibrary, customLibrary], [contentA, contentB, contentC], 20);
 
     expect(viewData.customLibraryCount).toBe(1);
     expect(viewData.currentContents).toEqual([contentA, contentB]);
@@ -214,18 +192,8 @@ describe("useAppStore core state transitions", () => {
     expect(viewData.contentCountByLibrary.get(20)).toBe(2);
     expect(viewData.libraryById.get(20)).toEqual(customLibrary);
     expect(viewData.libraryListData).toEqual([
-      {
-        id: "10",
-        name: "Clipboard",
-        contentCount: 1,
-        isClipboardHistory: true,
-      },
-      {
-        id: "20",
-        name: "Custom A",
-        contentCount: 2,
-        isClipboardHistory: false,
-      },
+      { id: "10", name: "Clipboard", contentCount: 1, isClipboardHistory: true },
+      { id: "20", name: "Custom A", contentCount: 2, isClipboardHistory: false },
     ]);
   });
 
@@ -234,10 +202,7 @@ describe("useAppStore core state transitions", () => {
     const contentB = createContent({ id: 2, library_id: 20 });
     const contentC = createContent({ id: 3, library_id: 10 });
 
-    expect(getContentsByLibraryId([contentA, contentB, contentC], 10)).toEqual([
-      contentA,
-      contentC,
-    ]);
+    expect(getContentsByLibraryId([contentA, contentB, contentC], 10)).toEqual([contentA, contentC]);
     expect(getContentsByLibraryId([contentA, contentB, contentC], null)).toEqual([]);
   });
 
@@ -247,9 +212,7 @@ describe("useAppStore core state transitions", () => {
 
     await useAppStore.getState().setWindowBehavior("normal");
 
-    expect(mockInvoke).toHaveBeenCalledWith("set_window_behavior", {
-      input: { mode: "normal" },
-    });
+    expect(mockInvoke).toHaveBeenCalledWith("set_window_behavior", { input: { mode: "normal" } });
     expect(useAppStore.getState().windowBehavior).toBe("minimize");
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
@@ -259,9 +222,7 @@ describe("useAppStore core state transitions", () => {
     const firstRequest = createDeferred<void>();
     const secondRequest = createDeferred<void>();
 
-    mockInvoke
-      .mockImplementationOnce(() => firstRequest.promise)
-      .mockImplementationOnce(() => secondRequest.promise);
+    mockInvoke.mockImplementationOnce(() => firstRequest.promise).mockImplementationOnce(() => secondRequest.promise);
 
     const firstCall = useAppStore.getState().setWindowBehavior("normal");
     const secondCall = useAppStore.getState().setWindowBehavior("always-on-top");
@@ -312,10 +273,7 @@ describe("useAppStore core state transitions", () => {
       instance_id: null,
     });
     vi.mocked(licenseApi.getLicenseInfo).mockRejectedValue(new Error("db unavailable"));
-    useAppStore.setState({
-      license: createLicense(),
-      isPremium: true,
-    });
+    useAppStore.setState({ license: createLicense(), isPremium: true });
 
     const result = await useAppStore.getState().activateLicense("ABCD1234EFGH5678IJKL9012");
 

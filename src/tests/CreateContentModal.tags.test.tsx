@@ -10,37 +10,25 @@ const mocked = vi.hoisted(() => {
   const setContentStoreContents = vi.fn();
   const setAppStoreContents = vi.fn();
 
-  const modalState = {
-    isCreateContentModalOpen: true,
-    closeCreateContentModal,
-  };
+  const modalState = { isCreateContentModalOpen: true, closeCreateContentModal };
 
-  const libraryState = {
-    selectedLibraryId: 1,
-  };
+  const libraryState = { selectedLibraryId: 1 };
 
-  const contentStoreState = {
-    contents: [] as unknown[],
-    setLastAddedContentId,
-    setContents: setContentStoreContents,
-  };
+  const contentStoreState = { contents: [] as unknown[], setLastAddedContentId, setContents: setContentStoreContents };
 
-  const appStoreState = {
-    contents: [] as unknown[],
-    setContents: setAppStoreContents,
-  };
+  const appStoreState = { contents: [] as unknown[], setContents: setAppStoreContents };
 
   const useContentStore = Object.assign(
     vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
-      selector ? selector(contentStoreState) : contentStoreState
+      selector ? selector(contentStoreState) : contentStoreState,
     ),
-    { getState: () => contentStoreState }
+    { getState: () => contentStoreState },
   );
   const useAppStore = Object.assign(
     vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
-      selector ? selector(appStoreState) : appStoreState
+      selector ? selector(appStoreState) : appStoreState,
     ),
-    { getState: () => appStoreState }
+    { getState: () => appStoreState },
   );
 
   return {
@@ -55,22 +43,16 @@ const mocked = vi.hoisted(() => {
   };
 });
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
-vi.mock("../utils/tauriEnvironment", () => ({
-  isTauriEnvironment: () => true,
-}));
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
 
-vi.mock("../store/selectedContentSync", () => ({
-  setSelectedContentIdInStores: vi.fn(),
-}));
+vi.mock("../store/selectedContentSync", () => ({ setSelectedContentIdInStores: vi.fn() }));
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mocked.modalState),
   useLibraryStore: vi.fn((selector?: (state: typeof mocked.libraryState) => unknown) =>
-    selector ? selector(mocked.libraryState) : mocked.libraryState
+    selector ? selector(mocked.libraryState) : mocked.libraryState,
   ),
   useContentStore: mocked.useContentStore,
   useAppStore: mocked.useAppStore,
@@ -119,12 +101,8 @@ describe("CreateContentModal tags fallback", () => {
 
     render(<CreateContentModal />);
 
-    fireEvent.change(screen.getByPlaceholderText("Enter text content..."), {
-      target: { value: "Created with tags" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("e.g. work, urgent"), {
-      target: { value: "work" },
-    });
+    fireEvent.change(screen.getByPlaceholderText("Enter text content..."), { target: { value: "Created with tags" } });
+    fireEvent.change(screen.getByPlaceholderText("e.g. work, urgent"), { target: { value: "work" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
@@ -145,9 +123,7 @@ describe("CreateContentModal tags fallback", () => {
     const tagsInput = screen.getByPlaceholderText("e.g. work, urgent");
     expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
 
-    fireEvent.change(tagsInput, {
-      target: { value: "work, urgent" },
-    });
+    fireEvent.change(tagsInput, { target: { value: "work, urgent" } });
 
     fireEvent.click(screen.getByRole("button", { name: /remove/i }));
 

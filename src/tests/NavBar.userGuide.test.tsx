@@ -49,14 +49,7 @@ describe("NavBar quick actions", () => {
 
   it("cycles theme via theme quick button", () => {
     const onThemeChange = vi.fn();
-    render(
-      <NavBar
-        {...createNavBarProps({
-          theme: "light",
-          onThemeChange,
-        })}
-      />
-    );
+    render(<NavBar {...createNavBarProps({ theme: "light", onThemeChange })} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Theme" }));
 
@@ -79,14 +72,7 @@ describe("NavBar quick actions", () => {
 
   it("cycles window behavior from always-on-top back to normal", () => {
     const onWindowBehaviorChange = vi.fn();
-    render(
-      <NavBar
-        {...createNavBarProps({
-          windowBehavior: "always-on-top",
-          onWindowBehaviorChange,
-        })}
-      />
-    );
+    render(<NavBar {...createNavBarProps({ windowBehavior: "always-on-top", onWindowBehaviorChange })} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 

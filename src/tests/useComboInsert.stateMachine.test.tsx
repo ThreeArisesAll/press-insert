@@ -61,11 +61,7 @@ const pressKey = (key: string) => {
 describe("useComboInsert complete state machine", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockComboPerformInsertSequence.mockResolvedValue({
-      success: true,
-      message: "ok",
-      needs_manual_paste: false,
-    });
+    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
     mockResolveTemplateValuesForText.mockResolvedValue({});
 
     act(() => {
@@ -561,11 +557,7 @@ describe("useComboInsert complete state machine", () => {
     // To add more items, user should press Escape to cancel and start fresh.
 
     it("returns to normal state after successful insert", async () => {
-      mockComboPerformInsertSequence.mockResolvedValue({
-        success: true,
-        message: "ok",
-        needs_manual_paste: false,
-      });
+      mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
 
       renderHook(() => useComboInsert());
 

@@ -26,37 +26,23 @@ const baseContent: Content = {
   updated_at: 1,
 };
 
-const modalState = {
-  isEditContentModalOpen: true,
-  closeEditContentModal,
-  editingContentId: 7,
-};
+const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
 
-const contentStoreState = {
-  contents: [baseContent],
-  updateContent,
-};
+const contentStoreState = { contents: [baseContent], updateContent };
 
-const appStoreState = {
-  updateContent: updateAppContent,
-};
+const appStoreState = { updateContent: updateAppContent };
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-  convertFileSrc: (path: string) => path,
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
-vi.mock("../utils/tauriEnvironment", () => ({
-  isTauriEnvironment: () => true,
-}));
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
   useContentStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
-    selector ? selector(contentStoreState) : contentStoreState
+    selector ? selector(contentStoreState) : contentStoreState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
-    selector ? selector(appStoreState) : appStoreState
+    selector ? selector(appStoreState) : appStoreState,
   ),
 }));
 
@@ -69,11 +55,7 @@ describe("EditContentModal tags fallback", () => {
 
     vi.mocked(invoke).mockImplementation(async (command: string) => {
       if (command === "update_content") {
-        return {
-          ...baseContent,
-          text_value: "hello updated",
-          updated_at: 2,
-        };
+        return { ...baseContent, text_value: "hello updated", updated_at: 2 };
       }
       if (command === "set_content_tags") {
         throw new Error("set tags failed");
@@ -86,9 +68,7 @@ describe("EditContentModal tags fallback", () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     render(<EditContentModal />);
 
-    fireEvent.change(screen.getByPlaceholderText("e.g. work, urgent"), {
-      target: { value: "new-tag" },
-    });
+    fireEvent.change(screen.getByPlaceholderText("e.g. work, urgent"), { target: { value: "new-tag" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -99,17 +79,11 @@ describe("EditContentModal tags fallback", () => {
     expect(invoke).toHaveBeenCalledWith("set_content_tags", expect.any(Object));
     expect(updateContent).toHaveBeenCalledWith(
       7,
-      expect.objectContaining({
-        text_value: "hello updated",
-        tags: ["old"],
-      })
+      expect.objectContaining({ text_value: "hello updated", tags: ["old"] }),
     );
     expect(updateAppContent).toHaveBeenCalledWith(
       7,
-      expect.objectContaining({
-        text_value: "hello updated",
-        tags: ["old"],
-      })
+      expect.objectContaining({ text_value: "hello updated", tags: ["old"] }),
     );
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();

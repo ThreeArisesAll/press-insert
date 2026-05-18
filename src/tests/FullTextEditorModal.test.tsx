@@ -25,9 +25,7 @@ describe("FullTextEditorModal", () => {
 
   it("uses the placeholder passed by expanded media note inputs", () => {
     act(() => {
-      useModalStore.setState({
-        longTextEditPlaceholder: "Enter text note...",
-      });
+      useModalStore.setState({ longTextEditPlaceholder: "Enter text note..." });
     });
 
     render(<FullTextEditorModal />);
@@ -59,17 +57,13 @@ describe("FullTextEditorModal", () => {
 
   it("restores textarea focus when the modal is reopened", async () => {
     act(() => {
-      useModalStore.setState({
-        isFullTextEditorModalOpen: false,
-      });
+      useModalStore.setState({ isFullTextEditorModalOpen: false });
     });
 
     render(<FullTextEditorModal />);
 
     act(() => {
-      useModalStore.setState({
-        isFullTextEditorModalOpen: true,
-      });
+      useModalStore.setState({ isFullTextEditorModalOpen: true });
     });
 
     await waitFor(() => {

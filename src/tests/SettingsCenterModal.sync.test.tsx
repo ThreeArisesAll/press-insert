@@ -16,8 +16,7 @@ function getTextareaByValue(matcher: (value: string) => boolean): HTMLTextAreaEl
   const textarea = screen
     .getAllByRole("textbox")
     .find(
-      (element): element is HTMLTextAreaElement =>
-        element instanceof HTMLTextAreaElement && matcher(element.value),
+      (element): element is HTMLTextAreaElement => element instanceof HTMLTextAreaElement && matcher(element.value),
     );
 
   expect(textarea).toBeTruthy();
@@ -78,9 +77,7 @@ describe("SettingsCenterModal sync event", () => {
   it("renders section order with language section between appearance and data management", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
-    const sectionTitles = screen
-      .getAllByRole("heading", { level: 3 })
-      .map((heading) => heading.textContent);
+    const sectionTitles = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
 
     expect(sectionTitles).toEqual([
       "General Settings",
@@ -97,18 +94,10 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    const generalSection = screen.getByRole("heading", {
-      name: "General Settings",
-    }).parentElement;
-    const behaviorSection = screen.getByRole("heading", {
-      name: "Behavior",
-    }).parentElement;
-    const appearanceSection = screen.getAllByRole("heading", {
-      name: "Appearance",
-    })[0].parentElement;
-    const helpSection = screen
-      .getByRole("button", { name: /user guide/i })
-      .closest("div.space-y-4");
+    const generalSection = screen.getByRole("heading", { name: "General Settings" }).parentElement;
+    const behaviorSection = screen.getByRole("heading", { name: "Behavior" }).parentElement;
+    const appearanceSection = screen.getAllByRole("heading", { name: "Appearance" })[0].parentElement;
+    const helpSection = screen.getByRole("button", { name: /user guide/i }).closest("div.space-y-4");
 
     expect(generalSection).toBeTruthy();
     expect(behaviorSection).toBeTruthy();
@@ -116,30 +105,14 @@ describe("SettingsCenterModal sync event", () => {
     expect(helpSection).toBeTruthy();
 
     expect(
-      within(generalSection as HTMLElement).getByRole("switch", {
-        name: "Launch at Startup",
-      }),
+      within(generalSection as HTMLElement).getByRole("switch", { name: "Launch at Startup" }),
     ).toBeInTheDocument();
-    expect(
-      within(behaviorSection as HTMLElement).getByRole("switch", {
-        name: "Auto-Space",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(appearanceSection as HTMLElement).getByRole("switch", {
-        name: "Tooltips",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(helpSection as HTMLElement).getByRole("button", {
-        name: /user guide/i,
-      }),
-    ).toBeInTheDocument();
+    expect(within(behaviorSection as HTMLElement).getByRole("switch", { name: "Auto-Space" })).toBeInTheDocument();
+    expect(within(appearanceSection as HTMLElement).getByRole("switch", { name: "Tooltips" })).toBeInTheDocument();
+    expect(within(helpSection as HTMLElement).getByRole("button", { name: /user guide/i })).toBeInTheDocument();
 
     expect(
-      within(appearanceSection as HTMLElement).queryByRole("button", {
-        name: /user guide/i,
-      }),
+      within(appearanceSection as HTMLElement).queryByRole("button", { name: /user guide/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -161,9 +134,7 @@ describe("SettingsCenterModal sync event", () => {
     expect(autoSpaceKnob?.className).toContain("left-0.5");
     expect(autoSpaceKnob?.className).toContain("translate-x-5");
 
-    const startupSwitch = screen.getByRole("switch", {
-      name: "Launch at Startup",
-    });
+    const startupSwitch = screen.getByRole("switch", { name: "Launch at Startup" });
     const startupKnob = startupSwitch.querySelector("span");
     expect(startupKnob).toBeTruthy();
     expect(startupKnob?.className).toContain("left-0.5");
@@ -200,34 +171,23 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    expect(screen.getByText("Optimize Prompt: Output Format")).toHaveClass(
-      "text-xs",
-      "text-foreground",
-    );
+    expect(screen.getByText("Optimize Prompt: Output Format")).toHaveClass("text-xs", "text-foreground");
     expect(screen.getByText("Optimize Prompt: Output Format")).not.toHaveClass("text-sm");
   });
 
   it("renders TikTok Script provider binding and parameter controls", () => {
-    const props = {
-      ...baseProps(),
-      aiEngineConfig: aiConfigWithProvider(),
-    };
+    const props = { ...baseProps(), aiEngineConfig: aiConfigWithProvider() };
 
     render(<SettingsCenterModal {...props} />);
 
     expect(screen.getAllByText("TikTok Script").length).toBeGreaterThan(0);
     expect(screen.getByText("Duration (seconds)")).toHaveClass("text-xs", "text-foreground");
     expect(screen.getByText("TikTok Script: Tone")).toHaveClass("text-xs", "text-foreground");
-    expect(
-      screen.getByRole("textbox", { name: "TikTok Script system prompt" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "TikTok Script system prompt" })).toBeInTheDocument();
   });
 
   it("renders X Post provider binding and parameter controls", () => {
-    const props = {
-      ...baseProps(),
-      aiEngineConfig: aiConfigWithProvider(),
-    };
+    const props = { ...baseProps(), aiEngineConfig: aiConfigWithProvider() };
 
     render(<SettingsCenterModal {...props} />);
 
@@ -241,9 +201,7 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    const inactiveOption = screen.getByRole("button", {
-      name: "Minimize to Tray",
-    });
+    const inactiveOption = screen.getByRole("button", { name: "Minimize to Tray" });
     const activeOption = screen.getByRole("button", { name: "Normal" });
 
     expect(inactiveOption.className).toMatch(/hover:bg-/);
@@ -253,10 +211,7 @@ describe("SettingsCenterModal sync event", () => {
   });
 
   it("vertically centers provider action button labels", () => {
-    const props = {
-      ...baseProps(),
-      aiEngineConfig: aiConfigWithProvider(),
-    };
+    const props = { ...baseProps(), aiEngineConfig: aiConfigWithProvider() };
     render(<SettingsCenterModal {...props} />);
 
     expect(screen.getByRole("button", { name: "EDIT" })).toHaveClass(
@@ -357,11 +312,7 @@ describe("SettingsCenterModal sync event", () => {
 
     expect(handleAiConfigChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        providers: expect.arrayContaining([
-          expect.objectContaining({
-            provider_type: "openai",
-          }),
-        ]),
+        providers: expect.arrayContaining([expect.objectContaining({ provider_type: "openai" })]),
       }),
     );
 
@@ -381,11 +332,7 @@ describe("SettingsCenterModal sync event", () => {
 
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        providers: expect.arrayContaining([
-          expect.objectContaining({
-            id: "provider-1772971200000",
-          }),
-        ]),
+        providers: expect.arrayContaining([expect.objectContaining({ id: "provider-1772971200000" })]),
         bindings: {
           translation: { instance_id: "provider-1772971200000" },
           writing_improve: { instance_id: "provider-1772971200000" },
@@ -407,10 +354,7 @@ describe("SettingsCenterModal sync event", () => {
       ...baseProps(),
       aiEngineConfig: {
         ...aiConfigWithProvider(),
-        bindings: {
-          ...DEFAULT_AI_ENGINE_CONFIG.bindings,
-          translation: { instance_id: "provider-1" },
-        },
+        bindings: { ...DEFAULT_AI_ENGINE_CONFIG.bindings, translation: { instance_id: "provider-1" } },
       },
     };
 
@@ -479,10 +423,7 @@ describe("SettingsCenterModal sync event", () => {
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         function_params: expect.objectContaining({
-          tiktok_script: expect.objectContaining({
-            duration: "60s",
-            tone: "persuasive",
-          }),
+          tiktok_script: expect.objectContaining({ duration: "60s", tone: "persuasive" }),
         }),
       }),
     );
@@ -505,10 +446,7 @@ describe("SettingsCenterModal sync event", () => {
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         function_params: expect.objectContaining({
-          x_post: expect.objectContaining({
-            tone: "professional",
-            max_length: "220",
-          }),
+          x_post: expect.objectContaining({ tone: "professional", max_length: "220" }),
         }),
       }),
     );
@@ -523,10 +461,7 @@ describe("SettingsCenterModal sync event", () => {
       ...baseProps(),
       aiEngineConfig: {
         ...aiConfigWithProvider(),
-        bindings: {
-          ...DEFAULT_AI_ENGINE_CONFIG.bindings,
-          tiktok_script: { instance_id: "provider-1" },
-        },
+        bindings: { ...DEFAULT_AI_ENGINE_CONFIG.bindings, tiktok_script: { instance_id: "provider-1" } },
       },
     };
 
@@ -538,9 +473,7 @@ describe("SettingsCenterModal sync event", () => {
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         providers: [],
-        bindings: expect.objectContaining({
-          tiktok_script: { instance_id: null },
-        }),
+        bindings: expect.objectContaining({ tiktok_script: { instance_id: null } }),
       }),
     );
 
@@ -554,10 +487,7 @@ describe("SettingsCenterModal sync event", () => {
       ...baseProps(),
       aiEngineConfig: {
         ...aiConfigWithProvider(),
-        bindings: {
-          ...DEFAULT_AI_ENGINE_CONFIG.bindings,
-          x_post: { instance_id: "provider-1" },
-        },
+        bindings: { ...DEFAULT_AI_ENGINE_CONFIG.bindings, x_post: { instance_id: "provider-1" } },
       },
     };
 
@@ -567,12 +497,7 @@ describe("SettingsCenterModal sync event", () => {
     vi.advanceTimersByTime(300);
 
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        providers: [],
-        bindings: expect.objectContaining({
-          x_post: { instance_id: null },
-        }),
-      }),
+      expect.objectContaining({ providers: [], bindings: expect.objectContaining({ x_post: { instance_id: null } }) }),
     );
 
     vi.useRealTimers();
@@ -597,12 +522,8 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
 
-    const restoreButtons = screen.getAllByRole("button", {
-      name: "Restore Default",
-    });
-    const enabledRestoreButton = restoreButtons.find(
-      (button) => !(button as HTMLButtonElement).disabled,
-    );
+    const restoreButtons = screen.getAllByRole("button", { name: "Restore Default" });
+    const enabledRestoreButton = restoreButtons.find((button) => !(button as HTMLButtonElement).disabled);
     expect(enabledRestoreButton).toBeTruthy();
 
     fireEvent.click(enabledRestoreButton as HTMLButtonElement);
@@ -614,9 +535,7 @@ describe("SettingsCenterModal sync event", () => {
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         function_params: expect.objectContaining({
-          translation: expect.objectContaining({
-            system_prompt_override: null,
-          }),
+          translation: expect.objectContaining({ system_prompt_override: null }),
         }),
       }),
     );
@@ -631,18 +550,14 @@ describe("SettingsCenterModal sync event", () => {
 
     render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Translation system prompt" }), {
-      target: { value: "   " },
-    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Translation system prompt" }), { target: { value: "   " } });
 
     vi.advanceTimersByTime(300);
 
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         function_params: expect.objectContaining({
-          translation: expect.objectContaining({
-            system_prompt_override: null,
-          }),
+          translation: expect.objectContaining({ system_prompt_override: null }),
         }),
       }),
     );
@@ -657,18 +572,14 @@ describe("SettingsCenterModal sync event", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add Custom Function" }));
 
     const userTemplateInput = getTextareaByValue((value) => value.includes("{{input}}"));
-    fireEvent.change(userTemplateInput, {
-      target: { value: "Rewrite {{input}} for {{tone}}" },
-    });
+    fireEvent.change(userTemplateInput, { target: { value: "Rewrite {{input}} for {{tone}}" } });
 
     expect(screen.getByText(/Detected:\s*input,\s*tone/i)).toBeInTheDocument();
     expect(screen.getByText(/Runtime input required:\s*tone/i)).toBeInTheDocument();
     expect(screen.getByText(/Resolved by defaults:\s*none/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Default for tone")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByPlaceholderText("Default for tone"), {
-      target: { value: "friendly" },
-    });
+    fireEvent.change(screen.getByPlaceholderText("Default for tone"), { target: { value: "friendly" } });
 
     expect(screen.getByText(/Runtime input required:\s*none/i)).toBeInTheDocument();
     expect(screen.getByText(/Resolved by defaults:\s*tone/i)).toBeInTheDocument();
@@ -684,9 +595,7 @@ describe("SettingsCenterModal sync event", () => {
 
     expect(screen.getByDisplayValue(/Rewrite Assistant/i)).toBeInTheDocument();
     expect(
-      screen.getByDisplayValue(
-        "Rewrite the current content with clearer wording while preserving meaning.",
-      ),
+      screen.getByDisplayValue("Rewrite the current content with clearer wording while preserving meaning."),
     ).toBeInTheDocument();
     expect(
       screen.getByDisplayValue(
@@ -697,9 +606,7 @@ describe("SettingsCenterModal sync event", () => {
     const userTemplateInput = getTextareaByValue((value) =>
       value.includes("Rewrite the following text while keeping its original meaning"),
     );
-    expect(normalizeNewlines(userTemplateInput.value)).toBe(
-      DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE,
-    );
+    expect(normalizeNewlines(userTemplateInput.value)).toBe(DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE);
   });
 
   it("does not auto-bind a new custom function when multiple providers exist", () => {
@@ -735,13 +642,7 @@ describe("SettingsCenterModal sync event", () => {
     vi.advanceTimersByTime(300);
 
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        custom_functions: [
-          expect.objectContaining({
-            provider_instance_id: null,
-          }),
-        ],
-      }),
+      expect.objectContaining({ custom_functions: [expect.objectContaining({ provider_instance_id: null })] }),
     );
 
     vi.useRealTimers();
@@ -763,10 +664,7 @@ describe("SettingsCenterModal sync event", () => {
             provider_instance_id: null,
             system_prompt_template: "You are a {{tone}} editor.",
             user_prompt_template: "Rewrite {{input}} for {{tone}} and {{audience}}",
-            variable_defaults: {
-              tone: "friendly",
-              audience: "founders",
-            },
+            variable_defaults: { tone: "friendly", audience: "founders" },
           },
         ],
       },
@@ -783,13 +681,7 @@ describe("SettingsCenterModal sync event", () => {
 
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        custom_functions: [
-          expect.objectContaining({
-            variable_defaults: {
-              tone: "friendly",
-            },
-          }),
-        ],
+        custom_functions: [expect.objectContaining({ variable_defaults: { tone: "friendly" } })],
       }),
     );
 
@@ -822,19 +714,14 @@ describe("SettingsCenterModal sync event", () => {
     render(<SettingsCenterModal {...props} />);
 
     expect(screen.getByText(/User template does not reference/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/This function stays disabled until the template references/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/This function stays disabled until the template references/i)).toBeInTheDocument();
 
     vi.advanceTimersByTime(300);
 
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         custom_functions: [
-          expect.objectContaining({
-            enabled: false,
-            user_prompt_template: "Rewrite this for founders.",
-          }),
+          expect.objectContaining({ enabled: false, user_prompt_template: "Rewrite this for founders." }),
         ],
       }),
     );
@@ -846,9 +733,7 @@ describe("SettingsCenterModal sync event", () => {
       target: { value: "Rewrite {{input}} for founders." },
     });
 
-    expect(
-      screen.queryByText(/This function stays disabled until the template references/i),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/This function stays disabled until the template references/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "DISABLED" })).not.toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "DISABLED" }));
@@ -857,10 +742,7 @@ describe("SettingsCenterModal sync event", () => {
     expect(handleAiConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         custom_functions: [
-          expect.objectContaining({
-            enabled: true,
-            user_prompt_template: "Rewrite {{input}} for founders.",
-          }),
+          expect.objectContaining({ enabled: true, user_prompt_template: "Rewrite {{input}} for founders." }),
         ],
       }),
     );
@@ -918,9 +800,7 @@ describe("SettingsCenterModal sync event", () => {
       expect(handleAiConfigChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           function_params: expect.objectContaining({
-            translation: expect.objectContaining({
-              target_languages_priority: ["en", "zh", "ja", "fr"],
-            }),
+            translation: expect.objectContaining({ target_languages_priority: ["en", "zh", "ja", "fr"] }),
           }),
         }),
       );
@@ -949,9 +829,7 @@ describe("SettingsCenterModal sync event", () => {
       expect(handleAiConfigChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           function_params: expect.objectContaining({
-            translation: expect.objectContaining({
-              target_languages_priority: ["en", "zh-CN", "ja"],
-            }),
+            translation: expect.objectContaining({ target_languages_priority: ["en", "zh-CN", "ja"] }),
           }),
         }),
       );
@@ -1010,9 +888,7 @@ describe("SettingsCenterModal sync event", () => {
       expect(handleAiConfigChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           function_params: expect.objectContaining({
-            translation: expect.objectContaining({
-              target_languages_priority: [],
-            }),
+            translation: expect.objectContaining({ target_languages_priority: [] }),
           }),
         }),
       );
