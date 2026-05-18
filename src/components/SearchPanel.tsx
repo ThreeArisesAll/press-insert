@@ -61,7 +61,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
     hasActiveContentTypeFilter ||
     selectedTags.length > 0 ||
     hasActiveRapidIdFilter;
-  const filterButtonCornerClass = hasActiveFilters ? "rounded-r-lg" : "rounded-lg";
+  const filterButtonCornerClass = hasActiveFilters ? "rounded-r-xl" : "rounded-xl";
 
   const selectedTagsSet = useMemo(() => new Set(selectedTags), [selectedTags]);
 
@@ -149,7 +149,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="h-10 min-w-[80px] px-3 rounded-l-lg text-xs font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap perfect-flat"
+              className="h-10 min-w-[80px] px-3 rounded-l-xl text-sm font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap perfect-flat border border-border/20"
             >
               {t("search.reset")}
             </button>
@@ -161,7 +161,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
               onClick={() => setIsFilterOpen((prev) => !prev)}
               aria-label={t("search.toggleFilters")}
               aria-expanded={isFilterOpen}
-              className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-xs font-semibold transition-colors duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap perfect-flat ${
+              className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-sm font-semibold transition-colors duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap perfect-flat border border-border/20 ${
                 isFilterOpen || hasActiveFilters
                   ? "bg-secondary text-background"
                   : "bg-surface text-foreground hover:bg-surface-variant"
