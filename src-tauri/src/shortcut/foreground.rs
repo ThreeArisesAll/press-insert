@@ -1,7 +1,5 @@
-use crate::insert_session::{
-    ForegroundWindowInfo, ShortcutGlobalState,
-};
-use crate::shortcut::types::{APP_WINDOW_TITLE_SUBSTR, FocusAnchorRect};
+use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
+use crate::shortcut::types::{FocusAnchorRect, APP_WINDOW_TITLE_SUBSTR};
 
 #[cfg(windows)]
 fn parse_window_handle_to_hwnd(
@@ -398,7 +396,9 @@ end tell"#,
 
     String::from_utf8(output.stdout)
         .ok()
-        .and_then(|raw_title| crate::insert_session::normalize_window_title(Some(raw_title.as_str())))
+        .and_then(|raw_title| {
+            crate::insert_session::normalize_window_title(Some(raw_title.as_str()))
+        })
         .is_some()
 }
 
@@ -427,8 +427,12 @@ fn get_macos_foreground_snapshot() -> Option<MacOsForegroundSnapshot> {
         let localized_name: id = msg_send![application, localizedName];
 
         let snapshot = MacOsForegroundSnapshot {
-            bundle_identifier: crate::insert_session::trim_non_empty(nsstring_to_string(bundle_identifier).as_deref()),
-            localized_name: crate::insert_session::trim_non_empty(nsstring_to_string(localized_name).as_deref()),
+            bundle_identifier: crate::insert_session::trim_non_empty(
+                nsstring_to_string(bundle_identifier).as_deref(),
+            ),
+            localized_name: crate::insert_session::trim_non_empty(
+                nsstring_to_string(localized_name).as_deref(),
+            ),
             process_id,
             focused_window_title: macos_front_window_title(),
         };
@@ -645,7 +649,8 @@ pub(crate) fn is_focus_confirmation_supported(state: &ShortcutGlobalState) -> bo
 
 #[cfg(target_os = "macos")]
 pub(crate) fn is_focus_confirmation_supported(state: &ShortcutGlobalState) -> bool {
-    let previous_has_handle = crate::insert_session::previous_window_has_strong_target(state).unwrap_or(false);
+    let previous_has_handle =
+        crate::insert_session::previous_window_has_strong_target(state).unwrap_or(false);
     if !previous_has_handle {
         return false;
     }

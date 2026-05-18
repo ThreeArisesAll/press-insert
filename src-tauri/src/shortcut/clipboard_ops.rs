@@ -20,7 +20,9 @@ pub(crate) fn preferred_clipboard_write_mode(part: &InsertPart) -> ClipboardWrit
     }
 }
 
-pub(crate) fn copy_image_to_clipboard_with_mode(image_path: &str) -> Result<ClipboardWriteMode, String> {
+pub(crate) fn copy_image_to_clipboard_with_mode(
+    image_path: &str,
+) -> Result<ClipboardWriteMode, String> {
     if image_path.trim().is_empty() {
         return Err("Image path is empty".to_string());
     }
@@ -215,8 +217,8 @@ pub(crate) fn copy_file_path_to_file_list_clipboard_windows(file_path: &str) -> 
         return Err(format!("File not found: {}", file_path));
     }
 
-    let canonical_path =
-        std::fs::canonicalize(source_path).map_err(|e| format!("Failed to resolve file path: {}", e))?;
+    let canonical_path = std::fs::canonicalize(source_path)
+        .map_err(|e| format!("Failed to resolve file path: {}", e))?;
     let canonical = canonical_path.to_string_lossy().to_string();
     let file_list = [canonical.as_str()];
 
@@ -291,8 +293,8 @@ pub(crate) fn is_clipboard_ready_for_content(
     content: &crate::database::Content,
     use_file_list_clipboard_for_file: bool,
 ) -> bool {
+    use crate::shortcut::types::prepare_insert_part_from_content;
     use std::collections::HashMap;
-    use crate::shortcut::types::{prepare_insert_part_from_content, InsertPart};
 
     let template_values = HashMap::new();
     let part = match prepare_insert_part_from_content(content, &template_values) {
@@ -338,7 +340,7 @@ async fn wait_for_condition_with_poll(
     false
 }
 
-pub(crate) struct ClipboardMonitoringPauseGuard {
+pub struct ClipboardMonitoringPauseGuard {
     resume_needed: bool,
     log_prefix: String,
 }

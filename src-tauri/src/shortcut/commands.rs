@@ -1,0 +1,599 @@
+use crate::insert_session::{
+    derive_focus_target, end_main_window_input_flow, ensure_insert_session_available,
+    ForegroundWindowInfo, InsertSessionOwner, ShortcutGlobalState,
+};
+use crate::shortcut::clipboard_ops::{copy_to_clipboard_internal, ClipboardMonitoringPauseGuard};
+use crate::shortcut::foreground::{
+    get_foreground_window_info_internal, previous_window_snapshot,
+    update_previous_window_from_observed,
+};
+use crate::shortcut::insert_flow::{
+    activate_main_window_input_flow, begin_main_window_insert_guard, execute_insert_sequence,
+    log_stage_timing, prepare_main_window_insert,
+};
+use crate::shortcut::paste::simulate_paste_for_app;
+use crate::shortcut::types::{
+    build_insert_success_result, build_manual_paste_result, detect_insert_runtime_context,
+    get_insert_flow_thresholds, load_paste_hotkey_mode_from_db, prepare_combo_insert_parts,
+    prepare_insert_part_from_content, should_skip_insert_part_copy_error,
+    should_skip_media_prepare_error, ClipboardWriteMode, CopyPasteResult, FocusAnchorContext,
+    FocusAnchorRect, FocusPreparationOptions, InsertFlowKind, InsertPartInput,
+};
+use std::collections::HashMap;
+use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+
+#[tauri::command]
+pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, String> {
+    let shortcut_manager = app_handle.global_shortcut();
+
+    if shortcut_manager.is_registered(Shortcut::new(
+        None,
+        tauri_plugin_global_shortcut::Code::Insert,
+    )) {
+        eprintln!("[Shortcut] Insert key shortcut already registered, skipping");
+        return Ok(true);
+    }
+
+    shortcut_manager
+        .on_shortcut(
+            Shortcut::new(None, tauri_plugin_global_shortcut::Code::Insert),
+            move |app, _shortcut, event| {
+                if event.state == ShortcutState::Pressed {
+                    if let Err(e) = app.emit("insert_key_pressed", ()) {
+                        eprintln!("Failed to emit insert_key_pressed event: {}", e);
+                    }
+                }
+            },
+        )
+        .map_err(|e| format!("Failed to register Insert shortcut: {}", e))?;
+
+    eprintln!("[Shortcut] Insert key shortcut registered successfully");
+    Ok(true)
+}
+
+#[tauri::command]
+pub async fn unregister_insert_shortcut(app_handle: AppHandle) -> Result<bool, String> {
+    let shortcut = Shortcut::new(None, tauri_plugin_global_shortcut::Code::Insert);
+
+    app_handle
+        .global_shortcut()
+        .unregister(shortcut)
+        .map_err(|e| format!("Failed to unregister Insert shortcut: {}", e))?;
+
+    Ok(true)
+}
+
+#[tauri::command]
+pub async fn show_insert_window(
+    app_handle: AppHandle,
+    state: State<'_, ShortcutGlobalState>,
+) -> Result<ForegroundWindowInfo, String> {
+    eprintln!("[show_insert_window] *** Starting show operation ***");
+    let observed_foreground = get_foreground_window_info_internal();
+    let foreground_info =
+        update_previous_window_from_observed(&state, observed_foreground, "[show_insert_window]")?;
+    eprintln!(
+        "[show_insert_window] Previous window: {:?}",
+        foreground_info.window_title
+    );
+
+    let window = app_handle
+        .get_webview_window("main")
+        .ok_or("Main window not found")?;
+
+    let should_always_on_top = {
+        let window_state = app_handle.state::<crate::window::WindowState>();
+        let behavior_mode = window_state
+            .behavior_mode
+            .lock()
+            .map_err(|e| format!("Failed to lock window state: {}", e))?;
+        let is_always_on_top = matches!(
+            *behavior_mode,
+            crate::window::WindowBehaviorMode::AlwaysOnTop
+        );
+        eprintln!(
+            "[show_insert_window] Current behavior mode: {:?} (always_on_top: {})",
+            *behavior_mode, is_always_on_top
+        );
+        is_always_on_top
+    };
+
+    activate_main_window_input_flow(
+        &state,
+        derive_focus_target(&foreground_info),
+        || -> Result<(), String> {
+            crate::window::restore_main_window_for_interaction(
+                &app_handle,
+                "[show_insert_window]",
+            )?;
+
+            if should_always_on_top {
+                window
+                    .set_always_on_top(true)
+                    .map_err(|e| format!("Failed to set always on top: {}", e))?;
+            }
+
+            Ok(())
+        },
+    )?;
+
+    eprintln!("[show_insert_window] *** Window shown successfully ***");
+
+    Ok(foreground_info)
+}
+
+#[tauri::command]
+pub async fn hide_insert_window(
+    app_handle: AppHandle,
+    state: State<'_, ShortcutGlobalState>,
+) -> Result<bool, String> {
+    let window = app_handle
+        .get_webview_window("main")
+        .ok_or("Main window not found")?;
+
+    let window_state = app_handle.state::<crate::window::WindowState>();
+    let behavior_mode = window_state
+        .behavior_mode
+        .lock()
+        .map_err(|e| format!("Failed to lock window state: {}", e))?
+        .clone();
+
+    eprintln!(
+        "[hide_insert_window] Hiding window with behavior mode: {:?}",
+        behavior_mode
+    );
+
+    if !matches!(
+        behavior_mode,
+        crate::window::WindowBehaviorMode::AlwaysOnTop
+    ) {
+        if let Err(e) = window.set_always_on_top(false) {
+            eprintln!(
+                "[hide_insert_window] Failed to disable always-on-top: {}",
+                e
+            );
+        }
+    }
+
+    match behavior_mode {
+        crate::window::WindowBehaviorMode::Normal => {
+            eprintln!("[hide_insert_window] Minimizing window to taskbar...");
+            window
+                .minimize()
+                .map_err(|e| format!("Failed to minimize window: {}", e))?;
+            eprintln!("[hide_insert_window] Window minimized to taskbar!");
+        }
+        crate::window::WindowBehaviorMode::Minimize => {
+            eprintln!("[hide_insert_window] Hiding window to tray...");
+            window
+                .hide()
+                .map_err(|e| format!("Failed to hide window: {}", e))?;
+            eprintln!("[hide_insert_window] Window hidden to tray!");
+        }
+        crate::window::WindowBehaviorMode::AlwaysOnTop => {
+            eprintln!("[hide_insert_window] WARNING: Called in always-on-top mode, skipping");
+        }
+    }
+
+    end_main_window_input_flow(&state)?;
+
+    Ok(true)
+}
+
+#[tauri::command]
+pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, String> {
+    Ok(get_foreground_window_info_internal())
+}
+
+#[tauri::command]
+pub async fn get_previous_focus_anchor_rect(
+    state: State<'_, ShortcutGlobalState>,
+) -> Result<Option<FocusAnchorRect>, String> {
+    let previous_window = previous_window_snapshot(&state)?;
+
+    #[cfg(windows)]
+    {
+        use crate::shortcut::foreground::get_focus_anchor_rect_from_handle;
+        if let Some(window) = previous_window {
+            if let Some(focus_handle) = window.focus_handle.as_deref() {
+                if let Some(rect) = get_focus_anchor_rect_from_handle(focus_handle) {
+                    return Ok(Some(rect));
+                }
+            }
+
+            if let Some(window_handle) = window.window_handle.as_deref() {
+                if let Some(rect) = get_focus_anchor_rect_from_handle(window_handle) {
+                    return Ok(Some(rect));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = previous_window;
+        Ok(None)
+    }
+}
+
+#[tauri::command]
+pub async fn get_previous_focus_anchor_context(
+    state: State<'_, ShortcutGlobalState>,
+) -> Result<Option<FocusAnchorContext>, String> {
+    let previous_window = previous_window_snapshot(&state)?;
+
+    #[cfg(windows)]
+    {
+        use crate::shortcut::foreground::{
+            get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle,
+        };
+        let Some(window) = previous_window else {
+            return Ok(None);
+        };
+
+        let focus_handle = window.focus_handle.clone();
+        let window_handle = window.window_handle.clone();
+
+        let primary_handle = focus_handle
+            .as_deref()
+            .filter(|value| !value.trim().is_empty())
+            .or(window_handle
+                .as_deref()
+                .filter(|value| !value.trim().is_empty()));
+
+        let fallback_handle = window_handle
+            .as_deref()
+            .filter(|value| !value.trim().is_empty());
+
+        let Some(primary_handle_value) = primary_handle else {
+            return Ok(None);
+        };
+
+        let anchor = get_focus_anchor_rect_from_handle(primary_handle_value)
+            .or_else(|| fallback_handle.and_then(get_focus_anchor_rect_from_handle));
+
+        let monitor_work_area = get_monitor_work_area_from_handle(primary_handle_value)
+            .or_else(|| fallback_handle.and_then(get_monitor_work_area_from_handle));
+
+        match (anchor, monitor_work_area) {
+            (Some(anchor), Some(monitor_work_area)) => Ok(Some(FocusAnchorContext {
+                anchor,
+                monitor_work_area,
+            })),
+            _ => Ok(None),
+        }
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = previous_window;
+        Ok(None)
+    }
+}
+
+#[tauri::command]
+pub async fn copy_and_paste_content(
+    app_handle: AppHandle,
+    content_id: i64,
+    state: State<'_, ShortcutGlobalState>,
+    template_values: Option<HashMap<String, String>>,
+) -> Result<CopyPasteResult, String> {
+    eprintln!("[copy_and_paste_content] *** Starting copy and paste operation ***");
+    eprintln!("[copy_and_paste_content] content_id: {}", content_id);
+    ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)?;
+    eprintln!(
+        "[copy_and_paste_content] Runtime context: {}",
+        detect_insert_runtime_context()
+    );
+    let op_started_at = std::time::Instant::now();
+    let mut timing = crate::performance::InsertTimingCollector::new(
+        crate::performance::InsertFlowKind::Single,
+        false,
+    );
+    timing.op_started_at = op_started_at;
+    let _clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause("[copy_and_paste_content]");
+
+    let previous_window_snapshot = previous_window_snapshot(&state)?;
+    if let Some(previous_window) = previous_window_snapshot.as_ref() {
+        eprintln!(
+            "[copy_and_paste_content] Previous target window snapshot: title={:?}, handle={:?}, focus={:?}",
+            previous_window.window_title, previous_window.window_handle, previous_window.focus_handle
+        );
+    } else {
+        eprintln!("[copy_and_paste_content] Previous target window snapshot is empty");
+    }
+    let _session_guard = begin_main_window_insert_guard(&state, &previous_window_snapshot)?;
+
+    let content = crate::database::with_database(&app_handle, |db| {
+        db.get_content(content_id)
+            .map_err(|e| format!("Failed to get content: {}", e))
+    })?;
+
+    let template_values = template_values.unwrap_or_default();
+    eprintln!(
+        "[copy_and_paste_content] Content type: {}",
+        content.content_type
+    );
+
+    let insert_part = match prepare_insert_part_from_content(&content, &template_values) {
+        Ok(part) => part,
+        Err(error) => {
+            if should_skip_media_prepare_error(content.content_type, &error) {
+                eprintln!(
+                    "[copy_and_paste_content] Skipping content {} (type={}) due to unavailable media payload: {}",
+                    content_id, content.content_type, error
+                );
+                return Ok(build_insert_success_result());
+            }
+            return Err(error);
+        }
+    };
+    let is_file_content = insert_part.is_file();
+    let thresholds = get_insert_flow_thresholds(is_file_content);
+    timing.is_file_content = is_file_content;
+
+    let clipboard_write_started_at = std::time::Instant::now();
+    let clipboard_mode =
+        match crate::shortcut::clipboard_ops::copy_insert_part_to_clipboard_with_mode(&insert_part)
+        {
+            Ok(mode) => mode,
+            Err(error) => {
+                if should_skip_insert_part_copy_error(&insert_part, &error) {
+                    eprintln!(
+                    "[copy_and_paste_content] Skipping content {} (type={}) due to unavailable media payload: {}",
+                    content_id, content.content_type, error
+                );
+                    return Ok(build_insert_success_result());
+                }
+                return Err(format!("Failed to copy to clipboard: {}", error));
+            }
+        };
+    let clipboard_strategy = match clipboard_mode {
+        ClipboardWriteMode::Text => "text clipboard",
+        ClipboardWriteMode::ImageData => "image clipboard",
+        ClipboardWriteMode::FileList => "file-list clipboard",
+    };
+    eprintln!(
+        "[copy_and_paste_content] Clipboard payload strategy: {} ({})",
+        clipboard_strategy, content.content_type
+    );
+    eprintln!("[copy_and_paste_content] Content copied to clipboard");
+    log_stage_timing(
+        "[copy_and_paste_content]",
+        "clipboard_write",
+        clipboard_write_started_at,
+    );
+    timing.record_clipboard_write(clipboard_write_started_at);
+
+    let clipboard_ready_started_at = std::time::Instant::now();
+    let clipboard_ready = crate::shortcut::clipboard_ops::wait_for_insert_part_clipboard_ready(
+        &insert_part,
+        clipboard_mode.uses_file_list_readiness(),
+        thresholds,
+    )
+    .await;
+    if !clipboard_ready {
+        eprintln!(
+            "[copy_and_paste_content] Clipboard readiness not fully confirmed within timeout, continuing with fallback path"
+        );
+    }
+    log_stage_timing(
+        "[copy_and_paste_content]",
+        "clipboard_ready_wait",
+        clipboard_ready_started_at,
+    );
+    timing.record_clipboard_ready_wait(clipboard_ready_started_at);
+
+    let prepared_insert = prepare_main_window_insert(
+        &app_handle,
+        &state,
+        InsertFlowKind::Single,
+        is_file_content,
+        "[copy_and_paste_content]",
+        FocusPreparationOptions {
+            unsupported_focus_log: Some(
+                "[copy_and_paste_content] Focus confirmation unsupported for current platform/session, using fallback wait",
+            ),
+            unconfirmed_focus_log:
+                "[copy_and_paste_content] Focus not confirmed before paste, proceeding as best effort",
+            stability_timeout_log: Some(
+                "[copy_and_paste_content] Focus stability window timed out for image payload, continuing",
+            ),
+            focus_stage_name: Some("focus_restore"),
+        },
+    )
+    .await?;
+    timing.record_window_action(prepared_insert.window_action_started_at);
+    timing.record_focus_restore(prepared_insert.focus_restore_started_at);
+
+    eprintln!("[copy_and_paste_content] Simulating paste...");
+    let paste_stage_started_at = std::time::Instant::now();
+
+    #[cfg(windows)]
+    if matches!(
+        prepared_insert.window_session.behavior_mode(),
+        crate::window::WindowBehaviorMode::AlwaysOnTop
+    ) {
+        use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+        unsafe {
+            let current_foreground = GetForegroundWindow();
+            eprintln!(
+                "[copy_and_paste_content] Current foreground window before paste: {:?}",
+                current_foreground
+            );
+        }
+    }
+
+    let paste_hotkey_mode = load_paste_hotkey_mode_from_db(&app_handle);
+    let paste_hotkey_label = paste_hotkey_mode.effective_paste_label();
+    let payload_label = match clipboard_mode {
+        ClipboardWriteMode::Text => "text clipboard",
+        ClipboardWriteMode::ImageData => "image clipboard",
+        ClipboardWriteMode::FileList => "file-list clipboard",
+    };
+    eprintln!(
+        "[copy_and_paste_content] Paste strategy: {} ({})",
+        paste_hotkey_label, payload_label
+    );
+    let paste_result = crate::shortcut::paste::simulate_paste_internal(paste_hotkey_mode);
+
+    eprintln!("[copy_and_paste_content] Paste completed");
+    log_stage_timing(
+        "[copy_and_paste_content]",
+        "paste_dispatch",
+        paste_stage_started_at,
+    );
+    timing.record_paste_dispatch(paste_stage_started_at);
+
+    let post_paste_restore_started_at = std::time::Instant::now();
+    prepared_insert
+        .window_session
+        .restore_if_needed(
+            &app_handle,
+            &state,
+            thresholds.post_paste_restore_delay_ms,
+            "[copy_and_paste_content]",
+        )
+        .await;
+    timing.record_post_paste_restore_wait(post_paste_restore_started_at);
+
+    let timing_outcome = match &paste_result {
+        Ok(_) => crate::performance::InsertOutcome::Success,
+        Err(_) => crate::performance::InsertOutcome::ManualPaste,
+    };
+    let timing_event = timing.build(timing_outcome);
+    crate::performance::emit_insert_timing(&app_handle, timing_event);
+
+    match paste_result {
+        Ok(_) => {
+            log_stage_timing("[copy_and_paste_content]", "total", op_started_at);
+            Ok(build_insert_success_result())
+        }
+        Err(e) => {
+            log_stage_timing("[copy_and_paste_content]", "total", op_started_at);
+            Ok(build_manual_paste_result(format!(
+                    "\u{5df2}\u{590d}\u{5236}\u{5230}\u{526a}\u{8d34}\u{677f}\u{ff0c}\u{8bf7}\u{624b}\u{52a8}\u{4f7f}\u{7528} {} \u{7c98}\u{8d34}\u{3002} ({})",
+                    paste_hotkey_label,
+                    e
+                )))
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn combo_write_clipboard(text: String) -> Result<(), String> {
+    copy_to_clipboard_internal(&text)
+}
+
+#[tauri::command]
+pub async fn combo_simulate_paste(app_handle: AppHandle) -> Result<(), String> {
+    simulate_paste_for_app(&app_handle)
+}
+
+#[tauri::command]
+pub async fn combo_return_to_previous_window(
+    state: State<'_, ShortcutGlobalState>,
+) -> Result<ForegroundWindowInfo, String> {
+    if let Some(window_info) = previous_window_snapshot(&state)? {
+        #[cfg(windows)]
+        {}
+
+        Ok(window_info)
+    } else {
+        Err("No previous window information available".to_string())
+    }
+}
+
+#[tauri::command]
+pub async fn combo_perform_insert(
+    text: Option<String>,
+    parts: Option<Vec<InsertPartInput>>,
+    app_handle: AppHandle,
+    state: State<'_, ShortcutGlobalState>,
+    template_values: Option<HashMap<String, String>>,
+) -> Result<CopyPasteResult, String> {
+    ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)?;
+    let template_values = template_values.unwrap_or_default();
+    eprintln!(
+        "[combo_perform_insert] Runtime context: {}",
+        detect_insert_runtime_context()
+    );
+
+    let op_started_at = std::time::Instant::now();
+    let sequence_parts = prepare_combo_insert_parts(text, parts, &template_values)?;
+
+    let has_file_part = sequence_parts.iter().any(|part| part.is_file());
+    let thresholds = get_insert_flow_thresholds(has_file_part);
+    let mut timing = crate::performance::InsertTimingCollector::new(
+        crate::performance::InsertFlowKind::Combo,
+        has_file_part,
+    );
+    timing.op_started_at = op_started_at;
+
+    let previous_window_snapshot = previous_window_snapshot(&state)?;
+    let _session_guard = begin_main_window_insert_guard(&state, &previous_window_snapshot)?;
+
+    let prepared_insert = prepare_main_window_insert(
+        &app_handle,
+        &state,
+        InsertFlowKind::Combo,
+        has_file_part,
+        "[combo_perform_insert]",
+        FocusPreparationOptions {
+            unsupported_focus_log: None,
+            unconfirmed_focus_log:
+                "[combo_perform_insert] Focus not confirmed before sequence paste, proceeding best-effort",
+            stability_timeout_log: None,
+            focus_stage_name: None,
+        },
+    )
+    .await?;
+    timing.record_window_action(prepared_insert.window_action_started_at);
+    timing.record_focus_restore(prepared_insert.focus_restore_started_at);
+
+    let paste_dispatch_started_at = std::time::Instant::now();
+    let paste_error = execute_insert_sequence(
+        &sequence_parts,
+        &app_handle,
+        &state,
+        "[combo_perform_insert]",
+        "combo part",
+        prepared_insert.focus_confirm_supported,
+        crate::pi_trigger::load_auto_append_combo_space_from_db(&app_handle),
+    )
+    .await;
+    timing.record_paste_dispatch(paste_dispatch_started_at);
+
+    let post_paste_restore_started_at = std::time::Instant::now();
+    prepared_insert
+        .window_session
+        .restore_if_needed(
+            &app_handle,
+            &state,
+            thresholds.post_paste_restore_delay_ms,
+            "[combo_perform_insert]",
+        )
+        .await;
+    timing.record_post_paste_restore_wait(post_paste_restore_started_at);
+
+    let timing_outcome = match &paste_error {
+        None => crate::performance::InsertOutcome::Success,
+        Some(_) => crate::performance::InsertOutcome::ManualPaste,
+    };
+    let timing_event = timing.build(timing_outcome);
+    crate::performance::emit_insert_timing(&app_handle, timing_event);
+
+    match paste_error {
+        None => Ok(build_insert_success_result()),
+        Some(error) => {
+            let paste_hotkey_mode = load_paste_hotkey_mode_from_db(&app_handle);
+            let paste_hotkey_label = paste_hotkey_mode.effective_paste_label();
+            Ok(build_manual_paste_result(format!(
+                "Content copied to clipboard - please paste manually ({}). {}",
+                paste_hotkey_label, error
+            )))
+        }
+    }
+}

@@ -14,9 +14,8 @@ use std::thread;
 use tauri::AppHandle;
 
 use crate::clipboard::content::{
-    self, ClipboardContent,
-    has_gif_signature, is_valid_clipboard_size, is_webp_signature,
-    PNG_MAGIC, MAX_CLIPBOARD_READ_SIZE,
+    self, has_gif_signature, is_valid_clipboard_size, is_webp_signature, ClipboardContent,
+    MAX_CLIPBOARD_READ_SIZE, PNG_MAGIC,
 };
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;

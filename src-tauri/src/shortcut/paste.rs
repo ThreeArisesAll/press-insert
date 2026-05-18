@@ -1,4 +1,4 @@
-use crate::shortcut::types::{PasteHotkeyMode, load_paste_hotkey_mode_from_db};
+use crate::shortcut::types::{load_paste_hotkey_mode_from_db, PasteHotkeyMode};
 use tauri::AppHandle;
 
 pub fn simulate_paste_for_app(app_handle: &AppHandle) -> Result<(), String> {

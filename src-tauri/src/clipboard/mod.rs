@@ -13,9 +13,9 @@
 
 pub mod content;
 pub mod image;
+pub mod manager;
 pub mod monitor;
 pub mod persistence;
-pub mod manager;
 
 // Re-export the primary public API
 pub use content::ClipboardContent;
@@ -160,7 +160,7 @@ pub async fn get_clipboard_image(_app_handle: AppHandle) -> Result<Option<String
 
 #[cfg(test)]
 mod tests {
-    use crate::clipboard::content::{self, ClipboardContent, has_gif_signature};
+    use crate::clipboard::content::{self, has_gif_signature, ClipboardContent};
     use crate::clipboard::image::validate_image_dimensions;
     use crate::clipboard::manager::ClipboardManager;
     use crate::clipboard::monitor::MonitorCadence;
@@ -406,9 +406,7 @@ mod tests {
     fn webp_signature_detection_rejects_invalid_header() {
         assert!(!content::is_webp_signature(b""));
         assert!(!content::is_webp_signature(b"NOTRiffHeader"));
-        assert!(!content::is_webp_signature(
-            b"RIFF\x2A\x00\x00\x00NOPEVP8 "
-        ));
+        assert!(!content::is_webp_signature(b"RIFF\x2A\x00\x00\x00NOPEVP8 "));
     }
 
     #[test]

@@ -231,7 +231,7 @@ pub fn get_insert_flow_thresholds(is_image_content: bool) -> InsertFlowThreshold
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum InsertFlowKind {
+pub enum InsertFlowKind {
     Single,
     Combo,
 }
