@@ -203,13 +203,13 @@ export const en = {
 
   deleteContent: {
     titleSingular: "Delete Content",
-    titlePlural: "Delete Content Items",
-    warningSingular: "You are about to delete this content item. This action cannot be undone!",
-    warningPlural: "You are about to delete these content items. This action cannot be undone!",
+    titlePlural: "Delete Contents",
+    warningSingular: "You are about to delete this content. This action cannot be undone!",
+    warningPlural: "You are about to delete these contents. This action cannot be undone!",
     rapidId: "Rapid ID",
     rapidIds: "Rapid IDs",
     warnPermanentSingular: "Warning: This content will be permanently lost after deletion.",
-    warnPermanentPlural: "Warning: These content items will be permanently lost after deletion.",
+    warnPermanentPlural: "Warning: These contents will be permanently lost after deletion.",
     cancel: "Cancel",
     confirm: "Confirm",
     video: "[Video]",
@@ -219,7 +219,7 @@ export const en = {
 
   moveContent: {
     titleSingular: "Move Content",
-    titlePlural: "Move Content Items",
+    titlePlural: "Move Contents",
     targetLibrary: "Target library",
     rapidId: "Rapid ID",
     noLibrary: "No other library is available.",
@@ -252,8 +252,7 @@ export const en = {
     title: "Delete Library",
     cannotDeleteTitle: "Cannot Delete",
     clipboardMsg: "Clipboard History is a built-in library and cannot be deleted.",
-    warning:
-      "You are about to delete the library '{{name}}' and its {{n}} content item(s). This action cannot be undone!",
+    warning: "You are about to delete the library '{{name}}' and its {{n}} content(s). This action cannot be undone!",
     confirmPrompt: "Please enter the library name to confirm deletion:",
     warnPermanent: "Warning: All content in the library will be permanently lost after deletion.",
     cancel: "Cancel",

@@ -201,13 +201,13 @@ export const zh: I18nMessages = {
 
   deleteContent: {
     titleSingular: "删除内容",
-    titlePlural: "删除内容项",
-    warningSingular: "你将要删除此内容项。此操作不可撤销！",
-    warningPlural: "你将要删除这些内容项。此操作不可撤销！",
+    titlePlural: "删除内容",
+    warningSingular: "你将要删除此内容。此操作不可撤销！",
+    warningPlural: "你将要删除这些内容。此操作不可撤销！",
     rapidId: "Rapid ID",
     rapidIds: "Rapid IDs",
     warnPermanentSingular: "警告：删除后此内容将永久丢失。",
-    warnPermanentPlural: "警告：删除后这些内容项将永久丢失。",
+    warnPermanentPlural: "警告：删除后这些内容将永久丢失。",
     cancel: "取消",
     confirm: "确认",
     video: "[视频]",
@@ -217,7 +217,7 @@ export const zh: I18nMessages = {
 
   moveContent: {
     titleSingular: "移动内容",
-    titlePlural: "移动内容项",
+    titlePlural: "移动内容",
     targetLibrary: "目标库",
     rapidId: "Rapid ID",
     noLibrary: "没有其他可用的库。",
@@ -250,7 +250,7 @@ export const zh: I18nMessages = {
     title: "删除库",
     cannotDeleteTitle: "无法删除",
     clipboardMsg: "剪贴板历史是内置库，无法删除。",
-    warning: "你将要删除库 {{name}} 及其 {{n}} 个内容项。此操作不可撤销！",
+    warning: "你将要删除库 {{name}} 及其 {{n}} 项内容。此操作不可撤销！",
     confirmPrompt: "请输入库名称以确认删除：",
     warnPermanent: "警告：删除后库中所有内容将永久丢失。",
     cancel: "取消",
@@ -537,13 +537,13 @@ export const zh: I18nMessages = {
       "按配置的快捷键（默认：Ctrl+Shift+V）打开快速插入窗口。输入 Rapid ID 定位内容，然后按 Enter 插入到当前应用。按 Esc 随时取消。",
     step3Title: "通过 Rapid ID 快速插入",
     step3Desc:
-      "每个内容项都有唯一的 Rapid ID 徽章。你也可以分配自定义 Rapid ID 以加快访问速度。只需在快速插入窗口中输入 Rapid ID 并按 Enter 即可立即插入。",
+      "每个内容都有唯一的 Rapid ID 徽章。你也可以分配自定义 Rapid ID 以加快访问速度。只需在快速插入窗口中输入 Rapid ID 并按 Enter 即可立即插入。",
     step4Title: "使用组合插入编排内容",
     step4Desc:
       "输入多个以空格分隔的 Rapid ID 来即时编排内容。按 Enter 依次插入所有项目。使用 + 添加更多，Backspace 移除最后一个条目。在导航栏中启用自动空格可在插入项之间自动添加空格。",
     step5Title: "使用直接插入",
     step5Desc:
-      "点击任意内容项直接插入，或中键点击快速插入。右键点击获取更多选项，包括编辑、删除、移动和 AI 动作。按住 Ctrl 点击可多选。",
+      "点击任意内容直接插入，或中键点击快速插入。右键点击获取更多选项，包括编辑、删除、移动和 AI 动作。按住 Ctrl 点击可多选。",
     previous: "上一步",
     next: "下一步",
     getStarted: "开始使用",
