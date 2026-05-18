@@ -60,6 +60,7 @@ import {
   updateContentsPositions as updateContentsPositionsApi,
 } from "./api/tauri";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
+import { sortContentsForDisplay } from "./utils/contentReorder";
 import { hasTauriEventBridge, isTauriEnvironment } from "./utils/tauriEnvironment";
 import { Library, Content, ThemeMode, WindowBehavior } from "./types";
 
@@ -232,6 +233,16 @@ const App = () => {
     setSearchQuery,
     setSearchScope,
   } = useContentSearch({ contents, currentLibraryContents: currentContents, libraries, selectedLibraryId });
+
+  // Apply user-selected sort mode/direction to search results for display.
+  // This overrides the default search-internal sort (recent-first or position-based)
+  // with the same sort controls used by the main content list.
+  const sortedSearchResults = React.useMemo(() => {
+    if (!isSearchActive) {
+      return [];
+    }
+    return sortContentsForDisplay(searchResults, contentSortMode, contentSortDirection);
+  }, [searchResults, contentSortMode, contentSortDirection, isSearchActive]);
 
   const {
     handleLaunchAtStartupToggle,
@@ -621,12 +632,15 @@ const App = () => {
                 <SortModeSelector
                   sortMode={contentSortMode}
                   onChange={setContentSortMode}
-                  disabled={currentContents.length === 0}
+                  disabled={isSearchActive ? searchResults.length === 0 : currentContents.length === 0}
                 />
                 <SortDirectionToggle
                   direction={contentSortDirection}
                   onChange={setContentSortDirection}
-                  disabled={currentContents.length === 0 || contentSortMode === "manual"}
+                  disabled={
+                    (isSearchActive ? searchResults.length === 0 : currentContents.length === 0) ||
+                    contentSortMode === "manual"
+                  }
                 />
               </div>
             }
@@ -642,7 +656,7 @@ const App = () => {
             : isSearchActive ?
               <Suspense fallback={null}>
                 <LazySearchResultsList
-                  results={searchResults}
+                  results={sortedSearchResults}
                   selectedContentId={selectedContentId}
                   height={contentListHeight}
                   showContentItemTooltip={contentItemTooltipEnabled}

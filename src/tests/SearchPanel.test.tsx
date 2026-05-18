@@ -131,8 +131,8 @@ describe("SearchPanel", () => {
     renderSearchPanel();
 
     const filterButton = screen.getByRole("button", { name: "Toggle filters" });
-    expect(filterButton).toHaveClass("rounded-lg");
-    expect(filterButton).not.toHaveClass("rounded-r-lg");
+    expect(filterButton).toHaveClass("rounded-xl");
+    expect(filterButton).not.toHaveClass("rounded-r-xl");
     expect(filterButton).toHaveClass("min-w-[80px]");
   });
 
@@ -143,8 +143,8 @@ describe("SearchPanel", () => {
     const filterButton = screen.getByRole("button", { name: "Toggle filters" });
 
     expect(resetButton).toHaveClass("min-w-[80px]");
-    expect(filterButton).toHaveClass("rounded-r-lg");
-    expect(filterButton).not.toHaveClass("rounded-lg");
+    expect(filterButton).toHaveClass("rounded-r-xl");
+    expect(filterButton).not.toHaveClass("rounded-xl");
     expect(filterButton).toHaveClass("min-w-[80px]");
   });
 
@@ -234,13 +234,13 @@ describe("SearchPanel", () => {
 
   it("shows disabled clear button when query is empty", () => {
     renderSearchPanel({ query: "" });
-    expect(screen.getByRole("button", { name: "Clear search" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Clear" })).toBeDisabled();
   });
 
   it("clears search query from the inline clear button", () => {
     const { props } = renderSearchPanel({ query: "invoice" });
 
-    const clearButton = screen.getByRole("button", { name: "Clear search" });
+    const clearButton = screen.getByRole("button", { name: "Clear" });
     expect(clearButton).toBeEnabled();
 
     fireEvent.click(clearButton);
@@ -250,7 +250,7 @@ describe("SearchPanel", () => {
   it("clears whitespace-only query from clear button", () => {
     const { props } = renderSearchPanel({ query: "   " });
 
-    const clearButton = screen.getByRole("button", { name: "Clear search" });
+    const clearButton = screen.getByRole("button", { name: "Clear" });
     expect(clearButton).toBeEnabled();
 
     fireEvent.click(clearButton);
@@ -271,7 +271,7 @@ describe("SearchPanel", () => {
         await Promise.resolve();
       });
 
-      expect(screen.getByRole("tooltip")).toHaveTextContent("Search Filters");
+      expect(screen.getByRole("tooltip")).toHaveTextContent("Filters");
     } finally {
       vi.useRealTimers();
     }

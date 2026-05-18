@@ -19,7 +19,7 @@ let capturedLibraryDndProps: {
       position: number;
       created_at: number;
       updated_at: number;
-    }>
+    }>,
   ) => void;
 } | null = null;
 let capturedSearchResultsListProps: {
@@ -29,13 +29,9 @@ let capturedSearchResultsListProps: {
 } | null = null;
 const mockUseContentSearch = vi.fn();
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: vi.fn(),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
-vi.mock("@dnd-kit/core", () => ({
-  useDndContext: () => ({ active: null }),
-}));
+vi.mock("@dnd-kit/core", () => ({ useDndContext: () => ({ active: null }) }));
 
 vi.mock("../hooks/useGlobalKeydown", () => ({
   useGlobalKeydown: (handler: (event: KeyboardEvent) => void) => {
@@ -44,29 +40,17 @@ vi.mock("../hooks/useGlobalKeydown", () => ({
   stopGlobalKeydownDispatch: vi.fn(),
 }));
 
-vi.mock("../hooks/useQuickInsert", () => ({
-  useQuickInsert: () => ({}),
-}));
+vi.mock("../hooks/useQuickInsert", () => ({ useQuickInsert: () => ({}) }));
 
-vi.mock("../hooks/useComboInsert", () => ({
-  useComboInsert: () => ({}),
-}));
+vi.mock("../hooks/useComboInsert", () => ({ useComboInsert: () => ({}) }));
 
-vi.mock("../hooks/useAppInitialization", () => ({
-  useAppInitialization: () => {},
-}));
+vi.mock("../hooks/useAppInitialization", () => ({ useAppInitialization: () => {} }));
 
-vi.mock("../hooks/useDataLoader", () => ({
-  useDataLoader: () => ({ isLoading: false, error: null }),
-}));
+vi.mock("../hooks/useDataLoader", () => ({ useDataLoader: () => ({ isLoading: false, error: null }) }));
 
-vi.mock("../hooks/useWindowBehaviorSync", () => ({
-  useWindowBehaviorSync: () => {},
-}));
+vi.mock("../hooks/useWindowBehaviorSync", () => ({ useWindowBehaviorSync: () => {} }));
 
-vi.mock("../hooks/useQuickInsertKeyHandler", () => ({
-  useQuickInsertKeyHandler: () => {},
-}));
+vi.mock("../hooks/useQuickInsertKeyHandler", () => ({ useQuickInsertKeyHandler: () => {} }));
 
 vi.mock("../hooks/useContentSearch", () => ({
   useContentSearch: (...args: unknown[]) => mockUseContentSearch(...args),
@@ -130,9 +114,7 @@ vi.mock("../hooks/useAiEngineConfig", () => ({
   }),
 }));
 
-vi.mock("../hooks/useInsertTimingLog", () => ({
-  useInsertTimingLog: () => {},
-}));
+vi.mock("../hooks/useInsertTimingLog", () => ({ useInsertTimingLog: () => {} }));
 
 vi.mock("../hooks/useDesktopSettings", () => ({
   useDesktopSettings: () => ({
@@ -169,25 +151,11 @@ vi.mock("../api/tauri", () => ({
       x_post: { instance_id: null },
     },
     function_params: {
-      translation: {
-        target_languages_priority: ["en", "zh-CN", "ja"],
-        system_prompt_override: null,
-      },
+      translation: { target_languages_priority: ["en", "zh-CN", "ja"], system_prompt_override: null },
       writing_improve: { tone: "friendly", system_prompt_override: null },
-      prompt_optimize: {
-        output_format: "structured",
-        system_prompt_override: null,
-      },
-      tiktok_script: {
-        duration: "30s",
-        tone: "engaging",
-        system_prompt_override: null,
-      },
-      x_post: {
-        tone: "engaging",
-        max_length: "280",
-        system_prompt_override: null,
-      },
+      prompt_optimize: { output_format: "structured", system_prompt_override: null },
+      tiktok_script: { duration: "30s", tone: "engaging", system_prompt_override: null },
+      x_post: { tone: "engaging", max_length: "280", system_prompt_override: null },
     },
     custom_functions: [],
   })),
@@ -199,11 +167,7 @@ vi.mock("../api/tauri", () => ({
   updateLibrary: vi.fn(),
   deleteLibrary: vi.fn(),
   updateContentsPositions: vi.fn(),
-  validateAiProvider: vi.fn(async () => ({
-    ok: true,
-    latency_ms: 100,
-    error: null,
-  })),
+  validateAiProvider: vi.fn(async () => ({ ok: true, latency_ms: 100, error: null })),
 }));
 
 vi.mock("../components/NavBar", () => ({
@@ -239,17 +203,11 @@ vi.mock("../components/LibraryList", () => ({
   ),
 }));
 
-vi.mock("../components/EmptyState", () => ({
-  EmptyState: () => null,
-}));
+vi.mock("../components/EmptyState", () => ({ EmptyState: () => null }));
 
-vi.mock("../components/LoadingState", () => ({
-  LoadingState: () => <div>Loading</div>,
-}));
+vi.mock("../components/LoadingState", () => ({ LoadingState: () => <div>Loading</div> }));
 
-vi.mock("../components/ContentList", () => ({
-  ContentList: () => null,
-}));
+vi.mock("../components/ContentList", () => ({ ContentList: () => null }));
 
 vi.mock("../components/SearchResultsList", () => ({
   SearchResultsList: ({
@@ -262,35 +220,28 @@ vi.mock("../components/SearchResultsList", () => ({
     onSelectResult: (content: Record<string, unknown>, options?: { ctrlKey?: boolean }) => void;
   }) => {
     capturedSearchResultsListProps = { results, sortMode, onSelectResult };
-    return results.length > 0 ? (
-      <button
-        type="button"
-        aria-label="Mock Select Search Result"
-        onClick={() => onSelectResult(results[0], { ctrlKey: false })}
-      >
-        Mock Select Search Result
-      </button>
-    ) : null;
+    return results.length > 0 ?
+        <button
+          type="button"
+          aria-label="Mock Select Search Result"
+          onClick={() => onSelectResult(results[0], { ctrlKey: false })}
+        >
+          Mock Select Search Result
+        </button>
+      : null;
   },
 }));
 
-vi.mock("../components/UserGuideModal", () => ({
-  UserGuideModal: () => null,
-}));
+vi.mock("../components/UserGuideModal", () => ({ UserGuideModal: () => null }));
 
 vi.mock("../components/LibraryDndContext", () => ({
-  LibraryDndContext: ({
-    children,
-    ...props
-  }: { children: React.ReactNode } & Record<string, unknown>) => {
+  LibraryDndContext: ({ children, ...props }: { children: React.ReactNode } & Record<string, unknown>) => {
     capturedLibraryDndProps = props;
     return <>{children}</>;
   },
 }));
 
-vi.mock("../components/Tooltip", () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
+vi.mock("../components/Tooltip", () => ({ Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
 vi.mock("../components/ContentListCalibrationTools", () => ({
   ContentListCalibrationPanel: () => null,
@@ -313,21 +264,17 @@ vi.mock("../components/modals", () => ({
     onToggleLaunchAtStartup: () => void;
     launchAtStartupEnabled: boolean;
   }) =>
-    isOpen ? (
+    isOpen ?
       <div>
         <button type="button" onClick={onOpenLicenseManager} aria-label="Open License Manager">
           Open License Manager
         </button>
-        <button
-          type="button"
-          onClick={onToggleLaunchAtStartup}
-          aria-label="Toggle Launch at Startup"
-        >
+        <button type="button" onClick={onToggleLaunchAtStartup} aria-label="Toggle Launch at Startup">
           Toggle Launch at Startup
         </button>
         <span data-testid="launch-at-startup-state">{String(Boolean(launchAtStartupEnabled))}</span>
       </div>
-    ) : null,
+    : null,
   CreateContentModal: () => null,
   EditContentModal: () => null,
   DeleteContentModal: () => null,
@@ -336,13 +283,9 @@ vi.mock("../components/modals", () => ({
   FullTextEditorModal: () => null,
 }));
 
-vi.mock("../components/InputIndicator", () => ({
-  InputIndicator: () => null,
-}));
+vi.mock("../components/InputIndicator", () => ({ InputIndicator: () => null }));
 
-vi.mock("../components/ComboIndicator", () => ({
-  ComboIndicator: () => null,
-}));
+vi.mock("../components/ComboIndicator", () => ({ ComboIndicator: () => null }));
 
 vi.mock("../components", () => ({
   ContentList: () => null,
@@ -364,11 +307,7 @@ describe("App Escape handling", () => {
     return { promise, resolve, reject };
   }
 
-  const createLibrary = (
-    id: number,
-    name: string,
-    libraryType: "clipboard" | "custom" = "custom"
-  ) => ({
+  const createLibrary = (id: number, name: string, libraryType: "clipboard" | "custom" = "custom") => ({
     id,
     name,
     library_type: libraryType,
@@ -403,11 +342,9 @@ describe("App Escape handling", () => {
 
     Object.defineProperty(window, "matchMedia", {
       writable: true,
-      value: vi.fn().mockImplementation(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })),
+      value: vi
+        .fn()
+        .mockImplementation(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     });
 
     localStorage.setItem("press-insert-user-guide-hide-on-startup", "true");
@@ -452,10 +389,7 @@ describe("App Escape handling", () => {
         contents: [],
         selectedContentId: null,
         hoveredContentId: null,
-        dragState: {
-          isLoading: false,
-          errorMessage: null,
-        },
+        dragState: { isLoading: false, errorMessage: null },
         lastAddedContentId: null,
       });
     });
@@ -492,11 +426,7 @@ describe("App Escape handling", () => {
 
     expect(globalKeydownHandler).not.toBeNull();
 
-    const escEvent = new KeyboardEvent("keydown", {
-      key: "Escape",
-      bubbles: true,
-      cancelable: true,
-    });
+    const escEvent = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
 
     act(() => {
       globalKeydownHandler?.(escEvent);
@@ -516,19 +446,13 @@ describe("App Escape handling", () => {
     try {
       const { unmount } = render(<App />);
 
-      const contextMenuEvent = new MouseEvent("contextmenu", {
-        bubbles: true,
-        cancelable: true,
-      });
+      const contextMenuEvent = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
       window.dispatchEvent(contextMenuEvent);
       expect(contextMenuEvent.defaultPrevented).toBe(true);
 
       unmount();
 
-      const eventAfterUnmount = new MouseEvent("contextmenu", {
-        bubbles: true,
-        cancelable: true,
-      });
+      const eventAfterUnmount = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
       window.dispatchEvent(eventAfterUnmount);
       expect(eventAfterUnmount.defaultPrevented).toBe(false);
     } finally {
@@ -539,16 +463,10 @@ describe("App Escape handling", () => {
   it("handles left/right library navigation with one-step movement and wrap-around", () => {
     act(() => {
       useAppStore.setState({
-        libraries: [
-          createLibrary(1, "Library 1"),
-          createLibrary(2, "Library 2"),
-          createLibrary(3, "Library 3"),
-        ],
+        libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2"), createLibrary(3, "Library 3")],
         selectedLibraryId: 1,
       });
-      useContentStore.setState({
-        selectedContentId: 42,
-      });
+      useContentStore.setState({ selectedContentId: 42 });
     });
 
     render(<App />);
@@ -558,11 +476,7 @@ describe("App Escape handling", () => {
     });
     vi.useRealTimers();
 
-    const rightEvent = new KeyboardEvent("keydown", {
-      key: "ArrowRight",
-      bubbles: true,
-      cancelable: true,
-    });
+    const rightEvent = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
     act(() => {
       globalKeydownHandler?.(rightEvent);
     });
@@ -570,21 +484,13 @@ describe("App Escape handling", () => {
     expect(useAppStore.getState().selectedLibraryId).toBe(2);
     expect(useContentStore.getState().selectedContentId).toBeNull();
 
-    const leftEvent = new KeyboardEvent("keydown", {
-      key: "ArrowLeft",
-      bubbles: true,
-      cancelable: true,
-    });
+    const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
     act(() => {
       globalKeydownHandler?.(leftEvent);
     });
     expect(useAppStore.getState().selectedLibraryId).toBe(1);
 
-    const wrapLeftEvent = new KeyboardEvent("keydown", {
-      key: "ArrowLeft",
-      bubbles: true,
-      cancelable: true,
-    });
+    const wrapLeftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
     act(() => {
       globalKeydownHandler?.(wrapLeftEvent);
     });
@@ -606,27 +512,17 @@ describe("App Escape handling", () => {
     });
     vi.useRealTimers();
 
-    const rightEvent = new KeyboardEvent("keydown", {
-      key: "ArrowRight",
-      bubbles: true,
-      cancelable: true,
-    });
+    const rightEvent = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
     act(() => {
       globalKeydownHandler?.(rightEvent);
     });
     expect(useAppStore.getState().selectedLibraryId).toBe(1);
 
     act(() => {
-      useAppStore.setState({
-        selectedLibraryId: null,
-      });
+      useAppStore.setState({ selectedLibraryId: null });
     });
 
-    const leftEvent = new KeyboardEvent("keydown", {
-      key: "ArrowLeft",
-      bubbles: true,
-      cancelable: true,
-    });
+    const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
     act(() => {
       globalKeydownHandler?.(leftEvent);
     });
@@ -643,9 +539,7 @@ describe("App Escape handling", () => {
         ],
         selectedLibraryId: 1,
       });
-      useContentStore.setState({
-        selectedContentId: 99,
-      });
+      useContentStore.setState({ selectedContentId: 99 });
     });
 
     render(<App />);
@@ -655,11 +549,7 @@ describe("App Escape handling", () => {
     });
     vi.useRealTimers();
 
-    const rightEvent = new KeyboardEvent("keydown", {
-      key: "ArrowRight",
-      bubbles: true,
-      cancelable: true,
-    });
+    const rightEvent = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
     act(() => {
       globalKeydownHandler?.(rightEvent);
     });
@@ -671,11 +561,7 @@ describe("App Escape handling", () => {
       useAppStore.setState({ selectedLibraryId: 1 });
     });
 
-    const leftEvent = new KeyboardEvent("keydown", {
-      key: "ArrowLeft",
-      bubbles: true,
-      cancelable: true,
-    });
+    const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
     act(() => {
       globalKeydownHandler?.(leftEvent);
     });
@@ -719,10 +605,7 @@ describe("App Escape handling", () => {
 
   it("keeps floating Create Content button above content-list overlays via isolated stacking context", () => {
     act(() => {
-      useAppStore.setState({
-        libraries: [createLibrary(1, "Library 1")],
-        selectedLibraryId: 1,
-      });
+      useAppStore.setState({ libraries: [createLibrary(1, "Library 1")], selectedLibraryId: 1 });
     });
 
     render(<App />);
@@ -791,9 +674,7 @@ describe("App Escape handling", () => {
     });
     vi.useRealTimers();
 
-    await screen.findByRole("button", {
-      name: "Mock Select Search Result",
-    });
+    await screen.findByRole("button", { name: "Mock Select Search Result" });
 
     expect(capturedSearchResultsListProps?.results).toEqual([searchResult]);
     expect(typeof capturedSearchResultsListProps?.onSelectResult).toBe("function");
@@ -911,6 +792,80 @@ describe("App Escape handling", () => {
     expect(capturedSearchResultsListProps?.sortMode).toBe("global-search-recent");
   });
 
+  it("sorts search results by the active content sort mode and direction", () => {
+    const resultA = {
+      id: 101,
+      rapid_id: 5,
+      library_id: 1,
+      content_type: "text",
+      text_value: "Result A",
+      image_path: null,
+      video_path: null,
+      audio_path: null,
+      note_text: null,
+      tags: [],
+      is_starred: false,
+      position: 1,
+      created_at: 1,
+      updated_at: 10,
+    };
+    const resultB = {
+      id: 102,
+      rapid_id: 3,
+      library_id: 1,
+      content_type: "text",
+      text_value: "Result B",
+      image_path: null,
+      video_path: null,
+      audio_path: null,
+      note_text: null,
+      tags: [],
+      is_starred: false,
+      position: 0,
+      created_at: 1,
+      updated_at: 20,
+    };
+
+    mockUseContentSearch.mockReturnValue({
+      availableSearchTags: [],
+      handleClearSearchTags: () => {},
+      handleToggleSearchTag: () => {},
+      isSearchActive: true,
+      searchContentTypes: [],
+      searchMatchRapidId: true,
+      searchQuery: "test",
+      searchResults: [resultA, resultB],
+      searchResultsSortMode: "global-search-recent",
+      searchScope: "global",
+      selectedSearchTags: [],
+      setSearchContentTypes: () => {},
+      setSearchMatchRapidId: () => {},
+      setSearchQuery: () => {},
+      setSearchScope: () => {},
+    });
+
+    act(() => {
+      useAppStore.setState({
+        libraries: [createLibrary(1, "Library 1")],
+        selectedLibraryId: 1,
+        selectedContentId: null,
+        contentSortMode: "rapid-id",
+        contentSortDirection: "asc",
+      });
+      useContentStore.setState({ selectedContentId: null });
+    });
+
+    render(<App />);
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    vi.useRealTimers();
+
+    // sortedSearchResults should sort by rapid_id ascending: 3 (resultB) before 5 (resultA)
+    expect(capturedSearchResultsListProps?.results).toEqual([resultB, resultA]);
+  });
+
   it("clears search multi-selection when switching back to the main list", () => {
     act(() => {
       useSelectionStore.getState().toggleWithCtrl(77, "search-results");
@@ -948,9 +903,7 @@ describe("App Escape handling", () => {
 
   it("clears selected content on Escape when no modal is open", () => {
     act(() => {
-      useContentStore.setState({
-        selectedContentId: 42,
-      });
+      useContentStore.setState({ selectedContentId: 42 });
     });
 
     render(<App />);
@@ -960,11 +913,7 @@ describe("App Escape handling", () => {
     });
     vi.useRealTimers();
 
-    const escEvent = new KeyboardEvent("keydown", {
-      key: "Escape",
-      bubbles: true,
-      cancelable: true,
-    });
+    const escEvent = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
 
     act(() => {
       globalKeydownHandler?.(escEvent);
@@ -976,12 +925,8 @@ describe("App Escape handling", () => {
 
   it("does not clear selected content on Escape when another modal is open", () => {
     act(() => {
-      useModalStore.setState({
-        externalDialogOpenCount: 1,
-      });
-      useContentStore.setState({
-        selectedContentId: 42,
-      });
+      useModalStore.setState({ externalDialogOpenCount: 1 });
+      useContentStore.setState({ selectedContentId: 42 });
     });
 
     render(<App />);
@@ -991,11 +936,7 @@ describe("App Escape handling", () => {
     });
     vi.useRealTimers();
 
-    const escEvent = new KeyboardEvent("keydown", {
-      key: "Escape",
-      bubbles: true,
-      cancelable: true,
-    });
+    const escEvent = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
 
     act(() => {
       globalKeydownHandler?.(escEvent);
@@ -1013,11 +954,7 @@ describe("App Escape handling", () => {
     });
     vi.useRealTimers();
 
-    const escEvent = new KeyboardEvent("keydown", {
-      key: "Escape",
-      bubbles: true,
-      cancelable: true,
-    });
+    const escEvent = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
 
     act(() => {
       globalKeydownHandler?.(escEvent);
@@ -1055,15 +992,9 @@ describe("App Escape handling", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Open Settings Center" }));
       await waitFor(() => {
-        expect(
-          screen.getByRole("button", {
-            name: "Toggle Launch at Startup",
-          })
-        ).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Toggle Launch at Startup" })).toBeInTheDocument();
       });
-      const toggleButton = screen.getByRole("button", {
-        name: "Toggle Launch at Startup",
-      });
+      const toggleButton = screen.getByRole("button", { name: "Toggle Launch at Startup" });
       fireEvent.click(toggleButton); // false -> true (request #1)
       fireEvent.click(toggleButton); // true -> false (request #2)
 
