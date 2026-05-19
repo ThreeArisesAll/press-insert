@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "./testUtils";
+import { render, screen, fireEvent } from "./testUtils";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsCenterModal } from "../components/modals/SettingsCenterModal";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
@@ -43,5 +43,32 @@ describe("SettingsCenterModal license status action", () => {
     expect(activateButton).toHaveClass("shrink-0");
     expect(activateButton).toHaveClass("whitespace-nowrap");
     expect(activateButton).toHaveClass("leading-none");
+  });
+
+  it("renders the sound effects toggle switch reflecting the current state", () => {
+    const props = baseProps();
+    render(<SettingsCenterModal {...props} />);
+
+    const switchElement = screen.getByRole("switch", { name: "Sound Effects" });
+    expect(switchElement).toBeInTheDocument();
+    expect(switchElement).toHaveAttribute("aria-checked", "true");
+
+    expect(screen.getByText("Play sound effects for confirmations and errors.")).toBeInTheDocument();
+  });
+
+  it("calls onToggleSoundEnabled when the sound effects switch is clicked", () => {
+    const props = baseProps();
+    render(<SettingsCenterModal {...props} />);
+
+    fireEvent.click(screen.getByRole("switch", { name: "Sound Effects" }));
+
+    expect(props.onToggleSoundEnabled).toHaveBeenCalledTimes(1);
+  });
+
+  it("reflects the disabled state when soundEnabled is false", () => {
+    const props = { ...baseProps(), soundEnabled: false };
+    render(<SettingsCenterModal {...props} />);
+
+    expect(screen.getByRole("switch", { name: "Sound Effects" })).toHaveAttribute("aria-checked", "false");
   });
 });
