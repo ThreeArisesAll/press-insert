@@ -122,10 +122,7 @@ function normalizeError(error: unknown, fallbackMessage: string): Error {
   return new Error(fallbackMessage);
 }
 
-function resolveSelectedContentId(
-  contents: Content[],
-  selectedContentId: number | null,
-): number | null {
+function resolveSelectedContentId(contents: Content[], selectedContentId: number | null): number | null {
   if (selectedContentId === null) {
     return null;
   }
@@ -139,9 +136,7 @@ function updateCollectionItemWithTimestamp<T extends { id: number; updated_at: n
   updates: Partial<Omit<T, "id" | "created_at">>,
 ): T[] {
   const updatedAt = Date.now();
-  return items.map((item) =>
-    item.id === id ? { ...item, ...updates, updated_at: updatedAt } : item,
-  );
+  return items.map((item) => (item.id === id ? { ...item, ...updates, updated_at: updatedAt } : item));
 }
 
 function removeContentsByLibraryId(contents: Content[], libraryId: number): Content[] {
@@ -172,6 +167,7 @@ interface AppStore {
   windowBehavior: WindowBehavior;
   autoAppendComboSpace: boolean;
   contentItemTooltipEnabled: boolean;
+  soundEnabled: boolean;
   contentSortMode: SortMode;
 
   contentSortDirection: SortDirection;
@@ -213,6 +209,7 @@ interface AppStore {
   setWindowBehavior: (behavior: WindowBehavior) => void;
   setAutoAppendComboSpace: (enabled: boolean) => void;
   setContentItemTooltipEnabled: (enabled: boolean) => void;
+  setSoundEnabled: (enabled: boolean) => void;
   setContentSortMode: (mode: SortMode) => void;
 
   setContentSortDirection: (direction: SortDirection) => void;
@@ -281,10 +278,7 @@ export function buildAppLibraryViewData(
   const currentContents: Content[] = [];
 
   for (const content of contents) {
-    contentCountByLibrary.set(
-      content.library_id,
-      (contentCountByLibrary.get(content.library_id) ?? 0) + 1,
-    );
+    contentCountByLibrary.set(content.library_id, (contentCountByLibrary.get(content.library_id) ?? 0) + 1);
 
     if (content.library_id === selectedLibraryId) {
       currentContents.push(content);
@@ -310,13 +304,7 @@ export function buildAppLibraryViewData(
     });
   }
 
-  return {
-    contentCountByLibrary,
-    currentContents,
-    customLibraryCount,
-    libraryById,
-    libraryListData,
-  };
+  return { contentCountByLibrary, currentContents, customLibraryCount, libraryById, libraryListData };
 }
 
 // ============================================================================
@@ -343,6 +331,7 @@ export const useAppStore = create<AppStore>()(
       windowBehavior: "minimize",
       autoAppendComboSpace: true,
       contentItemTooltipEnabled: false,
+      soundEnabled: true,
       contentSortMode: "manual" as SortMode,
 
       contentSortDirection: "asc" as SortDirection,
@@ -362,21 +351,13 @@ export const useAppStore = create<AppStore>()(
       setLibraries: (libraries) =>
         set((state) => {
           const selectedLibraryId = getValidSelectedLibraryId(libraries, state.selectedLibraryId);
-          return {
-            libraries,
-            selectedLibraryId,
-          };
+          return { libraries, selectedLibraryId };
         }),
 
-      createLibrary: (library) =>
-        set((state) => ({
-          libraries: [...state.libraries, library],
-        })),
+      createLibrary: (library) => set((state) => ({ libraries: [...state.libraries, library] })),
 
       updateLibrary: (id, updates) =>
-        set((state) => ({
-          libraries: updateCollectionItemWithTimestamp(state.libraries, id, updates),
-        })),
+        set((state) => ({ libraries: updateCollectionItemWithTimestamp(state.libraries, id, updates) })),
 
       deleteLibrary: (id) =>
         set((state) => {
@@ -386,10 +367,7 @@ export const useAppStore = create<AppStore>()(
             state.selectedLibraryId === id ? null : state.selectedLibraryId,
           );
           const remainingContents = removeContentsByLibraryId(state.contents, id);
-          const selectedContentId = resolveSelectedContentId(
-            remainingContents,
-            state.selectedContentId,
-          );
+          const selectedContentId = resolveSelectedContentId(remainingContents, state.selectedContentId);
 
           return {
             libraries: remainingLibraries,
@@ -406,20 +384,12 @@ export const useAppStore = create<AppStore>()(
       // ====================================================================
 
       setContents: (contents) =>
-        set((state) => ({
-          contents,
-          selectedContentId: resolveSelectedContentId(contents, state.selectedContentId),
-        })),
+        set((state) => ({ contents, selectedContentId: resolveSelectedContentId(contents, state.selectedContentId) })),
 
-      createContent: (content) =>
-        set((state) => ({
-          contents: [...state.contents, content],
-        })),
+      createContent: (content) => set((state) => ({ contents: [...state.contents, content] })),
 
       updateContent: (id, updates) =>
-        set((state) => ({
-          contents: updateCollectionItemWithTimestamp(state.contents, id, updates),
-        })),
+        set((state) => ({ contents: updateCollectionItemWithTimestamp(state.contents, id, updates) })),
 
       deleteContent: (id) =>
         set((state) => ({
@@ -454,8 +424,8 @@ export const useAppStore = create<AppStore>()(
       },
 
       setAutoAppendComboSpace: (autoAppendComboSpace) => set({ autoAppendComboSpace }),
-      setContentItemTooltipEnabled: (contentItemTooltipEnabled) =>
-        set({ contentItemTooltipEnabled }),
+      setContentItemTooltipEnabled: (contentItemTooltipEnabled) => set({ contentItemTooltipEnabled }),
+      setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
 
       setContentSortMode: (contentSortMode) => set({ contentSortMode }),
 
@@ -468,15 +438,9 @@ export const useAppStore = create<AppStore>()(
 
       setInputBuffer: (inputBuffer) => set({ inputBuffer }),
 
-      appendInputBuffer: (char) =>
-        set((state) => ({
-          inputBuffer: state.inputBuffer + char,
-        })),
+      appendInputBuffer: (char) => set((state) => ({ inputBuffer: state.inputBuffer + char })),
 
-      backspaceInputBuffer: () =>
-        set((state) => ({
-          inputBuffer: state.inputBuffer.slice(0, -1),
-        })),
+      backspaceInputBuffer: () => set((state) => ({ inputBuffer: state.inputBuffer.slice(0, -1) })),
 
       clearInputBuffer: () => set({ inputBuffer: "" }),
 
@@ -499,17 +463,11 @@ export const useAppStore = create<AppStore>()(
 
         try {
           const info = await licenseApi.getLicenseInfo();
-          set({
-            license: mapLicenseInfoToStoreLicense(info),
-            isPremium: info.is_premium,
-          });
+          set({ license: mapLicenseInfoToStoreLicense(info), isPremium: info.is_premium });
         } catch (error) {
           const normalizedError = normalizeError(error, "Failed to refresh license info");
           console.error("[useAppStore] Failed to refresh license info:", error);
-          set({
-            license: null,
-            isPremium: false,
-          });
+          set({ license: null, isPremium: false });
           throw normalizedError;
         }
       },
@@ -520,10 +478,7 @@ export const useAppStore = create<AppStore>()(
           try {
             await get().refreshLicenseLifecycle();
           } catch (refreshError) {
-            console.error(
-              "[useAppStore] Failed to refresh license after activation:",
-              refreshError,
-            );
+            console.error("[useAppStore] Failed to refresh license after activation:", refreshError);
           }
           return result;
         } catch (error) {
@@ -536,11 +491,7 @@ export const useAppStore = create<AppStore>()(
       // Utility Methods
       // ====================================================================
 
-      resetInputState: () =>
-        set({
-          inputMode: "normal",
-          inputBuffer: "",
-        }),
+      resetInputState: () => set({ inputMode: "normal", inputBuffer: "" }),
 
       getSelectedLibrary: () => {
         const state = get();
@@ -556,18 +507,15 @@ export const useAppStore = create<AppStore>()(
         windowBehavior: state.windowBehavior,
         autoAppendComboSpace: state.autoAppendComboSpace,
         contentItemTooltipEnabled: state.contentItemTooltipEnabled,
+        soundEnabled: state.soundEnabled,
         contentSortMode: state.contentSortMode,
         contentSortDirection: state.contentSortDirection,
         license: state.license,
         isPremium: state.isPremium,
         selectedLibraryId: state.selectedLibraryId, // Remember last active library
-        ...(isTauriEnvironment()
-          ? {}
-          : {
-              libraries: state.libraries,
-              contents: state.contents,
-              selectedContentId: state.selectedContentId,
-            }),
+        ...(isTauriEnvironment() ?
+          {}
+        : { libraries: state.libraries, contents: state.contents, selectedContentId: state.selectedContentId }),
       }),
     },
   ),
@@ -621,8 +569,12 @@ export const useAutoAppendComboSpace = () => useAppStore((state) => state.autoAp
 /**
  * Get content item tooltip toggle state
  */
-export const useContentItemTooltipEnabled = () =>
-  useAppStore((state) => state.contentItemTooltipEnabled);
+export const useContentItemTooltipEnabled = () => useAppStore((state) => state.contentItemTooltipEnabled);
+
+/**
+ * Get sound effect enabled state
+ */
+export const useSoundEnabled = () => useAppStore((state) => state.soundEnabled);
 
 /**
  * Get input mode
@@ -693,6 +645,7 @@ export const useUIActions = () =>
     setWindowBehavior: state.setWindowBehavior,
     setAutoAppendComboSpace: state.setAutoAppendComboSpace,
     setContentItemTooltipEnabled: state.setContentItemTooltipEnabled,
+    setSoundEnabled: state.setSoundEnabled,
     setContentSortDirection: state.setContentSortDirection,
     setContentSortMode: state.setContentSortMode,
   }));

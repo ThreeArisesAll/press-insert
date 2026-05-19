@@ -319,6 +319,8 @@ export const en = {
       "Use Ctrl+Shift+V when the target input accepts paste through terminal-style shortcuts instead of standard Ctrl+V.",
     autoSpace: "Auto-Space",
     autoSpaceDesc: "Automatically add spaces between Rapid IDs in combo insert.",
+    soundEffects: "Sound Effects",
+    soundEffectsDesc: "Play sound effects for confirmations and errors.",
     appearance: "Appearance",
     theme: "Theme",
     tooltips: "Tooltips",

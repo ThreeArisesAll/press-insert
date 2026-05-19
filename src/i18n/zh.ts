@@ -316,6 +316,8 @@ export const zh: I18nMessages = {
     pasteShortcutDesc: "当目标输入通过终端式快捷键接受粘贴而非标准 Ctrl+V 时，请使用 Ctrl+Shift+V。",
     autoSpace: "自动空格",
     autoSpaceDesc: "在组合插入时自动在 Rapid ID 之间添加空格。",
+    soundEffects: "音效",
+    soundEffectsDesc: "在操作确认和错误时播放提示音。",
     appearance: "外观",
     theme: "主题",
     tooltips: "内容预览",

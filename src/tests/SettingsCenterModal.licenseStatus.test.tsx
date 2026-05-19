@@ -19,6 +19,8 @@ function baseProps() {
     onPasteHotkeyModeChange: vi.fn(),
     contentItemTooltipEnabled: true,
     onToggleContentItemTooltip: vi.fn(),
+    soundEnabled: true,
+    onToggleSoundEnabled: vi.fn(),
     theme: "system" as const,
     onThemeChange: vi.fn(),
     onOpenImportExportWizard: vi.fn(),

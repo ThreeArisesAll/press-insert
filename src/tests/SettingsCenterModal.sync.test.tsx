@@ -38,6 +38,8 @@ function baseProps() {
     onPasteHotkeyModeChange: vi.fn(),
     contentItemTooltipEnabled: true,
     onToggleContentItemTooltip: vi.fn(),
+    soundEnabled: true,
+    onToggleSoundEnabled: vi.fn(),
     theme: "system" as const,
     onThemeChange: vi.fn(),
     onOpenImportExportWizard: vi.fn(),
@@ -74,19 +76,12 @@ describe("SettingsCenterModal sync event", () => {
     vi.useRealTimers();
   });
 
-  it("renders section order with language section between appearance and data management", () => {
+  it("renders section order with language merged into appearance", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
     const sectionTitles = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
 
-    expect(sectionTitles).toEqual([
-      "General Settings",
-      "Behavior",
-      "Appearance",
-      "Appearance",
-      "Data Management",
-      "AI Engine",
-    ]);
+    expect(sectionTitles).toEqual(["General Settings", "Behavior", "Appearance", "Data Management", "AI Engine"]);
     expect(screen.queryByRole("heading", { name: "About & Help" })).not.toBeInTheDocument();
   });
 

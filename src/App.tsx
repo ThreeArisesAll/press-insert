@@ -142,6 +142,7 @@ const App = () => {
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
   const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
   const contentItemTooltipEnabled = useAppStore((state) => state.contentItemTooltipEnabled);
+  const soundEnabled = useAppStore((state) => state.soundEnabled);
   const selectedLibraryId = useAppStore((state) => state.selectedLibraryId);
   const selectionScope = useSelectionStore((state) => state.selectionScope);
   const clearOrderedSelection = useSelectionStore((state) => state.clearSelection);
@@ -151,6 +152,7 @@ const App = () => {
   const setWindowBehavior = useAppStore((state) => state.setWindowBehavior);
   const setAutoAppendComboSpace = useAppStore((state) => state.setAutoAppendComboSpace);
   const setContentItemTooltipEnabled = useAppStore((state) => state.setContentItemTooltipEnabled);
+  const setSoundEnabled = useAppStore((state) => state.setSoundEnabled);
   const createLibrary = useAppStore((state) => state.createLibrary);
   const setAppLibraries = useAppStore((state) => state.setLibraries);
   const updateAppLibrary = useAppStore((state) => state.updateLibrary);
@@ -720,6 +722,8 @@ const App = () => {
               onPasteHotkeyModeChange={handlePasteHotkeyModeChange}
               contentItemTooltipEnabled={contentItemTooltipEnabled}
               onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
+              soundEnabled={soundEnabled}
+              onToggleSoundEnabled={() => setSoundEnabled(!soundEnabled)}
               theme={theme}
               onThemeChange={handleThemeChange}
               onOpenImportExportWizard={openImportExportWizard}

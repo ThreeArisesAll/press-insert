@@ -1,3 +1,5 @@
+import { useAppStore } from "../store/useAppStore";
+
 const audioCache = new Map<string, HTMLAudioElement>();
 
 export function getOrCreateAudio(path: string): HTMLAudioElement {
@@ -18,6 +20,7 @@ export function getOrCreateAudio(path: string): HTMLAudioElement {
  * beginning — suitable for rapid key presses.
  */
 export function playSound(path: string): void {
+  if (!useAppStore.getState().soundEnabled) return;
   try {
     const audio = getOrCreateAudio(path);
     audio.currentTime = 0;

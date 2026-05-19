@@ -44,6 +44,8 @@ export interface SettingsCenterModalProps {
   onPasteHotkeyModeChange: (mode: PasteHotkeyMode) => void;
   contentItemTooltipEnabled: boolean;
   onToggleContentItemTooltip: () => void;
+  soundEnabled: boolean;
+  onToggleSoundEnabled: () => void;
   theme: ThemeMode;
   onThemeChange: (theme: ThemeMode) => void;
   onOpenImportExportWizard: () => void;
@@ -84,6 +86,8 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   onPasteHotkeyModeChange,
   contentItemTooltipEnabled,
   onToggleContentItemTooltip,
+  soundEnabled,
+  onToggleSoundEnabled,
   theme,
   onThemeChange,
   onOpenImportExportWizard,
@@ -243,6 +247,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             checked={autoAppendComboSpace}
             onToggle={onToggleAutoAppendComboSpace}
           />
+          <SettingsSwitchRow
+            title={t("settings.soundEffects")}
+            description={t("settings.soundEffectsDesc")}
+            checked={soundEnabled}
+            onToggle={onToggleSoundEnabled}
+          />
         </ModalSection>
 
         {/* 外观设置 */}
@@ -255,11 +265,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             checked={contentItemTooltipEnabled}
             onToggle={onToggleContentItemTooltip}
           />
-        </ModalSection>
-
-        {/* 语言设置 */}
-        <ModalSection className={STYLES.section}>
-          <h3 className="font-semibold text-foreground">{t("settings.appearance")}</h3>
           <div className={STYLES.panel}>
             <p className="text-sm text-foreground">{t("settings.language")}</p>
             <p className="mt-1 text-xs text-foreground-variant">{t("settings.languageDesc")}</p>
