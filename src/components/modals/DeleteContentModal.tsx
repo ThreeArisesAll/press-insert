@@ -1,10 +1,14 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentStore } from "../../store";
 import { useI18n } from "../../i18n";
+import { getContentRapidId } from "../../utils/contentRapidId";
+import { resolveImageSrc } from "../../utils/imageSrc";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
-import { getContentRapidId } from "../../utils/contentRapidId";
+import ImagePreviewDialog from "./ImagePreviewDialog";
+import VideoPreviewDialog from "./VideoPreviewDialog";
+import AudioPreviewDialog from "./AudioPreviewDialog";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import { clearContentSelectionInStores } from "../../store/selectedContentSync";
 
@@ -27,6 +31,12 @@ export const DeleteContentModal: React.FC = () => {
     .filter((content): content is NonNullable<typeof content> => content !== null);
   const primaryDeletingContent = deletingContents[0] ?? null;
   const isBulkDelete = deletingContents.length > 1;
+  const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false);
+  const [previewImageSrc, setPreviewImageSrc] = useState("");
+  const [isVideoPreviewOpen, setIsVideoPreviewOpen] = useState(false);
+  const [previewVideoSrc, setPreviewVideoSrc] = useState("");
+  const [isAudioPreviewOpen, setIsAudioPreviewOpen] = useState(false);
+  const [previewAudioSrc, setPreviewAudioSrc] = useState("");
 
   // Get content to be deleted
   // Handle confirm deletion
@@ -76,12 +86,48 @@ export const DeleteContentModal: React.FC = () => {
     return null;
   }
 
-  const contentPreview =
-    primaryDeletingContent.content_type === "text" ? primaryDeletingContent.text_value || ""
-    : primaryDeletingContent.content_type === "video" ? t("deleteContent.video")
-    : primaryDeletingContent.content_type === "audio" ? t("deleteContent.audio")
-    : t("deleteContent.image");
+  const imagePreviewSrc = useMemo(() => {
+    if (primaryDeletingContent.content_type !== "image" || !primaryDeletingContent.image_path) return null;
+    return resolveImageSrc(primaryDeletingContent.image_path);
+  }, [primaryDeletingContent]);
+  const videoPreviewSrc = useMemo(() => {
+    if (primaryDeletingContent.content_type !== "video" || !primaryDeletingContent.video_path) return null;
+    return resolveImageSrc(primaryDeletingContent.video_path);
+  }, [primaryDeletingContent]);
+  const audioPreviewSrc = useMemo(() => {
+    if (primaryDeletingContent.content_type !== "audio" || !primaryDeletingContent.audio_path) return null;
+    return resolveImageSrc(primaryDeletingContent.audio_path);
+  }, [primaryDeletingContent]);
+  const contentPreview = primaryDeletingContent.content_type === "text" ? primaryDeletingContent.text_value || "" : "";
   const previewRapidIds = deletingContents.map((content) => getContentRapidId(content)).join(", ");
+
+  const handleOpenImagePreview = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!imagePreviewSrc) return;
+      setPreviewImageSrc(imagePreviewSrc);
+      setIsImagePreviewOpen(true);
+    },
+    [imagePreviewSrc],
+  );
+  const handleOpenVideoPreview = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!videoPreviewSrc) return;
+      setPreviewVideoSrc(videoPreviewSrc);
+      setIsVideoPreviewOpen(true);
+    },
+    [videoPreviewSrc],
+  );
+  const handleOpenAudioPreview = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!audioPreviewSrc) return;
+      setPreviewAudioSrc(audioPreviewSrc);
+      setIsAudioPreviewOpen(true);
+    },
+    [audioPreviewSrc],
+  );
 
   return (
     <ModalTemplate
@@ -119,15 +165,75 @@ export const DeleteContentModal: React.FC = () => {
                 {t("deleteContent.rapidIds")}: {previewRapidIds}
               </p>
             </>
-          : <>
-              <p className="text-sm truncate" title={contentPreview}>
-                {contentPreview.slice(0, 100)}
-                {contentPreview.length > 100 ? "..." : ""}
-              </p>
-              <p className="text-sm text-foreground-variant mt-2">
-                {t("deleteContent.rapidId")}: {getContentRapidId(primaryDeletingContent)}
-              </p>
-            </>
+          : <div className="flex items-center gap-3">
+              {imagePreviewSrc ?
+                <button
+                  type="button"
+                  onClick={handleOpenImagePreview}
+                  className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg perfect-flat"
+                  aria-label={t("contentItem.clickToPreviewImage")}
+                >
+                  <img src={imagePreviewSrc} alt="" className="h-full w-full object-cover" />
+                </button>
+              : videoPreviewSrc ?
+                <button
+                  type="button"
+                  onClick={handleOpenVideoPreview}
+                  className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-black perfect-flat"
+                  aria-label={t("contentItem.clickToPreviewVideo")}
+                >
+                  <video
+                    src={videoPreviewSrc}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLVideoElement).style.display = "none";
+                    }}
+                  />
+                  <span
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white">
+                      <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3 translate-x-px">
+                        <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+              : audioPreviewSrc ?
+                <button
+                  type="button"
+                  onClick={handleOpenAudioPreview}
+                  className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-neutral-700 via-neutral-600 to-neutral-800 perfect-flat"
+                  aria-label={t("contentItem.clickToPreviewAudio")}
+                >
+                  <span
+                    className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20 text-white"
+                    aria-hidden="true"
+                  >
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3 translate-x-px">
+                      <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                    </svg>
+                  </span>
+                </button>
+              : null}
+              <div className="min-w-0 flex-1">
+                {contentPreview ?
+                  <p className="truncate text-sm" title={contentPreview}>
+                    {contentPreview.slice(0, 100)}
+                    {contentPreview.length > 100 ? "..." : ""}
+                  </p>
+                : null}
+                <p
+                  className={`text-sm text-foreground-variant ${primaryDeletingContent.content_type !== "text" ? "text-right" : "mt-2"}`}
+                >
+                  {t("deleteContent.rapidId")}: {getContentRapidId(primaryDeletingContent)}
+                </p>
+              </div>
+            </div>
           }
         </div>
 
@@ -136,6 +242,31 @@ export const DeleteContentModal: React.FC = () => {
           {isBulkDelete ? t("deleteContent.warnPermanentPlural") : t("deleteContent.warnPermanentSingular")}
         </ModalAlert>
       </ModalSection>
+
+      <ImagePreviewDialog
+        isOpen={isImagePreviewOpen}
+        onOpenChange={(open) => {
+          setIsImagePreviewOpen(open);
+          if (!open) setPreviewImageSrc("");
+        }}
+        imageSrc={previewImageSrc}
+      />
+      <VideoPreviewDialog
+        isOpen={isVideoPreviewOpen}
+        onOpenChange={(open) => {
+          setIsVideoPreviewOpen(open);
+          if (!open) setPreviewVideoSrc("");
+        }}
+        videoSrc={previewVideoSrc}
+      />
+      <AudioPreviewDialog
+        isOpen={isAudioPreviewOpen}
+        onOpenChange={(open) => {
+          setIsAudioPreviewOpen(open);
+          if (!open) setPreviewAudioSrc("");
+        }}
+        audioSrc={previewAudioSrc}
+      />
     </ModalTemplate>
   );
 };
