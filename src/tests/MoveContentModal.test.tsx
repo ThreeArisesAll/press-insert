@@ -118,7 +118,7 @@ describe("MoveContentModal", () => {
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    expect(screen.getByText("3 selected items")).toBeInTheDocument();
+    expect(screen.getByText("3 contents")).toBeInTheDocument();
     expect(screen.getByText("Rapid ID: 22, 11, 33")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "Library C" }));

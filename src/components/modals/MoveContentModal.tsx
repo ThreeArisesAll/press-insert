@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppStore, useContentStore, useLibraryStore, useModalStore } from "../../store";
 import { getContentRapidId } from "../../utils/contentRapidId";
+import { resolveImageSrc } from "../../utils/imageSrc";
 import { MoreContentIndicator, TopContentIndicator } from "../ScrollEdgeIndicators";
 import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
+import ImagePreviewDialog from "./ImagePreviewDialog";
+import VideoPreviewDialog from "./VideoPreviewDialog";
+import AudioPreviewDialog from "./AudioPreviewDialog";
 
 export interface MoveContentModalProps {
   onMoveContent: (contentIds: number[], toLibraryId: number) => Promise<void>;
@@ -20,6 +24,12 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [targetLibrariesScrollContainer, setTargetLibrariesScrollContainer] = useState<HTMLDivElement | null>(null);
+  const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false);
+  const [previewImageSrc, setPreviewImageSrc] = useState("");
+  const [isVideoPreviewOpen, setIsVideoPreviewOpen] = useState(false);
+  const [previewVideoSrc, setPreviewVideoSrc] = useState("");
+  const [isAudioPreviewOpen, setIsAudioPreviewOpen] = useState(false);
+  const [previewAudioSrc, setPreviewAudioSrc] = useState("");
 
   const libraries = appLibraries.length > 0 ? appLibraries : libraryStoreLibraries;
   const resolvedMovingContentIds = useMemo(() => {
@@ -111,14 +121,50 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     return null;
   }
 
-  const previewText =
-    primaryMovingContent.content_type === "text" ? (primaryMovingContent.text_value ?? "")
-    : primaryMovingContent.content_type === "video" ? "[Video]"
-    : primaryMovingContent.content_type === "audio" ? "[Audio]"
-    : "[Image]";
+  const imagePreviewSrc = useMemo(() => {
+    if (primaryMovingContent.content_type !== "image" || !primaryMovingContent.image_path) return null;
+    return resolveImageSrc(primaryMovingContent.image_path);
+  }, [primaryMovingContent]);
+  const videoPreviewSrc = useMemo(() => {
+    if (primaryMovingContent.content_type !== "video" || !primaryMovingContent.video_path) return null;
+    return resolveImageSrc(primaryMovingContent.video_path);
+  }, [primaryMovingContent]);
+  const audioPreviewSrc = useMemo(() => {
+    if (primaryMovingContent.content_type !== "audio" || !primaryMovingContent.audio_path) return null;
+    return resolveImageSrc(primaryMovingContent.audio_path);
+  }, [primaryMovingContent]);
+  const previewText = primaryMovingContent.content_type === "text" ? (primaryMovingContent.text_value ?? "") : "";
   const previewRapidIds = movingContents.map((content) => getContentRapidId(content)).join(", ");
   const isBulkMove = movingContents.length > 1;
   const isMoveDisabled = isSubmitting || targetLibraryId === null || movingContents.length === 0;
+
+  const handleOpenImagePreview = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!imagePreviewSrc) return;
+      setPreviewImageSrc(imagePreviewSrc);
+      setIsImagePreviewOpen(true);
+    },
+    [imagePreviewSrc],
+  );
+  const handleOpenVideoPreview = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!videoPreviewSrc) return;
+      setPreviewVideoSrc(videoPreviewSrc);
+      setIsVideoPreviewOpen(true);
+    },
+    [videoPreviewSrc],
+  );
+  const handleOpenAudioPreview = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!audioPreviewSrc) return;
+      setPreviewAudioSrc(audioPreviewSrc);
+      setIsAudioPreviewOpen(true);
+    },
+    [audioPreviewSrc],
+  );
 
   return (
     <ModalTemplate
@@ -143,20 +189,80 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
         <div className="rounded-xl bg-surface p-4">
           {isBulkMove ?
             <>
-              <p className="text-sm">{movingContents.length} selected items</p>
+              <p className="text-sm">{t("moveContent.count", { count: movingContents.length })}</p>
               <p className="mt-2 truncate text-sm text-foreground-variant" title={previewRapidIds}>
                 {t("moveContent.rapidId")}: {previewRapidIds}
               </p>
             </>
-          : <>
-              <p className="truncate text-sm" title={previewText}>
-                {previewText.slice(0, 100)}
-                {previewText.length > 100 ? "..." : ""}
-              </p>
-              <p className="mt-2 text-sm text-foreground-variant">
-                {t("moveContent.rapidId")}: {getContentRapidId(primaryMovingContent)}
-              </p>
-            </>
+          : <div className="flex items-center gap-3">
+              {imagePreviewSrc ?
+                <button
+                  type="button"
+                  onClick={handleOpenImagePreview}
+                  className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg perfect-flat"
+                  aria-label={t("contentItem.clickToPreviewImage")}
+                >
+                  <img src={imagePreviewSrc} alt="" className="h-full w-full object-cover" />
+                </button>
+              : videoPreviewSrc ?
+                <button
+                  type="button"
+                  onClick={handleOpenVideoPreview}
+                  className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-black perfect-flat"
+                  aria-label={t("contentItem.clickToPreviewVideo")}
+                >
+                  <video
+                    src={videoPreviewSrc}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLVideoElement).style.display = "none";
+                    }}
+                  />
+                  <span
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white">
+                      <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3 translate-x-px">
+                        <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+              : audioPreviewSrc ?
+                <button
+                  type="button"
+                  onClick={handleOpenAudioPreview}
+                  className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-neutral-700 via-neutral-600 to-neutral-800 perfect-flat"
+                  aria-label={t("contentItem.clickToPreviewAudio")}
+                >
+                  <span
+                    className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20 text-white"
+                    aria-hidden="true"
+                  >
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3 translate-x-px">
+                      <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                    </svg>
+                  </span>
+                </button>
+              : null}
+              <div className="min-w-0 flex-1">
+                {previewText ?
+                  <p className="truncate text-sm" title={previewText}>
+                    {previewText.slice(0, 100)}
+                    {previewText.length > 100 ? "..." : ""}
+                  </p>
+                : null}
+                <p
+                  className={`text-sm text-foreground-variant ${primaryMovingContent.content_type !== "text" ? "text-right" : "mt-2"}`}
+                >
+                  {t("moveContent.rapidId")}: {getContentRapidId(primaryMovingContent)}
+                </p>
+              </div>
+            </div>
           }
         </div>
 
@@ -226,6 +332,31 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
 
         {errorMessage && <ModalAlert>{errorMessage}</ModalAlert>}
       </ModalSection>
+
+      <ImagePreviewDialog
+        isOpen={isImagePreviewOpen}
+        onOpenChange={(open) => {
+          setIsImagePreviewOpen(open);
+          if (!open) setPreviewImageSrc("");
+        }}
+        imageSrc={previewImageSrc}
+      />
+      <VideoPreviewDialog
+        isOpen={isVideoPreviewOpen}
+        onOpenChange={(open) => {
+          setIsVideoPreviewOpen(open);
+          if (!open) setPreviewVideoSrc("");
+        }}
+        videoSrc={previewVideoSrc}
+      />
+      <AudioPreviewDialog
+        isOpen={isAudioPreviewOpen}
+        onOpenChange={(open) => {
+          setIsAudioPreviewOpen(open);
+          if (!open) setPreviewAudioSrc("");
+        }}
+        audioSrc={previewAudioSrc}
+      />
     </ModalTemplate>
   );
 };

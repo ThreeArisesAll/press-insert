@@ -114,7 +114,7 @@ export const DeleteContentModal: React.FC = () => {
         <div className="p-4 bg-surface rounded-xl">
           {isBulkDelete ?
             <>
-              <p className="text-sm">{deletingContents.length} selected items</p>
+              <p className="text-sm">{t("deleteContent.count", { count: deletingContents.length })}</p>
               <p className="mt-2 text-sm text-foreground-variant truncate" title={previewRapidIds}>
                 {t("deleteContent.rapidIds")}: {previewRapidIds}
               </p>

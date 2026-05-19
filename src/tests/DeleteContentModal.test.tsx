@@ -61,9 +61,7 @@ describe("DeleteContentModal", () => {
     expect(screen.getByText("Delete Content")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
-    expect(
-      screen.getByText("You are about to delete this content item. This action cannot be undone!"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("You are about to delete this content. This action cannot be undone!")).toBeInTheDocument();
     expect(screen.getByText("Warning: This content will be permanently lost after deletion.")).toBeInTheDocument();
     expect(screen.getByText("Rapid ID: 10")).toBeInTheDocument();
   });
@@ -115,15 +113,13 @@ describe("DeleteContentModal", () => {
 
     render(<DeleteContentModal />);
 
-    expect(screen.getByText("Delete Content Items")).toBeInTheDocument();
+    expect(screen.getByText("Delete Contents")).toBeInTheDocument();
     expect(
-      screen.getByText("You are about to delete these content items. This action cannot be undone!"),
+      screen.getByText("You are about to delete these contents. This action cannot be undone!"),
     ).toBeInTheDocument();
-    expect(screen.getByText("2 selected items")).toBeInTheDocument();
+    expect(screen.getByText("2 contents")).toBeInTheDocument();
     expect(screen.getByText("Rapid IDs: 22, 11")).toBeInTheDocument();
-    expect(
-      screen.getByText("Warning: These content items will be permanently lost after deletion."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Warning: These contents will be permanently lost after deletion.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
