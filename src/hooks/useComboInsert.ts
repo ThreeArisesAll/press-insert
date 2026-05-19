@@ -12,6 +12,7 @@ import { EMPTY_TEMPLATE_VALUES, resolveTemplateValuesForText } from "../utils/te
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { isComboActivationKey, isComboSeparatorKey, isPlusKey, MAX_ID_DIGITS } from "../utils/comboInsertKeys";
 import { getMediaPlaceholder, isMediaContent } from "../utils/contentType";
+import { playSound } from "../utils/sound";
 
 function createComboPreviewItem(id: number, content: Content): ComboItem {
   return {
@@ -187,6 +188,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
       if (key === "Escape") {
         e.preventDefault();
+        playSound(new URL("../sounds/0003.mp3", import.meta.url).href);
         cancelCombo();
         return;
       }

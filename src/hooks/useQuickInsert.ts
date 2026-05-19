@@ -14,6 +14,7 @@ import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
 import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { executeContentInsert } from "../utils/insertExecution";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
+import { playSound } from "../utils/sound";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 
 // ============================================================================
@@ -297,6 +298,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           if (key.startsWith("Arrow")) {
             cancel();
           } else {
+            playSound(new URL("../sounds/0003.mp3", import.meta.url).href);
             cancel();
             e.stopPropagation();
           }

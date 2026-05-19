@@ -16,6 +16,7 @@ import { useAppStore } from "../store/useAppStore";
 import type { CopyPasteResult } from "../api/tauri";
 import { executeContentInsert } from "../utils/insertExecution";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
+import { playSound } from "../utils/sound";
 
 // ============================================================================
 // Type Definitions
@@ -62,8 +63,8 @@ export interface UseQuickInsertWindowReturn {
   foregroundWindow: ForegroundWindowInfo | null;
   /** Previous application window info */
   previousWindow: ForegroundWindowInfo | null;
-  /** Show insert window */
-  showWindow: () => Promise<void>;
+  /** Show insert window. Resolves true on success, false on failure. */
+  showWindow: () => Promise<boolean>;
   /** Hide insert window */
   hideWindow: () => Promise<void>;
   /** Copy and paste content */
@@ -133,8 +134,8 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
   /**
    * Show insert window
    */
-  const showWindow = useCallback(async (): Promise<void> => {
-    if (!enabled || !isMountedRef.current) return;
+  const showWindow = useCallback(async (): Promise<boolean> => {
+    if (!enabled || !isMountedRef.current) return false;
 
     try {
       setState("showing");
@@ -142,7 +143,7 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
       // Call backend command to show window
       const prevWindow: ForegroundWindowInfo = await invoke("show_insert_window");
 
-      if (!isMountedRef.current) return;
+      if (!isMountedRef.current) return false;
 
       setPreviousWindow(prevWindow);
       setForegroundWindow(prevWindow);
@@ -154,9 +155,12 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
           onWindowShown?.(prevWindow);
         }
       }, WINDOW_STATE_TRANSITION_DELAY_MS);
+
+      return true;
     } catch (error) {
       console.error("Failed to show insert window:", error);
       setState("hidden");
+      return false;
     }
   }, [enabled, onWindowShown]);
 
@@ -274,8 +278,15 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
         const unlisten = await listen<unknown>("insert_key_pressed", async () => {
           onInsertPressed?.();
 
-          // Show window
-          await showWindow();
+          // Show window first — never block this
+          const shown = await showWindow();
+
+          // Only play sound on successful window show
+          if (shown) {
+            requestAnimationFrame(() => {
+              playSound(new URL("../sounds/0001.mp3", import.meta.url).href);
+            });
+          }
         });
 
         if (!isActive) {
@@ -324,6 +335,7 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
 
       event.preventDefault();
       event.stopPropagation();
+
       void hideWindow();
     },
     [hideWindow, state, inputMode],

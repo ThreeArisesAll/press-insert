@@ -10,6 +10,7 @@ import {
   MODAL_OVERLAY_STATE_CLASS,
 } from "./modalStyles";
 import { useI18n } from "../../../i18n";
+import { playSound } from "../../../utils/sound";
 
 export interface ModalTemplateProps {
   isOpen: boolean;
@@ -85,6 +86,10 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
     }
   };
 
+  const handleEscapeKeyDown = useCallback(() => {
+    playSound(new URL("../../../sounds/0002.mp3", import.meta.url).href);
+  }, []);
+
   const handleOpenAutoFocus = useCallback((event: Event) => {
     const contentElement = contentRef.current;
     if (!contentElement) {
@@ -111,7 +116,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={`${MODAL_OVERLAY_BASE_CLASS} ${MODAL_OVERLAY_STATE_CLASS}`} />
-        <Dialog.Content asChild onOpenAutoFocus={handleOpenAutoFocus}>
+        <Dialog.Content asChild onOpenAutoFocus={handleOpenAutoFocus} onEscapeKeyDown={handleEscapeKeyDown}>
           <div
             ref={contentRef}
             className={`
