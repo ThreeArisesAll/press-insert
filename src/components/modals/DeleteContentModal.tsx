@@ -170,7 +170,7 @@ export const DeleteContentModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleOpenImagePreview}
-                  className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg perfect-flat"
+                  className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] perfect-flat"
                   aria-label={t("contentItem.clickToPreviewImage")}
                 >
                   <img src={imagePreviewSrc} alt="" className="h-full w-full object-cover" />
@@ -179,7 +179,7 @@ export const DeleteContentModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleOpenVideoPreview}
-                  className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-black perfect-flat"
+                  className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] bg-black perfect-flat"
                   aria-label={t("contentItem.clickToPreviewVideo")}
                 >
                   <video
@@ -207,7 +207,7 @@ export const DeleteContentModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleOpenAudioPreview}
-                  className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-neutral-700 via-neutral-600 to-neutral-800 perfect-flat"
+                  className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[6px] bg-gradient-to-br from-neutral-700 via-neutral-600 to-neutral-800 perfect-flat"
                   aria-label={t("contentItem.clickToPreviewAudio")}
                 >
                   <span
