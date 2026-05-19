@@ -115,7 +115,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
           aria-expanded={isOpen}
           onClick={onToggle}
           className={`
-            h-10 min-w-[104px] px-3 ${
+            h-10 px-3 ${
               onCreateLibrary ? "rounded-l-xl" : "rounded-xl"
             } text-sm font-semibold perfect-flat transition-colors duration-200
             border border-border/20

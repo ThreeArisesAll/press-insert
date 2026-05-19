@@ -397,7 +397,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               aria-label={t("libraryList.createNew")}
               onClick={onCreateLibrary}
               className="
-                h-10 min-w-[104px] px-3 rounded-r-xl text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 px-3 rounded-r-xl text-sm font-semibold perfect-flat transition-colors duration-200
                 border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
               "
             >
