@@ -236,16 +236,35 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                 <button
                   type="button"
                   onClick={handleOpenAudioPreview}
-                  className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[6px] bg-gradient-to-br from-neutral-700 via-neutral-600 to-neutral-800 perfect-flat"
+                  className="group relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
                   aria-label={t("contentItem.clickToPreviewAudio")}
                 >
                   <span
-                    className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20 text-white"
                     aria-hidden="true"
+                    className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.25)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.85)_70%,_rgba(0,0,0,0.95)_100%)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
+                  />
+                  <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+                    <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
+                  </span>
+                  <span
+                    data-testid="audio-thumbnail-play-icon"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
                   >
-                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3 translate-x-px">
-                      <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                    </svg>
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        className="h-3 w-3 translate-x-px"
+                      >
+                        <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
+                      </svg>
+                    </span>
                   </span>
                 </button>
               : null}
