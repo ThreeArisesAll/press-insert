@@ -9,7 +9,7 @@ import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
 import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { EMPTY_TEMPLATE_VALUES, resolveTemplateValuesForText } from "../utils/templateInsert";
-import { useGlobalKeydown } from "./useGlobalKeydown";
+import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
 import { isComboActivationKey, isComboSeparatorKey, isPlusKey, MAX_ID_DIGITS } from "../utils/comboInsertKeys";
 import { getMediaPlaceholder, isMediaContent } from "../utils/contentType";
 import { playSound } from "../utils/sound";
@@ -183,6 +183,12 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       }
 
       if (latestComboState === "normal") {
+        return;
+      }
+
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
+        e.preventDefault();
+        stopGlobalKeydownDispatch(e);
         return;
       }
 

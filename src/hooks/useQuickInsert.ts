@@ -15,7 +15,7 @@ import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { executeContentInsert } from "../utils/insertExecution";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { playSound } from "../utils/sound";
-import { useGlobalKeydown } from "./useGlobalKeydown";
+import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
 
 // ============================================================================
 // Type Definitions
@@ -46,7 +46,8 @@ type UseQuickInsertResult = LocateResult & { cancel: () => void };
 
 const DEBOUNCE_DELAY = 1500;
 const MAX_QUICK_INSERT_LENGTH = 6;
-const CANCEL_KEYS = ["Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+const CANCEL_KEYS = ["Escape"];
+const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 const BACKSPACE_KEY = "Backspace";
 const ENTER_KEY = "Enter";
 
@@ -293,17 +294,20 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         return;
       }
 
+      if (ARROW_KEYS.includes(key)) {
+        if (useAppStore.getState().isLocateMode) {
+          e.preventDefault();
+          stopGlobalKeydownDispatch(e);
+        }
+        return;
+      }
+
       if (CANCEL_KEYS.includes(key)) {
         if (useAppStore.getState().isLocateMode) {
           e.preventDefault();
-
-          if (key.startsWith("Arrow")) {
-            cancel();
-          } else {
-            playSound(new URL("../sounds/cancel-2.mp3", import.meta.url).href);
-            cancel();
-            e.stopPropagation();
-          }
+          playSound(new URL("../sounds/cancel-1.mp3", import.meta.url).href);
+          cancel();
+          e.stopPropagation();
         }
         return;
       }
