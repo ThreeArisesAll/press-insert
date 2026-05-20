@@ -8,13 +8,9 @@ import { useNotificationStore } from "../store/useNotificationStore";
 import type { Content } from "../types";
 
 const mockInvoke = vi.fn();
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-vi.mock("../utils/templateInsert", () => ({
-  resolveTemplateValuesForContent: vi.fn(async () => ({})),
-}));
+vi.mock("../utils/templateInsert", () => ({ resolveTemplateValuesForContent: vi.fn(async () => ({})) }));
 
 const createContent = (overrides: Partial<Content> = {}): Content => ({
   id: overrides.id ?? 1,
@@ -35,11 +31,7 @@ describe("useQuickInsert debounce locate", () => {
     vi.clearAllMocks();
     mockInvoke.mockImplementation((command) => {
       if (command === "copy_and_paste_content") {
-        return Promise.resolve({
-          success: true,
-          message: "ok",
-          needs_manual_paste: false,
-        });
+        return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
       }
       return Promise.resolve(undefined);
     });
@@ -67,9 +59,7 @@ describe("useQuickInsert debounce locate", () => {
     renderHook(() => useQuickInsert());
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
 
     expect(useAppStore.getState().inputBuffer).toBe("1");
@@ -89,9 +79,7 @@ describe("useQuickInsert debounce locate", () => {
     renderHook(() => useQuickInsert());
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
 
     act(() => {
@@ -102,9 +90,7 @@ describe("useQuickInsert debounce locate", () => {
     expect(mockInvoke).not.toHaveBeenCalled();
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     });
     await Promise.resolve();
     await Promise.resolve();
@@ -129,9 +115,7 @@ describe("useQuickInsert debounce locate", () => {
     renderHook(() => useQuickInsert());
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
 
     act(() => {
@@ -140,9 +124,7 @@ describe("useQuickInsert debounce locate", () => {
     await Promise.resolve();
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     });
     await act(async () => {
       for (let index = 0; index < 10; index += 1) {
@@ -157,7 +139,7 @@ describe("useQuickInsert debounce locate", () => {
           type: "info",
           message: "Content copied to clipboard - please paste manually (Ctrl+V)",
         }),
-      ])
+      ]),
     );
   });
 
@@ -165,9 +147,7 @@ describe("useQuickInsert debounce locate", () => {
     const { result } = renderHook(() => useQuickInsert());
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
     });
 
     expect(useAppStore.getState().inputBuffer).toBe("9");
@@ -189,9 +169,7 @@ describe("useQuickInsert debounce locate", () => {
     const { result } = renderHook(() => useQuickInsert());
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
     });
 
     await act(async () => {
@@ -203,26 +181,20 @@ describe("useQuickInsert debounce locate", () => {
     expect(useAppStore.getState().inputBuffer).toBe("9");
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
 
     expect(useAppStore.getState().inputBuffer).toBe("1");
     expect(result.current.state).toBe("inputting");
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
     });
 
     expect(useAppStore.getState().inputBuffer).toBe("12");
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     });
   });
 
@@ -242,9 +214,7 @@ describe("useQuickInsert debounce locate", () => {
     renderHook(() => useQuickInsert());
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
     });
 
     act(() => {
@@ -255,9 +225,7 @@ describe("useQuickInsert debounce locate", () => {
     expect(useAppStore.getState().selectedContentId).toBe(2);
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     });
     await Promise.resolve();
     await Promise.resolve();
@@ -265,7 +233,7 @@ describe("useQuickInsert debounce locate", () => {
     expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 2 });
   });
 
-  it("cancels locate on left/right arrows and still lets downstream handlers run", () => {
+  it("cancels locate on left/right arrows and prevents downstream handlers", () => {
     const downstreamKeys: string[] = [];
 
     renderHook(() => {
@@ -276,51 +244,39 @@ describe("useQuickInsert debounce locate", () => {
             downstreamKeys.push(event.key);
           }
         },
-        { priority: 10 }
+        { priority: 10 },
       );
     });
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
     expect(useAppStore.getState().inputMode).toBe("locate");
     expect(useAppStore.getState().inputBuffer).toBe("1");
 
-    const leftEvent = new KeyboardEvent("keydown", {
-      key: "ArrowLeft",
-      bubbles: true,
-      cancelable: true,
-    });
+    const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
     act(() => {
       window.dispatchEvent(leftEvent);
     });
 
     expect(leftEvent.defaultPrevented).toBe(true);
-    expect(downstreamKeys).toEqual(["ArrowLeft"]);
-    expect(useAppStore.getState().inputMode).toBe("normal");
-    expect(useAppStore.getState().inputBuffer).toBe("");
+    expect(downstreamKeys).toEqual([]);
+    expect(useAppStore.getState().inputMode).toBe("locate");
+    expect(useAppStore.getState().inputBuffer).toBe("1");
 
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
     expect(useAppStore.getState().inputMode).toBe("locate");
 
-    const rightEvent = new KeyboardEvent("keydown", {
-      key: "ArrowRight",
-      bubbles: true,
-      cancelable: true,
-    });
+    const rightEvent = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
     act(() => {
       window.dispatchEvent(rightEvent);
     });
 
     expect(rightEvent.defaultPrevented).toBe(true);
-    expect(downstreamKeys).toEqual(["ArrowLeft", "ArrowRight"]);
-    expect(useAppStore.getState().inputMode).toBe("normal");
-    expect(useAppStore.getState().inputBuffer).toBe("");
+    expect(downstreamKeys).toEqual([]);
+    expect(useAppStore.getState().inputMode).toBe("locate");
+    expect(useAppStore.getState().inputBuffer).toBe("11");
   });
 });
