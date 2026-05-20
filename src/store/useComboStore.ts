@@ -22,6 +22,7 @@ import {
   createComboPreviewItem,
   executeOrderedInsertPayload,
 } from "../utils/insertExecution";
+import { playSound } from "../utils/sound";
 
 // ============================================================================
 // Type Definitions
@@ -231,21 +232,12 @@ export const useComboStore = create<ComboStore>((set, get) => {
 
   const clearComboSelection = () => {
     clearComboErrorTimer();
-    set({
-      selectedIds: [],
-      comboItems: [],
-      comboResult: null,
-      isInserting: false,
-      error: null,
-    });
+    set({ selectedIds: [], comboItems: [], comboResult: null, isInserting: false, error: null });
   };
 
   const setComboErrorState = (error: string | null) => {
     clearComboErrorTimer();
-    set({
-      isInserting: false,
-      error,
-    });
+    set({ isInserting: false, error });
   };
 
   const normalizeComboStateIfSelectionEmpty = () => {
@@ -300,22 +292,12 @@ export const useComboStore = create<ComboStore>((set, get) => {
 
       // Set combo result first, then change state
       clearComboErrorTimer();
-      set({
-        comboResult: result,
-        comboState: "assemble",
-        isInserting: false,
-        error: null,
-      });
+      set({ comboResult: result, comboState: "assemble", isInserting: false, error: null });
     },
     /**
      * Enter insert state
      */
-    enterInsertState: () =>
-      set({
-        comboState: "insert",
-        isInserting: true,
-        error: null,
-      }),
+    enterInsertState: () => set({ comboState: "insert", isInserting: true, error: null }),
 
     /**
      * Return to normal state
@@ -330,11 +312,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
      */
     returnToComboInput: () => {
       clearComboErrorTimer();
-      set({
-        comboState: "combo-input",
-        isInserting: false,
-        error: null,
-      });
+      set({ comboState: "combo-input", isInserting: false, error: null });
     },
 
     // ====================================================================
@@ -346,14 +324,8 @@ export const useComboStore = create<ComboStore>((set, get) => {
      */
     addSelectedId: (id, content = null) => {
       const state = get();
-      const comboItem: ComboItem = content
-        ? createComboPreviewItem(id, content)
-        : {
-            id,
-            content,
-            isImage: false,
-            preview: "",
-          };
+      const comboItem: ComboItem =
+        content ? createComboPreviewItem(id, content) : { id, content, isImage: false, preview: "" };
 
       set({
         selectedIds: [...state.selectedIds, id],
@@ -372,11 +344,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
         return;
       }
 
-      set({
-        selectedIds: state.selectedIds.slice(0, -1),
-        comboItems: state.comboItems.slice(0, -1),
-        error: null,
-      });
+      set({ selectedIds: state.selectedIds.slice(0, -1), comboItems: state.comboItems.slice(0, -1), error: null });
 
       normalizeComboStateIfSelectionEmpty();
     },
@@ -396,11 +364,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
       newSelectedIds.splice(idIndex, 1);
       newComboItems.splice(idIndex, 1);
 
-      set({
-        selectedIds: newSelectedIds,
-        comboItems: newComboItems,
-        error: null,
-      });
+      set({ selectedIds: newSelectedIds, comboItems: newComboItems, error: null });
 
       normalizeComboStateIfSelectionEmpty();
     },
@@ -447,11 +411,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
       const result = buildComboResultFromItems(state.comboItems);
 
       clearComboErrorTimer();
-      set({
-        comboResult: result,
-        isInserting: false,
-        error: null,
-      });
+      set({ comboResult: result, isInserting: false, error: null });
     },
 
     /**
@@ -507,10 +467,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
             contentIds: state.comboResult.contentIds,
             parts,
           },
-          {
-            cancelledResult: null,
-            templateValues: templateValues ?? EMPTY_TEMPLATE_VALUES,
-          },
+          { cancelledResult: null, templateValues: templateValues ?? EMPTY_TEMPLATE_VALUES },
         );
 
         if (!result) {
@@ -519,7 +476,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
         }
 
         if (result.success) {
-          // Success: Clear all state and return to normal mode
+          playSound(new URL("../sounds/0004.mp3", import.meta.url).href);
           resetComboFlow();
         } else if (result.needs_manual_paste) {
           // Paste simulation failed, but clipboard has content
@@ -626,8 +583,7 @@ export const useIsInserting = () => useComboStore((state) => state.isInserting);
 /**
  * Get whether in combo input mode
  */
-export const useIsComboInputMode = () =>
-  useComboStore((state) => state.comboState === "combo-input");
+export const useIsComboInputMode = () => useComboStore((state) => state.comboState === "combo-input");
 
 /**
  * Get whether in assemble state
@@ -673,9 +629,5 @@ export const useComboStats = () =>
     const items = state.comboItems;
     const textItems = items.filter((item) => !item.isImage).length;
     const imageItems = items.length - textItems;
-    return {
-      totalItems: items.length,
-      textItems,
-      imageItems,
-    };
+    return { totalItems: items.length, textItems, imageItems };
   });

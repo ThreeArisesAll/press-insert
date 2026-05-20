@@ -202,7 +202,9 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
             try {
               const result = await executeContentInsert(matchedContent.id, { content: matchedContent });
-              if (result?.needs_manual_paste) {
+              if (result?.success) {
+                playSound(new URL("../sounds/0004.mp3", import.meta.url).href);
+              } else if (result?.needs_manual_paste) {
                 enqueueNotification({
                   message: result.message || "Manual paste required. Press your configured paste shortcut to paste.",
                   type: "info",
