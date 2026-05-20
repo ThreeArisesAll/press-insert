@@ -3,6 +3,7 @@ pub const AUTO_APPEND_COMBO_SPACE_DEFAULT: bool = true;
 pub const TRIGGER_PREFIX: &str = "*-";
 pub const DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT: &str = "pi://template_values_requested";
 pub const LOOKUP_FAILED_EVENT: &str = "pi://lookup_failed";
+pub const INSERT_SUCCESS_EVENT: &str = "pi://insert_success";
 pub const DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE: &str =
     "Direct Insert template input was cancelled.";
 pub const DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT: std::time::Duration =

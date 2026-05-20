@@ -62,6 +62,7 @@ import {
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
 import { sortContentsForDisplay } from "./utils/contentReorder";
 import { hasTauriEventBridge, isTauriEnvironment } from "./utils/tauriEnvironment";
+import { playSound } from "./utils/sound";
 import { Library, Content, ThemeMode, WindowBehavior } from "./types";
 
 // Lazy-loaded modal components
@@ -300,6 +301,19 @@ const App = () => {
       enabled: hasTauriEventBridge(),
       onError: (error) => {
         console.error("[App] Failed to listen for pi://template_values_requested:", error);
+      },
+    },
+  );
+
+  useTauriEventListener(
+    "pi://insert_success",
+    () => {
+      playSound(new URL("./sounds/0004.mp3", import.meta.url).href);
+    },
+    {
+      enabled: hasTauriEventBridge(),
+      onError: (error) => {
+        console.error("[App] Failed to listen for pi://insert_success:", error);
       },
     },
   );

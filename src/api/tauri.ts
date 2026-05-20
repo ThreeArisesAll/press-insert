@@ -17,14 +17,9 @@ export interface ContentPositionUpdateItem {
   position: number;
 }
 
-type ContentEditableFields = Pick<
-  Content,
-  "text_value" | "image_path" | "video_path" | "audio_path" | "note_text"
->;
+type ContentEditableFields = Pick<Content, "text_value" | "image_path" | "video_path" | "audio_path" | "note_text">;
 
-type ContentUpdateFields = Partial<
-  ContentEditableFields & Pick<Content, "is_starred" | "position">
->;
+type ContentUpdateFields = Partial<ContentEditableFields & Pick<Content, "is_starred" | "position">>;
 
 const CONTENT_EDITABLE_FIELD_KEYS: Array<keyof ContentEditableFields> = [
   "text_value",
@@ -47,9 +42,7 @@ function buildContentUpdateInput(
   id: number,
   latest: Content,
   updates: ContentUpdateFields,
-): {
-  id: number;
-} & ContentEditableFields {
+): { id: number } & ContentEditableFields {
   return {
     id,
     text_value: updates.text_value ?? latest.text_value,
@@ -80,25 +73,12 @@ export async function getLibrary(id: number): Promise<Library | null> {
   return invoke<Library | null>("get_library", { id });
 }
 
-export async function createLibrary(
-  name: string,
-  libraryType: "clipboard" | "custom",
-): Promise<Library> {
-  return invoke<Library>("create_library", {
-    input: {
-      name,
-      library_type: libraryType,
-    },
-  });
+export async function createLibrary(name: string, libraryType: "clipboard" | "custom"): Promise<Library> {
+  return invoke<Library>("create_library", { input: { name, library_type: libraryType } });
 }
 
 export async function updateLibrary(id: number, name: string): Promise<Library> {
-  return invoke<Library>("update_library", {
-    input: {
-      id,
-      name,
-    },
-  });
+  return invoke<Library>("update_library", { input: { id, name } });
 }
 
 export async function deleteLibrary(id: number): Promise<void> {
@@ -107,14 +87,7 @@ export async function deleteLibrary(id: number): Promise<void> {
 
 export async function reorderLibraries(libraryIds: number[]): Promise<void> {
   await Promise.all(
-    libraryIds.map((id, index) =>
-      invoke<void>("update_library_position", {
-        input: {
-          id,
-          position: index,
-        },
-      }),
-    ),
+    libraryIds.map((id, index) => invoke<void>("update_library_position", { input: { id, position: index } })),
   );
 }
 
@@ -130,11 +103,7 @@ export async function getContentsBulk(libraryIds: number[]): Promise<Content[]> 
   if (libraryIds.length === 0) {
     return [];
   }
-  return invoke<Content[]>("get_contents_bulk", {
-    input: {
-      library_ids: libraryIds,
-    },
-  });
+  return invoke<Content[]>("get_contents_bulk", { input: { library_ids: libraryIds } });
 }
 
 export async function getContent(id: number): Promise<Content | null> {
@@ -175,27 +144,15 @@ export async function updateContent(id: number, updates: ContentUpdateFields): P
   let latest = await getRequiredContent(id);
 
   if (hasEditableContentUpdates(updates)) {
-    latest = await invoke<Content>("update_content", {
-      input: buildContentUpdateInput(id, latest, updates),
-    });
+    latest = await invoke<Content>("update_content", { input: buildContentUpdateInput(id, latest, updates) });
   }
 
   if (updates.is_starred !== undefined) {
-    latest = await invoke<Content>("update_content_starred", {
-      input: {
-        id,
-        is_starred: updates.is_starred,
-      },
-    });
+    latest = await invoke<Content>("update_content_starred", { input: { id, is_starred: updates.is_starred } });
   }
 
   if (updates.position !== undefined) {
-    await invoke<void>("update_content_position", {
-      input: {
-        id,
-        position: updates.position,
-      },
-    });
+    await invoke<void>("update_content_position", { input: { id, position: updates.position } });
     latest = { ...latest, position: updates.position };
   }
 
@@ -203,37 +160,20 @@ export async function updateContent(id: number, updates: ContentUpdateFields): P
 }
 
 export async function setContentTags(id: number, tags: string[]): Promise<Content> {
-  return invoke<Content>("set_content_tags", {
-    input: {
-      id,
-      tags,
-    },
-  });
+  return invoke<Content>("set_content_tags", { input: { id, tags } });
 }
 
 export async function deleteContent(id: number): Promise<void> {
   return invoke<void>("delete_content", { id });
 }
 
-export async function moveContentToLibrary(
-  contentId: number,
-  newLibraryId: number,
-): Promise<Content> {
-  return invoke<Content>("move_content_to_library", {
-    input: { content_id: contentId, new_library_id: newLibraryId },
-  });
+export async function moveContentToLibrary(contentId: number, newLibraryId: number): Promise<Content> {
+  return invoke<Content>("move_content_to_library", { input: { content_id: contentId, new_library_id: newLibraryId } });
 }
 
 export async function reorderContents(contentIds: number[]): Promise<void> {
   await Promise.all(
-    contentIds.map((id, index) =>
-      invoke<void>("update_content_position", {
-        input: {
-          id,
-          position: index,
-        },
-      }),
-    ),
+    contentIds.map((id, index) => invoke<void>("update_content_position", { input: { id, position: index } })),
   );
 }
 
@@ -241,23 +181,13 @@ export async function updateContentsPositions(
   libraryId: number,
   positions: ContentPositionUpdateItem[],
 ): Promise<void> {
-  return invoke<void>("update_contents_positions", {
-    input: {
-      library_id: libraryId,
-      positions,
-    },
-  });
+  return invoke<void>("update_contents_positions", { input: { library_id: libraryId, positions } });
 }
 
 export async function toggleContentStar(id: number): Promise<Content> {
   const content = await getRequiredContent(id);
 
-  return invoke<Content>("update_content_starred", {
-    input: {
-      id,
-      is_starred: !content.is_starred,
-    },
-  });
+  return invoke<Content>("update_content_starred", { input: { id, is_starred: !content.is_starred } });
 }
 
 /**
@@ -302,10 +232,7 @@ export async function searchContents(query: string, libraryId?: number): Promise
       matchRapidId: true,
     },
     libraryNamesById,
-    {
-      libraryOrderById,
-      mode: getSearchResultsSortMode("global"),
-    },
+    { libraryOrderById, mode: getSearchResultsSortMode("global") },
   );
 }
 
@@ -410,10 +337,7 @@ export async function copyAndPasteContent(
   templateValues?: TemplateValues,
 ): Promise<CopyPasteResult> {
   if (templateValues && Object.keys(templateValues).length > 0) {
-    return invoke<CopyPasteResult>("copy_and_paste_content", {
-      contentId,
-      templateValues,
-    });
+    return invoke<CopyPasteResult>("copy_and_paste_content", { contentId, templateValues });
   }
   return invoke<CopyPasteResult>("copy_and_paste_content", { contentId });
 }
@@ -444,15 +368,9 @@ export async function comboReturnToPreviousWindow(): Promise<ForegroundWindowInf
   }
 }
 
-export async function comboPerformInsert(
-  text: string,
-  templateValues?: TemplateValues,
-): Promise<CopyPasteResult> {
+export async function comboPerformInsert(text: string, templateValues?: TemplateValues): Promise<CopyPasteResult> {
   if (templateValues && Object.keys(templateValues).length > 0) {
-    return invoke<CopyPasteResult>("combo_perform_insert", {
-      text,
-      templateValues,
-    });
+    return invoke<CopyPasteResult>("combo_perform_insert", { text, templateValues });
   }
   return invoke<CopyPasteResult>("combo_perform_insert", { text });
 }
@@ -462,10 +380,7 @@ export async function comboPerformInsertSequence(
   templateValues?: TemplateValues,
 ): Promise<CopyPasteResult> {
   if (templateValues && Object.keys(templateValues).length > 0) {
-    return invoke<CopyPasteResult>("combo_perform_insert", {
-      parts,
-      templateValues,
-    });
+    return invoke<CopyPasteResult>("combo_perform_insert", { parts, templateValues });
   }
   return invoke<CopyPasteResult>("combo_perform_insert", { parts });
 }
@@ -479,12 +394,7 @@ export async function extractTemplateVariables(text: string): Promise<string[]> 
 }
 
 export async function renderTemplateText(text: string, values: TemplateValues): Promise<string> {
-  return invoke<string>("render_template_text", {
-    input: {
-      text,
-      values,
-    },
-  });
+  return invoke<string>("render_template_text", { input: { text, values } });
 }
 
 export async function resolveDirectInsertTemplateValues(
@@ -492,13 +402,7 @@ export async function resolveDirectInsertTemplateValues(
   values: TemplateValues | null,
   error?: string,
 ): Promise<void> {
-  return invoke<void>("resolve_pi_direct_insert_template_values", {
-    input: {
-      requestId,
-      values,
-      error,
-    },
-  });
+  return invoke<void>("resolve_pi_direct_insert_template_values", { input: { requestId, values, error } });
 }
 
 // ============================================================================
@@ -530,12 +434,7 @@ export async function getSetting(key: string): Promise<string | null> {
 }
 
 export async function setSetting(key: string, value: string): Promise<void> {
-  return invoke<void>("set_setting", {
-    input: {
-      key,
-      value,
-    },
-  });
+  return invoke<void>("set_setting", { input: { key, value } });
 }
 
 export async function getAutostartEnabled(): Promise<boolean> {
@@ -589,19 +488,16 @@ export async function getAiEngineConfig(): Promise<AiEngineConfig> {
       ...DEFAULT_AI_ENGINE_CONFIG,
       ...parsed,
       bindings: mergeAiBindings(DEFAULT_AI_ENGINE_CONFIG.bindings, parsed.bindings ?? {}),
-      function_params: mergeAiFunctionParams(
-        DEFAULT_AI_ENGINE_CONFIG.function_params,
-        parsed.function_params ?? {},
-      ),
+      function_params: mergeAiFunctionParams(DEFAULT_AI_ENGINE_CONFIG.function_params, parsed.function_params ?? {}),
       providers: Array.isArray(parsed.providers) ? parsed.providers : [],
-      custom_functions: Array.isArray(parsed.custom_functions)
-        ? parsed.custom_functions.map((customFunction) => ({
+      custom_functions:
+        Array.isArray(parsed.custom_functions) ?
+          parsed.custom_functions.map((customFunction) => ({
             ...customFunction,
             variable_defaults:
-              customFunction?.variable_defaults &&
-              typeof customFunction.variable_defaults === "object"
-                ? customFunction.variable_defaults
-                : {},
+              customFunction?.variable_defaults && typeof customFunction.variable_defaults === "object" ?
+                customFunction.variable_defaults
+              : {},
           }))
         : [],
       version: 1,
@@ -612,11 +508,7 @@ export async function getAiEngineConfig(): Promise<AiEngineConfig> {
 }
 
 export async function setAiEngineConfig(config: AiEngineConfig): Promise<void> {
-  return invoke<void>("set_ai_engine_config", {
-    input: {
-      raw_json: JSON.stringify(config),
-    },
-  });
+  return invoke<void>("set_ai_engine_config", { input: { raw_json: JSON.stringify(config) } });
 }
 
 export async function startAiTask(input: AiTaskInput): Promise<AiStartTaskResult> {
@@ -627,9 +519,7 @@ export async function cancelAiTask(taskId: string): Promise<void> {
   return invoke<void>("ai_cancel_task", { taskId });
 }
 
-export async function validateAiProvider(
-  input: AiTaskInput["provider"],
-): Promise<AiValidateProviderResult> {
+export async function validateAiProvider(input: AiTaskInput["provider"]): Promise<AiValidateProviderResult> {
   return invoke<AiValidateProviderResult>("ai_validate_provider", { input });
 }
 
@@ -649,9 +539,7 @@ export async function toggleAlwaysOnTop(): Promise<boolean> {
   return invoke<boolean>("toggle_always_on_top");
 }
 
-export async function setWindowBehavior(
-  mode: "normal" | "minimize" | "always-on-top",
-): Promise<void> {
+export async function setWindowBehavior(mode: "normal" | "minimize" | "always-on-top"): Promise<void> {
   return invoke<void>("set_window_behavior", { input: { mode } });
 }
 
@@ -747,10 +635,7 @@ async function exportCustomLibrariesJsonInternal(
   missingImagePolicy: ExportMissingImagePolicy = "strict",
 ): Promise<ExportCustomLibrariesJsonResult> {
   return invoke<ExportCustomLibrariesJsonResult>("export_custom_libraries_json", {
-    input: {
-      pretty,
-      missing_image_policy: missingImagePolicy,
-    },
+    input: { pretty, missing_image_policy: missingImagePolicy },
   });
 }
 
@@ -759,30 +644,17 @@ export async function exportCustomLibrariesToFile(
   missingImagePolicy: ExportMissingImagePolicy = "strict",
 ): Promise<ExportCustomLibrariesToFileResult> {
   return invoke<ExportCustomLibrariesToFileResult>("export_custom_libraries_to_file", {
-    input: {
-      file_path: filePath,
-      missing_image_policy: missingImagePolicy,
-    },
+    input: { file_path: filePath, missing_image_policy: missingImagePolicy },
   });
 }
 
 async function saveExportJsonFileInternal(filePath: string, jsonData: string): Promise<void> {
-  return invoke<void>("save_export_json_file", {
-    input: {
-      file_path: filePath,
-      json_data: jsonData,
-    },
-  });
+  return invoke<void>("save_export_json_file", { input: { file_path: filePath, json_data: jsonData } });
 }
 
-export async function detectImportJsonFormat(
-  payload: ImportFilePayload,
-): Promise<DetectImportJsonFormatResult> {
+export async function detectImportJsonFormat(payload: ImportFilePayload): Promise<DetectImportJsonFormatResult> {
   return invoke<DetectImportJsonFormatResult>("detect_import_json_format", {
-    input: {
-      file_name: payload.fileName ?? null,
-      file_data_base64: payload.fileDataBase64 ?? null,
-    },
+    input: { file_name: payload.fileName ?? null, file_data_base64: payload.fileDataBase64 ?? null },
   });
 }
 
@@ -791,11 +663,7 @@ export async function importCustomLibrariesJson(
   mode: ImportMode,
 ): Promise<ImportCustomLibrariesJsonResult> {
   return invoke<ImportCustomLibrariesJsonResult>("import_custom_libraries_json", {
-    input: {
-      file_name: payload.fileName ?? null,
-      file_data_base64: payload.fileDataBase64 ?? null,
-      mode,
-    },
+    input: { file_name: payload.fileName ?? null, file_data_base64: payload.fileDataBase64 ?? null, mode },
   });
 }
 
@@ -820,6 +688,7 @@ export type TauriEvent =
   | "data-transfer://failed"
   | "pi://lookup_failed"
   | "pi://template_values_requested"
+  | "pi://insert_success"
   | "theme://changed"
   | "shortcut://triggered"
   | "insert_key_pressed"

@@ -9,6 +9,7 @@ use crate::insert_session::{
     ShortcutGlobalState,
 };
 
+use super::emit_insert_success_event;
 use super::template::{request_direct_insert_template_values, DirectInsertTemplateState};
 use super::types::{
     parse_bool_setting, DirectInsertPart, AUTO_APPEND_COMBO_SPACE_DEFAULT,
@@ -301,6 +302,7 @@ where
         return Err(error);
     }
 
+    emit_insert_success_event(app_handle);
     Ok(())
 }
 
