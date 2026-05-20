@@ -300,7 +300,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           if (key.startsWith("Arrow")) {
             cancel();
           } else {
-            playSound(new URL("../sounds/error-1.mp3", import.meta.url).href);
+            playSound(new URL("../sounds/cancel-2.mp3", import.meta.url).href);
             cancel();
             e.stopPropagation();
           }
