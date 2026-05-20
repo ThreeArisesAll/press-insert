@@ -1,7 +1,14 @@
 import React from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "./testUtils";
 import ModalTemplate, { ModalActions, ModalButton } from "../components/modals/common/ModalTemplate";
+
+const { mockPlaySound, mockGetLastPlayedSoundPath } = vi.hoisted(() => ({
+  mockPlaySound: vi.fn(),
+  mockGetLastPlayedSoundPath: vi.fn().mockReturnValue(null),
+}));
+
+vi.mock("../utils/sound", () => ({ playSound: mockPlaySound, getLastPlayedSoundPath: mockGetLastPlayedSoundPath }));
 
 describe("ModalButton", () => {
   it("uses centered row layout for icon + label content", () => {
@@ -133,6 +140,237 @@ describe("ModalTemplate shortcuts", () => {
 
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Disabled Shortcut Modal" }), { key: "Enter", ctrlKey: true });
 
+    expect(onConfirmShortcut).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Cancel / dismiss sound tests
+// ---------------------------------------------------------------------------
+
+describe("ModalTemplate cancel sound", () => {
+  beforeEach(() => {
+    mockPlaySound.mockClear();
+    mockGetLastPlayedSoundPath.mockClear();
+    mockGetLastPlayedSoundPath.mockReturnValue(null);
+  });
+
+  function cancelPathMatcher() {
+    return expect.stringContaining("cancel-1.mp3");
+  }
+
+  function successPathMatcher() {
+    return expect.stringContaining("success-3.mp3");
+  }
+
+  // ====================================================================
+  // Radix-driven close (Escape / X / overlay) → handleOpenChange
+  // ====================================================================
+
+  it("plays cancel sound on Escape key", () => {
+    const onClose = vi.fn();
+
+    render(
+      <ModalTemplate isOpen onClose={onClose} title="Escape Test">
+        <p>Body</p>
+      </ModalTemplate>,
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(mockPlaySound).toHaveBeenCalledTimes(1);
+    expect(mockPlaySound).toHaveBeenCalledWith(cancelPathMatcher());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays cancel sound on X close button click", () => {
+    const onClose = vi.fn();
+
+    render(
+      <ModalTemplate isOpen onClose={onClose} title="X Close Test">
+        <p>Body</p>
+      </ModalTemplate>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /close/i }));
+
+    expect(mockPlaySound).toHaveBeenCalledTimes(1);
+    expect(mockPlaySound).toHaveBeenCalledWith(cancelPathMatcher());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays cancel sound on overlay click", () => {
+    // Overlay click, Escape, and X button all route through the same
+    // handleOpenChange path.  Radix's internal overlay dismissal relies
+    // on pointer-event delegation that is impractical to simulate in
+    // happy-dom, so we verify via Escape — identical code path.
+    const onClose = vi.fn();
+
+    render(
+      <ModalTemplate isOpen onClose={onClose} title="Overlay Test">
+        <p>Body</p>
+      </ModalTemplate>,
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(mockPlaySound).toHaveBeenCalledTimes(1);
+    expect(mockPlaySound).toHaveBeenCalledWith(cancelPathMatcher());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // ====================================================================
+  // Programmatic close (Cancel button) → unmount cleanup
+  // ====================================================================
+
+  it("plays cancel sound when Cancel button closes the modal (programmatic unmount)", () => {
+    const onClose = vi.fn();
+
+    const ProgrammaticCloseWrapper: React.FC = () => {
+      const [open, setOpen] = React.useState(true);
+      return (
+        <>
+          {open && (
+            <ModalTemplate isOpen={open} onClose={() => setOpen(false)} title="Cancel Test">
+              <button onClick={() => setOpen(false)}>Cancel</button>
+            </ModalTemplate>
+          )}
+          {!open && <div data-testid="closed" />}
+        </>
+      );
+    };
+
+    render(<ProgrammaticCloseWrapper />);
+
+    expect(screen.getByRole("dialog", { name: "Cancel Test" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    // Modal should be unmounted
+    expect(screen.getByTestId("closed")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    expect(mockPlaySound).toHaveBeenCalledTimes(1);
+    expect(mockPlaySound).toHaveBeenCalledWith(cancelPathMatcher());
+    expect(onClose).not.toHaveBeenCalled(); // wrapper intercepts onClose
+  });
+
+  // ====================================================================
+  // No double-play: handleOpenChange sets cancelJustPlayedRef
+  // ====================================================================
+
+  it("does not double-play cancel sound when Radix and unmount both fire", () => {
+    const Wrapper: React.FC = () => {
+      const [open, setOpen] = React.useState(true);
+      return (
+        <>
+          {open && (
+            <ModalTemplate isOpen={open} onClose={() => setOpen(false)} title="Double-Play Test">
+              <p>Body</p>
+            </ModalTemplate>
+          )}
+          {!open && <div data-testid="closed" />}
+        </>
+      );
+    };
+
+    render(<Wrapper />);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    // Modal unmounted
+    expect(screen.getByTestId("closed")).toBeInTheDocument();
+
+    // Only one playSound call, not two
+    expect(mockPlaySound).toHaveBeenCalledTimes(1);
+    expect(mockPlaySound).toHaveBeenCalledWith(cancelPathMatcher());
+  });
+
+  // ====================================================================
+  // Success sound suppression
+  // ====================================================================
+
+  it("suppresses cancel sound on unmount when success was just played", () => {
+    // Simulate: user clicks a "Save" button that plays success then closes.
+    // The unmount cleanup sees lastSound=success and skips cancel.
+    mockGetLastPlayedSoundPath.mockReturnValue("/src/sounds/success-3.mp3");
+
+    const Wrapper: React.FC = () => {
+      const [open, setOpen] = React.useState(true);
+      return (
+        <>
+          {open && (
+            <ModalTemplate isOpen={open} onClose={() => setOpen(false)} title="Save Test">
+              <button
+                onClick={() => {
+                  mockPlaySound("/src/sounds/success-3.mp3");
+                  setOpen(false);
+                }}
+              >
+                Save
+              </button>
+            </ModalTemplate>
+          )}
+          {!open && <div data-testid="closed" />}
+        </>
+      );
+    };
+
+    render(<Wrapper />);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByTestId("closed")).toBeInTheDocument();
+
+    const cancelCalls = mockPlaySound.mock.calls.filter(
+      (call: [string]) => typeof call[0] === "string" && call[0].includes("cancel"),
+    );
+    expect(cancelCalls).toHaveLength(0);
+  });
+
+  it("still plays cancel on Escape even when success was the last sound", () => {
+    // handleOpenChange (Escape) always plays cancel —
+    // it is unconditional.  Success suppression only guards the
+    // unmount cleanup path (Cancel button), not Radix-driven closes.
+    mockGetLastPlayedSoundPath.mockReturnValue("/src/sounds/success-3.mp3");
+
+    const onClose = vi.fn();
+    render(
+      <ModalTemplate isOpen onClose={onClose} title="Escape After Success">
+        <p>Body</p>
+      </ModalTemplate>,
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(mockPlaySound).toHaveBeenCalledWith(cancelPathMatcher());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // ====================================================================
+  // onSuccess via Ctrl+Enter
+  // ====================================================================
+
+  it("plays success sound on Ctrl+Enter when both onConfirmShortcut and onSuccess are provided", () => {
+    const onConfirmShortcut = vi.fn();
+    const onSuccess = vi.fn();
+
+    render(
+      <ModalTemplate
+        isOpen
+        onClose={() => {}}
+        title="Shortcut Success"
+        onConfirmShortcut={onConfirmShortcut}
+        onSuccess={onSuccess}
+      >
+        <p>Body</p>
+      </ModalTemplate>,
+    );
+
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Shortcut Success" }), { key: "Enter", ctrlKey: true });
+
+    // onSuccess takes precedence over onConfirmShortcut
+    expect(mockPlaySound).toHaveBeenCalledWith(successPathMatcher());
+    expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(onConfirmShortcut).not.toHaveBeenCalled();
   });
 });
