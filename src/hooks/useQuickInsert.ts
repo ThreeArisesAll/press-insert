@@ -305,7 +305,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       if (CANCEL_KEYS.includes(key)) {
         if (useAppStore.getState().isLocateMode) {
           e.preventDefault();
-          playSound(new URL("../sounds/cancel-1.mp3", import.meta.url).href);
+          playSound(new URL("../sounds/cancel-2.mp3", import.meta.url).href);
           cancel();
           e.stopPropagation();
         }
