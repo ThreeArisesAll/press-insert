@@ -225,6 +225,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           }
 
           appState.setContents(nextContents);
+          playSound(new URL("../sounds/success-3.mp3", import.meta.url).href);
 
           if (changedPositionsByLibrary.size > 0) {
             try {
