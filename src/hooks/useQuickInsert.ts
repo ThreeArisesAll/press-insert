@@ -203,7 +203,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
             try {
               const result = await executeContentInsert(matchedContent.id, { content: matchedContent });
               if (result?.success) {
-                playSound(new URL("../sounds/0004.mp3", import.meta.url).href);
+                playSound(new URL("../sounds/success-2.mp3", import.meta.url).href);
               } else if (result?.needs_manual_paste) {
                 enqueueNotification({
                   message: result.message || "Manual paste required. Press your configured paste shortcut to paste.",
@@ -300,7 +300,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
           if (key.startsWith("Arrow")) {
             cancel();
           } else {
-            playSound(new URL("../sounds/0003.mp3", import.meta.url).href);
+            playSound(new URL("../sounds/error-1.mp3", import.meta.url).href);
             cancel();
             e.stopPropagation();
           }

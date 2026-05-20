@@ -52,7 +52,6 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   const { t } = useI18n();
   const closeAriaLabel = closeAriaLabelProp ?? t("modalTemplate.close");
   const contentRef = useRef<HTMLDivElement | null>(null);
-  const prevIsOpenRef = useRef(isOpen);
   const soundPlayedRef = useRef(false);
   const maxWidthClass = {
     sm: "max-w-sm mx-auto",
@@ -65,17 +64,19 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   const titleAlignClass = { left: "", center: "text-center" }[titleAlign];
 
   useEffect(() => {
-    if (prevIsOpenRef.current && !isOpen && !soundPlayedRef.current) {
-      playSound(new URL("../../../sounds/0002.mp3", import.meta.url).href);
-    }
     soundPlayedRef.current = false;
-    prevIsOpenRef.current = isOpen;
+    const wasOpen = isOpen;
+    return () => {
+      if (wasOpen && !soundPlayedRef.current) {
+        playSound(new URL("../../../sounds/cancel-1.mp3", import.meta.url).href);
+      }
+    };
   }, [isOpen]);
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       soundPlayedRef.current = true;
-      playSound(new URL("../../../sounds/0002.mp3", import.meta.url).href);
+      playSound(new URL("../../../sounds/cancel-1.mp3", import.meta.url).href);
       onClose();
     }
     onOpenChange?.(open);

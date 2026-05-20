@@ -308,7 +308,7 @@ const App = () => {
   useTauriEventListener(
     "pi://insert_success",
     () => {
-      playSound(new URL("./sounds/0004.mp3", import.meta.url).href);
+      playSound(new URL("./sounds/success-2.mp3", import.meta.url).href);
     },
     {
       enabled: hasTauriEventBridge(),

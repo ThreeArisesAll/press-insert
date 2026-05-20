@@ -95,7 +95,7 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
         .then((result) => {
           if (!result) return;
           if (result.success) {
-            playSound(new URL("../sounds/0004.mp3", import.meta.url).href);
+            playSound(new URL("../sounds/success-2.mp3", import.meta.url).href);
           }
           onInserted?.(result);
         })

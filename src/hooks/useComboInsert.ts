@@ -188,7 +188,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
       if (key === "Escape") {
         e.preventDefault();
-        playSound(new URL("../sounds/0003.mp3", import.meta.url).href);
+        playSound(new URL("../sounds/error-1.mp3", import.meta.url).href);
         cancelCombo();
         return;
       }
