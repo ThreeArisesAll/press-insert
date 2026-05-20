@@ -25,6 +25,7 @@ import type { Content } from "../types";
 
 const mockComboPerformInsertSequence = vi.fn();
 const mockResolveTemplateValuesForText = vi.fn();
+const mockPlaySound = vi.fn();
 
 vi.mock("../api/tauri", () => ({
   comboPerformInsertSequence: (...args: unknown[]) => mockComboPerformInsertSequence(...args),
@@ -33,6 +34,11 @@ vi.mock("../api/tauri", () => ({
 vi.mock("../utils/templateInsert", () => ({
   resolveTemplateValuesForText: (...args: unknown[]) => mockResolveTemplateValuesForText(...args),
   EMPTY_TEMPLATE_VALUES: {},
+}));
+
+vi.mock("../utils/sound", () => ({
+  playSound: (...args: unknown[]) => mockPlaySound(...args),
+  getLastPlayedSoundPath: vi.fn().mockReturnValue(null),
 }));
 
 function createContent(overrides?: Partial<Content>): Content {
@@ -663,6 +669,24 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(onCancelled).toHaveBeenCalledTimes(1);
+    });
+
+    it("plays cancel-2.mp3 on Escape in combo-input", () => {
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+      });
+
+      mockPlaySound.mockClear();
+
+      act(() => {
+        pressKey("Escape");
+      });
+
+      expect(mockPlaySound).toHaveBeenCalledTimes(1);
+      expect(mockPlaySound).toHaveBeenCalledWith(expect.stringContaining("cancel-2.mp3"));
     });
   });
 

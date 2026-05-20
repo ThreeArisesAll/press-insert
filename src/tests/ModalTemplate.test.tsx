@@ -373,4 +373,32 @@ describe("ModalTemplate cancel sound", () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(onConfirmShortcut).not.toHaveBeenCalled();
   });
+
+  // ====================================================================
+  // wasOpenRef edge case: never-opened modal must not play cancel on unmount
+  // ====================================================================
+
+  it("does not play cancel sound when a never-opened modal unmounts", () => {
+    const NeverOpenedWrapper: React.FC = () => {
+      const [show, setShow] = React.useState(true);
+      return (
+        <>
+          {show && (
+            <ModalTemplate isOpen={false} onClose={() => {}} title="Never Opened">
+              <p>Body</p>
+            </ModalTemplate>
+          )}
+          {!show && <div data-testid="unmounted" />}
+          <button onClick={() => setShow(false)}>Remove</button>
+        </>
+      );
+    };
+
+    render(<NeverOpenedWrapper />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(screen.getByTestId("unmounted")).toBeInTheDocument();
+    expect(mockPlaySound).not.toHaveBeenCalled();
+  });
 });

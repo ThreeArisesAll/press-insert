@@ -5,9 +5,15 @@ import { useAppStore } from "../store/useAppStore";
 import { useComboStore } from "../store/useComboStore";
 
 const mockComboPerformInsertSequence = vi.fn();
+const mockPlaySound = vi.fn();
 
 vi.mock("../api/tauri", () => ({
   comboPerformInsertSequence: (...args: unknown[]) => mockComboPerformInsertSequence(...args),
+}));
+
+vi.mock("../utils/sound", () => ({
+  playSound: (...args: unknown[]) => mockPlaySound(...args),
+  getLastPlayedSoundPath: vi.fn().mockReturnValue(null),
 }));
 
 function createContent(overrides?: Partial<Content>): Content {
@@ -54,12 +60,7 @@ describe("useComboStore", () => {
       store.addSelectedId(1, createContent({ id: 1, content_type: "text", text_value: "A" }));
       store.addSelectedId(
         2,
-        createContent({
-          id: 2,
-          content_type: "image",
-          text_value: null,
-          image_path: "/tmp/image.png",
-        })
+        createContent({ id: 2, content_type: "image", text_value: null, image_path: "/tmp/image.png" }),
       );
       store.enterAssembleState();
     });
@@ -129,11 +130,7 @@ describe("useComboStore", () => {
   });
 
   it("resets combo flow after successful insert", async () => {
-    mockComboPerformInsertSequence.mockResolvedValue({
-      success: true,
-      message: "ok",
-      needs_manual_paste: false,
-    });
+    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
 
     act(() => {
       const store = useComboStore.getState();
@@ -146,15 +143,53 @@ describe("useComboStore", () => {
     });
 
     const state = useComboStore.getState();
-    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
-      [{ kind: "text", text: "Hello" }],
-      {}
-    );
+    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Hello" }], {});
     expect(state.comboState).toBe("normal");
     expect(state.selectedIds).toEqual([]);
     expect(state.comboItems).toEqual([]);
     expect(state.comboResult).toBeNull();
     expect(state.error).toBeNull();
+  });
+
+  it("plays success-2.mp3 on successful combo insert", async () => {
+    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+
+    act(() => {
+      const store = useComboStore.getState();
+      store.addSelectedId(1, createContent({ id: 1, text_value: "Hello" }));
+      store.enterAssembleState();
+    });
+
+    mockPlaySound.mockClear();
+
+    await act(async () => {
+      await useComboStore.getState().performInsert();
+    });
+
+    expect(mockPlaySound).toHaveBeenCalledTimes(1);
+    expect(mockPlaySound).toHaveBeenCalledWith(expect.stringContaining("success-2.mp3"));
+  });
+
+  it("does not play success sound when combo insert fails", async () => {
+    mockComboPerformInsertSequence.mockResolvedValue({
+      success: false,
+      message: "Insert operation failed",
+      needs_manual_paste: false,
+    });
+
+    act(() => {
+      const store = useComboStore.getState();
+      store.addSelectedId(1, createContent({ id: 1, text_value: "Retry me" }));
+      store.enterAssembleState();
+    });
+
+    mockPlaySound.mockClear();
+
+    await act(async () => {
+      await useComboStore.getState().performInsert();
+    });
+
+    expect(mockPlaySound).not.toHaveBeenCalled();
   });
 
   it("keeps manual paste message temporarily when backend requests manual paste", async () => {
@@ -175,9 +210,7 @@ describe("useComboStore", () => {
       await useComboStore.getState().performInsert();
     });
 
-    expect(useComboStore.getState().error).toBe(
-      "Content copied to clipboard - please paste manually (Ctrl+V)"
-    );
+    expect(useComboStore.getState().error).toBe("Content copied to clipboard - please paste manually (Ctrl+V)");
 
     act(() => {
       vi.advanceTimersByTime(3000);
@@ -210,22 +243,13 @@ describe("useComboStore", () => {
   });
 
   it("inserts image-only combo as sequence payload", async () => {
-    mockComboPerformInsertSequence.mockResolvedValue({
-      success: true,
-      message: "ok",
-      needs_manual_paste: false,
-    });
+    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
 
     act(() => {
       const store = useComboStore.getState();
       store.addSelectedId(
         1,
-        createContent({
-          id: 1,
-          content_type: "image",
-          text_value: null,
-          image_path: "/tmp/only-image.png",
-        })
+        createContent({ id: 1, content_type: "image", text_value: null, image_path: "/tmp/only-image.png" }),
       );
       store.enterAssembleState();
     });
@@ -236,7 +260,7 @@ describe("useComboStore", () => {
 
     expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
       [{ kind: "image", imagePath: "/tmp/only-image.png" }],
-      {}
+      {},
     );
     expect(useComboStore.getState().error).toBeNull();
   });
@@ -244,15 +268,7 @@ describe("useComboStore", () => {
   it("treats empty assembled media payload as silent success", async () => {
     act(() => {
       const store = useComboStore.getState();
-      store.addSelectedId(
-        1,
-        createContent({
-          id: 1,
-          content_type: "image",
-          text_value: null,
-          image_path: "   ",
-        })
-      );
+      store.addSelectedId(1, createContent({ id: 1, content_type: "image", text_value: null, image_path: "   " }));
       store.enterAssembleState();
     });
 
@@ -270,11 +286,7 @@ describe("useComboStore", () => {
   });
 
   it("re-resolves selected media to latest text content before assemble", async () => {
-    mockComboPerformInsertSequence.mockResolvedValue({
-      success: true,
-      message: "ok",
-      needs_manual_paste: false,
-    });
+    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
 
     const staleImage = createContent({
       id: 1,
@@ -288,11 +300,7 @@ describe("useComboStore", () => {
       useAppStore.getState().setContents([staleImage]);
       const store = useComboStore.getState();
       store.addSelectedId(20, staleImage);
-      useAppStore.getState().updateContent(1, {
-        content_type: "text",
-        text_value: "Recovered",
-        image_path: null,
-      });
+      useAppStore.getState().updateContent(1, { content_type: "text", text_value: "Recovered", image_path: null });
       store.enterAssembleState();
     });
 
@@ -300,29 +308,17 @@ describe("useComboStore", () => {
       await useComboStore.getState().performInsert();
     });
 
-    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
-      [{ kind: "text", text: "Recovered" }],
-      {}
-    );
+    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Recovered" }], {});
   });
 
   it("drops a selected text item when latest content turns into unavailable media", async () => {
-    const staleText = createContent({
-      id: 1,
-      rapid_id: 21,
-      content_type: "text",
-      text_value: "Old text",
-    });
+    const staleText = createContent({ id: 1, rapid_id: 21, content_type: "text", text_value: "Old text" });
 
     act(() => {
       useAppStore.getState().setContents([staleText]);
       const store = useComboStore.getState();
       store.addSelectedId(21, staleText);
-      useAppStore.getState().updateContent(1, {
-        content_type: "image",
-        text_value: null,
-        image_path: "   ",
-      });
+      useAppStore.getState().updateContent(1, { content_type: "image", text_value: null, image_path: "   " });
       store.enterAssembleState();
     });
 

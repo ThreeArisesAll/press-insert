@@ -9,8 +9,13 @@ import { useSelectionStore } from "../store/useSelectionStore";
 import type { Content } from "../types";
 
 const mockInvoke = vi.fn();
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
+const mockPlaySound = vi.fn();
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
+
+vi.mock("../utils/sound", () => ({
+  playSound: (...args: unknown[]) => mockPlaySound(...args),
+  getLastPlayedSoundPath: vi.fn().mockReturnValue(null),
 }));
 
 describe("useQuickInsertKeyHandler", () => {
@@ -21,29 +26,18 @@ describe("useQuickInsertKeyHandler", () => {
         return Promise.resolve([]);
       }
 
-      return Promise.resolve({
-        success: true,
-        message: "ok",
-        needs_manual_paste: false,
-      });
+      return Promise.resolve({ success: true, message: "ok", needs_manual_paste: false });
     });
 
     act(() => {
       useAppStore.getState().setInputMode("normal");
       useAppStore.getState().setInputBuffer("");
-      useAppStore.getState().setContents([
-        createContent({
-          id: 1,
-          content_type: "image",
-          text_value: null,
-          image_path: "/tmp/mock-image.png",
-        }),
-        createContent({
-          id: 2,
-          content_type: "text",
-          text_value: "Second item",
-        }),
-      ]);
+      useAppStore
+        .getState()
+        .setContents([
+          createContent({ id: 1, content_type: "image", text_value: null, image_path: "/tmp/mock-image.png" }),
+          createContent({ id: 2, content_type: "text", text_value: "Second item" }),
+        ]);
       useContentStore.getState().setSelectedContentId(1);
       useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
@@ -78,9 +72,7 @@ describe("useQuickInsertKeyHandler", () => {
     document.body.appendChild(textarea);
     textarea.focus();
 
-    textarea.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-    );
+    textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await Promise.resolve();
 
@@ -98,9 +90,7 @@ describe("useQuickInsertKeyHandler", () => {
     document.body.appendChild(dialog);
     dialogBody.focus();
 
-    dialogBody.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-    );
+    dialogBody.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await Promise.resolve();
 
@@ -110,15 +100,11 @@ describe("useQuickInsertKeyHandler", () => {
   it("triggers quick insert on Enter in normal context", async () => {
     renderHook(() => useQuickInsertKeyHandler());
 
-    document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-    );
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await Promise.resolve();
 
-    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", {
-      contentId: 1,
-    });
+    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
   });
 
   it("forwards manual paste results to the onInserted callback", async () => {
@@ -131,9 +117,7 @@ describe("useQuickInsertKeyHandler", () => {
 
     renderHook(() => useQuickInsertKeyHandler({ onInserted }));
 
-    document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-    );
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
       expect(onInserted).toHaveBeenCalledWith({
@@ -153,9 +137,7 @@ describe("useQuickInsertKeyHandler", () => {
       useContentStore.getState().setSelectedContentId(1);
     });
 
-    document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-    );
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
       expect(mockInvoke).toHaveBeenLastCalledWith("combo_perform_insert", {
@@ -174,12 +156,8 @@ describe("useQuickInsertKeyHandler", () => {
     });
 
     act(() => {
-      document.body.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "-", bubbles: true, cancelable: true })
-      );
-      document.body.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-      );
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "-", bubbles: true, cancelable: true }));
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     });
 
     await Promise.resolve();
@@ -187,5 +165,36 @@ describe("useQuickInsertKeyHandler", () => {
     expect(useAppStore.getState().inputMode).toBe("combo");
     expect(useComboStore.getState().comboState).toBe("combo-input");
     expect(mockInvoke).not.toHaveBeenCalled();
+  });
+
+  it("plays success-2.mp3 on successful quick insert", async () => {
+    renderHook(() => useQuickInsertKeyHandler());
+
+    mockPlaySound.mockClear();
+
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenCalled();
+    });
+
+    expect(mockPlaySound).toHaveBeenCalledTimes(1);
+    expect(mockPlaySound).toHaveBeenCalledWith(expect.stringContaining("success-2.mp3"));
+  });
+
+  it("does not play success sound when insert fails", async () => {
+    mockInvoke.mockResolvedValue({ success: false, message: "Insert failed", needs_manual_paste: false });
+
+    renderHook(() => useQuickInsertKeyHandler());
+
+    mockPlaySound.mockClear();
+
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenCalled();
+    });
+
+    expect(mockPlaySound).not.toHaveBeenCalled();
   });
 });

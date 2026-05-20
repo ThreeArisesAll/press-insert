@@ -282,4 +282,12 @@ describe("useAppStore core state transitions", () => {
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });
+
+  it("setSoundEnabled updates the sound toggle state", () => {
+    useAppStore.getState().setSoundEnabled(false);
+    expect(useAppStore.getState().soundEnabled).toBe(false);
+
+    useAppStore.getState().setSoundEnabled(true);
+    expect(useAppStore.getState().soundEnabled).toBe(true);
+  });
 });
