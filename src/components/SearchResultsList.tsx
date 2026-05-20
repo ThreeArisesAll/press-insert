@@ -12,6 +12,7 @@ import {
   executeOrderedContentInsert,
   resolveOrderedSelectionMiddleClickInsert,
 } from "../utils/insertExecution";
+import { playSound } from "../utils/sound";
 import {
   resolveDeleteTargetContentIds,
   resolveInsertTargetContentIds,
@@ -264,7 +265,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         const orderedContents = targetContentIds.map((id) => contentById.get(id) ?? null);
 
         try {
-          await executeOrderedContentInsert(orderedContents);
+          const result = await executeOrderedContentInsert(orderedContents);
+          if (result?.success) {
+            playSound(new URL("../sounds/0004.mp3", import.meta.url).href);
+          }
         } catch (error) {
           console.error("[SearchResultsList] Context menu insert failed:", error);
         }
@@ -368,11 +372,17 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         );
 
         if (shouldInsertOrderedSelection) {
-          await executeOrderedContentInsert(orderedContents);
+          const result = await executeOrderedContentInsert(orderedContents);
+          if (result?.success) {
+            playSound(new URL("../sounds/0004.mp3", import.meta.url).href);
+          }
           return;
         }
 
-        await executeContentInsert(contentId, { content });
+        const result = await executeContentInsert(contentId, { content });
+        if (result?.success) {
+          playSound(new URL("../sounds/0004.mp3", import.meta.url).href);
+        }
       } catch (error) {
         console.error("[SearchResultsList] Middle click insert failed:", error);
       }

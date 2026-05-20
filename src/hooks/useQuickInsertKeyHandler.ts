@@ -17,6 +17,7 @@ import type { CopyPasteResult } from "../api/tauri";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { useGlobalKeydown } from "./useGlobalKeydown";
+import { playSound } from "../utils/sound";
 
 const QUICK_INSERT_BLOCKED_TAGS = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"];
 
@@ -93,6 +94,9 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
         : executeContentInsert(currentSelectedContentId))
         .then((result) => {
           if (!result) return;
+          if (result.success) {
+            playSound(new URL("../sounds/0004.mp3", import.meta.url).href);
+          }
           onInserted?.(result);
         })
         .catch((error: unknown) => {
