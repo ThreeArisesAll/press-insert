@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
+import { playSound } from "../../utils/sound";
 
 export interface DeleteLibraryModalProps {
   isOpen: boolean;
@@ -37,6 +38,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
 
     if (confirmName === libraryName) {
       onDeleteLibrary(libraryId);
+      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
       onClose();
     }
   };

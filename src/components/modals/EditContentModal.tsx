@@ -23,6 +23,7 @@ import { formatTagsInput, parseTagsInput } from "../../utils/tags";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../../constants/limits";
 import { validateMediaFile } from "../../utils/contentImage";
+import { playSound } from "../../utils/sound";
 
 type EditFormState = {
   textContent: string;
@@ -437,6 +438,7 @@ export function EditContentModal(): React.JSX.Element | null {
 
       updateContent(editingContentId, updates);
       updateAppContent(editingContentId, updates);
+      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
       handleClose();
     } catch (error) {
       console.error("Failed to update content:", error);

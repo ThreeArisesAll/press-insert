@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppStore, useContentStore, useLibraryStore, useModalStore } from "../../store";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
+import { playSound } from "../../utils/sound";
 import { MoreContentIndicator, TopContentIndicator } from "../ScrollEdgeIndicators";
 import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
@@ -108,6 +109,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
         movingContents.map((content) => content.id),
         targetLibraryId,
       );
+      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
       closeMoveContentModal();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

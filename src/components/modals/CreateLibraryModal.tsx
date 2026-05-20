@@ -4,6 +4,7 @@ import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { MAX_LIBRARY_NAME } from "../../constants/limits";
+import { playSound } from "../../utils/sound";
 
 export interface CreateLibraryModalProps {
   isOpen: boolean;
@@ -83,7 +84,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
 
     try {
       await onCreateLibrary(libraryName.trim());
-      // Success: close modal and reset form
+      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
       setLibraryName("");
       onClose();
     } catch (err) {

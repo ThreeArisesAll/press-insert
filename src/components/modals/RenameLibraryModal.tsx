@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import { useI18n } from "../../i18n";
 import { MAX_LIBRARY_NAME } from "../../constants/limits";
+import { playSound } from "../../utils/sound";
 
 export interface RenameLibraryModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
     }
 
     onRenameLibrary(libraryId, newName.trim());
+    playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
     onClose();
   };
 

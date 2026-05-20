@@ -15,6 +15,7 @@ import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
 import { UserGuide, KeyIcon, CrownIcon, Folder } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import { useI18n } from "../../i18n";
+import { playSound } from "../../utils/sound";
 import {
   SettingsSwitchRow,
   SegmentedControl,
@@ -176,6 +177,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
    */
   const handleModalClose = () => {
     onAiEngineConfigChange(draftConfig);
+    playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
     onClose();
     emitSettingsSyncEvent();
   };

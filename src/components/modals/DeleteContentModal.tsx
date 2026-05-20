@@ -4,6 +4,7 @@ import { useModalStore, useContentStore } from "../../store";
 import { useI18n } from "../../i18n";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
+import { playSound } from "../../utils/sound";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import ImagePreviewDialog from "./ImagePreviewDialog";
@@ -53,6 +54,7 @@ export const DeleteContentModal: React.FC = () => {
       const deletedContentIdSet = new Set(resolvedDeletingContentIds);
       setContents(contents.filter((content) => !deletedContentIdSet.has(content.id)));
       clearContentSelectionInStores();
+      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
       closeDeleteContentModal();
     } catch (error) {
       console.error("Failed to delete content:", error);

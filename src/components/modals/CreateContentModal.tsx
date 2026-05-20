@@ -18,6 +18,7 @@ import {
   saveContentImageFile,
   saveContentVideoFile,
 } from "../../utils/contentImage";
+import { playSound } from "../../utils/sound";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { parseTagsInput } from "../../utils/tags";
@@ -488,6 +489,7 @@ export function CreateContentModal(): React.JSX.Element {
         }
         setLastAddedContentId(contentWithTags.id);
         setSelectedContentIdInStores(contentWithTags.id);
+        playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
         handleClose();
         return;
       } catch (error) {
@@ -516,6 +518,7 @@ export function CreateContentModal(): React.JSX.Element {
     insertContentToStores(newContent);
     setLastAddedContentId(newContent.id);
     setSelectedContentIdInStores(newContent.id);
+    playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
     handleClose();
   }, [
     contentType,

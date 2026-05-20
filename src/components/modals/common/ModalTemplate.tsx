@@ -10,7 +10,7 @@ import {
   MODAL_OVERLAY_STATE_CLASS,
 } from "./modalStyles";
 import { useI18n } from "../../../i18n";
-import { playSound } from "../../../utils/sound";
+import { playSound, getLastPlayedSoundPath } from "../../../utils/sound";
 
 export interface ModalTemplateProps {
   isOpen: boolean;
@@ -29,6 +29,7 @@ export interface ModalTemplateProps {
   onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   onConfirmShortcut?: () => void;
   isConfirmShortcutDisabled?: boolean;
+  onSuccess?: () => void;
 }
 
 export const ModalTemplate: React.FC<ModalTemplateProps> = ({
@@ -48,11 +49,12 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   onKeyDown,
   onConfirmShortcut,
   isConfirmShortcutDisabled = false,
+  onSuccess,
 }) => {
   const { t } = useI18n();
   const closeAriaLabel = closeAriaLabelProp ?? t("modalTemplate.close");
   const contentRef = useRef<HTMLDivElement | null>(null);
-  const soundPlayedRef = useRef(false);
+  const prevIsOpenRef = useRef(isOpen);
   const maxWidthClass = {
     sm: "max-w-sm mx-auto",
     md: "max-w-md mx-auto",
@@ -64,10 +66,11 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   const titleAlignClass = { left: "", center: "text-center" }[titleAlign];
 
   useEffect(() => {
-    soundPlayedRef.current = false;
-    const wasOpen = isOpen;
+    const wasOpen = prevIsOpenRef.current;
+    const lastSound = getLastPlayedSoundPath();
+    prevIsOpenRef.current = isOpen;
     return () => {
-      if (wasOpen && !soundPlayedRef.current) {
+      if (wasOpen && !isOpen && !lastSound?.includes("success")) {
         playSound(new URL("../../../sounds/cancel-1.mp3", import.meta.url).href);
       }
     };
@@ -75,7 +78,6 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
-      soundPlayedRef.current = true;
       playSound(new URL("../../../sounds/cancel-1.mp3", import.meta.url).href);
       onClose();
     }
@@ -95,7 +97,11 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
     if (onConfirmShortcut && !isConfirmShortcutDisabled && (event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
-      onConfirmShortcut();
+      if (onSuccess) {
+        handleSuccess();
+      } else {
+        onConfirmShortcut();
+      }
     }
   };
 
@@ -105,7 +111,6 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
       return;
     }
 
-    // Keep keyboard focus away from the close button by default.
     const preferredTarget = contentElement.querySelector<HTMLElement>("[data-modal-autofocus], [autofocus]");
 
     event.preventDefault();
@@ -117,6 +122,13 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
     contentElement.focus();
   }, []);
+
+  const handleSuccess = useCallback(() => {
+    if (onSuccess) {
+      playSound(new URL("../../../sounds/success-3.mp3", import.meta.url).href);
+      onSuccess();
+    }
+  }, [onSuccess]);
 
   const fallbackDescription =
     typeof title === "string" ? t("modalTemplate.dialogFor", { title }) : t("modalTemplate.dialogContent");

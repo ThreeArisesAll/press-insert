@@ -2,6 +2,12 @@ import { useAppStore } from "../store/useAppStore";
 
 const audioCache = new Map<string, HTMLAudioElement>();
 
+let lastPlayedSoundPath: string | null = null;
+
+export function getLastPlayedSoundPath(): string | null {
+  return lastPlayedSoundPath;
+}
+
 export function getOrCreateAudio(path: string): HTMLAudioElement {
   let audio = audioCache.get(path);
   if (!audio) {
@@ -22,6 +28,7 @@ export function getOrCreateAudio(path: string): HTMLAudioElement {
 export function playSound(path: string): void {
   if (!useAppStore.getState().soundEnabled) return;
   try {
+    lastPlayedSoundPath = path;
     const audio = getOrCreateAudio(path);
     audio.currentTime = 0;
     audio.play().catch(() => {

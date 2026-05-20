@@ -4,6 +4,7 @@ import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate
 import { placeTextCursorAtEnd } from "./shared/placeTextCursorAtEnd";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH } from "../../constants/limits";
+import { playSound } from "../../utils/sound";
 
 /**
  * FullTextEditorModal Component
@@ -68,6 +69,7 @@ export const FullTextEditorModal: React.FC = () => {
 
   const handleSave = useCallback(() => {
     updateLongTextEditValue(localValue);
+    playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
     handleClose();
   }, [localValue, updateLongTextEditValue, handleClose]);
 

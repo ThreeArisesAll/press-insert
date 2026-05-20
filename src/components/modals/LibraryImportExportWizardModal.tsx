@@ -16,6 +16,7 @@ import {
   type ImportMode,
 } from "../../api/tauri";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
+import { playSound } from "../../utils/sound";
 import { Folder, Upload } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
@@ -304,6 +305,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       if (onImportFinished) {
         await onImportFinished();
       }
+      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
       setResult({
         operation: "import",
         summary: t("libraryImportExport.importSuccess"),
