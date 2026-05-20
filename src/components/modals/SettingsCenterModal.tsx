@@ -9,7 +9,7 @@
  *
  * @component
  */
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { ThemeMode, WindowBehavior, PasteHotkeyMode, AiEngineConfig, AiValidateProviderResult } from "../../types";
 import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
 import { UserGuide, KeyIcon, CrownIcon, Folder } from "../icons";
@@ -173,14 +173,24 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   }, [draftConfig, isOpen, onAiEngineConfigChange]);
 
   /**
-   * 处理模态框关闭
+   * Dismiss close (Escape / X / overlay) — persist draft but play no success sound.
+   * The cancel sound is handled by ModalTemplate's handleOpenChange.
    */
-  const handleModalClose = () => {
+  const handleDismiss = useCallback(() => {
+    onAiEngineConfigChange(draftConfig);
+    onClose();
+    emitSettingsSyncEvent();
+  }, [onAiEngineConfigChange, draftConfig, onClose]);
+
+  /**
+   * Intentional close (Close button) — persist draft and play success sound.
+   */
+  const handleSaveAndClose = useCallback(() => {
     onAiEngineConfigChange(draftConfig);
     playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
     onClose();
     emitSettingsSyncEvent();
-  };
+  }, [onAiEngineConfigChange, draftConfig, onClose]);
 
   /**
    * 处理打开导入/导出向导
@@ -206,7 +216,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   return (
     <ModalTemplate
       isOpen={isOpen}
-      onClose={handleModalClose}
+      onClose={handleDismiss}
       title={t("settings.title")}
       description={t("settings.title") + " — " + t("settings.general")}
       maxWidth="lg"
@@ -361,7 +371,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       </div>
 
       <ModalActions>
-        <ModalButton type="button" variant="surface" onClick={handleModalClose}>
+        <ModalButton type="button" variant="surface" onClick={handleSaveAndClose}>
           {t("common.close")}
         </ModalButton>
       </ModalActions>
