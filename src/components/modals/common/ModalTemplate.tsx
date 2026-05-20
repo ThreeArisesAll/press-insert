@@ -54,7 +54,8 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   const { t } = useI18n();
   const closeAriaLabel = closeAriaLabelProp ?? t("modalTemplate.close");
   const contentRef = useRef<HTMLDivElement | null>(null);
-  const prevIsOpenRef = useRef(isOpen);
+  const cancelJustPlayedRef = useRef(false);
+  const wasOpenRef = useRef(false);
   const maxWidthClass = {
     sm: "max-w-sm mx-auto",
     md: "max-w-md mx-auto",
@@ -65,20 +66,30 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
   const titleAlignClass = { left: "", center: "text-center" }[titleAlign];
 
+  // Track whether the modal was opened during its lifetime
   useEffect(() => {
-    const wasOpen = prevIsOpenRef.current;
-    const lastSound = getLastPlayedSoundPath();
-    prevIsOpenRef.current = isOpen;
+    if (isOpen) {
+      wasOpenRef.current = true;
+    }
+  }, [isOpen]);
+
+  // Play cancel sound on unmount, unless handleOpenChange already did or
+  // a success sound was just played by a confirm action.
+  useEffect(() => {
     return () => {
-      if (wasOpen && !isOpen && !lastSound?.includes("success")) {
+      if (cancelJustPlayedRef.current) return;
+      if (!wasOpenRef.current) return;
+      const lastSound = getLastPlayedSoundPath();
+      if (!lastSound?.includes("success")) {
         playSound(new URL("../../../sounds/cancel-1.mp3", import.meta.url).href);
       }
     };
-  }, [isOpen]);
+  }, []);
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       playSound(new URL("../../../sounds/cancel-1.mp3", import.meta.url).href);
+      cancelJustPlayedRef.current = true;
       onClose();
     }
     onOpenChange?.(open);
