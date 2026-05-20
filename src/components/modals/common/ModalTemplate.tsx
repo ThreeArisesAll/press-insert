@@ -1,4 +1,4 @@
-import React, { ReactNode, useCallback, useRef } from "react";
+import React, { ReactNode, useCallback, useEffect, useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "../../icons";
 import {
@@ -52,6 +52,8 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   const { t } = useI18n();
   const closeAriaLabel = closeAriaLabelProp ?? t("modalTemplate.close");
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const prevIsOpenRef = useRef(isOpen);
+  const soundPlayedRef = useRef(false);
   const maxWidthClass = {
     sm: "max-w-sm mx-auto",
     md: "max-w-md mx-auto",
@@ -62,8 +64,18 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
   const titleAlignClass = { left: "", center: "text-center" }[titleAlign];
 
+  useEffect(() => {
+    if (prevIsOpenRef.current && !isOpen && !soundPlayedRef.current) {
+      playSound(new URL("../../../sounds/0002.mp3", import.meta.url).href);
+    }
+    soundPlayedRef.current = false;
+    prevIsOpenRef.current = isOpen;
+  }, [isOpen]);
+
   const handleOpenChange = (open: boolean) => {
     if (!open) {
+      soundPlayedRef.current = true;
+      playSound(new URL("../../../sounds/0002.mp3", import.meta.url).href);
       onClose();
     }
     onOpenChange?.(open);
@@ -85,10 +97,6 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
       onConfirmShortcut();
     }
   };
-
-  const handleEscapeKeyDown = useCallback(() => {
-    playSound(new URL("../../../sounds/0002.mp3", import.meta.url).href);
-  }, []);
 
   const handleOpenAutoFocus = useCallback((event: Event) => {
     const contentElement = contentRef.current;
@@ -116,7 +124,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={`${MODAL_OVERLAY_BASE_CLASS} ${MODAL_OVERLAY_STATE_CLASS}`} />
-        <Dialog.Content asChild onOpenAutoFocus={handleOpenAutoFocus} onEscapeKeyDown={handleEscapeKeyDown}>
+        <Dialog.Content asChild onOpenAutoFocus={handleOpenAutoFocus}>
           <div
             ref={contentRef}
             className={`
