@@ -469,15 +469,15 @@ export const en = {
 
   inputIndicator: {
     title: "Quick Insert",
-    invalidId: "Invalid ID",
-    typingId: "TYPING CONTENT ID...",
+    invalidId: "Invalid Rapid ID",
+    typingId: "TYPING RAPID ID...",
     located: "LOCATED",
-    notFound: "NOT FOUND",
+    notFound: "Rapid ID NOT FOUND",
     contentPreview: "Content Preview",
     contentNotFound: "Content not found",
-    videoContent: "[Video Content]",
-    audioContent: "[Audio Content]",
-    imageContent: "[Image Content]",
+    videoContent: "[Video]",
+    audioContent: "[Audio]",
+    imageContent: "[Image]",
     escCancel: "CANCEL",
     backspaceDelete: "DELETE",
     enterInsert: "INSERT",
@@ -485,7 +485,7 @@ export const en = {
 
   comboIndicator: {
     title: "Combo Insert",
-    invalidId: "Invalid ID",
+    invalidId: "Invalid Rapid ID",
     readyToInsert: "READY TO INSERT",
     inserting: "INSERTING...",
     missing: "MISSING",
