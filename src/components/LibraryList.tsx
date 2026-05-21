@@ -321,6 +321,17 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     setIsAllLibrariesMenuOpen((open) => !open);
   }, []);
 
+  useEffect(() => {
+    const handleLibrariesMenuToggle = () => {
+      setIsAllLibrariesMenuOpen((open) => !open);
+    };
+
+    window.addEventListener("libraries-menu:toggle", handleLibrariesMenuToggle);
+    return () => {
+      window.removeEventListener("libraries-menu:toggle", handleLibrariesMenuToggle);
+    };
+  }, []);
+
   return (
     <div className="flex items-center gap-4">
       <div ref={stripViewportRef} className="relative flex-1 min-w-0">

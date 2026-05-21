@@ -79,6 +79,13 @@ export function useGlobalAppShortcuts({
         return;
       }
 
+      // Ctrl/Cmd + L → toggle libraries menu
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === "l") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("libraries-menu:toggle"));
+        return;
+      }
+
       // Arrow navigation between libraries
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
