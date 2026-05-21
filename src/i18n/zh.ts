@@ -64,7 +64,7 @@ export const zh: I18nMessages = {
     noResults: "没有匹配的库。",
     sectionLabel: "库列表",
     createLabel: "创建库",
-    createNew: "创建新库",
+    createNew: "创建库",
     clipboard: "剪贴板",
     clipboardName: "剪贴板历史库",
     dropHere: "拖放到此处",
