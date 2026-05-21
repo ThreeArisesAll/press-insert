@@ -307,4 +307,79 @@ describe("SearchPanel", () => {
 
     expect(props.onContentTypesChange).toHaveBeenCalledWith([]);
   });
+
+  describe("search:focus event handling", () => {
+    it("focuses and selects text in search input when search:focus event fires", () => {
+      const originalSelect = HTMLInputElement.prototype.select;
+      const selectSpy = vi.fn();
+      HTMLInputElement.prototype.select = selectSpy;
+
+      try {
+        const { container } = renderSearchPanel({ query: "existing query" });
+
+        const searchInput = container.querySelector('input[type="text"]') as HTMLInputElement;
+        expect(searchInput).not.toBeNull();
+
+        vi.mocked(selectSpy).mockClear();
+        act(() => {
+          window.dispatchEvent(new CustomEvent("search:focus"));
+        });
+
+        expect(selectSpy).toHaveBeenCalled();
+      } finally {
+        HTMLInputElement.prototype.select = originalSelect;
+      }
+    });
+
+    it("handles search:focus event when input is not focused", () => {
+      const originalFocus = HTMLInputElement.prototype.focus;
+      const focusSpy = vi.fn();
+      HTMLInputElement.prototype.focus = focusSpy;
+
+      try {
+        renderSearchPanel();
+
+        act(() => {
+          window.dispatchEvent(new CustomEvent("search:focus"));
+        });
+
+        expect(focusSpy).toHaveBeenCalled();
+      } finally {
+        HTMLInputElement.prototype.focus = originalFocus;
+      }
+    });
+
+    it("prevents default behavior when handling search:focus event", () => {
+      const originalPreventDefault = Event.prototype.preventDefault;
+      const preventDefaultSpy = vi.fn();
+      Event.prototype.preventDefault = preventDefaultSpy;
+
+      try {
+        renderSearchPanel();
+
+        act(() => {
+          window.dispatchEvent(new CustomEvent("search:focus"));
+        });
+
+        expect(preventDefaultSpy).toHaveBeenCalled();
+      } finally {
+        Event.prototype.preventDefault = originalPreventDefault;
+      }
+    });
+
+    it("cleans up search:focus event listener on unmount", () => {
+      const addEventListenerSpy = vi.spyOn(window, "addEventListener");
+      const removeEventListenerSpy = vi.spyOn(window, "removeEventListener");
+
+      const { unmount } = renderSearchPanel();
+
+      const listenersAdded = addEventListenerSpy.mock.calls.filter((call) => call[0] === "search:focus");
+      expect(listenersAdded.length).toBeGreaterThan(0);
+
+      unmount();
+
+      const listenersRemoved = removeEventListenerSpy.mock.calls.filter((call) => call[0] === "search:focus");
+      expect(listenersRemoved.length).toBe(listenersAdded.length);
+    });
+  });
 });

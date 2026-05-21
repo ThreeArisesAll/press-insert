@@ -195,6 +195,27 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const handleSearchFocusShortcut = (event: KeyboardEvent) => {
+      const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+      const modifierKey = isMac ? event.metaKey : event.ctrlKey;
+
+      if (modifierKey && event.key.toLowerCase() === "f" && !event.shiftKey) {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("search:focus"));
+      }
+    };
+
+    window.addEventListener("keydown", handleSearchFocusShortcut, { capture: true });
+    return () => {
+      window.removeEventListener("keydown", handleSearchFocusShortcut, { capture: true });
+    };
+  }, []);
+
   // Configure sensors with activation constraint to prevent accidental drags
   // Use different activation constraints based on device type
   const pointerActivationDistance = deviceCapabilities.hasCoarsePointer ? 6 : 4;

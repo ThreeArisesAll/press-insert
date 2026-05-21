@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Search, Settings, X } from "./icons";
 import { Tooltip } from "./Tooltip";
 import { useI18n } from "../i18n";
 import type { SearchContentType, SearchScope } from "../utils/contentSearch";
+
+const SEARCH_FOCUS_EVENT = "search:focus";
 
 interface SearchPanelProps {
   query: string;
@@ -52,6 +54,24 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   );
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterControlsRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const focusSearchInput = useCallback(() => {
+    searchInputRef.current?.focus();
+    searchInputRef.current?.select();
+  }, []);
+
+  useEffect(() => {
+    const handleSearchFocusEvent = (event: Event) => {
+      event.preventDefault();
+      focusSearchInput();
+    };
+
+    window.addEventListener(SEARCH_FOCUS_EVENT, handleSearchFocusEvent);
+    return () => {
+      window.removeEventListener(SEARCH_FOCUS_EVENT, handleSearchFocusEvent);
+    };
+  }, [focusSearchInput]);
 
   const hasActiveScopeFilter = scope !== "current";
   const hasActiveRapidIdFilter = !matchRapidId;
@@ -117,6 +137,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
           </span>
 
           <input
+            ref={searchInputRef}
             type="text"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
