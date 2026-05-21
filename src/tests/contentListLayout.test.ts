@@ -7,16 +7,6 @@ describe("calculateContentListHeight", () => {
     expect(height).toBe(608);
   });
 
-  it("applies target bottom gap when provided", () => {
-    const height = calculateContentListHeight(640, 16, 16, MIN_CONTENT_LIST_HEIGHT, 20);
-    expect(height).toBe(588);
-  });
-
-  it("supports negative calibration to slightly increase viewport height", () => {
-    const height = calculateContentListHeight(640, 16, 16, MIN_CONTENT_LIST_HEIGHT, -12);
-    expect(height).toBe(620);
-  });
-
   it("uses minimum height when available space is too small", () => {
     const height = calculateContentListHeight(100, 16, 16);
     expect(height).toBe(MIN_CONTENT_LIST_HEIGHT);

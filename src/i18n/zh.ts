@@ -573,19 +573,6 @@ export const zh: I18nMessages = {
     searchPlaceholder: "搜索...",
   },
 
-  calibration: {
-    title: "内容列表布局校准",
-    targetBottomGap: "目标底部间距",
-    showOverlay: "显示校准覆盖层",
-    containerHeight: "容器高度",
-    availableHeight: "可用高度",
-    listHeight: "列表高度",
-    bottomGap: "底部间距",
-    reset: "重置校准",
-    toolsTitle: "校准工具",
-    shortcut: "Ctrl+Shift+L",
-  },
-
   libraryItem: { rename: "重命名", delete: "删除" },
 
   settingsPrompts: {

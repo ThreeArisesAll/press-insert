@@ -56,29 +56,6 @@ vi.mock("../hooks/useContentSearch", () => ({
   useContentSearch: (...args: unknown[]) => mockUseContentSearch(...args),
 }));
 
-vi.mock("../hooks/useContentListCalibration", () => ({
-  useContentListCalibration: () => ({
-    contentListHeight: 400,
-    contentListBottomGapTarget: 0,
-    contentListCalibrationMetrics: {
-      containerHeight: 500,
-      paddingTop: 0,
-      paddingBottom: 0,
-      paddingLeft: 0,
-      paddingRight: 0,
-      availableHeight: 400,
-      listHeight: 400,
-      actualBottomGap: 0,
-    },
-    isContentListCalibrationOpen: false,
-    showContentListCalibrationOverlay: false,
-    setShowContentListCalibrationOverlay: () => {},
-    handleTargetBottomGapChange: () => {},
-    handleResetCalibration: () => {},
-    contentListAreaRef: { current: null },
-  }),
-}));
-
 vi.mock("../hooks/useUserGuidePreference", () => ({
   useUserGuidePreference: () => ({
     hideUserGuideOnStartup: false,
@@ -242,11 +219,6 @@ vi.mock("../components/LibraryDndContext", () => ({
 }));
 
 vi.mock("../components/Tooltip", () => ({ Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-
-vi.mock("../components/ContentListCalibrationTools", () => ({
-  ContentListCalibrationPanel: () => null,
-  ContentListCalibrationOverlay: () => null,
-}));
 
 vi.mock("../components/modals", () => ({
   CreateLibraryModal: () => null,

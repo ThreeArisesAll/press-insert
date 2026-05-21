@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback } from "react";
+import React, { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "./i18n";
 import { NavBar } from "./components/NavBar";
@@ -26,7 +26,6 @@ import { useLibraryRefresh } from "./hooks/useLibraryRefresh";
 import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
 import { useQuickInsertKeyHandler } from "./hooks/useQuickInsertKeyHandler";
 import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
-import { useContentListCalibration } from "./hooks/useContentListCalibration";
 import { useUserGuidePreference } from "./hooks/useUserGuidePreference";
 import { useGlobalAppShortcuts } from "./hooks/useGlobalAppShortcuts";
 import { useEscKeyInterceptor } from "./hooks/useEscKeyInterceptor";
@@ -61,6 +60,7 @@ import {
   deleteLibrary as deleteLibraryApi,
   updateContentsPositions as updateContentsPositionsApi,
 } from "./api/tauri";
+import { calculateContentListHeight, MIN_CONTENT_LIST_HEIGHT } from "./utils/contentListLayout";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
 import { sortContentsForDisplay } from "./utils/contentReorder";
 import { hasTauriEventBridge, isTauriEnvironment } from "./utils/tauriEnvironment";
@@ -91,14 +91,6 @@ const LazyFullTextEditorModal = lazyModal((module) => module.FullTextEditorModal
 const LazySearchResultsList = React.lazy(async () => {
   const module = await import("./components/SearchResultsList");
   return { default: module.SearchResultsList };
-});
-const LazyContentListCalibrationPanel = React.lazy(async () => {
-  const module = await import("./components/ContentListCalibrationTools");
-  return { default: module.ContentListCalibrationPanel };
-});
-const LazyContentListCalibrationOverlay = React.lazy(async () => {
-  const module = await import("./components/ContentListCalibrationTools");
-  return { default: module.ContentListCalibrationOverlay };
 });
 const LazyUserGuideModal = React.lazy(async () => {
   const module = await import("./components/modals/UserGuideModal");
@@ -357,23 +349,42 @@ const App = () => {
     }
   }, [clearOrderedSelection, isSearchActive, selectionScope]);
 
-  // ========================================================================
-  // Content List Calibration
-  // ========================================================================
-  // Placed after loading states so useLayoutEffect inside has correct values.
-  // ========================================================================
+  const contentListAreaRef = useRef<HTMLDivElement | null>(null);
+  const [contentListHeight, setContentListHeight] = useState(MIN_CONTENT_LIST_HEIGHT);
 
-  const {
-    contentListHeight,
-    contentListBottomGapTarget,
-    contentListCalibrationMetrics,
-    isContentListCalibrationOpen,
-    showContentListCalibrationOverlay,
-    setShowContentListCalibrationOverlay,
-    handleTargetBottomGapChange,
-    handleResetCalibration,
-    contentListAreaRef,
-  } = useContentListCalibration({ isLoading, isDataLoading });
+  useLayoutEffect(() => {
+    const contentListArea = contentListAreaRef.current;
+    if (!contentListArea) {
+      setContentListHeight((currentHeight) =>
+        currentHeight === MIN_CONTENT_LIST_HEIGHT ? currentHeight : MIN_CONTENT_LIST_HEIGHT,
+      );
+      return;
+    }
+
+    const updateHeight = () => {
+      const style = window.getComputedStyle(contentListArea);
+      const paddingTop = Number.parseFloat(style.paddingTop) || 0;
+      const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
+      const nextHeight = calculateContentListHeight(
+        contentListArea.clientHeight,
+        paddingTop,
+        paddingBottom,
+        MIN_CONTENT_LIST_HEIGHT,
+      );
+      setContentListHeight((currentHeight) => (currentHeight === nextHeight ? currentHeight : nextHeight));
+    };
+
+    updateHeight();
+
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(updateHeight);
+      observer.observe(contentListArea);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener("resize", updateHeight);
+    return () => window.removeEventListener("resize", updateHeight);
+  }, [isLoading, isDataLoading]);
 
   // Global keyboard shortcuts — called before early-return to maintain consistent hook order
   useEscKeyInterceptor();
@@ -698,31 +709,11 @@ const App = () => {
                   showContentItemTooltip={contentItemTooltipEnabled}
                 />
               }
-
-              <Suspense fallback={null}>
-                {isContentListCalibrationOpen && showContentListCalibrationOverlay && (
-                  <LazyContentListCalibrationOverlay metrics={contentListCalibrationMetrics} />
-                )}
-              </Suspense>
             </div>
           </div>
 
           {/* Floating create content button */}
           <CreateContentButton isVisible={selectedLibraryId !== null} onCreateContent={handleCreateContent} />
-
-          {/* Calibration panel */}
-          <Suspense fallback={null}>
-            {isContentListCalibrationOpen && (
-              <LazyContentListCalibrationPanel
-                targetBottomGap={contentListBottomGapTarget}
-                onTargetBottomGapChange={handleTargetBottomGapChange}
-                onReset={handleResetCalibration}
-                showOverlay={showContentListCalibrationOverlay}
-                onToggleOverlay={setShowContentListCalibrationOverlay}
-                metrics={contentListCalibrationMetrics}
-              />
-            )}
-          </Suspense>
 
           {/* Modals */}
           <Suspense fallback={null}>

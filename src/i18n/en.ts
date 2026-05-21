@@ -580,19 +580,6 @@ export const en = {
     searchPlaceholder: "Search...",
   },
 
-  calibration: {
-    title: "Content Layout Calibration",
-    targetBottomGap: "Target Bottom Gap",
-    showOverlay: "Show calibration overlays",
-    containerHeight: "Container height",
-    availableHeight: "Available height",
-    listHeight: "List height",
-    bottomGap: "Bottom gap",
-    reset: "Reset Calibration",
-    toolsTitle: "Calibration Tools",
-    shortcut: "Ctrl+Shift+L",
-  },
-
   libraryItem: { rename: "Rename", delete: "Delete" },
 
   settingsPrompts: {
