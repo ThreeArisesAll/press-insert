@@ -320,7 +320,7 @@ export const en = {
     autoSpace: "Auto-Space",
     autoSpaceDesc: "Automatically add spaces between Rapid IDs in combo insert.",
     soundEffects: "Sound Effects",
-    soundEffectsDesc: "Play sound effects for confirmations and errors.",
+    soundEffectsDesc: "Play a notification sound when the operation succeeds or fails.",
     appearance: "Appearance",
     theme: "Theme",
     tooltips: "Tooltips",
