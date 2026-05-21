@@ -29,6 +29,7 @@ import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useContentListCalibration } from "./hooks/useContentListCalibration";
 import { useUserGuidePreference } from "./hooks/useUserGuidePreference";
 import { useGlobalAppShortcuts } from "./hooks/useGlobalAppShortcuts";
+import { useEscKeyInterceptor } from "./hooks/useEscKeyInterceptor";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
 import {
   useAppStore,
@@ -375,6 +376,8 @@ const App = () => {
   } = useContentListCalibration({ isLoading, isDataLoading });
 
   // Global keyboard shortcuts — called before early-return to maintain consistent hook order
+  useEscKeyInterceptor();
+
   useGlobalAppShortcuts({ isLicenseManagerOpen, openCreateLibraryModal, openCreateContentModal, closeLicenseManager });
 
   // ========================================================================

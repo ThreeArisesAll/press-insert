@@ -24,3 +24,6 @@ export { useLicenseLifecycle } from "./useLicenseLifecycle";
 export type { UseLicenseLifecycleReturn } from "./useLicenseLifecycle";
 export { useLicenseCheck } from "./useLicenseCheck";
 export type { UseLicenseCheckReturn } from "./useLicenseCheck";
+
+export { useEscKeyInterceptor } from "./useEscKeyInterceptor";
+export type { UseEscKeyInterceptorOptions } from "./useEscKeyInterceptor";
