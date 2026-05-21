@@ -72,9 +72,6 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
     baseClasses.push("bg-secondary", "text-background", "font-semibold", "text-xs");
   } else {
     baseClasses.push("bg-surface", "font-semibold", "text-xs", "text-foreground", "bg-surface-variant");
-    if (!disableHoverStyle) {
-      baseClasses.push("hover:text-primary");
-    }
   }
 
   // Add any additional classes passed in (e.g., for drag state)
@@ -97,7 +94,9 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
       {...dndAttributes}
       {...dndListeners}
     >
-      <div className="flex items-center gap-1">
+      <div
+        className={`flex items-center gap-1 transition-colors duration-200${!isSelected && !disableHoverStyle ? " hover:text-primary" : ""}`}
+      >
         {isClipboardHistory && (
           <svg
             className="w-4 h-4"

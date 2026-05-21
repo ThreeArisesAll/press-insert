@@ -5,11 +5,12 @@ import { LibraryItem } from "../components/LibraryItem";
 
 describe("LibraryItem styling", () => {
   // ============================================================
-  // 过渡动画移除验证
+  // 根元素无过渡动画（选择状态变化时无动画）
+  // 内部元素有过渡动画（hover 效果有动画）
   // ============================================================
 
-  describe("transition removal", () => {
-    it("selected item does NOT have transition-color classes on root element", () => {
+  describe("root element has NO transitions (selection changes instant)", () => {
+    it("selected item does NOT have transition-color classes on root", () => {
       render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected onSelect={vi.fn()} />);
 
       const tab = screen.getByRole("tab");
@@ -17,7 +18,7 @@ describe("LibraryItem styling", () => {
       expect(tab).not.toHaveClass("transition-all");
     });
 
-    it("unselected item does NOT have transition-color classes on root element", () => {
+    it("unselected item does NOT have transition-color classes on root", () => {
       render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected={false} onSelect={vi.fn()} />);
 
       const tab = screen.getByRole("tab");
@@ -25,7 +26,7 @@ describe("LibraryItem styling", () => {
       expect(tab).not.toHaveClass("transition-all");
     });
 
-    it("clipboard history item does NOT have transition-color classes on root element", () => {
+    it("clipboard history item does NOT have transition-color classes on root", () => {
       render(
         <LibraryItem
           id="clipboard"
@@ -42,7 +43,7 @@ describe("LibraryItem styling", () => {
       expect(tab).not.toHaveClass("transition-all");
     });
 
-    it("unselected clipboard history item does NOT have transition-color classes", () => {
+    it("unselected clipboard history item does NOT have transition-color classes on root", () => {
       render(
         <LibraryItem
           id="clipboard"
@@ -58,7 +59,7 @@ describe("LibraryItem styling", () => {
       expect(tab).not.toHaveClass("transition-colors", "duration-200");
     });
 
-    it("unselected item with disableHoverStyle does NOT have transition-color classes", () => {
+    it("item with disableHoverStyle does NOT have transition-color classes on root", () => {
       render(
         <LibraryItem
           id="1"
@@ -72,6 +73,50 @@ describe("LibraryItem styling", () => {
 
       const tab = screen.getByRole("tab");
       expect(tab).not.toHaveClass("transition-colors", "duration-200");
+    });
+  });
+
+  describe("inner content element HAS transitions for hover animation", () => {
+    const getInnerContent = () => screen.getByRole("tab").firstElementChild;
+
+    it("selected item inner content HAS transition-color classes", () => {
+      render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected onSelect={vi.fn()} />);
+
+      const inner = getInnerContent();
+      expect(inner).toHaveClass("transition-colors", "duration-200");
+      expect(inner).not.toHaveClass("hover:text-primary");
+    });
+
+    it("selected item inner content does NOT change color on hover", () => {
+      render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected onSelect={vi.fn()} />);
+
+      const inner = getInnerContent();
+      expect(inner).not.toHaveClass("hover:text-primary");
+    });
+
+    it("unselected item inner content HAS transition-color classes", () => {
+      render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected={false} onSelect={vi.fn()} />);
+
+      const inner = getInnerContent();
+      expect(inner).toHaveClass("transition-colors", "duration-200");
+      expect(inner).toHaveClass("hover:text-primary");
+    });
+
+    it("unselected item with disableHoverStyle inner content has NO hover:text-primary", () => {
+      render(
+        <LibraryItem
+          id="1"
+          name="Library A"
+          contentCount={3}
+          isSelected={false}
+          disableHoverStyle
+          onSelect={vi.fn()}
+        />,
+      );
+
+      const inner = getInnerContent();
+      expect(inner).toHaveClass("transition-colors", "duration-200");
+      expect(inner).not.toHaveClass("hover:text-primary");
     });
   });
 
@@ -124,14 +169,14 @@ describe("LibraryItem styling", () => {
       expect(tab).not.toHaveClass("bg-secondary", "text-background");
     });
 
-    it("unselected item has hover class unless disabled", () => {
+    it("unselected item has hover class on inner element unless disabled", () => {
       render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected={false} onSelect={vi.fn()} />);
 
-      const tab = screen.getByRole("tab");
-      expect(tab).toHaveClass("hover:text-primary");
+      const inner = screen.getByRole("tab").firstElementChild;
+      expect(inner).toHaveClass("hover:text-primary");
     });
 
-    it("unselected item with disableHoverStyle omits hover class", () => {
+    it("unselected item with disableHoverStyle omits hover class on inner element", () => {
       render(
         <LibraryItem
           id="1"
@@ -143,8 +188,8 @@ describe("LibraryItem styling", () => {
         />,
       );
 
-      const tab = screen.getByRole("tab");
-      expect(tab).not.toHaveClass("hover:text-primary");
+      const inner = screen.getByRole("tab").firstElementChild;
+      expect(inner).not.toHaveClass("hover:text-primary");
     });
   });
 
