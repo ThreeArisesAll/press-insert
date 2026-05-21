@@ -62,8 +62,6 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
     "flex-shrink-0",
     "px-2.5",
     "py-2",
-    "transition-colors",
-    "duration-200",
     "perfect-flat",
     "focus:outline-none",
     "cursor-pointer",

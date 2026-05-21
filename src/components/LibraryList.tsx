@@ -15,12 +15,10 @@ import { useI18n } from "../i18n";
 import { SortableLibraryItem } from "./LibraryList/SortableLibraryItem";
 import { AllLibrariesDropdown } from "./LibraryList/AllLibrariesDropdown";
 import { Tooltip } from "./Tooltip";
-import { Library as LibraryType } from "../types";
 import { useLibraryListDrag, useContentDragAutoScroll } from "./LibraryList/useLibraryListDrag";
 import {
   computeEdgeMaskStyle,
   computeEdgeFadesVisibility,
-  filterVisibleLibraries,
   getLibraryDropLinePosition,
 } from "./LibraryList/libraryListDragUtils";
 import type { Library, LibraryListProps } from "./LibraryList/types";
@@ -31,7 +29,6 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   libraries,
   selectedLibraryId,
   onSelectLibrary,
-  onReorder,
   onCreateLibrary,
   onLibraryContextMenu,
   onRenameLibrary,
@@ -59,13 +56,9 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     sortableItemNodesRef,
     registerItemNode,
     resetContentDragRuntime,
-    updateContentDragPointer,
-    updateLibraryDragPointerClientX,
-    computeLibraryInsertionIndex,
     computeAndApplyLibraryReorderProjection,
     hideLibraryDropLine,
     clearLibraryReorderProjection,
-    resetLibraryReorderUi,
     isShiftPressed,
     setIsShiftPressed,
   } = useLibraryListDrag({ libraries, selectedLibraryId, customLibraries, listStripRef });
