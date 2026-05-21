@@ -119,23 +119,22 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     }
   }, [closeMoveContentModal, movingContents, onMoveContent, targetLibraryId]);
 
-  if (!primaryMovingContent) {
-    return null;
-  }
-
   const imagePreviewSrc = useMemo(() => {
-    if (primaryMovingContent.content_type !== "image" || !primaryMovingContent.image_path) return null;
+    if (!primaryMovingContent || primaryMovingContent.content_type !== "image" || !primaryMovingContent.image_path)
+      return null;
     return resolveImageSrc(primaryMovingContent.image_path);
   }, [primaryMovingContent]);
   const videoPreviewSrc = useMemo(() => {
-    if (primaryMovingContent.content_type !== "video" || !primaryMovingContent.video_path) return null;
+    if (!primaryMovingContent || primaryMovingContent.content_type !== "video" || !primaryMovingContent.video_path)
+      return null;
     return resolveImageSrc(primaryMovingContent.video_path);
   }, [primaryMovingContent]);
   const audioPreviewSrc = useMemo(() => {
-    if (primaryMovingContent.content_type !== "audio" || !primaryMovingContent.audio_path) return null;
+    if (!primaryMovingContent || primaryMovingContent.content_type !== "audio" || !primaryMovingContent.audio_path)
+      return null;
     return resolveImageSrc(primaryMovingContent.audio_path);
   }, [primaryMovingContent]);
-  const previewText = primaryMovingContent.content_type === "text" ? (primaryMovingContent.text_value ?? "") : "";
+  const previewText = primaryMovingContent?.content_type === "text" ? (primaryMovingContent?.text_value ?? "") : "";
   const previewRapidIds = movingContents.map((content) => getContentRapidId(content)).join(", ");
   const isBulkMove = movingContents.length > 1;
   const isMoveDisabled = isSubmitting || targetLibraryId === null || movingContents.length === 0;
@@ -167,6 +166,10 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
     },
     [audioPreviewSrc],
   );
+
+  if (!primaryMovingContent) {
+    return null;
+  }
 
   return (
     <ModalTemplate

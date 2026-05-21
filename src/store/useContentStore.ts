@@ -83,27 +83,20 @@ export const useLastAddedContentId = () => useContentUiStore((state) => state.la
 
 const inFlightMoveContentIds = new Set<number>();
 
-export async function moveContentBetweenLibraries(
-  contentId: number,
-  toLibraryId: number,
-): Promise<void> {
+export async function moveContentBetweenLibraries(contentId: number, toLibraryId: number): Promise<void> {
   return moveContentsBetweenLibraries([contentId], toLibraryId);
 }
 
-export async function moveContentsBetweenLibraries(
-  contentIds: number[],
-  toLibraryId: number,
-): Promise<void> {
+export async function moveContentsBetweenLibraries(contentIds: number[], toLibraryId: number): Promise<void> {
   const uniqueContentIds = Array.from(new Set(contentIds));
   if (uniqueContentIds.length === 0) {
     return;
   }
 
   if (uniqueContentIds.some((contentId) => inFlightMoveContentIds.has(contentId))) {
-    useContentUiStore.getState().setDragState({
-      isLoading: false,
-      errorMessage: "Move operation is already in progress",
-    });
+    useContentUiStore
+      .getState()
+      .setDragState({ isLoading: false, errorMessage: "Move operation is already in progress" });
     return;
   }
 
@@ -114,23 +107,22 @@ export async function moveContentsBetweenLibraries(
     .filter((content): content is Content => content !== null);
 
   if (requestedContents.length !== uniqueContentIds.length) {
-    useContentUiStore.getState().setDragState({
-      isLoading: false,
-      errorMessage: "Cannot find content to move",
-    });
+    useContentUiStore.getState().setDragState({ isLoading: false, errorMessage: "Cannot find content to move" });
     return;
   }
 
   const movableContents = requestedContents.filter((content) => content.library_id !== toLibraryId);
 
   if (movableContents.length === 0) {
-    useContentUiStore.getState().setDragState({
-      isLoading: false,
-      errorMessage:
-        uniqueContentIds.length === 1
-          ? "Cannot move content within the same library"
+    useContentUiStore
+      .getState()
+      .setDragState({
+        isLoading: false,
+        errorMessage:
+          uniqueContentIds.length === 1 ?
+            "Cannot move content within the same library"
           : "Selected content is already in the target library",
-    });
+      });
     return;
   }
 
@@ -167,10 +159,7 @@ export async function moveContentsBetweenLibraries(
 
     try {
       const refreshedContents = await getContentsBulk(affectedLibraryIds);
-      finalContents = mergeRefreshedLibrariesContents(
-        useAppStore.getState().contents,
-        refreshedContents,
-      );
+      finalContents = mergeRefreshedLibrariesContents(useAppStore.getState().contents, refreshedContents);
     } catch (refreshError) {
       console.error("Failed to refresh libraries after batch move:", refreshError);
       finalContents = useAppStore
@@ -185,10 +174,9 @@ export async function moveContentsBetweenLibraries(
 
     useAppStore.getState().setContents(finalContents);
     const nextSelectedContentId =
-      originalSelectedContentId === null
-        ? null
-        : (movedContentsByOriginalId.get(originalSelectedContentId)?.id ??
-          originalSelectedContentId);
+      originalSelectedContentId === null ? null : (
+        (movedContentsByOriginalId.get(originalSelectedContentId)?.id ?? originalSelectedContentId)
+      );
     useAppStore.getState().setSelectedContentId(nextSelectedContentId);
     useContentUiStore.getState().clearDragState();
   } catch (error) {
@@ -197,18 +185,17 @@ export async function moveContentsBetweenLibraries(
 
     try {
       const refreshedContents = await getContentsBulk(affectedLibraryIds);
-      const recoveredContents = mergeRefreshedLibrariesContents(
-        originalContents,
-        refreshedContents,
-      );
+      const recoveredContents = mergeRefreshedLibrariesContents(originalContents, refreshedContents);
       useAppStore.getState().setContents(recoveredContents);
       useAppStore
         .getState()
         .setSelectedContentId(
-          originalSelectedContentId !== null &&
-            recoveredContents.some((content) => content.id === originalSelectedContentId)
-            ? originalSelectedContentId
-            : null,
+          (
+            originalSelectedContentId !== null &&
+              recoveredContents.some((content) => content.id === originalSelectedContentId)
+          ) ?
+            originalSelectedContentId
+          : null,
         );
     } catch (refreshError) {
       console.error("Failed to recover libraries after batch move error:", refreshError);
@@ -243,10 +230,7 @@ function getContentStoreFields(): Pick<
 function getLibraryStoreFields(): Pick<LibraryStoreShape, "libraries" | "selectedLibraryId"> {
   const appState = useAppStore.getState();
 
-  return {
-    libraries: appState.libraries,
-    selectedLibraryId: appState.selectedLibraryId,
-  };
+  return { libraries: appState.libraries, selectedLibraryId: appState.selectedLibraryId };
 }
 
 const contentStoreActions: Omit<
@@ -266,9 +250,7 @@ const contentStoreActions: Omit<
     useAppStore.getState().deleteContent(id);
   },
   removeContentsByLibrary: (libraryId) => {
-    const nextContents = useAppStore
-      .getState()
-      .contents.filter((content) => content.library_id !== libraryId);
+    const nextContents = useAppStore.getState().contents.filter((content) => content.library_id !== libraryId);
     useAppStore.getState().setContents(nextContents);
   },
   reorderContents: (contents) => {
@@ -322,15 +304,9 @@ const libraryStoreActions: Omit<LibraryStoreShape, "libraries" | "selectedLibrar
   },
 };
 
-const useContentStoreBase = create<ContentStoreShape>()(() => ({
-  ...getContentStoreFields(),
-  ...contentStoreActions,
-}));
+const useContentStoreBase = create<ContentStoreShape>()(() => ({ ...getContentStoreFields(), ...contentStoreActions }));
 
-const useLibraryStoreBase = create<LibraryStoreShape>()(() => ({
-  ...getLibraryStoreFields(),
-  ...libraryStoreActions,
-}));
+const useLibraryStoreBase = create<LibraryStoreShape>()(() => ({ ...getLibraryStoreFields(), ...libraryStoreActions }));
 
 const originalContentStoreSetState = useContentStoreBase.setState.bind(useContentStoreBase);
 const originalLibraryStoreSetState = useLibraryStoreBase.setState.bind(useLibraryStoreBase);
@@ -371,53 +347,44 @@ function applyLibraryStorePartial(partial: Partial<LibraryStoreShape>): void {
 }
 
 useAppStore.subscribe((state, previousState) => {
-  if (
-    state.contents !== previousState.contents ||
-    state.selectedContentId !== previousState.selectedContentId
-  ) {
-    syncContentStoreFields();
-  }
+  try {
+    if (state.contents !== previousState.contents || state.selectedContentId !== previousState.selectedContentId) {
+      syncContentStoreFields();
+    }
 
-  if (
-    state.libraries !== previousState.libraries ||
-    state.selectedLibraryId !== previousState.selectedLibraryId
-  ) {
-    syncLibraryStoreFields();
+    if (state.libraries !== previousState.libraries || state.selectedLibraryId !== previousState.selectedLibraryId) {
+      syncLibraryStoreFields();
+    }
+  } catch (error) {
+    console.error("[useContentStore] Store subscription sync failed:", error);
   }
 });
 
 useContentUiStore.subscribe((state, previousState) => {
-  if (
-    state.hoveredContentId !== previousState.hoveredContentId ||
-    state.dragState !== previousState.dragState ||
-    state.lastAddedContentId !== previousState.lastAddedContentId
-  ) {
-    syncContentStoreFields();
+  try {
+    if (
+      state.hoveredContentId !== previousState.hoveredContentId ||
+      state.dragState !== previousState.dragState ||
+      state.lastAddedContentId !== previousState.lastAddedContentId
+    ) {
+      syncContentStoreFields();
+    }
+  } catch (error) {
+    console.error("[useContentStore] UI store subscription sync failed:", error);
   }
 });
 
-type ContentStoreSetState =
-  | Partial<ContentStoreShape>
-  | ((state: ContentStoreShape) => Partial<ContentStoreShape>);
+type ContentStoreSetState = Partial<ContentStoreShape> | ((state: ContentStoreShape) => Partial<ContentStoreShape>);
 
-type LibraryStoreSetState =
-  | Partial<LibraryStoreShape>
-  | ((state: LibraryStoreShape) => Partial<LibraryStoreShape>);
+type LibraryStoreSetState = Partial<LibraryStoreShape> | ((state: LibraryStoreShape) => Partial<LibraryStoreShape>);
 
 useContentStoreBase.setState = (partial: ContentStoreSetState, replace?: boolean): void => {
-  const resolvedPartial =
-    typeof partial === "function" ? partial(useContentStoreBase.getState()) : partial;
+  const resolvedPartial = typeof partial === "function" ? partial(useContentStoreBase.getState()) : partial;
 
   applyContentStorePartial(resolvedPartial);
 
   if (replace) {
-    originalContentStoreSetState(
-      {
-        ...contentStoreActions,
-        ...getContentStoreFields(),
-      },
-      true,
-    );
+    originalContentStoreSetState({ ...contentStoreActions, ...getContentStoreFields() }, true);
     return;
   }
 
@@ -425,19 +392,12 @@ useContentStoreBase.setState = (partial: ContentStoreSetState, replace?: boolean
 };
 
 useLibraryStoreBase.setState = (partial: LibraryStoreSetState, replace?: boolean): void => {
-  const resolvedPartial =
-    typeof partial === "function" ? partial(useLibraryStoreBase.getState()) : partial;
+  const resolvedPartial = typeof partial === "function" ? partial(useLibraryStoreBase.getState()) : partial;
 
   applyLibraryStorePartial(resolvedPartial);
 
   if (replace) {
-    originalLibraryStoreSetState(
-      {
-        ...libraryStoreActions,
-        ...getLibraryStoreFields(),
-      },
-      true,
-    );
+    originalLibraryStoreSetState({ ...libraryStoreActions, ...getLibraryStoreFields() }, true);
     return;
   }
 

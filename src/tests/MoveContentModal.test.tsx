@@ -327,4 +327,65 @@ describe("MoveContentModal", () => {
 
     expect(screen.queryByRole("button", { name: "Click to preview video" })).not.toBeInTheDocument();
   });
+
+  // ---------------------------------------------------------------------------
+  // Content transition (null safety) — regression tests for hooks reordering fix
+  // ---------------------------------------------------------------------------
+
+  it("renders nothing and does not crash when primary moving content is null", () => {
+    const onMoveContent = vi.fn().mockResolvedValue(undefined);
+    // Set content that doesn't exist in the store — primaryMovingContent will be null
+    mockModalState.movingContentId = 999;
+    mockModalState.movingContentIds = [999];
+    mockContentState.contents = [];
+
+    const { container } = render(<MoveContentModal onMoveContent={onMoveContent} />);
+
+    // Should not crash — renders nothing (empty container)
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("does not crash when contents become empty after a move completes", async () => {
+    const onMoveContent = vi.fn().mockResolvedValue(undefined);
+    mockContentState.contents = [createContent({ id: 1, library_id: 1, text_value: "Move me" })];
+    mockAppState.libraries = [createLibrary(1, "Library A"), createLibrary(2, "Library B")];
+
+    const { rerender } = render(<MoveContentModal onMoveContent={onMoveContent} />);
+
+    // Modal should render with the content
+    expect(screen.getByText("Move me")).toBeInTheDocument();
+
+    // Simulate the move — content is removed from source library
+    // and the modal's movingContentIds still reference the old content
+    mockContentState.contents = [];
+
+    // Re-render triggers state re-evaluation — primaryMovingContent becomes null
+    // Before the fix: early return before hooks → "Rendered fewer hooks" crash
+    // After the fix: hooks before early return → null render
+    rerender(<MoveContentModal onMoveContent={onMoveContent} />);
+
+    // Should not crash — the modal rendered nothing
+    expect(screen.queryByText("Move me")).not.toBeInTheDocument();
+  });
+
+  it("does not crash when movingContentIds transitions to empty array while modal is open", () => {
+    const onMoveContent = vi.fn().mockResolvedValue(undefined);
+    mockContentState.contents = [createContent({ id: 1, library_id: 1 })];
+
+    const { rerender } = render(<MoveContentModal onMoveContent={onMoveContent} />);
+
+    // Modal renders
+    expect(screen.getByText("Library B")).toBeInTheDocument();
+
+    // Simulate the move modal clearing its IDs (as would happen when
+    // closeMoveContentModal is called but the component is still mounted)
+    mockModalState.movingContentId = null;
+    mockModalState.movingContentIds = [];
+
+    // Re-render — primaryMovingContent becomes null
+    rerender(<MoveContentModal onMoveContent={onMoveContent} />);
+
+    // No crash
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+  });
 });

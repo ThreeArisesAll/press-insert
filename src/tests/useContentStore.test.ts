@@ -20,9 +20,7 @@ import type { Content } from "../types";
 
 // Mock Tauri invoke API
 const mockInvoke = vi.fn();
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (command: string, args?: unknown) => mockInvoke(command, args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (command: string, args?: unknown) => mockInvoke(command, args) }));
 
 /**
  * Creates a mock Content object for testing
@@ -49,16 +47,10 @@ function createMockContent(overrides?: Partial<Content>): Content {
 describe("useContentStore", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAppStore.setState({
-      contents: [],
-      selectedContentId: null,
-    });
+    useAppStore.setState({ contents: [], selectedContentId: null });
     useContentStore.setState({
       hoveredContentId: null,
-      dragState: {
-        isLoading: false,
-        errorMessage: null,
-      },
+      dragState: { isLoading: false, errorMessage: null },
       lastAddedContentId: null,
     });
   });
@@ -80,10 +72,7 @@ describe("useContentStore", () => {
 
     it("should have clean drag state", () => {
       const { result } = renderHook(() => useContentStore());
-      expect(result.current.dragState).toEqual({
-        isLoading: false,
-        errorMessage: null,
-      });
+      expect(result.current.dragState).toEqual({ isLoading: false, errorMessage: null });
     });
 
     it("keeps getState in sync with direct app-store writes", () => {
@@ -169,10 +158,7 @@ describe("useContentStore", () => {
   describe("drag state management", () => {
     it("should have clean drag state initially", () => {
       const { result } = renderHook(() => useContentStore());
-      expect(result.current.dragState).toEqual({
-        isLoading: false,
-        errorMessage: null,
-      });
+      expect(result.current.dragState).toEqual({ isLoading: false, errorMessage: null });
     });
 
     it("should clear error state", async () => {
@@ -188,9 +174,7 @@ describe("useContentStore", () => {
       });
 
       // Verify error is set
-      expect(result.current.dragState.errorMessage).toBe(
-        "Cannot move content within the same library"
-      );
+      expect(result.current.dragState.errorMessage).toBe("Cannot move content within the same library");
 
       // Clear the error
       act(() => {
@@ -205,16 +189,10 @@ describe("useContentStore", () => {
       const { result } = renderHook(() => useContentStore((state) => state.dragState));
 
       act(() => {
-        useContentUiStore.getState().setDragState({
-          isLoading: true,
-          errorMessage: "Moving",
-        });
+        useContentUiStore.getState().setDragState({ isLoading: true, errorMessage: "Moving" });
       });
 
-      expect(result.current).toEqual({
-        isLoading: true,
-        errorMessage: "Moving",
-      });
+      expect(result.current).toEqual({ isLoading: true, errorMessage: "Moving" });
     });
 
     it("updates selector subscribers when ui-only lastAddedContentId changes", () => {
@@ -245,9 +223,7 @@ describe("useContentStore", () => {
         await result.current.moveContentBetweenLibraries(1, 1);
       });
 
-      expect(result.current.dragState.errorMessage).toBe(
-        "Cannot move content within the same library"
-      );
+      expect(result.current.dragState.errorMessage).toBe("Cannot move content within the same library");
       expect(mockInvoke).not.toHaveBeenCalled();
     });
 
@@ -264,11 +240,7 @@ describe("useContentStore", () => {
 
     it("should successfully move content between libraries", async () => {
       const { result } = renderHook(() => useContentStore());
-      const content = createMockContent({
-        id: 1,
-        library_id: 1,
-        text_value: "Content to move",
-      });
+      const content = createMockContent({ id: 1, library_id: 1, text_value: "Content to move" });
 
       // Backend returns content with same text_value (preserves all original fields)
       // but library_id and position are updated
@@ -316,11 +288,7 @@ describe("useContentStore", () => {
       const { result } = renderHook(() => useContentStore());
       const content = createMockContent({ id: 1, library_id: 1 });
 
-      const movedContent = createMockContent({
-        id: 101,
-        library_id: 2,
-        position: 0,
-      });
+      const movedContent = createMockContent({ id: 101, library_id: 2, position: 0 });
 
       mockInvoke.mockImplementation((command: string) => {
         if (command === "move_content_to_library") {
@@ -359,24 +327,22 @@ describe("useContentStore", () => {
       ]);
       const moveCallOrder: number[] = [];
 
-      mockInvoke.mockImplementation(
-        (command: string, args?: { input?: { content_id?: number } }) => {
-          if (command === "move_content_to_library") {
-            const contentId = args?.input?.content_id;
-            if (!contentId) {
-              return Promise.reject(new Error("Missing content ID"));
-            }
-            moveCallOrder.push(contentId);
-            return Promise.resolve(movedByOriginalId.get(contentId));
+      mockInvoke.mockImplementation((command: string, args?: { input?: { content_id?: number } }) => {
+        if (command === "move_content_to_library") {
+          const contentId = args?.input?.content_id;
+          if (!contentId) {
+            return Promise.reject(new Error("Missing content ID"));
           }
-
-          if (command === "get_contents_bulk") {
-            return Promise.resolve(Array.from(movedByOriginalId.values()));
-          }
-
-          return Promise.reject(new Error(`Unexpected command: ${command}`));
+          moveCallOrder.push(contentId);
+          return Promise.resolve(movedByOriginalId.get(contentId));
         }
-      );
+
+        if (command === "get_contents_bulk") {
+          return Promise.resolve(Array.from(movedByOriginalId.values()));
+        }
+
+        return Promise.reject(new Error(`Unexpected command: ${command}`));
+      });
 
       act(() => {
         result.current.setContents([contentA, contentB, contentC]);
@@ -387,9 +353,7 @@ describe("useContentStore", () => {
       });
 
       expect(moveCallOrder).toEqual([3, 2, 1]);
-      expect(result.current.contents.map((content) => content.id).sort((a, b) => a - b)).toEqual([
-        101, 102, 103,
-      ]);
+      expect(result.current.contents.map((content) => content.id).sort((a, b) => a - b)).toEqual([101, 102, 103]);
       expect(result.current.dragState.errorMessage).toBeNull();
     });
   });
@@ -411,12 +375,7 @@ describe("useContentStore", () => {
     it("should rollback to original state when API call fails", async () => {
       const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       const { result } = renderHook(() => useContentStore());
-      const content = createMockContent({
-        id: 1,
-        library_id: 1,
-        text_value: "Content to move",
-        position: 0,
-      });
+      const content = createMockContent({ id: 1, library_id: 1, text_value: "Content to move", position: 0 });
 
       // Create content in source library
       act(() => {
@@ -476,10 +435,7 @@ describe("useContentStore", () => {
     it("should clear error state and allow retry after failed move", async () => {
       const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       const { result } = renderHook(() => useContentStore());
-      const content = createMockContent({
-        id: 1,
-        library_id: 1,
-      });
+      const content = createMockContent({ id: 1, library_id: 1 });
 
       act(() => {
         result.current.createContent(content);
@@ -495,12 +451,7 @@ describe("useContentStore", () => {
       expect(result.current.dragState.errorMessage).toBe("Network error");
 
       // Second attempt succeeds
-      const movedContent = createMockContent({
-        id: 101,
-        library_id: 2,
-        text_value: "Content to move",
-        position: 0,
-      });
+      const movedContent = createMockContent({ id: 101, library_id: 2, text_value: "Content to move", position: 0 });
       mockInvoke.mockImplementation((command: string) => {
         if (command === "move_content_to_library") {
           return Promise.resolve(movedContent);
@@ -686,6 +637,70 @@ describe("useContentStore", () => {
       });
 
       expect(result.current.selectedContentId).toBe(2);
+    });
+  });
+
+  // ========================================================================
+  // Store subscription resilience Tests
+  // ========================================================================
+
+  describe("store subscription resilience", () => {
+    it("survives rapid store updates without sync failures", () => {
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      // Perform rapid sequential updates — any throw in the subscription
+      // would break the sync chain and cause subsequent updates to be missed.
+      act(() => {
+        useAppStore.getState().setContents([createMockContent({ id: 1, library_id: 1 })]);
+      });
+      expect(useContentStore.getState().contents).toHaveLength(1);
+
+      act(() => {
+        useAppStore
+          .getState()
+          .setContents([
+            createMockContent({ id: 1, library_id: 1 }),
+            createMockContent({ id: 2, library_id: 1 }),
+            createMockContent({ id: 3, library_id: 2 }),
+          ]);
+      });
+      expect(useContentStore.getState().contents).toHaveLength(3);
+
+      act(() => {
+        useAppStore.getState().setContents([]);
+      });
+      expect(useContentStore.getState().contents).toHaveLength(0);
+
+      // No subscription sync errors should have occurred
+      expect(consoleErrorSpy).not.toHaveBeenCalledWith(
+        "[useContentStore] Store subscription sync failed:",
+        expect.anything(),
+      );
+
+      consoleErrorSpy.mockRestore();
+    });
+
+    it("syncs selectedContentId changes through the subscription bridge", () => {
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      act(() => {
+        useAppStore.getState().setContents([createMockContent({ id: 1, library_id: 1 })]);
+        useAppStore.getState().setSelectedContentId(1);
+      });
+
+      expect(useContentStore.getState().selectedContentId).toBe(1);
+
+      act(() => {
+        useAppStore.getState().setSelectedContentId(null);
+      });
+
+      expect(useContentStore.getState().selectedContentId).toBeNull();
+      expect(consoleErrorSpy).not.toHaveBeenCalledWith(
+        "[useContentStore] Store subscription sync failed:",
+        expect.anything(),
+      );
+
+      consoleErrorSpy.mockRestore();
     });
   });
 });

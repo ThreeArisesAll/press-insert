@@ -1,4 +1,3 @@
-import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { invoke } from "@tauri-apps/api/core";
@@ -7,7 +6,6 @@ import type { Content } from "../types";
 
 const closeDeleteContentModal = vi.fn();
 const removeContent = vi.fn();
-const deleteAppContent = vi.fn();
 
 const mockModalState = {
   isDeleteContentModalOpen: true,
@@ -243,5 +241,56 @@ describe("DeleteContentModal", () => {
     render(<DeleteContentModal />);
 
     expect(screen.queryByRole("button", { name: "Click to preview video" })).not.toBeInTheDocument();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Content transition (null safety) — regression tests for hooks reordering fix
+  // ---------------------------------------------------------------------------
+
+  it("renders nothing without crashing when target content is null during transition", () => {
+    // Set deletingContentIds to reference content that doesn't exist
+    mockModalState.deletingContentId = 999;
+    mockModalState.deletingContentIds = [999];
+    mockContentState.contents = [];
+
+    const { container } = render(<DeleteContentModal />);
+
+    // Should not crash — renders nothing
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("does not crash when content becomes empty after deletion", () => {
+    mockContentState.contents = [createContent({ id: 1, text_value: "Delete me" })];
+
+    const { rerender } = render(<DeleteContentModal />);
+
+    // Modal should render with the content
+    expect(screen.getByText("Delete me")).toBeInTheDocument();
+
+    // Simulate post-delete state — content removed from store
+    mockContentState.contents = [];
+
+    // Re-render triggers state re-evaluation
+    rerender(<DeleteContentModal />);
+
+    // Should not crash
+    expect(screen.queryByText("Delete me")).not.toBeInTheDocument();
+  });
+
+  it("does not crash when deletingContentIds transitions to empty array while modal is open", () => {
+    mockContentState.contents = [createContent({ id: 1 })];
+
+    const { rerender } = render(<DeleteContentModal />);
+
+    expect(screen.getByText("Delete Content")).toBeInTheDocument();
+
+    // Simulate the modal clearing its IDs
+    mockModalState.deletingContentId = null;
+    mockModalState.deletingContentIds = [];
+
+    rerender(<DeleteContentModal />);
+
+    // No crash
+    expect(screen.queryByText("Delete Content")).not.toBeInTheDocument();
   });
 });

@@ -84,24 +84,33 @@ export const DeleteContentModal: React.FC = () => {
 
   useGlobalKeydown(handleGlobalKeyDown, { enabled: isDeleteContentModalOpen, priority: 110 });
 
-  if (!primaryDeletingContent) {
-    return null;
-  }
-
   const imagePreviewSrc = useMemo(() => {
-    if (primaryDeletingContent.content_type !== "image" || !primaryDeletingContent.image_path) return null;
+    if (
+      !primaryDeletingContent ||
+      primaryDeletingContent.content_type !== "image" ||
+      !primaryDeletingContent.image_path
+    )
+      return null;
     return resolveImageSrc(primaryDeletingContent.image_path);
   }, [primaryDeletingContent]);
   const videoPreviewSrc = useMemo(() => {
-    if (primaryDeletingContent.content_type !== "video" || !primaryDeletingContent.video_path) return null;
+    if (
+      !primaryDeletingContent ||
+      primaryDeletingContent.content_type !== "video" ||
+      !primaryDeletingContent.video_path
+    )
+      return null;
     return resolveImageSrc(primaryDeletingContent.video_path);
   }, [primaryDeletingContent]);
   const audioPreviewSrc = useMemo(() => {
-    if (primaryDeletingContent.content_type !== "audio" || !primaryDeletingContent.audio_path) return null;
+    if (
+      !primaryDeletingContent ||
+      primaryDeletingContent.content_type !== "audio" ||
+      !primaryDeletingContent.audio_path
+    )
+      return null;
     return resolveImageSrc(primaryDeletingContent.audio_path);
   }, [primaryDeletingContent]);
-  const contentPreview = primaryDeletingContent.content_type === "text" ? primaryDeletingContent.text_value || "" : "";
-  const previewRapidIds = deletingContents.map((content) => getContentRapidId(content)).join(", ");
 
   const handleOpenImagePreview = useCallback(
     (e: React.MouseEvent) => {
@@ -130,6 +139,12 @@ export const DeleteContentModal: React.FC = () => {
     },
     [audioPreviewSrc],
   );
+
+  if (!primaryDeletingContent) {
+    return null;
+  }
+  const contentPreview = primaryDeletingContent.content_type === "text" ? primaryDeletingContent.text_value || "" : "";
+  const previewRapidIds = deletingContents.map((content) => getContentRapidId(content)).join(", ");
 
   return (
     <ModalTemplate
