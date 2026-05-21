@@ -197,4 +197,53 @@ describe("useQuickInsertKeyHandler", () => {
 
     expect(mockPlaySound).not.toHaveBeenCalled();
   });
+
+  // ============================================================================
+  // Enter Key Code Variant Tests
+  // ============================================================================
+  // These tests verify both main keyboard Enter (code: "Enter") and numpad
+  // Enter (code: "NumpadEnter") trigger quick insert consistently. The fix for
+  // the inconsistent behavior was in LibraryDndContext.tsx (removing Enter from
+  // KeyboardSensor start codes), not in this handler, but these tests lock
+  // in the invariant that both Enter variants work.
+
+  it("triggers quick insert on main keyboard Enter (code: 'Enter')", async () => {
+    renderHook(() => useQuickInsertKeyHandler());
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true }),
+    );
+
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
+    });
+  });
+
+  it("triggers quick insert on numpad Enter (code: 'NumpadEnter')", async () => {
+    renderHook(() => useQuickInsertKeyHandler());
+
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", code: "NumpadEnter", bubbles: true, cancelable: true }),
+    );
+
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
+    });
+  });
+
+  it("skips insert when event.defaultPrevented is true (e.g., DnD KeyboardSensor intercepted)", async () => {
+    renderHook(() => useQuickInsertKeyHandler());
+
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    // Simulate another handler (e.g., @dnd-kit KeyboardSensor) preventing default
+    Object.defineProperty(event, "defaultPrevented", { value: true, writable: false });
+
+    document.body.dispatchEvent(event);
+
+    // Give async handler time to fire — it shouldn't because defaultPrevented skips early
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
 });

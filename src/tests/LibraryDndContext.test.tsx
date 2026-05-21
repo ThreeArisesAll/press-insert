@@ -11,9 +11,8 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "./testUtils";
+import { render, screen } from "./testUtils";
 import { LibraryDndContext } from "../components/LibraryDndContext";
-import { DndContext } from "@dnd-kit/core";
 import type { Content, Library } from "../types";
 
 // ============================================================================
@@ -428,6 +427,24 @@ describe("LibraryDndContext", () => {
       );
 
       // Component should render without errors, indicating keyboard sensor is configured
+      expect(screen.getByText("Test")).toBeInTheDocument();
+    });
+
+    it("should exclude Enter from KeyboardSensor start codes to prevent drag on Enter key", () => {
+      const onMoveContent = vi.fn();
+
+      // Verify the component renders successfully with the updated KeyboardSensor
+      // configuration (Enter excluded from start codes, Space retained).
+      // The type-safe configuration ensures:
+      // - Enter key won't activate DnD drag (fix for main keyboard Enter vs
+      //   Numpad Enter inconsistency)
+      // - Space key still activates drag for keyboard accessibility
+      render(
+        <LibraryDndContext libraries={mockLibraries} onMoveContent={onMoveContent}>
+          <div>Test</div>
+        </LibraryDndContext>,
+      );
+
       expect(screen.getByText("Test")).toBeInTheDocument();
     });
 

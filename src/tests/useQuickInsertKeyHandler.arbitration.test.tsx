@@ -24,13 +24,9 @@ import { useSelectionStore } from "../store/useSelectionStore";
 import type { Content } from "../types";
 
 const mockInvoke = vi.fn();
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-vi.mock("../utils/templateInsert", () => ({
-  resolveTemplateValuesForContent: vi.fn(async () => ({})),
-}));
+vi.mock("../utils/templateInsert", () => ({ resolveTemplateValuesForContent: vi.fn(async () => ({})) }));
 
 function createContent(overrides?: Partial<Content>): Content {
   return {
@@ -54,21 +50,14 @@ function createContent(overrides?: Partial<Content>): Content {
 describe("useQuickInsertKeyHandler keyboard arbitration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockInvoke.mockResolvedValue({
-      success: true,
-      message: "ok",
-      needs_manual_paste: false,
-    });
+    mockInvoke.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
 
     act(() => {
       useAppStore.getState().setInputMode("normal");
       useAppStore.getState().setInputBuffer("");
       useAppStore
         .getState()
-        .setContents([
-          createContent({ id: 1, rapid_id: 1 }),
-          createContent({ id: 2, rapid_id: 2 }),
-        ]);
+        .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
       useContentStore.getState().setSelectedContentId(1);
       useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
@@ -81,9 +70,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     // Only render the key handler to test it directly
     renderHook(() => useQuickInsertKeyHandler());
 
-    document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-    );
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
       expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
@@ -97,9 +84,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
       useContentStore.getState().setSelectedContentId(null);
     });
 
-    document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-    );
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await Promise.resolve();
 
@@ -109,9 +94,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
   it("is disabled when enabled option is false", async () => {
     renderHook(() => useQuickInsertKeyHandler({ enabled: false }));
 
-    document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-    );
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await Promise.resolve();
 
@@ -201,11 +184,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
   it("stops event propagation when handling Enter", async () => {
     renderHook(() => useQuickInsertKeyHandler());
 
-    const event = new KeyboardEvent("keydown", {
-      key: "Enter",
-      bubbles: true,
-      cancelable: true,
-    });
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
 
     const stopPropagationSpy = vi.spyOn(event, "stopPropagation");
 
@@ -219,11 +198,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
   it("prevents default on Enter to block other handlers", async () => {
     renderHook(() => useQuickInsertKeyHandler());
 
-    const event = new KeyboardEvent("keydown", {
-      key: "Enter",
-      bubbles: true,
-      cancelable: true,
-    });
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
 
     const preventDefaultSpy = vi.spyOn(event, "preventDefault");
 
@@ -235,25 +210,15 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
   });
 
   it("forwards successful insert result to onInserted callback", async () => {
-    mockInvoke.mockResolvedValue({
-      success: true,
-      message: "ok",
-      needs_manual_paste: false,
-    });
+    mockInvoke.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
 
     const onInserted = vi.fn();
     renderHook(() => useQuickInsertKeyHandler({ onInserted }));
 
-    document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-    );
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
-      expect(onInserted).toHaveBeenCalledWith({
-        success: true,
-        message: "ok",
-        needs_manual_paste: false,
-      });
+      expect(onInserted).toHaveBeenCalledWith({ success: true, message: "ok", needs_manual_paste: false });
     });
   });
 
@@ -267,9 +232,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     const onInserted = vi.fn();
     renderHook(() => useQuickInsertKeyHandler({ onInserted }));
 
-    document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-    );
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
       expect(onInserted).toHaveBeenCalledWith({
@@ -286,9 +249,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     const onError = vi.fn();
     renderHook(() => useQuickInsertKeyHandler({ onError }));
 
-    document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-    );
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(expect.any(Error));
@@ -299,21 +260,14 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
 describe("quick insert vs combo insert priority", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockInvoke.mockResolvedValue({
-      success: true,
-      message: "ok",
-      needs_manual_paste: false,
-    });
+    mockInvoke.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
 
     act(() => {
       useAppStore.getState().setInputMode("normal");
       useAppStore.getState().setInputBuffer("");
       useAppStore
         .getState()
-        .setContents([
-          createContent({ id: 1, rapid_id: 1 }),
-          createContent({ id: 2, rapid_id: 2 }),
-        ]);
+        .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
       useContentStore.getState().setSelectedContentId(null);
       useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
@@ -348,5 +302,66 @@ describe("quick insert vs combo insert priority", () => {
     });
 
     expect(useComboStore.getState().comboState).toBe("normal");
+  });
+});
+
+// ============================================================================
+// defaultPrevented Handoff Tests
+// ============================================================================
+// When @dnd-kit KeyboardSensor intercepts the main Enter key, it sets
+// event.defaultPrevented. The quick insert handler must skip in that case.
+// With the fix removing Enter from KeyboardSensor start codes, this should
+// never happen — the test locks in the invariant.
+
+describe("defaultPrevented handoff", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockInvoke.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+
+    act(() => {
+      useAppStore.getState().setInputMode("normal");
+      useAppStore
+        .getState()
+        .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
+      useContentStore.getState().setSelectedContentId(1);
+      useSelectionStore.getState().clearSelection();
+    });
+  });
+
+  it("skips quick insert when event.defaultPrevented is true", async () => {
+    renderHook(() => useQuickInsertKeyHandler());
+
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    Object.defineProperty(event, "defaultPrevented", { value: true, writable: false });
+    document.body.dispatchEvent(event);
+
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
+
+  it("proceeds with quick insert when event.defaultPrevented is false", async () => {
+    renderHook(() => useQuickInsertKeyHandler());
+
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    // defaultPrevented is naturally false — confirm the happy path still works
+    document.body.dispatchEvent(event);
+
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
+    });
+  });
+
+  it("skips quick insert with mixed key/code (Enter key + NumpadEnter code)", async () => {
+    renderHook(() => useQuickInsertKeyHandler());
+
+    // Simulate a scenario where key is "Enter" but code is "NumpadEnter" with defaultPrevented
+    const event = new KeyboardEvent("keydown", { key: "Enter", code: "NumpadEnter", bubbles: true, cancelable: true });
+    Object.defineProperty(event, "defaultPrevented", { value: true, writable: false });
+    document.body.dispatchEvent(event);
+
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mockInvoke).not.toHaveBeenCalled();
   });
 });

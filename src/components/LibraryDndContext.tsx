@@ -36,6 +36,7 @@ import {
   PointerSensor,
   TouchSensor,
   KeyboardSensor,
+  KeyboardCode,
   useSensor,
   useSensors,
   CollisionDetection,
@@ -204,7 +205,13 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
   const touchSensor = useSensor(TouchSensor, {
     activationConstraint: { delay: touchDelay, tolerance: touchTolerance },
   });
-  const keyboardSensor = useSensor(KeyboardSensor);
+  const keyboardSensor = useSensor(KeyboardSensor, {
+    keyboardCodes: {
+      start: [KeyboardCode.Space],
+      cancel: [KeyboardCode.Esc],
+      end: [KeyboardCode.Space, KeyboardCode.Tab],
+    },
+  });
   const sensors = useSensors(pointerSensor, touchSensor, keyboardSensor);
   const sortedContentsByLibrary = useMemo(() => {
     const contentGroups = new Map<number, Content[]>();
