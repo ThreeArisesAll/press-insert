@@ -29,12 +29,7 @@ describe("useResolvedElement", () => {
   it("resolves the latest element on the next animation frame", () => {
     let currentElement: HTMLDivElement | null = null;
 
-    const { result } = renderHook(() =>
-      useResolvedElement(
-        () => currentElement,
-        []
-      )
-    );
+    const { result } = renderHook(() => useResolvedElement(() => currentElement, []));
 
     expect(result.current).toBeNull();
 
@@ -52,13 +47,8 @@ describe("useResolvedElement", () => {
     let currentElement: HTMLDivElement | null = firstElement;
 
     const { result, rerender } = renderHook(
-      ({ resetKey }) =>
-        useResolvedElement(
-          () => currentElement,
-          [resetKey],
-          { clearOnChange: resetKey }
-        ),
-      { initialProps: { resetKey: 1 } }
+      ({ resetKey }) => useResolvedElement(() => currentElement, [resetKey], { clearOnChange: resetKey }),
+      { initialProps: { resetKey: 1 } },
     );
 
     act(() => {

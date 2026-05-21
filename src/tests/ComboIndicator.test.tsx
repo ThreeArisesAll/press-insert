@@ -49,15 +49,7 @@ describe("ComboIndicator", () => {
   });
 
   it("shows the current invalid buffer when validation fails", () => {
-    render(
-      <ComboIndicator
-        {...buildProps({
-          selectedIds: [],
-          currentIdBuffer: "888",
-          error: "Content not found",
-        })}
-      />,
-    );
+    render(<ComboIndicator {...buildProps({ selectedIds: [], currentIdBuffer: "888", error: "Content not found" })} />);
 
     expect(screen.getByText("888")).toBeInTheDocument();
     expect(screen.queryByText("Type a Rapid ID to start")).not.toBeInTheDocument();
@@ -65,13 +57,7 @@ describe("ComboIndicator", () => {
 
   it("keeps the current invalid buffer in the expression when confirmed items already exist", () => {
     render(
-      <ComboIndicator
-        {...buildProps({
-          selectedIds: [20],
-          currentIdBuffer: "888",
-          error: "Content not found",
-        })}
-      />,
+      <ComboIndicator {...buildProps({ selectedIds: [20], currentIdBuffer: "888", error: "Content not found" })} />,
     );
 
     expect(screen.getByText("20 + 888")).toBeInTheDocument();

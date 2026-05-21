@@ -38,10 +38,7 @@ function createMockWebviewWindow() {
 
 vi.mock("@tauri-apps/api/event", () => ({
   listen: (...args: unknown[]) => mockListen(...args),
-  TauriEvent: {
-    WINDOW_CREATED: "tauri://created",
-    WINDOW_DESTROYED: "tauri://destroyed",
-  },
+  TauriEvent: { WINDOW_CREATED: "tauri://created", WINDOW_DESTROYED: "tauri://destroyed" },
 }));
 
 vi.mock("@tauri-apps/api/webviewWindow", () => {
@@ -67,9 +64,7 @@ vi.mock("../api/tauri", () => ({
   getPreviousFocusAnchorContext: (...args: unknown[]) => mockGetPreviousFocusAnchorContext(...args),
 }));
 
-vi.mock("../utils/tauriEnvironment", () => ({
-  isTauriEnvironment: () => mockIsTauriEnvironment(),
-}));
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => mockIsTauriEnvironment() }));
 
 import {
   requestTemplateVariablesDetached,
@@ -191,10 +186,7 @@ describe("templateVariablesDetachedDialog", () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledWith(
-          TEMPLATE_VARIABLES_RESOLVED_EVENT,
-          expect.any(Function),
-        );
+        expect(mockListen).toHaveBeenCalledWith(TEMPLATE_VARIABLES_RESOLVED_EVENT, expect.any(Function));
       });
 
       await resolveWithDestroyed();
@@ -235,13 +227,9 @@ describe("templateVariablesDetachedDialog", () => {
     });
 
     it("settles only once even if multiple events fire", async () => {
-      let listenHandler: ((event: { payload: TemplateVariablesResolvedPayload }) => void) | null =
-        null;
+      let listenHandler: ((event: { payload: TemplateVariablesResolvedPayload }) => void) | null = null;
       mockListen.mockImplementation(
-        (
-          _event: string,
-          handler: (event: { payload: TemplateVariablesResolvedPayload }) => void,
-        ) => {
+        (_event: string, handler: (event: { payload: TemplateVariablesResolvedPayload }) => void) => {
           listenHandler = handler;
           return Promise.resolve(vi.fn());
         },
@@ -255,26 +243,16 @@ describe("templateVariablesDetachedDialog", () => {
 
       mockWindowInstance._fire("tauri://destroyed");
 
-      listenHandler!({
-        payload: {
-          requestId: "any",
-          values: { name: "Late" },
-        },
-      });
+      listenHandler!({ payload: { requestId: "any", values: { name: "Late" } } });
 
       const result = await promise;
       expect(result).toBeNull();
     });
 
     it("ignores resolved events with null payload", async () => {
-      let listenHandler:
-        | ((event: { payload: TemplateVariablesResolvedPayload | null }) => void)
-        | null = null;
+      let listenHandler: ((event: { payload: TemplateVariablesResolvedPayload | null }) => void) | null = null;
       mockListen.mockImplementation(
-        (
-          _event: string,
-          handler: (event: { payload: TemplateVariablesResolvedPayload | null }) => void,
-        ) => {
+        (_event: string, handler: (event: { payload: TemplateVariablesResolvedPayload | null }) => void) => {
           listenHandler = handler;
           return Promise.resolve(vi.fn());
         },
