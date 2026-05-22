@@ -568,7 +568,7 @@ export function CreateContentModal(): React.JSX.Element {
           autoFocus
         />
         {showTextTruncationWarning && (
-          <p className="text-xs text-foreground-variant">
+          <p className="text-xs text-red-500">
             {t("createContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
           </p>
         )}
@@ -594,7 +594,7 @@ export function CreateContentModal(): React.JSX.Element {
             className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
           />
           {showNoteTruncationWarning && (
-            <p className="text-xs text-foreground-variant">
+            <p className="text-xs text-red-500">
               {t("createContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
             </p>
           )}
@@ -806,7 +806,7 @@ export function CreateContentModal(): React.JSX.Element {
             className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
           />
           {showTagTruncationWarning && (
-            <p className="text-xs text-foreground-variant">
+            <p className="text-xs text-red-500">
               {t("createContent.tagTruncationWarning", { maxLength: MAX_TAG_LENGTH, maxCount: MAX_TAGS_PER_CONTENT })}
             </p>
           )}
