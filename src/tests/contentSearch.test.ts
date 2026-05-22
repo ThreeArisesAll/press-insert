@@ -572,4 +572,383 @@ describe("contentSearch utils", () => {
 
     expect(hasActiveContentSearch(filters)).toBe(false);
   });
+
+  describe("tag filtering", () => {
+    const tagTestContents = [
+      createContent({
+        id: 101,
+        library_id: 1,
+        content_type: "text",
+        text_value: "Content with single tag",
+        tags: ["work"],
+        updated_at: 10,
+      }),
+      createContent({
+        id: 102,
+        library_id: 1,
+        content_type: "text",
+        text_value: "Content with multiple tags",
+        tags: ["work", "urgent", "invoice"],
+        updated_at: 9,
+      }),
+      createContent({
+        id: 103,
+        library_id: 1,
+        content_type: "text",
+        text_value: "Content with different tags",
+        tags: ["personal", "notes"],
+        updated_at: 8,
+      }),
+      createContent({
+        id: 104,
+        library_id: 1,
+        content_type: "text",
+        text_value: "Content with no tags",
+        tags: [],
+        updated_at: 7,
+      }),
+      createContent({
+        id: 105,
+        library_id: 1,
+        content_type: "text",
+        text_value: "Content with whitespace-only tags",
+        tags: ["  ", "#", ""],
+        updated_at: 6,
+      }),
+      createContent({
+        id: 106,
+        library_id: 1,
+        content_type: "text",
+        text_value: "Content with mixed case tags",
+        tags: ["Work", "URGENT", "Invoice"],
+        updated_at: 5,
+      }),
+    ];
+
+    it("filters by single tag without query", () => {
+      const result = filterContentsForSearch(
+        tagTestContents,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["work"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([101, 102, 106]);
+    });
+
+    it("excludes content without matching tags when filtering by tag", () => {
+      const result = filterContentsForSearch(
+        tagTestContents,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["urgent"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([102, 106]);
+      expect(result.map((content) => content.id)).not.toContain(104);
+    });
+
+    it("requires all selected tags to match (AND logic)", () => {
+      const result = filterContentsForSearch(
+        tagTestContents,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["work", "urgent"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([102, 106]);
+    });
+
+    it("returns empty when no content has all selected tags", () => {
+      const result = filterContentsForSearch(
+        tagTestContents,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["work", "nonexistent"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result).toEqual([]);
+    });
+
+    it("returns empty when selected tag does not match any content", () => {
+      const result = filterContentsForSearch(
+        tagTestContents,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["nonexistent"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result).toEqual([]);
+    });
+
+    it("does not match content with no tags when filtering by tag", () => {
+      const result = filterContentsForSearch(
+        tagTestContents,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["work"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).not.toContain(104);
+    });
+
+    it("normalizes tag input (strips # prefix and whitespace)", () => {
+      const result = filterContentsForSearch(
+        tagTestContents,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["#work"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([101, 102, 106]);
+    });
+
+    it("normalizes tag input (case insensitive)", () => {
+      const result = filterContentsForSearch(
+        tagTestContents,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["WORK"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([101, 102, 106]);
+    });
+
+    it("ignores whitespace-only tags in selectedTags", () => {
+      const result = filterContentsForSearch(
+        tagTestContents,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["   ", "work"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([101, 102, 106]);
+    });
+
+    it("ignores hash-only tags in selectedTags", () => {
+      const result = filterContentsForSearch(
+        tagTestContents,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["#", "work"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([101, 102, 106]);
+    });
+
+    it("hasActiveContentSearch returns true for single selected tag", () => {
+      expect(
+        hasActiveContentSearch({
+          query: "",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: ["work"],
+          selectedLibraryId: 1,
+        }),
+      ).toBe(true);
+    });
+
+    it("hasActiveContentSearch returns true for multiple selected tags", () => {
+      expect(
+        hasActiveContentSearch({
+          query: "",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: ["work", "urgent"],
+          selectedLibraryId: 1,
+        }),
+      ).toBe(true);
+    });
+
+    it("hasActiveContentSearch ignores whitespace-only selected tags", () => {
+      expect(
+        hasActiveContentSearch({
+          query: "",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: ["   ", "  ", ""],
+          selectedLibraryId: 1,
+        }),
+      ).toBe(false);
+    });
+
+    it("hasActiveContentSearch ignores hash-only selected tags", () => {
+      expect(
+        hasActiveContentSearch({
+          query: "",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: ["#", "##", "###"],
+          selectedLibraryId: 1,
+        }),
+      ).toBe(false);
+    });
+
+    it("hasActiveContentSearch returns true when query is empty but tags are selected", () => {
+      expect(
+        hasActiveContentSearch({
+          query: "",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: ["work"],
+          selectedLibraryId: 1,
+        }),
+      ).toBe(true);
+    });
+
+    it("combines tag filter with query filter", () => {
+      const result = filterContentsForSearch(
+        tagTestContents,
+        { query: "multiple", scope: "global", contentTypes: [], selectedTags: ["work"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([102]);
+    });
+
+    it("combines tag filter with content type filter", () => {
+      const contentsWithType = [
+        createContent({
+          id: 201,
+          library_id: 1,
+          content_type: "text",
+          text_value: "Text content with work tag",
+          tags: ["work"],
+          updated_at: 10,
+        }),
+        createContent({
+          id: 202,
+          library_id: 1,
+          content_type: "image",
+          text_value: null,
+          image_path: "/img.png",
+          tags: ["work"],
+          updated_at: 9,
+        }),
+      ];
+
+      const result = filterContentsForSearch(
+        contentsWithType,
+        { query: "", scope: "global", contentTypes: ["text"], selectedTags: ["work"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([201]);
+    });
+
+    it("returns empty when content type filter conflicts with tag filter", () => {
+      const contentsWithType = [
+        createContent({
+          id: 301,
+          library_id: 1,
+          content_type: "text",
+          text_value: "Text content with work tag",
+          tags: ["work"],
+          updated_at: 10,
+        }),
+        createContent({
+          id: 302,
+          library_id: 1,
+          content_type: "audio",
+          text_value: null,
+          audio_path: "/audio.mp3",
+          tags: ["work"],
+          updated_at: 9,
+        }),
+      ];
+
+      const result = filterContentsForSearch(
+        contentsWithType,
+        { query: "", scope: "global", contentTypes: ["video"], selectedTags: ["work"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result).toEqual([]);
+    });
+
+    it("filters tags across multiple libraries with global scope", () => {
+      const multiLibraryContents = [
+        createContent({
+          id: 401,
+          library_id: 1,
+          content_type: "text",
+          text_value: "Library 1 content",
+          tags: ["work"],
+          updated_at: 10,
+        }),
+        createContent({
+          id: 402,
+          library_id: 2,
+          content_type: "text",
+          text_value: "Library 2 content",
+          tags: ["work"],
+          updated_at: 9,
+        }),
+        createContent({
+          id: 403,
+          library_id: 3,
+          content_type: "text",
+          text_value: "Library 3 content",
+          tags: ["personal"],
+          updated_at: 8,
+        }),
+      ];
+
+      const result = filterContentsForSearch(
+        multiLibraryContents,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["work"], selectedLibraryId: null },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([401, 402]);
+    });
+
+    it("filters tags within current library scope", () => {
+      const multiLibraryContents = [
+        createContent({
+          id: 501,
+          library_id: 1,
+          content_type: "text",
+          text_value: "Library 1 content",
+          tags: ["work"],
+          updated_at: 10,
+        }),
+        createContent({
+          id: 502,
+          library_id: 2,
+          content_type: "text",
+          text_value: "Library 2 content",
+          tags: ["work"],
+          updated_at: 9,
+        }),
+      ];
+
+      const result = filterContentsForSearch(
+        multiLibraryContents,
+        { query: "", scope: "current", contentTypes: [], selectedTags: ["work"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([501]);
+    });
+
+    it("handles content with empty tags array correctly", () => {
+      const contentsWithEmptyTags = [
+        createContent({
+          id: 601,
+          library_id: 1,
+          content_type: "text",
+          text_value: "Has no tags",
+          tags: [],
+          updated_at: 10,
+        }),
+        createContent({
+          id: 602,
+          library_id: 1,
+          content_type: "text",
+          text_value: "Has work tag",
+          tags: ["work"],
+          updated_at: 9,
+        }),
+      ];
+
+      const result = filterContentsForSearch(
+        contentsWithEmptyTags,
+        { query: "", scope: "global", contentTypes: [], selectedTags: ["work"], selectedLibraryId: 1 },
+        libraryNamesById,
+      );
+
+      expect(result.map((content) => content.id)).toEqual([602]);
+    });
+  });
 });
