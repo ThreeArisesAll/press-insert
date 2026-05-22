@@ -1223,7 +1223,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       }
 
       appState.setContents(nextContents);
-      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
+      playSound("/sounds/success-3.mp3");
 
       if (changedPositionsByLibrary.size > 0) {
         try {
@@ -1275,7 +1275,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     try {
       const result = await executeOrderedContentInsert(orderedContents);
       if (result?.success) {
-        playSound(new URL("../../sounds/success-2.mp3", import.meta.url).href);
+        playSound("/sounds/success-2.mp3");
       }
     } catch (error) {
       console.error("[ContentList] Context menu insert failed:", error);
@@ -1411,14 +1411,14 @@ export const ContentList: React.FC<ContentListProps> = ({
       if (shouldInsertOrderedSelection) {
         const result = await executeOrderedContentInsert(orderedContents);
         if (result?.success) {
-          playSound(new URL("../../sounds/success-2.mp3", import.meta.url).href);
+          playSound("/sounds/success-2.mp3");
         }
         return;
       }
 
       const result = await executeContentInsert(contentId, { content });
       if (result?.success) {
-        playSound(new URL("../../sounds/success-2.mp3", import.meta.url).href);
+        playSound("/sounds/success-2.mp3");
       }
     } catch (error) {
       console.error("[ContentList] Middle click insert failed:", error);

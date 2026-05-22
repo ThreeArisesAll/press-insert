@@ -187,7 +187,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
    */
   const handleSaveAndClose = useCallback(() => {
     onAiEngineConfigChange(draftConfig);
-    playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
+    playSound("/sounds/success-3.mp3");
     onClose();
     emitSettingsSyncEvent();
   }, [onAiEngineConfigChange, draftConfig, onClose]);

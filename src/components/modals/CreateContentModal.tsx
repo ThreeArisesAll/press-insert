@@ -489,7 +489,7 @@ export function CreateContentModal(): React.JSX.Element {
         }
         setLastAddedContentId(contentWithTags.id);
         setSelectedContentIdInStores(contentWithTags.id);
-        playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
+        playSound("/sounds/success-3.mp3");
         handleClose();
         return;
       } catch (error) {
@@ -518,7 +518,7 @@ export function CreateContentModal(): React.JSX.Element {
     insertContentToStores(newContent);
     setLastAddedContentId(newContent.id);
     setSelectedContentIdInStores(newContent.id);
-    playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
+    playSound("/sounds/success-3.mp3");
     handleClose();
   }, [
     contentType,

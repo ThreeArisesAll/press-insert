@@ -293,7 +293,7 @@ describe("ModalTemplate cancel sound", () => {
   it("suppresses cancel sound on unmount when success was just played", () => {
     // Simulate: user clicks a "Save" button that plays success then closes.
     // The unmount cleanup sees lastSound=success and skips cancel.
-    mockGetLastPlayedSoundPath.mockReturnValue("/src/sounds/success-3.mp3");
+    mockGetLastPlayedSoundPath.mockReturnValue("/sounds/success-3.mp3");
 
     const Wrapper: React.FC = () => {
       const [open, setOpen] = React.useState(true);
@@ -303,7 +303,7 @@ describe("ModalTemplate cancel sound", () => {
             <ModalTemplate isOpen={open} onClose={() => setOpen(false)} title="Save Test">
               <button
                 onClick={() => {
-                  mockPlaySound("/src/sounds/success-3.mp3");
+                  mockPlaySound("/sounds/success-3.mp3");
                   setOpen(false);
                 }}
               >
@@ -331,7 +331,7 @@ describe("ModalTemplate cancel sound", () => {
     // handleOpenChange (Escape) always plays cancel —
     // it is unconditional.  Success suppression only guards the
     // unmount cleanup path (Cancel button), not Radix-driven closes.
-    mockGetLastPlayedSoundPath.mockReturnValue("/src/sounds/success-3.mp3");
+    mockGetLastPlayedSoundPath.mockReturnValue("/sounds/success-3.mp3");
 
     const onClose = vi.fn();
     render(

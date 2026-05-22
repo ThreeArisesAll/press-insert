@@ -305,7 +305,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       if (onImportFinished) {
         await onImportFinished();
       }
-      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
+      playSound("/sounds/success-3.mp3");
       setResult({
         operation: "import",
         summary: t("libraryImportExport.importSuccess"),

@@ -438,7 +438,7 @@ export function EditContentModal(): React.JSX.Element | null {
 
       updateContent(editingContentId, updates);
       updateAppContent(editingContentId, updates);
-      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
+      playSound("/sounds/success-3.mp3");
       handleClose();
     } catch (error) {
       console.error("Failed to update content:", error);

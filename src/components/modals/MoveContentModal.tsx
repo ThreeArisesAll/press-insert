@@ -109,7 +109,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
         movingContents.map((content) => content.id),
         targetLibraryId,
       );
-      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
+      playSound("/sounds/success-3.mp3");
       closeMoveContentModal();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

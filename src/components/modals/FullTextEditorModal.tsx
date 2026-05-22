@@ -69,7 +69,7 @@ export const FullTextEditorModal: React.FC = () => {
 
   const handleSave = useCallback(() => {
     updateLongTextEditValue(localValue);
-    playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
+    playSound("/sounds/success-3.mp3");
     handleClose();
   }, [localValue, updateLongTextEditValue, handleClose]);
 

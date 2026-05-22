@@ -36,7 +36,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
     if (currentStep < steps.length - 1) {
       setCurrentStep(currentStep + 1);
     } else {
-      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
+      playSound("/sounds/success-3.mp3");
       handleClose();
     }
   };

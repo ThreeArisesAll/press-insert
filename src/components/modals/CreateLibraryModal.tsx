@@ -84,7 +84,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
 
     try {
       await onCreateLibrary(libraryName.trim());
-      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
+      playSound("/sounds/success-3.mp3");
       setLibraryName("");
       onClose();
     } catch (err) {

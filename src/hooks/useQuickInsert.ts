@@ -204,7 +204,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
             try {
               const result = await executeContentInsert(matchedContent.id, { content: matchedContent });
               if (result?.success) {
-                playSound(new URL("../sounds/success-2.mp3", import.meta.url).href);
+                playSound("/sounds/success-2.mp3");
               } else if (result?.needs_manual_paste) {
                 enqueueNotification({
                   message: result.message || "Manual paste required. Press your configured paste shortcut to paste.",
@@ -305,7 +305,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       if (CANCEL_KEYS.includes(key)) {
         if (useAppStore.getState().isLocateMode) {
           e.preventDefault();
-          playSound(new URL("../sounds/cancel-2.mp3", import.meta.url).href);
+          playSound("/sounds/cancel-2.mp3");
           cancel();
           e.stopPropagation();
         }

@@ -81,14 +81,14 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
       if (!wasOpenRef.current) return;
       const lastSound = getLastPlayedSoundPath();
       if (!lastSound?.includes("success")) {
-        playSound(new URL("../../../sounds/cancel-1.mp3", import.meta.url).href);
+        playSound("/sounds/cancel-1.mp3");
       }
     };
   }, []);
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
-      playSound(new URL("../../../sounds/cancel-1.mp3", import.meta.url).href);
+      playSound("/sounds/cancel-1.mp3");
       cancelJustPlayedRef.current = true;
       onClose();
     }
@@ -136,7 +136,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
 
   const handleSuccess = useCallback(() => {
     if (onSuccess) {
-      playSound(new URL("../../../sounds/success-3.mp3", import.meta.url).href);
+      playSound("/sounds/success-3.mp3");
       onSuccess();
     }
   }, [onSuccess]);

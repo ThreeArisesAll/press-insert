@@ -284,7 +284,7 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
           // Only play sound on successful window show
           if (shown) {
             requestAnimationFrame(() => {
-              playSound(new URL("../sounds/success-1.mp3", import.meta.url).href);
+              playSound("/sounds/success-1.mp3");
             });
           }
         });

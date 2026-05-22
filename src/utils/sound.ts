@@ -31,8 +31,8 @@ export function playSound(path: string): void {
     lastPlayedSoundPath = path;
     const audio = getOrCreateAudio(path);
     audio.currentTime = 0;
-    audio.play().catch(() => {
-      /* non-critical — ignore */
+    audio.play().catch((err) => {
+      console.error("[Sound] Failed to play:", path, err);
     });
   } catch {
     /* non-critical — ignore */

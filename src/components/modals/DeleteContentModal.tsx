@@ -54,7 +54,7 @@ export const DeleteContentModal: React.FC = () => {
       const deletedContentIdSet = new Set(resolvedDeletingContentIds);
       setContents(contents.filter((content) => !deletedContentIdSet.has(content.id)));
       clearContentSelectionInStores();
-      playSound(new URL("../../sounds/success-3.mp3", import.meta.url).href);
+      playSound("/sounds/success-3.mp3");
       closeDeleteContentModal();
     } catch (error) {
       console.error("Failed to delete content:", error);
