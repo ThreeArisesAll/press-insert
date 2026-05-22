@@ -304,7 +304,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                         key={tag}
                         type="button"
                         onClick={() => onToggleTag(tag)}
-                        className={`px-2 py-1 rounded-full text-xs transition-colors duration-200 perfect-flat ${
+                        className={`px-2 py-1 rounded-lg text-xs transition-colors duration-200 perfect-flat ${
                           isSelected ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                         }`}
                       >
