@@ -101,7 +101,7 @@ export const zh: I18nMessages = {
     audio: "音频",
     matchRapidId: "匹配 Rapid ID",
     tags: "标签",
-    clearTags: "清除标签",
+    clearTags: "清除",
     noTags: "暂无可用的标签。",
   },
 

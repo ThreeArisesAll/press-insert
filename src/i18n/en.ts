@@ -102,7 +102,7 @@ export const en = {
     audio: "Audio",
     matchRapidId: "Match Rapid ID",
     tags: "Tags",
-    clearTags: "Clear tags",
+    clearTags: "Clear",
     noTags: "No tags available.",
   },
 

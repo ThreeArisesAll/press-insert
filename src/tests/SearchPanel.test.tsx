@@ -229,7 +229,7 @@ describe("SearchPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
 
     expect(screen.getByText("No tags available.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Clear tags" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
   });
 
   it("shows disabled clear button when query is empty", () => {
