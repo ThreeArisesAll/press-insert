@@ -10,7 +10,7 @@ impl Database {
             .map_err(rusqlite::Error::InvalidParameterName)?;
         let text_value = if normalized_content_type.is_text() {
             let text = require_non_empty_text("text_value", &input.text_value)?;
-            if text.len() > MAX_TEXT_LENGTH {
+            if text.chars().count() > MAX_TEXT_LENGTH {
                 return Err(rusqlite::Error::InvalidParameterName(format!(
                     "text_value too long. Maximum length is {} characters",
                     MAX_TEXT_LENGTH
@@ -38,7 +38,7 @@ impl Database {
         let note_text = if normalized_content_type.is_media() || normalized_content_type.is_text() {
             let text = normalize_optional_non_empty_text("note_text", &input.note_text)?;
             if let Some(ref note) = text {
-                if note.len() > MAX_TEXT_LENGTH {
+                if note.chars().count() > MAX_TEXT_LENGTH {
                     return Err(rusqlite::Error::InvalidParameterName(format!(
                         "note_text too long. Maximum length is {} characters",
                         MAX_TEXT_LENGTH
@@ -184,7 +184,7 @@ impl Database {
         if text_value.trim().is_empty() {
             return Err("text_value cannot be empty".to_string());
         }
-        if text_value.len() > MAX_TEXT_LENGTH {
+        if text_value.chars().count() > MAX_TEXT_LENGTH {
             return Err(format!(
                 "text_value too long. Maximum length is {} characters",
                 MAX_TEXT_LENGTH
@@ -431,7 +431,7 @@ impl Database {
             match existing.content_type {
                 ContentType::Text => {
                     let text = require_non_empty_text("text_value", &input.text_value)?;
-                    if text.len() > MAX_TEXT_LENGTH {
+                    if text.chars().count() > MAX_TEXT_LENGTH {
                         return Err(rusqlite::Error::InvalidParameterName(format!(
                             "text_value too long. Maximum length is {} characters",
                             MAX_TEXT_LENGTH
@@ -468,7 +468,7 @@ impl Database {
                 ),
             };
         if let Some(ref note) = note_text {
-            if note.len() > MAX_TEXT_LENGTH {
+            if note.chars().count() > MAX_TEXT_LENGTH {
                 return Err(rusqlite::Error::InvalidParameterName(format!(
                     "note_text too long. Maximum length is {} characters",
                     MAX_TEXT_LENGTH
@@ -494,15 +494,18 @@ impl Database {
         self.get_content(input.id)
     }
 
-    pub fn set_content_tags(&self, input: UpdateContentTagsInput) -> SqliteResult<Content> {
-        let normalized_tags = normalize_tags(&input.tags);
-        if normalized_tags.len() > MAX_TAGS_PER_CONTENT {
+    pub fn set_content_tags(
+        &self,
+        input: UpdateContentTagsInput,
+    ) -> SqliteResult<SetContentTagsResult> {
+        let result = normalize_tags(&input.tags);
+        if result.tags.len() > MAX_TAGS_PER_CONTENT {
             return Err(rusqlite::Error::InvalidParameterName(format!(
                 "Too many tags. Maximum is {}",
                 MAX_TAGS_PER_CONTENT
             )));
         }
-        let tags_json = serde_json::to_string(&normalized_tags).map_err(|_| {
+        let tags_json = serde_json::to_string(&result.tags).map_err(|_| {
             rusqlite::Error::InvalidParameterName("Invalid tags payload".to_string())
         })?;
         let now = chrono::Utc::now().timestamp();
@@ -516,7 +519,11 @@ impl Database {
             params![tags_json, now, input.id],
         )?;
 
-        self.get_content(input.id)
+        let content = self.get_content(input.id)?;
+        Ok(SetContentTagsResult {
+            content,
+            truncated_tags: result.truncated_originals,
+        })
     }
 
     pub fn update_content_position(&self, input: UpdateContentPositionInput) -> SqliteResult<()> {
@@ -1315,7 +1322,7 @@ pub async fn update_content(
 pub async fn set_content_tags(
     app_handle: AppHandle,
     input: UpdateContentTagsInput,
-) -> Result<Content, String> {
+) -> Result<SetContentTagsResult, String> {
     crate::database::with_database(&app_handle, |db| {
         db.set_content_tags(input)
             .map_err(|error| format!("Failed to set content tags: {}", error))

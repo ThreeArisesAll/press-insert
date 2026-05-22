@@ -21,7 +21,7 @@ import { resolveImageSrc } from "../../utils/imageSrc";
 import { setContentTags } from "../../api/tauri";
 import { formatTagsInput, parseTagsInput } from "../../utils/tags";
 import { useI18n } from "../../i18n";
-import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../../constants/limits";
+import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
 import { validateMediaFile } from "../../utils/contentImage";
 import { playSound } from "../../utils/sound";
 
@@ -353,7 +353,7 @@ export function EditContentModal(): React.JSX.Element | null {
       return;
     }
 
-    const parsedTags = parseTagsInput(tagsInput);
+    const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);
 
     if (editingContent.content_type === "text" && textContent.length > MAX_TEXT_LENGTH) {
       useNotificationStore
@@ -369,6 +369,13 @@ export function EditContentModal(): React.JSX.Element | null {
       useNotificationStore
         .getState()
         .enqueue({ message: `Note text exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`, type: "error" });
+      return;
+    }
+
+    if (hasInvalidTag) {
+      useNotificationStore
+        .getState()
+        .enqueue({ message: `Tag exceeds the maximum length of ${MAX_TAG_LENGTH} characters.`, type: "error" });
       return;
     }
 
@@ -419,7 +426,16 @@ export function EditContentModal(): React.JSX.Element | null {
       let updatedWithTags = isDesktopApp ? updated : { ...updated, tags: parsedTags };
       if (isDesktopApp) {
         try {
-          updatedWithTags = await setContentTags(editingContentId, parsedTags);
+          const result = await setContentTags(editingContentId, parsedTags);
+          updatedWithTags = result.content;
+          if (result.truncated_tags.length > 0) {
+            useNotificationStore
+              .getState()
+              .enqueue({
+                message: `Some tags were truncated due to exceeding ${MAX_TAG_LENGTH} characters: ${result.truncated_tags.join(", ")}`,
+                type: "info",
+              });
+          }
         } catch (error) {
           console.error("Failed to save content tags after update:", error);
           updatedWithTags = { ...updated, tags: editingContent.tags ?? [] };
@@ -754,6 +770,9 @@ export function EditContentModal(): React.JSX.Element | null {
             placeholder={t("editContent.tagsPlaceholder")}
             className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
           />
+          <p className="text-xs text-foreground-variant">
+            {t("editContent.tagTruncationWarning", { maxLength: MAX_TAG_LENGTH, maxCount: MAX_TAGS_PER_CONTENT })}
+          </p>
         </div>
       </ModalTemplate>
       <ImagePreviewDialog

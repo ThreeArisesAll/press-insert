@@ -55,7 +55,7 @@ pub(in crate::data_exchange) fn validate_payload(
                 ));
             }
             for tag in &content.tags {
-                if tag.len() > crate::database::MAX_TAG_LENGTH {
+                if tag.chars().count() > crate::database::MAX_TAG_LENGTH {
                     return Err(format!(
                         "Tag too long at library '{}', content {}. Maximum length is {} characters",
                         name,
@@ -73,7 +73,7 @@ pub(in crate::data_exchange) fn validate_payload(
                             name, content_idx
                         )
                     })?;
-                    if text.len() > MAX_TEXT_LENGTH {
+                    if text.chars().count() > MAX_TEXT_LENGTH {
                         return Err(format!(
                             "Text content too long at library '{}', content {}",
                             name, content_idx
@@ -94,7 +94,7 @@ pub(in crate::data_exchange) fn validate_payload(
                         ));
                     }
                     if let Some(note_text) = content.note_text.as_deref() {
-                        if note_text.len() > MAX_TEXT_LENGTH {
+                        if note_text.chars().count() > MAX_TEXT_LENGTH {
                             return Err(format!(
                                 "Image note text too long at library '{}', content {}",
                                 name, content_idx
@@ -117,7 +117,7 @@ pub(in crate::data_exchange) fn validate_payload(
                         ));
                     }
                     if let Some(note_text) = content.note_text.as_deref() {
-                        if note_text.len() > MAX_TEXT_LENGTH {
+                        if note_text.chars().count() > MAX_TEXT_LENGTH {
                             return Err(format!(
                                 "Video note text too long at library '{}', content {}",
                                 name, content_idx
@@ -140,7 +140,7 @@ pub(in crate::data_exchange) fn validate_payload(
                         ));
                     }
                     if let Some(note_text) = content.note_text.as_deref() {
-                        if note_text.len() > MAX_TEXT_LENGTH {
+                        if note_text.chars().count() > MAX_TEXT_LENGTH {
                             return Err(format!(
                                 "Audio note text too long at library '{}', content {}",
                                 name, content_idx

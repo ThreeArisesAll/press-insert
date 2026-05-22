@@ -499,7 +499,7 @@ fn parse_db_tags(tags_json: Option<&str>) -> Vec<String> {
     let parsed = tags_json
         .and_then(|value| serde_json::from_str::<Vec<String>>(value).ok())
         .unwrap_or_default();
-    crate::database::normalize_tags(&parsed)
+    crate::database::normalize_tags(&parsed).tags
 }
 
 fn normalize_missing_image_policy(value: Option<&str>) -> Result<MissingImagePolicy, String> {

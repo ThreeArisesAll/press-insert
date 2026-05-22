@@ -4,7 +4,7 @@ export interface RapidIdBufferAccess {
 }
 
 export interface RapidIdBufferController {
-  appendDigit: (digit: string, options?: RapidIdBufferAppendOptions) => string | null;
+  appendDigit: (digit: string, options?: RapidIdBufferAppendOptions) => string;
   backspace: () => string;
   clear: () => void;
   getValue: () => string;
@@ -17,19 +17,8 @@ export interface RapidIdBufferAppendOptions {
   replace?: boolean;
 }
 
-export function appendRapidIdDigit(
-  buffer: string,
-  digit: string,
-  maxDigits: number,
-  options: RapidIdBufferAppendOptions = {},
-): string | null {
-  const nextValue = options.replace ? digit : buffer + digit;
-
-  if (nextValue.length > maxDigits) {
-    return null;
-  }
-
-  return nextValue;
+export function appendRapidIdDigit(buffer: string, digit: string, options: RapidIdBufferAppendOptions = {}): string {
+  return options.replace ? digit : buffer + digit;
 }
 
 export function parseRapidIdBuffer(buffer: string): number | null {
@@ -41,10 +30,7 @@ export function parseRapidIdBuffer(buffer: string): number | null {
   return Number.isNaN(rapidId) ? null : rapidId;
 }
 
-export function createRapidIdBufferController(
-  access: RapidIdBufferAccess,
-  maxDigits: number,
-): RapidIdBufferController {
+export function createRapidIdBufferController(access: RapidIdBufferAccess): RapidIdBufferController {
   function setValue(nextValue: string): void {
     access.setValue(nextValue);
   }
@@ -61,13 +47,8 @@ export function createRapidIdBufferController(
     return getValue().length > 0;
   }
 
-  function appendDigit(digit: string, options: RapidIdBufferAppendOptions = {}): string | null {
-    const nextValue = appendRapidIdDigit(getValue(), digit, maxDigits, options);
-
-    if (nextValue === null) {
-      return null;
-    }
-
+  function appendDigit(digit: string, options: RapidIdBufferAppendOptions = {}): string {
+    const nextValue = appendRapidIdDigit(getValue(), digit, options);
     setValue(nextValue);
     return nextValue;
   }
@@ -82,13 +63,5 @@ export function createRapidIdBufferController(
     return parseRapidIdBuffer(getValue());
   }
 
-  return {
-    appendDigit,
-    backspace,
-    clear,
-    getValue,
-    hasValue,
-    parseRapidId,
-    setValue,
-  };
+  return { appendDigit, backspace, clear, getValue, hasValue, parseRapidId, setValue };
 }

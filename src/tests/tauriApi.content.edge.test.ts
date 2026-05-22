@@ -221,23 +221,27 @@ describe("tauri API content edge cases", () => {
   });
 
   describe("setContentTags", () => {
-    it("sets tags on a content item and returns updated content", async () => {
+    it("sets tags on a content item and returns updated content with truncated_tags", async () => {
       const content = createTestContent({ id: 1, tags: ["important", "work"] });
-      mockInvoke.mockResolvedValueOnce(content);
+      const mockResult = { content, truncated_tags: [] };
+      mockInvoke.mockResolvedValueOnce(mockResult);
 
       const result = await setContentTags(1, ["important", "work"]);
 
       expect(mockInvoke).toHaveBeenCalledWith("set_content_tags", { input: { id: 1, tags: ["important", "work"] } });
-      expect(result.tags).toEqual(["important", "work"]);
+      expect(result.content.tags).toEqual(["important", "work"]);
+      expect(result.truncated_tags).toEqual([]);
     });
 
     it("clears all tags with an empty array", async () => {
       const content = createTestContent({ id: 1, tags: [] });
-      mockInvoke.mockResolvedValueOnce(content);
+      const mockResult = { content, truncated_tags: [] };
+      mockInvoke.mockResolvedValueOnce(mockResult);
 
       const result = await setContentTags(1, []);
 
-      expect(result.tags).toEqual([]);
+      expect(result.content.tags).toEqual([]);
+      expect(result.truncated_tags).toEqual([]);
     });
 
     it("throws when tag update fails", async () => {

@@ -10,7 +10,7 @@ import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { EMPTY_TEMPLATE_VALUES, resolveTemplateValuesForText } from "../utils/templateInsert";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
-import { isComboActivationKey, isComboSeparatorKey, isPlusKey, MAX_ID_DIGITS } from "../utils/comboInsertKeys";
+import { isComboActivationKey, isComboSeparatorKey, isPlusKey } from "../utils/comboInsertKeys";
 import { getMediaPlaceholder, isMediaContent } from "../utils/contentType";
 import { playSound } from "../utils/sound";
 
@@ -101,10 +101,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     setCurrentIdBuffer(nextBuffer);
   }, []);
   const idBuffer = useMemo(() => {
-    return createRapidIdBufferController(
-      { getValue: getCurrentIdBuffer, setValue: setCurrentIdBufferValue },
-      MAX_ID_DIGITS,
-    );
+    return createRapidIdBufferController({ getValue: getCurrentIdBuffer, setValue: setCurrentIdBufferValue });
   }, [getCurrentIdBuffer, setCurrentIdBufferValue]);
 
   const callbacksRef = useRef(callbacks);
@@ -339,10 +336,8 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         const digit = DIGIT_KEY_MAP[key];
         const comboStore = useComboStore.getState();
         const shouldReplaceInvalidBuffer = comboStore.error !== null && idBuffer.hasValue();
-        const newBuffer = idBuffer.appendDigit(digit, { replace: shouldReplaceInvalidBuffer });
-        if (newBuffer !== null) {
-          comboStore.setError(null);
-        }
+        idBuffer.appendDigit(digit, { replace: shouldReplaceInvalidBuffer });
+        comboStore.setError(null);
       }
     },
     [

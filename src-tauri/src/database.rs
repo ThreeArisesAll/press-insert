@@ -249,17 +249,30 @@ pub(crate) fn truncate_at_char_boundary(text: &str, max_bytes: usize) -> &str {
     &text[..end]
 }
 
-pub(crate) fn normalize_tags(raw_tags: &[String]) -> Vec<String> {
+/// Truncates a string to at most max_chars characters
+pub(crate) fn truncate_at_char_count(text: &str, max_chars: usize) -> String {
+    text.chars().take(max_chars).collect()
+}
+
+pub(crate) struct NormalizeTagsResult {
+    pub tags: Vec<String>,
+    pub truncated_originals: Vec<String>,
+}
+
+pub(crate) fn normalize_tags(raw_tags: &[String]) -> NormalizeTagsResult {
     let mut seen = HashSet::new();
     let mut normalized = Vec::new();
+    let mut truncated_originals = Vec::new();
 
     for tag in raw_tags {
         let trimmed = tag.trim().trim_start_matches('#').to_lowercase();
         if trimmed.is_empty() {
             continue;
         }
-        let capped = if trimmed.len() > MAX_TAG_LENGTH {
-            truncate_at_char_boundary(&trimmed, MAX_TAG_LENGTH).to_string()
+        let char_count = trimmed.chars().count();
+        let capped = if char_count > MAX_TAG_LENGTH {
+            truncated_originals.push(tag.clone());
+            truncate_at_char_count(&trimmed, MAX_TAG_LENGTH)
         } else {
             trimmed
         };
@@ -268,12 +281,15 @@ pub(crate) fn normalize_tags(raw_tags: &[String]) -> Vec<String> {
         }
     }
 
-    normalized
+    NormalizeTagsResult {
+        tags: normalized,
+        truncated_originals,
+    }
 }
 
 fn parse_tags_json(tags_json: &str) -> Vec<String> {
     let parsed = serde_json::from_str::<Vec<String>>(tags_json).unwrap_or_default();
-    normalize_tags(&parsed)
+    normalize_tags(&parsed).tags
 }
 
 // ============================================================================
@@ -385,6 +401,12 @@ pub struct UpdateContentInput {
 pub struct UpdateContentTagsInput {
     pub id: i64,
     pub tags: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SetContentTagsResult {
+    pub content: Content,
+    pub truncated_tags: Vec<String>,
 }
 
 /// Input type for persisting a user-selected image to app data storage
@@ -634,7 +656,7 @@ pub async fn update_content(
 pub async fn set_content_tags(
     app_handle: AppHandle,
     input: UpdateContentTagsInput,
-) -> Result<Content, String> {
+) -> Result<SetContentTagsResult, String> {
     content_repository::set_content_tags(app_handle, input).await
 }
 
@@ -1646,7 +1668,11 @@ mod tests {
             })
             .expect("tags should update");
 
-        assert_eq!(updated.tags, vec!["work".to_string(), "urgent".to_string()]);
+        assert_eq!(
+            updated.content.tags,
+            vec!["work".to_string(), "urgent".to_string()]
+        );
+        assert!(updated.truncated_tags.is_empty());
     }
 
     #[test]
@@ -2433,26 +2459,33 @@ mod tests {
     }
 
     #[test]
-    fn normalize_tags_truncates_at_char_boundary() {
-        let emoji = "🎉";
-        let emoji_byte_len = emoji.len();
-        let fill_len = MAX_TAG_LENGTH - emoji_byte_len + 1;
-        let tag = "a".repeat(fill_len) + emoji;
-        assert!(tag.len() > MAX_TAG_LENGTH);
+    fn normalize_tags_truncates_long_tags_by_char_count() {
+        let tag = "a".repeat(MAX_TAG_LENGTH + 100);
+        assert!(tag.chars().count() > MAX_TAG_LENGTH);
+        let tag_clone = tag.clone();
 
         let result = normalize_tags(&[tag]);
-        assert_eq!(result.len(), 1, "should produce one tag");
-        let truncated = &result[0];
+        assert_eq!(result.tags.len(), 1, "should produce one tag");
+        let truncated = &result.tags[0];
         assert!(
-            truncated.len() <= MAX_TAG_LENGTH,
-            "truncated length {} should be <= {}",
-            truncated.len(),
+            truncated.chars().count() <= MAX_TAG_LENGTH,
+            "truncated length {} should be <= {} chars",
+            truncated.chars().count(),
             MAX_TAG_LENGTH
         );
         assert!(
             truncated.chars().all(|c| c == 'a'),
             "truncated tag should only contain 'a' chars, got: {:?}",
             truncated
+        );
+        assert_eq!(
+            result.truncated_originals.len(),
+            1,
+            "should record truncated original"
+        );
+        assert_eq!(
+            result.truncated_originals[0], tag_clone,
+            "should record original tag"
         );
     }
 

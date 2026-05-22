@@ -1,4 +1,4 @@
-﻿export type I18nMessages = typeof en;
+export type I18nMessages = typeof en;
 
 export const en = {
   common: {
@@ -163,6 +163,8 @@ export const en = {
     uploadAudio: "Click to upload audio",
     tags: "Tags (Optional)",
     tagsPlaceholder: "e.g. work, urgent",
+    tagTruncationWarning:
+      "Tags exceeding {{maxLength}} characters or {{maxCount}} in quantity will be automatically truncated",
     cancel: "Cancel",
     create: "Create",
     creating: "Creating...",
@@ -184,6 +186,8 @@ export const en = {
     changeFile: "Click to change",
     tags: "Tags (Optional)",
     tagsPlaceholder: "e.g. work, urgent",
+    tagTruncationWarning:
+      "Tags exceeding {{maxLength}} characters or {{maxCount}} in quantity will be automatically truncated",
     save: "Save",
     cancel: "Cancel",
     saving: "Saving...",

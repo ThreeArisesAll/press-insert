@@ -1,4 +1,4 @@
-﻿import type { I18nMessages } from "./en";
+import type { I18nMessages } from "./en";
 
 export const zh: I18nMessages = {
   common: {
@@ -162,6 +162,7 @@ export const zh: I18nMessages = {
     uploadAudio: "点击上传音频",
     tags: "标签（可选）",
     tagsPlaceholder: "添加标签，例如：ai, work, urgent...",
+    tagTruncationWarning: "超过 {{maxLength}} 字符或 {{maxCount}} 数量的标签将被自动截断",
     cancel: "取消",
     create: "创建",
     creating: "创建中...",
@@ -183,6 +184,7 @@ export const zh: I18nMessages = {
     changeFile: "点击替换",
     tags: "标签（可选）",
     tagsPlaceholder: "添加标签，例如：ai, work, urgent...",
+    tagTruncationWarning: "超过 {{maxLength}} 字符或 {{maxCount}} 数量的标签将被自动截断",
     save: "保存",
     cancel: "取消",
     saving: "保存中...",

@@ -23,7 +23,7 @@ import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { parseTagsInput } from "../../utils/tags";
 import { useI18n } from "../../i18n";
-import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../../constants/limits";
+import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
 import { useNotificationStore } from "../../store";
 import { validateMediaFile } from "../../utils/contentImage";
 
@@ -376,7 +376,7 @@ export function CreateContentModal(): React.JSX.Element {
       return;
     }
 
-    const parsedTags = parseTagsInput(tagsInput);
+    const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);
 
     if (contentType === "text" && textContent.length > MAX_TEXT_LENGTH) {
       useNotificationStore
@@ -392,6 +392,13 @@ export function CreateContentModal(): React.JSX.Element {
       useNotificationStore
         .getState()
         .enqueue({ message: `Note text exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`, type: "error" });
+      return;
+    }
+
+    if (hasInvalidTag) {
+      useNotificationStore
+        .getState()
+        .enqueue({ message: `Tag exceeds the maximum length of ${MAX_TAG_LENGTH} characters.`, type: "error" });
       return;
     }
 
@@ -471,7 +478,16 @@ export function CreateContentModal(): React.JSX.Element {
         let contentWithTags = newContent;
         if (parsedTags.length > 0) {
           try {
-            contentWithTags = await setContentTags(newContent.id, parsedTags);
+            const result = await setContentTags(newContent.id, parsedTags);
+            contentWithTags = result.content;
+            if (result.truncated_tags.length > 0) {
+              useNotificationStore
+                .getState()
+                .enqueue({
+                  message: `Some tags were truncated due to exceeding ${MAX_TAG_LENGTH} characters: ${result.truncated_tags.join(", ")}`,
+                  type: "info",
+                });
+            }
           } catch (error) {
             console.error("Failed to save content tags after creation:", error);
           }
@@ -792,6 +808,9 @@ export function CreateContentModal(): React.JSX.Element {
             placeholder={t("createContent.tagsPlaceholder")}
             className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
           />
+          <p className="text-xs text-foreground-variant">
+            {t("createContent.tagTruncationWarning", { maxLength: MAX_TAG_LENGTH, maxCount: MAX_TAGS_PER_CONTENT })}
+          </p>
         </div>
       </ModalTemplate>
       <ImagePreviewDialog

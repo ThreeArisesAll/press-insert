@@ -8,9 +8,7 @@ export type SearchContentType = Content["content_type"];
 export type SearchResultsSortMode = "current-library-manual" | "global-search-recent";
 const SEARCH_CONTENT_TYPE_VALUES: SearchContentType[] = ["text", "image", "video", "audio"];
 
-function normalizeSearchContentTypes(
-  contentTypes: SearchContentType[] | null | undefined,
-): SearchContentType[] {
+function normalizeSearchContentTypes(contentTypes: SearchContentType[] | null | undefined): SearchContentType[] {
   if (!Array.isArray(contentTypes)) {
     return [];
   }
@@ -51,11 +49,7 @@ function normalizeUpdatedAt(updatedAt: number): number {
   return updatedAt > 9_999_999_999 ? Math.floor(updatedAt / 1000) : updatedAt;
 }
 
-export function sortContentsForSearchResults(
-  a: Content,
-  b: Content,
-  context: ContentSearchSortContext = {},
-): number {
+export function sortContentsForSearchResults(a: Content, b: Content, context: ContentSearchSortContext = {}): number {
   const mode = context.mode ?? "global-search-recent";
   const starGroupOrder = compareContentStarGroup(a, b);
   if (starGroupOrder !== 0) {
@@ -88,9 +82,7 @@ export function sortContentsForSearchResults(
 }
 
 export function hasActiveContentSearch(filters: ContentSearchFilters): boolean {
-  const normalizedSelectedTags = filters.selectedTags
-    .map((tag) => normalizeTag(tag))
-    .filter(Boolean);
+  const normalizedSelectedTags = filters.selectedTags.map((tag) => normalizeTag(tag)).filter(Boolean);
 
   return (
     filters.query.trim().length > 0 ||
@@ -105,8 +97,8 @@ export function collectAvailableTags(contents: Content[]): string[] {
   for (const content of contents) {
     for (const tag of content.tags ?? []) {
       const normalized = normalizeTag(tag);
-      if (normalized) {
-        unique.add(normalized);
+      if (normalized.tag) {
+        unique.add(normalized.tag);
       }
     }
   }
@@ -123,28 +115,23 @@ export function filterContentsForSearch(
   const normalizedQuery = filters.query.trim().toLowerCase();
   const shouldMatchRapidId = filters.matchRapidId ?? true;
   const normalizedContentTypes = normalizeSearchContentTypes(filters.contentTypes);
-  const normalizedSelectedTags = filters.selectedTags
-    .map((tag) => normalizeTag(tag))
-    .filter(Boolean);
+  const normalizedSelectedTags = filters.selectedTags.map((tag) => normalizeTag(tag)).filter(Boolean);
   const shouldMatchLibraryName = filters.scope === "global";
 
   const scopedContents =
-    filters.scope === "current" && filters.selectedLibraryId !== null
-      ? contents.filter((content) => content.library_id === filters.selectedLibraryId)
-      : contents;
+    filters.scope === "current" && filters.selectedLibraryId !== null ?
+      contents.filter((content) => content.library_id === filters.selectedLibraryId)
+    : contents;
 
   const filtered = scopedContents.filter((content) => {
-    if (
-      normalizedContentTypes.length > 0 &&
-      !normalizedContentTypes.includes(content.content_type)
-    ) {
+    if (normalizedContentTypes.length > 0 && !normalizedContentTypes.includes(content.content_type)) {
       return false;
     }
 
     const contentTags =
-      normalizedSelectedTags.length > 0 || normalizedQuery
-        ? (content.tags ?? []).map((tag) => normalizeTag(tag)).filter(Boolean)
-        : [];
+      normalizedSelectedTags.length > 0 || normalizedQuery ?
+        (content.tags ?? []).map((tag) => normalizeTag(tag)).filter(Boolean)
+      : [];
 
     if (normalizedSelectedTags.length > 0) {
       const contentTagSet = new Set(contentTags);

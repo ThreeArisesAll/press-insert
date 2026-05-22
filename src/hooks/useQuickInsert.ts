@@ -45,7 +45,6 @@ type UseQuickInsertResult = LocateResult & { cancel: () => void };
 // ============================================================================
 
 const DEBOUNCE_DELAY = 1500;
-const MAX_QUICK_INSERT_LENGTH = 6;
 const CANCEL_KEYS = ["Escape"];
 const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 const BACKSPACE_KEY = "Backspace";
@@ -88,10 +87,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     [setInputBuffer],
   );
   const idBuffer = useMemo(() => {
-    return createRapidIdBufferController(
-      { getValue: getLocateBuffer, setValue: setLocateBuffer },
-      MAX_QUICK_INSERT_LENGTH,
-    );
+    return createRapidIdBufferController({ getValue: getLocateBuffer, setValue: setLocateBuffer });
   }, [getLocateBuffer, setLocateBuffer]);
 
   useEffect(() => {
@@ -286,11 +282,8 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         const digit = DIGIT_KEY_MAP[key];
         const shouldReplaceBuffer = useAppStore.getState().isLocateMode && locateStateRef.current === "not-found";
         const newBuffer = idBuffer.appendDigit(digit, { replace: shouldReplaceBuffer });
-
-        if (newBuffer !== null) {
-          setInputtingState(newBuffer);
-          startDebounceTimer();
-        }
+        setInputtingState(newBuffer);
+        startDebounceTimer();
         return;
       }
 

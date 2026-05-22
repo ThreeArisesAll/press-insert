@@ -8,6 +8,7 @@ import type {
   AiTaskInput,
   AiStartTaskResult,
   AiValidateProviderResult,
+  SetContentTagsResult,
 } from "../types";
 import { filterContentsForSearch, getSearchResultsSortMode } from "../utils/contentSearch";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
@@ -159,8 +160,8 @@ export async function updateContent(id: number, updates: ContentUpdateFields): P
   return latest;
 }
 
-export async function setContentTags(id: number, tags: string[]): Promise<Content> {
-  return invoke<Content>("set_content_tags", { input: { id, tags } });
+export async function setContentTags(id: number, tags: string[]): Promise<SetContentTagsResult> {
+  return invoke<SetContentTagsResult>("set_content_tags", { input: { id, tags } });
 }
 
 export async function deleteContent(id: number): Promise<void> {

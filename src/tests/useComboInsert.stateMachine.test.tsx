@@ -10,7 +10,7 @@
  * Edge cases:
  * - Empty selection handling
  * - Invalid Rapid ID handling
- * - MAX_ID_DIGITS buffer limit
+ * - Unbounded buffer length (no digit limit)
  * - Concurrent operation protection
  * - Modal blocking
  */
@@ -213,21 +213,21 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.previewText).toBe("Alpha Beta");
     });
 
-    it("enforces MAX_ID_DIGITS limit (6 digits)", () => {
+    it("accepts more than 6 digits without limit", () => {
       const { result } = renderHook(() => useComboInsert());
 
       act(() => {
         pressKey("-");
       });
 
-      // Try to add 7 digits
+      // Add 7 digits — no limit enforced
       for (const digit of ["1", "2", "3", "4", "5", "6", "7"]) {
         act(() => {
           pressKey(digit);
         });
       }
 
-      expect(result.current.currentIdBuffer).toBe("123456");
+      expect(result.current.currentIdBuffer).toBe("1234567");
     });
 
     it("shows the generic not-found error when flush cannot resolve the current ID", () => {

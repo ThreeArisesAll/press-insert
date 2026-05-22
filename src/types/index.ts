@@ -52,6 +52,11 @@ export interface Content {
   updated_at: number;
 }
 
+export interface SetContentTagsResult {
+  content: Content;
+  truncated_tags: string[];
+}
+
 /**
  * License type definition
  * Represents the application's license information
