@@ -1,6 +1,6 @@
 [package]
 name = "press-insert"
-version = "0.2.19"
+version = "0.2.20"
 description = "An ID-first app for text and image insertion using global shortcuts"
 authors = ["Press Insert Team"]
 license = "Proprietary"
