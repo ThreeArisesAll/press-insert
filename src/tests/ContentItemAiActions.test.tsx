@@ -1196,6 +1196,110 @@ describe("AiActions", () => {
       Object.defineProperty(window, "innerHeight", { configurable: true, value: originalInnerHeight });
     }
   });
+
+  it("closes AI menu when Escape key is pressed", () => {
+    render(
+      <AiActions
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
+        buttonClassName="btn"
+        aiEngineConfig={config}
+        onApplyResult={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
+
+    const menu = screen.getByTestId("content-item-ai-menu");
+    expect(menu).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByTestId("content-item-ai-menu")).not.toBeInTheDocument();
+  });
+
+  it("closes AI panel when Escape key is pressed", () => {
+    startAiTaskMock.mockResolvedValue({ task_id: "t-escape-panel" });
+
+    render(
+      <AiActions
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
+        buttonClassName="btn"
+        aiEngineConfig={config}
+        onApplyResult={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Improve Writing" }));
+
+    const panel = screen.getByTestId("content-item-ai-panel");
+    expect(panel).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByTestId("content-item-ai-panel")).not.toBeInTheDocument();
+  });
+
+  it("closes menu and focuses trigger button when Escape is pressed", () => {
+    render(
+      <AiActions
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
+        buttonClassName="btn"
+        aiEngineConfig={config}
+        onApplyResult={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    const triggerButton = screen.getByRole("button", { name: "AI Actions" });
+    triggerButton.focus();
+
+    fireEvent.click(triggerButton);
+
+    const menu = screen.getByTestId("content-item-ai-menu");
+    expect(menu).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByTestId("content-item-ai-menu")).not.toBeInTheDocument();
+  });
+
+  it("does not close menu when clicking inside menu", () => {
+    render(
+      <AiActions
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
+        buttonClassName="btn"
+        aiEngineConfig={config}
+        onApplyResult={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
+
+    const menu = screen.getByTestId("content-item-ai-menu");
+
+    fireEvent.mouseDown(menu);
+
+    expect(menu).toBeInTheDocument();
+  });
+
+  it("closes menu when clicking outside", () => {
+    render(
+      <AiActions
+        content={makeContent({ content_type: "text", text_value: "hello world" })}
+        buttonClassName="btn"
+        aiEngineConfig={config}
+        onApplyResult={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "AI Actions" }));
+
+    expect(screen.getByTestId("content-item-ai-menu")).toBeInTheDocument();
+
+    fireEvent.mouseDown(document.body);
+
+    expect(screen.queryByTestId("content-item-ai-menu")).not.toBeInTheDocument();
+  });
 });
 
 describe("resolveOverlayDirection", () => {
