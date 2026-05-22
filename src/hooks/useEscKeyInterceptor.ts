@@ -7,11 +7,18 @@ interface UseEscKeyInterceptorOptions {
   onEscIntercepted?: () => void;
 }
 
-const isSearchInputFocused = (): boolean => {
+const isTextInputFocused = (): boolean => {
   const active = document.activeElement;
   if (!active) return false;
   const tagName = active.tagName.toLowerCase();
   return tagName === "input" || tagName === "textarea" || active.getAttribute("contenteditable") === "true";
+};
+
+const isInsideDropdown = (): boolean => {
+  const active = document.activeElement;
+  if (!active) return false;
+  const dropdown = active.closest("[role='listbox'], [role='menu'], [role='dialog']");
+  return dropdown !== null;
 };
 
 export function useEscKeyInterceptor(options: UseEscKeyInterceptorOptions = {}) {
@@ -30,7 +37,7 @@ export function useEscKeyInterceptor(options: UseEscKeyInterceptorOptions = {}) 
         interceptedRef.current = false;
       }, 100);
 
-      if (!isSearchInputFocused()) {
+      if (!isTextInputFocused() && !isInsideDropdown()) {
         event.preventDefault();
         stopGlobalKeydownDispatch(event);
       }

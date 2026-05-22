@@ -117,6 +117,13 @@ export const NavBar: React.FC<NavBarProps> = ({
   const { t, locale, setLocale } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
+  const langFirstButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (langOpen && langFirstButtonRef.current) {
+      langFirstButtonRef.current.focus();
+    }
+  }, [langOpen]);
 
   // Close language dropdown on outside click
   useEffect(() => {
@@ -232,7 +239,16 @@ export const NavBar: React.FC<NavBarProps> = ({
         </Tooltip>
 
         {/* Language Switch */}
-        <div ref={langRef} className="relative flex items-center">
+        <div
+          ref={langRef}
+          className="relative flex items-center"
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && langOpen) {
+              e.stopPropagation();
+              setLangOpen(false);
+            }
+          }}
+        >
           <Tooltip content={t("nav.switchLanguage")} placement="bottom">
             <button
               type="button"
@@ -248,8 +264,12 @@ export const NavBar: React.FC<NavBarProps> = ({
           </Tooltip>
 
           {langOpen && (
-            <div className="absolute right-0 top-full mt-2 z-30 min-w-[110px] rounded-xl border border-border/20 bg-surface-variant perfect-flat overflow-hidden">
+            <div
+              role="menu"
+              className="absolute right-0 top-full mt-2 z-30 min-w-[110px] rounded-xl border border-border/20 bg-surface-variant perfect-flat overflow-hidden"
+            >
               <button
+                ref={langFirstButtonRef}
                 onClick={() => {
                   setLocale("en");
                   setLangOpen(false);
