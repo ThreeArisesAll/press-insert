@@ -3,6 +3,7 @@ import { useModalStore, type LongTextEditSource } from "../../../store";
 import { placeTextCursorAtEnd } from "./placeTextCursorAtEnd";
 import { useI18n } from "../../../i18n";
 import { MAX_TEXT_LENGTH } from "../../../constants/limits";
+import { Tooltip } from "../../Tooltip";
 
 const ExpandIcon = memo(() => (
   <svg
@@ -105,15 +106,16 @@ export const TextareaWithExpandButton = memo(
           autoFocus={autoFocus}
           maxLength={MAX_TEXT_LENGTH}
         />
-        <button
-          type="button"
-          onClick={handleExpand}
-          className="absolute top-4 right-4 rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground perfect-flat"
-          aria-label={t("textarea.expandEditor")}
-          title={t("textarea.expandEditor")}
-        >
-          <ExpandIcon />
-        </button>
+        <Tooltip content={t("textarea.expandEditor")}>
+          <button
+            type="button"
+            onClick={handleExpand}
+            className="absolute top-4 right-4 rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground perfect-flat"
+            aria-label={t("textarea.expandEditor")}
+          >
+            <ExpandIcon />
+          </button>
+        </Tooltip>
       </div>
     );
   },
