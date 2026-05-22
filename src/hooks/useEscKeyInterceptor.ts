@@ -7,6 +7,13 @@ interface UseEscKeyInterceptorOptions {
   onEscIntercepted?: () => void;
 }
 
+const isSearchInputFocused = (): boolean => {
+  const active = document.activeElement;
+  if (!active) return false;
+  const tagName = active.tagName.toLowerCase();
+  return tagName === "input" || tagName === "textarea" || active.getAttribute("contenteditable") === "true";
+};
+
 export function useEscKeyInterceptor(options: UseEscKeyInterceptorOptions = {}) {
   const { enabled = true, onEscIntercepted } = options;
   const interceptedRef = useRef(false);
@@ -23,8 +30,10 @@ export function useEscKeyInterceptor(options: UseEscKeyInterceptorOptions = {}) 
         interceptedRef.current = false;
       }, 100);
 
-      event.preventDefault();
-      stopGlobalKeydownDispatch(event);
+      if (!isSearchInputFocused()) {
+        event.preventDefault();
+        stopGlobalKeydownDispatch(event);
+      }
 
       onEscIntercepted?.();
     },
