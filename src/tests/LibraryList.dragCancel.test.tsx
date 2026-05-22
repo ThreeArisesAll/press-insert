@@ -418,31 +418,24 @@ describe("LibraryList drag cancel cleanup", () => {
       </DndContext>,
     );
 
-    const targetLibraryItemBeforeDrag = document.querySelector('[data-library-item="2"]') as HTMLDivElement | null;
-    const otherLibraryItemBeforeDrag = document.querySelector('[data-library-item="3"]') as HTMLDivElement | null;
+    const getLibraryItemInner = (id: string) => document.querySelector(`[data-library-item="${id}"] > div`);
 
-    expect(targetLibraryItemBeforeDrag?.className).toContain("hover:text-primary");
-    expect(otherLibraryItemBeforeDrag?.className).toContain("hover:text-primary");
+    expect(getLibraryItemInner("2")?.className).toContain("hover:text-primary");
+    expect(getLibraryItemInner("3")?.className).toContain("hover:text-primary");
 
     act(() => {
       latestMonitorCallbacks?.onDragStart?.({ active: { id: "1", data: { current: { type: "library" } } } });
     });
 
-    const targetLibraryItemDuringDrag = document.querySelector('[data-library-item="2"]') as HTMLDivElement | null;
-    const otherLibraryItemDuringDrag = document.querySelector('[data-library-item="3"]') as HTMLDivElement | null;
-
-    expect(targetLibraryItemDuringDrag?.className).not.toContain("hover:text-primary");
-    expect(otherLibraryItemDuringDrag?.className).not.toContain("hover:text-primary");
+    expect(getLibraryItemInner("2")?.className).not.toContain("hover:text-primary");
+    expect(getLibraryItemInner("3")?.className).not.toContain("hover:text-primary");
 
     act(() => {
       latestMonitorCallbacks?.onDragCancel?.({});
     });
 
-    const targetLibraryItemAfterCancel = document.querySelector('[data-library-item="2"]') as HTMLDivElement | null;
-    const otherLibraryItemAfterCancel = document.querySelector('[data-library-item="3"]') as HTMLDivElement | null;
-
-    expect(targetLibraryItemAfterCancel?.className).toContain("hover:text-primary");
-    expect(otherLibraryItemAfterCancel?.className).toContain("hover:text-primary");
+    expect(getLibraryItemInner("2")?.className).toContain("hover:text-primary");
+    expect(getLibraryItemInner("3")?.className).toContain("hover:text-primary");
   });
 
   it("flips the library drop line to the midpoint of the target gap when dragging backward", () => {

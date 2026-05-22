@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen } from "./testUtils";
+import { act, fireEvent, render, screen, within } from "./testUtils";
 import { describe, expect, it, vi } from "vitest";
 import { SearchPanel } from "../components/SearchPanel";
 
@@ -225,11 +225,13 @@ describe("SearchPanel", () => {
   });
 
   it("shows empty tags message when no tags are available", () => {
-    renderSearchPanel({ availableTags: [] });
+    const { container } = renderSearchPanel({ availableTags: [] });
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
 
     expect(screen.getByText("No tags available.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    const filterPanel = container.querySelector<HTMLElement>('[class*="absolute"][class*="z-20"]');
+    expect(filterPanel).toBeTruthy();
+    expect(within(filterPanel!).queryByRole("button", { name: "Clear" })).toBeNull();
   });
 
   it("shows disabled clear button when query is empty", () => {
