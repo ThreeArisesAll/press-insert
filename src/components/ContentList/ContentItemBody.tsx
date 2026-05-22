@@ -1007,7 +1007,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.starActionTargetContentIds.length === next.starActionTargetContentIds.length &&
       prev.starActionTargetContentIds.every((contentId, index) => {
         return contentId === next.starActionTargetContentIds[index];
-      })
+      }) &&
+      prev.resolveStarActionLabel === next.resolveStarActionLabel
     );
   },
 );

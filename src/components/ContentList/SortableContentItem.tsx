@@ -193,7 +193,8 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
       prev.hideWhileDragging === next.hideWhileDragging &&
       prev.isInActiveDragSelection === next.isInActiveDragSelection &&
       prev.onContextMenuOpen === next.onContextMenuOpen &&
-      prev.isStarUpdating === next.isStarUpdating
+      prev.isStarUpdating === next.isStarUpdating &&
+      prev.resolveStarActionLabel === next.resolveStarActionLabel
     );
   },
 );
