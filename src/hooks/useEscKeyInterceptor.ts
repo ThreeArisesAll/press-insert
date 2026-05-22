@@ -1,5 +1,5 @@
 import { useCallback, useRef } from "react";
-import { useGlobalKeydown } from "./useGlobalKeydown";
+import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
 import { useNotificationStore } from "../store";
 
 interface UseEscKeyInterceptorOptions {
@@ -22,6 +22,9 @@ export function useEscKeyInterceptor(options: UseEscKeyInterceptorOptions = {}) 
       setTimeout(() => {
         interceptedRef.current = false;
       }, 100);
+
+      event.preventDefault();
+      stopGlobalKeydownDispatch(event);
 
       onEscIntercepted?.();
     },

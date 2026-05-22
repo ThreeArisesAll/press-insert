@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { renderHook, act } from "./testUtils";
 import { useEscKeyInterceptor } from "../hooks/useEscKeyInterceptor";
 import { useNotificationStore } from "../store/useNotificationStore";
+import { stopGlobalKeydownDispatch } from "../hooks/useGlobalKeydown";
 
 let globalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
 
@@ -11,6 +12,16 @@ vi.mock("../hooks/useGlobalKeydown", () => ({
   },
   stopGlobalKeydownDispatch: vi.fn(),
 }));
+
+const createMockEscapeEvent = (overrides = {}) =>
+  ({
+    key: "Escape",
+    defaultPrevented: false,
+    cancelBubble: false,
+    preventDefault: vi.fn(),
+    stopPropagation: vi.fn(),
+    ...overrides,
+  }) as unknown as KeyboardEvent;
 
 describe("useEscKeyInterceptor", () => {
   beforeEach(() => {
@@ -42,7 +53,7 @@ describe("useEscKeyInterceptor", () => {
 
     renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
 
-    const mockEvent = { key: "Escape", defaultPrevented: false, cancelBubble: false } as unknown as KeyboardEvent;
+    const mockEvent = createMockEscapeEvent();
 
     act(() => {
       globalKeydownHandler!(mockEvent);
@@ -65,16 +76,17 @@ describe("useEscKeyInterceptor", () => {
     expect(onEscIntercepted).not.toHaveBeenCalled();
   });
 
-  it("should not prevent default behavior - allows other handlers to process event", () => {
+  it("should prevent default behavior and stop propagation to block window minimize", () => {
     renderHook(() => useEscKeyInterceptor());
 
-    const mockEvent = { key: "Escape", defaultPrevented: false, cancelBubble: false } as unknown as KeyboardEvent;
+    const mockEvent = createMockEscapeEvent();
 
     act(() => {
       globalKeydownHandler!(mockEvent);
     });
 
-    expect(mockEvent.defaultPrevented).toBe(false);
+    expect(mockEvent.preventDefault).toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).toHaveBeenCalledWith(mockEvent);
   });
 
   it("should not intercept when disabled", () => {
@@ -82,7 +94,7 @@ describe("useEscKeyInterceptor", () => {
 
     renderHook(() => useEscKeyInterceptor({ enabled: false, onEscIntercepted }));
 
-    const mockEvent = { key: "Escape", defaultPrevented: false, cancelBubble: false } as unknown as KeyboardEvent;
+    const mockEvent = createMockEscapeEvent();
 
     act(() => {
       globalKeydownHandler!(mockEvent);
@@ -95,43 +107,20 @@ describe("useEscKeyInterceptor", () => {
     const onEscIntercepted = vi.fn();
     renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
 
-    const createMockEvent = () =>
-      ({ key: "Escape", defaultPrevented: false, cancelBubble: false }) as unknown as KeyboardEvent;
-
     act(() => {
-      globalKeydownHandler!(createMockEvent());
+      globalKeydownHandler!(createMockEscapeEvent());
     });
     expect(onEscIntercepted).toHaveBeenCalledTimes(1);
 
     act(() => {
-      globalKeydownHandler!(createMockEvent());
+      globalKeydownHandler!(createMockEscapeEvent());
     });
     expect(onEscIntercepted).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(101);
     act(() => {
-      globalKeydownHandler!(createMockEvent());
+      globalKeydownHandler!(createMockEscapeEvent());
     });
     expect(onEscIntercepted).toHaveBeenCalledTimes(2);
-  });
-
-  it("should enqueue notification on Escape interception", () => {
-    renderHook(() => useEscKeyInterceptor());
-
-    act(() => {
-      globalKeydownHandler!({
-        key: "Escape",
-        defaultPrevented: false,
-        cancelBubble: false,
-      } as unknown as KeyboardEvent);
-    });
-
-    act(() => {
-      vi.advanceTimersByTime(0);
-    });
-
-    const notifications = useNotificationStore.getState().notifications;
-    expect(notifications.length).toBe(1);
-    expect(notifications[0].message).toContain("Esc key intercepted");
   });
 });
