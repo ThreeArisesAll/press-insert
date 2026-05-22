@@ -180,7 +180,7 @@ export const zh: I18nMessages = {
     uploadImage: "上传新的图片",
     uploadVideo: "上传新的视频",
     uploadAudio: "上传新的音频",
-    changeFile: "点击更换",
+    changeFile: "点击替换",
     tags: "标签（可选）",
     tagsPlaceholder: "添加标签，例如：ai, work, urgent...",
     save: "保存",
@@ -500,7 +500,7 @@ export const zh: I18nMessages = {
 
   contentMedia: {
     remove: "移除",
-    changeFile: "点击更换",
+    changeFile: "点击替换",
     textNote: "备注（可选）",
     textNotePlaceholder: "添加备注...",
   },
