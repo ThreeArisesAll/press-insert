@@ -11,6 +11,7 @@ import { useI18n } from "../../i18n";
 import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicators";
 import { Tooltip } from "../Tooltip";
 import type { AllLibrariesDropdownProps } from "./types";
+import { blurAllFocusableElements } from "../../utils/domFocus";
 
 import { filterVisibleLibraries } from "./libraryListDragUtils";
 
@@ -96,6 +97,13 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
       window.cancelAnimationFrame(rafId);
     };
   }, [isOpen, visibleLibraries.length]);
+
+  useEffect(() => {
+    if (isOpen || !menuRef.current) {
+      return;
+    }
+    blurAllFocusableElements(menuRef.current);
+  }, [isOpen]);
 
   const resolveActiveScrollContainer = useCallback(() => {
     if (scrollContainer?.isConnected) {

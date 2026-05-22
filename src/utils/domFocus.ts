@@ -11,3 +11,29 @@ export function focusDataItem(dataAttribute: string, value: string | number): vo
     element?.focus();
   });
 }
+
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "[tabindex]:not([tabindex='-1'])",
+  "[contenteditable='true']",
+].join(", ");
+
+/**
+ * Blur all focusable elements within a container.
+ * Used when closing menus to ensure no focus remains on menu elements,
+ * which can cause keyboard navigation anomalies.
+ *
+ * @param container - The container element to blur all focusable elements within
+ */
+export function blurAllFocusableElements(container: HTMLElement): void {
+  const focusableElements = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+  focusableElements.forEach((element) => {
+    if (document.activeElement === element) {
+      element.blur();
+    }
+  });
+}

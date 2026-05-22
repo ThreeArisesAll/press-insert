@@ -3,6 +3,7 @@ import { Search, Settings, X } from "./icons";
 import { Tooltip } from "./Tooltip";
 import { useI18n } from "../i18n";
 import type { SearchContentType, SearchScope } from "../utils/contentSearch";
+import { blurAllFocusableElements } from "../utils/domFocus";
 
 const SEARCH_FOCUS_EVENT = "search:focus";
 
@@ -54,6 +55,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   );
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterControlsRef = useRef<HTMLDivElement | null>(null);
+  const filterPanelRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const focusSearchInput = useCallback(() => {
@@ -108,6 +110,13 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
       document.removeEventListener("touchstart", handleMouseDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
+  }, [isFilterOpen]);
+
+  useEffect(() => {
+    if (isFilterOpen || !filterPanelRef.current) {
+      return;
+    }
+    blurAllFocusableElements(filterPanelRef.current);
   }, [isFilterOpen]);
 
   const handleResetFilters = () => {
@@ -205,6 +214,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
 
           {/* Filter panel: always render but control visibility via CSS to prevent remounting flicker */}
           <div
+            ref={filterPanelRef}
             className={`absolute right-0 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl border border-border/20 bg-surface-variant p-4 transition-opacity duration-200 ${
               isFilterOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
             }`}

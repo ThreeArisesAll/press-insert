@@ -20,6 +20,7 @@ import {
 import { Tooltip } from "./Tooltip";
 import type { ThemeMode, WindowBehavior } from "../types";
 import { useI18n } from "../i18n";
+import { blurAllFocusableElements } from "../utils/domFocus";
 import packageJson from "../../package.json";
 
 const APP_VERSION = packageJson.version;
@@ -135,6 +136,13 @@ export const NavBar: React.FC<NavBarProps> = ({
     };
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
+  }, [langOpen]);
+
+  useEffect(() => {
+    if (langOpen || !langRef.current) {
+      return;
+    }
+    blurAllFocusableElements(langRef.current);
   }, [langOpen]);
 
   const getWindowBehaviorLabelKey = () => {

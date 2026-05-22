@@ -7,6 +7,7 @@ import { MoreContentIndicator, TopContentIndicator } from "../ScrollEdgeIndicato
 import { Tooltip } from "../Tooltip";
 import type { AiCompletedEvent, AiFailedEvent, AiStreamEvent } from "../../types";
 import { hasTauriEventBridge } from "../../utils/tauriEnvironment";
+import { blurAllFocusableElements } from "../../utils/domFocus";
 import { useNotificationStore } from "../../store/useNotificationStore";
 import { useLibraryStore } from "../../store/useContentStore";
 import { useTauriEventListener } from "../../hooks/useTauriEventListener";
@@ -37,11 +38,7 @@ import {
   customUserTemplateHasInputPlaceholder,
 } from "./templates";
 import { getFriendlyErrorMessage, resolveSourceText } from "./utils";
-import {
-  resolveClampedOverlayPosition,
-  calculateMenuLayout,
-  calculatePanelLayout,
-} from "./layout";
+import { resolveClampedOverlayPosition, calculateMenuLayout, calculatePanelLayout } from "./layout";
 export { resolveOverlayDirection } from "./layout";
 import type { AiFunctionType } from "../../types/ai";
 import type {
@@ -201,6 +198,42 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       document.removeEventListener("touchstart", handlePointerDown);
     };
   }, []);
+
+  useEffect(() => {
+    if (isMenuOpen || !menuRef.current) {
+      return;
+    }
+    blurAllFocusableElements(menuRef.current);
+  }, [isMenuOpen]);
+
+  useEffect(() => {
+    if (isPanelOpen || !panelRef.current) {
+      return;
+    }
+    blurAllFocusableElements(panelRef.current);
+  }, [isPanelOpen]);
+
+  useEffect(() => {
+    if (!isMenuOpen && !isPanelOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        if (isPanelOpen) {
+          setIsPanelOpen(false);
+        } else if (isMenuOpen) {
+          setIsMenuOpen(false);
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMenuOpen, isPanelOpen]);
 
   const aiListenerEnabled = hasTauriEventBridge();
   const handleAiStreamEvent = useCallback((event: Event<AiStreamEvent>) => {
