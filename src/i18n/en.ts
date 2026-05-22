@@ -165,6 +165,8 @@ export const en = {
     tagsPlaceholder: "e.g. work, urgent",
     tagTruncationWarning:
       "Tags exceeding {{maxLength}} characters or {{maxCount}} in quantity will be automatically truncated",
+    textTruncationWarning: "Text content exceeding {{maxLength}} characters will be automatically truncated",
+    noteTruncationWarning: "Note text exceeding {{maxLength}} characters will be automatically truncated",
     cancel: "Cancel",
     create: "Create",
     creating: "Creating...",
@@ -188,13 +190,21 @@ export const en = {
     tagsPlaceholder: "e.g. work, urgent",
     tagTruncationWarning:
       "Tags exceeding {{maxLength}} characters or {{maxCount}} in quantity will be automatically truncated",
+    textTruncationWarning: "Text content exceeding {{maxLength}} characters will be automatically truncated",
+    noteTruncationWarning: "Note text exceeding {{maxLength}} characters will be automatically truncated",
     save: "Save",
     cancel: "Cancel",
     saving: "Saving...",
     imagePreview: "Image preview",
   },
 
-  fullTextEditor: { title: "Full Text Editor", closeAria: "Close full text editor", cancel: "Cancel", save: "Save" },
+  fullTextEditor: {
+    title: "Full Text Editor",
+    closeAria: "Close full text editor",
+    cancel: "Cancel",
+    save: "Save",
+    textTruncationWarning: "Text content exceeding {{maxLength}} characters will be automatically truncated",
+  },
 
   deleteContent: {
     titleSingular: "Delete Content",

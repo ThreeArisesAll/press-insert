@@ -174,6 +174,9 @@ export function EditContentModal(): React.JSX.Element | null {
   const [textContent, setTextContent] = useState("");
   const [noteText, setNoteText] = useState("");
   const [tagsInput, setTagsInput] = useState("");
+  const [showTagTruncationWarning, setShowTagTruncationWarning] = useState(false);
+  const [showTextTruncationWarning, setShowTextTruncationWarning] = useState(false);
+  const [showNoteTruncationWarning, setShowNoteTruncationWarning] = useState(false);
   const [imagePath, setImagePath] = useState<string>("");
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
@@ -356,33 +359,17 @@ export function EditContentModal(): React.JSX.Element | null {
     const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);
 
     if (editingContent.content_type === "text" && textContent.length > MAX_TEXT_LENGTH) {
-      useNotificationStore
-        .getState()
-        .enqueue({
-          message: `Text content exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`,
-          type: "error",
-        });
+      setShowTextTruncationWarning(true);
       return;
     }
 
     if (noteText.length > MAX_TEXT_LENGTH) {
-      useNotificationStore
-        .getState()
-        .enqueue({ message: `Note text exceeds the maximum length of ${MAX_TEXT_LENGTH} characters.`, type: "error" });
+      setShowNoteTruncationWarning(true);
       return;
     }
 
-    if (hasInvalidTag) {
-      useNotificationStore
-        .getState()
-        .enqueue({ message: `Tag exceeds the maximum length of ${MAX_TAG_LENGTH} characters.`, type: "error" });
-      return;
-    }
-
-    if (parsedTags.length > MAX_TAGS_PER_CONTENT) {
-      useNotificationStore
-        .getState()
-        .enqueue({ message: `Too many tags. Maximum is ${MAX_TAGS_PER_CONTENT}.`, type: "error" });
+    if (hasInvalidTag || parsedTags.length > MAX_TAGS_PER_CONTENT) {
+      setShowTagTruncationWarning(true);
       return;
     }
 
@@ -587,6 +574,11 @@ export function EditContentModal(): React.JSX.Element | null {
               source="edit"
               autoFocus
             />
+            {showTextTruncationWarning && (
+              <p className="text-xs text-foreground-variant">
+                {t("editContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
+              </p>
+            )}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
@@ -608,6 +600,11 @@ export function EditContentModal(): React.JSX.Element | null {
                 maxLength={MAX_TEXT_LENGTH}
                 className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
               />
+              {showNoteTruncationWarning && (
+                <p className="text-xs text-foreground-variant">
+                  {t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -770,9 +767,11 @@ export function EditContentModal(): React.JSX.Element | null {
             placeholder={t("editContent.tagsPlaceholder")}
             className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
           />
-          <p className="text-xs text-foreground-variant">
-            {t("editContent.tagTruncationWarning", { maxLength: MAX_TAG_LENGTH, maxCount: MAX_TAGS_PER_CONTENT })}
-          </p>
+          {showTagTruncationWarning && (
+            <p className="text-xs text-foreground-variant">
+              {t("editContent.tagTruncationWarning", { maxLength: MAX_TAG_LENGTH, maxCount: MAX_TAGS_PER_CONTENT })}
+            </p>
+          )}
         </div>
       </ModalTemplate>
       <ImagePreviewDialog

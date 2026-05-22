@@ -25,6 +25,7 @@ export const FullTextEditorModal: React.FC = () => {
 
   // Local state for editing (only commit to store on save)
   const [localValue, setLocalValue] = React.useState(longTextEditValue);
+  const [showTextTruncationWarning, setShowTextTruncationWarning] = React.useState(false);
 
   // Reset local value when modal opens with new value
   useEffect(() => {
@@ -68,6 +69,10 @@ export const FullTextEditorModal: React.FC = () => {
   }, [closeFullTextEditorModal]);
 
   const handleSave = useCallback(() => {
+    if (localValue.length > MAX_TEXT_LENGTH) {
+      setShowTextTruncationWarning(true);
+      return;
+    }
     updateLongTextEditValue(localValue);
     playSound("/sounds/success-3.mp3");
     handleClose();
@@ -106,6 +111,11 @@ export const FullTextEditorModal: React.FC = () => {
         autoFocus
         maxLength={MAX_TEXT_LENGTH}
       />
+      {showTextTruncationWarning && (
+        <p className="text-xs text-foreground-variant mt-2">
+          {t("fullTextEditor.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
+        </p>
+      )}
     </ModalTemplate>
   );
 };
