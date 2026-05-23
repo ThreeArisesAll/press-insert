@@ -35,6 +35,9 @@ export interface AiParamsSectionProps {
 export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConfigChange }) => {
   const { t } = useI18n();
 
+  const tl = <T extends string>(options: Array<{ value: T; label: string }>) =>
+    options.map((o) => ({ ...o, label: t(o.label) }));
+
   /**
    * 更新配置的辅助函数
    */
@@ -98,7 +101,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       <SegmentedControl
         label={t("settings.toneOutput")}
         labelClassName="text-xs text-foreground"
-        options={WRITING_TONE_OPTIONS}
+        options={tl(WRITING_TONE_OPTIONS)}
         value={config.function_params.writing_improve.tone}
         onChange={(value) => {
           updateConfig((prev) => ({
@@ -115,7 +118,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       <SegmentedControl
         label={t("settings.optimizePromptOutputFormat")}
         labelClassName="text-xs text-foreground"
-        options={PROMPT_OUTPUT_OPTIONS}
+        options={tl(PROMPT_OUTPUT_OPTIONS)}
         value={config.function_params.prompt_optimize.output_format}
         onChange={(value) => {
           updateConfig((prev) => ({
@@ -149,7 +152,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       <SegmentedControl
         label={t("settings.tikTokScriptTone")}
         labelClassName="text-xs text-foreground"
-        options={TIKTOK_SCRIPT_TONE_OPTIONS}
+        options={tl(TIKTOK_SCRIPT_TONE_OPTIONS)}
         value={config.function_params.tiktok_script.tone}
         onChange={(value) => {
           updateConfig((prev) => ({
@@ -166,7 +169,7 @@ export const AiParamsSection: React.FC<AiParamsSectionProps> = ({ config, onConf
       <SegmentedControl
         label={t("settings.xPostTone")}
         labelClassName="text-xs text-foreground"
-        options={X_POST_TONE_OPTIONS}
+        options={tl(X_POST_TONE_OPTIONS)}
         value={config.function_params.x_post.tone}
         onChange={(value) => {
           updateConfig((prev) => ({

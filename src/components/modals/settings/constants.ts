@@ -32,18 +32,18 @@ export const PROVIDER_TYPE_OPTIONS: Array<{ value: AiProviderType; label: string
  * 写作语气选项配置
  */
 export const WRITING_TONE_OPTIONS: Array<{ value: AiWritingTone; label: string }> = [
-  { value: "formal", label: "Formal" },
-  { value: "friendly", label: "Friendly" },
-  { value: "concise", label: "Concise" },
-  { value: "expanded", label: "Expanded" },
+  { value: "formal", label: "settings.writingToneFormal" },
+  { value: "friendly", label: "settings.writingToneFriendly" },
+  { value: "concise", label: "settings.writingToneConcise" },
+  { value: "expanded", label: "settings.writingToneExpanded" },
 ];
 
 /**
  * 提示输出格式选项配置
  */
 export const PROMPT_OUTPUT_OPTIONS: Array<{ value: AiPromptOutputFormat; label: string }> = [
-  { value: "structured", label: "Structured" },
-  { value: "natural", label: "Natural" },
+  { value: "structured", label: "settings.promptOutputStructured" },
+  { value: "natural", label: "settings.promptOutputNatural" },
 ];
 
 /**
@@ -59,18 +59,18 @@ export const TIKTOK_SCRIPT_DURATION_OPTIONS: Array<{ value: AiTikTokScriptDurati
  * TikTok脚本语气选项配置
  */
 export const TIKTOK_SCRIPT_TONE_OPTIONS: Array<{ value: AiTikTokScriptTone; label: string }> = [
-  { value: "engaging", label: "Engaging" },
-  { value: "educational", label: "Educational" },
-  { value: "persuasive", label: "Persuasive" },
+  { value: "engaging", label: "settings.tikTokToneEngaging" },
+  { value: "educational", label: "settings.tikTokToneEducational" },
+  { value: "persuasive", label: "settings.tikTokTonePersuasive" },
 ];
 
 /**
  * X帖子语气选项配置
  */
 export const X_POST_TONE_OPTIONS: Array<{ value: AiXPostTone; label: string }> = [
-  { value: "engaging", label: "Engaging" },
-  { value: "professional", label: "Professional" },
-  { value: "casual", label: "Casual" },
+  { value: "engaging", label: "settings.xPostToneEngaging" },
+  { value: "professional", label: "settings.xPostToneProfessional" },
+  { value: "casual", label: "settings.xPostToneCasual" },
 ];
 
 /**
