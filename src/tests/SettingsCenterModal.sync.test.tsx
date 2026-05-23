@@ -81,8 +81,7 @@ describe("SettingsCenterModal sync event", () => {
     render(<SettingsCenterModal {...props} />);
     const sectionTitles = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
 
-    expect(sectionTitles).toEqual(["Behavior", "Appearance", "Data Management", "AI Engine"]);
-    expect(screen.queryByRole("heading", { name: "About & Help" })).not.toBeInTheDocument();
+    expect(sectionTitles).toEqual(["Behavior", "Appearance", "Data Management", "AI Engine", "Help & License"]);
     expect(screen.queryByRole("heading", { name: "General Settings" })).not.toBeInTheDocument();
   });
 
@@ -92,7 +91,7 @@ describe("SettingsCenterModal sync event", () => {
 
     const behaviorSection = screen.getByRole("heading", { name: "Behavior" }).parentElement;
     const appearanceSection = screen.getAllByRole("heading", { name: "Appearance" })[0].parentElement;
-    const helpSection = screen.getByRole("button", { name: /user guide/i }).closest("div.space-y-4");
+    const helpSection = screen.getByRole("heading", { name: "Help & License" }).parentElement;
 
     expect(behaviorSection).toBeTruthy();
     expect(appearanceSection).toBeTruthy();

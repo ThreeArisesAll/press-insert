@@ -235,6 +235,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             onToggle={onToggleLaunchAtStartup}
             disabled={!isLaunchAtStartupAvailable}
           />
+          <SettingsSwitchRow
+            title={t("settings.autoSpace")}
+            description={t("settings.autoSpaceDesc")}
+            checked={autoAppendComboSpace}
+            onToggle={onToggleAutoAppendComboSpace}
+          />
           <SegmentedControl
             label={t("settings.windowMode")}
             options={windowBehaviorOptions}
@@ -247,12 +253,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             options={PASTE_HOTKEY_OPTIONS}
             value={pasteHotkeyMode}
             onChange={onPasteHotkeyModeChange}
-          />
-          <SettingsSwitchRow
-            title={t("settings.autoSpace")}
-            description={t("settings.autoSpaceDesc")}
-            checked={autoAppendComboSpace}
-            onToggle={onToggleAutoAppendComboSpace}
           />
           <SettingsSwitchRow
             title={t("settings.soundEffects")}
@@ -292,7 +292,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {/* 数据管理 */}
         <ModalSection className={STYLES.section}>
-          <h3 className="text-sm font-semibold text-foreground">{t("settings.dataManagement")}</h3>
+          <h3 className="font-semibold text-foreground">{t("settings.dataManagement")}</h3>
           <div className="grid grid-cols-1">
             <ModalButton
               type="button"
@@ -330,6 +330,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {/* 帮助与许可 */}
         <ModalSection className={STYLES.section}>
+          <h3 className="font-semibold text-foreground">{t("settings.helpAndLicense")}</h3>
           <ModalButton
             type="button"
             variant="surface"

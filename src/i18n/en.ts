@@ -27,6 +27,7 @@ export const en = {
     toggleTheme: "Toggle Theme",
     currentTheme: "Current Theme: {{mode}}",
     userGuide: "User Guide",
+    helpAndLicense: "Help & License",
     openUserGuide: "Open User Guide",
     settings: "Settings",
     openSettings: "Open Settings Center",
@@ -277,7 +278,6 @@ export const en = {
 
   settings: {
     title: "Settings Center",
-    general: "General Settings",
     launchAtStartup: "Launch at Startup",
     launchAtStartupDesc: "Automatically start Press Insert when you log in to your computer.",
     behavior: "Behavior",
@@ -329,6 +329,7 @@ export const en = {
     viewLicense: "View License",
     activatePro: "Activate Pro",
     userGuide: "User Guide",
+    helpAndLicense: "Help & License",
     launchAtStartupNotAvailable: "Launch at startup is not available in this OS.",
     translationLanguagesDesc:
       "Multilingual translation is supported, from left to right in priority order, separated by commas.",
