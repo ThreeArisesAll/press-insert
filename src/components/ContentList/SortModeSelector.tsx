@@ -7,20 +7,20 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import type { SortMode } from "../../utils/contentReorder";
+import { Check } from "../icons";
 import { Tooltip } from "../Tooltip";
 import { SORT_MODE_SELECTOR_HEIGHT } from "./constants";
 
 interface SortModeOption {
   mode: SortMode;
   labelKey: string;
-  descKey: string;
 }
 
 const SORT_OPTIONS: SortModeOption[] = [
-  { mode: "manual", labelKey: "contentList.sortManual", descKey: "contentList.sortManualDesc" },
-  { mode: "content-type", labelKey: "contentList.sortByType", descKey: "contentList.sortByTypeDesc" },
-  { mode: "rapid-id", labelKey: "contentList.sortByRapidId", descKey: "contentList.sortByRapidIdDesc" },
-  { mode: "content", labelKey: "contentList.sortByContent", descKey: "contentList.sortByContentDesc" },
+  { mode: "manual", labelKey: "contentList.sortManual" },
+  { mode: "content-type", labelKey: "contentList.sortByType" },
+  { mode: "rapid-id", labelKey: "contentList.sortByRapidId" },
+  { mode: "content", labelKey: "contentList.sortByContent" },
 ];
 
 interface SortModeSelectorProps {
@@ -175,48 +175,33 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({ sortMode, on
         <div
           role="listbox"
           aria-label={t("contentList.sortMode")}
-          className={[
-            "absolute right-0 z-20 mt-2 whitespace-nowrap",
-            "bg-surface-variant border border-border/20 rounded-xl",
-            "overflow-hidden",
-          ].join(" ")}
+          className="absolute right-0 top-full mt-2 z-30 min-w-[140px] rounded-xl border border-border/20 bg-surface-variant perfect-flat overflow-hidden"
           data-testid="sort-mode-dropdown"
         >
-          <div className="overflow-y-auto p-1 scrollbar-hide">
-            {SORT_OPTIONS.map((option, index, array) => {
-              const isActive = option.mode === sortMode;
-              const isFirst = index === 0;
-              const isLast = index === array.length - 1;
-              return (
-                <button
-                  key={option.mode}
-                  ref={(el) => setOptionRef(option.mode, el)}
-                  type="button"
-                  role="option"
-                  aria-selected={isActive}
-                  tabIndex={-1}
-                  className={[
-                    "flex flex-col items-start w-full px-2.5 py-1.5 text-left",
-                    "transition-colors duration-200 perfect-flat",
-                    isFirst ? "rounded-t-sm"
-                    : isLast ? "rounded-b-sm"
-                    : "",
-                    isActive ? "bg-secondary text-background" : "text-foreground hover:bg-primary",
-                  ].join(" ")}
-                  onClick={() => handleSelect(option.mode)}
-                  onKeyDown={(e) => handleOptionKeyDown(e, index)}
-                  data-testid={`sort-mode-option-${option.mode}`}
-                >
-                  <span className="text-xs font-medium">{t(option.labelKey)}</span>
-                  <span
-                    className={["text-[11px] mt-0.5", isActive ? "text-background/70" : "text-foreground/70"].join(" ")}
-                  >
-                    {t(option.descKey)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {SORT_OPTIONS.map((option, index) => {
+            const isActive = option.mode === sortMode;
+            return (
+              <button
+                key={option.mode}
+                ref={(el) => setOptionRef(option.mode, el)}
+                type="button"
+                role="option"
+                aria-selected={isActive}
+                tabIndex={-1}
+                className={[
+                  "w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat",
+                  "flex items-center justify-between gap-3",
+                  isActive ? "bg-secondary font-bold" : "text-foreground/70 hover:bg-primary",
+                ].join(" ")}
+                onClick={() => handleSelect(option.mode)}
+                onKeyDown={(e) => handleOptionKeyDown(e, index)}
+                data-testid={`sort-mode-option-${option.mode}`}
+              >
+                <span>{t(option.labelKey)}</span>
+                {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
