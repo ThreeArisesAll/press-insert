@@ -2,7 +2,7 @@
  * 设置中心模态框组件
  *
  * 主入口组件，整合所有设置相关的子模块，包括：
- * - 常规设置（启动项、窗口行为、主题等）
+ * - 行为设置（启动项、窗口行为、快捷键、音效等）
  * - AI引擎配置（Provider管理、函数绑定、参数设置）
  * - 数据管理（导入/导出）
  * - 帮助与许可管理
@@ -218,14 +218,14 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
       isOpen={isOpen}
       onClose={handleDismiss}
       title={t("settings.title")}
-      description={t("settings.title") + " — " + t("settings.general")}
+      description={t("settings.title") + " — " + t("settings.behavior")}
       maxWidth="lg"
       className="max-h-[90vh]"
     >
       <div className="grid grid-cols-1 gap-4">
-        {/* 常规设置 */}
+        {/* 行为设置 */}
         <ModalSection className={STYLES.section}>
-          <h3 className="font-semibold text-foreground">{t("settings.general")}</h3>
+          <h3 className="font-semibold text-foreground">{t("settings.behavior")}</h3>
           <SettingsSwitchRow
             title={t("settings.launchAtStartup")}
             description={
@@ -235,11 +235,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             onToggle={onToggleLaunchAtStartup}
             disabled={!isLaunchAtStartupAvailable}
           />
-        </ModalSection>
-
-        {/* 行为设置 */}
-        <ModalSection className={STYLES.section}>
-          <h3 className="font-semibold text-foreground">{t("settings.behavior")}</h3>
           <SegmentedControl
             label={t("settings.windowMode")}
             options={windowBehaviorOptions}

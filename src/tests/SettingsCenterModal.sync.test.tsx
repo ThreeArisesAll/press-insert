@@ -76,31 +76,30 @@ describe("SettingsCenterModal sync event", () => {
     vi.useRealTimers();
   });
 
-  it("renders section order with language merged into appearance", () => {
+  it("renders section order with general merged into behavior", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
     const sectionTitles = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
 
-    expect(sectionTitles).toEqual(["General Settings", "Behavior", "Appearance", "Data Management", "AI Engine"]);
+    expect(sectionTitles).toEqual(["Behavior", "Appearance", "Data Management", "AI Engine"]);
     expect(screen.queryByRole("heading", { name: "About & Help" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "General Settings" })).not.toBeInTheDocument();
   });
 
   it("renders key settings under the expected category sections", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    const generalSection = screen.getByRole("heading", { name: "General Settings" }).parentElement;
     const behaviorSection = screen.getByRole("heading", { name: "Behavior" }).parentElement;
     const appearanceSection = screen.getAllByRole("heading", { name: "Appearance" })[0].parentElement;
     const helpSection = screen.getByRole("button", { name: /user guide/i }).closest("div.space-y-4");
 
-    expect(generalSection).toBeTruthy();
     expect(behaviorSection).toBeTruthy();
     expect(appearanceSection).toBeTruthy();
     expect(helpSection).toBeTruthy();
 
     expect(
-      within(generalSection as HTMLElement).getByRole("switch", { name: "Launch at Startup" }),
+      within(behaviorSection as HTMLElement).getByRole("switch", { name: "Launch at Startup" }),
     ).toBeInTheDocument();
     expect(within(behaviorSection as HTMLElement).getByRole("switch", { name: "Auto-Space" })).toBeInTheDocument();
     expect(within(appearanceSection as HTMLElement).getByRole("switch", { name: "Tooltips" })).toBeInTheDocument();
