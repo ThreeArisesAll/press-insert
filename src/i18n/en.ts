@@ -285,6 +285,7 @@ export const en = {
     incremental: "Incremental update: match by content fingerprint and update/add",
     overwrite: "Overwrite: remove all existing custom libraries then import",
     close: "Close",
+    back: "Back",
     import: "Import",
     exporting: "Exporting data...",
     importing: "Importing data...",

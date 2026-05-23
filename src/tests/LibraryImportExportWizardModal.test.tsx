@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { LibraryImportExportWizardModal } from "../components/modals/LibraryImportExportWizardModal";
@@ -202,6 +202,113 @@ describe("LibraryImportExportWizardModal", () => {
     fireEvent.click(closeButton);
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows Close and Back buttons in import-file step", async () => {
+    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /import file/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Choose a Press Insert ZIP file:")).toBeInTheDocument();
+    });
+
+    const buttons = screen.getAllByRole("button");
+    const closeButton = buttons.find((b) => b.textContent?.match(/^close$/i));
+    const backButton = buttons.find((b) => b.textContent?.match(/^back$/i));
+    expect(closeButton).toBeDefined();
+    expect(backButton).toBeDefined();
+  });
+
+  it("returns to select step when clicking Back in import-file step", async () => {
+    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /import file/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Choose a Press Insert ZIP file:")).toBeInTheDocument();
+    });
+
+    const buttons = screen.getAllByRole("button");
+    const backButton = buttons.find((b) => b.textContent?.match(/^back$/i));
+    expect(backButton).toBeDefined();
+    fireEvent.click(backButton!);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /export zip/i })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /import file/i })).toBeInTheDocument();
+
+    const remainingButtons = screen.getAllByRole("button");
+    expect(remainingButtons.some((b) => b.textContent?.match(/^back$/i))).toBe(false);
+  });
+
+  it("closes modal when clicking Close in import-file step", async () => {
+    const onClose = vi.fn();
+    render(<LibraryImportExportWizardModal isOpen onClose={onClose} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /import file/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Choose a Press Insert ZIP file:")).toBeInTheDocument();
+    });
+
+    const buttons = screen.getAllByRole("button");
+    const closeButton = buttons.find((b) => b.textContent?.match(/^close$/i));
+    expect(closeButton).toBeDefined();
+    fireEvent.click(closeButton!);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears error when returning to select step from import-file via Back", async () => {
+    mockDetectImportJsonFormat.mockRejectedValueOnce(new Error("Network error"));
+    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /import file/i }));
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "import.zip", { type: "application/zip" });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
+
+    const buttons = screen.getAllByRole("button");
+    const backButton = buttons.find((b) => b.textContent?.match(/^back$/i));
+    expect(backButton).toBeDefined();
+    fireEvent.click(backButton!);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /import file/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("does not show Back button in select step", () => {
+    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
+
+    expect(screen.getByRole("button", { name: /export zip/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /import file/i })).toBeInTheDocument();
+
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.some((b) => b.textContent?.match(/^back$/i))).toBe(false);
+  });
+
+  it("does not show bottom action buttons in running step", async () => {
+    mockDialogSave.mockImplementationOnce(() => new Promise(() => {}));
+    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /export zip/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Exporting data...")).toBeInTheDocument();
+    });
+
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.some((b) => b.textContent?.match(/^close$/i))).toBe(false);
+    expect(buttons.some((b) => b.textContent?.match(/^back$/i))).toBe(false);
   });
 
   it("shows an error message when selected ZIP format is unsupported", async () => {

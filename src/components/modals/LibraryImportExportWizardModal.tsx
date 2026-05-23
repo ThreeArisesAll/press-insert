@@ -419,8 +419,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       {step === "import-mode" && detectedFormat && (
         <ModalSection>
           <p className="text-sm text-foreground-variant">
-            {t("libraryImportExport.detectedFormat", { format: detectedFormat.detected_format })},{" "}
-            {t("libraryImportExport.libraries", { count: detectedFormat.library_count })},{" "}
+            {t("libraryImportExport.libraries", { count: detectedFormat.library_count })} {"|"}{" "}
             {t("libraryImportExport.contents", { count: detectedFormat.content_count })}
           </p>
           <div className="space-y-2">
@@ -484,16 +483,25 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         </ModalSection>
       )}
 
-      {step !== "running" && step !== "import-mode" && (
+      {step === "import-file" && (
         <ModalActions>
           <ModalButton variant="surface" onClick={closeModal}>
             {t("libraryImportExport.close")}
           </ModalButton>
-          {step === "result" && (
-            <ModalButton variant="secondary" onClick={resetWizard}>
-              {t("libraryImportExport.resetWizard")}
-            </ModalButton>
-          )}
+          <ModalButton variant="secondary" onClick={() => setStep("select")}>
+            {t("libraryImportExport.back")}
+          </ModalButton>
+        </ModalActions>
+      )}
+
+      {step === "result" && (
+        <ModalActions>
+          <ModalButton variant="surface" onClick={closeModal}>
+            {t("libraryImportExport.close")}
+          </ModalButton>
+          <ModalButton variant="secondary" onClick={resetWizard}>
+            {t("libraryImportExport.resetWizard")}
+          </ModalButton>
         </ModalActions>
       )}
     </ModalTemplate>
