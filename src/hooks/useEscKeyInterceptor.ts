@@ -1,6 +1,7 @@
 import { useCallback, useRef } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
 import { useNotificationStore } from "../store";
+import { useAppStore } from "../store/useAppStore";
 
 interface UseEscKeyInterceptorOptions {
   enabled?: boolean;
@@ -39,6 +40,12 @@ export function useEscKeyInterceptor(options: UseEscKeyInterceptorOptions = {}) 
 
       if (!isTextInputFocused() && !isInsideDropdown()) {
         event.preventDefault();
+
+        if (useAppStore.getState().isLocateMode) {
+          onEscIntercepted?.();
+          return;
+        }
+
         stopGlobalKeydownDispatch(event);
       }
 
