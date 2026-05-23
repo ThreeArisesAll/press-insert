@@ -140,7 +140,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       return true;
     } else {
       const { setError } = useComboStore.getState();
-      setError(`Content not found`);
+      setError("comboIndicator.notFound");
       return false;
     }
   }, [idBuffer, contentIndex, contents, addSelectedId, clearIdBuffer]);
@@ -237,7 +237,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
           if (latestSelectedIds.length === 0) {
             const { setError } = useComboStore.getState();
-            setError("Content not found");
+            setError("comboIndicator.notFound");
             isHandlingActionRef.current = false;
             return;
           }

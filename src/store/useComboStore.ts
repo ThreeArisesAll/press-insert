@@ -282,7 +282,7 @@ export const useComboStore = create<ComboStore>((set, get) => {
     enterAssembleState: () => {
       const { comboItems } = get();
       if (comboItems.length === 0) {
-        setComboErrorState("Content not found");
+        setComboErrorState("comboIndicator.notFound");
         return;
       }
 

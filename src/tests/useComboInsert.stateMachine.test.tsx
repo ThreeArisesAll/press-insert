@@ -245,7 +245,7 @@ describe("useComboInsert complete state machine", () => {
         pressKey("+"); // Flush buffer
       });
 
-      expect(result.current.error).toBe("Content not found");
+      expect(result.current.error).toBe("comboIndicator.notFound");
     });
 
     it("keeps the invalid ID in the buffer after a failed flush", () => {
@@ -260,7 +260,7 @@ describe("useComboInsert complete state machine", () => {
 
       expect(result.current.comboState).toBe("combo-input");
       expect(result.current.currentIdBuffer).toBe("99");
-      expect(result.current.error).toBe("Content not found");
+      expect(result.current.error).toBe("comboIndicator.notFound");
       expect(useAppStore.getState().inputMode).toBe("combo");
     });
 
@@ -298,7 +298,7 @@ describe("useComboInsert complete state machine", () => {
 
       expect(result.current.selectedIds).toEqual([1]);
       expect(result.current.currentIdBuffer).toBe("99");
-      expect(result.current.error).toBe("Content not found");
+      expect(result.current.error).toBe("comboIndicator.notFound");
 
       act(() => {
         pressKey("Backspace");
@@ -326,7 +326,7 @@ describe("useComboInsert complete state machine", () => {
         pressKey("+");
       });
 
-      expect(result.current.error).toBe("Content not found");
+      expect(result.current.error).toBe("comboIndicator.notFound");
 
       act(() => {
         pressKey("1");
@@ -346,7 +346,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(result.current.currentIdBuffer).toBe("99");
-      expect(result.current.error).toBe("Content not found");
+      expect(result.current.error).toBe("comboIndicator.notFound");
 
       act(() => {
         pressKey("1");
@@ -474,7 +474,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(useComboStore.getState().comboState).toBe("combo-input");
-      expect(result.current.error).toBe("Content not found");
+      expect(result.current.error).toBe("comboIndicator.notFound");
     });
 
     it("flushes buffer and directly inserts when Enter pressed with selections", async () => {
@@ -514,7 +514,7 @@ describe("useComboInsert complete state machine", () => {
 
       expect(useComboStore.getState().comboState).toBe("combo-input");
       expect(useComboStore.getState().selectedIds).toEqual([1]);
-      expect(useComboStore.getState().error).toBe("Content not found");
+      expect(useComboStore.getState().error).toBe("comboIndicator.notFound");
       expect(useAppStore.getState().inputMode).toBe("combo");
       expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
       expect(onAssemble).not.toHaveBeenCalled();

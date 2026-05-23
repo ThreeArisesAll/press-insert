@@ -187,7 +187,7 @@ export function ComboIndicator({
               ${surfaceTransitionClass}
             `}
           >
-            <p className="text-sm font-bold text-destructive">{error}</p>
+            <p className="text-sm font-bold text-destructive">{t(error)}</p>
             <p className="text-xs text-foreground-variant">{t("comboIndicator.cancelOrContinue")}</p>
           </div>
         )}
