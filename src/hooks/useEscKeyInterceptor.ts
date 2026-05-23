@@ -2,6 +2,7 @@ import { useCallback, useRef } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
 import { useNotificationStore } from "../store";
 import { useAppStore } from "../store/useAppStore";
+import { useComboStore } from "../store/useComboStore";
 
 interface UseEscKeyInterceptorOptions {
   enabled?: boolean;
@@ -20,6 +21,16 @@ const isInsideDropdown = (): boolean => {
   if (!active) return false;
   const dropdown = active.closest("[role='listbox'], [role='menu'], [role='dialog']");
   return dropdown !== null;
+};
+
+const shouldPassthroughEsc = (): boolean => {
+  if (useAppStore.getState().isLocateMode) {
+    return true;
+  }
+  if (useComboStore.getState().comboState !== "normal") {
+    return true;
+  }
+  return false;
 };
 
 export function useEscKeyInterceptor(options: UseEscKeyInterceptorOptions = {}) {
@@ -41,7 +52,7 @@ export function useEscKeyInterceptor(options: UseEscKeyInterceptorOptions = {}) 
       if (!isTextInputFocused() && !isInsideDropdown()) {
         event.preventDefault();
 
-        if (useAppStore.getState().isLocateMode) {
+        if (shouldPassthroughEsc()) {
           onEscIntercepted?.();
           return;
         }

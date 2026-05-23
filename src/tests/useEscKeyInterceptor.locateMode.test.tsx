@@ -3,6 +3,7 @@ import { renderHook, act } from "./testUtils";
 import { useEscKeyInterceptor } from "../hooks/useEscKeyInterceptor";
 import { useNotificationStore } from "../store/useNotificationStore";
 import { useAppStore } from "../store/useAppStore";
+import { useComboStore } from "../store/useComboStore";
 import { stopGlobalKeydownDispatch } from "../hooks/useGlobalKeydown";
 
 let globalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
@@ -31,12 +32,14 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
     globalKeydownHandler = null;
     useNotificationStore.getState().clear();
     useAppStore.setState({ isLocateMode: false });
+    useComboStore.getState().resetComboState();
   });
 
   afterEach(() => {
     vi.useRealTimers();
     useNotificationStore.getState().clear();
     useAppStore.setState({ isLocateMode: false });
+    useComboStore.getState().resetComboState();
   });
 
   it("does not stop dispatch when in locate mode", () => {
@@ -287,5 +290,278 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
       globalKeydownHandler!(event3);
     });
     expect(stopGlobalKeydownDispatch).toHaveBeenCalledWith(event3);
+  });
+});
+
+describe("useEscKeyInterceptor combo mode passthrough", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    globalKeydownHandler = null;
+    useNotificationStore.getState().clear();
+    useAppStore.setState({ isLocateMode: false });
+    useComboStore.getState().resetComboState();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    useNotificationStore.getState().clear();
+    useAppStore.setState({ isLocateMode: false });
+    useComboStore.getState().resetComboState();
+  });
+
+  it("does not stop dispatch when in combo-input state", () => {
+    useComboStore.getState().activateComboMode();
+
+    renderHook(() => useEscKeyInterceptor());
+
+    const mockEvent = createMockEscapeEvent();
+
+    act(() => {
+      globalKeydownHandler!(mockEvent);
+    });
+
+    expect(mockEvent.preventDefault).toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
+  });
+
+  it("does not stop dispatch when in assemble state", () => {
+    useComboStore.getState().activateComboMode();
+    useComboStore.getState().addSelectedId(1, {
+      id: 1,
+      rapid_id: 1,
+      library_id: 1,
+      content_type: "text",
+      text_value: "Test",
+      image_path: null,
+      video_path: null,
+      audio_path: null,
+      note_text: null,
+      tags: [],
+      position: 0,
+      is_starred: false,
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    });
+    useComboStore.getState().enterAssembleState();
+
+    renderHook(() => useEscKeyInterceptor());
+
+    const mockEvent = createMockEscapeEvent();
+
+    act(() => {
+      globalKeydownHandler!(mockEvent);
+    });
+
+    expect(mockEvent.preventDefault).toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
+  });
+
+  it("does not stop dispatch when in insert state", () => {
+    useComboStore.getState().activateComboMode();
+    useComboStore.getState().addSelectedId(1, {
+      id: 1,
+      rapid_id: 1,
+      library_id: 1,
+      content_type: "text",
+      text_value: "Test",
+      image_path: null,
+      video_path: null,
+      audio_path: null,
+      note_text: null,
+      tags: [],
+      position: 0,
+      is_starred: false,
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    });
+    useComboStore.getState().enterAssembleState();
+    useComboStore.getState().enterInsertState();
+
+    renderHook(() => useEscKeyInterceptor());
+
+    const mockEvent = createMockEscapeEvent();
+
+    act(() => {
+      globalKeydownHandler!(mockEvent);
+    });
+
+    expect(mockEvent.preventDefault).toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
+  });
+
+  it("calls onEscIntercepted callback in combo-input state", () => {
+    useComboStore.getState().activateComboMode();
+    const onEscIntercepted = vi.fn();
+
+    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
+
+    const mockEvent = createMockEscapeEvent();
+
+    act(() => {
+      globalKeydownHandler!(mockEvent);
+    });
+
+    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
+    expect(mockEvent.preventDefault).toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
+  });
+
+  it("stops dispatch when combo state is normal", () => {
+    renderHook(() => useEscKeyInterceptor());
+
+    const mockEvent = createMockEscapeEvent();
+
+    act(() => {
+      globalKeydownHandler!(mockEvent);
+    });
+
+    expect(mockEvent.preventDefault).toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).toHaveBeenCalledWith(mockEvent);
+  });
+
+  it("transitions correctly from combo mode to normal mode", () => {
+    useComboStore.getState().activateComboMode();
+
+    renderHook(() => useEscKeyInterceptor());
+
+    const mockEvent1 = createMockEscapeEvent();
+
+    act(() => {
+      globalKeydownHandler!(mockEvent1);
+    });
+
+    expect(mockEvent1.preventDefault).toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(101);
+
+    useComboStore.getState().resetComboState();
+
+    const mockEvent2 = createMockEscapeEvent();
+
+    act(() => {
+      globalKeydownHandler!(mockEvent2);
+    });
+
+    expect(mockEvent2.preventDefault).toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).toHaveBeenCalledWith(mockEvent2);
+  });
+
+  it("handles combo mode toggle multiple times correctly", () => {
+    renderHook(() => useEscKeyInterceptor());
+
+    const event1 = createMockEscapeEvent();
+    act(() => {
+      globalKeydownHandler!(event1);
+    });
+    expect(stopGlobalKeydownDispatch).toHaveBeenCalledWith(event1);
+
+    vi.advanceTimersByTime(101);
+
+    useComboStore.getState().activateComboMode();
+
+    const event2 = createMockEscapeEvent();
+    act(() => {
+      globalKeydownHandler!(event2);
+    });
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalledWith(event2);
+
+    vi.advanceTimersByTime(101);
+
+    useComboStore.getState().resetComboState();
+
+    const event3 = createMockEscapeEvent();
+    act(() => {
+      globalKeydownHandler!(event3);
+    });
+    expect(stopGlobalKeydownDispatch).toHaveBeenCalledWith(event3);
+  });
+
+  it("does not prevent default when text input is focused in combo mode", () => {
+    useComboStore.getState().activateComboMode();
+
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    input.focus();
+
+    renderHook(() => useEscKeyInterceptor());
+
+    const mockEvent = createMockEscapeEvent();
+
+    act(() => {
+      globalKeydownHandler!(mockEvent);
+    });
+
+    expect(mockEvent.preventDefault).not.toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
+
+    input.remove();
+  });
+
+  it("does not prevent default when inside dropdown in combo mode", () => {
+    useComboStore.getState().activateComboMode();
+
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const inner = document.createElement("div");
+    inner.tabIndex = 0;
+    dialog.appendChild(inner);
+    document.body.appendChild(dialog);
+    inner.focus();
+
+    renderHook(() => useEscKeyInterceptor());
+
+    const mockEvent = createMockEscapeEvent();
+
+    act(() => {
+      globalKeydownHandler!(mockEvent);
+    });
+
+    expect(mockEvent.preventDefault).not.toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
+
+    dialog.remove();
+  });
+
+  it("does not intercept when disabled even in combo mode", () => {
+    useComboStore.getState().activateComboMode();
+    const onEscIntercepted = vi.fn();
+
+    renderHook(() => useEscKeyInterceptor({ enabled: false, onEscIntercepted }));
+
+    const mockEvent = createMockEscapeEvent();
+
+    act(() => {
+      globalKeydownHandler!(mockEvent);
+    });
+
+    expect(mockEvent.preventDefault).not.toHaveBeenCalled();
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
+    expect(onEscIntercepted).not.toHaveBeenCalled();
+  });
+
+  it("throttles rapid Escape presses in combo mode", () => {
+    useComboStore.getState().activateComboMode();
+    const onEscIntercepted = vi.fn();
+
+    renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
+
+    act(() => {
+      globalKeydownHandler!(createMockEscapeEvent());
+    });
+    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
+    expect(stopGlobalKeydownDispatch).not.toHaveBeenCalled();
+
+    act(() => {
+      globalKeydownHandler!(createMockEscapeEvent());
+    });
+    expect(onEscIntercepted).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(101);
+    act(() => {
+      globalKeydownHandler!(createMockEscapeEvent());
+    });
+    expect(onEscIntercepted).toHaveBeenCalledTimes(2);
   });
 });
