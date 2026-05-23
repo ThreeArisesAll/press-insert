@@ -114,11 +114,9 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
   const menuButtonClasses = useMemo(
     () => ({
       active:
-        "block h-8 w-full bg-secondary px-2 text-left text-xs text-foreground transition-colors duration-200 perfect-flat",
+        "w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center gap-2 bg-secondary font-bold text-foreground",
       inactive:
-        "block h-8 w-full px-2 text-left text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat",
-      first: "rounded-t-sm",
-      last: "rounded-b-sm",
+        "w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center gap-2 text-foreground/70 hover:bg-primary",
     }),
     [],
   );
@@ -132,7 +130,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
 
   const menuContainerClassName = useMemo(
     () =>
-      `fixed z-[1200] w-40 overflow-hidden rounded-xl border border-border/20 bg-surface-variant ${
+      `fixed z-[1200] w-40 overflow-hidden rounded-xl border border-border/20 bg-surface-variant perfect-flat ${
         menuDirection === "down" ? "origin-top-right" : "origin-bottom-right"
       }`,
     [menuDirection],
@@ -728,34 +726,26 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
             <div
               ref={handleMenuScrollContainerRef}
               data-testid="content-item-ai-menu-scroll"
-              className="overflow-y-auto p-1 scrollbar-hide"
+              className="overflow-y-auto scrollbar-hide"
               style={{ maxHeight: `${menuLayout.maxHeight}px` }}
             >
-              {menuOptions.map((option, index, array) => {
-                const isFirst = index === 0;
-                const isLast = index === array.length - 1;
+              {menuOptions.map((option) => {
                 const isActive = activeMenuOptionId === option.id;
                 const baseClass = isActive ? menuButtonClasses.active : menuButtonClasses.inactive;
-                const positionClass =
-                  isFirst ? menuButtonClasses.first
-                  : isLast ? menuButtonClasses.last
-                  : "";
                 return (
                   <button
                     key={option.id}
                     type="button"
-                    className={`${baseClass} ${positionClass}`}
+                    className={baseClass}
                     onClick={(event) => {
                       event.stopPropagation();
                       void runAiTask(option);
                     }}
                   >
-                    <span className="flex items-center gap-1">
-                      <span data-testid={option.iconTestId} className="shrink-0">
-                        <option.icon className="h-4 w-4 shrink-0" />
-                      </span>
-                      <span className="truncate">{option.label}</span>
+                    <span data-testid={option.iconTestId} className="shrink-0">
+                      <option.icon className="h-4 w-4 shrink-0" />
                     </span>
+                    <span className="truncate">{option.label}</span>
                   </button>
                 );
               })}
