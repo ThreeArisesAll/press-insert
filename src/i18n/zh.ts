@@ -3,31 +3,13 @@ import type { I18nMessages } from "./en";
 export const zh: I18nMessages = {
   common: {
     cancel: "取消",
-    save: "保存",
     close: "关闭",
-    confirm: "确认",
-    create: "创建",
     delete: "删除",
-    edit: "编辑",
-    insert: "插入",
-    move: "移动",
-    rename: "重命名",
     remove: "移除",
     retry: "重试",
-    reset: "重置",
-    dismiss: "忽略",
-    preview: "预览",
-    search: "搜索",
-    filter: "过滤",
-    copy: "复制",
-    copied: "已复制",
-    loading: "加载中...",
     on: "开",
     off: "关",
-    ok: "确定",
     none: "无",
-    name: "名称",
-    description: "描述",
   },
 
   app: { title: "Press Insert", version: "v{{version}}" },
@@ -48,11 +30,13 @@ export const zh: I18nMessages = {
     openUserGuide: "打开用户指南",
     settings: "设置",
     openSettings: "打开设置",
-    licensePro: "许可证状态（专业版已激活）",
-    licenseFree: "许可证状态（免费版）",
     licenseStatus: "许可证状态",
     switchLanguage: "切换语言",
+    licenseFree: "免费版",
+    licensePro: "专业版",
   },
+
+  loading: { spinner: "加载中..." },
 
   windowBehavior: { normal: "常规窗口", minimizeToTray: "最小化到托盘", alwaysOnTop: "窗口置顶" },
 
@@ -65,9 +49,7 @@ export const zh: I18nMessages = {
     sectionLabel: "库列表",
     createLabel: "创建库",
     createNew: "创建库",
-    clipboard: "剪贴板",
     clipboardName: "剪贴板历史库",
-    dropHere: "拖放到此处",
     itemsCount: "{{name}}（{{count}} 项）",
   },
 
@@ -79,8 +61,6 @@ export const zh: I18nMessages = {
     noContentsDesc: "使用下面的“创建内容”按钮为这个库创建内容。",
     createContent: "创建内容",
   },
-
-  loading: { spinner: "加载中...", content: "内容加载中...", libraries: "库加载中..." },
 
   search: {
     placeholder: "搜索内容...",
@@ -108,10 +88,7 @@ export const zh: I18nMessages = {
   searchResults: { noResults: "没有找到匹配的内容。", contentNotFound: "没有找到匹配的内容。" },
 
   contentList: {
-    contentListAria: "内容列表",
-    contentItemAria: "内容",
     moving: "正在移动内容...",
-    failedToLoad: "加载内容失败。",
     failedToMove: "移动内容失败：{{message}}",
     dragFailed: "拖拽操作失败：{{message}}",
     fromLibrary: "来自：{{libraryName}}",
@@ -132,17 +109,12 @@ export const zh: I18nMessages = {
     edit: "编辑",
     delete: "删除",
     moveToLibrary: "移动到其他库",
-    star: "切换星标状态",
     insert: "插入",
     aiActions: "AI 动作",
-    videoPrefix: "[视频]",
-    audioPrefix: "[音频]",
     imagePrefix: "[图片]",
     imagePreview: "图片预览",
     clickToPreviewImage: "点击预览图片",
-    videoPreview: "视频预览",
     clickToPreviewVideo: "点击预览视频",
-    audioPreview: "音频预览",
     clickToPreviewAudio: "点击预览音频",
     starTooltip: "星标",
     unstarTooltip: "取消星标",
@@ -151,7 +123,6 @@ export const zh: I18nMessages = {
 
   createContent: {
     title: "创建内容",
-    closeAria: "关闭创建内容弹窗",
     tabText: "文本",
     tabImage: "图片",
     tabVideo: "视频",
@@ -167,7 +138,6 @@ export const zh: I18nMessages = {
     noteTruncationWarning: "超过 {{maxLength}} 字符的备注将被系统自动截断",
     cancel: "取消",
     create: "创建",
-    creating: "创建中...",
     imagePreview: "图片预览",
     videoPreview: "视频预览",
     clickToPreviewImage: "点击预览图片",
@@ -175,10 +145,8 @@ export const zh: I18nMessages = {
 
   editContent: {
     title: "编辑内容",
-    closeAria: "关闭编辑内容弹窗",
     rapidId: "Rapid ID",
     textPlaceholder: "输入文本内容...",
-    openEditor: "编辑",
     remove: "移除",
     uploadImage: "上传新的图片",
     uploadVideo: "上传新的视频",
@@ -191,13 +159,11 @@ export const zh: I18nMessages = {
     noteTruncationWarning: "超过 {{maxLength}} 字符的备注将被系统自动截断",
     save: "保存",
     cancel: "取消",
-    saving: "保存中...",
     imagePreview: "图片预览",
   },
 
   fullTextEditor: {
     title: "全文编辑器",
-    closeAria: "关闭全文编辑器",
     cancel: "取消",
     save: "保存",
     textTruncationWarning: "超过 {{maxLength}} 字符的文本内容将被系统自动截断",
@@ -215,9 +181,6 @@ export const zh: I18nMessages = {
     warnPermanentPlural: "提醒：删除后这些内容将永久丢失！",
     cancel: "取消",
     confirm: "确认",
-    video: "[视频]",
-    audio: "[音频]",
-    image: "[图片]",
   },
 
   moveContent: {
@@ -229,7 +192,6 @@ export const zh: I18nMessages = {
     noLibrary: "没有可用的库。",
     cancel: "取消",
     move: "移动",
-    moving: "移动中...",
   },
 
   createLibrary: {
@@ -241,7 +203,6 @@ export const zh: I18nMessages = {
     cancel: "取消",
     create: "创建",
     creating: "创建中...",
-    nameTaken: "该名称已使用，请选择其他名称。",
   },
 
   renameLibrary: {
@@ -276,7 +237,6 @@ export const zh: I18nMessages = {
     choosePrompt: "选择一个 Press Insert ZIP 文件：",
     chooseFile: "选择文件",
     noFile: "未选择文件。",
-    detectedFormat: "检测到格式：{{format}}",
     libraries: "{{count}} 个库",
     contents: "{{count}} 项内容",
     incremental: "增量更新：按内容指纹匹配更新 / 新增",
@@ -289,8 +249,6 @@ export const zh: I18nMessages = {
     preparing: "正在准备操作...",
     finished: "操作完成。",
     resetWizard: "返回",
-    exportDialogTitle: "导出 ZIP 文件",
-    exportDefaultName: "press-insert.zip",
     exportCanceled: "导出已取消，未保存文件。",
     exportSuccess: "导出成功。",
     exportFallbackSuccess: "导出成功（回退模式）。",
@@ -316,7 +274,6 @@ export const zh: I18nMessages = {
 
   settings: {
     title: "设置",
-    closeAria: "关闭设置",
     general: "通用设置",
     launchAtStartup: "开机自启",
     launchAtStartupDesc: "登录电脑时自动启动 Press Insert。",
@@ -342,7 +299,6 @@ export const zh: I18nMessages = {
     test: "测试",
     delete: "删除",
     providerName: "提供商名称",
-    pressKey: "快捷键",
     endpoint: "端点",
     apiKey: "API 密钥",
     model: "模型",
@@ -350,19 +306,11 @@ export const zh: I18nMessages = {
     temperature: "温度",
     timeout: "超时（秒）",
     providerType: "提供商类型",
-    selectProviderType: "选择提供商类型",
-    yourEndpoint: "您的端点地址",
-    yourApiKey: "您的 API 密钥",
-    modelName: "模型名称",
-    testConnection: "测试连接",
-    connectionSuccess: "连接成功！",
-    connectionFailed: "连接失败：{{error}}",
     noProviders: "暂无已配置的提供商。",
     providerBindings: "提供商绑定",
     notConfigured: "未配置",
     parameters: "参数",
     translationLanguages: "翻译目标语言",
-    addLanguage: "添加语言",
     toneOutput: "语气 / 输出格式",
     duration: "时长（秒）",
     systemPrompts: "系统提示词",
@@ -377,7 +325,6 @@ export const zh: I18nMessages = {
     viewLicense: "查看许可证",
     activatePro: "激活专业版",
     userGuide: "用户指南",
-    close: "关闭",
     launchAtStartupNotAvailable: "此操作系统不支持开机自启。",
     translationLanguagesDesc: "支持多语言翻译，按从左到右的优先级顺序排列，以逗号分隔。",
     optimizePromptOutputFormat: "提示词优化：输出格式",
@@ -401,8 +348,6 @@ export const zh: I18nMessages = {
     alreadyBound: "此许可证已绑定到其他设备。请先在另一台设备上解除激活，或联系技术支持。",
     enterKeyError: "请输入许可证密钥。",
     proActive: "专业版已在此设备上激活。",
-    willExpire: "许可证将于 {{date}} 过期",
-    insertKeyHint: "输入许可证密钥以激活完整应用。",
   },
 
   upgradePrompt: {
@@ -420,55 +365,15 @@ export const zh: I18nMessages = {
     freeLimit: "免费版限制：{{feature}}",
     freeLimitDesc: "升级到专业版后即可无限制使用此功能。",
     skip: "稍后再说",
-    libraryLimitReached: "已达到自定义库限制（{{current}}/{{limit}}）",
   },
 
   aiActions: {
     title: "AI 动作",
-    closeAria: "关闭 AI 动作",
-    panelTitle: "AI 动作",
-    noFunctions: "未为此操作类型配置 AI 函数。",
-    selectFunction: "选择一个 AI 函数。您也可以在设置中更改提供商绑定。",
-    takeAction: "执行 AI 动作",
-    aiEngine: "AI 引擎",
-    aiDesc: "选择一个函数并提供上下文，让 AI 协助您。",
-    insert: "插入",
-    replace: "替换",
     processing: "处理中...",
     cancel: "取消",
-    selectFunctionTitle: "选择 AI 函数",
-    noFunctionsAvailable: "没有可用的函数。",
     context: "上下文",
-    contextPlaceholder: "输入 AI 上下文...",
     result: "结果",
-    resultPlaceholder: "AI 回复将显示在此处...",
-    copy: "复制",
-    copied: "已复制",
-    error: "错误",
-    noLibrarySelected: "未选择库。请先选择一个库。",
-    provideContext: "请提供 AI 上下文。",
-    savedSuccess: "{{name}} AI 结果已保存，内容已更新。",
-    selectLibraryHint: "在左侧选择一个库，然后选择上面的 AI 函数。",
-    noCustomFunctions: "未配置自定义功能。",
-    selectLibraryDesc: "选择要操作内容的库。",
-    selectFunctionDesc: "选择一个函数开始。",
-    errorDialogTitle: "AI 动作错误",
-    unexpectedErrorTitle: "意外的 AI 动作错误",
-    unexpectedError: "处理请求时出现问题。",
-    unexpectedErrorDesc: "发生意外错误。请重试或联系技术支持。",
     applying: "应用中...",
-    preparingResponse: "准备回复中...",
-    completed: "AI 动作完成。查看以下结果。",
-    funcTranslate: "翻译",
-    funcTranslateDesc: "翻译为目标语言",
-    funcImproveWriting: "写作改进",
-    funcImproveWritingDesc: "改善拼写、语法和清晰度",
-    funcOptimizePrompt: "提示词优化",
-    funcOptimizePromptDesc: "优化提示词以获得更好的 AI 生成结果",
-    funcTikTokScript: "TikTok 脚本",
-    funcTikTokScriptDesc: "生成抖音风格的脚本",
-    funcXPost: "X 推文",
-    funcXPostDesc: "生成 X/Twitter 推文",
   },
 
   inputIndicator: {
@@ -492,23 +397,16 @@ export const zh: I18nMessages = {
     invalidId: "无效 Rapid ID",
     readyToInsert: "准备插入",
     inserting: "插入中...",
-    missing: "缺失",
     comboInsert: "组合插入",
     contentPreview: "组合预览",
     escCancel: "取消",
     backspaceDelete: "删除",
     addMore: "添加更多",
     enterInsert: "插入",
+    notFound: "未找到 Rapid ID",
   },
 
-  insertWindow: { title: "插入窗口", minimalAria: "极简插入窗口" },
-
-  notification: {
-    dismiss: "忽略通知",
-    manualPaste: "需要手动粘贴。请按配置的粘贴快捷键进行粘贴。",
-    failedInsert: "插入内容失败。",
-    resolveFailed: "无法解析 *- 触发器内容。",
-  },
+  notification: { dismiss: "忽略通知" },
 
   tooltip: { createContent: "创建内容" },
 
@@ -527,8 +425,6 @@ export const zh: I18nMessages = {
     valuePlaceholder: "输入 {{variable}} 的值",
     cancel: "取消",
     insert: "插入",
-    inserting: "插入中...",
-    invalidData: "无效的模板数据。",
   },
 
   templateVariablesWindow: {
@@ -539,7 +435,6 @@ export const zh: I18nMessages = {
   },
 
   userGuide: {
-    title: "用户指南",
     step1Title: "使用库组织内容",
     step1Desc: "创建自定义库按主题、项目或工作流组织内容。拖拽内容到不同库快速重新组织。使用左侧的库列表切换库。",
     step2Title: "快速插入基础",
@@ -558,7 +453,6 @@ export const zh: I18nMessages = {
     next: "下一步",
     getStarted: "开始使用",
     hideOnStartup: "下次启动时不显示用户指南",
-    stepIndicator: "第 {{current}} 步，共 {{total}} 步",
   },
 
   previewDialog: {
@@ -596,8 +490,6 @@ export const zh: I18nMessages = {
     tikTokScriptDesc: "自定义系统提示词将覆盖内置提示词。",
     xPost: "X 推文",
     xPostDesc: "自定义系统提示词将覆盖内置提示词。",
-    defaultCustomFuncName: "改写助手",
-    defaultCustomFuncDesc: "用更清晰的措辞重写当前内容，同时保留原意。",
   },
 
   customFunction: {

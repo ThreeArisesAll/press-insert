@@ -3,31 +3,13 @@ export type I18nMessages = typeof en;
 export const en = {
   common: {
     cancel: "Cancel",
-    save: "Save",
     close: "Close",
-    confirm: "Confirm",
-    create: "Create",
     delete: "Delete",
-    edit: "Edit",
-    insert: "Insert",
-    move: "Move",
-    rename: "Rename",
     remove: "Remove",
     retry: "Retry",
-    reset: "Reset",
-    dismiss: "Dismiss",
-    preview: "Preview",
-    search: "Search",
-    filter: "Filter",
-    copy: "Copy",
-    copied: "Copied",
-    loading: "Loading...",
     on: "On",
     off: "Off",
-    ok: "OK",
     none: "None",
-    name: "Name",
-    description: "Description",
   },
 
   app: { title: "Press Insert", version: "v{{version}}" },
@@ -48,11 +30,13 @@ export const en = {
     openUserGuide: "Open User Guide",
     settings: "Settings",
     openSettings: "Open Settings Center",
-    licensePro: "License Status (Pro Activated)",
-    licenseFree: "License Status (Free)",
     licenseStatus: "License Status",
     switchLanguage: "Switch Language",
+    licenseFree: "Free",
+    licensePro: "Pro",
   },
+
+  loading: { spinner: "Loading..." },
 
   windowBehavior: { normal: "Normal", minimizeToTray: "Minimize to Tray", alwaysOnTop: "Always on Top" },
 
@@ -65,9 +49,7 @@ export const en = {
     sectionLabel: "LIBRARIES",
     createLabel: "CREATE",
     createNew: "Create New Library",
-    clipboard: "Clipboard",
     clipboardName: "Clipboard History",
-    dropHere: "Drop here",
     itemsCount: "{{name}} ({{count}} items)",
   },
 
@@ -80,8 +62,6 @@ export const en = {
     noContentsDesc: "Use the button below to create some content for this library.",
     createContent: "Create Content",
   },
-
-  loading: { spinner: "Loading...", content: "Loading content...", libraries: "Loading libraries..." },
 
   search: {
     placeholder: "Search...",
@@ -109,10 +89,7 @@ export const en = {
   searchResults: { noResults: "No matching content found.", contentNotFound: "Content not found." },
 
   contentList: {
-    contentListAria: "Content list",
-    contentItemAria: "Content",
     moving: "Moving content...",
-    failedToLoad: "Failed to load content.",
     failedToMove: "Failed to move content: {{message}}",
     dragFailed: "Drag operation failed: {{message}}",
     fromLibrary: "From: {{libraryName}}",
@@ -133,17 +110,12 @@ export const en = {
     edit: "Edit",
     delete: "Delete",
     moveToLibrary: "Move to Another Library",
-    star: "Toggle starred",
     insert: "Insert",
     aiActions: "AI Actions",
-    videoPrefix: "[Video]",
-    audioPrefix: "[Audio]",
     imagePrefix: "[Image]",
     imagePreview: "Image preview",
     clickToPreviewImage: "Click to preview image",
-    videoPreview: "Video preview",
     clickToPreviewVideo: "Click to preview video",
-    audioPreview: "Audio preview",
     clickToPreviewAudio: "Click to preview audio",
     starTooltip: "Star",
     unstarTooltip: "Unstar",
@@ -152,7 +124,6 @@ export const en = {
 
   createContent: {
     title: "Create Content",
-    closeAria: "Close create content modal",
     tabText: "Text",
     tabImage: "Image",
     tabVideo: "Video",
@@ -169,7 +140,6 @@ export const en = {
     noteTruncationWarning: "Note text exceeding {{maxLength}} characters will be automatically truncated",
     cancel: "Cancel",
     create: "Create",
-    creating: "Creating...",
     imagePreview: "Image preview",
     videoPreview: "Video preview",
     clickToPreviewImage: "Click to preview image",
@@ -177,10 +147,8 @@ export const en = {
 
   editContent: {
     title: "Edit Content",
-    closeAria: "Close edit content modal",
     rapidId: "Rapid ID",
     textPlaceholder: "Enter text content...",
-    openEditor: "Edit",
     remove: "REMOVE",
     uploadImage: "Upload new image",
     uploadVideo: "Upload new video",
@@ -194,13 +162,11 @@ export const en = {
     noteTruncationWarning: "Note text exceeding {{maxLength}} characters will be automatically truncated",
     save: "Save",
     cancel: "Cancel",
-    saving: "Saving...",
     imagePreview: "Image preview",
   },
 
   fullTextEditor: {
     title: "Full Text Editor",
-    closeAria: "Close full text editor",
     cancel: "Cancel",
     save: "Save",
     textTruncationWarning: "Text content exceeding {{maxLength}} characters will be automatically truncated",
@@ -218,9 +184,6 @@ export const en = {
     warnPermanentPlural: "Warning: These contents will be permanently lost after deletion.",
     cancel: "Cancel",
     confirm: "Confirm",
-    video: "[Video]",
-    audio: "[Audio]",
-    image: "[Image]",
   },
 
   moveContent: {
@@ -232,7 +195,6 @@ export const en = {
     noLibrary: "No other library is available.",
     cancel: "Cancel",
     move: "Move",
-    moving: "Moving...",
   },
 
   createLibrary: {
@@ -244,7 +206,6 @@ export const en = {
     cancel: "Cancel",
     create: "Create",
     creating: "Creating...",
-    nameTaken: "This name is already taken. Please choose a different name.",
   },
 
   renameLibrary: {
@@ -279,7 +240,6 @@ export const en = {
     choosePrompt: "Choose a Press Insert ZIP file:",
     chooseFile: "Choose a File",
     noFile: "No file selected.",
-    detectedFormat: "Detected format: {{format}}",
     libraries: "libraries: {{count}}",
     contents: "contents: {{count}}",
     incremental: "Incremental update: match by content fingerprint and update/add",
@@ -292,8 +252,6 @@ export const en = {
     preparing: "Preparing operation...",
     finished: "Operation finished.",
     resetWizard: "Reset Wizard",
-    exportDialogTitle: "Export ZIP Bundle",
-    exportDefaultName: "press-insert.zip",
     exportCanceled: "Export canceled. No file was saved.",
     exportSuccess: "Export completed successfully.",
     exportFallbackSuccess: "Export completed successfully (fallback mode).",
@@ -319,7 +277,6 @@ export const en = {
 
   settings: {
     title: "Settings Center",
-    closeAria: "Close settings",
     general: "General Settings",
     launchAtStartup: "Launch at Startup",
     launchAtStartupDesc: "Automatically start Press Insert when you log in to your computer.",
@@ -346,7 +303,6 @@ export const en = {
     test: "Test",
     delete: "Delete",
     providerName: "Provider Name",
-    pressKey: "Press Key",
     endpoint: "Endpoint",
     apiKey: "API Key",
     model: "Model",
@@ -354,19 +310,11 @@ export const en = {
     temperature: "Temperature",
     timeout: "Timeout (s)",
     providerType: "Provider type",
-    selectProviderType: "Select provider type",
-    yourEndpoint: "Your endpoint",
-    yourApiKey: "Your API key",
-    modelName: "Model name",
-    testConnection: "Test Connection",
-    connectionSuccess: "Connection successful!",
-    connectionFailed: "Connection failed: {{error}}",
     noProviders: "No providers configured yet.",
     providerBindings: "Provider Bindings",
     notConfigured: "Not configured",
     parameters: "Parameters",
     translationLanguages: "Translation Target Languages",
-    addLanguage: "Add language",
     toneOutput: "Tone / Output Format",
     duration: "Duration (seconds)",
     systemPrompts: "System Prompts",
@@ -381,7 +329,6 @@ export const en = {
     viewLicense: "View License",
     activatePro: "Activate Pro",
     userGuide: "User Guide",
-    close: "Close",
     launchAtStartupNotAvailable: "Launch at startup is not available in this OS.",
     translationLanguagesDesc:
       "Multilingual translation is supported, from left to right in priority order, separated by commas.",
@@ -407,8 +354,6 @@ export const en = {
       "This license is already bound to another device. Please deactivate it on the other device first or contact support.",
     enterKeyError: "Please enter a license key.",
     proActive: "Pro is active on this device.",
-    willExpire: "License will expire: {{date}}",
-    insertKeyHint: "Insert your license key and activate the full application.",
   },
 
   upgradePrompt: {
@@ -426,56 +371,16 @@ export const en = {
     freeLimit: "Free version limit: {{feature}}",
     freeLimitDesc: "Use this feature without limits after upgrading to Pro.",
     skip: "Skip for Now",
-    libraryLimitReached: "Custom library limit reached ({{current}}/{{limit}})",
   },
 
   aiActions: {
     title: "AI Actions",
-    closeAria: "Close AI Actions",
-    panelTitle: "AI Action",
-    noFunctions: "No AI functions configured for this action type.",
-    selectFunction: "Select an AI function. You can also change provider bindings in the settings.",
-    takeAction: "Take AI Action",
-    aiEngine: "AI Engine",
-    aiDesc: "Select a function and provide context to let AI assist you.",
-    insert: "Insert",
-    replace: "Replace",
     processing: "Processing...",
     cancel: "Cancel",
-    selectFunctionTitle: "Select AI Function",
-    noFunctionsAvailable: "No functions available.",
     context: "Context",
-    contextPlaceholder: "Enter context for the AI...",
     result: "Result",
-    resultPlaceholder: "AI response will appear here...",
-    copy: "Copy",
-    copied: "Copied",
-    error: "Error",
-    noLibrarySelected: "No library selected. Select a library first.",
-    provideContext: "Please provide context for the AI.",
-    savedSuccess: "{{name}} AI result saved and content updated.",
-    selectLibraryHint: "Select a library on the left, then choose an AI function above.",
-    noCustomFunctions: "No custom functions configured.",
-    selectLibraryDesc: "Select the library whose contents you want to act on.",
-    selectFunctionDesc: "Select a function to get started.",
-    errorDialogTitle: "AI Action Error",
-    unexpectedErrorTitle: "Unexpected AI Action Error",
-    unexpectedError: "Something went wrong while processing the request.",
-    unexpectedErrorDesc: "An unexpected error occurred. Please try again or contact support if the issue persists.",
     applying: "Applying...",
-    preparingResponse: "Preparing response...",
-    completed: "AI Action completed. Review the result below.",
     // Built-in function names
-    funcTranslate: "Translate",
-    funcTranslateDesc: "Translate to a target language",
-    funcImproveWriting: "Improve Writing",
-    funcImproveWritingDesc: "Improve spelling, grammar and clarity",
-    funcOptimizePrompt: "Optimize Prompt",
-    funcOptimizePromptDesc: "Optimize a prompt for better AI results",
-    funcTikTokScript: "TikTok Script",
-    funcTikTokScriptDesc: "Generate a TikTok-style script",
-    funcXPost: "X Post",
-    funcXPostDesc: "Generate an X/Twitter post",
   },
 
   inputIndicator: {
@@ -499,23 +404,16 @@ export const en = {
     invalidId: "Invalid Rapid ID",
     readyToInsert: "READY TO INSERT",
     inserting: "INSERTING...",
-    missing: "MISSING",
     comboInsert: "Combo Insert",
     contentPreview: "Combined Preview",
     escCancel: "CANCEL",
     backspaceDelete: "DELETE",
     addMore: "ADD MORE",
     enterInsert: "INSERT",
+    notFound: "Rapid ID NOT FOUND",
   },
 
-  insertWindow: { title: "Insert Window", minimalAria: "Minimal insert window" },
-
-  notification: {
-    dismiss: "Dismiss notification",
-    manualPaste: "Manual paste required. Press your configured paste shortcut to paste.",
-    failedInsert: "Failed to insert content.",
-    resolveFailed: "Unable to resolve *- trigger content.",
-  },
+  notification: { dismiss: "Dismiss notification" },
 
   tooltip: { createContent: "Create Content" },
 
@@ -534,8 +432,6 @@ export const en = {
     valuePlaceholder: "Enter value for {{variable}}",
     cancel: "Cancel",
     insert: "Insert",
-    inserting: "Inserting...",
-    invalidData: "Invalid template data.",
   },
 
   templateVariablesWindow: {
@@ -546,7 +442,6 @@ export const en = {
   },
 
   userGuide: {
-    title: "User Guide",
     step1Title: "Organize Content with Libraries",
     step1Desc:
       "Create custom libraries to organize your content by topic, project, or workflow. Drag and drop content between libraries to quickly reorganize. Use the library list on the left to switch between libraries.",
@@ -566,7 +461,6 @@ export const en = {
     next: "Next",
     getStarted: "Get Started",
     hideOnStartup: "Don't show User Guide on next startup",
-    stepIndicator: "Step {{current}} of {{total}}",
   },
 
   previewDialog: {
@@ -604,8 +498,6 @@ export const en = {
     tikTokScriptDesc: "Custom system prompt will override the built-in one.",
     xPost: "X Post",
     xPostDesc: "Custom system prompt will override the built-in one.",
-    defaultCustomFuncName: "Rewrite Assistant",
-    defaultCustomFuncDesc: "Rewrite the current content with clearer wording while preserving meaning.",
   },
 
   customFunction: {
