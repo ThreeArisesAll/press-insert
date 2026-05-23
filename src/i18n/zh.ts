@@ -112,7 +112,7 @@ export const zh: I18nMessages = {
   contentItem: {
     edit: "编辑",
     delete: "删除",
-    moveToLibrary: "移动到其他库",
+    moveToLibrary: "移动到其它库",
     insert: "插入",
     aiActions: "AI 动作",
     imagePrefix: "[图片]",
@@ -350,7 +350,7 @@ export const zh: I18nMessages = {
     enterKey: "输入许可证密钥",
     activate: "激活许可证",
     activating: "激活中...",
-    alreadyBound: "此许可证已绑定到其他设备。请先在另一台设备上解除激活，或联系技术支持。",
+    alreadyBound: "此许可证已绑定到其它设备。请先在另一台设备上解除激活，或联系技术支持。",
     enterKeyError: "请输入许可证密钥。",
     proActive: "专业版已在此设备上激活。",
   },
@@ -427,8 +427,8 @@ export const zh: I18nMessages = {
   textarea: { expandEditor: "在全文编辑器中编辑" },
 
   templateVariables: {
-    title: "填充模板变量",
-    description: "填写以下变量。留空则插入空字符串。",
+    title: "模板变量",
+    description: "填写以下变量，留空则插入空字符串。",
     valuePlaceholder: "输入 {{variable}} 的值",
     cancel: "取消",
     insert: "插入",
@@ -443,23 +443,24 @@ export const zh: I18nMessages = {
 
   userGuide: {
     step1Title: "使用库组织内容",
-    step1Desc: "创建自定义库按主题、项目或工作流组织内容。拖拽内容到不同库快速重新组织。使用左侧的库列表切换库。",
-    step2Title: "快速插入基础",
+    step1Desc:
+      "创建自定义库，按主题、项目或工作流高效地组织内容；拖拽内容到其它库可以快速重新组织内容；使用库列表可以快速在不同的库之间切换。",
+    step2Title: "快速插入",
     step2Desc:
-      "按配置的快捷键（默认：Ctrl+Shift+V）打开快速插入窗口。输入 Rapid ID 定位内容，然后按 Enter 插入到当前应用。按 Esc 随时取消。",
-    step3Title: "通过 Rapid ID 快速插入",
+      "每项内容都有全局唯一的 Rapid ID；在应用程序界面中直接输入数字将打开快速插入弹窗；输入 Rapid ID 将定位到对应的内容；按 Enter 键可将内容插入到目标应用；按 Esc 键可随时取消操作。",
+    step3Title: "组合插入",
     step3Desc:
-      "每个内容都有唯一的 Rapid ID 徽章。您也可以分配自定义 Rapid ID 以加快访问速度。只需在快速插入窗口中输入 Rapid ID 并按 Enter 即可立即插入。",
-    step4Title: "使用组合插入编排内容",
+      "在应用程序界面中按 - 键将打开组合插入弹窗；输入 Rapid ID 将定位到对应的内容；按 + 键添加更多 Rapid ID 即可编排多项内容形成组合；按 Backspace 键可以移除最后一项内容；启用自动空格功能可在组合插入项之间自动添加空格作为间隔。",
+    step4Title: "直接插入",
     step4Desc:
-      "输入多个以空格分隔的 Rapid ID 来即时编排内容。按 Enter 依次插入所有项目。使用 + 添加更多，Backspace 移除最后一个条目。在导航栏中启用自动空格可在插入项之间自动添加空格。",
-    step5Title: "使用直接插入",
+      "在任意输入框内输入 *- 将激活直接插入功能，紧接着输入 Rapid ID，然后按 Enter 键即可直接插入对应的内容；直接插入模式同样支持组合插入。",
+    step5Title: "常用的快捷键",
     step5Desc:
-      "点击任意内容直接插入，或中键点击快速插入。右键点击获取更多选项，包括编辑、删除、移动和 AI 动作。按住 Ctrl 点击可多选。",
+      "Ctrl+F：快速定位到搜索框；Ctrl+N：创建内容；Ctrl+Shift+N：创建库；选中内容项后按 Enter 键：插入选中的内容；鼠标中键点击内容卡片：插入内容；按住 Ctrl 点击内容卡片：多选内容项；按住 Shift 拖拽内容卡片：临时禁用排序；Esc：取消操作；Ctrl+Enter：确认操作。",
     previous: "上一步",
     next: "下一步",
-    getStarted: "开始使用",
-    hideOnStartup: "下次启动时不显示用户指南",
+    getStarted: "开始",
+    hideOnStartup: "下次启动时不再显示用户指南",
   },
 
   previewDialog: {
