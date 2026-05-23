@@ -157,7 +157,9 @@ export const CustomFunctionsSection: React.FC<CustomFunctionsSectionProps> = ({ 
       </div>
 
       {customFunctions.length === 0 ?
-        <div className="rounded-md bg-surface p-4 text-xs text-foreground-variant">{t("settings.noProviders")}</div>
+        <div className="rounded-md bg-surface p-4 text-xs text-foreground-variant">
+          {t("settings.noCustomFunctions")}
+        </div>
       : customFunctions.map((customFunction) => {
           // 提取模板变量
           const systemTemplateVariables = extractTemplateVariables(customFunction.system_prompt_template);

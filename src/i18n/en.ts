@@ -324,6 +324,7 @@ export const en = {
     restoreDefault: "Restore Default",
     customFunctions: "Custom Functions",
     addCustomFunction: "Add Custom Function",
+    noCustomFunctions: "Please add a custom function.",
     enabled: "Enabled",
     disabled: "Disabled",
     licenseStatus: "License Status",
