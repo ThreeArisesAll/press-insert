@@ -396,6 +396,7 @@ export const en = {
     notFound: "Rapid ID NOT FOUND",
     contentPreview: "Content Preview",
     contentNotFound: "Content not found",
+    cancelOrContinue: "Cancel or continue typing",
     videoContent: "[Video]",
     audioContent: "[Audio]",
     imageContent: "[Image]",
@@ -416,6 +417,7 @@ export const en = {
     addMore: "ADD MORE",
     enterInsert: "INSERT",
     notFound: "Rapid ID NOT FOUND",
+    cancelOrContinue: "Cancel or continue typing",
   },
 
   notification: { dismiss: "Dismiss notification" },

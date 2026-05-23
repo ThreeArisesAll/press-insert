@@ -188,7 +188,7 @@ export function ComboIndicator({
             `}
           >
             <p className="text-sm font-bold text-destructive">{error}</p>
-            <p className="text-xs text-foreground-variant">{t("comboIndicator.escCancel")}, or continue typing</p>
+            <p className="text-xs text-foreground-variant">{t("comboIndicator.cancelOrContinue")}</p>
           </div>
         )}
 

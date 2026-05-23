@@ -383,12 +383,13 @@ export const zh: I18nMessages = {
 
   inputIndicator: {
     title: "快速插入",
-    invalidId: "无效 Rapid ID",
+    invalidId: "无效的 Rapid ID",
     typingId: "正在输入 Rapid ID...",
     located: "已定位",
     notFound: "未找到 Rapid ID",
     contentPreview: "内容预览",
     contentNotFound: "未找到内容",
+    cancelOrContinue: "取消或者继续输入",
     videoContent: "[视频]",
     audioContent: "[音频]",
     imageContent: "[图片]",
@@ -409,6 +410,7 @@ export const zh: I18nMessages = {
     addMore: "添加更多",
     enterInsert: "插入",
     notFound: "未找到 Rapid ID",
+    cancelOrContinue: "取消或者继续输入",
   },
 
   notification: { dismiss: "忽略通知" },

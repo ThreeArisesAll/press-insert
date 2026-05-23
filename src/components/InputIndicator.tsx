@@ -215,7 +215,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
           `}
           >
             <p className="text-sm text-destructive font-bold">{t("inputIndicator.contentNotFound")}</p>
-            <p className="text-xs text-foreground-variant">{t("inputIndicator.escCancel")}, or continue typing</p>
+            <p className="text-xs text-foreground-variant">{t("inputIndicator.cancelOrContinue")}</p>
           </div>
         )}
 
