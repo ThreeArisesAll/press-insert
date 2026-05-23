@@ -4,13 +4,12 @@ use std::collections::HashMap;
 
 use crate::database::ContentType;
 
-use super::super::copyq::{detect_and_normalize_copyq_payload, detect_copyq_header};
 use super::super::zip::{
     ensure_supported_import_file_extension, looks_like_zip_payload, parse_zip_bundle_payload,
 };
 use super::super::{
     ExportImage, ExportPayload, LegacyPayload, NormalizedContent, NormalizedLibrary,
-    NormalizedPayload, COPYQ_V4_HEADER, EXPORT_FORMAT, EXPORT_VERSION, MAX_IMPORT_SIZE,
+    NormalizedPayload, EXPORT_FORMAT, EXPORT_VERSION, MAX_IMPORT_SIZE,
     MIN_SUPPORTED_EXPORT_VERSION,
 };
 use super::decode::{decode_audio_payload, decode_image_payload, decode_video_payload};
@@ -25,9 +24,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_import_input(
         .filter(|value| !value.is_empty())
         .is_some()
     {
-        return Err(
-            "JSON import is no longer supported. Please import a .zip or .cpq file.".to_string(),
-        );
+        return Err("JSON import is no longer supported. Please import a .zip file.".to_string());
     }
 
     if let Some(encoded) = file_data_base64 {
@@ -42,31 +39,19 @@ pub(in crate::data_exchange) fn detect_and_normalize_import_input(
             .decode(trimmed.as_bytes())
             .map_err(|e| format!("Invalid import file base64 content: {}", e))?;
 
-        if let Some(header) = detect_copyq_header(&bytes) {
-            if header.as_slice() == COPYQ_V4_HEADER {
-                return detect_and_normalize_copyq_payload(&bytes);
-            }
-            if header.starts_with(b"CopyQ v") {
-                return Err(
-                    "Unsupported CopyQ export version. Only CopyQ v4 exports are supported."
-                        .to_string(),
-                );
-            }
-        }
-
         if looks_like_zip_payload(&bytes) {
             let (json_text, assets) = parse_zip_bundle_payload(&bytes)?;
             return detect_and_normalize_payload_with_assets(&json_text, Some(&assets));
         }
 
         return Err(
-            "Unsupported import file content. Please import a Press Insert .zip bundle or a CopyQ .cpq export."
+            "Unsupported import file content. Please import a Press Insert .zip bundle."
                 .to_string(),
         );
     }
 
     Err(format!(
-        "Import file content is required{}. Please choose a .zip or .cpq file.",
+        "Import file content is required{}. Please choose a .zip file.",
         file_name
             .map(|name| format!(" for '{}'", name))
             .unwrap_or_default()
@@ -378,8 +363,5 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
         });
     }
 
-    Err(
-        "Unsupported import format. Expected Press Insert ZIP manifest or CopyQ .cpq export"
-            .to_string(),
-    )
+    Err("Unsupported import format. Expected Press Insert ZIP manifest".to_string())
 }

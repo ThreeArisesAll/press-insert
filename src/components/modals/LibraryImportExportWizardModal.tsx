@@ -259,8 +259,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       try {
         const lowerName = file.name.toLowerCase();
         const isZipFile = lowerName.endsWith(".zip");
-        const isCpqFile = lowerName.endsWith(".cpq");
-        if (!isZipFile && !isCpqFile) {
+        if (!isZipFile) {
           setError(t("libraryImportExport.importError"));
           return;
         }
@@ -404,7 +403,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
           <input
             id="library-import-file-input"
             type="file"
-            accept=".zip,.cpq,application/zip,application/octet-stream"
+            accept=".zip,application/zip"
             className="sr-only"
             onChange={(event) => {
               const file = event.target.files?.[0];

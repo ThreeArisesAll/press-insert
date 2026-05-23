@@ -32,12 +32,12 @@ pub(super) fn ensure_supported_import_file_extension(
         return Ok(());
     };
 
-    if has_file_extension(name, "zip") || has_file_extension(name, "cpq") {
+    if has_file_extension(name, "zip") {
         return Ok(());
     }
 
     Err(format!(
-        "Unsupported import file '{}'. Only .zip and .cpq files are supported.",
+        "Unsupported import file '{}'. Only .zip files are supported.",
         name
     ))
 }

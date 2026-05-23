@@ -12,7 +12,6 @@ mod events;
 use self::events::*;
 mod db;
 use self::db::*;
-mod copyq;
 mod import;
 mod zip;
 use import::*;
@@ -30,8 +29,6 @@ use ::zip::ZipWriter;
 #[cfg(test)]
 use base64::{engine::general_purpose::STANDARD as BASE64_ENGINE, Engine as _};
 #[cfg(test)]
-use copyq::detect_and_normalize_copyq_payload;
-#[cfg(test)]
 use rusqlite::Connection;
 #[cfg(test)]
 use zip::*;
@@ -46,15 +43,6 @@ const FAILED_EVENT: &str = "data-transfer://failed";
 const MISSING_IMAGE_SENTINEL: &str = "missing-image";
 const MISSING_VIDEO_SENTINEL: &str = "missing-video";
 const MISSING_AUDIO_SENTINEL: &str = "missing-audio";
-const COPYQ_FORMAT: &str = "copyq";
-const COPYQ_V4_HEADER: &[u8] = b"CopyQ v4";
-const COPYQ_ITEM_VERSION_V2: i32 = -2;
-const COPYQ_VARIANT_MAP: u32 = 8;
-const COPYQ_VARIANT_STRING: u32 = 10;
-const COPYQ_VARIANT_STRING_LIST: u32 = 11;
-const COPYQ_VARIANT_BYTE_ARRAY: u32 = 12;
-const COPYQ_MIME_NOTES: &str = "application/x-copyq-item-notes";
-const COPYQ_FILE_PREFIX: &str = "FILE:";
 const EXPORT_BUNDLE_MANIFEST_FILE: &str = "press-insert-custom-libraries.json";
 const EXPORT_BUNDLE_MEDIA_DIR: &str = "media";
 const IMPORTED_MEDIA_DIR_NAME: &str = "imported_media";
@@ -1208,11 +1196,11 @@ mod tests {
     }
 
     #[test]
-    fn detect_and_normalize_import_input_rejects_non_zip_cpq_extension() {
+    fn detect_and_normalize_import_input_rejects_non_zip_extension() {
         let encoded = BASE64_ENGINE.encode(b"hello");
         let error = detect_and_normalize_import_input(None, Some("legacy.json"), Some(&encoded))
-            .expect_err("non zip/cpq extension should fail");
-        assert!(error.contains("Only .zip and .cpq files are supported"));
+            .expect_err("non zip extension should fail");
+        assert!(error.contains("Only .zip files are supported"));
     }
 
     #[test]
@@ -1410,217 +1398,6 @@ mod tests {
                 &fallback_dir
             ),
             "different restore path should force rewrite"
-        );
-    }
-
-    #[derive(Clone)]
-    enum TestCopyQVariant {
-        String(String),
-        StringList(Vec<String>),
-        ByteArray(Vec<u8>),
-    }
-
-    fn copyq_test_write_u8(output: &mut Vec<u8>, value: u8) {
-        output.push(value);
-    }
-
-    fn copyq_test_write_u32(output: &mut Vec<u8>, value: u32) {
-        output.extend_from_slice(&value.to_be_bytes());
-    }
-
-    fn copyq_test_write_i32(output: &mut Vec<u8>, value: i32) {
-        output.extend_from_slice(&value.to_be_bytes());
-    }
-
-    fn copyq_test_write_qbyte_array(output: &mut Vec<u8>, bytes: &[u8]) {
-        copyq_test_write_u32(output, bytes.len() as u32);
-        output.extend_from_slice(bytes);
-    }
-
-    fn copyq_test_write_qstring(output: &mut Vec<u8>, value: &str) {
-        let utf16: Vec<u16> = value.encode_utf16().collect();
-        copyq_test_write_u32(output, (utf16.len() * 2) as u32);
-        for unit in utf16 {
-            output.extend_from_slice(&unit.to_be_bytes());
-        }
-    }
-
-    fn copyq_test_compress_mime(mime: &str) -> String {
-        let mappings = [
-            ("application/x-copyq-item-window-title", 1),
-            (COPYQ_MIME_NOTES, 2),
-            ("application/x-copyq-", 3),
-            ("text/plain", 4),
-            ("text/html", 5),
-            ("text/uri-list", 6),
-            ("image/", 7),
-            ("text/", 8),
-            ("application/", 9),
-            ("audio/", 10),
-            ("video/", 11),
-        ];
-
-        for (prefix, id) in mappings {
-            if let Some(suffix) = mime.strip_prefix(prefix) {
-                return format!("{:x}{}", id, suffix);
-            }
-        }
-
-        format!("0{}", mime)
-    }
-
-    fn copyq_test_write_qvariant(output: &mut Vec<u8>, value: &TestCopyQVariant) {
-        match value {
-            TestCopyQVariant::String(value) => {
-                copyq_test_write_u32(output, COPYQ_VARIANT_STRING);
-                copyq_test_write_u8(output, 0);
-                copyq_test_write_qstring(output, value);
-            }
-            TestCopyQVariant::StringList(values) => {
-                copyq_test_write_u32(output, COPYQ_VARIANT_STRING_LIST);
-                copyq_test_write_u8(output, 0);
-                copyq_test_write_u32(output, values.len() as u32);
-                for value in values {
-                    copyq_test_write_qstring(output, value);
-                }
-            }
-            TestCopyQVariant::ByteArray(bytes) => {
-                copyq_test_write_u32(output, COPYQ_VARIANT_BYTE_ARRAY);
-                copyq_test_write_u8(output, 0);
-                copyq_test_write_qbyte_array(output, bytes);
-            }
-        }
-    }
-
-    fn copyq_test_write_qvariant_map(output: &mut Vec<u8>, entries: &[(String, TestCopyQVariant)]) {
-        copyq_test_write_u32(output, entries.len() as u32);
-        for (key, value) in entries {
-            copyq_test_write_qstring(output, key);
-            copyq_test_write_qvariant(output, value);
-        }
-    }
-
-    fn build_copyq_test_model(items: &[Vec<(String, Vec<u8>)>]) -> Vec<u8> {
-        let mut output = Vec::new();
-        copyq_test_write_i32(&mut output, items.len() as i32);
-
-        for item in items {
-            copyq_test_write_i32(&mut output, COPYQ_ITEM_VERSION_V2);
-            copyq_test_write_i32(&mut output, item.len() as i32);
-            for (mime, bytes) in item {
-                copyq_test_write_qstring(&mut output, &copyq_test_compress_mime(mime));
-                copyq_test_write_u8(&mut output, 0);
-                copyq_test_write_qbyte_array(&mut output, bytes);
-            }
-        }
-
-        output
-    }
-
-    fn build_copyq_test_payload(tabs: &[(String, Vec<Vec<(String, Vec<u8>)>>)]) -> Vec<u8> {
-        let mut output = Vec::new();
-        copyq_test_write_qbyte_array(&mut output, COPYQ_V4_HEADER);
-        copyq_test_write_qvariant_map(
-            &mut output,
-            &[(
-                "tabs".to_string(),
-                TestCopyQVariant::StringList(tabs.iter().map(|(name, _)| name.clone()).collect()),
-            )],
-        );
-
-        for (tab_name, items) in tabs {
-            let tab_model = build_copyq_test_model(items);
-            copyq_test_write_qvariant_map(
-                &mut output,
-                &[
-                    (
-                        "data".to_string(),
-                        TestCopyQVariant::ByteArray(tab_model.clone()),
-                    ),
-                    (
-                        "name".to_string(),
-                        TestCopyQVariant::String(tab_name.clone()),
-                    ),
-                ],
-            );
-        }
-
-        output
-    }
-
-    #[test]
-    fn detect_and_normalize_copyq_v4_payload() {
-        let payload = build_copyq_test_payload(&[
-            (
-                "Snippets".to_string(),
-                vec![
-                    vec![
-                        ("text/plain".to_string(), b"hello from copyq".to_vec()),
-                        ("text/html".to_string(), b"<b>hello</b>".to_vec()),
-                    ],
-                    vec![
-                        ("image/png".to_string(), b"\x89PNG\r\n\x1a\nimage".to_vec()),
-                        (COPYQ_MIME_NOTES.to_string(), b"copied note".to_vec()),
-                    ],
-                ],
-            ),
-            (
-                "Links".to_string(),
-                vec![vec![(
-                    "text/plain;charset=utf-8".to_string(),
-                    "https://example.com".as_bytes().to_vec(),
-                )]],
-            ),
-        ]);
-
-        let normalized =
-            detect_and_normalize_copyq_payload(&payload).expect("CopyQ payload should parse");
-
-        assert_eq!(normalized.detected_format, COPYQ_FORMAT);
-        assert_eq!(normalized.version, Some(4));
-        assert_eq!(normalized.libraries.len(), 2);
-        assert_eq!(normalized.libraries[0].name, "Snippets");
-        assert_eq!(normalized.libraries[1].name, "Links");
-        assert_eq!(normalized.libraries[0].contents.len(), 2);
-        assert_eq!(normalized.libraries[1].contents.len(), 1);
-
-        let text_item = &normalized.libraries[0].contents[0];
-        assert_eq!(text_item.content_type, ContentType::Text);
-        assert_eq!(text_item.text_value.as_deref(), Some("hello from copyq"));
-
-        let image_item = &normalized.libraries[0].contents[1];
-        assert_eq!(image_item.content_type, ContentType::Image);
-        assert_eq!(image_item.note_text.as_deref(), Some("copied note"));
-        assert_eq!(
-            image_item
-                .image
-                .as_ref()
-                .and_then(|value| value.mime.as_deref()),
-            Some("image/png")
-        );
-
-        let link_item = &normalized.libraries[1].contents[0];
-        assert_eq!(link_item.content_type, ContentType::Text);
-        assert_eq!(link_item.text_value.as_deref(), Some("https://example.com"));
-    }
-
-    #[test]
-    fn detect_and_normalize_import_input_accepts_copyq_base64() {
-        let payload = build_copyq_test_payload(&[(
-            "Clipboard".to_string(),
-            vec![vec![("text/plain".to_string(), b"copied".to_vec())]],
-        )]);
-        let encoded = BASE64_ENGINE.encode(payload);
-
-        let normalized =
-            detect_and_normalize_import_input(None, Some("export.cpq"), Some(&encoded))
-                .expect("CopyQ base64 input should parse");
-
-        assert_eq!(normalized.detected_format, COPYQ_FORMAT);
-        assert_eq!(normalized.libraries.len(), 1);
-        assert_eq!(
-            normalized.libraries[0].contents[0].text_value.as_deref(),
-            Some("copied")
         );
     }
 }

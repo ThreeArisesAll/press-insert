@@ -243,41 +243,8 @@ describe("LibraryImportExportWizardModal", () => {
     const file = new File([new Uint8Array([0x7b, 0x7d])], "wrong.json", { type: "application/json" });
     fireEvent.change(input, { target: { files: [file] } });
 
-    expect(
-      await screen.findByText("Unsupported import file type. Please choose a .zip or .cpq file."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Unsupported import file type. Please choose a .zip file.")).toBeInTheDocument();
     expect(mockDetectImportJsonFormat).not.toHaveBeenCalled();
-  });
-
-  it("detects and imports CopyQ .cpq files as binary payloads", async () => {
-    const onImportFinished = vi.fn().mockResolvedValue(undefined);
-    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} onImportFinished={onImportFinished} />);
-
-    fireEvent.click(screen.getByRole("button", { name: /import file/i }));
-
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File([new Uint8Array([0, 1, 2, 3])], "export.cpq", { type: "application/octet-stream" });
-    fireEvent.change(input, { target: { files: [file] } });
-
-    await waitFor(() => {
-      expect(mockDetectImportJsonFormat).toHaveBeenCalledTimes(1);
-    });
-
-    const detectionPayload = mockDetectImportJsonFormat.mock.calls[0][0];
-    expect(detectionPayload).toMatchObject({ fileName: "export.cpq" });
-    expect(detectionPayload.fileDataBase64).toBe("AAECAw==");
-
-    fireEvent.click(await screen.findByRole("button", { name: /^import$/i }));
-
-    await waitFor(() => {
-      expect(mockImportCustomLibrariesJson).toHaveBeenCalledTimes(1);
-    });
-
-    expect(mockImportCustomLibrariesJson).toHaveBeenCalledWith(
-      { fileName: "export.cpq", fileDataBase64: "AAECAw==" },
-      "incremental",
-    );
-    expect(onImportFinished).toHaveBeenCalledTimes(1);
   });
 
   it("unsubscribes all listeners when modal closes", async () => {
