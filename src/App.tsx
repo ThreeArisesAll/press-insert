@@ -617,11 +617,13 @@ const App = () => {
             windowBehavior={windowBehavior}
             autoAppendComboSpace={autoAppendComboSpace}
             contentItemTooltipEnabled={contentItemTooltipEnabled}
+            soundEnabled={soundEnabled}
             isPremium={isPremium}
             onThemeChange={handleThemeChange}
             onWindowBehaviorChange={handleWindowBehaviorChange}
             onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
             onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
+            onToggleSoundEnabled={() => setSoundEnabled(!soundEnabled)}
             onUserGuideClick={handleOpenUserGuide}
             onLicenseClick={openLicenseManager}
             onOpenSettings={openSettingsCenter}

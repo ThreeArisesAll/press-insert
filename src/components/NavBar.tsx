@@ -11,6 +11,8 @@ import {
   Monitor,
   Moon,
   Settings,
+  SoundOff,
+  SoundOn,
   Sun,
   UserGuide,
   WindowAlwaysOnTop,
@@ -51,11 +53,13 @@ export interface NavBarProps {
   windowBehavior: WindowBehavior;
   autoAppendComboSpace: boolean;
   contentItemTooltipEnabled: boolean;
+  soundEnabled: boolean;
   isPremium: boolean;
   onThemeChange: (theme: ThemeMode) => void;
   onWindowBehaviorChange: (behavior: WindowBehavior) => void;
   onToggleAutoAppendComboSpace: () => void;
   onToggleContentItemTooltip: () => void;
+  onToggleSoundEnabled: () => void;
   onUserGuideClick: () => void;
   onLicenseClick: () => void;
   onOpenSettings: () => void;
@@ -70,11 +74,13 @@ export const NavBar: React.FC<NavBarProps> = ({
   windowBehavior,
   autoAppendComboSpace,
   contentItemTooltipEnabled,
+  soundEnabled,
   isPremium,
   onThemeChange,
   onWindowBehaviorChange,
   onToggleAutoAppendComboSpace,
   onToggleContentItemTooltip,
+  onToggleSoundEnabled,
   onUserGuideClick,
   onLicenseClick,
   onOpenSettings,
@@ -230,6 +236,22 @@ export const NavBar: React.FC<NavBarProps> = ({
             aria-label={t("nav.toggleTheme")}
           >
             {getThemeIcon()}
+          </button>
+        </Tooltip>
+
+        <Tooltip content={soundEnabled ? t("nav.soundOn") : t("nav.soundOff")} placement="bottom">
+          <button
+            type="button"
+            onClick={onToggleSoundEnabled}
+            onFocus={blurOnFocus}
+            onMouseDown={blurAfterClick}
+            className={`${NAV_ICON_BUTTON_CLASS} ${soundEnabled ? "text-primary" : "text-foreground"}`}
+            aria-label={t("nav.toggleSound")}
+            aria-pressed={soundEnabled}
+          >
+            {soundEnabled ?
+              <SoundOn className="w-4 h-4" />
+            : <SoundOff className="w-4 h-4" />}
           </button>
         </Tooltip>
 
