@@ -48,7 +48,7 @@ function getRapidIds(comboState: ComboState, selectedIds: number[], currentIdBuf
   return confirmedIds;
 }
 
-function getStatusText(isError: boolean, t: (key: string) => string): string {
+function getStatusText(isError: boolean, t: (key: string, params?: Record<string, string | number>) => string): string {
   return isError ? t("comboIndicator.invalidId") : t("comboIndicator.title");
 }
 
@@ -57,7 +57,7 @@ function getStatusSubtext(
   isError: boolean,
   selectedCount: number,
   error: string | null,
-  t: (key: string) => string,
+  t: (key: string, params?: Record<string, string | number>) => string,
 ): string {
   if (isError) {
     return t("comboIndicator.notFound");
@@ -65,7 +65,7 @@ function getStatusSubtext(
 
   switch (comboState) {
     case "combo-input":
-      return `${t("comboIndicator.comboInsert").toUpperCase()} INPUT... (${selectedCount} ITEMS)`;
+      return t("comboIndicator.comboInsert", { count: selectedCount });
     case "assemble":
       return t("comboIndicator.readyToInsert");
     case "insert":

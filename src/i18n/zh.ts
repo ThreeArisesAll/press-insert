@@ -403,7 +403,7 @@ export const zh: I18nMessages = {
     invalidId: "无效的 Rapid ID",
     readyToInsert: "准备插入",
     inserting: "插入中...",
-    comboInsert: "组合插入",
+    comboInsert: "组合插入 {{count}} 条内容",
     contentPreview: "组合预览",
     escCancel: "取消",
     backspaceDelete: "修改输入",

@@ -410,7 +410,7 @@ export const en = {
     invalidId: "Invalid Rapid ID",
     readyToInsert: "READY TO INSERT",
     inserting: "INSERTING...",
-    comboInsert: "Combo Insert",
+    comboInsert: "COMBO INSERT {{count}} CONTENTS",
     contentPreview: "Combined Preview",
     escCancel: "CANCEL",
     backspaceDelete: "DELETE",
