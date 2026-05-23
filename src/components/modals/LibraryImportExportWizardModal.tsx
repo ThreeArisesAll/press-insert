@@ -196,7 +196,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     try {
       const selectedPath = await save({
         title: "Export ZIP Bundle",
-        defaultPath: "press-insert-custom-libraries.zip",
+        defaultPath: "press-insert.zip",
         filters: [{ name: "ZIP", extensions: ["zip"] }],
       });
       if (typeof selectedPath !== "string" || !selectedPath.trim()) {

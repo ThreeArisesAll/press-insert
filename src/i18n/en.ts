@@ -292,7 +292,7 @@ export const en = {
     finished: "Operation finished.",
     resetWizard: "Reset Wizard",
     exportDialogTitle: "Export ZIP Bundle",
-    exportDefaultName: "press-insert-custom-libraries.zip",
+    exportDefaultName: "press-insert.zip",
     exportCanceled: "Export canceled. No file was saved.",
     exportSuccess: "Export completed successfully.",
     exportFallbackSuccess: "Export completed successfully (fallback mode).",

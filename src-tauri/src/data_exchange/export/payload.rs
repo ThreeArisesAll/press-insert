@@ -281,10 +281,7 @@ pub(in crate::data_exchange) fn build_export_payload(
 
     Ok(ExportCustomLibrariesJsonResult {
         json_data,
-        file_name: format!(
-            "press-insert-custom-libraries-{}.json",
-            Utc::now().format("%Y%m%d-%H%M%S")
-        ),
+        file_name: format!("press-insert-{}.json", Utc::now().format("%Y%m%d-%H%M%S")),
         library_count,
         content_count: exported_content_count,
         image_count,

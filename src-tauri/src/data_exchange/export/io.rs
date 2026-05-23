@@ -107,8 +107,5 @@ pub(in crate::data_exchange) fn write_export_json_atomic(
 }
 
 pub(in crate::data_exchange) fn build_export_file_name() -> String {
-    format!(
-        "press-insert-custom-libraries-{}.zip",
-        Utc::now().format("%Y%m%d-%H%M%S")
-    )
+    format!("press-insert-{}.zip", Utc::now().format("%Y%m%d-%H%M%S"))
 }
