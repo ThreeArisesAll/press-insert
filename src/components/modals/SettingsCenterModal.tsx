@@ -243,6 +243,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           />
           <SegmentedControl
             label={t("settings.windowMode")}
+            description={t("settings.windowModeDesc")}
             options={windowBehaviorOptions}
             value={windowBehavior}
             onChange={onWindowBehaviorChange}
@@ -265,7 +266,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         {/* 外观设置 */}
         <ModalSection className={STYLES.section}>
           <h3 className="font-semibold text-foreground">{t("settings.appearance")}</h3>
-          <SegmentedControl label={t("settings.theme")} options={themeOptions} value={theme} onChange={onThemeChange} />
+          <SegmentedControl
+            label={t("settings.theme")}
+            description={t("settings.themeDesc")}
+            options={themeOptions}
+            value={theme}
+            onChange={onThemeChange}
+          />
           <SettingsSwitchRow
             title={t("settings.tooltips")}
             description={t("settings.tooltipsDesc")}

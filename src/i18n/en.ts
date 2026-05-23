@@ -280,6 +280,7 @@ export const en = {
     launchAtStartupDesc: "Automatically start Press Insert when you log in to your computer.",
     behavior: "Behavior",
     windowMode: "Window Mode",
+    windowModeDesc: "Control how the main window behaves - normal window, minimize to tray, or stay always on top.",
     pasteShortcut: "Paste Shortcut",
     pasteShortcutDesc:
       "Set to Ctrl+Shift+V when the target app accepts paste via terminal-style shortcuts instead of standard Ctrl+V.",
@@ -289,6 +290,7 @@ export const en = {
     soundEffectsDesc: "Play sound cues on key operation successes or failures.",
     appearance: "Appearance",
     theme: "Theme",
+    themeDesc: "Choose Light, Dark, or follow system appearance setting.",
     tooltips: "Content Preview",
     tooltipsDesc: "Preview content and notes in tooltips.",
     dataManagement: "Data Management",
