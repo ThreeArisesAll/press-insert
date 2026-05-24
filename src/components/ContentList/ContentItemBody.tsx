@@ -208,6 +208,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const [rapidIdInput, setRapidIdInput] = useState("");
     const rapidIdInputRef = useRef<HTMLInputElement>(null);
     const currentRapidId = getContentRapidId(content);
+    const MAX_RAPID_ID = 9999999999999999;
 
     const handleRapidIdClick = useCallback(() => {
       if (!isPremium) {
@@ -222,7 +223,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       const trimmed = rapidIdInput.trim();
       const parsed = parseInt(trimmed, 10);
 
-      if (!trimmed || isNaN(parsed) || parsed <= 0) {
+      if (!trimmed || isNaN(parsed) || parsed <= 0 || parsed > MAX_RAPID_ID) {
         useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdInvalid"), type: "error" });
         setRapidIdInput(String(currentRapidId));
         setIsEditingRapidId(false);
@@ -276,6 +277,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
     const handleRapidIdInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
       const value = e.target.value.replace(/[^0-9]/g, "");
+      if (value && parseInt(value, 10) > MAX_RAPID_ID) return;
       setRapidIdInput(value);
     }, []);
 

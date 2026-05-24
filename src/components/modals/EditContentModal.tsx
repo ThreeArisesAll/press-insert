@@ -199,6 +199,7 @@ export function EditContentModal(): React.JSX.Element | null {
   const [isAudioPreviewDialogOpen, setIsAudioPreviewDialogOpen] = useState(false);
   const [previewAudioSrc, setPreviewAudioSrc] = useState<string>("");
   const [rapidIdInput, setRapidIdInput] = useState<string>("");
+  const MAX_RAPID_ID = 9999999999999999;
   const isPremium = useAppStore((state) => state.isPremium);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -442,7 +443,12 @@ export function EditContentModal(): React.JSX.Element | null {
       if (isPremium) {
         const parsedRapidId = parseInt(rapidIdInput.trim(), 10);
         const currentRapidId = getContentRapidId(editingContent);
-        if (!isNaN(parsedRapidId) && parsedRapidId > 0 && parsedRapidId !== currentRapidId) {
+        if (
+          !isNaN(parsedRapidId) &&
+          parsedRapidId > 0 &&
+          parsedRapidId <= MAX_RAPID_ID &&
+          parsedRapidId !== currentRapidId
+        ) {
           if (isDesktopApp) {
             try {
               const rapidIdResult = await invoke<Content>("update_content_rapid_id", {
@@ -468,7 +474,10 @@ export function EditContentModal(): React.JSX.Element | null {
           } else {
             updatedWithRapidId = { ...updatedWithRapidId, rapid_id: parsedRapidId, updated_at: Date.now() };
           }
-        } else if (rapidIdInput.trim() && (isNaN(parsedRapidId) || parsedRapidId <= 0)) {
+        } else if (
+          rapidIdInput.trim() &&
+          (isNaN(parsedRapidId) || parsedRapidId <= 0 || parsedRapidId > MAX_RAPID_ID)
+        ) {
           useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdInvalid"), type: "error" });
           setRapidIdInput(String(currentRapidId));
           return;
@@ -617,12 +626,13 @@ export function EditContentModal(): React.JSX.Element | null {
                 value={rapidIdInput}
                 onChange={(e) => {
                   const value = e.target.value.replace(/[^0-9]/g, "");
+                  if (value && parseInt(value, 10) > MAX_RAPID_ID) return;
                   setRapidIdInput(value);
                 }}
                 onBlur={async () => {
                   const parsed = parseInt(rapidIdInput.trim(), 10);
                   const currentRapidId = getContentRapidId(editingContent);
-                  if (!rapidIdInput.trim() || isNaN(parsed) || parsed <= 0) {
+                  if (!rapidIdInput.trim() || isNaN(parsed) || parsed <= 0 || parsed > MAX_RAPID_ID) {
                     setRapidIdInput(String(currentRapidId));
                     return;
                   }

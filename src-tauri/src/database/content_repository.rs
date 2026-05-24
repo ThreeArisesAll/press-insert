@@ -586,6 +586,14 @@ impl Database {
             ));
         }
 
+        const MAX_RAPID_ID: i64 = 9_999_999_999_999_999;
+        if input.rapid_id > MAX_RAPID_ID {
+            return Err(rusqlite::Error::InvalidParameterName(format!(
+                "Rapid ID must not exceed {}",
+                MAX_RAPID_ID
+            )));
+        }
+
         let existing: Option<i64> = self
             .conn
             .query_row(

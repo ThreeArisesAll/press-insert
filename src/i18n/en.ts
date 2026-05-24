@@ -165,7 +165,7 @@ export const en = {
     imagePreview: "Image preview",
     rapidIdPlaceholder: "Enter Rapid ID",
     rapidIdInUse: "Rapid ID {{id}} is already in use",
-    rapidIdInvalid: "Rapid ID must be a positive integer",
+    rapidIdInvalid: "Rapid ID must be between 1 and 9999999999999999",
     rapidIdProFeature: "Custom Rapid ID is a Pro feature",
   },
 
