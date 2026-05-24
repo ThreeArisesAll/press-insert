@@ -674,8 +674,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               onKeyDown={handleRapidIdKeyDown}
               onBlur={handleRapidIdBlur}
               onFocus={(e) => e.target.select()}
-              className="bg-background text-sm text-foreground text-center perfect-flat font-semibold"
-              style={{ width: `${Math.max(4, rapidIdInput.length + 2)}ch` }}
+              className="bg-background text-sm text-foreground text-center perfect-flat font-semibold [field-sizing:content] min-w-[4ch]"
+              size={Math.max(2, rapidIdInput.length || 1)}
               autoFocus
               onClick={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}

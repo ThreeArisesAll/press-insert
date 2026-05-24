@@ -658,8 +658,8 @@ export function EditContentModal(): React.JSX.Element | null {
                   }
                 }}
                 onFocus={(e) => e.target.select()}
-                className="px-1.5 py-0.5 rounded-md bg-background text-sm text-foreground text-center perfect-flat font-semibold"
-                style={{ width: `${Math.max(4, rapidIdInput.length + 2)}ch` }}
+                className="px-1.5 py-0.5 rounded-md bg-background text-sm text-foreground text-center perfect-flat font-semibold [field-sizing:content] min-w-[4ch]"
+                size={Math.max(2, rapidIdInput.length || 1)}
               />
             : <span
                 className="cursor-pointer"

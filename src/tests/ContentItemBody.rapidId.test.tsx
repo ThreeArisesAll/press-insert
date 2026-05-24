@@ -565,7 +565,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     expect(input.value).toBe("0");
   });
 
-  it("applies dynamic width style based on input length", () => {
+  it("applies field-sizing:content and dynamic size attribute based on input length", () => {
     const { container } = render(
       <div data-content-id="1">
         <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
@@ -576,16 +576,18 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.click(rapidIdSpan!);
 
     const input = container.querySelector("input") as HTMLInputElement;
-    expect(input.style.width).toBe(`${Math.max(4, "42".length + 2)}ch`);
+    expect(input.className).toContain("[field-sizing:content]");
+    expect(input.className).toContain("min-w-[4ch]");
+    expect(input.size).toBe(Math.max(2, "42".length));
 
     fireEvent.change(input, { target: { value: "999" } });
-    expect(input.style.width).toBe(`${Math.max(4, "999".length + 2)}ch`);
+    expect(input.size).toBe(Math.max(2, "999".length));
 
     fireEvent.change(input, { target: { value: "1" } });
-    expect(input.style.width).toBe(`${Math.max(4, "1".length + 2)}ch`);
+    expect(input.size).toBe(Math.max(2, "1".length));
   });
 
-  it("applies minimum 4ch width for single digit Rapid ID", () => {
+  it("applies minimum 4ch width via CSS class for single digit Rapid ID", () => {
     const { container } = render(
       <div data-content-id="1">
         <BaseContentItemBody content={createContent({ rapid_id: 1 })} {...commonBodyProps()} />
@@ -596,10 +598,11 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.click(rapidIdSpan!);
 
     const input = container.querySelector("input") as HTMLInputElement;
-    expect(input.style.width).toBe("4ch");
+    expect(input.className).toContain("min-w-[4ch]");
+    expect(input.size).toBe(Math.max(2, "1".length));
   });
 
-  it("expands width for long Rapid ID input", () => {
+  it("expands size attribute for long Rapid ID input", () => {
     const { container } = render(
       <div data-content-id="1">
         <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
@@ -611,6 +614,6 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const input = container.querySelector("input") as HTMLInputElement;
     fireEvent.change(input, { target: { value: "9007199254740991" } });
-    expect(input.style.width).toBe(`${Math.max(4, "9007199254740991".length + 2)}ch`);
+    expect(input.size).toBe(Math.max(2, "9007199254740991".length));
   });
 });
