@@ -4,6 +4,7 @@ import {
   getContents,
   toggleContentStar,
   updateContent,
+  updateContentRapidId,
   deleteContent,
   moveContentToLibrary,
   reorderContents,
@@ -87,6 +88,78 @@ describe("tauri API content operations", () => {
       mockInvoke.mockRejectedValueOnce(new Error("Position update failed"));
 
       await expect(updateContent(1, { position: 5 })).rejects.toThrow("Position update failed");
+    });
+
+    it("calls update_content_rapid_id when rapid_id is provided", async () => {
+      const existingContent = createTestContent({ id: 3, rapid_id: 1 });
+      const rapidIdUpdatedContent = { ...existingContent, rapid_id: 42, updated_at: existingContent.updated_at + 1 };
+
+      mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(rapidIdUpdatedContent);
+
+      const result = await updateContent(3, { rapid_id: 42 });
+
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 3, rapid_id: 42 } });
+      expect(result.rapid_id).toBe(42);
+    });
+
+    it("calls update_content_rapid_id after editable fields and star updates", async () => {
+      const existingContent = createTestContent({ id: 5, text_value: "old", is_starred: false, rapid_id: 1 });
+      const fieldUpdated = { ...existingContent, text_value: "new", updated_at: existingContent.updated_at + 1 };
+      const starredUpdated = { ...fieldUpdated, is_starred: true, updated_at: fieldUpdated.updated_at + 1 };
+      const rapidIdUpdated = { ...starredUpdated, rapid_id: 99, updated_at: starredUpdated.updated_at + 1 };
+
+      mockInvoke
+        .mockResolvedValueOnce(existingContent)
+        .mockResolvedValueOnce(fieldUpdated)
+        .mockResolvedValueOnce(starredUpdated)
+        .mockResolvedValueOnce(rapidIdUpdated);
+
+      const result = await updateContent(5, { text_value: "new", is_starred: true, rapid_id: 99 });
+
+      expect(mockInvoke).toHaveBeenNthCalledWith(
+        2,
+        "update_content",
+        expect.objectContaining({ input: expect.objectContaining({ id: 5, text_value: "new" }) }),
+      );
+      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_content_starred", { input: { id: 5, is_starred: true } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(4, "update_content_rapid_id", { input: { id: 5, rapid_id: 99 } });
+      expect(result.rapid_id).toBe(99);
+    });
+
+    it("skips rapid_id update when not provided in updates", async () => {
+      const existingContent = createTestContent({ id: 2 });
+      const updatedContent = { ...existingContent, text_value: "Updated", updated_at: existingContent.updated_at + 1 };
+
+      mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(updatedContent);
+
+      await updateContent(2, { text_value: "Updated" });
+
+      expect(mockInvoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+    });
+  });
+
+  describe("updateContentRapidId", () => {
+    it("invokes update_content_rapid_id with correct input", async () => {
+      const updatedContent = createTestContent({ id: 3, rapid_id: 42 });
+
+      mockInvoke.mockResolvedValueOnce(updatedContent);
+
+      const result = await updateContentRapidId(3, 42);
+
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 3, rapid_id: 42 } });
+      expect(result.rapid_id).toBe(42);
+    });
+
+    it("propagates duplicate rapid_id errors from backend", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Rapid ID 42 is already in use"));
+
+      await expect(updateContentRapidId(5, 42)).rejects.toThrow("Rapid ID 42 is already in use");
+    });
+
+    it("propagates validation errors for non-positive rapid_id", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Rapid ID must be a positive integer"));
+
+      await expect(updateContentRapidId(5, 0)).rejects.toThrow("Rapid ID must be a positive integer");
     });
   });
 
