@@ -224,6 +224,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
       if (!trimmed || isNaN(parsed) || parsed <= 0) {
         useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdInvalid"), type: "error" });
+        setRapidIdInput(String(currentRapidId));
+        setIsEditingRapidId(false);
         return;
       }
 
@@ -248,6 +250,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             message: message.includes("already in use") ? t("editContent.rapidIdInUse", { id: parsed }) : message,
             type: "error",
           });
+        setRapidIdInput(String(currentRapidId));
+        setIsEditingRapidId(false);
       }
     }, [rapidIdInput, currentRapidId, content.id, t]);
 
@@ -661,7 +665,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               onChange={handleRapidIdInputChange}
               onKeyDown={handleRapidIdKeyDown}
               onBlur={handleRapidIdBlur}
-              className="w-full h-full bg-transparent text-center outline-none text-sm font-semibold"
+              onFocus={(e) => e.target.select()}
+              className="bg-background text-sm text-foreground text-center perfect-flat font-semibold"
               autoFocus
               onClick={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}

@@ -462,6 +462,7 @@ export function EditContentModal(): React.JSX.Element | null {
                     message.includes("already in use") ? t("editContent.rapidIdInUse", { id: parsedRapidId }) : message,
                   type: "error",
                 });
+              setRapidIdInput(String(currentRapidId));
               return;
             }
           } else {
@@ -469,6 +470,7 @@ export function EditContentModal(): React.JSX.Element | null {
           }
         } else if (rapidIdInput.trim() && (isNaN(parsedRapidId) || parsedRapidId <= 0)) {
           useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdInvalid"), type: "error" });
+          setRapidIdInput(String(currentRapidId));
           return;
         }
       }
@@ -617,8 +619,28 @@ export function EditContentModal(): React.JSX.Element | null {
                   const value = e.target.value.replace(/[^0-9]/g, "");
                   setRapidIdInput(value);
                 }}
+                onBlur={async () => {
+                  const parsed = parseInt(rapidIdInput.trim(), 10);
+                  const currentRapidId = getContentRapidId(editingContent);
+                  if (!rapidIdInput.trim() || isNaN(parsed) || parsed <= 0) {
+                    setRapidIdInput(String(currentRapidId));
+                    return;
+                  }
+                  if (parsed === currentRapidId) return;
+                  if (isDesktopApp) {
+                    try {
+                      await invoke<Content>("update_content_rapid_id", {
+                        input: { id: editingContentId, rapid_id: parsed },
+                      });
+                    } catch {
+                      setRapidIdInput(String(currentRapidId));
+                    }
+                  }
+                }}
+                onFocus={(e) => e.target.select()}
                 placeholder={t("editContent.rapidIdPlaceholder")}
-                className="w-20 px-1.5 py-0.5 rounded-md bg-background text-sm text-foreground text-center outline-none focus:ring-1 focus:ring-primary perfect-flat"
+                className="px-1.5 py-0.5 rounded-md bg-background text-sm text-foreground text-center perfect-flat font-semibold"
+                style={{ width: `${Math.max(4, rapidIdInput.length + 2)}ch` }}
               />
             : <span>{getContentRapidId(editingContent)}</span>}
           </span>
