@@ -70,7 +70,7 @@ describe("EditContentModal Rapid ID field", () => {
 
   it("shows editable Rapid ID input for premium users", () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     expect(rapidIdInput).toBeTruthy();
     expect((rapidIdInput as HTMLInputElement).value).toBe("7");
   });
@@ -85,7 +85,7 @@ describe("EditContentModal Rapid ID field", () => {
 
   it("calls update_content_rapid_id on save when Rapid ID changed", async () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "99" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -105,7 +105,7 @@ describe("EditContentModal Rapid ID field", () => {
 
   it("filters non-numeric characters in Rapid ID input", () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "1a2b3" } });
     expect((rapidIdInput as HTMLInputElement).value).toBe("123");
   });
@@ -126,7 +126,7 @@ describe("EditContentModal Rapid ID field", () => {
     vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
 
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "99" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -143,7 +143,7 @@ describe("EditContentModal Rapid ID field", () => {
     vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
 
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "0" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -170,7 +170,7 @@ describe("EditContentModal Rapid ID field", () => {
     vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
 
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "99" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -187,7 +187,7 @@ describe("EditContentModal Rapid ID field", () => {
     vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
 
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "0" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -200,32 +200,32 @@ describe("EditContentModal Rapid ID field", () => {
 
   it("blocks input clearly exceeding MAX_RAPID_ID", async () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
-    fireEvent.change(rapidIdInput, { target: { value: "99999999999999999" } });
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "9007199254740992" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(invoke).not.toHaveBeenCalledWith(
       "update_content_rapid_id",
-      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 99999999999999999 }) }),
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 9007199254740992 }) }),
     );
   });
 
-  it("accepts Rapid ID at exactly MAX_RAPID_ID boundary (9999999999999999)", async () => {
+  it("accepts Rapid ID at exactly MAX_RAPID_ID boundary (9007199254740991)", async () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
-    fireEvent.change(rapidIdInput, { target: { value: "9999999999999999" } });
-    expect((rapidIdInput as HTMLInputElement).value).toBe("9999999999999999");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "9007199254740991" } });
+    expect((rapidIdInput as HTMLInputElement).value).toBe("9007199254740991");
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 9999999999999999 } });
+      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 9007199254740991 } });
     });
   });
 
   it("accepts Rapid ID at minimum valid value (1)", async () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -236,7 +236,7 @@ describe("EditContentModal Rapid ID field", () => {
 
   it("resets rapid ID input on blur when value is invalid (zero)", async () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "0" } });
     fireEvent.blur(rapidIdInput);
 
@@ -247,7 +247,7 @@ describe("EditContentModal Rapid ID field", () => {
 
   it("resets rapid ID input on blur when value is empty", async () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "" } });
     fireEvent.blur(rapidIdInput);
 
@@ -268,7 +268,7 @@ describe("EditContentModal Rapid ID field", () => {
     });
 
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "99" } });
     fireEvent.blur(rapidIdInput);
 
@@ -279,7 +279,7 @@ describe("EditContentModal Rapid ID field", () => {
 
   it("does not call update_content_rapid_id on blur when value unchanged", async () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.blur(rapidIdInput);
 
     expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
@@ -287,7 +287,7 @@ describe("EditContentModal Rapid ID field", () => {
 
   it("calls update_content_rapid_id on blur when value changed", async () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "55" } });
     fireEvent.blur(rapidIdInput);
 
@@ -298,33 +298,54 @@ describe("EditContentModal Rapid ID field", () => {
 
   it("does not call API for input clearly exceeding MAX_RAPID_ID after valid input", async () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
-    fireEvent.change(rapidIdInput, { target: { value: "9999999999999999" } });
-    fireEvent.change(rapidIdInput, { target: { value: "99999999999999999" } });
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "9007199254740991" } });
+    fireEvent.change(rapidIdInput, { target: { value: "9007199254740992" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(invoke).not.toHaveBeenCalledWith(
       "update_content_rapid_id",
-      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 99999999999999999 }) }),
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 9007199254740992 }) }),
     );
   });
 
   it("filters negative sign from Rapid ID input", () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "-5" } });
     expect((rapidIdInput as HTMLInputElement).value).toBe("5");
   });
 
   it("preserves valid Rapid ID state when input clearly exceeding max is attempted", async () => {
     render(<EditContentModal />);
-    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
-    fireEvent.change(rapidIdInput, { target: { value: "9999999999999999" } });
-    fireEvent.change(rapidIdInput, { target: { value: "99999999999999999" } });
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "9007199254740991" } });
+    fireEvent.change(rapidIdInput, { target: { value: "9007199254740992" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 9999999999999999 } });
+      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 9007199254740991 } });
     });
+  });
+
+  it("blocks input of more than 16 zeros", () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "00000000000000000" } });
+    expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+  });
+
+  it("normalizes leading zeros in Rapid ID input", () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "007" } });
+    expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+  });
+
+  it("preserves zero as intermediate input for blur reset", () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "0" } });
+    expect((rapidIdInput as HTMLInputElement).value).toBe("0");
   });
 });

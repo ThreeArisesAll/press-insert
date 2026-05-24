@@ -199,13 +199,30 @@ export function EditContentModal(): React.JSX.Element | null {
   const [isAudioPreviewDialogOpen, setIsAudioPreviewDialogOpen] = useState(false);
   const [previewAudioSrc, setPreviewAudioSrc] = useState<string>("");
   const [rapidIdInput, setRapidIdInput] = useState<string>("");
-  const MAX_RAPID_ID = 9999999999999999;
+  const MAX_RAPID_ID = 9007199254740991;
   const isPremium = useAppStore((state) => state.isPremium);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
 
   const editingContent = contents.find((c) => c.id === editingContentId);
+
+  const handleRapidIdConfirm = useCallback(async () => {
+    const parsed = parseInt(rapidIdInput.trim(), 10);
+    const currentRapidId = getContentRapidId(editingContent);
+    if (!rapidIdInput.trim() || isNaN(parsed) || parsed <= 0 || parsed > MAX_RAPID_ID) {
+      setRapidIdInput(String(currentRapidId));
+      return;
+    }
+    if (parsed === currentRapidId) return;
+    if (isDesktopApp) {
+      try {
+        await invoke<Content>("update_content_rapid_id", { input: { id: editingContentId, rapid_id: parsed } });
+      } catch {
+        setRapidIdInput(String(currentRapidId));
+      }
+    }
+  }, [rapidIdInput, editingContent, editingContentId, isDesktopApp]);
   const applyFormState = useCallback((state: EditFormState): void => {
     setTextContent(state.textContent);
     setNoteText(state.noteText);
@@ -623,32 +640,27 @@ export function EditContentModal(): React.JSX.Element | null {
             {isPremium ?
               <input
                 type="text"
+                aria-label={t("editContent.rapidId")}
                 value={rapidIdInput}
                 onChange={(e) => {
-                  const value = e.target.value.replace(/[^0-9]/g, "");
-                  if (value && parseInt(value, 10) > MAX_RAPID_ID) return;
-                  setRapidIdInput(value);
-                }}
-                onBlur={async () => {
-                  const parsed = parseInt(rapidIdInput.trim(), 10);
-                  const currentRapidId = getContentRapidId(editingContent);
-                  if (!rapidIdInput.trim() || isNaN(parsed) || parsed <= 0 || parsed > MAX_RAPID_ID) {
-                    setRapidIdInput(String(currentRapidId));
+                  const raw = e.target.value.replace(/[^0-9]/g, "");
+                  if (!raw) {
+                    setRapidIdInput("");
                     return;
                   }
-                  if (parsed === currentRapidId) return;
-                  if (isDesktopApp) {
-                    try {
-                      await invoke<Content>("update_content_rapid_id", {
-                        input: { id: editingContentId, rapid_id: parsed },
-                      });
-                    } catch {
-                      setRapidIdInput(String(currentRapidId));
-                    }
+                  if (raw.length > 16) return;
+                  const normalized = String(parseInt(raw, 10));
+                  if (Number(normalized) > MAX_RAPID_ID) return;
+                  setRapidIdInput(normalized);
+                }}
+                onBlur={handleRapidIdConfirm}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    (e.target as HTMLInputElement).blur();
                   }
                 }}
                 onFocus={(e) => e.target.select()}
-                placeholder={t("editContent.rapidIdPlaceholder")}
                 className="px-1.5 py-0.5 rounded-md bg-background text-sm text-foreground text-center perfect-flat font-semibold"
                 style={{ width: `${Math.max(4, rapidIdInput.length + 2)}ch` }}
               />

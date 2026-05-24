@@ -586,7 +586,7 @@ impl Database {
             ));
         }
 
-        const MAX_RAPID_ID: i64 = 9_999_999_999_999_999;
+        const MAX_RAPID_ID: i64 = 9_007_199_254_740_991;
         if input.rapid_id > MAX_RAPID_ID {
             return Err(rusqlite::Error::InvalidParameterName(format!(
                 "Rapid ID must not exceed {}",
@@ -968,9 +968,22 @@ impl Database {
             max_rapid_id + 1
         };
 
+        const ENSURE_MAX_RAPID_ID: i64 = 9_007_199_254_740_991;
+
         for content_id in pending_assignments {
             while seen_rapid_ids.contains(&next_rapid_id) {
                 next_rapid_id += 1;
+            }
+            if next_rapid_id > ENSURE_MAX_RAPID_ID {
+                next_rapid_id = 1;
+                while seen_rapid_ids.contains(&next_rapid_id) {
+                    next_rapid_id += 1;
+                }
+                if next_rapid_id > ENSURE_MAX_RAPID_ID {
+                    return Err(rusqlite::Error::InvalidParameterName(
+                        "Rapid ID space exhausted".to_string(),
+                    ));
+                }
             }
             self.conn.execute(
                 "UPDATE contents SET rapid_id = ?1 WHERE id = ?2",

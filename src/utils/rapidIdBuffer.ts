@@ -30,7 +30,10 @@ export function parseRapidIdBuffer(buffer: string): number | null {
   return Number.isNaN(rapidId) ? null : rapidId;
 }
 
-export function createRapidIdBufferController(access: RapidIdBufferAccess): RapidIdBufferController {
+export function createRapidIdBufferController(
+  access: RapidIdBufferAccess,
+  maxLength: number = 16,
+): RapidIdBufferController {
   function setValue(nextValue: string): void {
     access.setValue(nextValue);
   }
@@ -49,6 +52,7 @@ export function createRapidIdBufferController(access: RapidIdBufferAccess): Rapi
 
   function appendDigit(digit: string, options: RapidIdBufferAppendOptions = {}): string {
     const nextValue = appendRapidIdDigit(getValue(), digit, options);
+    if (nextValue.length > maxLength) return getValue();
     setValue(nextValue);
     return nextValue;
   }

@@ -2887,11 +2887,11 @@ mod tests {
         let updated = db
             .update_content_rapid_id(UpdateContentRapidIdInput {
                 id: content.id,
-                rapid_id: 9_999_999_999_999_999,
+                rapid_id: 9_007_199_254_740_991,
             })
             .expect("should accept rapid_id at max boundary");
 
-        assert_eq!(updated.rapid_id, 9_999_999_999_999_999);
+        assert_eq!(updated.rapid_id, 9_007_199_254_740_991);
     }
 
     #[test]
@@ -2900,7 +2900,7 @@ mod tests {
 
         let result = db.update_content_rapid_id(UpdateContentRapidIdInput {
             id: 1,
-            rapid_id: 10_000_000_000_000_000,
+            rapid_id: 9_007_199_254_740_992,
         });
         assert!(result.is_err(), "should reject rapid_id exceeding max");
     }
@@ -2931,7 +2931,10 @@ mod tests {
             id: content.id,
             rapid_id: content.rapid_id,
         });
-        assert!(result.is_ok(), "should allow setting same rapid_id for same content");
+        assert!(
+            result.is_ok(),
+            "should allow setting same rapid_id for same content"
+        );
     }
 
     #[test]

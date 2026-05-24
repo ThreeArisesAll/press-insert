@@ -208,7 +208,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const [rapidIdInput, setRapidIdInput] = useState("");
     const rapidIdInputRef = useRef<HTMLInputElement>(null);
     const currentRapidId = getContentRapidId(content);
-    const MAX_RAPID_ID = 9999999999999999;
+    const MAX_RAPID_ID = 9007199254740991;
 
     const handleRapidIdClick = useCallback(() => {
       if (!isPremium) {
@@ -276,9 +276,15 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     }, [handleRapidIdSubmit]);
 
     const handleRapidIdInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = e.target.value.replace(/[^0-9]/g, "");
-      if (value && parseInt(value, 10) > MAX_RAPID_ID) return;
-      setRapidIdInput(value);
+      const raw = e.target.value.replace(/[^0-9]/g, "");
+      if (!raw) {
+        setRapidIdInput("");
+        return;
+      }
+      if (raw.length > 16) return;
+      const normalized = String(parseInt(raw, 10));
+      if (Number(normalized) > MAX_RAPID_ID) return;
+      setRapidIdInput(normalized);
     }, []);
 
     useEffect(() => {

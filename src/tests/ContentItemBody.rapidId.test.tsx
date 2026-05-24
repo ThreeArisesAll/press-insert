@@ -326,19 +326,19 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.click(rapidIdSpan!);
 
     const input = container.querySelector("input") as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "99999999999999999" } });
+    fireEvent.change(input, { target: { value: "9007199254740992" } });
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(mockInvoke).not.toHaveBeenCalledWith(
       "update_content_rapid_id",
-      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 99999999999999999 }) }),
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 9007199254740992 }) }),
     );
   });
 
-  it("accepts Rapid ID at exactly MAX_RAPID_ID boundary (9999999999999999)", async () => {
+  it("accepts Rapid ID at exactly MAX_RAPID_ID boundary (9007199254740991)", async () => {
     mockInvoke.mockResolvedValueOnce({
       id: 1,
-      rapid_id: 9999999999999999,
+      rapid_id: 9007199254740991,
       updated_at: 12345,
       library_id: 1,
       content_type: "text",
@@ -362,14 +362,14 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.click(rapidIdSpan!);
 
     const input = container.querySelector("input") as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "9999999999999999" } });
-    expect(input.value).toBe("9999999999999999");
+    fireEvent.change(input, { target: { value: "9007199254740991" } });
+    expect(input.value).toBe("9007199254740991");
 
     fireEvent.keyDown(input, { key: "Enter" });
 
     await waitFor(() => {
       expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", {
-        input: { id: 1, rapid_id: 9999999999999999 },
+        input: { id: 1, rapid_id: 9007199254740991 },
       });
     });
   });
@@ -495,13 +495,13 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.click(rapidIdSpan!);
 
     const input = container.querySelector("input") as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "9999999999999999" } });
-    fireEvent.change(input, { target: { value: "99999999999999999" } });
+    fireEvent.change(input, { target: { value: "9007199254740991" } });
+    fireEvent.change(input, { target: { value: "9007199254740992" } });
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(mockInvoke).not.toHaveBeenCalledWith(
       "update_content_rapid_id",
-      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 99999999999999999 }) }),
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 9007199254740992 }) }),
     );
   });
 
@@ -518,5 +518,50 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.click(rapidIdSpan!);
 
     expect(container.querySelector("input")).toBeFalsy();
+  });
+
+  it("blocks input of more than 16 zeros", () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "00000000000000000" } });
+    expect(input.value).toBe("42");
+  });
+
+  it("normalizes leading zeros in Rapid ID input", () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "007" } });
+    expect(input.value).toBe("7");
+  });
+
+  it("preserves zero as intermediate input for blur reset", () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "0" } });
+    expect(input.value).toBe("0");
   });
 });

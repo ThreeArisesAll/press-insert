@@ -36,4 +36,42 @@ describe("rapidIdBuffer", () => {
     expect(controller.hasValue()).toBe(false);
     expect(currentValue).toBe("");
   });
+
+  it("respects maxLength and blocks digits beyond limit", () => {
+    let currentValue = "1234567890123456";
+    const controller = createRapidIdBufferController(
+      {
+        getValue: () => currentValue,
+        setValue: (nextValue) => {
+          currentValue = nextValue;
+        },
+      },
+      16,
+    );
+
+    expect(controller.appendDigit("7")).toBe("1234567890123456");
+    expect(currentValue).toBe("1234567890123456");
+
+    controller.clear();
+    expect(currentValue).toBe("");
+
+    controller.appendDigit("1");
+    expect(currentValue).toBe("1");
+  });
+
+  it("allows replace even when at maxLength", () => {
+    let currentValue = "1234567890123456";
+    const controller = createRapidIdBufferController(
+      {
+        getValue: () => currentValue,
+        setValue: (nextValue) => {
+          currentValue = nextValue;
+        },
+      },
+      16,
+    );
+
+    expect(controller.appendDigit("9", { replace: true })).toBe("9");
+    expect(currentValue).toBe("9");
+  });
 });
