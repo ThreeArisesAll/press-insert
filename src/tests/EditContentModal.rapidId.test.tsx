@@ -1,0 +1,156 @@
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "./testUtils";
+import { invoke } from "@tauri-apps/api/core";
+import { EditContentModal } from "../components/modals/EditContentModal";
+import type { Content } from "../types";
+
+const closeEditContentModal = vi.fn();
+const updateContent = vi.fn();
+const updateAppContent = vi.fn();
+
+const baseContent: Content = {
+  id: 7,
+  rapid_id: 7,
+  library_id: 1,
+  content_type: "text",
+  text_value: "hello",
+  image_path: null,
+  video_path: null,
+  audio_path: null,
+  note_text: null,
+  tags: [],
+  is_starred: false,
+  position: 7,
+  created_at: 1,
+  updated_at: 1,
+};
+
+const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
+
+const contentStoreState = { contents: [baseContent], updateContent };
+
+const appStoreState = { updateContent: updateAppContent, isPremium: true };
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
+
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
+
+vi.mock("../store", () => ({
+  useModalStore: vi.fn(() => modalState),
+  useContentStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
+    selector ? selector(contentStoreState) : contentStoreState,
+  ),
+  useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
+    selector ? selector(appStoreState) : appStoreState,
+  ),
+  useNotificationStore: { getState: () => ({ enqueue: vi.fn() }) },
+}));
+
+vi.mock("../api/tauri", () => ({ setContentTags: vi.fn(async () => ({ content: baseContent, truncated_tags: [] })) }));
+
+describe("EditContentModal Rapid ID field", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    modalState.isEditContentModalOpen = true;
+    modalState.editingContentId = 7;
+    contentStoreState.contents = [{ ...baseContent }];
+
+    vi.mocked(invoke).mockImplementation(async (command: string, args?: unknown) => {
+      if (command === "update_content") {
+        return { ...baseContent, updated_at: 2 };
+      }
+      if (command === "update_content_rapid_id") {
+        const input = (args as { input: { id: number; rapid_id: number } }).input;
+        return { ...baseContent, rapid_id: input.rapid_id, updated_at: 3 };
+      }
+      return null;
+    });
+  });
+
+  it("shows editable Rapid ID input for premium users", () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    expect(rapidIdInput).toBeTruthy();
+    expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+  });
+
+  it("shows read-only Rapid ID for non-premium users", () => {
+    appStoreState.isPremium = false;
+    render(<EditContentModal />);
+    expect(screen.queryByPlaceholderText("Enter Rapid ID")).toBeFalsy();
+    expect(screen.getByText("7")).toBeTruthy();
+    appStoreState.isPremium = true;
+  });
+
+  it("calls update_content_rapid_id on save when Rapid ID changed", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "99" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 99 } });
+    });
+  });
+
+  it("does not call update_content_rapid_id when Rapid ID unchanged", async () => {
+    render(<EditContentModal />);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+    });
+  });
+
+  it("filters non-numeric characters in Rapid ID input", () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "1a2b3" } });
+    expect((rapidIdInput as HTMLInputElement).value).toBe("123");
+  });
+
+  it("shows error and prevents save for duplicate Rapid ID", async () => {
+    const mockEnqueue = vi.fn();
+    vi.mocked(invoke).mockImplementation(async (command: string) => {
+      if (command === "update_content") {
+        return { ...baseContent, updated_at: 2 };
+      }
+      if (command === "update_content_rapid_id") {
+        throw new Error("Rapid ID 99 is already in use");
+      }
+      return null;
+    });
+
+    const { useNotificationStore } = await import("../store");
+    vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
+
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "99" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(mockEnqueue).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }));
+    });
+
+    expect(closeEditContentModal).not.toHaveBeenCalled();
+  });
+
+  it("shows error and prevents save for invalid (zero) Rapid ID", async () => {
+    const mockEnqueue = vi.fn();
+    const { useNotificationStore } = await import("../store");
+    vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
+
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(mockEnqueue).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }));
+    });
+
+    expect(closeEditContentModal).not.toHaveBeenCalled();
+  });
+});

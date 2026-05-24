@@ -20,7 +20,7 @@ export interface ContentPositionUpdateItem {
 
 type ContentEditableFields = Pick<Content, "text_value" | "image_path" | "video_path" | "audio_path" | "note_text">;
 
-type ContentUpdateFields = Partial<ContentEditableFields & Pick<Content, "is_starred" | "position">>;
+type ContentUpdateFields = Partial<ContentEditableFields & Pick<Content, "is_starred" | "position" | "rapid_id">>;
 
 const CONTENT_EDITABLE_FIELD_KEYS: Array<keyof ContentEditableFields> = [
   "text_value",
@@ -157,7 +157,15 @@ export async function updateContent(id: number, updates: ContentUpdateFields): P
     latest = { ...latest, position: updates.position };
   }
 
+  if (updates.rapid_id !== undefined) {
+    latest = await updateContentRapidId(id, updates.rapid_id);
+  }
+
   return latest;
+}
+
+export async function updateContentRapidId(id: number, rapidId: number): Promise<Content> {
+  return invoke<Content>("update_content_rapid_id", { input: { id, rapid_id: rapidId } });
 }
 
 export async function setContentTags(id: number, tags: string[]): Promise<SetContentTagsResult> {

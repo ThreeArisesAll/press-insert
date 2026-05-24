@@ -464,6 +464,13 @@ pub struct UpdateContentStarredInput {
     pub is_starred: bool,
 }
 
+/// Input type for updating content Rapid ID
+#[derive(Debug, Deserialize)]
+pub struct UpdateContentRapidIdInput {
+    pub id: i64,
+    pub rapid_id: i64,
+}
+
 /// Input type for moving content to another library
 #[derive(Debug, Deserialize)]
 pub struct MoveContentInput {
@@ -682,6 +689,14 @@ pub async fn update_content_starred(
     input: UpdateContentStarredInput,
 ) -> Result<Content, String> {
     content_repository::update_content_starred(app_handle, input).await
+}
+
+#[tauri::command]
+pub async fn update_content_rapid_id(
+    app_handle: AppHandle,
+    input: UpdateContentRapidIdInput,
+) -> Result<Content, String> {
+    content_repository::update_content_rapid_id(app_handle, input).await
 }
 
 #[tauri::command]
@@ -2726,5 +2741,92 @@ mod tests {
             result.is_ok(),
             "create_text_content_replacing_duplicates should accept text at exactly MAX_TEXT_LENGTH"
         );
+    }
+
+    #[test]
+    fn update_content_rapid_id_succeeds_with_valid_unique_id() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let content = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("hello".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        let updated = db
+            .update_content_rapid_id(UpdateContentRapidIdInput {
+                id: content.id,
+                rapid_id: 42,
+            })
+            .expect("update should succeed");
+
+        assert_eq!(updated.rapid_id, 42);
+    }
+
+    #[test]
+    fn update_content_rapid_id_rejects_duplicate() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let first = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("first".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("first content should be created");
+
+        let _second = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("second".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("second content should be created");
+
+        let result = db.update_content_rapid_id(UpdateContentRapidIdInput {
+            id: first.id,
+            rapid_id: _second.rapid_id,
+        });
+        assert!(result.is_err(), "should reject duplicate rapid_id");
+    }
+
+    #[test]
+    fn update_content_rapid_id_rejects_non_positive() {
+        let db = setup_test_db();
+
+        let result = db.update_content_rapid_id(UpdateContentRapidIdInput { id: 1, rapid_id: 0 });
+        assert!(result.is_err(), "should reject zero rapid_id");
+
+        let result = db.update_content_rapid_id(UpdateContentRapidIdInput {
+            id: 1,
+            rapid_id: -5,
+        });
+        assert!(result.is_err(), "should reject negative rapid_id");
     }
 }

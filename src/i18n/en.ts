@@ -119,6 +119,7 @@ export const en = {
     starTooltip: "Star",
     unstarTooltip: "Unstar",
     toggleStarStatusTooltip: "Toggle Star",
+    clickToEditRapidId: "Click to edit Rapid ID",
   },
 
   createContent: {
@@ -162,6 +163,10 @@ export const en = {
     save: "Save",
     cancel: "Cancel",
     imagePreview: "Image preview",
+    rapidIdPlaceholder: "Enter Rapid ID",
+    rapidIdInUse: "Rapid ID {{id}} is already in use",
+    rapidIdInvalid: "Rapid ID must be a positive integer",
+    rapidIdProFeature: "Custom Rapid ID is a Pro feature",
   },
 
   fullTextEditor: {

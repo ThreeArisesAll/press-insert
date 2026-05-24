@@ -119,6 +119,7 @@ export const zh: I18nMessages = {
     starTooltip: "星标",
     unstarTooltip: "取消星标",
     toggleStarStatusTooltip: "切换星标状态",
+    clickToEditRapidId: "点击编辑 Rapid ID",
   },
 
   createContent: {
@@ -160,6 +161,10 @@ export const zh: I18nMessages = {
     save: "保存",
     cancel: "取消",
     imagePreview: "图片预览",
+    rapidIdPlaceholder: "输入 Rapid ID",
+    rapidIdInUse: "Rapid ID {{id}} 已被使用",
+    rapidIdInvalid: "Rapid ID 必须为正整数",
+    rapidIdProFeature: "自定义 Rapid ID 是 Pro 功能",
   },
 
   fullTextEditor: {

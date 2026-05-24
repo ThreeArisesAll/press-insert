@@ -576,6 +576,42 @@ impl Database {
         self.get_content(input.id)
     }
 
+    pub fn update_content_rapid_id(
+        &self,
+        input: UpdateContentRapidIdInput,
+    ) -> SqliteResult<Content> {
+        if input.rapid_id <= 0 {
+            return Err(rusqlite::Error::InvalidParameterName(
+                "Rapid ID must be a positive integer".to_string(),
+            ));
+        }
+
+        let existing: Option<i64> = self
+            .conn
+            .query_row(
+                "SELECT id FROM contents WHERE rapid_id = ?1 AND id != ?2",
+                params![input.rapid_id, input.id],
+                |row| row.get(0),
+            )
+            .optional()?;
+
+        if existing.is_some() {
+            return Err(rusqlite::Error::InvalidParameterName(format!(
+                "Rapid ID {} is already in use",
+                input.rapid_id
+            )));
+        }
+
+        let now = chrono::Utc::now().timestamp();
+
+        self.conn.execute(
+            "UPDATE contents SET rapid_id = ?1, updated_at = ?2 WHERE id = ?3",
+            params![input.rapid_id, now, input.id],
+        )?;
+
+        self.get_content(input.id)
+    }
+
     pub fn delete_content(&self, id: i64) -> SqliteResult<()> {
         self.conn
             .execute("DELETE FROM contents WHERE id = ?1", params![id])?;
@@ -1356,6 +1392,16 @@ pub async fn update_content_starred(
     crate::database::with_database(&app_handle, |db| {
         db.update_content_starred(input)
             .map_err(|error| format!("Failed to update content starred status: {}", error))
+    })
+}
+
+pub async fn update_content_rapid_id(
+    app_handle: AppHandle,
+    input: UpdateContentRapidIdInput,
+) -> Result<Content, String> {
+    crate::database::with_database(&app_handle, |db| {
+        db.update_content_rapid_id(input)
+            .map_err(|error| format!("Failed to update content Rapid ID: {}", error))
     })
 }
 

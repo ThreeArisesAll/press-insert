@@ -251,6 +251,7 @@ fn main() {
             database::update_content_position,
             database::update_contents_positions,
             database::update_content_starred,
+            database::update_content_rapid_id,
             database::delete_content,
             database::move_content_to_library,
             // Settings commands

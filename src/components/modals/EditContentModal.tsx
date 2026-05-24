@@ -35,6 +35,7 @@ type EditFormState = {
   videoPreviewUrl: string;
   audioPath: string;
   audioPreviewUrl: string;
+  rapidIdInput: string;
 };
 
 type UpdateContentInput = {
@@ -56,10 +57,15 @@ const EMPTY_FORM_STATE: EditFormState = {
   videoPreviewUrl: "",
   audioPath: "",
   audioPreviewUrl: "",
+  rapidIdInput: "",
 };
 
 function buildFormState(content: Content): EditFormState {
-  const baseState: EditFormState = { ...EMPTY_FORM_STATE, tagsInput: formatTagsInput(content.tags) };
+  const baseState: EditFormState = {
+    ...EMPTY_FORM_STATE,
+    tagsInput: formatTagsInput(content.tags),
+    rapidIdInput: String(getContentRapidId(content)),
+  };
 
   switch (content.content_type) {
     case "text": {
@@ -192,6 +198,8 @@ export function EditContentModal(): React.JSX.Element | null {
   const [previewVideoSrc, setPreviewVideoSrc] = useState<string>("");
   const [isAudioPreviewDialogOpen, setIsAudioPreviewDialogOpen] = useState(false);
   const [previewAudioSrc, setPreviewAudioSrc] = useState<string>("");
+  const [rapidIdInput, setRapidIdInput] = useState<string>("");
+  const isPremium = useAppStore((state) => state.isPremium);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
@@ -207,6 +215,7 @@ export function EditContentModal(): React.JSX.Element | null {
     setVideoPreviewUrl(state.videoPreviewUrl);
     setAudioPath(state.audioPath);
     setAudioPreviewUrl(state.audioPreviewUrl);
+    setRapidIdInput(state.rapidIdInput);
   }, []);
 
   const resetSelectedFiles = useCallback((): void => {
@@ -429,14 +438,50 @@ export function EditContentModal(): React.JSX.Element | null {
         }
       }
 
+      let updatedWithRapidId = updatedWithTags;
+      if (isPremium) {
+        const parsedRapidId = parseInt(rapidIdInput.trim(), 10);
+        const currentRapidId = getContentRapidId(editingContent);
+        if (!isNaN(parsedRapidId) && parsedRapidId > 0 && parsedRapidId !== currentRapidId) {
+          if (isDesktopApp) {
+            try {
+              const rapidIdResult = await invoke<Content>("update_content_rapid_id", {
+                input: { id: editingContentId, rapid_id: parsedRapidId },
+              });
+              updatedWithRapidId = {
+                ...updatedWithRapidId,
+                rapid_id: rapidIdResult.rapid_id,
+                updated_at: rapidIdResult.updated_at,
+              };
+            } catch (error) {
+              const message = error instanceof Error ? error.message : String(error);
+              useNotificationStore
+                .getState()
+                .enqueue({
+                  message:
+                    message.includes("already in use") ? t("editContent.rapidIdInUse", { id: parsedRapidId }) : message,
+                  type: "error",
+                });
+              return;
+            }
+          } else {
+            updatedWithRapidId = { ...updatedWithRapidId, rapid_id: parsedRapidId, updated_at: Date.now() };
+          }
+        } else if (rapidIdInput.trim() && (isNaN(parsedRapidId) || parsedRapidId <= 0)) {
+          useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdInvalid"), type: "error" });
+          return;
+        }
+      }
+
       const updates = {
-        text_value: updatedWithTags.text_value,
-        image_path: updatedWithTags.image_path,
-        video_path: updatedWithTags.video_path,
-        audio_path: updatedWithTags.audio_path,
-        note_text: updatedWithTags.note_text,
-        tags: updatedWithTags.tags,
-        updated_at: updatedWithTags.updated_at,
+        text_value: updatedWithRapidId.text_value,
+        image_path: updatedWithRapidId.image_path,
+        video_path: updatedWithRapidId.video_path,
+        audio_path: updatedWithRapidId.audio_path,
+        note_text: updatedWithRapidId.note_text,
+        tags: updatedWithRapidId.tags,
+        rapid_id: updatedWithRapidId.rapid_id,
+        updated_at: updatedWithRapidId.updated_at,
       };
 
       updateContent(editingContentId, updates);
@@ -463,6 +508,8 @@ export function EditContentModal(): React.JSX.Element | null {
     updateAppContent,
     handleClose,
     isDesktopApp,
+    rapidIdInput,
+    isPremium,
   ]);
 
   const displayImagePreviewSrc = resolvePreviewSource(imagePreviewUrl);
@@ -560,8 +607,20 @@ export function EditContentModal(): React.JSX.Element | null {
         <div className="flex items-center gap-1.5 p-4 bg-surface rounded-xl">
           <ContentTypeIcon className="w-5 h-5 text-primary" />
           <span className="text-sm font-semibold">{editContentTypeLabels[contentType]}</span>
-          <span className="ml-auto text-sm text-foreground-variant">
-            {t("editContent.rapidId")}: {getContentRapidId(editingContent)}
+          <span className="ml-auto text-sm text-foreground-variant flex items-center gap-1.5">
+            {t("editContent.rapidId")}:
+            {isPremium ?
+              <input
+                type="text"
+                value={rapidIdInput}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^0-9]/g, "");
+                  setRapidIdInput(value);
+                }}
+                placeholder={t("editContent.rapidIdPlaceholder")}
+                className="w-20 px-1.5 py-0.5 rounded-md bg-background text-sm text-foreground text-center outline-none focus:ring-1 focus:ring-primary perfect-flat"
+              />
+            : <span>{getContentRapidId(editingContent)}</span>}
           </span>
         </div>
 

@@ -15,6 +15,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
+import { useIsPremium, useAppStore } from "../../store/useAppStore";
+import { useNotificationStore } from "../../store";
 import { Star, StarFilled, Edit, Trash, MoveIcon } from "../icons";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
@@ -31,6 +33,7 @@ import {
   CONTENT_ITEM_TOOLTIP_MAX_LINES,
 } from "./constants";
 import type { BaseContentItemBodyProps } from "./types";
+import type { Content } from "../../types";
 
 const CONTEXT_MENU_VIEWPORT_MARGIN_PX = 8;
 const CONTEXT_MENU_WIDTH_PX = 176;
@@ -195,6 +198,89 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const contextMenuRef = useRef<HTMLDivElement | null>(null);
     const contextMenuAiSubmenuRef = useRef<HTMLDivElement | null>(null);
     const rowClickSuppressionTimeoutRef = useRef<number | null>(null);
+
+    // ============================================================
+    // Rapid ID 内联编辑
+    // ============================================================
+
+    const isPremium = useIsPremium();
+    const [isEditingRapidId, setIsEditingRapidId] = useState(false);
+    const [rapidIdInput, setRapidIdInput] = useState("");
+    const rapidIdInputRef = useRef<HTMLInputElement>(null);
+    const currentRapidId = getContentRapidId(content);
+
+    const handleRapidIdClick = useCallback(() => {
+      if (!isPremium) {
+        useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdProFeature"), type: "info" });
+        return;
+      }
+      setRapidIdInput(String(currentRapidId));
+      setIsEditingRapidId(true);
+    }, [isPremium, currentRapidId, t]);
+
+    const handleRapidIdSubmit = useCallback(async () => {
+      const trimmed = rapidIdInput.trim();
+      const parsed = parseInt(trimmed, 10);
+
+      if (!trimmed || isNaN(parsed) || parsed <= 0) {
+        useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdInvalid"), type: "error" });
+        return;
+      }
+
+      if (parsed === currentRapidId) {
+        setIsEditingRapidId(false);
+        return;
+      }
+
+      try {
+        const updated = await invoke<Content>("update_content_rapid_id", {
+          input: { id: content.id, rapid_id: parsed },
+        });
+        useAppStore
+          .getState()
+          .updateContent(content.id, { rapid_id: updated.rapid_id, updated_at: updated.updated_at });
+        setIsEditingRapidId(false);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        useNotificationStore
+          .getState()
+          .enqueue({
+            message: message.includes("already in use") ? t("editContent.rapidIdInUse", { id: parsed }) : message,
+            type: "error",
+          });
+      }
+    }, [rapidIdInput, currentRapidId, content.id, t]);
+
+    const handleRapidIdKeyDown = useCallback(
+      (e: React.KeyboardEvent) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.stopPropagation();
+          handleRapidIdSubmit();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsEditingRapidId(false);
+        }
+      },
+      [handleRapidIdSubmit],
+    );
+
+    const handleRapidIdBlur = useCallback(() => {
+      handleRapidIdSubmit();
+    }, [handleRapidIdSubmit]);
+
+    const handleRapidIdInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value.replace(/[^0-9]/g, "");
+      setRapidIdInput(value);
+    }, []);
+
+    useEffect(() => {
+      if (isEditingRapidId && rapidIdInputRef.current) {
+        rapidIdInputRef.current.focus();
+        rapidIdInputRef.current.select();
+      }
+    }, [isEditingRapidId]);
 
     // ============================================================
     // 右键菜单状态
@@ -567,7 +653,23 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       <>
         {/* ID label - displays actual content ID */}
         <div ref={contextMenuAnchorRef} className={idLabelClassName}>
-          {getContentRapidId(content)}
+          {isEditingRapidId ?
+            <input
+              ref={rapidIdInputRef}
+              type="text"
+              value={rapidIdInput}
+              onChange={handleRapidIdInputChange}
+              onKeyDown={handleRapidIdKeyDown}
+              onBlur={handleRapidIdBlur}
+              className="w-full h-full bg-transparent text-center outline-none text-sm font-semibold"
+              autoFocus
+              onClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+            />
+          : <span className="cursor-pointer" onClick={handleRapidIdClick} title={t("contentItem.clickToEditRapidId")}>
+              {currentRapidId}
+            </span>
+          }
         </div>
 
         {/* Content preview with note support */}
