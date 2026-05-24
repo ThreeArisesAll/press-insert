@@ -647,8 +647,9 @@ export function EditContentModal(): React.JSX.Element | null {
                 }}
                 onBlur={handleRapidIdBlur}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
                     e.preventDefault();
+                    e.stopPropagation();
                     (e.target as HTMLInputElement).blur();
                   } else if (e.key === "Escape") {
                     e.preventDefault();
@@ -704,6 +705,13 @@ export function EditContentModal(): React.JSX.Element | null {
                 type="text"
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    (e.target as HTMLInputElement).blur();
+                  }
+                }}
                 placeholder={t("contentMedia.textNotePlaceholder")}
                 maxLength={MAX_TEXT_LENGTH}
                 className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"

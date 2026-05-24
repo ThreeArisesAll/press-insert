@@ -420,4 +420,110 @@ describe("EditContentModal Rapid ID field", () => {
     expect(rapidIdSpan.className).toContain("cursor-pointer");
     appStoreState.isPremium = true;
   });
+
+  describe("Enter key behavior", () => {
+    it("blurs Rapid ID input on Enter key", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.change(rapidIdInput, { target: { value: "55" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Enter" });
+
+      expect(rapidIdInput).not.toBe(document.activeElement);
+      expect((rapidIdInput as HTMLInputElement).value).toBe("55");
+    });
+
+    it("does not blur Rapid ID input on Ctrl+Enter (lets it bubble to modal save)", async () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.change(rapidIdInput, { target: { value: "55" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Enter", ctrlKey: true });
+
+      await waitFor(() => {
+        expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
+      });
+    });
+
+    it("does not blur Rapid ID input on Meta+Enter (lets it bubble to modal save)", async () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.change(rapidIdInput, { target: { value: "55" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Enter", metaKey: true });
+
+      await waitFor(() => {
+        expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
+      });
+    });
+
+    it("stops propagation on pure Enter to prevent modal save", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.change(rapidIdInput, { target: { value: "55" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Enter" });
+
+      expect(invoke).not.toHaveBeenCalledWith("update_content", expect.any(Object));
+      expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+    });
+
+    it("blurs Note input on Enter key", () => {
+      render(<EditContentModal />);
+      const noteInput = screen.getByPlaceholderText("Add a note...");
+      fireEvent.change(noteInput, { target: { value: "test note" } });
+      fireEvent.keyDown(noteInput, { key: "Enter" });
+
+      expect(noteInput).not.toBe(document.activeElement);
+    });
+
+    it("does not blur Note input on Ctrl+Enter (lets it bubble to modal save)", async () => {
+      render(<EditContentModal />);
+      const noteInput = screen.getByPlaceholderText("Add a note...");
+      fireEvent.change(noteInput, { target: { value: "test note" } });
+      fireEvent.keyDown(noteInput, { key: "Enter", ctrlKey: true });
+
+      await waitFor(() => {
+        expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
+      });
+    });
+  });
+
+  describe("Ctrl+Enter save shortcut", () => {
+    it("triggers save via Ctrl+Enter from textarea", async () => {
+      render(<EditContentModal />);
+      const textarea = screen.getByPlaceholderText("Enter text content...");
+      fireEvent.keyDown(textarea, { key: "Enter", ctrlKey: true });
+
+      await waitFor(() => {
+        expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
+      });
+    });
+
+    it("triggers save via Ctrl+Enter from Rapid ID input", async () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.keyDown(rapidIdInput, { key: "Enter", ctrlKey: true });
+
+      await waitFor(() => {
+        expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
+      });
+    });
+
+    it("triggers save via Ctrl+Enter from Note input", async () => {
+      render(<EditContentModal />);
+      const noteInput = screen.getByPlaceholderText("Add a note...");
+      fireEvent.keyDown(noteInput, { key: "Enter", ctrlKey: true });
+
+      await waitFor(() => {
+        expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
+      });
+    });
+
+    it("does not trigger save on Ctrl+Enter when save is disabled (empty text)", () => {
+      contentStoreState.contents = [{ ...baseContent, text_value: "" }];
+      render(<EditContentModal />);
+      const textarea = screen.getByPlaceholderText("Enter text content...");
+      fireEvent.keyDown(textarea, { key: "Enter", ctrlKey: true });
+
+      expect(invoke).not.toHaveBeenCalled();
+      contentStoreState.contents = [{ ...baseContent }];
+    });
+  });
 });

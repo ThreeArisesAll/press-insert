@@ -258,7 +258,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
     const handleRapidIdKeyDown = useCallback(
       (e: React.KeyboardEvent) => {
-        if (e.key === "Enter") {
+        if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
           e.preventDefault();
           e.stopPropagation();
           handleRapidIdSubmit();
