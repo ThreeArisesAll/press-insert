@@ -564,4 +564,53 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.change(input, { target: { value: "0" } });
     expect(input.value).toBe("0");
   });
+
+  it("applies dynamic width style based on input length", () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    expect(input.style.width).toBe(`${Math.max(4, "42".length + 2)}ch`);
+
+    fireEvent.change(input, { target: { value: "999" } });
+    expect(input.style.width).toBe(`${Math.max(4, "999".length + 2)}ch`);
+
+    fireEvent.change(input, { target: { value: "1" } });
+    expect(input.style.width).toBe(`${Math.max(4, "1".length + 2)}ch`);
+  });
+
+  it("applies minimum 4ch width for single digit Rapid ID", () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 1 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    expect(input.style.width).toBe("4ch");
+  });
+
+  it("expands width for long Rapid ID input", () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "9007199254740991" } });
+    expect(input.style.width).toBe(`${Math.max(4, "9007199254740991".length + 2)}ch`);
+  });
 });

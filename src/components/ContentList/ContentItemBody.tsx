@@ -675,6 +675,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               onBlur={handleRapidIdBlur}
               onFocus={(e) => e.target.select()}
               className="bg-background text-sm text-foreground text-center perfect-flat font-semibold"
+              style={{ width: `${Math.max(4, rapidIdInput.length + 2)}ch` }}
               autoFocus
               onClick={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}

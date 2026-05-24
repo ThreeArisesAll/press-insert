@@ -256,24 +256,14 @@ describe("EditContentModal Rapid ID field", () => {
     });
   });
 
-  it("resets rapid ID input on blur when Rapid ID update fails", async () => {
-    vi.mocked(invoke).mockImplementation(async (command: string) => {
-      if (command === "update_content") {
-        return { ...baseContent, updated_at: 2 };
-      }
-      if (command === "update_content_rapid_id") {
-        throw new Error("Rapid ID 99 is already in use");
-      }
-      return null;
-    });
-
+  it("preserves valid Rapid ID on blur when value changed", async () => {
     render(<EditContentModal />);
     const rapidIdInput = screen.getByLabelText("Rapid ID");
-    fireEvent.change(rapidIdInput, { target: { value: "99" } });
+    fireEvent.change(rapidIdInput, { target: { value: "55" } });
     fireEvent.blur(rapidIdInput);
 
     await waitFor(() => {
-      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+      expect((rapidIdInput as HTMLInputElement).value).toBe("55");
     });
   });
 
@@ -285,15 +275,13 @@ describe("EditContentModal Rapid ID field", () => {
     expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
   });
 
-  it("calls update_content_rapid_id on blur when value changed", async () => {
+  it("does not call update_content_rapid_id on blur when value changed", async () => {
     render(<EditContentModal />);
     const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "55" } });
     fireEvent.blur(rapidIdInput);
 
-    await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 55 } });
-    });
+    expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
   });
 
   it("does not call API for input clearly exceeding MAX_RAPID_ID after valid input", async () => {
@@ -347,5 +335,89 @@ describe("EditContentModal Rapid ID field", () => {
     const rapidIdInput = screen.getByLabelText("Rapid ID");
     fireEvent.change(rapidIdInput, { target: { value: "0" } });
     expect((rapidIdInput as HTMLInputElement).value).toBe("0");
+  });
+
+  it("shows error toast on blur when Rapid ID is invalid (zero)", async () => {
+    const mockEnqueue = vi.fn();
+    const { useNotificationStore } = await import("../store");
+    vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
+
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "0" } });
+    fireEvent.blur(rapidIdInput);
+
+    await waitFor(() => {
+      expect(mockEnqueue).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }));
+    });
+  });
+
+  it("shows error toast on blur when Rapid ID is empty", async () => {
+    const mockEnqueue = vi.fn();
+    const { useNotificationStore } = await import("../store");
+    vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
+
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "" } });
+    fireEvent.blur(rapidIdInput);
+
+    await waitFor(() => {
+      expect(mockEnqueue).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }));
+    });
+  });
+
+  it("does not show error toast on blur when Rapid ID is valid and changed", async () => {
+    const mockEnqueue = vi.fn();
+    const { useNotificationStore } = await import("../store");
+    vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
+
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "55" } });
+    fireEvent.blur(rapidIdInput);
+
+    expect(mockEnqueue).not.toHaveBeenCalled();
+    expect((rapidIdInput as HTMLInputElement).value).toBe("55");
+  });
+
+  it("restores original Rapid ID on Escape key", () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "99" } });
+    fireEvent.keyDown(rapidIdInput, { key: "Escape" });
+
+    expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+  });
+
+  it("does not call API on Escape key", () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "99" } });
+    fireEvent.keyDown(rapidIdInput, { key: "Escape" });
+
+    expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+  });
+
+  it("shows Pro feature toast when non-premium user clicks Rapid ID span", async () => {
+    appStoreState.isPremium = false;
+    const mockEnqueue = vi.fn();
+    const { useNotificationStore } = await import("../store");
+    vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
+
+    render(<EditContentModal />);
+    const rapidIdSpan = screen.getByText("7");
+    fireEvent.click(rapidIdSpan);
+
+    expect(mockEnqueue).toHaveBeenCalledWith(expect.objectContaining({ type: "info" }));
+    appStoreState.isPremium = true;
+  });
+
+  it("non-premium Rapid ID span has cursor-pointer style", () => {
+    appStoreState.isPremium = false;
+    render(<EditContentModal />);
+    const rapidIdSpan = screen.getByText("7");
+    expect(rapidIdSpan.className).toContain("cursor-pointer");
+    appStoreState.isPremium = true;
   });
 });

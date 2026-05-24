@@ -207,22 +207,14 @@ export function EditContentModal(): React.JSX.Element | null {
 
   const editingContent = contents.find((c) => c.id === editingContentId);
 
-  const handleRapidIdConfirm = useCallback(async () => {
+  const handleRapidIdBlur = useCallback(() => {
     const parsed = parseInt(rapidIdInput.trim(), 10);
     const currentRapidId = getContentRapidId(editingContent);
     if (!rapidIdInput.trim() || isNaN(parsed) || parsed <= 0 || parsed > MAX_RAPID_ID) {
+      useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdInvalid"), type: "error" });
       setRapidIdInput(String(currentRapidId));
-      return;
     }
-    if (parsed === currentRapidId) return;
-    if (isDesktopApp) {
-      try {
-        await invoke<Content>("update_content_rapid_id", { input: { id: editingContentId, rapid_id: parsed } });
-      } catch {
-        setRapidIdInput(String(currentRapidId));
-      }
-    }
-  }, [rapidIdInput, editingContent, editingContentId, isDesktopApp]);
+  }, [rapidIdInput, editingContent, t]);
   const applyFormState = useCallback((state: EditFormState): void => {
     setTextContent(state.textContent);
     setNoteText(state.noteText);
@@ -653,10 +645,15 @@ export function EditContentModal(): React.JSX.Element | null {
                   if (Number(normalized) > MAX_RAPID_ID) return;
                   setRapidIdInput(normalized);
                 }}
-                onBlur={handleRapidIdConfirm}
+                onBlur={handleRapidIdBlur}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
+                    (e.target as HTMLInputElement).blur();
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setRapidIdInput(String(getContentRapidId(editingContent)));
                     (e.target as HTMLInputElement).blur();
                   }
                 }}
@@ -664,7 +661,15 @@ export function EditContentModal(): React.JSX.Element | null {
                 className="px-1.5 py-0.5 rounded-md bg-background text-sm text-foreground text-center perfect-flat font-semibold"
                 style={{ width: `${Math.max(4, rapidIdInput.length + 2)}ch` }}
               />
-            : <span>{getContentRapidId(editingContent)}</span>}
+            : <span
+                className="cursor-pointer"
+                onClick={() =>
+                  useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdProFeature"), type: "info" })
+                }
+              >
+                {getContentRapidId(editingContent)}
+              </span>
+            }
           </span>
         </div>
 
