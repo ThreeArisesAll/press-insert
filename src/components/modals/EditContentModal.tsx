@@ -651,11 +651,13 @@ export function EditContentModal(): React.JSX.Element | null {
                     e.preventDefault();
                     e.stopPropagation();
                     (e.target as HTMLInputElement).blur();
+                    (e.target as HTMLInputElement).closest<HTMLElement>('[role="dialog"]')?.focus();
                   } else if (e.key === "Escape") {
                     e.preventDefault();
                     e.stopPropagation();
                     setRapidIdInput(String(getContentRapidId(editingContent)));
                     (e.target as HTMLInputElement).blur();
+                    (e.target as HTMLInputElement).closest<HTMLElement>('[role="dialog"]')?.focus();
                   }
                 }}
                 onFocus={(e) => e.target.select()}
@@ -710,6 +712,7 @@ export function EditContentModal(): React.JSX.Element | null {
                     e.preventDefault();
                     e.stopPropagation();
                     (e.target as HTMLInputElement).blur();
+                    (e.target as HTMLInputElement).closest<HTMLElement>('[role="dialog"]')?.focus();
                   }
                 }}
                 placeholder={t("contentMedia.textNotePlaceholder")}
