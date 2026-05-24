@@ -38,6 +38,27 @@ describe("contentRapidId utils", () => {
       content.rapid_id = undefined;
       expect(getContentRapidId(content)).toBe(5);
     });
+
+    it("falls back to id when rapid_id is null", () => {
+      const content = createContent(5);
+      content.rapid_id = null as unknown as number;
+      expect(getContentRapidId(content)).toBe(5);
+    });
+
+    it("returns rapid_id of 1 (minimum valid)", () => {
+      const content = createContent(100, 1);
+      expect(getContentRapidId(content)).toBe(1);
+    });
+
+    it("returns rapid_id at MAX_RAPID_ID boundary (9999999999999999)", () => {
+      const content = createContent(1, 9999999999999999);
+      expect(getContentRapidId(content)).toBe(9999999999999999);
+    });
+
+    it("returns rapid_id of 0 (nullish coalescing does not treat 0 as nullish)", () => {
+      const content = createContent(5, 0);
+      expect(getContentRapidId(content)).toBe(0);
+    });
   });
 
   describe("buildContentRapidIdIndex", () => {

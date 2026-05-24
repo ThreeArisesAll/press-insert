@@ -153,4 +153,178 @@ describe("EditContentModal Rapid ID field", () => {
 
     expect(closeEditContentModal).not.toHaveBeenCalled();
   });
+
+  it("resets rapid ID input to current value on duplicate Rapid ID error", async () => {
+    vi.mocked(invoke).mockImplementation(async (command: string) => {
+      if (command === "update_content") {
+        return { ...baseContent, updated_at: 2 };
+      }
+      if (command === "update_content_rapid_id") {
+        throw new Error("Rapid ID 99 is already in use");
+      }
+      return null;
+    });
+
+    const mockEnqueue = vi.fn();
+    const { useNotificationStore } = await import("../store");
+    vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
+
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "99" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(mockEnqueue).toHaveBeenCalled();
+    });
+
+    expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+  });
+
+  it("resets rapid ID input to current value on invalid (zero) Rapid ID", async () => {
+    const mockEnqueue = vi.fn();
+    const { useNotificationStore } = await import("../store");
+    vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
+
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(mockEnqueue).toHaveBeenCalled();
+    });
+
+    expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+  });
+
+  it("blocks input clearly exceeding MAX_RAPID_ID", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "99999999999999999" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(invoke).not.toHaveBeenCalledWith(
+      "update_content_rapid_id",
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 99999999999999999 }) }),
+    );
+  });
+
+  it("accepts Rapid ID at exactly MAX_RAPID_ID boundary (9999999999999999)", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "9999999999999999" } });
+    expect((rapidIdInput as HTMLInputElement).value).toBe("9999999999999999");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 9999999999999999 } });
+    });
+  });
+
+  it("accepts Rapid ID at minimum valid value (1)", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 1 } });
+    });
+  });
+
+  it("resets rapid ID input on blur when value is invalid (zero)", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "0" } });
+    fireEvent.blur(rapidIdInput);
+
+    await waitFor(() => {
+      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+    });
+  });
+
+  it("resets rapid ID input on blur when value is empty", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "" } });
+    fireEvent.blur(rapidIdInput);
+
+    await waitFor(() => {
+      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+    });
+  });
+
+  it("resets rapid ID input on blur when Rapid ID update fails", async () => {
+    vi.mocked(invoke).mockImplementation(async (command: string) => {
+      if (command === "update_content") {
+        return { ...baseContent, updated_at: 2 };
+      }
+      if (command === "update_content_rapid_id") {
+        throw new Error("Rapid ID 99 is already in use");
+      }
+      return null;
+    });
+
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "99" } });
+    fireEvent.blur(rapidIdInput);
+
+    await waitFor(() => {
+      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+    });
+  });
+
+  it("does not call update_content_rapid_id on blur when value unchanged", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.blur(rapidIdInput);
+
+    expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+  });
+
+  it("calls update_content_rapid_id on blur when value changed", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "55" } });
+    fireEvent.blur(rapidIdInput);
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 55 } });
+    });
+  });
+
+  it("does not call API for input clearly exceeding MAX_RAPID_ID after valid input", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "9999999999999999" } });
+    fireEvent.change(rapidIdInput, { target: { value: "99999999999999999" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(invoke).not.toHaveBeenCalledWith(
+      "update_content_rapid_id",
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 99999999999999999 }) }),
+    );
+  });
+
+  it("filters negative sign from Rapid ID input", () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "-5" } });
+    expect((rapidIdInput as HTMLInputElement).value).toBe("5");
+  });
+
+  it("preserves valid Rapid ID state when input clearly exceeding max is attempted", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByPlaceholderText("Enter Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "9999999999999999" } });
+    fireEvent.change(rapidIdInput, { target: { value: "99999999999999999" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 9999999999999999 } });
+    });
+  });
 });

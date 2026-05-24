@@ -2829,4 +2829,142 @@ mod tests {
         });
         assert!(result.is_err(), "should reject negative rapid_id");
     }
+
+    #[test]
+    fn update_content_rapid_id_accepts_minimum_valid_value() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let content = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("hello".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        let updated = db
+            .update_content_rapid_id(UpdateContentRapidIdInput {
+                id: content.id,
+                rapid_id: 1,
+            })
+            .expect("should accept rapid_id = 1");
+
+        assert_eq!(updated.rapid_id, 1);
+    }
+
+    #[test]
+    fn update_content_rapid_id_accepts_max_boundary_value() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let content = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("hello".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        let updated = db
+            .update_content_rapid_id(UpdateContentRapidIdInput {
+                id: content.id,
+                rapid_id: 9_999_999_999_999_999,
+            })
+            .expect("should accept rapid_id at max boundary");
+
+        assert_eq!(updated.rapid_id, 9_999_999_999_999_999);
+    }
+
+    #[test]
+    fn update_content_rapid_id_rejects_value_exceeding_max() {
+        let db = setup_test_db();
+
+        let result = db.update_content_rapid_id(UpdateContentRapidIdInput {
+            id: 1,
+            rapid_id: 10_000_000_000_000_000,
+        });
+        assert!(result.is_err(), "should reject rapid_id exceeding max");
+    }
+
+    #[test]
+    fn update_content_rapid_id_allows_setting_same_rapid_id_for_same_content() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let content = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("hello".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        let result = db.update_content_rapid_id(UpdateContentRapidIdInput {
+            id: content.id,
+            rapid_id: content.rapid_id,
+        });
+        assert!(result.is_ok(), "should allow setting same rapid_id for same content");
+    }
+
+    #[test]
+    fn update_content_rapid_id_updates_updated_at_timestamp() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let content = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("hello".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        let original_updated_at = content.updated_at;
+
+        let updated = db
+            .update_content_rapid_id(UpdateContentRapidIdInput {
+                id: content.id,
+                rapid_id: 42,
+            })
+            .expect("update should succeed");
+
+        assert!(updated.updated_at >= original_updated_at);
+    }
 }

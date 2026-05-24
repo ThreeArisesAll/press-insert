@@ -246,4 +246,277 @@ describe("ContentItemBody Rapid ID inline editing", () => {
       expect(notification).toBeTruthy();
     });
   });
+
+  it("resets input to current value and exits edit mode on invalid (zero) Rapid ID", async () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "0" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() => {
+      expect(container.querySelector("input")).toBeFalsy();
+    });
+
+    const restoredSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    expect(restoredSpan?.textContent).toBe("42");
+  });
+
+  it("resets input to current value and exits edit mode on duplicate Rapid ID error", async () => {
+    mockInvoke.mockRejectedValueOnce(new Error("Rapid ID 99 is already in use"));
+
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "99" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() => {
+      expect(container.querySelector("input")).toBeFalsy();
+    });
+
+    const restoredSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    expect(restoredSpan?.textContent).toBe("42");
+  });
+
+  it("resets input to current value and exits edit mode on empty Rapid ID submit", async () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() => {
+      expect(container.querySelector("input")).toBeFalsy();
+    });
+
+    const restoredSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    expect(restoredSpan?.textContent).toBe("42");
+  });
+
+  it("blocks input clearly exceeding MAX_RAPID_ID", async () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "99999999999999999" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(mockInvoke).not.toHaveBeenCalledWith(
+      "update_content_rapid_id",
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 99999999999999999 }) }),
+    );
+  });
+
+  it("accepts Rapid ID at exactly MAX_RAPID_ID boundary (9999999999999999)", async () => {
+    mockInvoke.mockResolvedValueOnce({
+      id: 1,
+      rapid_id: 9999999999999999,
+      updated_at: 12345,
+      library_id: 1,
+      content_type: "text",
+      text_value: "Hello world",
+      image_path: null,
+      video_path: null,
+      audio_path: null,
+      note_text: null,
+      is_starred: false,
+      position: 0,
+      created_at: 1,
+    });
+
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "9999999999999999" } });
+    expect(input.value).toBe("9999999999999999");
+
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", {
+        input: { id: 1, rapid_id: 9999999999999999 },
+      });
+    });
+  });
+
+  it("accepts Rapid ID at minimum valid value (1)", async () => {
+    mockInvoke.mockResolvedValueOnce({
+      id: 1,
+      rapid_id: 1,
+      updated_at: 12345,
+      library_id: 1,
+      content_type: "text",
+      text_value: "Hello world",
+      image_path: null,
+      video_path: null,
+      audio_path: null,
+      note_text: null,
+      is_starred: false,
+      position: 0,
+      created_at: 1,
+    });
+
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "1" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 1, rapid_id: 1 } });
+    });
+  });
+
+  it("does not call API when Rapid ID unchanged", () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(mockInvoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+  });
+
+  it("submits Rapid ID on blur event", async () => {
+    mockInvoke.mockResolvedValueOnce({
+      id: 1,
+      rapid_id: 55,
+      updated_at: 12345,
+      library_id: 1,
+      content_type: "text",
+      text_value: "Hello world",
+      image_path: null,
+      video_path: null,
+      audio_path: null,
+      note_text: null,
+      is_starred: false,
+      position: 0,
+      created_at: 1,
+    });
+
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "55" } });
+    fireEvent.blur(input);
+
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 1, rapid_id: 55 } });
+    });
+  });
+
+  it("resets input on blur when Rapid ID update fails", async () => {
+    mockInvoke.mockRejectedValueOnce(new Error("Rapid ID 55 is already in use"));
+
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "55" } });
+    fireEvent.blur(input);
+
+    await waitFor(() => {
+      expect(container.querySelector("input")).toBeFalsy();
+    });
+
+    const restoredSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    expect(restoredSpan?.textContent).toBe("42");
+  });
+
+  it("does not call API for input clearly exceeding MAX_RAPID_ID after valid input", async () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "9999999999999999" } });
+    fireEvent.change(input, { target: { value: "99999999999999999" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(mockInvoke).not.toHaveBeenCalledWith(
+      "update_content_rapid_id",
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 99999999999999999 }) }),
+    );
+  });
+
+  it("non-premium user cannot enter edit mode", () => {
+    useAppStore.setState({ isPremium: false });
+
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    expect(container.querySelector("input")).toBeFalsy();
+  });
 });
