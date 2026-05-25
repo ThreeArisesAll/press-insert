@@ -680,7 +680,14 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               onClick={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
             />
-          : <span className="cursor-pointer" onClick={handleRapidIdClick} title={t("contentItem.clickToEditRapidId")}>
+          : <span
+              className="cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleRapidIdClick();
+              }}
+              title={t("contentItem.clickToEditRapidId")}
+            >
               {currentRapidId}
             </span>
           }
