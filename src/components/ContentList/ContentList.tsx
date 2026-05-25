@@ -1524,7 +1524,7 @@ export const ContentList: React.FC<ContentListProps> = ({
               </div>
             )}
             {errorMessage && (
-              <div className="bg-destructive/10 border border-destructive text-destructive px-4 py-2 rounded-lg mb-4">
+              <div className="bg-destructive/90 border border-destructive text-foreground px-4 py-2 rounded-lg mb-4">
                 {t("contentList.failedToMove", { message: errorMessage })}
               </div>
             )}
@@ -1577,7 +1577,7 @@ export const ContentList: React.FC<ContentListProps> = ({
               </div>
             )}
             {errorMessage && (
-              <div className="bg-destructive/10 border border-destructive text-destructive px-4 py-2 rounded-lg">
+              <div className="bg-destructive/90 border border-destructive text-foreground px-4 py-2 rounded-lg">
                 {t("contentList.failedToMove", { message: errorMessage })}
               </div>
             )}
