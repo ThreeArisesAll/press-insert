@@ -30,6 +30,7 @@ export interface ModalTemplateProps {
   onConfirmShortcut?: () => void;
   isConfirmShortcutDisabled?: boolean;
   onSuccess?: () => void;
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
 }
 
 export const ModalTemplate: React.FC<ModalTemplateProps> = ({
@@ -50,6 +51,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   onConfirmShortcut,
   isConfirmShortcutDisabled = false,
   onSuccess,
+  onEscapeKeyDown,
 }) => {
   const { t } = useI18n();
   const closeAriaLabel = closeAriaLabelProp ?? t("modalTemplate.close");
@@ -148,7 +150,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className={`${MODAL_OVERLAY_BASE_CLASS} ${MODAL_OVERLAY_STATE_CLASS}`} />
-        <Dialog.Content asChild onOpenAutoFocus={handleOpenAutoFocus}>
+        <Dialog.Content asChild onOpenAutoFocus={handleOpenAutoFocus} onEscapeKeyDown={onEscapeKeyDown}>
           <div
             ref={contentRef}
             className={`

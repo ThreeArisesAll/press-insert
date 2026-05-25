@@ -204,6 +204,7 @@ export function EditContentModal(): React.JSX.Element | null {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
+  const rapidIdInputRef = useRef<HTMLInputElement>(null);
 
   const editingContent = contents.find((c) => c.id === editingContentId);
 
@@ -611,6 +612,11 @@ export function EditContentModal(): React.JSX.Element | null {
         onClose={handleClose}
         onConfirmShortcut={handleSave}
         isConfirmShortcutDisabled={isSaveDisabled}
+        onEscapeKeyDown={(event) => {
+          if (event.target === rapidIdInputRef.current) {
+            event.preventDefault();
+          }
+        }}
         title={t("editContent.title")}
         maxWidth="lg"
         footer={
@@ -631,6 +637,7 @@ export function EditContentModal(): React.JSX.Element | null {
             {t("editContent.rapidId")}:
             {isPremium ?
               <input
+                ref={rapidIdInputRef}
                 type="text"
                 aria-label={t("editContent.rapidId")}
                 value={rapidIdInput}
@@ -660,7 +667,7 @@ export function EditContentModal(): React.JSX.Element | null {
                     (e.target as HTMLInputElement).closest<HTMLElement>('[role="dialog"]')?.focus();
                   }
                 }}
-                onFocus={(e) => e.target.select()}
+                onFocus={(e) => requestAnimationFrame(() => e.target.select())}
                 className="px-1.5 py-0.5 rounded-md bg-background text-sm text-foreground text-center perfect-flat font-semibold [field-sizing:content] min-w-[4ch]"
                 size={Math.max(2, rapidIdInput.length || 1)}
               />

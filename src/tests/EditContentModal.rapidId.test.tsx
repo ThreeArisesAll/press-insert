@@ -626,4 +626,38 @@ describe("EditContentModal Rapid ID field", () => {
       appStoreState.isPremium = true;
     });
   });
+
+  describe("Two-stage Escape behavior", () => {
+    it("does not close modal on Escape from Rapid ID input", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.focus(rapidIdInput);
+      fireEvent.change(rapidIdInput, { target: { value: "99" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Escape" });
+
+      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+    });
+
+    it("closes modal on Escape when Rapid ID input is not focused", () => {
+      render(<EditContentModal />);
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes modal on second Escape after Rapid ID Escape", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.focus(rapidIdInput);
+      fireEvent.change(rapidIdInput, { target: { value: "99" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Escape" });
+
+      expect(closeEditContentModal).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+    });
+  });
 });
