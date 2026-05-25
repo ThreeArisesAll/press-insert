@@ -513,6 +513,12 @@ const App = () => {
     openCreateContentModal();
   }, [openCreateContentModal]);
 
+  const handleGoHome = useCallback(() => {
+    setSelectedLibraryId(null);
+    setSearchQuery("");
+    clearContentSelectionInStores();
+  }, [setSelectedLibraryId, setSearchQuery]);
+
   const handleRenameLibraryClick = useCallback(
     (libraryId: string) => openRenameLibraryModal(parseInt(libraryId, 10)),
     [openRenameLibraryModal],
@@ -601,7 +607,7 @@ const App = () => {
   }
 
   return (
-    <ErrorBoundary>
+    <ErrorBoundary onGoHome={handleGoHome} onOpenSettings={openSettingsCenter}>
       <LibraryDndContext
         libraries={libraries}
         contents={contents}
