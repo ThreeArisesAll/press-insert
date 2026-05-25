@@ -83,6 +83,18 @@ describe("EditContentModal Rapid ID field", () => {
     appStoreState.isPremium = true;
   });
 
+  it("does not call update_content_rapid_id on save when non-premium", async () => {
+    appStoreState.isPremium = false;
+    render(<EditContentModal />);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
+    });
+    expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+    appStoreState.isPremium = true;
+  });
+
   it("calls update_content_rapid_id on save when Rapid ID changed", async () => {
     render(<EditContentModal />);
     const rapidIdInput = screen.getByLabelText("Rapid ID");
@@ -101,6 +113,19 @@ describe("EditContentModal Rapid ID field", () => {
     await waitFor(() => {
       expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
     });
+  });
+
+  it("silently skips rapid ID update when input is empty on save", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
+    });
+    expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+    expect(closeEditContentModal).toHaveBeenCalled();
   });
 
   it("filters non-numeric characters in Rapid ID input", () => {
@@ -198,6 +223,35 @@ describe("EditContentModal Rapid ID field", () => {
     expect((rapidIdInput as HTMLInputElement).value).toBe("7");
   });
 
+  it("shows raw error message for non-duplicate backend error on save", async () => {
+    const mockEnqueue = vi.fn();
+    vi.mocked(invoke).mockImplementation(async (command: string) => {
+      if (command === "update_content") {
+        return { ...baseContent, updated_at: 2 };
+      }
+      if (command === "update_content_rapid_id") {
+        throw new Error("Database connection lost");
+      }
+      return null;
+    });
+
+    const { useNotificationStore } = await import("../store");
+    vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
+
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "99" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(mockEnqueue).toHaveBeenCalledWith(
+        expect.objectContaining({ message: "Database connection lost", type: "error" }),
+      );
+    });
+
+    expect(closeEditContentModal).not.toHaveBeenCalled();
+  });
+
   it("blocks input clearly exceeding MAX_RAPID_ID", async () => {
     render(<EditContentModal />);
     const rapidIdInput = screen.getByLabelText("Rapid ID");
@@ -208,6 +262,19 @@ describe("EditContentModal Rapid ID field", () => {
       "update_content_rapid_id",
       expect.objectContaining({ input: expect.objectContaining({ rapid_id: 9007199254740992 }) }),
     );
+  });
+
+  it("preserves previous Rapid ID and closes modal when input exceeds MAX_RAPID_ID on save", async () => {
+    render(<EditContentModal />);
+    const rapidIdInput = screen.getByLabelText("Rapid ID");
+    fireEvent.change(rapidIdInput, { target: { value: "9007199254740992" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
+    });
+    expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+    expect(closeEditContentModal).toHaveBeenCalled();
   });
 
   it("accepts Rapid ID at exactly MAX_RAPID_ID boundary (9007199254740991)", async () => {

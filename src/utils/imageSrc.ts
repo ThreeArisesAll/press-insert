@@ -1,7 +1,7 @@
 import { convertFileSrc as tauriConvertFileSrc } from "@tauri-apps/api/core";
 import { isTauriEnvironment } from "./tauriEnvironment";
 
-const URL_SCHEME_PATTERN = /^(https?:|data:|blob:|asset:|tauri:|file:)/i;
+const URL_SCHEME_PATTERN = /^(https?:|data:(?:image|video|audio)\/|blob:|asset:|tauri:|file:)/i;
 const WINDOWS_ABSOLUTE_PATH_PATTERN = /^[a-zA-Z]:[\\/]/;
 const WINDOWS_UNC_PATH_PATTERN = /^\\\\/;
 const IMAGE_SRC_CACHE = new Map<string, string>();

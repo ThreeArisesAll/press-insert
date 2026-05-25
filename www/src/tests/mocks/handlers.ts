@@ -1,12 +1,7 @@
 import { http, HttpResponse } from "msw";
-import type {
-  VerifyLicenseRequest,
-  ActivateLicenseRequest,
-  DeactivateLicenseRequest,
-} from "@/lib/license-api";
+import type { VerifyLicenseRequest, ActivateLicenseRequest, DeactivateLicenseRequest } from "@/lib/license-api";
 
-// 使用测试环境的 Supabase URL，与 setup.ts 中的配置保持一致
-const API_BASE_URL = "https://tsuqudqwgkuevsvngtav.supabase.co/functions/v1";
+const API_BASE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
 
 export const handlers = [
   // 验证许可证 API
@@ -15,35 +10,17 @@ export const handlers = [
 
     // 模拟网络错误
     if (body.licenseKey === "network-error-key") {
-      return HttpResponse.json(
-        {
-          valid: false,
-          error: "Network error during verification",
-        },
-        { status: 500 }
-      );
+      return HttpResponse.json({ valid: false, error: "Network error during verification" }, { status: 500 });
     }
 
     if (body.licenseKey === "valid-license-key") {
       return HttpResponse.json({
         valid: true,
-        license: {
-          id: "test-license-id",
-          email: "test@example.com",
-          seats: 1,
-          activations: 0,
-          status: "active",
-        },
+        license: { id: "test-license-id", email: "test@example.com", seats: 1, activations: 0, status: "active" },
       });
     }
 
-    return HttpResponse.json(
-      {
-        valid: false,
-        error: "Invalid license key",
-      },
-      { status: 400 }
-    );
+    return HttpResponse.json({ valid: false, error: "Invalid license key" }, { status: 400 });
   }),
 
   // 激活许可证 API
@@ -52,34 +29,18 @@ export const handlers = [
 
     // 模拟网络错误
     if (body.licenseKey === "network-error-key") {
-      return HttpResponse.json(
-        {
-          success: false,
-          error: "Network error during activation",
-        },
-        { status: 500 }
-      );
+      return HttpResponse.json({ success: false, error: "Network error during activation" }, { status: 500 });
     }
 
     if (body.licenseKey === "valid-license-key") {
       return HttpResponse.json({
         success: true,
         instanceId: "test-instance-id",
-        activation: {
-          id: "test-activation-id",
-          deviceLabel: body.deviceLabel,
-          activatedAt: new Date().toISOString(),
-        },
+        activation: { id: "test-activation-id", deviceLabel: body.deviceLabel, activatedAt: new Date().toISOString() },
       });
     }
 
-    return HttpResponse.json(
-      {
-        success: false,
-        error: "License not found",
-      },
-      { status: 404 }
-    );
+    return HttpResponse.json({ success: false, error: "License not found" }, { status: 404 });
   }),
 
   // 撤销许可证 API
@@ -89,51 +50,27 @@ export const handlers = [
     // 检查必需的参数
     if (!body.licenseKey || !body.instanceId) {
       return HttpResponse.json(
-        {
-          success: false,
-          error: "Missing required parameters: licenseKey and instanceId",
-        },
-        { status: 400 }
+        { success: false, error: "Missing required parameters: licenseKey and instanceId" },
+        { status: 400 },
       );
     }
 
     // 模拟网络错误
     if (body.instanceId === "network-error-instance") {
-      return HttpResponse.json(
-        {
-          success: false,
-          error: "Network error during deactivation",
-        },
-        { status: 500 }
-      );
+      return HttpResponse.json({ success: false, error: "Network error during deactivation" }, { status: 500 });
     }
 
     // 验证许可证密钥
     if (body.licenseKey !== "valid-license-key") {
-      return HttpResponse.json(
-        {
-          success: false,
-          error: "Invalid license key",
-        },
-        { status: 400 }
-      );
+      return HttpResponse.json({ success: false, error: "Invalid license key" }, { status: 400 });
     }
 
     // 验证实例 ID
     if (body.instanceId === "test-instance-id") {
-      return HttpResponse.json({
-        success: true,
-        message: "License deactivated successfully",
-      });
+      return HttpResponse.json({ success: true, message: "License deactivated successfully" });
     }
 
-    return HttpResponse.json(
-      {
-        success: false,
-        error: "Instance not found",
-      },
-      { status: 404 }
-    );
+    return HttpResponse.json({ success: false, error: "Instance not found" }, { status: 404 });
   }),
 
   // 获取许可证信息 API (GET 方法)
@@ -144,13 +81,7 @@ export const handlers = [
 
     // 模拟网络错误
     if (transactionId === "network-error-transaction" || checkoutId === "network-error-checkout") {
-      return HttpResponse.json(
-        {
-          success: false,
-          error: "Network error while fetching license",
-        },
-        { status: 500 }
-      );
+      return HttpResponse.json({ success: false, error: "Network error while fetching license" }, { status: 500 });
     }
 
     if (transactionId === "valid-transaction-id" || checkoutId === "valid-checkout-id") {
@@ -165,12 +96,6 @@ export const handlers = [
       });
     }
 
-    return HttpResponse.json(
-      {
-        success: false,
-        error: "License not found",
-      },
-      { status: 404 }
-    );
+    return HttpResponse.json({ success: false, error: "License not found" }, { status: 404 });
   }),
 ];

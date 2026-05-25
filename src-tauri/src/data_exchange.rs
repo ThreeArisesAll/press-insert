@@ -1389,4 +1389,114 @@ mod tests {
             "different restore path should force rewrite"
         );
     }
+
+    mod validate_export_path_tests {
+        use super::export::validate_export_path;
+        use std::path::Path;
+        use tempfile;
+
+        #[test]
+        fn validate_export_path_rejects_path_with_parent_dir() {
+            #[cfg(target_os = "windows")]
+            let path = Path::new(r"C:\tmp\..\etc\passwd");
+            #[cfg(not(target_os = "windows"))]
+            let path = Path::new("/tmp/../etc/passwd");
+            let result = validate_export_path(path);
+            assert!(result.is_err());
+            let err = result.unwrap_err();
+            assert!(
+                err.contains("unsafe path components"),
+                "expected unsafe path components error, got: {}",
+                err
+            );
+        }
+
+        #[cfg(not(target_os = "windows"))]
+        #[test]
+        fn validate_export_path_rejects_path_with_current_dir() {
+            let path = Path::new("/tmp/./file.txt");
+            let result = validate_export_path(path);
+            assert!(result.is_err());
+            let err = result.unwrap_err();
+            assert!(
+                err.contains("unsafe path components"),
+                "expected unsafe path components error, got: {}",
+                err
+            );
+        }
+
+        #[test]
+        fn validate_export_path_rejects_relative_path() {
+            let path = Path::new("relative/path.txt");
+            let result = validate_export_path(path);
+            assert!(result.is_err());
+            let err = result.unwrap_err();
+            assert!(
+                err.contains("must be absolute"),
+                "expected must be absolute error, got: {}",
+                err
+            );
+        }
+
+        #[test]
+        fn validate_export_path_accepts_valid_absolute_path() {
+            let dir = tempfile::tempdir().expect("failed to create temp dir");
+            let file_path = dir.path().join("export.json");
+            let result = validate_export_path(&file_path);
+            assert!(result.is_ok(), "expected Ok, got Err: {:?}", result);
+            assert_eq!(result.unwrap(), file_path);
+        }
+
+        #[test]
+        fn validate_export_path_rejects_path_inside_system_directory() {
+            #[cfg(target_os = "windows")]
+            {
+                let sys_root =
+                    std::env::var("SystemRoot").expect("SystemRoot should be set on Windows");
+                let path = Path::new(&sys_root).join("export.json");
+                let result = validate_export_path(&path);
+                assert!(result.is_err());
+                let err = result.unwrap_err();
+                assert!(
+                    err.contains("system directory"),
+                    "expected system directory error, got: {}",
+                    err
+                );
+            }
+            #[cfg(target_os = "macos")]
+            {
+                let path = Path::new("/System/export.json");
+                let result = validate_export_path(path);
+                assert!(result.is_err());
+                let err = result.unwrap_err();
+                assert!(
+                    err.contains("system directory"),
+                    "expected system directory error, got: {}",
+                    err
+                );
+            }
+            #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+            {
+                let path = Path::new("/usr/export.json");
+                let result = validate_export_path(path);
+                assert!(result.is_err());
+                let err = result.unwrap_err();
+                assert!(
+                    err.contains("system directory"),
+                    "expected system directory error, got: {}",
+                    err
+                );
+            }
+        }
+
+        #[test]
+        fn validate_export_path_accepts_path_when_parent_does_not_exist() {
+            let dir = tempfile::tempdir().expect("failed to create temp dir");
+            let nonexistent = dir.path().join("does_not_exist_at_all");
+            let file_path = nonexistent.join("export.json");
+            let result = validate_export_path(&file_path);
+            assert!(result.is_ok(), "expected Ok, got Err: {:?}", result);
+            assert_eq!(result.unwrap(), file_path);
+        }
+    }
 }

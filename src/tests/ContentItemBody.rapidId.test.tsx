@@ -293,6 +293,54 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     expect(restoredSpan?.textContent).toBe("42");
   });
 
+  it("shows raw error notification for non-duplicate backend error", async () => {
+    mockInvoke.mockRejectedValueOnce(new Error("Database connection lost"));
+
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "99" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() => {
+      const state = useNotificationStore.getState();
+      const notification = state.notifications.find((n) => n.message === "Database connection lost");
+      expect(notification).toBeTruthy();
+      expect(notification?.type).toBe("error");
+    });
+  });
+
+  it("resets input to current value and exits edit mode on non-duplicate backend error", async () => {
+    mockInvoke.mockRejectedValueOnce(new Error("Database connection lost"));
+
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "99" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() => {
+      expect(container.querySelector("input")).toBeFalsy();
+    });
+
+    const restoredSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    expect(restoredSpan?.textContent).toBe("42");
+  });
+
   it("resets input to current value and exits edit mode on empty Rapid ID submit", async () => {
     const { container } = render(
       <div data-content-id="1">
