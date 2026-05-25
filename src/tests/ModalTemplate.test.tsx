@@ -402,3 +402,92 @@ describe("ModalTemplate cancel sound", () => {
     expect(mockPlaySound).not.toHaveBeenCalled();
   });
 });
+
+describe("ModalTemplate onEscapeKeyDown", () => {
+  beforeEach(() => {
+    mockPlaySound.mockClear();
+    mockGetLastPlayedSoundPath.mockClear();
+    mockGetLastPlayedSoundPath.mockReturnValue(null);
+  });
+
+  it("calls onEscapeKeyDown callback when Escape is pressed", () => {
+    const onEscapeKeyDown = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <ModalTemplate isOpen onClose={onClose} title="Escape Callback" onEscapeKeyDown={onEscapeKeyDown}>
+        <p>Body</p>
+      </ModalTemplate>,
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(onEscapeKeyDown).toHaveBeenCalledTimes(1);
+    expect(onEscapeKeyDown.mock.calls[0][0]).toBeInstanceOf(KeyboardEvent);
+    expect(onEscapeKeyDown.mock.calls[0][0].key).toBe("Escape");
+  });
+
+  it("prevents modal close when onEscapeKeyDown calls event.preventDefault", () => {
+    const onClose = vi.fn();
+    const onEscapeKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault();
+    };
+
+    render(
+      <ModalTemplate isOpen onClose={onClose} title="Prevent Close" onEscapeKeyDown={onEscapeKeyDown}>
+        <p>Body</p>
+      </ModalTemplate>,
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("closes modal normally when onEscapeKeyDown does not call preventDefault", () => {
+    const onClose = vi.fn();
+    const onEscapeKeyDown = vi.fn();
+
+    render(
+      <ModalTemplate isOpen onClose={onClose} title="Allow Close" onEscapeKeyDown={onEscapeKeyDown}>
+        <p>Body</p>
+      </ModalTemplate>,
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(onEscapeKeyDown).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("receives event.target referencing the focused element inside dialog", () => {
+    const onEscapeKeyDown = vi.fn();
+
+    render(
+      <ModalTemplate isOpen onClose={() => {}} title="Target Test" onEscapeKeyDown={onEscapeKeyDown}>
+        <input aria-label="Inner input" />
+      </ModalTemplate>,
+    );
+
+    const input = screen.getByLabelText("Inner input");
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(onEscapeKeyDown).toHaveBeenCalledTimes(1);
+    expect(onEscapeKeyDown.mock.calls[0][0].target).toBe(input);
+  });
+
+  it("does not call onEscapeKeyDown when modal is closed", () => {
+    const onEscapeKeyDown = vi.fn();
+
+    render(
+      <ModalTemplate isOpen={false} onClose={() => {}} title="Closed Modal" onEscapeKeyDown={onEscapeKeyDown}>
+        <p>Body</p>
+      </ModalTemplate>,
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(onEscapeKeyDown).not.toHaveBeenCalled();
+  });
+});

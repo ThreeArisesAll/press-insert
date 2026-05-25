@@ -659,5 +659,168 @@ describe("EditContentModal Rapid ID field", () => {
 
       expect(closeEditContentModal).toHaveBeenCalledTimes(1);
     });
+
+    it("does not close modal on Escape from Rapid ID input when value is unchanged", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.focus(rapidIdInput);
+      fireEvent.keyDown(rapidIdInput, { key: "Escape" });
+
+      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+    });
+
+    it("does not close modal on Escape from Rapid ID input when input is empty", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.focus(rapidIdInput);
+      fireEvent.change(rapidIdInput, { target: { value: "" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Escape" });
+
+      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+    });
+
+    it("resets Rapid ID to original value on first Escape, then closes on second", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.focus(rapidIdInput);
+      fireEvent.change(rapidIdInput, { target: { value: "42" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Escape" });
+
+      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not close modal on Escape from Rapid ID input with boundary value 1", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.focus(rapidIdInput);
+      fireEvent.change(rapidIdInput, { target: { value: "1" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Escape" });
+
+      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+    });
+
+    it("does not close modal on Escape from Rapid ID input with MAX_RAPID_ID", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.focus(rapidIdInput);
+      fireEvent.change(rapidIdInput, { target: { value: "9007199254740991" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Escape" });
+
+      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+    });
+
+    it("allows repeated Escape cycles: edit → Esc → edit → Esc → close", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+
+      fireEvent.focus(rapidIdInput);
+      fireEvent.change(rapidIdInput, { target: { value: "50" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Escape" });
+
+      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+
+      fireEvent.focus(rapidIdInput);
+      fireEvent.change(rapidIdInput, { target: { value: "88" } });
+      fireEvent.keyDown(rapidIdInput, { key: "Escape" });
+
+      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect((rapidIdInput as HTMLInputElement).value).toBe("7");
+
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes modal on Escape when focus is on textarea, not Rapid ID input", () => {
+      render(<EditContentModal />);
+      const textarea = screen.getByPlaceholderText("Enter text content...");
+
+      fireEvent.focus(textarea);
+      fireEvent.keyDown(textarea, { key: "Escape" });
+
+      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes modal on Escape when focus is on Note input, not Rapid ID input", () => {
+      render(<EditContentModal />);
+      const noteInput = screen.getByPlaceholderText("Add a note...");
+
+      fireEvent.focus(noteInput);
+      fireEvent.keyDown(noteInput, { key: "Escape" });
+
+      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("Rapid ID auto-select on focus", () => {
+    let rafSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
+        cb(performance.now());
+        return 0;
+      });
+    });
+
+    afterEach(() => {
+      rafSpy.mockRestore();
+    });
+
+    it("selects all text when Rapid ID input receives focus", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID") as HTMLInputElement;
+
+      fireEvent.focus(rapidIdInput);
+
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+      expect(rapidIdInput.selectionStart).toBe(0);
+      expect(rapidIdInput.selectionEnd).toBe(rapidIdInput.value.length);
+    });
+
+    it("selects all text after re-focusing Rapid ID input", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID") as HTMLInputElement;
+
+      fireEvent.focus(rapidIdInput);
+      expect(rapidIdInput.selectionStart).toBe(0);
+      expect(rapidIdInput.selectionEnd).toBe(rapidIdInput.value.length);
+
+      fireEvent.blur(rapidIdInput);
+      fireEvent.focus(rapidIdInput);
+
+      expect(rapidIdInput.selectionStart).toBe(0);
+      expect(rapidIdInput.selectionEnd).toBe(rapidIdInput.value.length);
+    });
+
+    it("selects all text when Rapid ID input receives focus with modified value", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID") as HTMLInputElement;
+
+      fireEvent.change(rapidIdInput, { target: { value: "42" } });
+      fireEvent.focus(rapidIdInput);
+
+      expect(rapidIdInput.selectionStart).toBe(0);
+      expect(rapidIdInput.selectionEnd).toBe(rapidIdInput.value.length);
+    });
+
+    it("uses requestAnimationFrame to defer select call", () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID") as HTMLInputElement;
+
+      rafSpy.mockClear();
+      fireEvent.focus(rapidIdInput);
+
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+    });
   });
 });
