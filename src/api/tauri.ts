@@ -657,10 +657,6 @@ export async function exportCustomLibrariesToFile(
   });
 }
 
-async function saveExportJsonFileInternal(filePath: string, jsonData: string): Promise<void> {
-  return invoke<void>("save_export_json_file", { input: { file_path: filePath, json_data: jsonData } });
-}
-
 export async function detectImportJsonFormat(payload: ImportFilePayload): Promise<DetectImportJsonFormatResult> {
   return invoke<DetectImportJsonFormatResult>("detect_import_json_format", {
     input: { file_name: payload.fileName ?? null, file_data_base64: payload.fileDataBase64 ?? null },

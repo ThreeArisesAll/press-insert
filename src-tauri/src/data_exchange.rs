@@ -212,12 +212,6 @@ pub struct ExportCustomLibrariesToFileResult {
     pub warnings: Vec<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-pub struct SaveExportJsonFileInput {
-    pub file_path: String,
-    pub json_data: String,
-}
-
 #[derive(Debug, Clone, Deserialize, Default)]
 pub struct DetectImportJsonFormatInput {
     #[serde(default)]
@@ -564,6 +558,15 @@ pub async fn export_custom_libraries_to_file(
         return Err(error);
     }
 
+    let raw_output_path = ensure_zip_output_path(&PathBuf::from(trimmed_path));
+    let output_path = match export::validate_export_path(&raw_output_path) {
+        Ok(path) => path,
+        Err(error) => {
+            emit_failed(&app_handle, "export", "INVALID_PATH", &error);
+            return Err(error);
+        }
+    };
+
     emit_progress(
         &app_handle,
         "export",
@@ -572,7 +575,6 @@ pub async fn export_custom_libraries_to_file(
         1,
         "Preparing ZIP export",
     );
-    let output_path = ensure_zip_output_path(&PathBuf::from(trimmed_path));
     match export_custom_libraries_to_file_internal(&app_handle, &output_path, missing_image_policy)
     {
         Ok(result) => {
@@ -599,19 +601,6 @@ pub async fn export_custom_libraries_to_file(
             Err(error)
         }
     }
-}
-
-#[tauri::command]
-/// Internal debug/migration command.
-/// Production UI flows should call `export_custom_libraries_to_file`.
-pub async fn save_export_json_file(input: SaveExportJsonFileInput) -> Result<(), String> {
-    let trimmed_path = input.file_path.trim();
-    if trimmed_path.is_empty() {
-        return Err("Export file path cannot be empty".to_string());
-    }
-
-    let path = PathBuf::from(trimmed_path);
-    write_export_json_atomic(&path, &input.json_data)
 }
 
 #[tauri::command]

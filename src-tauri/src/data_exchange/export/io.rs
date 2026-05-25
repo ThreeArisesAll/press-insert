@@ -2,8 +2,7 @@ use chrono::Utc;
 use serde::Serialize;
 use std::fs;
 use std::io::Write;
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 pub(in crate::data_exchange) fn write_json_field<W: Write, T: Serialize>(
     writer: &mut W,
@@ -73,39 +72,87 @@ pub(in crate::data_exchange) fn ensure_zip_output_path(path: &Path) -> PathBuf {
     normalized
 }
 
-pub(in crate::data_exchange) fn write_export_json_atomic(
-    path: &Path,
-    json_data: &str,
-) -> Result<(), String> {
-    ensure_export_parent_dir(path)?;
-    let temp_path = build_temp_export_path(path);
-    fs::write(&temp_path, json_data.as_bytes()).map_err(|e| {
-        format!(
-            "Failed to write temporary export file '{}': {}",
-            temp_path.display(),
-            e
-        )
-    })?;
-    if path.exists() {
-        fs::remove_file(path).map_err(|e| {
-            format!(
-                "Failed to replace existing export file '{}': {}",
-                path.display(),
-                e
-            )
-        })?;
-    }
-    fs::rename(&temp_path, path).map_err(|e| {
-        format!(
-            "Failed to finalize export file '{}' -> '{}': {}",
-            temp_path.display(),
-            path.display(),
-            e
-        )
-    })?;
-    Ok(())
-}
-
 pub(in crate::data_exchange) fn build_export_file_name() -> String {
     format!("press-insert-{}.zip", Utc::now().format("%Y%m%d-%H%M%S"))
+}
+
+#[cfg(target_os = "windows")]
+fn system_critical_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(sys_root) = std::env::var_os("SystemRoot") {
+        dirs.push(PathBuf::from(sys_root));
+    }
+    if let Some(prog_files) = std::env::var_os("ProgramFiles") {
+        dirs.push(PathBuf::from(prog_files));
+    }
+    if let Ok(prog_files_x86) = std::env::var("ProgramFiles(x86)") {
+        dirs.push(PathBuf::from(prog_files_x86));
+    }
+    if let Some(prog_data) = std::env::var_os("ProgramData") {
+        dirs.push(PathBuf::from(prog_data));
+    }
+    dirs
+}
+
+#[cfg(target_os = "macos")]
+fn system_critical_dirs() -> Vec<PathBuf> {
+    vec![
+        PathBuf::from("/System"),
+        PathBuf::from("/usr"),
+        PathBuf::from("/bin"),
+        PathBuf::from("/sbin"),
+        PathBuf::from("/Library"),
+        PathBuf::from("/Applications"),
+    ]
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn system_critical_dirs() -> Vec<PathBuf> {
+    vec![
+        PathBuf::from("/usr"),
+        PathBuf::from("/bin"),
+        PathBuf::from("/sbin"),
+        PathBuf::from("/etc"),
+        PathBuf::from("/lib"),
+        PathBuf::from("/boot"),
+        PathBuf::from("/var"),
+    ]
+}
+
+pub(in crate::data_exchange) fn validate_export_path(path: &Path) -> Result<PathBuf, String> {
+    let has_unsafe_components = path.components().any(|c| {
+        matches!(c, Component::ParentDir | Component::CurDir)
+            || matches!(c, Component::Normal(os_str) if os_str.is_empty())
+    });
+    if has_unsafe_components {
+        return Err("Export file path contains unsafe path components".to_string());
+    }
+
+    if !path.is_absolute() {
+        return Err("Export file path must be absolute".to_string());
+    }
+
+    let canonical_parent = if let Some(parent) = path.parent() {
+        match fs::canonicalize(parent) {
+            Ok(p) => Some(p),
+            Err(_) => None,
+        }
+    } else {
+        None
+    };
+
+    if let Some(resolved_parent) = &canonical_parent {
+        for critical_dir in system_critical_dirs() {
+            let canonical_critical =
+                fs::canonicalize(&critical_dir).unwrap_or_else(|_| critical_dir.clone());
+            if resolved_parent.starts_with(&canonical_critical) {
+                return Err(format!(
+                    "Export file path must not be inside a system directory ({})",
+                    critical_dir.display()
+                ));
+            }
+        }
+    }
+
+    Ok(path.to_path_buf())
 }

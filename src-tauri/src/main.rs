@@ -268,7 +268,6 @@ fn main() {
             // Data exchange commands
             data_exchange::export_custom_libraries_json,
             data_exchange::export_custom_libraries_to_file,
-            data_exchange::save_export_json_file,
             data_exchange::detect_import_json_format,
             data_exchange::import_custom_libraries_json,
             // Template commands
