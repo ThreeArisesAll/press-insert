@@ -74,4 +74,64 @@ describe("rapidIdBuffer", () => {
     expect(controller.appendDigit("9", { replace: true })).toBe("9");
     expect(currentValue).toBe("9");
   });
+
+  it("returns null from parseRapidIdBuffer for non-numeric strings", () => {
+    expect(parseRapidIdBuffer("abc")).toBeNull();
+  });
+
+  it("returns empty string from backspace on empty buffer", () => {
+    let currentValue = "";
+    const controller = createRapidIdBufferController({
+      getValue: () => currentValue,
+      setValue: (nextValue) => {
+        currentValue = nextValue;
+      },
+    });
+
+    expect(controller.backspace()).toBe("");
+    expect(currentValue).toBe("");
+  });
+
+  it("sets value directly via setValue", () => {
+    let currentValue = "12";
+    const controller = createRapidIdBufferController({
+      getValue: () => currentValue,
+      setValue: (nextValue) => {
+        currentValue = nextValue;
+      },
+    });
+
+    controller.setValue("99");
+    expect(controller.getValue()).toBe("99");
+    expect(currentValue).toBe("99");
+  });
+
+  it("defaults maxLength to 16 when not specified", () => {
+    let currentValue = "1234567890123456";
+    const controller = createRapidIdBufferController({
+      getValue: () => currentValue,
+      setValue: (nextValue) => {
+        currentValue = nextValue;
+      },
+    });
+
+    expect(controller.appendDigit("7")).toBe("1234567890123456");
+    expect(currentValue).toBe("1234567890123456");
+  });
+
+  it("blocks appendDigit when buffer is exactly at maxLength", () => {
+    let currentValue = "123";
+    const controller = createRapidIdBufferController(
+      {
+        getValue: () => currentValue,
+        setValue: (nextValue) => {
+          currentValue = nextValue;
+        },
+      },
+      3,
+    );
+
+    expect(controller.appendDigit("4")).toBe("123");
+    expect(currentValue).toBe("123");
+  });
 });

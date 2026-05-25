@@ -664,4 +664,38 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.change(input, { target: { value: "9007199254740991" } });
     expect(input.size).toBe(Math.max(2, "9007199254740991".length));
   });
+
+  it("does not submit Rapid ID on Ctrl+Enter (allows event to bubble)", () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "99" } });
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+
+    expect(mockInvoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+  });
+
+  it("does not submit Rapid ID on Meta+Enter (allows event to bubble)", () => {
+    const { container } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    const rapidIdSpan = container.querySelector("[title='Click to edit Rapid ID']");
+    fireEvent.click(rapidIdSpan!);
+
+    const input = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "99" } });
+    fireEvent.keyDown(input, { key: "Enter", metaKey: true });
+
+    expect(mockInvoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+  });
 });

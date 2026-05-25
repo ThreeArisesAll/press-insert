@@ -32,9 +32,11 @@ const contentStoreState = { contents: [baseContent], updateContent };
 
 const appStoreState = { updateContent: updateAppContent, isPremium: true };
 
+const mockIsTauriEnvironment = vi.hoisted(() => vi.fn(() => true));
+
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
-vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: mockIsTauriEnvironment }));
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
@@ -52,6 +54,7 @@ vi.mock("../api/tauri", () => ({ setContentTags: vi.fn(async () => ({ content: b
 describe("EditContentModal Rapid ID field", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsTauriEnvironment.mockReturnValue(true);
     modalState.isEditContentModalOpen = true;
     modalState.editingContentId = 7;
     contentStoreState.contents = [{ ...baseContent }];
@@ -591,6 +594,36 @@ describe("EditContentModal Rapid ID field", () => {
 
       expect(invoke).not.toHaveBeenCalled();
       contentStoreState.contents = [{ ...baseContent }];
+    });
+  });
+
+  describe("browser mode (isDesktopApp=false)", () => {
+    beforeEach(() => {
+      mockIsTauriEnvironment.mockReturnValue(false);
+    });
+
+    it("updates rapid_id locally without calling invoke when Rapid ID changed", async () => {
+      render(<EditContentModal />);
+      const rapidIdInput = screen.getByLabelText("Rapid ID");
+      fireEvent.change(rapidIdInput, { target: { value: "99" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => {
+        expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+      });
+
+      expect(updateAppContent).toHaveBeenCalledWith(7, expect.objectContaining({ rapid_id: 99 }));
+    });
+
+    it("does not call update_content_rapid_id on save when non-premium in browser mode", async () => {
+      appStoreState.isPremium = false;
+      render(<EditContentModal />);
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => {
+        expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+      });
+      appStoreState.isPremium = true;
     });
   });
 });
