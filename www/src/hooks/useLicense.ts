@@ -20,20 +20,11 @@ export interface LicenseState {
   licenseKey?: string;
   instanceId?: string;
   error?: string;
-  license?: {
-    id: string;
-    email: string;
-    seats: number;
-    activations: number;
-    expires_at?: string;
-  };
+  license?: { id: string; email: string; seats: number; activations: number; expires_at?: string };
 }
 
 // 本地存储键名
-const STORAGE_KEYS = {
-  LICENSE_KEY: "press_insert_license_key",
-  INSTANCE_ID: "press_insert_instance_id",
-} as const;
+const STORAGE_KEYS = { LICENSE_KEY: "press_insert_license_key", INSTANCE_ID: "press_insert_instance_id" } as const;
 
 /**
  * 许可证管理 Hook
@@ -42,7 +33,9 @@ const STORAGE_KEYS = {
 export function useLicense() {
   const [licenseState, setLicenseState] = useState<LicenseState>(() => {
     // 从本地存储恢复状态
-    const savedLicenseKey = localStorage.getItem(STORAGE_KEYS.LICENSE_KEY);
+    // SECURITY: licenseKey 使用 sessionStorage（非持久化），
+    // 避免跨会话泄露。instanceId 不敏感，使用 localStorage。
+    const savedLicenseKey = sessionStorage.getItem(STORAGE_KEYS.LICENSE_KEY);
     const savedInstanceId = localStorage.getItem(STORAGE_KEYS.INSTANCE_ID);
 
     return {
@@ -63,8 +56,8 @@ export function useLicense() {
       return result;
     },
     onSuccess: (data, variables) => {
-      // 保存许可证密钥到本地存储
-      localStorage.setItem(STORAGE_KEYS.LICENSE_KEY, variables.licenseKey);
+      // SECURITY: 使用 sessionStorage 避免跨会话持久化
+      sessionStorage.setItem(STORAGE_KEYS.LICENSE_KEY, variables.licenseKey);
 
       setLicenseState((prev) => ({
         ...prev,
@@ -75,11 +68,7 @@ export function useLicense() {
       }));
     },
     onError: (error: Error) => {
-      setLicenseState((prev) => ({
-        ...prev,
-        isValid: false,
-        error: error.message,
-      }));
+      setLicenseState((prev) => ({ ...prev, isValid: false, error: error.message }));
     },
   });
 
@@ -93,8 +82,8 @@ export function useLicense() {
       return result;
     },
     onSuccess: (data, variables) => {
-      // 保存到本地存储
-      localStorage.setItem(STORAGE_KEYS.LICENSE_KEY, variables.licenseKey);
+      // SECURITY: licenseKey 使用 sessionStorage 避免跨会话持久化
+      sessionStorage.setItem(STORAGE_KEYS.LICENSE_KEY, variables.licenseKey);
       if (data.instanceId) {
         localStorage.setItem(STORAGE_KEYS.INSTANCE_ID, data.instanceId);
       }
@@ -110,10 +99,7 @@ export function useLicense() {
       }));
     },
     onError: (error: Error) => {
-      setLicenseState((prev) => ({
-        ...prev,
-        error: error.message,
-      }));
+      setLicenseState((prev) => ({ ...prev, error: error.message }));
     },
   });
 
@@ -127,21 +113,14 @@ export function useLicense() {
       return result;
     },
     onSuccess: () => {
-      // 清除本地存储
-      localStorage.removeItem(STORAGE_KEYS.LICENSE_KEY);
+      // 清除存储（licenseKey 在 sessionStorage，instanceId 在 localStorage）
+      sessionStorage.removeItem(STORAGE_KEYS.LICENSE_KEY);
       localStorage.removeItem(STORAGE_KEYS.INSTANCE_ID);
 
-      setLicenseState({
-        isValid: false,
-        isActivated: false,
-        error: undefined,
-      });
+      setLicenseState({ isValid: false, isActivated: false, error: undefined });
     },
     onError: (error: Error) => {
-      setLicenseState((prev) => ({
-        ...prev,
-        error: error.message,
-      }));
+      setLicenseState((prev) => ({ ...prev, error: error.message }));
     },
   });
 
@@ -150,7 +129,7 @@ export function useLicense() {
     (licenseKey: string, instanceId?: string) => {
       verifyMutation.mutate({ licenseKey, instanceId });
     },
-    [verifyMutation]
+    [verifyMutation],
   );
 
   // 激活许可证函数
@@ -163,33 +142,23 @@ export function useLicense() {
       const deviceInfo = generateDeviceInfo();
       const label = deviceLabel || generateDeviceLabel();
 
-      activateMutation.mutate({
-        licenseKey: licenseState.licenseKey,
-        deviceLabel: label,
-        deviceInfo,
-      });
+      activateMutation.mutate({ licenseKey: licenseState.licenseKey, deviceLabel: label, deviceInfo });
     },
-    [activateMutation, licenseState.licenseKey]
+    [activateMutation, licenseState.licenseKey],
   );
 
   // 撤销许可证函数
   const deactivate = useCallback(() => {
     if (licenseState.licenseKey && licenseState.instanceId) {
-      deactivateMutation.mutate({
-        licenseKey: licenseState.licenseKey,
-        instanceId: licenseState.instanceId,
-      });
+      deactivateMutation.mutate({ licenseKey: licenseState.licenseKey, instanceId: licenseState.instanceId });
     }
   }, [deactivateMutation, licenseState.licenseKey, licenseState.instanceId]);
 
   // 清除许可证状态
   const clearLicense = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEYS.LICENSE_KEY);
+    sessionStorage.removeItem(STORAGE_KEYS.LICENSE_KEY);
     localStorage.removeItem(STORAGE_KEYS.INSTANCE_ID);
-    setLicenseState({
-      isValid: false,
-      isActivated: false,
-    });
+    setLicenseState({ isValid: false, isActivated: false });
   }, []);
 
   // 自动验证已保存的许可证
@@ -202,8 +171,7 @@ export function useLicense() {
   return {
     // 状态
     licenseState,
-    isLoading:
-      verifyMutation.isPending || activateMutation.isPending || deactivateMutation.isPending,
+    isLoading: verifyMutation.isPending || activateMutation.isPending || deactivateMutation.isPending,
     error: licenseState.error,
 
     // 操作函数
@@ -233,14 +201,23 @@ export interface GetLicenseOptions {
 }
 
 /**
+ * 掩码许可证密钥，仅保留最后 4 位可见
+ * 这是服务端修复前的客户端临时措施，用于减少 get-license 响应中完整 key 的暴露面
+ */
+function maskLicenseKey(key: string): string {
+  if (key.length <= 4) return key;
+  const last4 = key.slice(-4);
+  return `XXXX-XXXX-${last4}`;
+}
+
+/**
  * 获取许可证信息 Hook
  * 用于支付成功页面等场景
+ *
+ * SECURITY NOTE: 此端点返回的 licenseKey 应在服务端掩码。
+ * 当前客户端对收到的完整 key 做掩码处理作为临时措施。
  */
-export function useGetLicense(
-  params: GetLicenseParams,
-  enabled = true,
-  options: GetLicenseOptions = {}
-) {
+export function useGetLicense(params: GetLicenseParams, enabled = true, options: GetLicenseOptions = {}) {
   const {
     enableInitialWait = false,
     initialWaitTime = 10000, // 10 秒
@@ -249,9 +226,7 @@ export function useGetLicense(
   } = options;
 
   // 计算初始等待期内的重试次数
-  const initialRetryCount = enableInitialWait
-    ? Math.floor(initialWaitTime / initialRetryInterval)
-    : 0;
+  const initialRetryCount = enableInitialWait ? Math.floor(initialWaitTime / initialRetryInterval) : 0;
 
   return useQuery({
     queryKey: ["license", params, options],
@@ -263,6 +238,10 @@ export function useGetLicense(
         throw new Error(result.error || "Failed to get license");
       }
       console.log("License fetched successfully:", result.license?.id);
+      // SECURITY: 掩码 licenseKey 作为临时措施（服务端应返回掩码后的 key）
+      if (result.license?.licenseKey) {
+        result.license.licenseKey = maskLicenseKey(result.license.licenseKey);
+      }
       return result.license!;
     },
     enabled: enabled && (!!params.transactionId || !!params.checkoutId),
@@ -282,18 +261,13 @@ export function useGetLicense(
       if (enableInitialWait && attemptIndex < initialRetryCount) {
         // 初始等待期：使用固定的短间隔重试
         console.log(
-          `Initial wait period: retry ${
-            attemptIndex + 1
-          }/${initialRetryCount} after ${initialRetryInterval}ms`
+          `Initial wait period: retry ${attemptIndex + 1}/${initialRetryCount} after ${initialRetryInterval}ms`,
         );
         return initialRetryInterval;
       }
 
       // 递增延迟期：使用原来的递增延迟策略
-      const delayIndex = Math.max(
-        0,
-        enableInitialWait ? attemptIndex - initialRetryCount : attemptIndex
-      );
+      const delayIndex = Math.max(0, enableInitialWait ? attemptIndex - initialRetryCount : attemptIndex);
 
       const delays = [1000, 2000, 3000, 5000, 8000, 10000, 15000, 20000];
       const delay = delays[delayIndex] || 20000;

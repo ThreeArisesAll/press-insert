@@ -14,11 +14,7 @@ const API_BASE_URL = `${SUPABASE_URL}/functions/v1`;
 // 通用请求配置
 const getRequestConfig = (options: RequestInit = {}): RequestInit => ({
   ...options,
-  headers: {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-    ...options.headers,
-  },
+  headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_ANON_KEY}`, ...options.headers },
 });
 
 // 设备信息接口
@@ -27,11 +23,7 @@ export interface DeviceInfo {
   platform: string;
   language: string;
   timestamp: string;
-  screen?: {
-    width: number;
-    height: number;
-    colorDepth: number;
-  };
+  screen?: { width: number; height: number; colorDepth: number };
   timezone?: string;
 }
 
@@ -50,13 +42,7 @@ export interface VerifyLicenseRequest {
 export interface VerifyLicenseResponse {
   valid: boolean;
   error?: string;
-  license?: {
-    id: string;
-    email: string;
-    seats: number;
-    activations: number;
-    expires_at?: string;
-  };
+  license?: { id: string; email: string; seats: number; activations: number; expires_at?: string };
 }
 
 // 许可证激活请求接口
@@ -73,13 +59,7 @@ export interface ActivateLicenseResponse {
   instanceId?: string;
   activationId?: string;
   message?: string;
-  license?: {
-    id: string;
-    email: string;
-    seats: number;
-    activations: number;
-    expires_at?: string;
-  };
+  license?: { id: string; email: string; seats: number; activations: number; expires_at?: string };
 }
 
 // 许可证撤销请求接口
@@ -103,6 +83,13 @@ export interface GetLicenseParams {
 }
 
 // 获取许可证响应接口
+// SECURITY NOTE: `licenseKey` 应在 Edge Function 服务端掩码（仅显示最后 4 位），
+// 而非返回完整密钥。当前 Edge Function 实现不在此仓库中，
+// 服务端修复前，客户端在 useGetLicense 中会对完整 key 做掩码处理。
+// 服务端应实施的修复：
+//   1. get-license 端点返回掩码后的 licenseKey
+//   2. 增加 claim token 或 HMAC 签名验证
+//   3. 将 Edge Function 代码纳入版本控制
 export interface GetLicenseResponse {
   success: boolean;
   error?: string;
@@ -140,28 +127,20 @@ export async function verifyLicense(request: VerifyLicenseRequest): Promise<Veri
     const data = await response.json();
 
     if (!response.ok) {
-      return {
-        valid: false,
-        error: data.error || "Verification failed",
-      };
+      return { valid: false, error: data.error || "Verification failed" };
     }
 
     return data;
   } catch (error) {
     console.error("License verification error:", error);
-    return {
-      valid: false,
-      error: "Network error during verification",
-    };
+    return { valid: false, error: "Network error during verification" };
   }
 }
 
 /**
  * 激活许可证
  */
-export async function activateLicense(
-  request: ActivateLicenseRequest
-): Promise<ActivateLicenseResponse> {
+export async function activateLicense(request: ActivateLicenseRequest): Promise<ActivateLicenseResponse> {
   try {
     const response = await fetch(`${API_BASE_URL}/activate-license`, {
       method: "POST",
@@ -172,28 +151,20 @@ export async function activateLicense(
     const data = await response.json();
 
     if (!response.ok) {
-      return {
-        success: false,
-        error: data.error || "Activation failed",
-      };
+      return { success: false, error: data.error || "Activation failed" };
     }
 
     return data;
   } catch (error) {
     console.error("License activation error:", error);
-    return {
-      success: false,
-      error: "Network error during activation",
-    };
+    return { success: false, error: "Network error during activation" };
   }
 }
 
 /**
  * 撤销许可证激活
  */
-export async function deactivateLicense(
-  request: DeactivateLicenseRequest
-): Promise<DeactivateLicenseResponse> {
+export async function deactivateLicense(request: DeactivateLicenseRequest): Promise<DeactivateLicenseResponse> {
   try {
     const response = await fetch(`${API_BASE_URL}/deactivate-license`, {
       method: "POST",
@@ -204,19 +175,13 @@ export async function deactivateLicense(
     const data = await response.json();
 
     if (!response.ok) {
-      return {
-        success: false,
-        error: data.error || "Deactivation failed",
-      };
+      return { success: false, error: data.error || "Deactivation failed" };
     }
 
     return data;
   } catch (error) {
     console.error("License deactivation error:", error);
-    return {
-      success: false,
-      error: "Network error during deactivation",
-    };
+    return { success: false, error: "Network error during deactivation" };
   }
 }
 
@@ -241,19 +206,13 @@ export async function getLicense(params: GetLicenseParams): Promise<GetLicenseRe
     const data = await response.json();
 
     if (!response.ok) {
-      return {
-        success: false,
-        error: data.error || "Failed to get license",
-      };
+      return { success: false, error: data.error || "Failed to get license" };
     }
 
     return data;
   } catch (error) {
     console.error("Get license error:", error);
-    return {
-      success: false,
-      error: "Network error while fetching license",
-    };
+    return { success: false, error: "Network error while fetching license" };
   }
 }
 
@@ -285,11 +244,7 @@ export function generateDeviceInfo(): DeviceInfo {
 
   // 添加屏幕信息（如果可用）
   if (typeof screen !== "undefined") {
-    deviceInfo.screen = {
-      width: screen.width,
-      height: screen.height,
-      colorDepth: screen.colorDepth,
-    };
+    deviceInfo.screen = { width: screen.width, height: screen.height, colorDepth: screen.colorDepth };
   }
 
   // 添加时区信息

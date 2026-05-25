@@ -1,5 +1,6 @@
 use base64::{engine::general_purpose::STANDARD as BASE64_ENGINE, Engine as _};
 use std::fs;
+use std::path::Path;
 
 use super::super::{
     hash_hex, ExportImage, ExportImageResolution, ExportMediaAsset, ExportMediaAssetResolution,
@@ -19,6 +20,32 @@ pub(in crate::data_exchange) fn push_export_warning(warnings: &mut Vec<String>, 
     }
 }
 
+fn validate_export_media_path(path: &str, app_data_dir: &Path) -> Result<String, String> {
+    let canonical_path =
+        fs::canonicalize(path).map_err(|e| format!("Failed to resolve media path: {}", e))?;
+    let canonical_app_data =
+        fs::canonicalize(app_data_dir).unwrap_or_else(|_| app_data_dir.to_path_buf());
+
+    let allowed_dirs = [
+        canonical_app_data.join("content_images"),
+        canonical_app_data.join("content_videos"),
+        canonical_app_data.join("content_audios"),
+        canonical_app_data.join("clipboard_images"),
+        canonical_app_data.join("clipboard_videos"),
+        canonical_app_data.join("clipboard_audios"),
+        canonical_app_data.join("imported_media"),
+    ];
+
+    if !allowed_dirs
+        .iter()
+        .any(|dir| canonical_path.starts_with(dir))
+    {
+        return Err("Media path is outside allowed directories".to_string());
+    }
+
+    Ok(canonical_path.to_string_lossy().to_string())
+}
+
 pub(in crate::data_exchange) fn resolve_export_media_content(
     library_name: &str,
     rapid_id: i64,
@@ -26,6 +53,7 @@ pub(in crate::data_exchange) fn resolve_export_media_content(
     media_path: Option<&str>,
     max_bytes: usize,
     policy: MissingImagePolicy,
+    app_data_dir: &Path,
 ) -> Result<ExportImageResolution, String> {
     let path = match media_path {
         Some(value) if !value.trim().is_empty() => value,
@@ -40,6 +68,18 @@ pub(in crate::data_exchange) fn resolve_export_media_content(
             };
         }
     };
+
+    // Defense-in-depth: validate path is within allowed media directories
+    if let Err(error) = validate_export_media_path(path, app_data_dir) {
+        let warning = format!(
+            "Skipped {} content {} in library '{}': path validation failed for '{}': {}",
+            media_kind, rapid_id, library_name, path, error
+        );
+        return match policy {
+            MissingImagePolicy::Strict => Err(warning),
+            MissingImagePolicy::BestEffort => Ok(ExportImageResolution::Skip(warning)),
+        };
+    }
 
     let bytes = match fs::read(path) {
         Ok(value) => value,
@@ -82,6 +122,7 @@ pub(in crate::data_exchange) fn resolve_export_media_asset(
     media_path: Option<&str>,
     max_bytes: usize,
     policy: MissingImagePolicy,
+    app_data_dir: &Path,
 ) -> Result<ExportMediaAssetResolution, String> {
     let path = match media_path {
         Some(value) if !value.trim().is_empty() => value,
@@ -96,6 +137,18 @@ pub(in crate::data_exchange) fn resolve_export_media_asset(
             };
         }
     };
+
+    // Defense-in-depth: validate path is within allowed media directories
+    if let Err(error) = validate_export_media_path(path, app_data_dir) {
+        let warning = format!(
+            "Skipped {} content {} in library '{}': path validation failed for '{}': {}",
+            media_kind, rapid_id, library_name, path, error
+        );
+        return match policy {
+            MissingImagePolicy::Strict => Err(warning),
+            MissingImagePolicy::BestEffort => Ok(ExportMediaAssetResolution::Skip(warning)),
+        };
+    }
 
     let bytes = match fs::read(path) {
         Ok(value) => value,
@@ -135,6 +188,7 @@ pub(in crate::data_exchange) fn resolve_export_image_content(
     rapid_id: i64,
     image_path: Option<&str>,
     policy: MissingImagePolicy,
+    app_data_dir: &Path,
 ) -> Result<ExportImageResolution, String> {
     resolve_export_media_content(
         library_name,
@@ -143,6 +197,7 @@ pub(in crate::data_exchange) fn resolve_export_image_content(
         image_path,
         MAX_IMAGE_BYTES,
         policy,
+        app_data_dir,
     )
 }
 
@@ -151,6 +206,7 @@ pub(in crate::data_exchange) fn resolve_export_video_content(
     rapid_id: i64,
     video_path: Option<&str>,
     policy: MissingImagePolicy,
+    app_data_dir: &Path,
 ) -> Result<ExportImageResolution, String> {
     resolve_export_media_content(
         library_name,
@@ -159,6 +215,7 @@ pub(in crate::data_exchange) fn resolve_export_video_content(
         video_path,
         MAX_VIDEO_BYTES,
         policy,
+        app_data_dir,
     )
 }
 
@@ -167,6 +224,7 @@ pub(in crate::data_exchange) fn resolve_export_audio_content(
     rapid_id: i64,
     audio_path: Option<&str>,
     policy: MissingImagePolicy,
+    app_data_dir: &Path,
 ) -> Result<ExportImageResolution, String> {
     resolve_export_media_content(
         library_name,
@@ -175,5 +233,6 @@ pub(in crate::data_exchange) fn resolve_export_audio_content(
         audio_path,
         MAX_AUDIO_BYTES,
         policy,
+        app_data_dir,
     )
 }

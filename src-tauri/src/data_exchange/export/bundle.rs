@@ -6,6 +6,7 @@ use std::fs;
 use std::io::{BufWriter, Write};
 use std::path::Path;
 use tauri::AppHandle;
+use tauri::Manager;
 
 use crate::file_utils::ext_from_mime;
 
@@ -64,6 +65,10 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     output_path: &Path,
     missing_image_policy: MissingImagePolicy,
 ) -> Result<ExportCustomLibrariesToFileResult, String> {
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
     let conn = open_db_connection(app_handle)?;
 
     let library_count: usize = conn
@@ -238,6 +243,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
                         image_path.as_deref(),
                         MAX_IMAGE_BYTES,
                         missing_image_policy,
+                        &app_data_dir,
                     )?)
                 } else {
                     None
@@ -250,6 +256,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
                         video_path.as_deref(),
                         MAX_VIDEO_BYTES,
                         missing_image_policy,
+                        &app_data_dir,
                     )?)
                 } else {
                     None
@@ -262,6 +269,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
                         audio_path.as_deref(),
                         MAX_AUDIO_BYTES,
                         missing_image_policy,
+                        &app_data_dir,
                     )?)
                 } else {
                     None

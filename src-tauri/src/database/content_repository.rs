@@ -649,6 +649,27 @@ impl Database {
     ) -> Result<Content, String> {
         let content_id = input.id;
         let before_update = self.get_content(content_id).map_err(|e| e.to_string())?;
+
+        // Validate media path against allowed directories before updating
+        match before_update.content_type {
+            ContentType::Image => {
+                if let Some(ref path) = input.image_path {
+                    validate_media_path(path, app_data_dir)?;
+                }
+            }
+            ContentType::Video => {
+                if let Some(ref path) = input.video_path {
+                    validate_media_path(path, app_data_dir)?;
+                }
+            }
+            ContentType::Audio => {
+                if let Some(ref path) = input.audio_path {
+                    validate_media_path(path, app_data_dir)?;
+                }
+            }
+            _ => {}
+        }
+
         let candidate_paths = collect_content_image_paths(&before_update);
         let updated = self.update_content(input).map_err(|e| e.to_string())?;
 
@@ -1313,6 +1334,49 @@ pub(super) fn remove_content_image_file_if_unreferenced(
     }
 }
 
+fn validate_media_path(path: &str, app_data_dir: &Path) -> Result<String, String> {
+    let path = path.trim();
+    if path.is_empty() {
+        return Err("Media path is empty".to_string());
+    }
+
+    let canonical_path =
+        fs::canonicalize(path).map_err(|e| format!("Failed to resolve media path: {}", e))?;
+    let canonical_app_data =
+        fs::canonicalize(app_data_dir).unwrap_or_else(|_| app_data_dir.to_path_buf());
+
+    if !super::media_store::is_allowed_content_image_path(&canonical_path, &canonical_app_data) {
+        return Err("Media path is outside allowed directories".to_string());
+    }
+
+    Ok(canonical_path.to_string_lossy().to_string())
+}
+
+fn validate_content_media_paths(
+    input: &CreateContentInput,
+    app_data_dir: &Path,
+) -> Result<(), String> {
+    match ContentType::from_str(&input.content_type) {
+        Ok(ContentType::Image) => {
+            if let Some(ref path) = input.image_path {
+                validate_media_path(path, app_data_dir)?;
+            }
+        }
+        Ok(ContentType::Video) => {
+            if let Some(ref path) = input.video_path {
+                validate_media_path(path, app_data_dir)?;
+            }
+        }
+        Ok(ContentType::Audio) => {
+            if let Some(ref path) = input.audio_path {
+                validate_media_path(path, app_data_dir)?;
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 pub async fn create_content(
     app_handle: AppHandle,
     input: CreateContentInput,
@@ -1321,6 +1385,7 @@ pub async fn create_content(
         .path()
         .app_data_dir()
         .map_err(|error| format!("Failed to get app data directory: {}", error))?;
+    validate_content_media_paths(&input, &app_data_dir)?;
     crate::database::with_database(&app_handle, |db| {
         let created_content = db
             .create_content(input)

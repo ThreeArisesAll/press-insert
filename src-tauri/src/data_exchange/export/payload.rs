@@ -1,6 +1,7 @@
 use chrono::Utc;
 use rusqlite::params;
 use tauri::AppHandle;
+use tauri::Manager;
 
 use super::super::{
     db::open_db_connection, events::emit_progress, parse_db_tags, ExportAppInfo, ExportContent,
@@ -17,6 +18,10 @@ pub(in crate::data_exchange) fn build_export_payload(
     pretty: bool,
     missing_image_policy: MissingImagePolicy,
 ) -> Result<ExportCustomLibrariesJsonResult, String> {
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
     let conn = open_db_connection(app_handle)?;
 
     let library_count: usize = conn
@@ -126,6 +131,7 @@ pub(in crate::data_exchange) fn build_export_payload(
                     rapid_id,
                     image_path.as_deref(),
                     missing_image_policy,
+                    &app_data_dir,
                 )? {
                     ExportImageResolution::Include(value) => {
                         image_count += 1;
@@ -159,6 +165,7 @@ pub(in crate::data_exchange) fn build_export_payload(
                     rapid_id,
                     video_path.as_deref(),
                     missing_image_policy,
+                    &app_data_dir,
                 )? {
                     ExportImageResolution::Include(value) => {
                         video_count += 1;
@@ -192,6 +199,7 @@ pub(in crate::data_exchange) fn build_export_payload(
                     rapid_id,
                     audio_path.as_deref(),
                     missing_image_policy,
+                    &app_data_dir,
                 )? {
                     ExportImageResolution::Include(value) => {
                         audio_count += 1;
