@@ -698,4 +698,38 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     expect(mockInvoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
   });
+
+  it("re-renders with new Rapid ID when content prop updates with changed rapid_id and updated_at", async () => {
+    mockInvoke.mockResolvedValueOnce({
+      id: 1,
+      rapid_id: 99,
+      updated_at: 12345,
+      library_id: 1,
+      content_type: "text",
+      text_value: "Hello world",
+      image_path: null,
+      video_path: null,
+      audio_path: null,
+      note_text: null,
+      is_starred: false,
+      position: 0,
+      created_at: 1,
+    });
+
+    const { container, rerender } = render(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 42, updated_at: 100 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    expect(container.querySelector("[title='Click to edit Rapid ID']")?.textContent).toBe("42");
+
+    rerender(
+      <div data-content-id="1">
+        <BaseContentItemBody content={createContent({ rapid_id: 99, updated_at: 12345 })} {...commonBodyProps()} />
+      </div>,
+    );
+
+    expect(container.querySelector("[title='Click to edit Rapid ID']")?.textContent).toBe("99");
+  });
 });

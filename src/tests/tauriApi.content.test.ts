@@ -136,6 +136,26 @@ describe("tauri API content operations", () => {
 
       expect(mockInvoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
     });
+
+    it("throws when rapid_id update fails after editable fields and star succeed", async () => {
+      const existingContent = createTestContent({ id: 5, text_value: "old", is_starred: false, rapid_id: 1 });
+      const fieldUpdated = { ...existingContent, text_value: "new", updated_at: existingContent.updated_at + 1 };
+      const starredUpdated = { ...fieldUpdated, is_starred: true, updated_at: fieldUpdated.updated_at + 1 };
+
+      mockInvoke
+        .mockResolvedValueOnce(existingContent)
+        .mockResolvedValueOnce(fieldUpdated)
+        .mockResolvedValueOnce(starredUpdated)
+        .mockRejectedValueOnce(new Error("Rapid ID 99 is already in use"));
+
+      await expect(updateContent(5, { text_value: "new", is_starred: true, rapid_id: 99 })).rejects.toThrow(
+        "Rapid ID 99 is already in use",
+      );
+
+      expect(mockInvoke).toHaveBeenCalledWith("update_content", expect.any(Object));
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_starred", expect.any(Object));
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
+    });
   });
 
   describe("updateContentRapidId", () => {

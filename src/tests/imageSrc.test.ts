@@ -163,4 +163,10 @@ describe("resolveImageSrc", () => {
     resolveImageSrc(path);
     expect(convertFileSrcMock).toHaveBeenCalledTimes(2);
   });
+
+  it("returns data:text/plain URL as-is since it does not match the image/video/audio pattern", () => {
+    const url = "data:text/plain;base64,abc";
+    expect(resolveImageSrc(url)).toBe(url);
+    expect(convertFileSrcMock).not.toHaveBeenCalled();
+  });
 });

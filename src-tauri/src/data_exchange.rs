@@ -1498,5 +1498,34 @@ mod tests {
             assert!(result.is_ok(), "expected Ok, got Err: {:?}", result);
             assert_eq!(result.unwrap(), file_path);
         }
+
+        #[test]
+        fn validate_export_path_skips_system_dir_check_when_parent_cannot_be_canonicalized() {
+            let dir = tempfile::tempdir().expect("failed to create temp dir");
+            let nonexistent = dir.path().join("nonexistent_deep_dir");
+            let file_path = nonexistent.join("export.json");
+            let result = validate_export_path(&file_path);
+            assert!(
+                result.is_ok(),
+                "path with non-canonicalizable parent should still be accepted"
+            );
+        }
+
+        #[cfg(not(target_os = "windows"))]
+        #[test]
+        fn validate_export_path_rejects_path_with_empty_normal_component() {
+            let path = Path::new("/tmp//export.json");
+            let result = validate_export_path(path);
+            assert!(
+                result.is_err(),
+                "path with empty normal component should be rejected"
+            );
+            let err = result.unwrap_err();
+            assert!(
+                err.contains("unsafe path components"),
+                "expected unsafe path components error, got: {}",
+                err
+            );
+        }
     }
 }

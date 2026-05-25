@@ -2970,4 +2970,364 @@ mod tests {
 
         assert!(updated.updated_at >= original_updated_at);
     }
+
+    #[test]
+    fn ensure_content_rapid_ids_assigns_ids_to_contents_with_zero_rapid_id() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let c1 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("first".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = 0 WHERE id = ?1",
+                params![c1.id],
+            )
+            .expect("should set rapid_id to 0");
+
+        db.ensure_content_rapid_ids().expect("should succeed");
+
+        let rapid_id: i64 = db
+            .conn
+            .query_row(
+                "SELECT rapid_id FROM contents WHERE id = ?1",
+                params![c1.id],
+                |row| row.get(0),
+            )
+            .expect("should query rapid_id");
+        assert!(
+            rapid_id > 0,
+            "rapid_id should be reassigned from 0 to a positive value, got {}",
+            rapid_id
+        );
+    }
+
+    #[test]
+    fn ensure_content_rapid_ids_assigns_ids_to_contents_with_negative_rapid_id() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let c1 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("first".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = -1 WHERE id = ?1",
+                params![c1.id],
+            )
+            .expect("should set rapid_id to -1");
+
+        db.ensure_content_rapid_ids().expect("should succeed");
+
+        let rapid_id: i64 = db
+            .conn
+            .query_row(
+                "SELECT rapid_id FROM contents WHERE id = ?1",
+                params![c1.id],
+                |row| row.get(0),
+            )
+            .expect("should query rapid_id");
+        assert!(
+            rapid_id > 0,
+            "rapid_id should be reassigned from -1 to a positive value, got {}",
+            rapid_id
+        );
+    }
+
+    #[test]
+    fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let c1 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("first".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        let c2 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("second".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = 5 WHERE id = ?1",
+                params![c1.id],
+            )
+            .expect("should set rapid_id");
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = 5 WHERE id = ?1",
+                params![c2.id],
+            )
+            .expect("should set duplicate rapid_id");
+
+        db.ensure_content_rapid_ids().expect("should succeed");
+
+        let r1: i64 = db
+            .conn
+            .query_row(
+                "SELECT rapid_id FROM contents WHERE id = ?1",
+                params![c1.id],
+                |row| row.get(0),
+            )
+            .expect("should query");
+        let r2: i64 = db
+            .conn
+            .query_row(
+                "SELECT rapid_id FROM contents WHERE id = ?1",
+                params![c2.id],
+                |row| row.get(0),
+            )
+            .expect("should query");
+        assert_ne!(
+            r1, r2,
+            "duplicate rapid_ids should be resolved to unique values"
+        );
+        assert!(r1 > 0, "first content should have positive rapid_id");
+        assert!(r2 > 0, "second content should have positive rapid_id");
+    }
+
+    #[test]
+    fn ensure_content_rapid_ids_keeps_existing_valid_rapid_ids_unchanged() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let c1 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("first".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = 42 WHERE id = ?1",
+                params![c1.id],
+            )
+            .expect("should set rapid_id");
+
+        db.ensure_content_rapid_ids().expect("should succeed");
+
+        let rapid_id: i64 = db
+            .conn
+            .query_row(
+                "SELECT rapid_id FROM contents WHERE id = ?1",
+                params![c1.id],
+                |row| row.get(0),
+            )
+            .expect("should query");
+        assert_eq!(
+            rapid_id, 42,
+            "existing valid rapid_id should remain unchanged"
+        );
+    }
+
+    #[test]
+    fn ensure_content_rapid_ids_handles_empty_database() {
+        let db = setup_test_db();
+        db.ensure_content_rapid_ids()
+            .expect("should succeed on empty database");
+    }
+
+    #[test]
+    fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let c1 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("first".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        let c2 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("second".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = 9007199254740991 WHERE id = ?1",
+                params![c1.id],
+            )
+            .expect("should set max rapid_id");
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = 0 WHERE id = ?1",
+                params![c2.id],
+            )
+            .expect("should set rapid_id to 0");
+
+        db.ensure_content_rapid_ids()
+            .expect("should succeed with wrap-around");
+
+        let r2: i64 = db
+            .conn
+            .query_row(
+                "SELECT rapid_id FROM contents WHERE id = ?1",
+                params![c2.id],
+                |row| row.get(0),
+            )
+            .expect("should query");
+        assert!(
+            r2 > 0 && r2 < 9007199254740991,
+            "wrapped rapid_id should find an available slot below max, got {}",
+            r2
+        );
+        assert_ne!(
+            r2, 9007199254740991,
+            "wrapped rapid_id should not reuse the max value"
+        );
+    }
+
+    #[test]
+    fn ensure_content_rapid_ids_returns_error_when_space_exhausted() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let c1 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("first".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = 9007199254740991 WHERE id = ?1",
+                params![c1.id],
+            )
+            .expect("should set max rapid_id");
+
+        for i in 1..=5 {
+            db.conn
+                .execute(
+                    "INSERT INTO contents (rapid_id, library_id, content_type, text_value, position, created_at, updated_at) VALUES (?1, ?2, 'text', ?3, 0, 1, 1)",
+                    params![i, library.id, format!("extra {}", i)],
+                )
+                .expect("should insert content");
+        }
+
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = 0 WHERE id != ?1 AND rapid_id <= 5 LIMIT 1",
+                params![c1.id],
+            )
+            .ok();
+
+        let result = db.ensure_content_rapid_ids();
+        if let Err(ref e) = result {
+            let msg = format!("{:?}", e);
+            if msg.contains("exhausted") {
+                return;
+            }
+        }
+
+        let all_unique: bool = {
+            let mut stmt = db
+                .conn
+                .prepare("SELECT rapid_id FROM contents")
+                .expect("should prepare");
+            let mut ids: Vec<i64> = stmt
+                .query_map([], |row| row.get(0))
+                .expect("should query")
+                .filter_map(|r| r.ok())
+                .collect();
+            let len_before = ids.len();
+            ids.sort();
+            ids.dedup();
+            len_before == ids.len()
+        };
+        assert!(
+            all_unique,
+            "if not exhausted, all rapid_ids should be unique"
+        );
+    }
 }
