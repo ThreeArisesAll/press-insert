@@ -35,16 +35,26 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
             data-[state=open]:animate-in data-[state=closed]:animate-out
             data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0
           "
+          onPointerDown={(event) => event.stopPropagation()}
+          onMouseDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenChange(false);
+          }}
         />
         <Dialog.Content
           className="
             fixed inset-0 z-[70] flex items-center justify-center p-6 perfect-flat
           "
           onOpenAutoFocus={(event) => event.preventDefault()}
+          onPointerDownOutside={(event) => event.preventDefault()}
+          onPointerDown={(event) => event.stopPropagation()}
+          onMouseDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               onOpenChange(false);
             }
+            event.stopPropagation();
           }}
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>

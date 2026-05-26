@@ -396,6 +396,9 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     if (!target) {
       return;
     }
+    if (!event.currentTarget.contains(target)) {
+      return;
+    }
     if (target.closest("[data-content-id]")) {
       return;
     }

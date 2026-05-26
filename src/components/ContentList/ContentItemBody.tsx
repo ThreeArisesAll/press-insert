@@ -709,6 +709,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   type="button"
                   onClick={(e) => handleOpenImagePreview(e, displayImageSrc)}
                   onMouseDown={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
                   className="h-full aspect-square rounded-md flex-shrink-0 perfect-flat"
                   aria-label={t("contentItem.clickToPreviewImage")}
                 >
@@ -734,6 +735,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   type="button"
                   onClick={(e) => handleOpenVideoPreview(e, displayVideoSrc)}
                   onMouseDown={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
                   className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
                   aria-label={t("contentItem.clickToPreviewVideo")}
                 >
@@ -795,6 +797,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   type="button"
                   onClick={(e) => handleOpenAudioPreview(e, displayAudioSrc)}
                   onMouseDown={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
                   className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
                   aria-label={t("contentItem.clickToPreviewAudio")}
                 >

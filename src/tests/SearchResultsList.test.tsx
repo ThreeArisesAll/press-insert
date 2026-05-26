@@ -124,6 +124,67 @@ describe("SearchResultsList", () => {
     expect(screen.getByText("Selected note").className).toContain("text-foreground");
   });
 
+  it.each([
+    {
+      label: "image",
+      content: createContent({ id: 16, rapid_id: 16, content_type: "image", image_path: "C:/tmp/search-preview.png" }),
+      buttonName: "Click to preview image",
+      dialogName: "Image Preview",
+    },
+    {
+      label: "video",
+      content: createContent({ id: 17, rapid_id: 17, content_type: "video", video_path: "C:/tmp/search-preview.mp4" }),
+      buttonName: "Click to preview video",
+      dialogName: "Video Preview",
+    },
+    {
+      label: "audio",
+      content: createContent({ id: 18, rapid_id: 18, content_type: "audio", audio_path: "C:/tmp/search-preview.mp3" }),
+      buttonName: "Click to preview audio",
+      dialogName: "Audio Preview",
+    },
+  ])(
+    "keeps ordered selection unchanged when opening and overlay-closing a $label preview",
+    async ({ content, buttonName, dialogName }) => {
+      const onSelectResult = vi.fn();
+      const selectedContentIds = [content.id, 102];
+      useSelectionStore.getState().selectSingle(selectedContentIds[0], "search-results");
+      useSelectionStore.getState().toggleWithCtrl(102, "search-results");
+
+      render(
+        <SearchResultsList
+          results={[
+            content,
+            createContent({ id: 102, rapid_id: 102, content_type: "text", text_value: "Selected peer" }),
+          ]}
+          selectedContentId={102}
+          height={320}
+          showContentItemTooltip={true}
+          aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
+          onSelectResult={onSelectResult}
+        />,
+      );
+
+      fireEvent.pointerDown(screen.getByRole("button", { name: buttonName }));
+      fireEvent.click(screen.getByRole("button", { name: buttonName }));
+
+      const previewDialog = await screen.findByRole("dialog", { name: dialogName });
+      expect(onSelectResult).not.toHaveBeenCalled();
+      expect(useSelectionStore.getState().selectedContentIds).toEqual(selectedContentIds);
+      expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+
+      fireEvent.mouseDown(previewDialog);
+      fireEvent.click(previewDialog);
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog", { name: dialogName })).not.toBeInTheDocument();
+      });
+
+      expect(onSelectResult).not.toHaveBeenCalled();
+      expect(useSelectionStore.getState().selectedContentIds).toEqual(selectedContentIds);
+      expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+    },
+  );
+
   it("opens edit modal when clicking action button in search result row", () => {
     const content = createContent({ id: 21, rapid_id: 21, content_type: "text", text_value: "Editable row" });
 
