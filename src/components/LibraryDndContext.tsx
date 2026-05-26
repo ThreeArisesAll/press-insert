@@ -147,9 +147,9 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
   const { t } = useI18n();
   // Detect device capabilities on mount
   const [deviceCapabilities, setDeviceCapabilities] = useState(() => detectDeviceCapabilities());
-  const [isShiftPressed, setIsShiftPressed] = useState(false);
+  const [isAltPressed, setIsAltPressed] = useState(false);
   const [activeDragType, setActiveDragType] = useState<string | null>(null);
-  const isShiftPressedRef = useRef(false);
+  const isAltPressedRef = useRef(false);
   // Prevent duplicate reorder calls during RAF callbacks
   const isReorderingRef = useRef(false);
 
@@ -164,22 +164,22 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Shift") {
-        isShiftPressedRef.current = true;
-        setIsShiftPressed(true);
+      if (event.key === "Alt") {
+        isAltPressedRef.current = true;
+        setIsAltPressed(true);
       }
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.key === "Shift") {
-        isShiftPressedRef.current = false;
-        setIsShiftPressed(false);
+      if (event.key === "Alt") {
+        isAltPressedRef.current = false;
+        setIsAltPressed(false);
       }
     };
 
     const handleWindowBlur = () => {
-      isShiftPressedRef.current = false;
-      setIsShiftPressed(false);
+      isAltPressedRef.current = false;
+      setIsAltPressed(false);
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -190,8 +190,8 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("blur", handleWindowBlur);
-      isShiftPressedRef.current = false;
-      setIsShiftPressed(false);
+      isAltPressedRef.current = false;
+      setIsAltPressed(false);
     };
   }, []);
 
@@ -409,8 +409,8 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 
       try {
         if (fromLibraryId === toLibraryId) {
-          // Holding Shift temporarily disables same-library content reordering.
-          if (isShiftPressedRef.current) {
+          // Holding Alt temporarily disables same-library content reordering.
+          if (isAltPressedRef.current) {
             return;
           }
 
@@ -593,7 +593,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         return id.includes("-") && !id.startsWith("library-");
       });
 
-      const isShiftPressed = isShiftPressedRef.current;
+      const isAltPressed = isAltPressedRef.current;
       const getNearestLibraryFallbackCollision = () => {
         if (!pointerCoordinates) {
           return [] as { id: string }[];
@@ -645,7 +645,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         return [{ id: verticalBandTargets[0]!.id }];
       };
 
-      if (isContentDrag && isShiftPressed && pointerLibraryDroppables.length > 0) {
+      if (isContentDrag && isAltPressed && pointerLibraryDroppables.length > 0) {
         const crossLibraryPointerTargets = pointerLibraryDroppables.filter((collision) => {
           const parsed = parseLibraryTargetId(String(collision.id));
           if (Number.isNaN(parsed) || activeSourceLibraryId == null) return false;
@@ -654,7 +654,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         return crossLibraryPointerTargets.length > 0 ? crossLibraryPointerTargets : pointerLibraryDroppables;
       }
 
-      if (isContentDrag && !isShiftPressed && pointerContentDroppables.length > 0) {
+      if (isContentDrag && !isAltPressed && pointerContentDroppables.length > 0) {
         return pointerContentDroppables;
       }
 
@@ -670,7 +670,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         return id.includes("-") && !id.startsWith("library-");
       });
 
-      if (isContentDrag && !isShiftPressed && rectContentDroppables.length > 0) {
+      if (isContentDrag && !isAltPressed && rectContentDroppables.length > 0) {
         // If pointer is already over a different library zone, preserve cross-library intent.
         // Otherwise, keep rect-content priority to support same-library row-gap reorder.
         const hasPointerCrossLibraryTarget = pointerLibraryDroppables.some((collision) => {
@@ -692,7 +692,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         return pointerLibraryDroppables;
       }
 
-      if (isContentDrag && isShiftPressed) {
+      if (isContentDrag && isAltPressed) {
         const nearestLibraryFallbackCollision = getNearestLibraryFallbackCollision().filter((collision) => {
           const targetLibraryId = parseLibraryTargetId(String(collision.id));
           return targetLibraryId !== null && targetLibraryId !== activeSourceLibraryId;
@@ -702,7 +702,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         }
       }
 
-      if (isContentDrag && pointerCollisions.length > 0 && !isShiftPressed) {
+      if (isContentDrag && pointerCollisions.length > 0 && !isAltPressed) {
         return pointerCollisions;
       }
 
@@ -759,7 +759,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
     },
     [isExplicitLibraryTargetId, parseLibraryTargetId],
   );
-  const isDnDAutoScrollEnabled = !(activeDragType === "content" && isShiftPressed);
+  const isDnDAutoScrollEnabled = !(activeDragType === "content" && isAltPressed);
 
   return (
     <DndContext

@@ -273,7 +273,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(collisions?.[0]?.id).toBe("2");
   });
 
-  it("should prioritize cross-library library targets while Shift is held", () => {
+  it("should prioritize cross-library library targets while Alt is held", () => {
     const libraries: Library[] = [
       createMockLibrary({ id: 1, name: "Clipboard History", library_type: "clipboard" }),
       createMockLibrary({ id: 2, name: "Custom" }),
@@ -296,7 +296,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(capturedCollisionDetection).toBeTypeOf("function");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt" }));
     });
 
     vi.mocked(pointerWithin).mockReturnValueOnce([{ id: "10-1" }, { id: "library-2" }] as any);
@@ -311,11 +311,11 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(collisions?.[0]?.id).toBe("library-2");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Alt" }));
     });
   });
 
-  it("should fall back to the nearest explicit library target while Shift is held", () => {
+  it("should fall back to the nearest explicit library target while Alt is held", () => {
     const libraries: Library[] = [
       createMockLibrary({ id: 1, name: "Source" }),
       createMockLibrary({ id: 2, name: "Target" }),
@@ -330,7 +330,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(capturedCollisionDetection).toBeTypeOf("function");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt" }));
     });
 
     vi.mocked(pointerWithin).mockReturnValueOnce([] as any);
@@ -349,7 +349,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(collisions?.[0]?.id).toBe("library-2");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Alt" }));
     });
   });
 
@@ -514,7 +514,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     rafSpy.mockRestore();
   });
 
-  it("should temporarily disable same-library reorder while Shift is pressed", async () => {
+  it("should temporarily disable same-library reorder while Alt is pressed", async () => {
     const libraries: Library[] = [createMockLibrary({ id: 1 })];
     const contents: Content[] = [
       createMockContent({ id: 1, library_id: 1, position: 0, is_starred: false }),
@@ -540,7 +540,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(capturedOnDragEnd).toBeTypeOf("function");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt" }));
     });
 
     await act(async () => {
@@ -550,13 +550,13 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(onReorderContent).not.toHaveBeenCalled();
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Alt" }));
     });
 
     rafSpy.mockRestore();
   });
 
-  it("should keep cross-library move enabled while Shift is pressed", async () => {
+  it("should keep cross-library move enabled while Alt is pressed", async () => {
     const libraries: Library[] = [
       createMockLibrary({ id: 1, name: "Source" }),
       createMockLibrary({ id: 2, name: "Target" }),
@@ -578,7 +578,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(capturedOnDragEnd).toBeTypeOf("function");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt" }));
     });
 
     await act(async () => {
@@ -592,7 +592,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(onMoveContent).toHaveBeenCalledWith([1], 1, 2);
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Alt" }));
     });
   });
 
@@ -675,7 +675,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     rafSpy.mockRestore();
   });
 
-  it("should resolve destination library from composite over id while Shift is pressed", async () => {
+  it("should resolve destination library from composite over id while Alt is pressed", async () => {
     const libraries: Library[] = [
       createMockLibrary({ id: 1, name: "Source" }),
       createMockLibrary({ id: 2, name: "Target" }),
@@ -700,7 +700,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(capturedOnDragEnd).toBeTypeOf("function");
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt" }));
     });
 
     await act(async () => {
@@ -714,7 +714,7 @@ describe("LibraryDndContext - Large List Behavior", () => {
     expect(onMoveContent).toHaveBeenCalledWith([1], 1, 2);
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Alt" }));
     });
   });
 

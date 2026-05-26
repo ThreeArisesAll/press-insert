@@ -559,7 +559,7 @@ describe("LibraryList drag cancel cleanup", () => {
     expect(strip.style.maskImage).toBeFalsy();
   });
 
-  it("auto-scrolls the library strip during Shift-held content drag", () => {
+  it("auto-scrolls the library strip during Alt-held content drag", () => {
     const rafCallbacks: FrameRequestCallback[] = [];
     vi.stubGlobal(
       "requestAnimationFrame",
@@ -614,7 +614,7 @@ describe("LibraryList drag cancel cleanup", () => {
     });
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt" }));
     });
 
     expect(rafCallbacks.length).toBeGreaterThan(0);

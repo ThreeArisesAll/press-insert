@@ -152,7 +152,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   const [dropLine, setDropLine] = useState<DropLineState>({ visible: false, top: 0, blocked: false });
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
   const [aiOverlayOpenSortableId, setAiOverlayOpenSortableId] = useState<string | null>(null);
-  const [isShiftPressed, setIsShiftPressed] = useState(false);
+  const [isAltPressed, setIsAltPressed] = useState(false);
   const orderedSelectedContentIds = useMemo(
     () => (selectionScope === "content-list" ? selectedContentIds : []),
     [selectedContentIds, selectionScope],
@@ -221,7 +221,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   // ============================================================
-  // Shift 键状态监听
+  // Alt 键状态监听
   // ============================================================
 
   useEffect(() => {
@@ -230,19 +230,19 @@ export const ContentList: React.FC<ContentListProps> = ({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Shift") {
-        setIsShiftPressed(true);
+      if (event.key === "Alt") {
+        setIsAltPressed(true);
       }
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.key === "Shift") {
-        setIsShiftPressed(false);
+      if (event.key === "Alt") {
+        setIsAltPressed(false);
       }
     };
 
     const handleWindowBlur = () => {
-      setIsShiftPressed(false);
+      setIsAltPressed(false);
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -746,7 +746,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       return;
     }
 
-    if (isShiftPressed) {
+    if (isAltPressed) {
       hideDropLine();
       return;
     }
@@ -865,7 +865,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     sortableIdToIndex,
     insertionOffsets,
     sortedContents,
-    isShiftPressed,
+    isAltPressed,
   ]);
 
   // Monitor drag preview and update drop line position

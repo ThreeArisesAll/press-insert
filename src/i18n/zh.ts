@@ -471,7 +471,7 @@ export const zh: I18nMessages = {
       "在任意输入框内输入 *- 将激活直接插入功能，紧接着输入 Rapid ID，然后按 Enter 键即可直接插入对应的内容；直接插入模式同样支持组合插入。",
     step5Title: "常用的快捷键",
     step5Desc:
-      "Ctrl+F：快速定位到搜索框；Ctrl+N：创建内容；Ctrl+Shift+N：创建库；选中内容项后按 Enter 键：插入选中的内容；鼠标中键点击内容卡片：插入内容；按住 Ctrl 点击内容卡片：多选内容项；按住 Shift 拖拽内容卡片：临时禁用排序；Esc：取消操作；Ctrl+Enter：确认操作。",
+      "Ctrl+F：快速定位到搜索框；Ctrl+N：创建内容；Ctrl+Shift+N：创建库；选中内容项后按 Enter 键：插入选中的内容；鼠标中键点击内容卡片：插入内容；按住 Ctrl 点击内容卡片：多选内容项；按住 Alt/Option 拖拽内容卡片：临时禁用排序；Esc：取消操作；Ctrl+Enter：确认操作。",
     previous: "上一步",
     next: "下一步",
     getStarted: "开始",

@@ -153,7 +153,7 @@ describe("LibraryDndContext - Scroll Lock Modifiers", () => {
       expect(capturedAutoScroll).toBe(true);
     });
 
-    it("should disable DnD Kit auto-scroll while Shift is held during content drag", () => {
+    it("should disable DnD Kit auto-scroll while Alt is held during content drag", () => {
       render(
         <LibraryDndContext libraries={mockLibraries} contents={mockContents} onMoveContent={mockOnMoveContent}>
           <div data-testid="test-children">Test Content</div>
@@ -167,13 +167,13 @@ describe("LibraryDndContext - Scroll Lock Modifiers", () => {
       });
 
       act(() => {
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt" }));
       });
 
       expect(capturedAutoScroll).toBe(false);
 
       act(() => {
-        window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+        window.dispatchEvent(new KeyboardEvent("keyup", { key: "Alt" }));
       });
 
       expect(capturedAutoScroll).toBe(true);

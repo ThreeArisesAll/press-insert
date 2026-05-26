@@ -59,13 +59,13 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     computeAndApplyLibraryReorderProjection,
     hideLibraryDropLine,
     clearLibraryReorderProjection,
-    isShiftPressed,
-    setIsShiftPressed,
+    isAltPressed,
+    setIsAltPressed,
   } = useLibraryListDrag({ libraries, selectedLibraryId, customLibraries, listStripRef });
 
   useContentDragAutoScroll(
     dragSourceLibraryId,
-    isShiftPressed,
+    isAltPressed,
     isReorderingLibraries,
     contentDragRuntimeRef,
     listStripRef,
@@ -139,8 +139,8 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Shift") {
-        setIsShiftPressed(true);
+      if (event.key === "Alt") {
+        setIsAltPressed(true);
         return;
       }
 
@@ -151,13 +151,13 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.key === "Shift") {
-        setIsShiftPressed(false);
+      if (event.key === "Alt") {
+        setIsAltPressed(false);
       }
     };
 
     const handleWindowBlur = () => {
-      setIsShiftPressed(false);
+      setIsAltPressed(false);
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -168,9 +168,9 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("blur", handleWindowBlur);
-      setIsShiftPressed(false);
+      setIsAltPressed(false);
     };
-  }, [setIsShiftPressed]);
+  }, [setIsAltPressed]);
 
   const handleListWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
     const strip = listStripRef.current;

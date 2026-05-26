@@ -271,7 +271,7 @@ describe("ContentList - simple drag visuals", () => {
     expect(screen.queryByTestId("drop-line-indicator")).toBeNull();
   });
 
-  it("hides same-library drop line while Shift is held and restores it after Shift release", () => {
+  it("hides same-library drop line while Alt is held and restores it after Alt release", () => {
     vi.mocked(useSortable).mockImplementation((args: unknown) => {
       const id = String((args as { id?: string | number } | undefined)?.id ?? "");
       return createMockSortableReturnValue(id === "1-1");
@@ -296,13 +296,13 @@ describe("ContentList - simple drag visuals", () => {
     expect(screen.getByTestId("drop-line-indicator")).toBeTruthy();
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt" }));
     });
 
     expect(screen.queryByTestId("drop-line-indicator")).toBeNull();
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "Alt" }));
       latestMonitorCallbacks?.onDragMove?.({
         active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
         over: { id: "2-1" },

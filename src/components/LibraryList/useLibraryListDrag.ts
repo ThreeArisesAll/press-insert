@@ -54,8 +54,8 @@ interface UseLibraryListDragReturn {
   hideLibraryDropLine: () => void;
   clearLibraryReorderProjection: () => void;
   resetLibraryReorderUi: () => void;
-  isShiftPressed: boolean;
-  setIsShiftPressed: (pressed: boolean) => void;
+  isAltPressed: boolean;
+  setIsAltPressed: (pressed: boolean) => void;
 }
 
 export const useLibraryListDrag = ({
@@ -70,7 +70,7 @@ export const useLibraryListDrag = ({
     insertionIndex: null,
     visible: false,
   });
-  const [isShiftPressed, setIsShiftPressed] = useState(false);
+  const [isAltPressed, setIsAltPressed] = useState(false);
 
   const sortableItemNodesRef = useRef(new Map<string, HTMLDivElement>());
   const contentDragRuntimeRef = useRef<ContentDragRuntime>(createEmptyContentDragRuntime());
@@ -435,14 +435,14 @@ export const useLibraryListDrag = ({
     hideLibraryDropLine,
     clearLibraryReorderProjection,
     resetLibraryReorderUi,
-    isShiftPressed,
-    setIsShiftPressed,
+    isAltPressed,
+    setIsAltPressed,
   };
 };
 
 export const useContentDragAutoScroll = (
   dragSourceLibraryId: number | null,
-  isShiftPressed: boolean,
+  isAltPressed: boolean,
   isReorderingLibraries: boolean,
   contentDragRuntimeRef: React.MutableRefObject<ContentDragRuntime>,
   listStripRef: React.RefObject<HTMLDivElement>,
@@ -474,7 +474,7 @@ export const useContentDragAutoScroll = (
   );
 
   useEffect(() => {
-    if (dragSourceLibraryId == null || !isShiftPressed || isReorderingLibraries) {
+    if (dragSourceLibraryId == null || !isAltPressed || isReorderingLibraries) {
       return;
     }
 
@@ -501,5 +501,5 @@ export const useContentDragAutoScroll = (
         cancelAnimationFrame(frameId);
       }
     };
-  }, [autoScrollLibraryStrip, dragSourceLibraryId, isShiftPressed, isReorderingLibraries, contentDragRuntimeRef]);
+  }, [autoScrollLibraryStrip, dragSourceLibraryId, isAltPressed, isReorderingLibraries, contentDragRuntimeRef]);
 };
