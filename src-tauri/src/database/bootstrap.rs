@@ -268,6 +268,12 @@ impl Database {
             schema_version = 8;
         }
 
+        if schema_version < 9 {
+            self.repair_out_of_range_and_duplicate_rapid_ids()?;
+            self.set_schema_version(9)?;
+            schema_version = 9;
+        }
+
         self.create_content_indexes()?;
 
         if schema_version > CURRENT_SCHEMA_VERSION {

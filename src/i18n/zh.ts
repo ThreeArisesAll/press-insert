@@ -163,7 +163,7 @@ export const zh: I18nMessages = {
     imagePreview: "图片预览",
     rapidIdPlaceholder: "输入 Rapid ID",
     rapidIdInUse: "Rapid ID {{id}} 已被使用",
-    rapidIdInvalid: "Rapid ID 必须在 1 到 9999999999999999 之间",
+    rapidIdInvalid: "Rapid ID 必须在 1 到 9007199254740991 之间",
     rapidIdProFeature: "自定义 Rapid ID 是 Pro 功能",
   },
 

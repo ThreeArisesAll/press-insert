@@ -41,7 +41,7 @@ const LIBRARY_TYPE_CUSTOM: &str = "custom";
 pub(crate) const MAX_LIBRARY_CONTENT_ITEMS: usize = 1000;
 static CONTENT_IMAGE_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
 const SQLITE_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
-const CURRENT_SCHEMA_VERSION: i64 = 8;
+const CURRENT_SCHEMA_VERSION: i64 = 9;
 const SCHEMA_META_KEY_VERSION: &str = "schema_version";
 const MAX_IMAGE_DATA_URL_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_VIDEO_FILE_BYTES: u64 = 1024 * 1024 * 1024;
@@ -3328,6 +3328,193 @@ mod tests {
         assert!(
             all_unique,
             "if not exhausted, all rapid_ids should be unique"
+        );
+    }
+
+    #[test]
+    fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Repair Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let c1 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("valid".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        let c2 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("over max".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = ?1 WHERE id = ?2",
+                params![10_000_000_000_000_000_i64, c2.id],
+            )
+            .expect("should set over-max rapid_id");
+
+        db.repair_out_of_range_and_duplicate_rapid_ids()
+            .expect("repair should succeed");
+
+        let fixed_rapid_id: i64 = db
+            .conn
+            .query_row(
+                "SELECT rapid_id FROM contents WHERE id = ?1",
+                params![c2.id],
+                |row| row.get(0),
+            )
+            .expect("should query fixed rapid_id");
+
+        assert!(
+            fixed_rapid_id > 0 && fixed_rapid_id <= 9_007_199_254_740_991,
+            "over-max rapid_id should be repaired to valid range, got {}",
+            fixed_rapid_id
+        );
+
+        let c1_rapid_id: i64 = db
+            .conn
+            .query_row(
+                "SELECT rapid_id FROM contents WHERE id = ?1",
+                params![c1.id],
+                |row| row.get(0),
+            )
+            .expect("should query c1 rapid_id");
+
+        assert_ne!(
+            c1_rapid_id, fixed_rapid_id,
+            "repaired rapid_id should not conflict with existing valid rapid_id"
+        );
+    }
+
+    #[test]
+    fn repair_out_of_range_and_duplicate_rapid_ids_fixes_duplicates() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Repair Dup Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let c1 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("first".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        let c2 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("second".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = ?1 WHERE id = ?2",
+                params![c1.rapid_id, c2.id],
+            )
+            .expect("should create duplicate");
+
+        db.repair_out_of_range_and_duplicate_rapid_ids()
+            .expect("repair should succeed");
+
+        let r1: i64 = db
+            .conn
+            .query_row(
+                "SELECT rapid_id FROM contents WHERE id = ?1",
+                params![c1.id],
+                |row| row.get(0),
+            )
+            .expect("should query c1");
+
+        let r2: i64 = db
+            .conn
+            .query_row(
+                "SELECT rapid_id FROM contents WHERE id = ?1",
+                params![c2.id],
+                |row| row.get(0),
+            )
+            .expect("should query c2");
+
+        assert_ne!(r1, r2, "duplicate rapid_ids should be resolved");
+        assert!(r1 > 0 && r2 > 0, "both rapid_ids should be positive");
+    }
+
+    #[test]
+    fn create_content_wraps_rapid_id_when_exceeding_max() {
+        let db = setup_test_db();
+        let library = db
+            .create_library(CreateLibraryInput {
+                name: "Wrap Test".to_string(),
+                library_type: "custom".to_string(),
+            })
+            .expect("library should be created");
+
+        let c1 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("valid".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created");
+
+        db.conn
+            .execute(
+                "UPDATE contents SET rapid_id = ?1 WHERE id = ?2",
+                params![9_007_199_254_740_991_i64, c1.id],
+            )
+            .expect("should set max rapid_id");
+
+        let c2 = db
+            .create_content(CreateContentInput {
+                library_id: library.id,
+                content_type: "text".to_string(),
+                text_value: Some("wrapped".to_string()),
+                image_path: None,
+                video_path: None,
+                audio_path: None,
+                note_text: None,
+            })
+            .expect("content should be created after wrap");
+
+        assert_eq!(
+            c2.rapid_id, 1,
+            "new content should get rapid_id 1 when max is reached"
         );
     }
 }

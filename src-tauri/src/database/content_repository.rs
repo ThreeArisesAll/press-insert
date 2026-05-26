@@ -75,11 +75,37 @@ impl Database {
                 params![input.library_id, insertion_position],
             )?;
 
-            let next_rapid_id: i64 = self.conn.query_row(
+            const MAX_RAPID_ID: i64 = 9_007_199_254_740_991;
+
+            let mut next_rapid_id: i64 = self.conn.query_row(
                 "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
                 [],
                 |row| row.get(0),
             )?;
+
+            if next_rapid_id > MAX_RAPID_ID {
+                let mut candidate: i64 = 1;
+                loop {
+                    let exists: Option<i64> = self
+                        .conn
+                        .query_row(
+                            "SELECT id FROM contents WHERE rapid_id = ?1",
+                            params![candidate],
+                            |row| row.get(0),
+                        )
+                        .optional()?;
+                    if exists.is_none() {
+                        next_rapid_id = candidate;
+                        break;
+                    }
+                    candidate += 1;
+                    if candidate > MAX_RAPID_ID {
+                        return Err(rusqlite::Error::InvalidParameterName(
+                            "Rapid ID space exhausted".to_string(),
+                        ));
+                    }
+                }
+            }
 
             self.conn.execute(
                 "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at)
@@ -1004,6 +1030,65 @@ impl Database {
                     return Err(rusqlite::Error::InvalidParameterName(
                         "Rapid ID space exhausted".to_string(),
                     ));
+                }
+            }
+            self.conn.execute(
+                "UPDATE contents SET rapid_id = ?1 WHERE id = ?2",
+                params![next_rapid_id, content_id],
+            )?;
+            seen_rapid_ids.insert(next_rapid_id);
+            next_rapid_id += 1;
+        }
+
+        Ok(())
+    }
+
+    pub(super) fn repair_out_of_range_and_duplicate_rapid_ids(&self) -> SqliteResult<()> {
+        const MAX_RAPID_ID: i64 = 9_007_199_254_740_991;
+
+        let mut row_stmt = self.conn.prepare(
+            "SELECT id, rapid_id
+             FROM contents
+             ORDER BY created_at ASC, id ASC",
+        )?;
+        let rows: Vec<(i64, i64)> = row_stmt
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<SqliteResult<Vec<(i64, i64)>>>()?;
+
+        let mut seen_rapid_ids: HashSet<i64> = HashSet::new();
+        let mut needs_repair: Vec<i64> = Vec::new();
+
+        for (content_id, current_rapid_id) in &rows {
+            let is_out_of_range = *current_rapid_id <= 0 || *current_rapid_id > MAX_RAPID_ID;
+            let is_duplicate = !seen_rapid_ids.insert(*current_rapid_id);
+
+            if is_out_of_range || is_duplicate {
+                needs_repair.push(*content_id);
+            }
+        }
+
+        if needs_repair.is_empty() {
+            return Ok(());
+        }
+
+        let mut next_rapid_id: i64 = if seen_rapid_ids.is_empty() {
+            1
+        } else {
+            let mut max_seen = 0_i64;
+            for id in &seen_rapid_ids {
+                if *id > max_seen {
+                    max_seen = *id;
+                }
+            }
+            max_seen + 1
+        };
+
+        for content_id in needs_repair {
+            while seen_rapid_ids.contains(&next_rapid_id) || next_rapid_id > MAX_RAPID_ID {
+                if next_rapid_id > MAX_RAPID_ID {
+                    next_rapid_id = 1;
+                } else {
+                    next_rapid_id += 1;
                 }
             }
             self.conn.execute(
