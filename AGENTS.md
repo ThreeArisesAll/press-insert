@@ -153,6 +153,53 @@ useEffect(() => {
 
 ---
 
+## 平台同步规范（macOS & Windows）
+
+### 同步追踪机制
+
+| 命令 | 用途 |
+|------|------|
+| `npm run platform:compare` | 生成平台代码差异报告 |
+| `npm run platform:diff` | 仅生成平台 diff |
+| `npm run platform:report` | 生成进度报告 |
+
+### 平台差异文件
+
+| 模块 | macOS | Windows |
+|------|-------|---------|
+| 快捷键触发 | `pi_trigger/unix_impl.rs` | `pi_trigger/windows_impl.rs` |
+| 依赖 | `objc`, `cocoa`, `rdev` | `clipboard-win`, `windows` crate |
+
+### 同步检查清单
+
+**功能开发时**：
+
+- [ ] 新功能是否需要平台特定实现？
+- [ ] 若是，需同时实现 macOS 和 Windows 版本
+- [ ] 使用 `#[cfg(target_os = "macos")]` 和 `#[cfg(windows)]` 条件编译
+
+**测试验证时**：
+
+- [ ] 在两个平台分别运行 `npm run test`
+- [ ] Rust 测试：`cargo test --manifest-path src-tauri/Cargo.toml`
+- [ ] 检查 `npm run platform:compare` 报告无新增差异
+
+**版本发布时**：
+
+- [ ] 运行 `npm run platform:compare` 确认平台代码同步
+- [ ] 版本号已同步（`package.json` / `Cargo.toml` / `tauri.conf.json`）
+- [ ] 两个平台的构建命令均成功：
+  - `npm run tauri:build:mac`
+  - `npm run tauri:build:win`
+
+### 进度追踪文档
+
+- 进度模板：`docs/platform-sync/progress-template.md`
+- 差异报告：`docs/platform-sync/platform-diff-report.md`
+- 当前报告：`docs/platform-sync/progress-report.md`
+
+---
+
 ## 开发注意事项
 
 - `src/main.jsx` 当前仍是桌面前端入口，除非有明确原因，不要改成其他入口形式
