@@ -1074,7 +1074,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     }
 
     const nextSelectedContentIds =
-      event.ctrlKey ?
+      (event.ctrlKey || event.metaKey) ?
         toggleCtrlSelectedContentInStoresRef.current(contentId, "content-list")
       : toggleSingleContentInStoresRef.current(contentId, "content-list");
 

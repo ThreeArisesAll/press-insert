@@ -21,6 +21,8 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
   defaultHideOnStartup = false,
 }) => {
   const { t } = useI18n();
+  const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+  const modKey = isMac ? "Cmd" : "Ctrl";
   const [currentStep, setCurrentStep] = useState(0);
   const [hideOnStartup, setHideOnStartup] = useState(defaultHideOnStartup);
 
@@ -29,7 +31,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
     { title: t("userGuide.step2Title"), description: <p>{t("userGuide.step2Desc")}</p> },
     { title: t("userGuide.step3Title"), description: <p>{t("userGuide.step3Desc")}</p> },
     { title: t("userGuide.step4Title"), description: <p>{t("userGuide.step4Desc")}</p> },
-    { title: t("userGuide.step5Title"), description: <p>{t("userGuide.step5Desc")}</p> },
+    { title: t("userGuide.step5Title"), description: <p>{t("userGuide.step5Desc").replace(/\{mod\}/g, modKey)}</p> },
   ];
 
   const handleNext = () => {

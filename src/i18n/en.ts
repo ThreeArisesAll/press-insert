@@ -475,7 +475,7 @@ export const en = {
       "Type *- in any input field to activate Direct Insert, then enter a Rapid ID and press Enter to insert the corresponding content. Direct Insert also supports combo insert.",
     step5Title: "Common Shortcuts",
     step5Desc:
-      "Ctrl+F: Focus search bar; Ctrl+N: Create content; Ctrl+Shift+N: Create library; Enter on selected item: Insert content; Middle-click a content card: Insert content; Ctrl+Click: Select multiple items; Alt/Option+Drag: Temporarily disable sorting; Esc: Cancel; Ctrl+Enter: Confirm.",
+      "{mod}+F: Focus search bar; {mod}+N: Create content; {mod}+Shift+N: Create library; Enter on selected item: Insert content; Middle-click a content card: Insert content; {mod}+Click: Select multiple items; Alt/Option+Drag: Temporarily disable sorting; Esc: Cancel; {mod}+Enter: Confirm.",
     previous: "Previous",
     next: "Next",
     getStarted: "Get Started",
