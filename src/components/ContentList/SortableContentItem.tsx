@@ -91,7 +91,7 @@ export const SortableContentItem: React.FC<SortableContentItemProps> = React.mem
     );
 
     const handlePointerDownCapture = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-      if (event.button === 0 && event.ctrlKey) {
+      if (event.button === 0 && (event.ctrlKey || event.metaKey)) {
         event.stopPropagation();
       }
     }, []);

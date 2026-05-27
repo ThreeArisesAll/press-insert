@@ -95,6 +95,9 @@ pub fn init_pi_trigger_listener(app_handle: &AppHandle) {
 pub fn shutdown_pi_trigger_listener() {
     #[cfg(windows)]
     windows_impl::shutdown();
+
+    #[cfg(target_os = "macos")]
+    unix_impl::shutdown();
 }
 
 pub fn get_direct_insert_listener_status() -> DirectInsertListenerStatus {

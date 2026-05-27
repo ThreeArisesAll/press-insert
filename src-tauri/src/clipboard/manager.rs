@@ -343,14 +343,170 @@ impl ClipboardManager {
     }
 
     #[cfg(target_os = "macos")]
+    fn get_macos_pasteboard_change_count() -> i64 {
+        use cocoa::appkit::NSPasteboard;
+        use cocoa::base::id;
+        use objc::{class, msg_send, sel, sel_impl};
+
+        unsafe {
+            let pasteboard: id = msg_send![class!(NSPasteboard), generalPasteboard];
+            msg_send![pasteboard, changeCount]
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn read_macos_pasteboard_file_content() -> Option<ClipboardContent> {
+        use cocoa::appkit::NSPasteboard;
+        use cocoa::base::{id, nil};
+        use cocoa::foundation::NSArray;
+        use objc::{class, msg_send, sel, sel_impl};
+        use std::path::Path;
+
+        unsafe {
+            let pasteboard: id = msg_send![class!(NSPasteboard), generalPasteboard];
+
+            // Check for file URLs on the pasteboard
+            let nsurl_class: id = msg_send![class!(NSURL), class];
+            let classes: id = msg_send![class!(NSArray), arrayWithObject: nsurl_class];
+            let options: id = msg_send![class!(NSDictionary), dictionary];
+            let urls: id = msg_send![pasteboard, readObjectsForClasses: classes options: options];
+
+            if urls == nil {
+                return None;
+            }
+
+            let count: usize = msg_send![urls, count];
+            if count == 0 {
+                return None;
+            }
+
+            let first_url: id = msg_send![urls, objectAtIndex: 0u64];
+            if first_url == nil {
+                return None;
+            }
+
+            // Get file path from NSURL
+            let path_str: id = msg_send![first_url, path];
+            if path_str == nil {
+                return None;
+            }
+
+            let utf8: *const std::os::raw::c_char = msg_send![path_str, UTF8String];
+            if utf8.is_null() {
+                return None;
+            }
+
+            let path = std::ffi::CStr::from_ptr(utf8).to_string_lossy().to_string();
+            let file_path = Path::new(&path);
+
+            let bytes = match std::fs::read(file_path) {
+                Ok(b) => b,
+                Err(_) => return None,
+            };
+
+            if !is_valid_clipboard_size(&bytes) {
+                return None;
+            }
+
+            let ext = file_utils::get_extension_lowercase(file_path).unwrap_or_default();
+
+            // Preserve animated GIF
+            if ext == "gif" && has_gif_signature(&bytes) {
+                return Some(ClipboardContent::AnimatedGif(bytes));
+            }
+
+            // Image files
+            if file_utils::is_supported_image_extension(Some(&ext)) {
+                if bytes.starts_with(PNG_MAGIC) {
+                    return Some(ClipboardContent::Image(bytes));
+                }
+                // Try to decode and convert to PNG
+                if let Ok(image_data) = ::image::load_from_memory(&bytes) {
+                    if let Ok(png_bytes) = image::dynamic_image_to_png_bytes(&image_data) {
+                        return Some(ClipboardContent::Image(png_bytes));
+                    }
+                }
+                return None;
+            }
+
+            // Video files
+            if file_utils::is_supported_video_extension(Some(&ext)) {
+                return Some(ClipboardContent::VideoFile {
+                    data: bytes,
+                    extension: ext,
+                });
+            }
+
+            // Audio files
+            if file_utils::is_supported_audio_extension(Some(&ext)) {
+                return Some(ClipboardContent::AudioFile {
+                    data: bytes,
+                    extension: ext,
+                });
+            }
+
+            None
+        }
+    }
+
+    #[cfg(target_os = "macos")]
     fn start_platform_monitoring(&self, worker_epoch: u64) -> Result<(), String> {
-        Self::run_monitoring_loop(
-            self.app_handle.clone(),
-            self.is_running.clone(),
-            self.last_content_hash.clone(),
-            self.monitor_epoch.clone(),
-            worker_epoch,
-        );
+        let app_handle = self.app_handle.clone();
+        let is_running = self.is_running.clone();
+        let last_hash = self.last_content_hash.clone();
+        let monitor_epoch = self.monitor_epoch.clone();
+
+        thread::spawn(move || {
+            let mut last_change_count: i64 = -1;
+            let mut cadence = MonitorCadence::new();
+
+            while *is_running.lock().unwrap_or_else(|e| e.into_inner())
+                && monitor_epoch.load(Ordering::Relaxed) == worker_epoch
+            {
+                // macOS changeCount optimization: skip if pasteboard unchanged
+                let change_count = Self::get_macos_pasteboard_change_count();
+                if last_change_count >= 0 && change_count == last_change_count {
+                    thread::sleep(cadence.sleep_after_idle());
+                    continue;
+                }
+                last_change_count = change_count;
+
+                let mut observed_change = false;
+
+                // Try file content from pasteboard first (GIF, media files)
+                if let Some(file_content) = Self::read_macos_pasteboard_file_content() {
+                    let content_hash = file_content.hash_content();
+                    observed_change = Self::save_if_content_changed(&last_hash, content_hash, || {
+                        persistence::save_content_static(&app_handle, file_content)
+                    });
+                }
+
+                // Fall back to arboard for text and simple images
+                if !observed_change {
+                    let mut ctx = match arboard::Clipboard::new() {
+                        Ok(ctx) => ctx,
+                        Err(_) => {
+                            thread::sleep(cadence.sleep_after_retryable_error());
+                            continue;
+                        }
+                    };
+
+                    if let Some(content) = Self::read_clipboard_content(&mut ctx) {
+                        let content_hash = content.hash_content();
+                        observed_change = Self::save_if_content_changed(&last_hash, content_hash, || {
+                            persistence::save_content_static(&app_handle, content)
+                        });
+                    }
+                }
+
+                thread::sleep(if observed_change {
+                    cadence.sleep_after_activity()
+                } else {
+                    cadence.sleep_after_idle()
+                });
+            }
+        });
+
         Ok(())
     }
 

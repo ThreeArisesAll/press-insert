@@ -12,9 +12,12 @@ import type {
 /**
  * 粘贴快捷键选项配置
  */
+const isMac = typeof navigator !== "undefined" && navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+const MOD = isMac ? "Cmd" : "Ctrl";
+
 export const PASTE_HOTKEY_OPTIONS: Array<{ value: PasteHotkeyMode; label: string }> = [
-  { value: "ctrl-v", label: "Ctrl+V" },
-  { value: "ctrl-shift-v", label: "Ctrl+Shift+V" },
+  { value: "ctrl-v", label: `${MOD}+V` },
+  { value: "ctrl-shift-v", label: `${MOD}+Shift+V` },
 ];
 
 /**

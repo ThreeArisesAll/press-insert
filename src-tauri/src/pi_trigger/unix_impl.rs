@@ -35,10 +35,12 @@ struct PiTriggerRuntime {
     capture_suspended: AtomicBool,
     modifiers: AtomicU8,
     last_input_at: Mutex<Option<Instant>>,
+    shutdown_requested: AtomicBool,
 }
 
 static PI_RUNTIME: OnceLock<PiTriggerRuntime> = OnceLock::new();
 static LISTENER_STATUS: OnceLock<Mutex<DirectInsertListenerStatus>> = OnceLock::new();
+static LISTENER_JOIN_HANDLE: OnceLock<Mutex<Option<std::thread::JoinHandle<()>>>> = OnceLock::new();
 
 fn listener_status_state() -> &'static Mutex<DirectInsertListenerStatus> {
     LISTENER_STATUS.get_or_init(|| {
@@ -85,11 +87,14 @@ pub(super) fn init(app_handle: &AppHandle) {
             capture_suspended: AtomicBool::new(false),
             modifiers: AtomicU8::new(0),
             last_input_at: Mutex::new(None),
+            shutdown_requested: AtomicBool::new(false),
         })
         .is_err()
     {
         return;
     }
+
+    let _ = LISTENER_JOIN_HANDLE.set(Mutex::new(None));
 
     update_listener_status(
         false,
@@ -101,7 +106,12 @@ pub(super) fn init(app_handle: &AppHandle) {
     thread::spawn(move || {
         super::run_trigger_worker_loop(worker_app, receiver, process_trigger_job);
     });
-    thread::spawn(listener_loop);
+    let listener_handle = thread::spawn(listener_loop);
+    if let Some(mutex) = LISTENER_JOIN_HANDLE.get() {
+        if let Ok(mut guard) = mutex.lock() {
+            *guard = Some(listener_handle);
+        }
+    }
 
     eprintln!("[pi_trigger] Global *- trigger listener initialized (macOS)");
 }
@@ -159,6 +169,10 @@ fn handle_event(event: Event, can_swallow_enter: bool) -> bool {
         Some(runtime) => runtime,
         None => return false,
     };
+
+    if runtime.shutdown_requested.load(Ordering::Relaxed) {
+        return false;
+    }
 
     match event.event_type {
         EventType::KeyPress(key) => {
@@ -474,4 +488,24 @@ impl Drop for InputCaptureSuspendGuard {
             runtime.capture_suspended.store(false, Ordering::Relaxed);
         }
     }
+}
+
+pub(super) fn shutdown() {
+    if let Some(runtime) = PI_RUNTIME.get() {
+        runtime.shutdown_requested.store(true, Ordering::SeqCst);
+        eprintln!("[pi_trigger] Shutdown requested for macOS listener");
+    }
+    // Wake the rdev grab loop with a harmless synthetic key event
+    let _ = simulate(&EventType::KeyPress(Key::CapsLock));
+    let _ = simulate(&EventType::KeyRelease(Key::CapsLock));
+
+    // Detach the listener thread -- OS reclaims resources on process exit
+    if let Some(mutex) = LISTENER_JOIN_HANDLE.get() {
+        if let Ok(mut guard) = mutex.lock() {
+            if let Some(handle) = guard.take() {
+                std::mem::drop(handle);
+            }
+        }
+    }
+    eprintln!("[pi_trigger] macOS listener shutdown complete");
 }

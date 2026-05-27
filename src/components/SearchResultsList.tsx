@@ -581,7 +581,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                           return;
                         }
 
-                        onSelectResult(content, { ctrlKey: event.ctrlKey });
+                        onSelectResult(content, { ctrlKey: event.ctrlKey || event.metaKey });
                       },
                       onMouseDownCapture: (event: React.MouseEvent<HTMLDivElement>) => {
                         void handleMiddleMouseDown(content.id, event);
