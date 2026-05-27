@@ -179,6 +179,9 @@ fn handle_event(event: Event, can_swallow_enter: bool) -> bool {
             handle_key_press(runtime, key, event.name.as_deref(), can_swallow_enter)
         }
         EventType::KeyRelease(key) => {
+            if runtime.capture_suspended.load(Ordering::Acquire) {
+                return false;
+            }
             update_modifier_state(runtime, key, false);
             false
         }
@@ -192,7 +195,7 @@ fn handle_key_press(
     key_name: Option<&str>,
     can_swallow_enter: bool,
 ) -> bool {
-    if runtime.capture_suspended.load(Ordering::Relaxed) {
+    if runtime.capture_suspended.load(Ordering::Acquire) {
         return false;
     }
 
@@ -210,9 +213,14 @@ fn handle_key_press(
         let mut swallow_enter = false;
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
             if let Some((rapid_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
+                let compensated_length = if can_swallow_enter {
+                    token_length
+                } else {
+                    token_length + 1
+                };
                 let job = TriggerJob {
                     rapid_ids,
-                    token_length,
+                    token_length: compensated_length,
                     focus_target: current_focus_target(),
                 };
                 swallow_enter = runtime.sender.send(job).is_ok() && can_swallow_enter;
@@ -472,7 +480,7 @@ impl InputCaptureSuspendGuard {
     fn new() -> Self {
         let mut resume_needed = false;
         if let Some(runtime) = PI_RUNTIME.get() {
-            runtime.capture_suspended.store(true, Ordering::Relaxed);
+            runtime.capture_suspended.store(true, Ordering::Release);
             resume_needed = true;
         }
         Self { resume_needed }
@@ -485,7 +493,7 @@ impl Drop for InputCaptureSuspendGuard {
             return;
         }
         if let Some(runtime) = PI_RUNTIME.get() {
-            runtime.capture_suspended.store(false, Ordering::Relaxed);
+            runtime.capture_suspended.store(false, Ordering::Release);
         }
     }
 }

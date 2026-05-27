@@ -343,6 +343,247 @@ fn parse_macos_application_handle(window_handle: &str) -> Option<MacOsApplicatio
 }
 
 #[cfg(target_os = "macos")]
+extern "C" {
+    fn CGWindowListCopyWindowInfo(option: u32, relativeToWindow: u32) -> *mut ();
+    fn CFRelease(cf: *mut ());
+}
+
+#[cfg(target_os = "macos")]
+fn resolve_macos_handle_to_pid_and_title(handle: &str) -> Option<(i32, Option<String>)> {
+    let window_title = handle.split("#window:").nth(1).map(|s| s.to_string());
+    let handle_base = handle.split("#window:").next().unwrap_or(handle);
+
+    if let Some(pid_str) = handle_base.strip_prefix("pid:") {
+        let pid = pid_str.trim().parse::<i32>().ok().filter(|&p| p > 0)?;
+        return Some((pid, window_title));
+    }
+
+    if let Some(bundle_id) = handle_base.strip_prefix("bundle:") {
+        let bundle_id = bundle_id.trim();
+        if bundle_id.is_empty() {
+            return None;
+        }
+        let pid = resolve_bundle_id_to_pid(bundle_id)?;
+        return Some((pid, window_title));
+    }
+
+    None
+}
+
+#[cfg(target_os = "macos")]
+fn resolve_bundle_id_to_pid(bundle_id: &str) -> Option<i32> {
+    use cocoa::base::{id, nil};
+    use cocoa::foundation::NSString;
+    use objc::{class, msg_send, sel, sel_impl};
+
+    unsafe {
+        let ns_bundle_id = NSString::alloc(nil).init_str(bundle_id);
+        let running_apps: id = msg_send![
+            class!(NSRunningApplication),
+            runningApplicationsWithBundleIdentifier: ns_bundle_id
+        ];
+        if running_apps == nil {
+            return None;
+        }
+        let app: id = msg_send![running_apps, firstObject];
+        if app == nil {
+            return None;
+        }
+        let pid: i32 = msg_send![app, processIdentifier];
+        if pid > 0 {
+            Some(pid)
+        } else {
+            None
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn query_window_bounds_by_pid(pid: i32, window_title: Option<&str>) -> Option<FocusAnchorRect> {
+    use cocoa::base::{id, nil};
+    use cocoa::foundation::NSString;
+    use objc::{class, msg_send, sel, sel_impl};
+
+    unsafe {
+        let window_list_raw = CGWindowListCopyWindowInfo(1, 0);
+        if window_list_raw.is_null() {
+            return None;
+        }
+        let window_list: id = window_list_raw as id;
+        if window_list == nil {
+            return None;
+        }
+
+        let count: usize = msg_send![window_list, count];
+        let mut best_match: Option<FocusAnchorRect> = None;
+
+        for i in 0..count {
+            let info: id = msg_send![window_list, objectAtIndex: i];
+            if info == nil {
+                continue;
+            }
+
+            let owner_pid_key: id = NSString::alloc(nil).init_str("kCGWindowOwnerPID");
+            let owner_pid: id = msg_send![info, objectForKey: owner_pid_key];
+            if owner_pid == nil {
+                continue;
+            }
+            let owner_pid_value: i32 = msg_send![owner_pid, intValue];
+            if owner_pid_value != pid {
+                continue;
+            }
+
+            let layer_key: id = NSString::alloc(nil).init_str("kCGWindowLayer");
+            let layer_val: id = msg_send![info, objectForKey: layer_key];
+            if layer_val != nil {
+                let layer: i32 = msg_send![layer_val, intValue];
+                if layer != 0 {
+                    continue;
+                }
+            }
+
+            let bounds_key: id = NSString::alloc(nil).init_str("kCGWindowBounds");
+            let bounds: id = msg_send![info, objectForKey: bounds_key];
+            if bounds == nil {
+                continue;
+            }
+
+            let x_key: id = NSString::alloc(nil).init_str("X");
+            let y_key: id = NSString::alloc(nil).init_str("Y");
+            let w_key: id = NSString::alloc(nil).init_str("Width");
+            let h_key: id = NSString::alloc(nil).init_str("Height");
+
+            let x_val: id = msg_send![bounds, objectForKey: x_key];
+            let y_val: id = msg_send![bounds, objectForKey: y_key];
+            let w_val: id = msg_send![bounds, objectForKey: w_key];
+            let h_val: id = msg_send![bounds, objectForKey: h_key];
+
+            if x_val == nil || y_val == nil || w_val == nil || h_val == nil {
+                continue;
+            }
+
+            let x: i32 = msg_send![x_val, intValue];
+            let y: i32 = msg_send![y_val, intValue];
+            let width: i32 = msg_send![w_val, intValue];
+            let height: i32 = msg_send![h_val, intValue];
+
+            if width <= 0 || height <= 0 {
+                continue;
+            }
+
+            if let Some(title) = &window_title {
+                let name_key: id = NSString::alloc(nil).init_str("kCGWindowName");
+                let name_val: id = msg_send![info, objectForKey: name_key];
+                if name_val != nil {
+                    let window_name = nsstring_to_string(name_val).unwrap_or_default();
+                    if window_name.contains(title) || title.contains(&window_name) {
+                        best_match = Some(FocusAnchorRect {
+                            x,
+                            y,
+                            width,
+                            height,
+                        });
+                        break;
+                    }
+                }
+                if best_match.is_none() {
+                    best_match = Some(FocusAnchorRect {
+                        x,
+                        y,
+                        width,
+                        height,
+                    });
+                }
+            } else {
+                best_match = Some(FocusAnchorRect {
+                    x,
+                    y,
+                    width,
+                    height,
+                });
+                break;
+            }
+        }
+
+        CFRelease(window_list_raw);
+        best_match
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn get_macos_monitor_work_area_containing_point(x: i32, y: i32) -> Option<FocusAnchorRect> {
+    use cocoa::base::{id, nil};
+    use objc::{class, msg_send, sel, sel_impl};
+
+    unsafe {
+        let main_screen: id = msg_send![class!(NSScreen), mainScreen];
+        if main_screen == nil {
+            return None;
+        }
+        let main_frame: cocoa::foundation::NSRect = msg_send![main_screen, frame];
+        let main_screen_height = main_frame.size.height as i32;
+
+        let screens: id = msg_send![class!(NSScreen), screens];
+        if screens == nil {
+            return None;
+        }
+
+        let count: usize = msg_send![screens, count];
+
+        for i in 0..count {
+            let screen: id = msg_send![screens, objectAtIndex: i];
+            if screen == nil {
+                continue;
+            }
+
+            let frame: cocoa::foundation::NSRect = msg_send![screen, frame];
+            let display_y = main_screen_height - (frame.origin.y as i32 + frame.size.height as i32);
+            let display_frame = FocusAnchorRect {
+                x: frame.origin.x as i32,
+                y: display_y,
+                width: frame.size.width as i32,
+                height: frame.size.height as i32,
+            };
+
+            if x >= display_frame.x
+                && x < display_frame.x + display_frame.width
+                && y >= display_frame.y
+                && y < display_frame.y + display_frame.height
+            {
+                let visible_frame: cocoa::foundation::NSRect = msg_send![screen, visibleFrame];
+                let visible_display_y = main_screen_height
+                    - (visible_frame.origin.y as i32 + visible_frame.size.height as i32);
+                let width = visible_frame.size.width as i32;
+                let height = visible_frame.size.height as i32;
+                if width <= 0 || height <= 0 {
+                    continue;
+                }
+                return Some(FocusAnchorRect {
+                    x: visible_frame.origin.x as i32,
+                    y: visible_display_y,
+                    width,
+                    height,
+                });
+            }
+        }
+
+        None
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn get_focus_anchor_rect_from_handle(window_handle: &str) -> Option<FocusAnchorRect> {
+    let (pid, window_title) = resolve_macos_handle_to_pid_and_title(window_handle)?;
+    query_window_bounds_by_pid(pid, window_title.as_deref())
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn get_monitor_work_area_from_handle(window_handle: &str) -> Option<FocusAnchorRect> {
+    let anchor = get_focus_anchor_rect_from_handle(window_handle)?;
+    get_macos_monitor_work_area_containing_point(anchor.x, anchor.y)
+}
+
+#[cfg(target_os = "macos")]
 fn macos_front_window_title() -> Option<String> {
     use std::process::Command;
 
