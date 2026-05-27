@@ -170,10 +170,28 @@ impl ClipboardManager {
             }
         }
 
+        #[cfg(target_os = "macos")]
+        let mut macos_fallback_image_candidate = None;
+        #[cfg(target_os = "macos")]
+        if arboard_image_candidate.is_none() {
+            if let Some(fallback_content) = Self::read_macos_image_fallback_content() {
+                match fallback_content {
+                    ClipboardContent::Image(bytes) => {
+                        macos_fallback_image_candidate = Some(bytes);
+                    }
+                    ClipboardContent::AnimatedGif(bytes) => {
+                        return Some(ClipboardContent::AnimatedGif(bytes));
+                    }
+                    _ => {}
+                }
+            }
+        }
+
         #[cfg(target_os = "windows")]
         let image_candidate = arboard_image_candidate.or(windows_fallback_image_candidate);
-
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(target_os = "macos")]
+        let image_candidate = arboard_image_candidate.or(macos_fallback_image_candidate);
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         let image_candidate = arboard_image_candidate;
 
         Self::choose_content_from_candidates(text_candidate, image_candidate)
@@ -450,6 +468,128 @@ impl ClipboardManager {
     }
 
     #[cfg(target_os = "macos")]
+    fn read_macos_image_fallback_content() -> Option<ClipboardContent> {
+        Self::read_macos_tiff_clipboard_content().or_else(Self::read_macos_png_clipboard_content)
+    }
+
+    #[cfg(target_os = "macos")]
+    fn read_macos_tiff_clipboard_content() -> Option<ClipboardContent> {
+        use cocoa::base::{id, nil};
+        use cocoa::foundation::NSString;
+        use objc::{class, msg_send, sel, sel_impl};
+
+        unsafe {
+            let pasteboard: id = msg_send![class!(NSPasteboard), generalPasteboard];
+            if pasteboard == nil {
+                return None;
+            }
+
+            let type_str = NSString::alloc(nil).init_str("public.tiff");
+            let data: id = msg_send![pasteboard, dataForType: type_str];
+            if data == nil {
+                return None;
+            }
+
+            let length: usize = msg_send![data, length];
+            if length == 0 || length > MAX_CLIPBOARD_READ_SIZE {
+                return None;
+            }
+
+            let bytes_ptr: *const u8 = msg_send![data, bytes];
+            if bytes_ptr.is_null() {
+                return None;
+            }
+
+            let bytes = std::slice::from_raw_parts(bytes_ptr, length).to_vec();
+            let decoded = ::image::load_from_memory_with_format(&bytes, ::image::ImageFormat::Tiff)
+                .or_else(|_| ::image::load_from_memory(&bytes))
+                .ok()?;
+            let png_bytes = image::dynamic_image_to_png_bytes(&decoded).ok()?;
+            Some(ClipboardContent::Image(png_bytes))
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn read_macos_png_clipboard_content() -> Option<ClipboardContent> {
+        use cocoa::base::{id, nil};
+        use cocoa::foundation::NSString;
+        use objc::{class, msg_send, sel, sel_impl};
+
+        unsafe {
+            let pasteboard: id = msg_send![class!(NSPasteboard), generalPasteboard];
+            if pasteboard == nil {
+                return None;
+            }
+
+            let type_str = NSString::alloc(nil).init_str("public.png");
+            let data: id = msg_send![pasteboard, dataForType: type_str];
+            if data == nil {
+                return None;
+            }
+
+            let length: usize = msg_send![data, length];
+            if length == 0 || length > MAX_CLIPBOARD_READ_SIZE {
+                return None;
+            }
+
+            let bytes_ptr: *const u8 = msg_send![data, bytes];
+            if bytes_ptr.is_null() {
+                return None;
+            }
+
+            let bytes = std::slice::from_raw_parts(bytes_ptr, length).to_vec();
+            if bytes.starts_with(PNG_MAGIC) {
+                return Some(ClipboardContent::Image(bytes));
+            }
+
+            let decoded = ::image::load_from_memory(&bytes).ok()?;
+            let png_bytes = image::dynamic_image_to_png_bytes(&decoded).ok()?;
+            Some(ClipboardContent::Image(png_bytes))
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn check_macos_for_gif() -> Option<Vec<u8>> {
+        use cocoa::base::{id, nil};
+        use cocoa::foundation::NSString;
+        use objc::{class, msg_send, sel, sel_impl};
+
+        unsafe {
+            let pasteboard: id = msg_send![class!(NSPasteboard), generalPasteboard];
+            if pasteboard == nil {
+                return None;
+            }
+
+            for type_name in &["com.compuserve.gif", "public.gif", "image/gif"] {
+                let type_str = NSString::alloc(nil).init_str(type_name);
+                let data: id = msg_send![pasteboard, dataForType: type_str];
+                if data == nil {
+                    continue;
+                }
+
+                let length: usize = msg_send![data, length];
+                if length == 0 || length > MAX_CLIPBOARD_READ_SIZE {
+                    continue;
+                }
+
+                let bytes_ptr: *const u8 = msg_send![data, bytes];
+                if bytes_ptr.is_null() {
+                    continue;
+                }
+
+                let bytes = std::slice::from_raw_parts(bytes_ptr, length).to_vec();
+                if !has_gif_signature(&bytes) {
+                    continue;
+                }
+
+                return Some(bytes);
+            }
+
+            None
+        }
+    }
+
+    #[cfg(target_os = "macos")]
     fn start_platform_monitoring(&self, worker_epoch: u64) -> Result<(), String> {
         let app_handle = self.app_handle.clone();
         let is_running = self.is_running.clone();
@@ -473,12 +613,25 @@ impl ClipboardManager {
 
                 let mut observed_change = false;
 
-                // Try file content from pasteboard first (GIF, media files)
-                if let Some(file_content) = Self::read_macos_pasteboard_file_content() {
-                    let content_hash = file_content.hash_content();
-                    observed_change = Self::save_if_content_changed(&last_hash, content_hash, || {
-                        persistence::save_content_static(&app_handle, file_content)
-                    });
+                // Check for GIF before arboard (which decodes images)
+                if let Some(gif_data) = Self::check_macos_for_gif() {
+                    let content = ClipboardContent::AnimatedGif(gif_data);
+                    let content_hash = content.hash_content();
+                    observed_change =
+                        Self::save_if_content_changed(&last_hash, content_hash, || {
+                            persistence::save_content_static(&app_handle, content)
+                        });
+                }
+
+                // Try file content from pasteboard (media files)
+                if !observed_change {
+                    if let Some(file_content) = Self::read_macos_pasteboard_file_content() {
+                        let content_hash = file_content.hash_content();
+                        observed_change =
+                            Self::save_if_content_changed(&last_hash, content_hash, || {
+                                persistence::save_content_static(&app_handle, file_content)
+                            });
+                    }
                 }
 
                 // Fall back to arboard for text and simple images
@@ -493,9 +646,10 @@ impl ClipboardManager {
 
                     if let Some(content) = Self::read_clipboard_content(&mut ctx) {
                         let content_hash = content.hash_content();
-                        observed_change = Self::save_if_content_changed(&last_hash, content_hash, || {
-                            persistence::save_content_static(&app_handle, content)
-                        });
+                        observed_change =
+                            Self::save_if_content_changed(&last_hash, content_hash, || {
+                                persistence::save_content_static(&app_handle, content)
+                            });
                     }
                 }
 

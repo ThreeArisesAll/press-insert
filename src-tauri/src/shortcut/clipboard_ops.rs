@@ -256,7 +256,28 @@ pub(crate) fn is_file_list_clipboard_ready() -> bool {
     raw::is_format_avail(clipboard_win::formats::CF_HDROP)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub(crate) fn is_file_list_clipboard_ready() -> bool {
+    use cocoa::base::{id, nil, BOOL, YES};
+    use cocoa::foundation::NSArray;
+    use objc::{class, msg_send, sel, sel_impl};
+
+    unsafe {
+        let pasteboard: id = msg_send![class!(NSPasteboard), generalPasteboard];
+        if pasteboard == nil {
+            return false;
+        }
+
+        let nsurl_class: id = msg_send![class!(NSURL), class];
+        let classes: id = msg_send![class!(NSArray), arrayWithObject: nsurl_class];
+        let options: id = msg_send![class!(NSDictionary), dictionary];
+
+        let result: BOOL = msg_send![pasteboard, canReadObjectForClasses: classes options: options];
+        result == YES
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub(crate) fn is_file_list_clipboard_ready() -> bool {
     true
 }
