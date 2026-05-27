@@ -106,13 +106,19 @@ pub fn simulate_paste_internal(mode: PasteHotkeyMode) -> Result<(), String> {
 }
 
 #[cfg(target_os = "macos")]
-pub fn simulate_paste_internal(_mode: PasteHotkeyMode) -> Result<(), String> {
+pub fn simulate_paste_internal(mode: PasteHotkeyMode) -> Result<(), String> {
     use std::process::Command;
 
-    let result = Command::new("osascript")
-        .arg("-e")
-        .arg("tell application \"System Events\" to keystroke \"v\" using command down")
-        .output();
+    let script = match mode {
+        PasteHotkeyMode::CtrlShiftV => {
+            "tell application \"System Events\" to keystroke \"v\" using {command down, shift down, option down}"
+        }
+        PasteHotkeyMode::Standard => {
+            "tell application \"System Events\" to keystroke \"v\" using command down"
+        }
+    };
+
+    let result = Command::new("osascript").arg("-e").arg(script).output();
 
     match result {
         Ok(output) if output.status.success() => Ok(()),
@@ -193,7 +199,23 @@ pub(crate) fn simulate_alt_tab_internal() -> Result<(), String> {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub(crate) fn simulate_alt_tab_internal() -> Result<(), String> {
+    use std::process::Command;
+
+    let result = Command::new("osascript")
+        .arg("-e")
+        .arg("tell application \"System Events\" to key code 48 using command down")
+        .output();
+
+    match result {
+        Ok(output) if output.status.success() => Ok(()),
+        Ok(_) => Err("AppleScript Cmd+Tab failed".to_string()),
+        Err(e) => Err(format!("Failed to execute AppleScript Cmd+Tab: {}", e)),
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub(crate) fn simulate_alt_tab_internal() -> Result<(), String> {
     Ok(())
 }

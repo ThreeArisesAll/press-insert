@@ -77,8 +77,10 @@ impl PasteHotkeyMode {
 
     #[cfg(target_os = "macos")]
     pub(crate) fn effective_paste_label(self) -> &'static str {
-        let _ = self;
-        "Cmd+V"
+        match self {
+            Self::Standard => "Cmd+V",
+            Self::CtrlShiftV => "Cmd+Shift+Option+V",
+        }
     }
 
     #[cfg(not(any(windows, target_os = "macos")))]
@@ -514,7 +516,7 @@ pub(crate) fn build_insert_capability_diagnostics(
     #[cfg(target_os = "macos")]
     if paste_hotkey_mode == PasteHotkeyMode::CtrlShiftV {
         details.push(
-            "The Ctrl+Shift+V compatibility shortcut currently only changes Windows paste dispatch; macOS continues to use Cmd+V.".to_string(),
+            "The Ctrl+Shift+V compatibility shortcut maps to Cmd+Shift+Option+V (Paste and Match Style) on macOS.".to_string(),
         );
     }
 
