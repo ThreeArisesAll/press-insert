@@ -134,10 +134,10 @@ fn listener_loop() {
         update_listener_status(
             false,
             "grab-failed",
-            Some(format!("Global keyboard grab failed: {}", error)),
+            Some(format!("Global keyboard grab failed: {:?}", error)),
         );
         eprintln!(
-            "[pi_trigger] Global keyboard grab unavailable ({}). Falling back to passive listener.",
+            "[pi_trigger] Global keyboard grab unavailable ({:?}). Falling back to passive listener.",
             error
         );
         update_listener_status(
@@ -152,12 +152,12 @@ fn listener_loop() {
                 false,
                 "unavailable",
                 Some(format!(
-                    "Direct Insert listener failed in both grab and passive modes: {}",
+                    "Direct Insert listener failed in both grab and passive modes: {:?}",
                     listen_error
                 )),
             );
             eprintln!(
-                "[pi_trigger] Failed to start passive keyboard listener: {}",
+                "[pi_trigger] Failed to start passive keyboard listener: {:?}",
                 listen_error
             );
         }
@@ -421,7 +421,7 @@ fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -
         Key::Space => Some(' '),
         Key::Minus | Key::KpMinus => Some('-'),
         Key::KpPlus => Some('+'),
-        Key::KpAsterisk => Some('*'),
+        Key::KpMultiply => Some('*'),
         Key::Equal => Some(if shift_pressed { '+' } else { '=' }),
         _ => map_key_to_digit(key),
     }

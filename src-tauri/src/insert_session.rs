@@ -72,7 +72,7 @@ pub(crate) fn trim_non_empty(value: Option<&str>) -> Option<String> {
 }
 
 #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
-fn normalize_window_title(value: Option<&str>) -> Option<String> {
+pub fn normalize_window_title(value: Option<&str>) -> Option<String> {
     let collapsed = value?
         .split_whitespace()
         .filter(|segment| !segment.is_empty())

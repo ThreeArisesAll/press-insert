@@ -313,6 +313,7 @@ enum MacOsApplicationHandle {
 #[cfg(target_os = "macos")]
 unsafe fn nsstring_to_string(value: cocoa::base::id) -> Option<String> {
     use cocoa::base::{id, nil};
+    use objc::{sel, sel_impl};
     use std::ffi::CStr;
 
     if value == nil {
@@ -686,7 +687,7 @@ fn get_macos_foreground_snapshot() -> Option<MacOsForegroundSnapshot> {
 #[cfg(target_os = "macos")]
 fn activate_macos_application(target: &MacOsApplicationHandle) -> Result<(), String> {
     use cocoa::base::{id, nil, BOOL, YES};
-    use cocoa::foundation::NSString;
+    use cocoa::foundation::{NSAutoreleasePool, NSString};
     use objc::{class, msg_send, sel, sel_impl};
 
     unsafe {
