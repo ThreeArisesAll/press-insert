@@ -50,19 +50,14 @@
 
 # === IDE 与编辑器 ===
 **/.idea/
-**/.vscode/
 **/*.iml
 **/*.ipr
 **/*.iws
 **/.devcontainer/
 
 # === AI 工具 ===
-**/.claude/
-**/.codex/
 **/.serena/
 **/.sisyphus/
-**/.trae/
-**/.workbuddy/
 **/auto-memory/
 **/.vizvibe-state.json
 **/.graphify_python
@@ -104,7 +99,6 @@
 **/playwright-report/
 **/test-results/
 **/playwright/
-**/scripts/
 
 # === GitHub ===
 **/.github/

@@ -1,0 +1,20 @@
+{
+  "css.lint.unknownAtRules": "ignore",
+  "files.associations": {
+    "*.css": "tailwindcss",
+    ".nvmrc": "plaintext"
+  },
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "typescript.preferences.includePackageJsonAutoImports": "auto",
+  "json.schemas": [
+    {
+      "fileMatch": [
+        "/src-tauri/capabilities/*.json"
+      ],
+      "url": "./src-tauri/gen/schemas/desktop-schema.json"
+    }
+  ],
+  "chatgpt.openOnStartup": false,
+  "python.languageServer": "None"
+}
