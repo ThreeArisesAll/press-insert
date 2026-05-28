@@ -135,6 +135,7 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({ sortMode, on
             disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
           ].join(" ")}
           onClick={handleToggle}
+          onMouseDown={(e) => e.preventDefault()}
           disabled={disabled}
           aria-label={t("contentList.sortMode")}
           aria-expanded={open}
