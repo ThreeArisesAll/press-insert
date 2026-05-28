@@ -63,6 +63,7 @@ impl PasteHotkeyMode {
         }
     }
 
+    #[allow(dead_code)]
     pub(crate) fn setting_label(self) -> &'static str {
         match self {
             Self::Standard => "Ctrl+V",

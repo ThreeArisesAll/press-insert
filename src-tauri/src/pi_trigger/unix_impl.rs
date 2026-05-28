@@ -3,7 +3,7 @@ use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
 };
 use super::types::DirectInsertListenerStatus;
-use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
+use crate::insert_session::InsertTargetIdentity;
 use rdev::{grab, listen, simulate, Event, EventType, Key};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
@@ -305,6 +305,7 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
         });
     }
 
+    #[cfg(not(target_os = "macos"))]
     Err(primary_result
         .err()
         .unwrap_or_else(|| "backspace simulation failed".to_string()))

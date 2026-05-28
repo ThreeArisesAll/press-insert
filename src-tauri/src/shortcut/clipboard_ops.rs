@@ -257,6 +257,7 @@ pub(crate) fn is_file_list_clipboard_ready() -> bool {
 }
 
 #[cfg(target_os = "macos")]
+#[allow(unused_imports)]
 pub(crate) fn is_file_list_clipboard_ready() -> bool {
     use cocoa::base::{id, nil, BOOL, YES};
     use cocoa::foundation::NSArray;

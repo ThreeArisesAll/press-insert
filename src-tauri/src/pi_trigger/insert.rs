@@ -306,6 +306,7 @@ where
     Ok(())
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn derive_direct_insert_target(
     focus_token: Option<&str>,
     strength: InsertTargetStrength,

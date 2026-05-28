@@ -81,6 +81,7 @@ pub async fn get_clipboard_text() -> Result<String, String> {
 
     #[cfg(target_os = "macos")]
     {
+        #[allow(unused_imports)]
         use cocoa::appkit::NSPasteboard;
         use cocoa::base::{id, nil};
         use cocoa::foundation::NSString;
@@ -123,6 +124,7 @@ pub async fn set_clipboard_text(text: String) -> Result<(), String> {
 
     #[cfg(target_os = "macos")]
     {
+        #[allow(unused_imports)]
         use cocoa::appkit::NSPasteboard;
         use cocoa::base::{id, nil};
         use cocoa::foundation::NSString;

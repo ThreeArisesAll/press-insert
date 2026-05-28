@@ -311,6 +311,7 @@ enum MacOsApplicationHandle {
 }
 
 #[cfg(target_os = "macos")]
+#[allow(unused_imports)]
 unsafe fn nsstring_to_string(value: cocoa::base::id) -> Option<String> {
     use cocoa::base::{id, nil};
     use objc::{sel, sel_impl};
@@ -400,6 +401,7 @@ fn resolve_bundle_id_to_pid(bundle_id: &str) -> Option<i32> {
 }
 
 #[cfg(target_os = "macos")]
+#[allow(unused_imports)]
 fn query_window_bounds_by_pid(pid: i32, window_title: Option<&str>) -> Option<FocusAnchorRect> {
     use cocoa::base::{id, nil};
     use cocoa::foundation::NSString;
@@ -612,6 +614,7 @@ end tell"#;
 }
 
 #[cfg(target_os = "macos")]
+#[allow(dead_code)]
 fn macos_accessibility_window_query_available() -> bool {
     use std::process::Command;
 

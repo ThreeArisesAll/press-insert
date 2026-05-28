@@ -13,9 +13,11 @@ use std::thread;
 
 use tauri::AppHandle;
 
+#[cfg(target_os = "windows")]
+use crate::clipboard::content::{self, is_webp_signature};
 use crate::clipboard::content::{
-    self, has_gif_signature, is_valid_clipboard_size, is_webp_signature, ClipboardContent,
-    MAX_CLIPBOARD_READ_SIZE, PNG_MAGIC,
+    has_gif_signature, is_valid_clipboard_size, ClipboardContent, MAX_CLIPBOARD_READ_SIZE,
+    PNG_MAGIC,
 };
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
@@ -361,6 +363,7 @@ impl ClipboardManager {
     }
 
     #[cfg(target_os = "macos")]
+    #[allow(unused_imports)]
     fn get_macos_pasteboard_change_count() -> i64 {
         use cocoa::appkit::NSPasteboard;
         use cocoa::base::id;
@@ -373,6 +376,7 @@ impl ClipboardManager {
     }
 
     #[cfg(target_os = "macos")]
+    #[allow(unused_imports)]
     fn read_macos_pasteboard_file_content() -> Option<ClipboardContent> {
         use cocoa::appkit::NSPasteboard;
         use cocoa::base::{id, nil};

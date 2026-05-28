@@ -27,10 +27,11 @@ pub fn init_shortcut_state() -> crate::insert_session::ShortcutGlobalState {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(windows)]
     use super::clipboard_ops::{
         copy_file_path_to_file_list_clipboard_windows, copy_image_to_clipboard_with_mode,
-        is_clipboard_ready_for_content, preferred_clipboard_write_mode,
     };
+    use super::clipboard_ops::{is_clipboard_ready_for_content, preferred_clipboard_write_mode};
     use super::foreground::update_previous_window_from_observed;
     #[cfg(not(windows))]
     use super::foreground::{has_previous_window_focus, is_focus_confirmation_supported};
