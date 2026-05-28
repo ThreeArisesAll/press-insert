@@ -1,6 +1,6 @@
 {
   "name": "press-insert",
-  "version": "0.2.24",
+  "version": "0.2.25",
   "description": "ID-first text and image insertion with global shortcuts",
   "type": "module",
   "engines": {
@@ -26,7 +26,7 @@
     "tauri:dev": "node scripts/tauri-dev-safe.js",
     "tauri:dev:manual:win": "node scripts/tauri-dev-manual-win.cjs",
     "tauri:build": "tauri build",
-    "pretauri:build:win": "npm run version:bump:patch && npm run check:version-sync && node scripts/clean-win-bundle.cjs",
+    "pretauri:build:win": "npm run version:bump:patch && npm run check:version-sync && node scripts/clean-win-bundle.js",
     "tauri:build:win": "tauri build --bundles nsis --target x86_64-pc-windows-msvc",
     "pretauri:build:mac": "npm run version:bump:patch && npm run check:version-sync",
     "tauri:build:mac": "tauri build --target universal-apple-darwin",
