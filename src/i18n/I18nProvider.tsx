@@ -29,13 +29,6 @@ export function getPersistedLocale(): Locale {
     // localStorage unavailable
   }
 
-  // Detect browser language, fall back to English
-  if (typeof navigator !== "undefined") {
-    const lang = navigator.language.toLowerCase();
-    if (lang === "zh-cn" || lang === "zh" || lang === "zh-hans") {
-      return "zh-CN";
-    }
-  }
   return "en";
 }
 
