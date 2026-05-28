@@ -19,7 +19,9 @@ impl Database {
         if let Err(error) = conn.execute_batch("PRAGMA foreign_keys = ON") {
             eprintln!("[database] Failed to enable foreign keys: {}", error);
         }
-        match conn.query_row("PRAGMA journal_mode = WAL", [], |row| row.get::<_, String>(0)) {
+        match conn.query_row("PRAGMA journal_mode = WAL", [], |row| {
+            row.get::<_, String>(0)
+        }) {
             Ok(mode) => {
                 if !mode.eq_ignore_ascii_case("wal") {
                     eprintln!(
