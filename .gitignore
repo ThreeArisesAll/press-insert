@@ -56,7 +56,7 @@
 **/.devcontainer/
 
 # === AI 工具 ===
-**/.claude/worktree/
+**/.claude/worktrees/
 **/.serena/
 **/.sisyphus/
 **/auto-memory/
