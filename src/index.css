@@ -10,16 +10,16 @@
     --destructive: 0 80% 40%;
     --error: 0 70% 45%;
 
-    --background: 260 5% 90%;
-    --surface: 260 5% 85%;
-    --surface-variant: 260 5% 75%;
-    --foreground: 260 5% 5%;
-    --foreground-variant: 260 5% 50%;
+    --background: 250 5% 100%;
+    --surface: 250 5% 95%;
+    --surface-variant: 250 5% 85%;
+    --foreground: 250 5% 5%;
+    --foreground-variant: 250 5% 50%;
 
-    --border: 260 5% 50%;
-    --input: 260 5% 50%;
-    --ring: 260 5% 50%;
-    --outline: 260 5% 50%;
+    --border: 250 5% 50%;
+    --input: 250 5% 50%;
+    --ring: 250 5% 50%;
+    --outline: 250 5% 50%;
 
     --radius: 0.75rem;
   }
@@ -31,16 +31,16 @@
     --destructive: 0 80% 40%;
     --error: 0 70% 45%;
 
-    --background: 260 5% 10%;
-    --surface: 260 5% 15%;
-    --surface-variant: 260 5% 25%;
-    --foreground: 260 5% 95%;
-    --foreground-variant: 260 5% 50%;
+    --background: 250 5% 10%;
+    --surface: 250 5% 15%;
+    --surface-variant: 250 5% 25%;
+    --foreground: 250 5% 95%;
+    --foreground-variant: 250 5% 50%;
 
-    --border: 260 5% 50%;
-    --input: 260 5% 50%;
-    --ring: 260 5% 50%;
-    --outline: 260 5% 50%;
+    --border: 250 5% 50%;
+    --input: 250 5% 50%;
+    --ring: 250 5% 50%;
+    --outline: 250 5% 50%;
 
     --radius: 0.75rem;
   }
