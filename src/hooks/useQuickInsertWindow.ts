@@ -2,7 +2,7 @@
  * useQuickInsertWindow Hook
  *
  * Handles quick insert functionality:
- * - Listen for Tauri shortcut events (Insert key)
+ * - Listen for Tauri shortcut events (Insert key / Ctrl+Alt+I)
  * - Handle window show/hide
  * - Handle ESC key to cancel
  * - Enter confirm is handled by useQuickInsertKeyHandler

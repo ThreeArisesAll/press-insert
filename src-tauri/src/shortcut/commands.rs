@@ -21,45 +21,79 @@ use crate::shortcut::types::{
 };
 use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, Manager, State};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+
+/// Ctrl+Alt+I shortcut (macOS: Ctrl+Option+I, Windows: Ctrl+Alt+I)
+/// Provides an alternative trigger for devices without an Insert key (e.g. MacBook keyboards).
+fn ctrl_alt_i_shortcut() -> Shortcut {
+    Shortcut::new(
+        Some(Modifiers::CONTROL | Modifiers::ALT),
+        tauri_plugin_global_shortcut::Code::KeyI,
+    )
+}
+
+/// Insert key shortcut — the classic single-key trigger for full-size keyboards.
+fn insert_key_shortcut() -> Shortcut {
+    Shortcut::new(None, tauri_plugin_global_shortcut::Code::Insert)
+}
 
 #[tauri::command]
 pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, String> {
     let shortcut_manager = app_handle.global_shortcut();
 
-    if shortcut_manager.is_registered(Shortcut::new(
-        None,
-        tauri_plugin_global_shortcut::Code::Insert,
-    )) {
+    // Register Insert key shortcut
+    let insert_shortcut = insert_key_shortcut();
+    if shortcut_manager.is_registered(insert_shortcut) {
         eprintln!("[Shortcut] Insert key shortcut already registered, skipping");
-        return Ok(true);
-    }
-
-    shortcut_manager
-        .on_shortcut(
-            Shortcut::new(None, tauri_plugin_global_shortcut::Code::Insert),
-            move |app, _shortcut, event| {
+    } else {
+        shortcut_manager
+            .on_shortcut(insert_shortcut, move |app, _shortcut, event| {
                 if event.state == ShortcutState::Pressed {
                     if let Err(e) = app.emit("insert_key_pressed", ()) {
                         eprintln!("Failed to emit insert_key_pressed event: {}", e);
                     }
                 }
-            },
-        )
-        .map_err(|e| format!("Failed to register Insert shortcut: {}", e))?;
+            })
+            .map_err(|e| format!("Failed to register Insert shortcut: {}", e))?;
+        eprintln!("[Shortcut] Insert key shortcut registered successfully");
+    }
 
-    eprintln!("[Shortcut] Insert key shortcut registered successfully");
+    // Register Ctrl+Alt+I shortcut (alternative for keyboards without Insert key)
+    let ctrl_alt_i = ctrl_alt_i_shortcut();
+    if shortcut_manager.is_registered(ctrl_alt_i) {
+        eprintln!("[Shortcut] Ctrl+Alt+I shortcut already registered, skipping");
+    } else {
+        shortcut_manager
+            .on_shortcut(ctrl_alt_i, move |app, _shortcut, event| {
+                if event.state == ShortcutState::Pressed {
+                    if let Err(e) = app.emit("insert_key_pressed", ()) {
+                        eprintln!("Failed to emit insert_key_pressed event: {}", e);
+                    }
+                }
+            })
+            .map_err(|e| format!("Failed to register Ctrl+Alt+I shortcut: {}", e))?;
+        eprintln!("[Shortcut] Ctrl+Alt+I shortcut registered successfully");
+    }
+
     Ok(true)
 }
 
 #[tauri::command]
 pub async fn unregister_insert_shortcut(app_handle: AppHandle) -> Result<bool, String> {
-    let shortcut = Shortcut::new(None, tauri_plugin_global_shortcut::Code::Insert);
+    let shortcut_manager = app_handle.global_shortcut();
 
-    app_handle
-        .global_shortcut()
-        .unregister(shortcut)
+    shortcut_manager
+        .unregister(insert_key_shortcut())
         .map_err(|e| format!("Failed to unregister Insert shortcut: {}", e))?;
+
+    // Best-effort unregistration — may not have been registered on all platforms
+    let ctrl_alt_i = ctrl_alt_i_shortcut();
+    if shortcut_manager.is_registered(ctrl_alt_i) {
+        shortcut_manager
+            .unregister(ctrl_alt_i)
+            .map_err(|e| format!("Failed to unregister Ctrl+Alt+I shortcut: {}", e))?;
+        eprintln!("[Shortcut] Ctrl+Alt+I shortcut unregistered");
+    }
 
     Ok(true)
 }
