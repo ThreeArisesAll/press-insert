@@ -126,7 +126,7 @@ pub(super) fn init(app_handle: &AppHandle) {
         }
     }
 
-    eprintln!("[pi_trigger] Global *- trigger listener initialized (macOS)");
+    eprintln!("[pi_trigger] Global *-/=- trigger listener initialized (macOS)");
 }
 
 fn listener_loop() {

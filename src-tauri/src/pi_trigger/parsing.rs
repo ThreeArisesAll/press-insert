@@ -1,13 +1,18 @@
-use super::types::{PI_TRIGGER_MAX_BUFFER_LEN, TRIGGER_PREFIX};
+use super::types::{PI_TRIGGER_MAX_BUFFER_LEN, TRIGGER_PREFIXES};
 
 pub(crate) fn extract_trigger_from_buffer(buffer: &str) -> Option<(Vec<i64>, usize)> {
-    let token_index = buffer.rfind(TRIGGER_PREFIX)?;
+    // Find the rightmost occurrence of any trigger prefix in the buffer.
+    let (token_index, prefix_len) = TRIGGER_PREFIXES
+        .iter()
+        .filter_map(|&prefix| buffer.rfind(prefix).map(|idx| (idx, prefix.len())))
+        .max_by_key(|(idx, _)| *idx)?;
+
     let token = &buffer[token_index..];
-    if token.len() <= TRIGGER_PREFIX.len() {
+    if token.len() <= prefix_len {
         return None;
     }
 
-    let expression = &token[TRIGGER_PREFIX.len()..];
+    let expression = &token[prefix_len..];
     let ids = parse_trigger_expression(expression)?;
     Some((ids, token.chars().count()))
 }
@@ -165,5 +170,83 @@ mod tests {
     #[test]
     fn extract_trigger_uses_only_the_suffix_token_length() {
         assert_eq!(extract_trigger_from_buffer("ab*-42"), Some((vec![42], 4)));
+    }
+
+    // =- trigger prefix tests
+
+    #[test]
+    fn extract_trigger_parses_equals_prefix_single_id() {
+        assert_eq!(extract_trigger_from_buffer("=-123"), Some((vec![123], 5)));
+    }
+
+    #[test]
+    fn extract_trigger_parses_equals_prefix_combo_ids() {
+        assert_eq!(
+            extract_trigger_from_buffer("hello =-3+12+99"),
+            Some((vec![3, 12, 99], 9))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_parses_equals_prefix_inline_suffix() {
+        assert_eq!(extract_trigger_from_buffer("333=-56"), Some((vec![56], 4)));
+        assert_eq!(
+            extract_trigger_from_buffer("333=-56+20"),
+            Some((vec![56, 20], 7))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_rejects_equals_prefix_invalid_expression() {
+        assert_eq!(extract_trigger_from_buffer("=-3++4"), None);
+        assert_eq!(extract_trigger_from_buffer("=-3+"), None);
+        assert_eq!(extract_trigger_from_buffer("=-3+a"), None);
+        assert_eq!(extract_trigger_from_buffer("=-abc"), None);
+        assert_eq!(extract_trigger_from_buffer("=-0"), None);
+    }
+
+    #[test]
+    fn extract_trigger_accepts_equals_prefix_runtime_plus_aliases() {
+        assert_eq!(
+            extract_trigger_from_buffer("=-56=20"),
+            Some((vec![56, 20], 7))
+        );
+        assert_eq!(
+            extract_trigger_from_buffer("=-56＋20"),
+            Some((vec![56, 20], 7))
+        );
+    }
+
+    #[test]
+    fn extract_trigger_prefers_last_prefix_in_mixed_text() {
+        // Both *- and =- present; last one wins
+        assert_eq!(
+            extract_trigger_from_buffer("*-12 and =-34+55"),
+            Some((vec![34, 55], 7))
+        );
+        assert_eq!(
+            extract_trigger_from_buffer("=-12 and *-34+55"),
+            Some((vec![34, 55], 7))
+        );
+    }
+
+    #[test]
+    fn runtime_buffer_capture_extracts_equals_prefix_combo() {
+        assert_eq!(
+            extract_trigger_from_runtime_chars("=-56+20"),
+            Some((vec![56, 20], 7))
+        );
+    }
+
+    #[test]
+    fn runtime_buffer_capture_extracts_equals_prefix_inline_suffix() {
+        assert_eq!(
+            extract_trigger_from_runtime_chars("333=-56"),
+            Some((vec![56], 4))
+        );
+        assert_eq!(
+            extract_trigger_from_runtime_chars("333=-56+20"),
+            Some((vec![56, 20], 7))
+        );
     }
 }

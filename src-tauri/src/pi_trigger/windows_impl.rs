@@ -135,7 +135,7 @@ pub(super) fn init(app_handle: &AppHandle) {
             "[pi_trigger] PI_ALLOW_INJECTED_DIRECT_INSERT enabled; accepting injected keyboard events for Direct Insert diagnostics"
         );
     }
-    eprintln!("[pi_trigger] Global *- trigger listener initialized");
+    eprintln!("[pi_trigger] Global *-/=- trigger listener initialized");
 }
 
 fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), String> {
@@ -202,7 +202,7 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
     if sent as usize == inputs.len() {
         Ok(())
     } else {
-        Err("Failed to remove *- trigger text from target input".to_string())
+        Err("Failed to remove *-/=- trigger text from target input".to_string())
     }
 }
 
@@ -309,7 +309,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
                     foreground_hwnd,
                 };
                 swallow_enter = runtime.sender.send(job).is_ok();
-            } else if captured_buffer.contains("*-") {
+            } else if captured_buffer.contains("*-") || captured_buffer.contains("=-") {
                 eprintln!(
                     "[pi_trigger] Enter did not match trigger buffer={:?}, injected={}",
                     captured_buffer, is_injected

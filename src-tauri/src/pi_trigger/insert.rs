@@ -196,7 +196,7 @@ fn lookup_direct_insert_context(
     rapid_ids: &[i64],
 ) -> Result<DirectInsertLookupContext, String> {
     if rapid_ids.is_empty() {
-        return Err("No content IDs found in *- trigger.".to_string());
+        return Err("No content IDs found in *- or =- trigger.".to_string());
     }
 
     let auto_append_space = load_auto_append_combo_space_from_db(app_handle);
@@ -240,7 +240,7 @@ where
         Err(error) => {
             if should_clear_invalid_direct_insert_input(&error) {
                 simulate_backspace(token_length).map_err(|clear_error| {
-                    format!("{error} Failed to clear invalid *- input: {clear_error}")
+                    format!("{error} Failed to clear invalid *-/=- input: {clear_error}")
                 })?;
             }
             Err(error)
@@ -442,7 +442,7 @@ mod tests {
         assert_eq!(
             result,
             Err(
-                "Content ID 888 was not found. Failed to clear invalid *- input: backspace failed"
+                "Content ID 888 was not found. Failed to clear invalid *-/=- input: backspace failed"
                     .to_string()
             )
         );

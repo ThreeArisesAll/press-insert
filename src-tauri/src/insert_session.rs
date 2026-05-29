@@ -2,9 +2,9 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 
 pub(crate) const DIRECT_INSERT_CONFLICT_MESSAGE: &str =
-    "Main window input flow is active. Finish or cancel it, then re-enter the *- trigger.";
+    "Main window input flow is active. Finish or cancel it, then re-enter the *- or =- trigger.";
 pub(crate) const MAIN_WINDOW_INSERT_CONFLICT_MESSAGE: &str =
-    "Direct Insert is active in another window. Re-trigger insertion after the current *- flow finishes.";
+    "Direct Insert is active in another window. Re-trigger insertion after the current *-/=- flow finishes.";
 
 /// Information about the foreground window.
 #[derive(Debug, Clone, Serialize, Deserialize)]

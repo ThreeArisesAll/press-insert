@@ -206,7 +206,7 @@ fn main() {
             });
             perf_monitor.checkpoint("shortcut_init");
 
-            // Initialize global *- trigger listener
+            // Initialize global *-/=- trigger listener
             pi_trigger::init_pi_trigger_listener(app.handle());
 
             // Initialize trackpad gesture listener (macOS: Cmd+scroll to show/hide window)

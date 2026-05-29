@@ -472,7 +472,7 @@ export const en = {
       "Press the - key in the app to open the Combo Insert panel. Enter a Rapid ID to locate content, then press + to add more Rapid IDs and compose multiple items into a combo. Press Backspace to remove the last item. Enable Auto-Space to automatically insert spaces between combo items.",
     step4Title: "Direct Insert",
     step4Desc:
-      "Type *- in any input field to activate Direct Insert, then enter a Rapid ID and press Enter to insert the corresponding content. Direct Insert also supports combo insert.",
+      "Type *- or =- in any input field to activate Direct Insert, then enter a Rapid ID and press Enter to insert the corresponding content. Direct Insert also supports combo insert.",
     step5Title: "Common Shortcuts",
     step5Desc:
       "{mod}+F: Focus search bar; {mod}+N: Create content; {mod}+Shift+N: Create library; Enter on selected item: Insert content; Middle-click a content card: Insert content; {mod}+Click: Select multiple items; Alt/Option+Drag: Temporarily disable sorting; Esc: Cancel; {mod}+Enter: Confirm.",
