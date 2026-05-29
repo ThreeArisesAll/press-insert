@@ -85,7 +85,7 @@ describe("SearchResultsList", () => {
     const row = container.querySelector('[data-content-id="11"]');
     expect(row).not.toBeNull();
     fireEvent.click(row as HTMLElement);
-    expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: false });
+    expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: false, shiftKey: false });
   });
 
   it("uses background-colored text and buttons for selected rows", () => {
@@ -842,7 +842,7 @@ describe("SearchResultsList", () => {
     expect(row).not.toBeNull();
     fireEvent.click(row as HTMLElement, { ctrlKey: true });
 
-    expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: true });
+    expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: true, shiftKey: false });
   });
 
   it("supports global ArrowDown and ArrowUp navigation with wrap-around", () => {
@@ -1224,7 +1224,7 @@ describe("SearchResultsList", () => {
     const spaceEvent = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
     (row as HTMLElement).dispatchEvent(spaceEvent);
     expect(spaceEvent.defaultPrevented).toBe(true);
-    expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: false });
+    expect(onSelectResult).toHaveBeenCalledWith(content, { ctrlKey: false, shiftKey: false });
   });
 
   it("keeps ordered search-result multi-selection intact when Enter is pressed on a selected row", async () => {

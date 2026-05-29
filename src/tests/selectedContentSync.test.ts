@@ -9,6 +9,8 @@ import {
   toggleCtrlSelectedContentInStores,
   pruneSelectedContentIdsInStores,
   toggleSelectedContentIdInStores,
+  selectRangeContentInStores,
+  extendRangeContentInStores,
 } from "../store/selectedContentSync";
 import { useAppStore } from "../store/useAppStore";
 import { useSelectionStore } from "../store/useSelectionStore";
@@ -167,6 +169,85 @@ describe("selectedContentSync", () => {
 
       expect(result).toBeNull();
       expect(useAppStore.getState().selectedContentId).toBeNull();
+    });
+  });
+
+  describe("selectRangeContentInStores", () => {
+    const orderedIds = [10, 20, 30, 40, 50];
+
+    it("selects range from anchor to target", () => {
+      useAppStore.setState({ selectedContentId: 20 });
+      useSelectionStore.getState().selectSingle(20, "content-list");
+
+      const result = selectRangeContentInStores(40, orderedIds, "content-list");
+
+      expect(result).toEqual([20, 30, 40]);
+      expect(useAppStore.getState().selectedContentId).toBe(20);
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([20, 30, 40]);
+    });
+
+    it("falls back to selectSingle when no anchor exists", () => {
+      useAppStore.setState({ selectedContentId: null });
+
+      const result = selectRangeContentInStores(30, orderedIds, "content-list");
+
+      expect(result).toEqual([30]);
+      expect(useAppStore.getState().selectedContentId).toBe(30);
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([30]);
+    });
+
+    it("preserves anchor as the active content ID", () => {
+      useAppStore.setState({ selectedContentId: 10 });
+      useSelectionStore.getState().selectSingle(10, "content-list");
+
+      selectRangeContentInStores(50, orderedIds, "content-list");
+
+      expect(useAppStore.getState().selectedContentId).toBe(10);
+    });
+
+    it("replaces previous ordered selection with the range", () => {
+      useAppStore.setState({ selectedContentId: 20 });
+      useSelectionStore.getState().selectSingle(20, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(30, "content-list");
+
+      const result = selectRangeContentInStores(40, orderedIds, "content-list");
+
+      expect(result).toEqual([20, 30, 40]);
+    });
+  });
+
+  describe("extendRangeContentInStores", () => {
+    const orderedIds = [10, 20, 30, 40, 50];
+
+    it("extends existing selection by adding range", () => {
+      useAppStore.setState({ selectedContentId: 10 });
+      useSelectionStore.getState().selectSingle(10, "content-list");
+
+      const result = extendRangeContentInStores(40, orderedIds, "content-list");
+
+      // 10 selected, range 10..40 = [10,20,30,40], merged with [10] = [10,20,30,40]
+      expect(result).toEqual([10, 20, 30, 40]);
+      expect(useAppStore.getState().selectedContentId).toBe(10);
+    });
+
+    it("falls back to selectSingle when no anchor exists", () => {
+      useAppStore.setState({ selectedContentId: null });
+
+      const result = extendRangeContentInStores(30, orderedIds, "content-list");
+
+      expect(result).toEqual([30]);
+      expect(useAppStore.getState().selectedContentId).toBe(30);
+    });
+
+    it("merges range into existing multi-selection without duplicates", () => {
+      useAppStore.setState({ selectedContentId: 10 });
+      useSelectionStore.getState().selectSingle(10, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(50, "content-list");
+
+      const result = extendRangeContentInStores(40, orderedIds, "content-list");
+
+      // Existing [10, 50], range 10..40 = [10,20,30,40], merged = [10, 50, 20, 30, 40]
+      expect(result).toEqual([10, 50, 20, 30, 40]);
     });
   });
 });

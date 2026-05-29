@@ -39,7 +39,9 @@ import {
 } from "../../store";
 import {
   clearContentSelectionInStores,
+  extendRangeContentInStores,
   pruneSelectedContentIdsInStores,
+  selectRangeContentInStores,
   selectSingleContentInStores,
   setSelectedContentIdInStores,
   toggleCtrlSelectedContentInStores,
@@ -188,12 +190,16 @@ export const ContentList: React.FC<ContentListProps> = ({
   // with a fresh closure after every Ctrl multi-select change.
   const toggleCtrlSelectedContentInStoresRef = useRef(toggleCtrlSelectedContentInStores);
   const toggleSingleContentInStoresRef = useRef(toggleSingleContentInStores);
+  const selectRangeContentInStoresRef = useRef(selectRangeContentInStores);
+  const extendRangeContentInStoresRef = useRef(extendRangeContentInStores);
   const clearContentSelectionInStoresRef = useRef(clearContentSelectionInStores);
   const blurActiveElementRef = useRef(blurActiveElement);
   const inputModeRef = useRef(inputMode);
   useEffect(() => {
     toggleCtrlSelectedContentInStoresRef.current = toggleCtrlSelectedContentInStores;
     toggleSingleContentInStoresRef.current = toggleSingleContentInStores;
+    selectRangeContentInStoresRef.current = selectRangeContentInStores;
+    extendRangeContentInStoresRef.current = extendRangeContentInStores;
     clearContentSelectionInStoresRef.current = clearContentSelectionInStores;
     blurActiveElementRef.current = blurActiveElement;
     inputModeRef.current = inputMode;
@@ -441,6 +447,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       }
 
       const currentSelectedContentId = useContentStore.getState().selectedContentId;
+      const currentFocusContentId = useAppStore.getState().focusContentId;
       const currentIndex =
         currentSelectedContentId !== null ? (contentIdToSortedIndex.get(currentSelectedContentId) ?? -1) : -1;
 
@@ -448,56 +455,163 @@ export const ContentList: React.FC<ContentListProps> = ({
         case "ArrowUp":
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
-          if (currentIndex === -1) {
+          if (event.shiftKey) {
+            // Shift+ArrowUp: extend range from anchor upward
+            const anchorContentId = currentSelectedContentId;
+            const focusIndex =
+              currentFocusContentId !== null ?
+                (contentIdToSortedIndex.get(currentFocusContentId) ?? currentIndex)
+              : currentIndex;
+            if (anchorContentId === null || focusIndex === -1) {
+              // No anchor or focus, just select last item
+              const lastContent = sortedContents[sortedContents.length - 1];
+              selectSingleContentInStores(lastContent.id, "content-list");
+              useAppStore.getState().setFocusContentId(lastContent.id);
+            } else {
+              const prevIndex = (focusIndex - 1 + sortedContents.length) % sortedContents.length;
+              const prevContent = sortedContents[prevIndex];
+              selectRangeContentInStores(prevContent.id, sortedContentIds, "content-list");
+              useAppStore.getState().setFocusContentId(prevContent.id);
+            }
+          } else if (currentIndex === -1) {
             // No selection, select last
             const lastContent = sortedContents[sortedContents.length - 1];
             selectSingleContentInStores(lastContent.id, "content-list");
+            useAppStore.getState().setFocusContentId(lastContent.id);
           } else {
             // Wrap around at the top boundary.
             const prevIndex = (currentIndex - 1 + sortedContents.length) % sortedContents.length;
             const prevContent = sortedContents[prevIndex];
             selectSingleContentInStores(prevContent.id, "content-list");
+            useAppStore.getState().setFocusContentId(prevContent.id);
           }
           break;
         case "ArrowDown":
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
-          if (currentIndex === -1) {
+          if (event.shiftKey) {
+            // Shift+ArrowDown: extend range from anchor downward
+            const anchorContentId = currentSelectedContentId;
+            const focusIndex =
+              currentFocusContentId !== null ?
+                (contentIdToSortedIndex.get(currentFocusContentId) ?? currentIndex)
+              : currentIndex;
+            if (anchorContentId === null || focusIndex === -1) {
+              // No anchor or focus, just select first item
+              const firstContent = sortedContents[0];
+              selectSingleContentInStores(firstContent.id, "content-list");
+              useAppStore.getState().setFocusContentId(firstContent.id);
+            } else {
+              const nextIndex = (focusIndex + 1) % sortedContents.length;
+              const nextContent = sortedContents[nextIndex];
+              selectRangeContentInStores(nextContent.id, sortedContentIds, "content-list");
+              useAppStore.getState().setFocusContentId(nextContent.id);
+            }
+          } else if (currentIndex === -1) {
             // No selection, select first
             const firstContent = sortedContents[0];
             selectSingleContentInStores(firstContent.id, "content-list");
+            useAppStore.getState().setFocusContentId(firstContent.id);
           } else {
             // Wrap around at the bottom boundary.
             const nextIndex = (currentIndex + 1) % sortedContents.length;
             const nextContent = sortedContents[nextIndex];
             selectSingleContentInStores(nextContent.id, "content-list");
+            useAppStore.getState().setFocusContentId(nextContent.id);
           }
           break;
         case "Home":
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
-          selectSingleContentInStores(sortedContents[0].id, "content-list");
+          if (event.shiftKey) {
+            const anchorContentId = currentSelectedContentId;
+            if (anchorContentId !== null) {
+              selectRangeContentInStores(sortedContents[0].id, sortedContentIds, "content-list");
+              useAppStore.getState().setFocusContentId(sortedContents[0].id);
+            } else {
+              selectSingleContentInStores(sortedContents[0].id, "content-list");
+              useAppStore.getState().setFocusContentId(sortedContents[0].id);
+            }
+          } else {
+            selectSingleContentInStores(sortedContents[0].id, "content-list");
+            useAppStore.getState().setFocusContentId(sortedContents[0].id);
+          }
           break;
         case "End":
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
-          selectSingleContentInStores(sortedContents[sortedContents.length - 1].id, "content-list");
+          if (event.shiftKey) {
+            const anchorContentId = currentSelectedContentId;
+            if (anchorContentId !== null) {
+              selectRangeContentInStores(
+                sortedContents[sortedContents.length - 1].id,
+                sortedContentIds,
+                "content-list",
+              );
+              useAppStore.getState().setFocusContentId(sortedContents[sortedContents.length - 1].id);
+            } else {
+              selectSingleContentInStores(sortedContents[sortedContents.length - 1].id, "content-list");
+              useAppStore.getState().setFocusContentId(sortedContents[sortedContents.length - 1].id);
+            }
+          } else {
+            selectSingleContentInStores(sortedContents[sortedContents.length - 1].id, "content-list");
+            useAppStore.getState().setFocusContentId(sortedContents[sortedContents.length - 1].id);
+          }
           break;
         case "PageUp": {
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
-          const nextIndex = currentIndex === -1 ? 0 : Math.max(0, currentIndex - PAGE_JUMP_SIZE);
-          selectSingleContentInStores(sortedContents[nextIndex].id, "content-list");
+          if (event.shiftKey) {
+            const anchorContentId = currentSelectedContentId;
+            const focusIndex =
+              currentFocusContentId !== null ?
+                (contentIdToSortedIndex.get(currentFocusContentId) ?? currentIndex)
+              : currentIndex;
+            if (anchorContentId !== null && focusIndex !== -1) {
+              const nextIndex = Math.max(0, focusIndex - PAGE_JUMP_SIZE);
+              selectRangeContentInStores(sortedContents[nextIndex].id, sortedContentIds, "content-list");
+              useAppStore.getState().setFocusContentId(sortedContents[nextIndex].id);
+            } else {
+              const nextIndex = currentIndex === -1 ? 0 : Math.max(0, currentIndex - PAGE_JUMP_SIZE);
+              selectSingleContentInStores(sortedContents[nextIndex].id, "content-list");
+              useAppStore.getState().setFocusContentId(sortedContents[nextIndex].id);
+            }
+          } else {
+            const nextIndex = currentIndex === -1 ? 0 : Math.max(0, currentIndex - PAGE_JUMP_SIZE);
+            selectSingleContentInStores(sortedContents[nextIndex].id, "content-list");
+            useAppStore.getState().setFocusContentId(sortedContents[nextIndex].id);
+          }
           break;
         }
         case "PageDown": {
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
-          const nextIndex =
-            currentIndex === -1 ?
-              Math.min(sortedContents.length - 1, PAGE_JUMP_SIZE - 1)
-            : Math.min(sortedContents.length - 1, currentIndex + PAGE_JUMP_SIZE);
-          selectSingleContentInStores(sortedContents[nextIndex].id, "content-list");
+          if (event.shiftKey) {
+            const anchorContentId = currentSelectedContentId;
+            const focusIndex =
+              currentFocusContentId !== null ?
+                (contentIdToSortedIndex.get(currentFocusContentId) ?? currentIndex)
+              : currentIndex;
+            if (anchorContentId !== null && focusIndex !== -1) {
+              const nextIndex = Math.min(sortedContents.length - 1, focusIndex + PAGE_JUMP_SIZE);
+              selectRangeContentInStores(sortedContents[nextIndex].id, sortedContentIds, "content-list");
+              useAppStore.getState().setFocusContentId(sortedContents[nextIndex].id);
+            } else {
+              const nextIndex =
+                currentIndex === -1 ?
+                  Math.min(sortedContents.length - 1, PAGE_JUMP_SIZE - 1)
+                : Math.min(sortedContents.length - 1, currentIndex + PAGE_JUMP_SIZE);
+              selectSingleContentInStores(sortedContents[nextIndex].id, "content-list");
+              useAppStore.getState().setFocusContentId(sortedContents[nextIndex].id);
+            }
+          } else {
+            const nextIndex =
+              currentIndex === -1 ?
+                Math.min(sortedContents.length - 1, PAGE_JUMP_SIZE - 1)
+              : Math.min(sortedContents.length - 1, currentIndex + PAGE_JUMP_SIZE);
+            selectSingleContentInStores(sortedContents[nextIndex].id, "content-list");
+            useAppStore.getState().setFocusContentId(sortedContents[nextIndex].id);
+          }
           break;
         }
         // Enter key removed - no longer triggers edit, handled by InsertWindow for quick insert
@@ -518,7 +632,7 @@ export const ContentList: React.FC<ContentListProps> = ({
           break;
       }
     },
-    [sortedContents, isAnyModalOpen, contentIdToSortedIndex, openDeleteContentModal],
+    [sortedContents, sortedContentIds, isAnyModalOpen, contentIdToSortedIndex, openDeleteContentModal],
   );
 
   useGlobalKeydown(handleGlobalKeyDown, { priority: 20 });
@@ -1073,12 +1187,32 @@ export const ContentList: React.FC<ContentListProps> = ({
       return;
     }
 
-    const nextSelectedContentIds =
-      (event.ctrlKey || event.metaKey) ?
-        toggleCtrlSelectedContentInStoresRef.current(contentId, "content-list")
-      : toggleSingleContentInStoresRef.current(contentId, "content-list");
+    let nextSelectedContentIds: number[];
+    const isCtrl = event.ctrlKey || event.metaKey;
+    const isShift = event.shiftKey;
+
+    if (isShift && isCtrl) {
+      // Shift+Ctrl/Cmd: extend range (append to existing selection)
+      nextSelectedContentIds = extendRangeContentInStoresRef.current(
+        contentId,
+        sortedContentIdsRef.current,
+        "content-list",
+      );
+    } else if (isShift) {
+      // Shift: range select from anchor to clicked item
+      nextSelectedContentIds = selectRangeContentInStoresRef.current(
+        contentId,
+        sortedContentIdsRef.current,
+        "content-list",
+      );
+    } else if (isCtrl) {
+      nextSelectedContentIds = toggleCtrlSelectedContentInStoresRef.current(contentId, "content-list");
+    } else {
+      nextSelectedContentIds = toggleSingleContentInStoresRef.current(contentId, "content-list");
+    }
 
     const nextSelectedContentId = nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null;
+    useAppStore.getState().setFocusContentId(contentId);
     if (nextSelectedContentId === null) {
       blurActiveElementRef.current();
     }

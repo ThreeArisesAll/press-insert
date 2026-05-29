@@ -103,4 +103,127 @@ describe("useSelectionStore", () => {
     expect(result.current.isSelected(5, "search-results")).toBe(false);
     expect(result.current.isSelected(9)).toBe(false);
   });
+
+  describe("selectRange", () => {
+    it("selects range from anchor to target in list order", () => {
+      const { result } = renderHook(() => useSelectionStore());
+      const orderedIds = [10, 20, 30, 40, 50];
+
+      act(() => {
+        result.current.selectRange(20, 40, orderedIds, "content-list");
+      });
+
+      expect(result.current.selectedContentIds).toEqual([20, 30, 40]);
+      expect(result.current.selectionScope).toBe("content-list");
+    });
+
+    it("selects range regardless of anchor/target order (target before anchor)", () => {
+      const { result } = renderHook(() => useSelectionStore());
+      const orderedIds = [10, 20, 30, 40, 50];
+
+      act(() => {
+        result.current.selectRange(40, 20, orderedIds, "content-list");
+      });
+
+      expect(result.current.selectedContentIds).toEqual([20, 30, 40]);
+    });
+
+    it("selects single item when anchor equals target", () => {
+      const { result } = renderHook(() => useSelectionStore());
+      const orderedIds = [10, 20, 30];
+
+      act(() => {
+        result.current.selectRange(20, 20, orderedIds, "content-list");
+      });
+
+      expect(result.current.selectedContentIds).toEqual([20]);
+    });
+
+    it("returns only target when anchor not in orderedIds", () => {
+      const { result } = renderHook(() => useSelectionStore());
+      const orderedIds = [10, 20, 30];
+
+      act(() => {
+        result.current.selectRange(99, 20, orderedIds, "content-list");
+      });
+
+      expect(result.current.selectedContentIds).toEqual([20]);
+    });
+
+    it("returns only target when target not in orderedIds", () => {
+      const { result } = renderHook(() => useSelectionStore());
+      const orderedIds = [10, 20, 30];
+
+      act(() => {
+        result.current.selectRange(20, 99, orderedIds, "content-list");
+      });
+
+      expect(result.current.selectedContentIds).toEqual([99]);
+    });
+
+    it("replaces existing selection with the range", () => {
+      const { result } = renderHook(() => useSelectionStore());
+      const orderedIds = [10, 20, 30, 40, 50];
+
+      act(() => {
+        result.current.selectSingle(10, "content-list");
+        result.current.selectRange(20, 40, orderedIds, "content-list");
+      });
+
+      expect(result.current.selectedContentIds).toEqual([20, 30, 40]);
+    });
+  });
+
+  describe("extendRange", () => {
+    it("extends existing selection by merging range into it", () => {
+      const { result } = renderHook(() => useSelectionStore());
+      const orderedIds = [10, 20, 30, 40, 50];
+
+      act(() => {
+        result.current.selectSingle(10, "content-list");
+        result.current.extendRange(30, 50, orderedIds, "content-list");
+      });
+
+      // 10 was selected, range 30..50 is [30,40,50], merged = [10, 30, 40, 50]
+      expect(result.current.selectedContentIds).toEqual([10, 30, 40, 50]);
+      expect(result.current.selectionScope).toBe("content-list");
+    });
+
+    it("does not duplicate IDs already in selection", () => {
+      const { result } = renderHook(() => useSelectionStore());
+      const orderedIds = [10, 20, 30, 40, 50];
+
+      act(() => {
+        result.current.selectSingle(30, "content-list");
+        result.current.extendRange(30, 50, orderedIds, "content-list");
+      });
+
+      expect(result.current.selectedContentIds).toEqual([30, 40, 50]);
+    });
+
+    it("replaces selection when scope changes", () => {
+      const { result } = renderHook(() => useSelectionStore());
+      const orderedIds = [10, 20, 30];
+
+      act(() => {
+        result.current.selectSingle(10, "content-list");
+        result.current.extendRange(20, 30, orderedIds, "search-results");
+      });
+
+      expect(result.current.selectedContentIds).toEqual([20, 30]);
+      expect(result.current.selectionScope).toBe("search-results");
+    });
+
+    it("handles target before anchor in the ordered list", () => {
+      const { result } = renderHook(() => useSelectionStore());
+      const orderedIds = [10, 20, 30, 40, 50];
+
+      act(() => {
+        result.current.selectSingle(50, "content-list");
+        result.current.extendRange(50, 20, orderedIds, "content-list");
+      });
+
+      expect(result.current.selectedContentIds).toEqual([50, 20, 30, 40]);
+    });
+  });
 });

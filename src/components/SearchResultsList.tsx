@@ -40,7 +40,7 @@ interface SearchResultsListProps {
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
   sortMode?: SearchResultsSortMode;
-  onSelectResult: (content: Content, options?: { ctrlKey?: boolean }) => void;
+  onSelectResult: (content: Content, options?: { ctrlKey?: boolean; shiftKey?: boolean }) => void;
 }
 
 function getSearchResultRowHeight(content: Content): number {
@@ -434,33 +434,33 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           stopGlobalKeydownDispatch(event);
           const nextIndex =
             currentIndex === -1 ? results.length - 1 : (currentIndex - 1 + results.length) % results.length;
-          onSelectResult(results[nextIndex], { ctrlKey: false });
+          onSelectResult(results[nextIndex], { ctrlKey: event.ctrlKey || event.metaKey, shiftKey: event.shiftKey });
           break;
         }
         case "ArrowDown": {
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
           const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % results.length;
-          onSelectResult(results[nextIndex], { ctrlKey: false });
+          onSelectResult(results[nextIndex], { ctrlKey: event.ctrlKey || event.metaKey, shiftKey: event.shiftKey });
           break;
         }
         case "Home": {
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
-          onSelectResult(results[0], { ctrlKey: false });
+          onSelectResult(results[0], { ctrlKey: false, shiftKey: event.shiftKey });
           break;
         }
         case "End": {
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
-          onSelectResult(results[results.length - 1], { ctrlKey: false });
+          onSelectResult(results[results.length - 1], { ctrlKey: false, shiftKey: event.shiftKey });
           break;
         }
         case "PageUp": {
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
           const nextIndex = currentIndex === -1 ? 0 : Math.max(0, currentIndex - PAGE_JUMP_SIZE);
-          onSelectResult(results[nextIndex], { ctrlKey: false });
+          onSelectResult(results[nextIndex], { ctrlKey: false, shiftKey: event.shiftKey });
           break;
         }
         case "PageDown": {
@@ -470,7 +470,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
             currentIndex === -1 ?
               Math.min(results.length - 1, PAGE_JUMP_SIZE - 1)
             : Math.min(results.length - 1, currentIndex + PAGE_JUMP_SIZE);
-          onSelectResult(results[nextIndex], { ctrlKey: false });
+          onSelectResult(results[nextIndex], { ctrlKey: false, shiftKey: event.shiftKey });
           break;
         }
         case "Delete": {
@@ -526,7 +526,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
       if (event.key === " ") {
         event.preventDefault();
-        onSelectResult(content, { ctrlKey: false });
+        onSelectResult(content, { ctrlKey: false, shiftKey: false });
         return;
       }
 
@@ -581,7 +581,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                           return;
                         }
 
-                        onSelectResult(content, { ctrlKey: event.ctrlKey || event.metaKey });
+                        onSelectResult(content, { ctrlKey: event.ctrlKey || event.metaKey, shiftKey: event.shiftKey });
                       },
                       onMouseDownCapture: (event: React.MouseEvent<HTMLDivElement>) => {
                         void handleMiddleMouseDown(content.id, event);

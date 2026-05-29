@@ -159,6 +159,8 @@ interface AppStore {
   // ------------------------------------------------------------------------
   contents: Content[];
   selectedContentId: number | null;
+  /** Keyboard focus ID used for Shift+Arrow range extension. Falls back to selectedContentId when null. */
+  focusContentId: number | null;
 
   // ------------------------------------------------------------------------
   // UI State
@@ -201,6 +203,7 @@ interface AppStore {
   updateContent: (id: number, updates: Partial<Omit<Content, "id" | "created_at">>) => void;
   deleteContent: (id: number) => void;
   setSelectedContentId: (id: number | null) => void;
+  setFocusContentId: (id: number | null) => void;
 
   // ------------------------------------------------------------------------
   // UI Actions
@@ -325,6 +328,7 @@ export const useAppStore = create<AppStore>()(
       // Content state
       contents: [],
       selectedContentId: null,
+      focusContentId: null,
 
       // UI state
       theme: "system",
@@ -398,6 +402,8 @@ export const useAppStore = create<AppStore>()(
         })),
 
       setSelectedContentId: (selectedContentId) => set({ selectedContentId }),
+
+      setFocusContentId: (focusContentId) => set({ focusContentId }),
 
       // ====================================================================
       // UI Actions

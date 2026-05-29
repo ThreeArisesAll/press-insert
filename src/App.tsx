@@ -50,6 +50,8 @@ import {
 } from "./store";
 import {
   clearContentSelectionInStores,
+  extendRangeContentInStores,
+  selectRangeContentInStores,
   toggleCtrlSelectedContentInStores,
   toggleSingleContentInStores,
 } from "./store/selectedContentSync";
@@ -442,16 +444,35 @@ const App = () => {
   );
 
   const handleSelectSearchResult = useCallback(
-    (content: Content, options?: { ctrlKey?: boolean }) => {
+    (content: Content, options?: { ctrlKey?: boolean; shiftKey?: boolean }) => {
       setSelectedLibraryId(content.library_id);
-      if (options?.ctrlKey) {
+      const isCtrl = options?.ctrlKey ?? false;
+      const isShift = options?.shiftKey ?? false;
+
+      if (isShift && isCtrl) {
+        // Shift+Ctrl/Cmd: extend range (append to existing selection)
+        const resultContentIds = sortedSearchResults.map((r) => r.id);
+        extendRangeContentInStores(content.id, resultContentIds, "search-results");
+        useAppStore.getState().setFocusContentId(content.id);
+        return;
+      }
+      if (isShift) {
+        // Shift: range select from anchor to clicked item
+        const resultContentIds = sortedSearchResults.map((r) => r.id);
+        selectRangeContentInStores(content.id, resultContentIds, "search-results");
+        useAppStore.getState().setFocusContentId(content.id);
+        return;
+      }
+      if (isCtrl) {
         toggleCtrlSelectedContentInStores(content.id, "search-results");
+        useAppStore.getState().setFocusContentId(content.id);
         return;
       }
 
       toggleSingleContentInStores(content.id, "search-results");
+      useAppStore.getState().setFocusContentId(content.id);
     },
-    [setSelectedLibraryId],
+    [setSelectedLibraryId, sortedSearchResults],
   );
 
   const handleThemeChange = useCallback((newTheme: ThemeMode) => setTheme(newTheme), [setTheme]);
