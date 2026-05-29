@@ -35,11 +35,11 @@ describe("NavBar quick actions", () => {
     render(<NavBar {...props} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Auto-Space" }));
-    fireEvent.click(screen.getByRole("button", { name: "Toggle Content Tooltip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Content Preview" }));
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
     fireEvent.click(screen.getByRole("button", { name: "Open User Guide" }));
     fireEvent.click(screen.getByRole("button", { name: "License Status" }));
-    fireEvent.click(screen.getByRole("button", { name: "Open Settings Center" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
 
     expect(props.onToggleAutoAppendComboSpace).toHaveBeenCalledTimes(1);
     expect(props.onToggleContentItemTooltip).toHaveBeenCalledTimes(1);
