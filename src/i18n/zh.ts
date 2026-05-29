@@ -51,7 +51,7 @@ export const zh: I18nMessages = {
     searchPlaceholder: "搜索库...",
     noResults: "没有匹配的库。",
     sectionLabel: "库列表",
-    createLabel: "创建自定义库",
+    createLabel: "创建库",
     createNew: "创建自定义库",
     clipboardName: "剪贴板历史库",
     itemsCount: "{{name}}（{{count}} 项）",
@@ -200,7 +200,7 @@ export const zh: I18nMessages = {
   },
 
   createLibrary: {
-    title: "创建自定义库",
+    title: "创建库",
     placeholder: "输入库名称...",
     charCount: "{{length}} / {{max}}",
     limitMessage: "免费版可创建 {{n}} 个自定义库（当前：{{current}} / {{limit}}）",
@@ -223,7 +223,7 @@ export const zh: I18nMessages = {
     cannotDeleteTitle: "无法删除",
     clipboardMsg: "剪贴板历史库是内置库，无法删除。",
     warning: "您将删除 {{name}} 库及其 {{n}} 项内容，此操作不可撤销，请谨慎操作！",
-    confirmPrompt: "请输入库名称以确认删除：",
+    confirmPrompt: "请输入库名称确认删除操作：",
     warnPermanent: "提醒：库中所有内容将永久丢失，请谨慎操作！",
     cancel: "取消",
     confirm: "确认",
