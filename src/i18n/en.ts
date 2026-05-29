@@ -38,6 +38,8 @@ export const en = {
     switchLanguage: "Switch Language",
     licenseFree: "Free",
     licensePro: "Pro",
+    forceRefresh: "Force Refresh",
+    forceRefreshTooltip: "Force refresh the application",
   },
 
   loading: { spinner: "Loading..." },

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AutoSpaceOff,
   AutoSpaceOn,
@@ -10,6 +10,7 @@ import {
   KeyIcon,
   Monitor,
   Moon,
+  Refresh,
   Settings,
   SoundOff,
   SoundOn,
@@ -125,6 +126,8 @@ export const NavBar: React.FC<NavBarProps> = ({
   const [langOpen, setLangOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
   const langFirstButtonRef = useRef<HTMLButtonElement>(null);
+
+  const isMac = useMemo(() => navigator.platform.toUpperCase().indexOf("MAC") >= 0, []);
 
   useEffect(() => {
     if (langOpen && langFirstButtonRef.current) {
@@ -339,6 +342,21 @@ export const NavBar: React.FC<NavBarProps> = ({
             <Settings className="w-4 h-4" />
           </button>
         </Tooltip>
+
+        {isMac && (
+          <Tooltip content={t("nav.forceRefresh")} placement="bottom">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              onFocus={blurOnFocus}
+              onMouseDown={blurAfterClick}
+              className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
+              aria-label={t("nav.forceRefreshTooltip")}
+            >
+              <Refresh className="w-4 h-4" />
+            </button>
+          </Tooltip>
+        )}
 
         <Tooltip content={t(isPremium ? "nav.licensePro" : "nav.licenseFree")} placement="bottom">
           <button
