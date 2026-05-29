@@ -7,7 +7,7 @@
 // All modules live in the library crate (lib.rs); the binary just re-uses them.
 use press_insert_lib::{
     ai_config, ai_engine, autostart, clipboard, constants, data_exchange, database, license,
-    machine_id, performance, pi_trigger, shortcut, template, tray, window,
+    machine_id, performance, pi_trigger, shortcut, template, trackpad_gesture, tray, window,
 };
 
 use performance::PerformanceMonitor;
@@ -76,6 +76,7 @@ fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &st
         );
     }
     pi_trigger::shutdown_pi_trigger_listener();
+    trackpad_gesture::shutdown_trackpad_gesture_listener();
 }
 
 fn main() {
@@ -207,6 +208,9 @@ fn main() {
 
             // Initialize global *- trigger listener
             pi_trigger::init_pi_trigger_listener(app.handle());
+
+            // Initialize trackpad gesture listener (macOS: Cmd+scroll to show/hide window)
+            trackpad_gesture::init_trackpad_gesture_listener(app.handle());
 
             // ========================================
             // Performance logging

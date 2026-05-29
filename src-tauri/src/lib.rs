@@ -19,5 +19,6 @@ pub mod pi_trigger;
 pub mod secure_storage;
 pub mod shortcut;
 pub mod template;
+pub mod trackpad_gesture;
 pub mod tray;
 pub mod window;
