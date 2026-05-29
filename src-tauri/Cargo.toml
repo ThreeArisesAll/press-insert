@@ -57,7 +57,7 @@ windows = { version = "0.58", features = [
 ] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-objc = "0.2"
+objc = { version = "0.2", features = ["exception"] }
 cocoa = "0.25"
 rdev = { version = "0.5.3", features = ["unstable_grab"] }
 libc = "0.2"
@@ -67,6 +67,10 @@ tauri-plugin-autostart = "2"
 
 [lints.rust]
 unexpected_cfgs = "allow"
+
+# Patch rdev to avoid TIS API calls on background thread (macOS 15+ dispatch_assert_queue crash)
+[patch.crates-io]
+rdev = { path = "../patches/rdev-0.5.3" }
 
 [features]
 # This feature is used for production builds or when a dev server is not specified, DO NOT REMOVE!!

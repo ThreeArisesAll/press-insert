@@ -5,6 +5,7 @@ use super::parsing::{
 use super::types::DirectInsertListenerStatus;
 use crate::insert_session::InsertTargetIdentity;
 use rdev::{grab, listen, simulate, Event, EventType, Key};
+use std::panic::{self, AssertUnwindSafe};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::mpsc::{self, Sender};
@@ -122,10 +123,26 @@ fn listener_loop() {
         Some("Direct Insert listener is using global keyboard grab mode.".to_string()),
     );
     let grab_result = grab(|event| {
-        if handle_event(event.clone(), true) {
+        // SAFETY: The rdev::grab callback runs inside a CoreGraphics CFRunLoop C
+        // stack frame. If this callback panics, the Rust panic unwinder will attempt
+        // to unwind through C frames, which is undefined behavior and causes SIGABRT.
+        // catch_unwind prevents that — on panic we simply pass the event through.
+        let panic_fallback = event.clone();
+        let swallow = match panic::catch_unwind(AssertUnwindSafe(|| handle_event(event, true))) {
+            Ok(should_swallow) => should_swallow,
+            Err(panic_payload) => {
+                eprintln!(
+                    "[pi_trigger] PANIC in grab callback (suppressed to avoid SIGABRT): {:?}",
+                    panic_payload
+                );
+                // Never swallow after a panic — pass the event through
+                false
+            }
+        };
+        if swallow {
             None
         } else {
-            Some(event)
+            Some(panic_fallback)
         }
     });
 
@@ -145,7 +162,8 @@ fn listener_loop() {
             Some("Direct Insert listener is using passive keyboard listener mode.".to_string()),
         );
         if let Err(listen_error) = listen(|event| {
-            let _ = handle_event(event, false);
+            // Same panic guard for listen callback
+            let _ = panic::catch_unwind(AssertUnwindSafe(|| handle_event(event, false)));
         }) {
             update_listener_status(
                 false,
@@ -431,14 +449,19 @@ fn is_current_process_foreground_macos() -> bool {
     use cocoa::foundation::NSAutoreleasePool;
     use objc::{class, msg_send, sel, sel_impl};
 
-    unsafe {
+    // This function is called inside the rdev::grab callback, which runs on a
+    // CoreGraphics CFRunLoop thread. Any panic here would unwind through C frames
+    // and cause SIGABRT. Wrap in catch_unwind as a safety net.
+    let result = panic::catch_unwind(AssertUnwindSafe(|| unsafe {
         let pool = NSAutoreleasePool::new(nil);
         let workspace: id = msg_send![class!(NSWorkspace), sharedWorkspace];
-        let result = if workspace != nil {
+        let is_foreground = if workspace != nil {
             let application: id = msg_send![workspace, frontmostApplication];
             if application != nil {
-                let process_id: i32 = msg_send![application, processIdentifier];
-                process_id == std::process::id() as i32
+                // processIdentifier returns NSInteger which is i64 on 64-bit macOS.
+                // Using i64 avoids type mismatch that could panic with verify_message feature.
+                let process_id: i64 = msg_send![application, processIdentifier];
+                process_id == std::process::id() as i64
             } else {
                 false
             }
@@ -446,7 +469,18 @@ fn is_current_process_foreground_macos() -> bool {
             false
         };
         let _: () = msg_send![pool, drain];
-        result
+        is_foreground
+    }));
+
+    match result {
+        Ok(is_foreground) => is_foreground,
+        Err(panic_payload) => {
+            eprintln!(
+                "[pi_trigger] PANIC in is_current_process_foreground_macos (suppressed): {:?}",
+                panic_payload
+            );
+            false
+        }
     }
 }
 
