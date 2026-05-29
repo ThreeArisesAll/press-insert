@@ -3,7 +3,7 @@ use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
 };
 use super::types::DirectInsertListenerStatus;
-use crate::insert_session::InsertTargetIdentity;
+use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
 use rdev::{grab, listen, simulate, Event, EventType, Key};
 use std::panic::{self, AssertUnwindSafe};
 use std::process::Command;
@@ -12,7 +12,7 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use super::types::FOCUS_CHANGED_ERROR_MESSAGE;
 
@@ -22,6 +22,19 @@ const BUFFER_IDLE_RESET: Duration = Duration::from_secs(8);
 struct TriggerJob {
     rapid_ids: Vec<i64>,
     token_length: usize,
+    /// Snapshot of the foreground application captured in the keyboard hook callback,
+    /// before any focus change can occur (e.g. template value popup stealing focus).
+    focus_snapshot: Option<FocusSnapshot>,
+}
+
+/// Lightweight focus snapshot captured at trigger time in the keyboard hook callback.
+/// This mirrors the Windows approach of storing `foreground_hwnd` in the TriggerJob,
+/// but uses macOS-specific identifiers (bundle identifier, process id) instead.
+#[derive(Debug, Clone)]
+struct FocusSnapshot {
+    bundle_identifier: Option<String>,
+    process_id: i32,
+    window_title: Option<String>,
 }
 
 const MOD_CTRL: u8 = 1 << 0;
@@ -235,9 +248,15 @@ fn handle_key_press(
                 } else {
                     token_length + 1
                 };
+                // Capture focus snapshot IMMEDIATELY in the keyboard hook callback,
+                // while the target application still has focus. This prevents the
+                // race condition where focus changes between trigger detection and
+                // process_trigger_job execution on the worker thread.
+                let focus_snapshot = capture_focus_snapshot();
                 let job = TriggerJob {
                     rapid_ids,
                     token_length: compensated_length,
+                    focus_snapshot,
                 };
                 swallow_enter = runtime.sender.send(job).is_ok() && can_swallow_enter;
             }
@@ -275,9 +294,68 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
     let TriggerJob {
         rapid_ids,
         token_length,
+        focus_snapshot,
     } = job;
 
-    let focus_target = current_focus_target();
+    // Build InsertTarget from the focus snapshot captured in the keyboard hook callback.
+    // This mirrors the Windows approach where foreground_hwnd is captured in the hook
+    // and passed directly to execute_trigger_job, rather than re-querying focus here
+    // on the worker thread where it may have already changed.
+    let focus_target = focus_snapshot
+        .as_ref()
+        .and_then(|snapshot| {
+            // Build a window_handle from snapshot (bundle:xxx or pid:xxx) and
+            // use derive_direct_insert_target with Strong strength, just like Windows.
+            let handle = crate::insert_session::build_macos_application_handle(
+                snapshot.bundle_identifier.as_deref(),
+                Some(snapshot.process_id),
+            )?;
+            Some(super::insert::derive_direct_insert_target(
+                Some(&handle),
+                InsertTargetStrength::Strong,
+            ))
+        })
+        .flatten();
+
+    eprintln!(
+        "[pi_trigger] Processing trigger job ids={:?}, token_length={}, focus_target={:?}",
+        rapid_ids, token_length, focus_target
+    );
+
+    // Set previous_window in ShortcutGlobalState from the focus snapshot.
+    // This is critical for macOS: the paste flow (execute_insert_sequence →
+    // paste_sequence_part) relies on state.previous_window to restore focus
+    // before pasting. Without this, the focus restoration mechanisms
+    // (ensure_focus_on_previous_window, has_previous_window_focus,
+    // is_focus_confirmation_supported) have no target to restore to.
+    if let Some(snapshot) = &focus_snapshot {
+        let window_handle = crate::insert_session::build_macos_application_handle(
+            snapshot.bundle_identifier.as_deref(),
+            Some(snapshot.process_id),
+        );
+        if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
+            let previous_window = crate::insert_session::ForegroundWindowInfo {
+                window_title: snapshot.window_title.clone(),
+                process_name: snapshot
+                    .bundle_identifier
+                    .clone()
+                    .or_else(|| Some(format!("PID: {}", snapshot.process_id))),
+                window_handle: window_handle.clone(),
+                focus_handle: None, // focus_handle requires window_title which we skip in snapshot
+            };
+            if let Ok(mut guard) = state.previous_window.lock() {
+                eprintln!(
+                    "[pi_trigger] Setting previous_window for focus restoration: {:?}",
+                    previous_window
+                );
+                *guard = Some(previous_window);
+            }
+        }
+    }
+
+    // Clone the snapshot for use in the focus validation closure.
+    let snapshot_for_validation = focus_snapshot.clone();
+
     let _capture_guard = InputCaptureSuspendGuard::new();
     execute_trigger_job(
         app_handle,
@@ -285,10 +363,26 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
         token_length,
         focus_target.clone(),
         move || {
-            if let Some(expected_target) = focus_target.as_ref() {
-                if let Some(current_target) = current_focus_target() {
-                    if current_target != *expected_target {
-                        return Err(FOCUS_CHANGED_ERROR_MESSAGE.to_string());
+            // Validate focus by comparing the current foreground application
+            // against the snapshot captured at trigger time.
+            if let Some(expected) = &snapshot_for_validation {
+                let current = current_focus_target();
+                if let Some(current_target) = current {
+                    // Build the expected target identity from snapshot for comparison
+                    if let Some(expected_handle) =
+                        crate::insert_session::build_macos_application_handle(
+                            expected.bundle_identifier.as_deref(),
+                            Some(expected.process_id),
+                        )
+                    {
+                        if let Some(expected_identity) = super::insert::derive_direct_insert_target(
+                            Some(&expected_handle),
+                            InsertTargetStrength::Strong,
+                        ) {
+                            if current_target != expected_identity {
+                                return Err(FOCUS_CHANGED_ERROR_MESSAGE.to_string());
+                            }
+                        }
                     }
                 }
             }
@@ -480,6 +574,74 @@ fn is_current_process_foreground_macos() -> bool {
                 panic_payload
             );
             false
+        }
+    }
+}
+
+/// Capture a lightweight focus snapshot in the keyboard hook callback thread.
+/// This runs inside the rdev::grab callback on a CoreGraphics CFRunLoop thread,
+/// so we use the same panic-safety pattern as `is_current_process_foreground_macos`.
+/// The snapshot captures bundle_identifier + process_id, which is sufficient to
+/// build a Strong InsertTarget later on the worker thread.
+fn capture_focus_snapshot() -> Option<FocusSnapshot> {
+    use cocoa::base::{id, nil};
+    use cocoa::foundation::NSAutoreleasePool;
+    use objc::{class, msg_send, sel, sel_impl};
+    use std::ffi::CStr;
+
+    let result = panic::catch_unwind(AssertUnwindSafe(|| unsafe {
+        let pool = NSAutoreleasePool::new(nil);
+        let workspace: id = msg_send![class!(NSWorkspace), sharedWorkspace];
+        if workspace == nil {
+            let _: () = msg_send![pool, drain];
+            return None;
+        }
+
+        let application: id = msg_send![workspace, frontmostApplication];
+        if application == nil {
+            let _: () = msg_send![pool, drain];
+            return None;
+        }
+
+        let process_id: i32 = msg_send![application, processIdentifier];
+        let bundle_identifier_nsstring: id = msg_send![application, bundleIdentifier];
+
+        let bundle_identifier = if bundle_identifier_nsstring != nil {
+            let utf8: *const std::os::raw::c_char =
+                msg_send![bundle_identifier_nsstring, UTF8String];
+            if !utf8.is_null() {
+                crate::insert_session::trim_non_empty(Some(
+                    CStr::from_ptr(utf8).to_string_lossy().as_ref(),
+                ))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
+        let snapshot = FocusSnapshot {
+            bundle_identifier,
+            process_id,
+            // NOTE: We intentionally do NOT call macos_front_window_title() here
+            // because it spawns an osascript subprocess, which is too slow for a
+            // keyboard hook callback. The window_title is optional and can be
+            // resolved later if needed for focus_handle construction.
+            window_title: None,
+        };
+
+        let _: () = msg_send![pool, drain];
+        Some(snapshot)
+    }));
+
+    match result {
+        Ok(snapshot) => snapshot,
+        Err(panic_payload) => {
+            eprintln!(
+                "[pi_trigger] PANIC in capture_focus_snapshot (suppressed): {:?}",
+                panic_payload
+            );
+            None
         }
     }
 }

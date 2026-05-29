@@ -120,11 +120,40 @@ fn system_critical_dirs() -> Vec<PathBuf> {
 }
 
 pub(in crate::data_exchange) fn validate_export_path(path: &Path) -> Result<PathBuf, String> {
-    let has_unsafe_components = path.components().any(|c| {
-        matches!(c, Component::ParentDir | Component::CurDir)
-            || matches!(c, Component::Normal(os_str) if os_str.is_empty())
-    });
-    if has_unsafe_components {
+    // Check for unsafe path components. We must inspect the raw path string
+    // because Rust's Path::components() normalizes away CurDir (.) and empty
+    // segments from consecutive separators (//), making them undetectable.
+    let path_str = path.as_os_str().as_encoded_bytes();
+
+    // Detect "." as a standalone path segment (e.g. "/tmp/./file" or "./file").
+    // A CurDir segment appears as "/./" or "./" at the start.
+    let has_cur_dir = if path_str.starts_with(b"./") {
+        true
+    } else {
+        // Search for "/./" in the path (not just any "." which could be part of a filename)
+        let mut i = 0;
+        let mut found = false;
+        while i + 2 < path_str.len() {
+            if path_str[i] == b'/'
+                && path_str[i + 1] == b'.'
+                && (path_str[i + 2] == b'/'
+                    || i + 2 == path_str.len() - 1 && path_str[i + 2] != b'.')
+            {
+                found = true;
+                break;
+            }
+            i += 1;
+        }
+        found
+    };
+
+    // Detect consecutive separators ("//") which produce empty path segments.
+    let has_empty_segment = path_str.windows(2).any(|w| w == b"//");
+
+    // Also use components() for ParentDir ("..") which IS preserved by the iterator.
+    let has_parent_dir = path.components().any(|c| matches!(c, Component::ParentDir));
+
+    if has_cur_dir || has_empty_segment || has_parent_dir {
         return Err("Export file path contains unsafe path components".to_string());
     }
 

@@ -287,6 +287,38 @@ where
 
     let _clipboard_guard = crate::shortcut::ClipboardMonitoringPauseGuard::pause("[pi_trigger]");
 
+    // On macOS, the template values popup may have shifted focus away from
+    // the target application. Before simulating backspace (which needs to
+    // delete the *-ID text in the target app), restore focus to the target.
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(prev_window) = shortcut_state
+            .previous_window
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
+        {
+            if let Some(handle) = &prev_window.window_handle {
+                let current_fg = crate::shortcut::get_foreground_window_info_internal();
+                let is_focused = crate::insert_session::foreground_matches_previous_window(
+                    &prev_window,
+                    &current_fg,
+                );
+                if !is_focused {
+                    eprintln!(
+                        "[pi_trigger] macOS: focus not on target before backspace, restoring to {}",
+                        handle
+                    );
+                    let _ = crate::shortcut::restore_focus_to_previous_window(
+                        handle,
+                        prev_window.focus_handle.as_deref(),
+                    );
+                    thread::sleep(Duration::from_millis(50));
+                }
+            }
+        }
+    }
+
     simulate_backspace(token_length)?;
     thread::sleep(Duration::from_millis(20));
     let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(

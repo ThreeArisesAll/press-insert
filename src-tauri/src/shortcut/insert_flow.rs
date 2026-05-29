@@ -723,6 +723,24 @@ async fn paste_sequence_part(
     )
     .await;
 
+    // On macOS, simulate_paste_for_app uses osascript to send Cmd+V to the
+    // "current frontmost application". If focus has shifted away from the
+    // target application (e.g. due to the template values popup bringing the
+    // Press Insert window to the foreground), the paste would go to the wrong
+    // application. Force focus back to the target before pasting.
+    #[cfg(target_os = "macos")]
+    {
+        if !has_previous_window_focus(state) {
+            eprintln!(
+                "{} macOS: focus not on target window before paste part {}, restoring focus",
+                log_prefix, part_index
+            );
+            ensure_focus_on_previous_window(state, log_prefix);
+            // Allow a brief moment for the target application to become active
+            tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+        }
+    }
+
     if let Err(error) = simulate_paste_for_app(app_handle) {
         return Err(format_insert_sequence_part_error(
             "paste",
