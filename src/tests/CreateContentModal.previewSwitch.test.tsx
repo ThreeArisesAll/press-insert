@@ -143,7 +143,7 @@ describe("CreateContentModal image preview switching", () => {
       expect(screen.queryByRole("dialog", { name: "Video Preview" })).not.toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Click to change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to replace" }));
     expect(videoInputClickSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -152,7 +152,7 @@ describe("CreateContentModal image preview switching", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Image" }));
 
-    const noteInput = screen.getByPlaceholderText("Add text note (optional)");
+    const noteInput = screen.getByPlaceholderText("Add a note...");
     expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
 
     fireEvent.change(noteInput, { target: { value: "media note" } });
@@ -178,7 +178,7 @@ describe("CreateContentModal image preview switching", () => {
       tabButton.focus();
       expect(tabButton).toHaveFocus();
       fireEvent.click(tabButton);
-      expect(screen.getByPlaceholderText("Add text note (optional)")).toHaveFocus();
+      expect(screen.getByPlaceholderText("Add a note...")).toHaveFocus();
     }
   });
 });

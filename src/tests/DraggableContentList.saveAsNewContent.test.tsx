@@ -255,6 +255,15 @@ vi.mock("../store/selectedContentSync", () => ({
     mockState.contentStoreState.setSelectedContentId(nextSelectedContentId);
     return nextSelectedContentId;
   },
+  selectRangeContentInStores: (targetContentId: number, _anchorContentId: number, scope: string) => {
+    mockState.selectionStoreState.selectedContentIds = [targetContentId];
+    mockState.selectionStoreState.selectionScope = scope as "content-list" | "search-results";
+    mockState.contentStoreState.setSelectedContentId(targetContentId);
+    return [targetContentId];
+  },
+  extendRangeContentInStores: (_targetContentId: number, _scope: string) => {
+    return mockState.selectionStoreState.selectedContentIds;
+  },
 }));
 
 vi.mock("@dnd-kit/sortable", async () => {

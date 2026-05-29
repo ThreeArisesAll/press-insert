@@ -61,7 +61,7 @@ describe("ErrorBoundary", () => {
     );
 
     // The default fallback shows "Something went wrong" and the error message
-    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong...")).toBeInTheDocument();
     expect(screen.getByText("💥 broken component")).toBeInTheDocument();
     expect(screen.getByText("Retry")).toBeInTheDocument();
   });
@@ -90,7 +90,7 @@ describe("ErrorBoundary", () => {
     );
 
     // Fallback should be visible
-    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong...")).toBeInTheDocument();
 
     // Click retry — the error state is cleared and children re-render.
     // This time the child won't throw.
@@ -139,7 +139,7 @@ describe("ErrorBoundary", () => {
     );
 
     // Should be in error state
-    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong...")).toBeInTheDocument();
 
     // Change resetKey — should reset and try re-rendering children
     rerender(
@@ -207,7 +207,7 @@ describe("ErrorBoundary", () => {
     );
 
     // The inner boundary shows the error fallback
-    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("Something went wrong...")).toBeInTheDocument();
     expect(screen.getByText("💥 broken component")).toBeInTheDocument();
 
     // The outer boundary's sibling content is still visible

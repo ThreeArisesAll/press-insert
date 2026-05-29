@@ -79,7 +79,7 @@ describe("EditContentModal autofocus", () => {
 
     render(<EditContentModal />);
 
-    const input = screen.getByPlaceholderText("Add text note (optional)") as HTMLInputElement;
+    const input = screen.getByPlaceholderText("Add a note...") as HTMLInputElement;
     expect(input).toHaveFocus();
     expect(input.selectionStart).toBe(input.value.length);
     expect(input.selectionEnd).toBe(input.value.length);

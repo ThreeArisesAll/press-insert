@@ -100,8 +100,12 @@ describe("SettingsCenterModal sync event", () => {
     expect(
       within(behaviorSection as HTMLElement).getByRole("switch", { name: "Launch at Startup" }),
     ).toBeInTheDocument();
-    expect(within(behaviorSection as HTMLElement).getByRole("switch", { name: "Auto-Space" })).toBeInTheDocument();
-    expect(within(appearanceSection as HTMLElement).getByRole("switch", { name: "Tooltips" })).toBeInTheDocument();
+    expect(
+      within(behaviorSection as HTMLElement).getByRole("switch", { name: "Auto-Space in Combo Insert" }),
+    ).toBeInTheDocument();
+    expect(
+      within(appearanceSection as HTMLElement).getByRole("switch", { name: "Content Preview" }),
+    ).toBeInTheDocument();
     expect(within(helpSection as HTMLElement).getByRole("button", { name: /user guide/i })).toBeInTheDocument();
 
     expect(
@@ -121,7 +125,7 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    const autoSpaceSwitch = screen.getByRole("switch", { name: "Auto-Space" });
+    const autoSpaceSwitch = screen.getByRole("switch", { name: "Auto-Space in Combo Insert" });
     const autoSpaceKnob = autoSpaceSwitch.querySelector("span");
     expect(autoSpaceKnob).toBeTruthy();
     expect(autoSpaceKnob?.className).toContain("left-0.5");
@@ -156,8 +160,8 @@ describe("SettingsCenterModal sync event", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
-    expect(screen.getByText("Tone / Output Format")).toHaveClass("text-xs", "text-foreground");
-    expect(screen.getByText("Tone / Output Format")).not.toHaveClass("text-sm");
+    expect(screen.getByText("Translation: Tone")).toHaveClass("text-xs", "text-foreground");
+    expect(screen.getByText("Translation: Tone")).not.toHaveClass("text-sm");
   });
 
   it("uses AI subtitle styling for the prompt optimize output format label", () => {
@@ -174,7 +178,7 @@ describe("SettingsCenterModal sync event", () => {
     render(<SettingsCenterModal {...props} />);
 
     expect(screen.getAllByText("TikTok Script").length).toBeGreaterThan(0);
-    expect(screen.getByText("Duration (seconds)")).toHaveClass("text-xs", "text-foreground");
+    expect(screen.getByText("TikTok Script: Duration (seconds)")).toHaveClass("text-xs", "text-foreground");
     expect(screen.getByText("TikTok Script: Tone")).toHaveClass("text-xs", "text-foreground");
     expect(screen.getByRole("textbox", { name: "TikTok Script system prompt" })).toBeInTheDocument();
   });
@@ -234,7 +238,7 @@ describe("SettingsCenterModal sync event", () => {
 
     try {
       render(<SettingsCenterModal {...props} />);
-      fireEvent.click(screen.getByRole("button", { name: /import\s*\/\s*export json/i }));
+      fireEvent.click(screen.getByRole("button", { name: /import\s*\/\s*export\s*data/i }));
 
       expect(props.onClose).not.toHaveBeenCalled();
       expect(props.onOpenImportExportWizard).toHaveBeenCalledTimes(1);

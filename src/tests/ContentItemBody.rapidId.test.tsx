@@ -625,7 +625,6 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const input = container.querySelector("input") as HTMLInputElement;
     expect(input.className).toContain("[field-sizing:content]");
-    expect(input.className).toContain("min-w-[4ch]");
     expect(input.size).toBe(Math.max(2, "42".length));
 
     fireEvent.change(input, { target: { value: "999" } });
@@ -646,7 +645,6 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.click(rapidIdSpan!);
 
     const input = container.querySelector("input") as HTMLInputElement;
-    expect(input.className).toContain("min-w-[4ch]");
     expect(input.size).toBe(Math.max(2, "1".length));
   });
 

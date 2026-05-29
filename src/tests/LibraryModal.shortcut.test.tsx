@@ -26,7 +26,7 @@ describe("Library modal shortcuts", () => {
 
     fireEvent.change(screen.getByPlaceholderText("Enter library name..."), { target: { value: "  Project Alpha  " } });
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Create New Library" }), { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Create Library" }), { key: "Enter", ctrlKey: true });
 
     await waitFor(() => {
       expect(onCreateLibrary).toHaveBeenCalledWith("Project Alpha");
@@ -48,9 +48,11 @@ describe("Library modal shortcuts", () => {
       />,
     );
 
-    await screen.findByText(/You have reached the free plan limit/);
+    await screen.findByText(
+      "You've reached the free plan library limit. Activate a Pro license to create unlimited libraries.",
+    );
 
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Create New Library" }), { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Create Library" }), { key: "Enter", ctrlKey: true });
 
     await waitFor(() => {
       expect(openPurchasePage).not.toHaveBeenCalled();

@@ -37,7 +37,7 @@ describe("InputIndicator", () => {
     render(<InputIndicator locateResult={buildLocateResult()} contents={[]} />);
 
     expect(screen.getByText("Backspace")).toBeInTheDocument();
-    expect(screen.getByText("DELETE")).toBeInTheDocument();
+    expect(screen.getByText("EDIT")).toBeInTheDocument();
     expect(screen.getByText("Esc")).toBeInTheDocument();
     expect(screen.getByText("Enter")).toBeInTheDocument();
   });

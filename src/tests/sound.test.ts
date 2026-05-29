@@ -28,11 +28,19 @@ beforeEach(() => {
 
   vi.stubGlobal(
     "Audio",
-    vi.fn((src?: string) => {
-      const audio = { src: src ?? "", preload: "", currentTime: 0, play: playMock } as unknown as HTMLAudioElement;
-      audioInstances.push(audio);
-      return audio;
-    }),
+    class {
+      src: string;
+      preload: string;
+      currentTime: number;
+      play: ReturnType<typeof vi.fn>;
+      constructor(src?: string) {
+        this.src = src ?? "";
+        this.preload = "";
+        this.currentTime = 0;
+        this.play = playMock;
+        audioInstances.push(this as unknown as HTMLAudioElement);
+      }
+    },
   );
 });
 

@@ -68,7 +68,9 @@ describe("EditContentModal tags fallback", () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     render(<EditContentModal />);
 
-    fireEvent.change(screen.getByPlaceholderText("e.g. work, urgent"), { target: { value: "new-tag" } });
+    fireEvent.change(screen.getByPlaceholderText("Add tags, e.g.: ai, work, urgent..."), {
+      target: { value: "new-tag" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -92,7 +94,7 @@ describe("EditContentModal tags fallback", () => {
   it("clears tags input when Remove is clicked", () => {
     render(<EditContentModal />);
 
-    const tagsInput = screen.getByPlaceholderText("e.g. work, urgent");
+    const tagsInput = screen.getByPlaceholderText("Add tags, e.g.: ai, work, urgent...");
     expect(tagsInput).toHaveValue("old");
     expect(screen.getByRole("button", { name: /remove/i })).toBeInTheDocument();
 

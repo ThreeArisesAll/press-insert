@@ -102,7 +102,7 @@ describe("CreateContentModal tags fallback", () => {
     render(<CreateContentModal />);
 
     fireEvent.change(screen.getByPlaceholderText("Enter text content..."), { target: { value: "Created with tags" } });
-    fireEvent.change(screen.getByPlaceholderText("e.g. work, urgent"), { target: { value: "work" } });
+    fireEvent.change(screen.getByPlaceholderText("Add tags, e.g.: ai, work, urgent..."), { target: { value: "work" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
@@ -120,7 +120,7 @@ describe("CreateContentModal tags fallback", () => {
   it("clears tags input when Remove is clicked", () => {
     render(<CreateContentModal />);
 
-    const tagsInput = screen.getByPlaceholderText("e.g. work, urgent");
+    const tagsInput = screen.getByPlaceholderText("Add tags, e.g.: ai, work, urgent...");
     expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
 
     fireEvent.change(tagsInput, { target: { value: "work, urgent" } });

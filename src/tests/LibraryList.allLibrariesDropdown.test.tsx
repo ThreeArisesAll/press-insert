@@ -62,7 +62,7 @@ describe("LibraryList all libraries dropdown", () => {
       </DndContext>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Create New Library" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create Library" }));
     expect(onCreateLibrary).toHaveBeenCalledTimes(1);
   });
 
@@ -86,8 +86,8 @@ describe("LibraryList all libraries dropdown", () => {
       </DndContext>,
     );
 
-    const librariesButton = screen.getByRole("button", { name: "All Libraries" });
-    const createButton = screen.getByRole("button", { name: "Create New Library" });
+    const librariesButton = screen.getByRole("button", { name: "Library List" });
+    const createButton = screen.getByRole("button", { name: "Create Library" });
 
     expect(librariesButton.compareDocumentPosition(createButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -95,10 +95,10 @@ describe("LibraryList all libraries dropdown", () => {
   it("opens dropdown and displays all libraries with counts", () => {
     renderLibraryList();
 
-    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
+    fireEvent.click(screen.getByRole("button", { name: "Library List" }));
 
-    const dialog = screen.getByRole("dialog", { name: "All Libraries" });
-    expect(within(dialog).getByText("Clipboard History")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Library List" });
+    expect(within(dialog).getByText("Clipboard History Library")).toBeInTheDocument();
     expect(within(dialog).getByText("Work Snippets")).toBeInTheDocument();
     expect(within(dialog).getByText("Personal")).toBeInTheDocument();
     expect(within(dialog).getByText("(7)")).toBeInTheDocument();
@@ -143,14 +143,14 @@ describe("LibraryList all libraries dropdown", () => {
   it("filters libraries by search input", () => {
     renderLibraryList();
 
-    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
-    const dialog = screen.getByRole("dialog", { name: "All Libraries" });
-    const searchInput = within(dialog).getByRole("textbox", { name: "Search..." });
+    fireEvent.click(screen.getByRole("button", { name: "Library List" }));
+    const dialog = screen.getByRole("dialog", { name: "Library List" });
+    const searchInput = within(dialog).getByRole("textbox", { name: "Search libraries..." });
 
     fireEvent.change(searchInput, { target: { value: "work" } });
 
     expect(within(dialog).getByText("Work Snippets")).toBeInTheDocument();
-    expect(within(dialog).queryByText("Clipboard History")).toBeNull();
+    expect(within(dialog).queryByText("Clipboard History Library")).toBeNull();
     expect(within(dialog).queryByText("Personal")).toBeNull();
   });
 
@@ -168,9 +168,9 @@ describe("LibraryList all libraries dropdown", () => {
       </DndContext>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
+    fireEvent.click(screen.getByRole("button", { name: "Library List" }));
 
-    const dialog = screen.getByRole("dialog", { name: "All Libraries" });
+    const dialog = screen.getByRole("dialog", { name: "Library List" });
     const scrollContainer = within(dialog).getByRole("list");
     let scrollTop = 0;
 
@@ -203,20 +203,20 @@ describe("LibraryList all libraries dropdown", () => {
     const onSelectLibrary = vi.fn();
     renderLibraryList({ onSelectLibrary });
 
-    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
-    const dialog = screen.getByRole("dialog", { name: "All Libraries" });
+    fireEvent.click(screen.getByRole("button", { name: "Library List" }));
+    const dialog = screen.getByRole("dialog", { name: "Library List" });
     fireEvent.click(within(dialog).getByText("Work Snippets"));
 
     expect(onSelectLibrary).toHaveBeenCalledTimes(1);
     expect(onSelectLibrary).toHaveBeenCalledWith("2");
-    expect(screen.queryByRole("dialog", { name: "All Libraries" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Library List" })).toBeNull();
   });
 
   it("uses panel border and background colors aligned with AI action panel", () => {
     renderLibraryList();
 
-    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
-    const dialog = screen.getByRole("dialog", { name: "All Libraries" });
+    fireEvent.click(screen.getByRole("button", { name: "Library List" }));
+    const dialog = screen.getByRole("dialog", { name: "Library List" });
 
     expect(dialog).toHaveClass("border-border/20");
     expect(dialog).toHaveClass("bg-surface-variant");
@@ -225,10 +225,10 @@ describe("LibraryList all libraries dropdown", () => {
   it("closes dropdown when touching outside", () => {
     renderLibraryList();
 
-    fireEvent.click(screen.getByRole("button", { name: "All Libraries" }));
-    expect(screen.getByRole("dialog", { name: "All Libraries" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Library List" }));
+    expect(screen.getByRole("dialog", { name: "Library List" })).toBeInTheDocument();
 
     fireEvent.touchStart(document.body);
-    expect(screen.queryByRole("dialog", { name: "All Libraries" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Library List" })).toBeNull();
   });
 });

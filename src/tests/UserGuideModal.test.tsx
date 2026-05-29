@@ -8,9 +8,7 @@ describe("UserGuideModal", () => {
 
     render(<UserGuideModal isOpen onClose={onClose} />);
 
-    const checkbox = screen.getByRole("checkbox", {
-      name: /don't show user guide on next startup/i,
-    });
+    const checkbox = screen.getByLabelText(/Don't show the User Guide on next startup/i);
     fireEvent.click(checkbox);
 
     fireEvent.click(screen.getByLabelText("Close"));
@@ -23,9 +21,7 @@ describe("UserGuideModal", () => {
 
     render(<UserGuideModal isOpen onClose={onClose} defaultHideOnStartup />);
 
-    const checkbox = screen.getByRole("checkbox", {
-      name: /don't show user guide on next startup/i,
-    });
+    const checkbox = screen.getByLabelText(/Don't show the User Guide on next startup/i);
     expect(checkbox).toBeChecked();
   });
 
@@ -35,13 +31,8 @@ describe("UserGuideModal", () => {
     render(<UserGuideModal isOpen onClose={onClose} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(
-      screen.getByText(
-        /Each content item has a unique Rapid ID shown as a badge/i
-      )
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Each content item has a globally unique Rapid ID/i)).toBeInTheDocument();
   });
 
   it("documents Direct Insert without a separate enable step", () => {
@@ -52,9 +43,8 @@ describe("UserGuideModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(screen.getByText(/Click on any content item to insert it directly/i)).toBeInTheDocument();
+    expect(screen.getByText(/Type \*- or =-\s*in any input field to activate Direct Insert/i)).toBeInTheDocument();
     expect(screen.queryByText(/Turn on Direct Insert in the navbar/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Direct Insert diagnostics in Settings/i)).not.toBeInTheDocument();
   });

@@ -78,8 +78,8 @@ describe("DeleteContentModal", () => {
     expect(screen.getByText("Delete Content")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
-    expect(screen.getByText("You are about to delete this content. This action cannot be undone!")).toBeInTheDocument();
-    expect(screen.getByText("Warning: This content will be permanently lost after deletion.")).toBeInTheDocument();
+    expect(screen.getByText("You are about to delete this item. This action cannot be undone!")).toBeInTheDocument();
+    expect(screen.getByText("Warning: This item will be permanently lost once deleted.")).toBeInTheDocument();
     expect(screen.getByText("Rapid ID: 10")).toBeInTheDocument();
   });
 
@@ -130,13 +130,11 @@ describe("DeleteContentModal", () => {
 
     render(<DeleteContentModal />);
 
-    expect(screen.getByText("Delete Contents")).toBeInTheDocument();
-    expect(
-      screen.getByText("You are about to delete these contents. This action cannot be undone!"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("2 contents")).toBeInTheDocument();
+    expect(screen.getByText("Delete Content")).toBeInTheDocument();
+    expect(screen.getByText("You are about to delete these items. This action cannot be undone!")).toBeInTheDocument();
+    expect(screen.getByText("2 items")).toBeInTheDocument();
     expect(screen.getByText("Rapid IDs: 22, 11")).toBeInTheDocument();
-    expect(screen.getByText("Warning: These contents will be permanently lost after deletion.")).toBeInTheDocument();
+    expect(screen.getByText("Warning: These items will be permanently lost once deleted.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
@@ -223,7 +221,7 @@ describe("DeleteContentModal", () => {
 
     expect(screen.queryByRole("button", { name: "Click to preview image" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Click to preview video" })).not.toBeInTheDocument();
-    expect(screen.getByText("2 contents")).toBeInTheDocument();
+    expect(screen.getByText("2 items")).toBeInTheDocument();
   });
 
   it("does not render a preview button when content_type is image but image_path is null", () => {

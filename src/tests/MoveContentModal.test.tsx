@@ -93,7 +93,7 @@ describe("MoveContentModal", () => {
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    const targetLibraryGroup = screen.getByRole("radiogroup", { name: "Target library" });
+    const targetLibraryGroup = screen.getByRole("radiogroup", { name: "Target Library" });
     expect(targetLibraryGroup).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Library B" })).toBeChecked();
 
@@ -137,7 +137,7 @@ describe("MoveContentModal", () => {
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    expect(screen.getByText("3 contents")).toBeInTheDocument();
+    expect(screen.getByText("3 items")).toBeInTheDocument();
     expect(screen.getByText("Rapid ID: 22, 11, 33")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "Library C" }));
@@ -154,7 +154,7 @@ describe("MoveContentModal", () => {
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    expect(screen.getByText("No other library is available.")).toBeInTheDocument();
+    expect(screen.getByText("No libraries available.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Move" })).toBeDisabled();
   });
 
@@ -306,7 +306,7 @@ describe("MoveContentModal", () => {
 
     expect(screen.queryByRole("button", { name: "Click to preview image" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Click to preview video" })).not.toBeInTheDocument();
-    expect(screen.getByText("2 contents")).toBeInTheDocument();
+    expect(screen.getByText("2 items")).toBeInTheDocument();
   });
 
   it("does not render a preview button when content_type is image but image_path is null", () => {

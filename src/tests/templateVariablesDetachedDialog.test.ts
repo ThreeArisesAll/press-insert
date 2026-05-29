@@ -42,11 +42,13 @@ vi.mock("@tauri-apps/api/event", () => ({
 }));
 
 vi.mock("@tauri-apps/api/webviewWindow", () => {
-  const ctor = Object.assign(
-    vi.fn().mockImplementation(() => createMockWebviewWindow()),
-    { getByLabel: (...args: unknown[]) => mockGetByLabel(...args) },
-  );
-  return { WebviewWindow: ctor };
+  const WebviewWindow = vi.fn(function (this: any) {
+    return Object.assign(this, createMockWebviewWindow());
+  }) as unknown as typeof import("@tauri-apps/api/webviewWindow").WebviewWindow & {
+    getByLabel: ReturnType<typeof vi.fn>;
+  };
+  (WebviewWindow as any).getByLabel = (...args: unknown[]) => mockGetByLabel(...args);
+  return { WebviewWindow };
 });
 
 vi.mock("@tauri-apps/api/dpi", () => ({

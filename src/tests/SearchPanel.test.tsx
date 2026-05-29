@@ -283,7 +283,7 @@ describe("SearchPanel", () => {
     renderSearchPanel();
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
 
-    const panelHeading = screen.getByText("Search scope");
+    const panelHeading = screen.getByText("Scope");
     // Filter panel is now rendered with CSS visibility control, use closest() to find the outer panel
     const panel = panelHeading.closest('div[class*="rounded-xl"]');
 

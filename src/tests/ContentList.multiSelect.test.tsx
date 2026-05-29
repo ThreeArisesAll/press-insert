@@ -431,7 +431,7 @@ describe("ContentList multi-select", () => {
     fireEvent.contextMenu(secondRow as HTMLElement, { clientX: 160, clientY: 120 });
 
     const menu = await screen.findByTestId("content-item-context-menu");
-    expect(within(menu).getByRole("button", { name: "Toggle Star Status" })).toBeInTheDocument();
+    expect(within(menu).getByRole("button", { name: "Toggle Star" })).toBeInTheDocument();
   });
 
   it("keeps selection after invoking Edit from a selected row context menu", async () => {
