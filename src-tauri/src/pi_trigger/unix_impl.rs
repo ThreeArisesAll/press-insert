@@ -21,7 +21,6 @@ const BUFFER_IDLE_RESET: Duration = Duration::from_secs(8);
 struct TriggerJob {
     rapid_ids: Vec<i64>,
     token_length: usize,
-    focus_target: Option<InsertTargetIdentity>,
 }
 
 const MOD_CTRL: u8 = 1 << 0;
@@ -201,7 +200,7 @@ fn handle_key_press(
 
     update_modifier_state(runtime, key, true);
 
-    if is_current_process_foreground_window() {
+    if is_current_process_foreground_macos() {
         clear_runtime_input_buffer(runtime, |rt| &rt.input_buffer);
         touch_last_input(runtime);
         return false;
@@ -221,7 +220,6 @@ fn handle_key_press(
                 let job = TriggerJob {
                     rapid_ids,
                     token_length: compensated_length,
-                    focus_target: current_focus_target(),
                 };
                 swallow_enter = runtime.sender.send(job).is_ok() && can_swallow_enter;
             }
@@ -259,9 +257,9 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
     let TriggerJob {
         rapid_ids,
         token_length,
-        focus_target,
     } = job;
 
+    let focus_target = current_focus_target();
     let _capture_guard = InputCaptureSuspendGuard::new();
     execute_trigger_job(
         app_handle,
@@ -428,49 +426,34 @@ fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -
     }
 }
 
-fn is_current_process_foreground_window() -> bool {
-    match current_focus_process_id() {
-        Some(process_id) => process_id == std::process::id(),
-        None => false,
-    }
-}
+fn is_current_process_foreground_macos() -> bool {
+    use cocoa::base::{id, nil};
+    use cocoa::foundation::NSAutoreleasePool;
+    use objc::{class, msg_send, sel, sel_impl};
 
-#[cfg(target_os = "macos")]
-fn current_focus_process_id() -> Option<u32> {
-    crate::shortcut::get_foreground_window_info_internal()
-        .window_handle
-        .as_deref()
-        .and_then(|window_handle| window_handle.strip_prefix("pid:"))
-        .and_then(|raw_pid| raw_pid.trim().parse::<u32>().ok())
-        .or_else(|| {
-            run_command_capture(
-                "osascript",
-                &[
-                    "-e",
-                    "tell application \"System Events\" to get unix id of first process whose frontmost is true",
-                ],
-            )
-            .and_then(|raw| raw.trim().parse::<u32>().ok())
-        })
+    unsafe {
+        let pool = NSAutoreleasePool::new(nil);
+        let workspace: id = msg_send![class!(NSWorkspace), sharedWorkspace];
+        let result = if workspace != nil {
+            let application: id = msg_send![workspace, frontmostApplication];
+            if application != nil {
+                let process_id: i32 = msg_send![application, processIdentifier];
+                process_id == std::process::id() as i32
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        let _: () = msg_send![pool, drain];
+        result
+    }
 }
 
 #[cfg(target_os = "macos")]
 fn current_focus_target() -> Option<InsertTargetIdentity> {
     let foreground = crate::shortcut::get_foreground_window_info_internal();
     crate::insert_session::derive_focus_target(&foreground)
-}
-
-fn run_command_capture(command: &str, args: &[&str]) -> Option<String> {
-    let output = Command::new(command).args(args).output().ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let value = String::from_utf8(output.stdout).ok()?;
-    if value.trim().is_empty() {
-        None
-    } else {
-        Some(value)
-    }
 }
 
 struct InputCaptureSuspendGuard {
