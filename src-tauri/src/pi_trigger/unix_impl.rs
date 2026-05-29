@@ -3,7 +3,7 @@ use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
 };
 use super::types::DirectInsertListenerStatus;
-use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
+use crate::insert_session::InsertTargetStrength;
 use rdev::{grab, listen, simulate, Event, EventType, Key};
 use std::panic::{self, AssertUnwindSafe};
 use std::process::Command;
@@ -363,26 +363,31 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
         token_length,
         focus_target.clone(),
         move || {
-            // Validate focus by comparing the current foreground application
-            // against the snapshot captured at trigger time.
+            // Validate focus by comparing the current foreground application's
+            // window_handle against the snapshot captured at trigger time.
+            //
+            // Previous implementation compared InsertTargetIdentity keys, but this
+            // always failed because the keys used different prefixes:
+            // - Expected: derive_direct_insert_target → "focus:bundle:com.example"
+            // - Current:  derive_focus_target → "focus:bundle:com.example#window:Title"
+            //            or "window:bundle:com.example"
+            // By comparing window_handle strings directly (both built via
+            // build_macos_application_handle), we get a reliable application-level
+            // comparison that correctly detects when the user has switched apps.
             if let Some(expected) = &snapshot_for_validation {
-                let current = current_focus_target();
-                if let Some(current_target) = current {
-                    // Build the expected target identity from snapshot for comparison
-                    if let Some(expected_handle) =
-                        crate::insert_session::build_macos_application_handle(
-                            expected.bundle_identifier.as_deref(),
-                            Some(expected.process_id),
-                        )
-                    {
-                        if let Some(expected_identity) = super::insert::derive_direct_insert_target(
-                            Some(&expected_handle),
-                            InsertTargetStrength::Strong,
-                        ) {
-                            if current_target != expected_identity {
-                                return Err(FOCUS_CHANGED_ERROR_MESSAGE.to_string());
-                            }
-                        }
+                let expected_app_handle = crate::insert_session::build_macos_application_handle(
+                    expected.bundle_identifier.as_deref(),
+                    Some(expected.process_id),
+                );
+                let current_foreground = crate::shortcut::get_foreground_window_info_internal();
+                let current_app_handle = current_foreground.window_handle.as_deref();
+
+                match (expected_app_handle.as_deref(), current_app_handle) {
+                    (Some(expected_handle), Some(current_handle))
+                        if expected_handle == current_handle => {}
+                    (None, None) => {}
+                    _ => {
+                        return Err(FOCUS_CHANGED_ERROR_MESSAGE.to_string());
                     }
                 }
             }
@@ -503,6 +508,10 @@ fn update_modifier_state(runtime: &PiTriggerRuntime, key: Key, pressed: bool) {
 }
 
 fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -> Option<char> {
+    // Prefer the layout-aware key name from rdev when available.
+    // Currently, the patched rdev always returns None for event.name
+    // (to avoid TIS API crashes on macOS 15+), so the fallback mappings
+    // below are critical for correct trigger character detection.
     if let Some(name) = key_name {
         let mut chars = name.chars();
         if let Some(ch) = chars.next() {
@@ -528,13 +537,44 @@ fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -
         }
     }
 
+    // When Shift is held and rdev did not provide a key name (which is always
+    // the case with our patched rdev on macOS 15+), map shifted digit keys to
+    // their US keyboard layout symbols. This is critical for detecting the *-
+    // trigger, where * is typed as Shift+8 on a US keyboard.
+    fn map_shifted_digit_key(key: Key) -> Option<char> {
+        match key {
+            Key::Num1 => Some('!'),
+            Key::Num2 => Some('@'),
+            Key::Num3 => Some('#'),
+            Key::Num4 => Some('$'),
+            Key::Num5 => Some('%'),
+            Key::Num6 => Some('^'),
+            Key::Num7 => Some('&'),
+            Key::Num8 => Some('*'),
+            Key::Num9 => Some('('),
+            Key::Num0 => Some(')'),
+            _ => None,
+        }
+    }
+
     match key {
         Key::Space => Some(' '),
-        Key::Minus | Key::KpMinus => Some('-'),
+        Key::KpMinus => Some('-'),
+        // Shift+Minus produces '_' on US layout; return '-' only without Shift
+        // to prevent false trigger detection when the user types *_ (Shift+8,
+        // Shift+Minus) which would otherwise be misinterpreted as *-.
+        Key::Minus => Some(if shift_pressed { '_' } else { '-' }),
         Key::KpPlus => Some('+'),
         Key::KpMultiply => Some('*'),
         Key::Equal => Some(if shift_pressed { '+' } else { '=' }),
-        _ => map_key_to_digit(key),
+        _ => {
+            if shift_pressed {
+                if let Some(ch) = map_shifted_digit_key(key) {
+                    return Some(ch);
+                }
+            }
+            map_key_to_digit(key)
+        }
     }
 }
 
@@ -644,12 +684,6 @@ fn capture_focus_snapshot() -> Option<FocusSnapshot> {
             None
         }
     }
-}
-
-#[cfg(target_os = "macos")]
-fn current_focus_target() -> Option<InsertTargetIdentity> {
-    let foreground = crate::shortcut::get_foreground_window_info_internal();
-    crate::insert_session::derive_focus_target(&foreground)
 }
 
 struct InputCaptureSuspendGuard {
