@@ -154,13 +154,13 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
     },
     offline_grace_expired: {
       label: t("license.offlineGraceExpired"),
-      description: "Offline Grace Expired",
+      description: t("license.offlineGraceExpiredDescription"),
       containerClass: "bg-error/10",
       badgeClass: "text-error",
     },
     inactive: {
       label: t("license.inactive"),
-      description: "Inactive",
+      description: t("license.inactiveDescription"),
       containerClass: "bg-surface-variant",
       badgeClass: "text-foreground-variant",
     },
