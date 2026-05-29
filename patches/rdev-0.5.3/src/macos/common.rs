@@ -3,6 +3,8 @@ use crate::macos::keyboard::Keyboard;
 use crate::rdev::{Button, Event, EventType};
 use cocoa::base::id;
 use core_graphics::event::{CGEvent, CGEventFlags, CGEventTapLocation, CGEventType, EventField};
+use core_graphics::sys::CGEventRef as RawCGEventRef;
+use foreign_types::ForeignType;
 use lazy_static::lazy_static;
 use std::convert::TryInto;
 use std::os::raw::c_void;
@@ -18,6 +20,11 @@ pub type CFRunLoopSourceRef = id;
 pub type CFRunLoopRef = id;
 pub type CFRunLoopMode = id;
 pub type CGEventTapProxy = id;
+// NOTE: core-graphics::event::CGEvent is a Rust wrapper with unspecified layout,
+// which triggers `improper_ctypes_definitions` when used in extern "C" signatures.
+// However, the QCallback type must match the C CGEventTapCallBack signature.
+// The grab.rs and listen.rs files already suppress this warning with
+// `#![allow(improper_ctypes_definitions)]`.
 pub type CGEventRef = CGEvent;
 
 // https://developer.apple.com/documentation/coregraphics/cgeventtapplacement?language=objc
@@ -56,6 +63,7 @@ pub const kCGEventMaskForAllEvents: u64 = (1 << CGEventType::LeftMouseDown as u6
 
 #[cfg(target_os = "macos")]
 #[link(name = "Cocoa", kind = "framework")]
+#[link(name = "CoreGraphics", kind = "framework")]
 extern "C" {
     #[allow(improper_ctypes)]
     pub fn CGEventTapCreate(
@@ -78,7 +86,44 @@ extern "C" {
 
     pub static kCFRunLoopCommonModes: CFRunLoopMode;
 
+    /// Retrieves the Unicode string associated with a keyboard CGEvent.
+    /// This is thread-safe and layout-aware — it respects the current keyboard
+    /// layout and modifier state without requiring TIS APIs on the main thread.
+    fn CGEventKeyboardGetUnicodeString(
+        event: RawCGEventRef,
+        max_length: libc::c_ulong,
+        actual_length: *mut libc::c_ulong,
+        unicode_string: *mut u16,
+    );
 }
+
+/// Extract the layout-aware Unicode character(s) from a CGEvent using
+/// `CGEventKeyboardGetUnicodeString`. This API is thread-safe and does not
+/// require the main thread, unlike TISCopyCurrentKeyboardInputSource /
+/// UCKeyTranslate which crash with `dispatch_assert_queue` on macOS 15+.
+///
+/// Returns `Some(String)` if one or more Unicode characters were produced,
+/// or `None` if the event does not produce a character (e.g. modifier keys,
+/// function keys) or if the conversion fails.
+unsafe fn get_unicode_from_cg_event(cg_event: &CGEvent) -> Option<String> {
+    const MAX_UNICODE_LEN: usize = 4;
+    let mut buffer = [0u16; MAX_UNICODE_LEN];
+    let mut actual_length: libc::c_ulong = 0;
+
+    CGEventKeyboardGetUnicodeString(
+        cg_event.as_ptr(),
+        MAX_UNICODE_LEN as libc::c_ulong,
+        &mut actual_length,
+        buffer.as_mut_ptr(),
+    );
+
+    if actual_length == 0 {
+        return None;
+    }
+
+    String::from_utf16(&buffer[..actual_length as usize]).ok()
+}
+#[allow(improper_ctypes_definitions)]
 pub type QCallback = unsafe extern "C" fn(
     proxy: CGEventTapProxy,
     _type: CGEventType,
@@ -89,7 +134,7 @@ pub type QCallback = unsafe extern "C" fn(
 pub unsafe fn convert(
     _type: CGEventType,
     cg_event: &CGEvent,
-    keyboard_state: &mut Keyboard,
+    _keyboard_state: &mut Keyboard,
 ) -> Option<Event> {
     let option_type = match _type {
         CGEventType::LeftMouseDown => Some(EventType::ButtonPress(Button::Left)),
@@ -133,14 +178,15 @@ pub unsafe fn convert(
         _ => None,
     };
     if let Some(event_type) = option_type {
-        // NOTE: Disabled calling create_string_for_key here because
-        // TISCopyCurrentKeyboardInputSource / TSMGetInputSourceProperty
-        // must be called on the main thread on macOS 15+.
-        // The rdev::grab callback runs on a background CFRunLoop thread,
-        // causing dispatch_assert_queue failure → EXC_BREAKPOINT / SIGTRAP.
-        // Our application (unix_impl.rs) implements its own map_keypress_to_char
-        // for character mapping, so Event.name = None is acceptable.
-        let name = None;
+        // Use CGEventKeyboardGetUnicodeString to obtain layout-aware Unicode
+        // characters for KeyPress events. This CoreGraphics API is thread-safe
+        // and does not require TIS APIs on the main thread, avoiding the
+        // dispatch_assert_queue crash on macOS 15+ that plagued the previous
+        // create_string_for_key / UCKeyTranslate approach.
+        let name = match &event_type {
+            EventType::KeyPress(_) => get_unicode_from_cg_event(cg_event),
+            _ => None,
+        };
         return Some(Event {
             event_type,
             time: SystemTime::now(),

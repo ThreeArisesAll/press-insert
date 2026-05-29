@@ -22,7 +22,7 @@ unsafe extern "C" fn raw_callback(
     let opt = KEYBOARD_STATE.lock();
     if let Ok(mut keyboard) = opt {
         if let Some(event) = convert(_type, &cg_event, &mut keyboard) {
-            if let Some(callback) = &mut GLOBAL_CALLBACK {
+            if let Some(callback) = &mut *core::ptr::addr_of_mut!(GLOBAL_CALLBACK) {
                 if callback(event).is_none() {
                     cg_event.set_type(CGEventType::Null);
                 }
@@ -37,7 +37,7 @@ where
     T: FnMut(Event) -> Option<Event> + 'static,
 {
     unsafe {
-        GLOBAL_CALLBACK = Some(Box::new(callback));
+        *core::ptr::addr_of_mut!(GLOBAL_CALLBACK) = Some(Box::new(callback));
         let _pool = NSAutoreleasePool::new(nil);
         let tap = CGEventTapCreate(
             CGEventTapLocation::HID, // HID, Session, AnnotatedSession,

@@ -508,10 +508,12 @@ fn update_modifier_state(runtime: &PiTriggerRuntime, key: Key, pressed: bool) {
 }
 
 fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -> Option<char> {
-    // Prefer the layout-aware key name from rdev when available.
-    // Currently, the patched rdev always returns None for event.name
-    // (to avoid TIS API crashes on macOS 15+), so the fallback mappings
-    // below are critical for correct trigger character detection.
+    // Prefer the layout-aware key name from rdev. Since rdev now uses
+    // CGEventKeyboardGetUnicodeString (thread-safe, layout-aware) instead of
+    // the TIS API, event.name is populated correctly for the current keyboard
+    // layout on macOS 15+. The fallback mappings below serve as a defensive
+    // fallback if CGEventKeyboardGetUnicodeString ever returns None (e.g. for
+    // modifier-only events, or in rare edge cases).
     if let Some(name) = key_name {
         let mut chars = name.chars();
         if let Some(ch) = chars.next() {
@@ -537,10 +539,13 @@ fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -
         }
     }
 
-    // When Shift is held and rdev did not provide a key name (which is always
-    // the case with our patched rdev on macOS 15+), map shifted digit keys to
-    // their US keyboard layout symbols. This is critical for detecting the *-
-    // trigger, where * is typed as Shift+8 on a US keyboard.
+    // Defensive fallback: when Shift is held and rdev did not provide a key
+    // name (e.g. CGEventKeyboardGetUnicodeString returned empty, or running
+    // on an older/unpatched rdev), map shifted digit keys to their US keyboard
+    // layout symbols. This is primarily needed for detecting the *- trigger,
+    // where * is typed as Shift+8 on a US keyboard. Normally this path is not
+    // reached because CGEventKeyboardGetUnicodeString correctly returns the
+    // layout-aware character.
     fn map_shifted_digit_key(key: Key) -> Option<char> {
         match key {
             Key::Num1 => Some('!'),
