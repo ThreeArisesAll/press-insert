@@ -79,7 +79,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 | `src/`       | React + TypeScript 前端（components, hooks, store, api, utils, types） |
 | `src-tauri/` | Rust 后端（database, clipboard, shortcut, window 等模块）              |
 | `www/`       | 独立官网与支付站点                                                     |
-| `docs/`      | 产品文档                                                               |
+| `docs/`      | 产品文档（含 `i18n-glossary.md` 术语对照表）                               |
 | `dist/`      | 构建输出                                                               |
 
 ---
@@ -92,6 +92,8 @@ npm run tauri:dev    # 全量桌面应用（前端 + Tauri 后端）
 npm run build        # 前端生产构建
 npm run tauri:build  # 打包（win/mac）
 npm run test         # Vitest 测试
+npm run i18n:check   # 验证 i18n 中英文件键结构一致
+npm run i18n:unused  # 检测源码中未引用的 i18n key
 cargo test --manifest-path src-tauri/Cargo.toml   # Rust 测试
 ```
 

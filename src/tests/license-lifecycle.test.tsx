@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { LicenseManager } from "../components/LicenseManager";
 import { CreateLibraryModal } from "../components/modals/CreateLibraryModal";
 import type { ActivationResult, License } from "../types";
+import { t } from "./i18n-test-utils";
 
 const mockGetMachineCode = vi.fn<() => Promise<string>>();
 const mockGetClipboardMaxItems = vi.fn<() => Promise<number>>();
@@ -87,11 +88,7 @@ describe("License lifecycle UI logic", () => {
   it("shows single-device policy and active status for premium users", async () => {
     render(<LicenseManager />);
 
-    expect(
-      await screen.findByText(
-        /single-device lifetime license\. activate press insert pro to unlock all advanced features/i,
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(t("license.description"))).toBeInTheDocument();
     expect(screen.getByText("License Status")).toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^deactivate license$/i })).not.toBeInTheDocument();
@@ -201,7 +198,7 @@ describe("Create library free-limit regression", () => {
     renderCreateLibraryModal({ customLibraryCount: 1 });
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/free plan.s library limit/i);
+    expect(alert).toHaveTextContent(t("createLibrary.upgradePrompt"));
     expect(alert).toHaveClass("border-destructive/20", "bg-destructive/10", "text-destructive");
     expect(screen.queryByLabelText(/library name/i)).not.toBeInTheDocument();
   });

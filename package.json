@@ -13,6 +13,7 @@
     "version:bump:major": "npm version major --no-git-tag-version && npm run version:sync",
     "check:version-sync": "node scripts/check-version-sync.js",
     "i18n:check": "node scripts/check-i18n-keys.js",
+    "i18n:unused": "node scripts/check-i18n-unused.js",
     "verify:constants": "node scripts/verify-constants.mjs",
     "e2e:insert:notepad": "node scripts/press-insert-e2e.js",
     "insertion-smoke:extract": "node scripts/extract-insertion-smoke-logs.js",

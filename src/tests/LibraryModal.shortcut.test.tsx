@@ -6,6 +6,7 @@ import { RenameLibraryModal } from "../components/modals/RenameLibraryModal";
 import { DeleteLibraryModal } from "../components/modals/DeleteLibraryModal";
 import { getClipboardMaxItems } from "../api/tauri";
 import { openPurchasePage } from "../utils/externalLinks";
+import { t } from "./i18n-test-utils";
 
 vi.mock("../api/tauri", () => ({ getClipboardMaxItems: vi.fn() }));
 
@@ -48,9 +49,7 @@ describe("Library modal shortcuts", () => {
       />,
     );
 
-    await screen.findByText(
-      "You've reached the free plan's library limit. Activate a Pro license to create unlimited libraries.",
-    );
+    await screen.findByText(t("createLibrary.upgradePrompt"));
 
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Create Library" }), { key: "Enter", ctrlKey: true });
 

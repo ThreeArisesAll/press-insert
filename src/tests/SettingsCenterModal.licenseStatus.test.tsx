@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from "./testUtils";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsCenterModal } from "../components/modals/SettingsCenterModal";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+import { t } from "./i18n-test-utils";
 
 function baseProps() {
   return {
@@ -53,7 +54,7 @@ describe("SettingsCenterModal license status action", () => {
     expect(switchElement).toBeInTheDocument();
     expect(switchElement).toHaveAttribute("aria-checked", "true");
 
-    expect(screen.getByText("Play notification sounds when key operations succeed or fail.")).toBeInTheDocument();
+    expect(screen.getByText(t("settings.soundEffectsDesc"))).toBeInTheDocument();
   });
 
   it("calls onToggleSoundEnabled when the sound effects switch is clicked", () => {

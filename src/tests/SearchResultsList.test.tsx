@@ -13,6 +13,7 @@ import { filterContentsForSearch } from "../utils/contentSearch";
 import { useAppStore, useContentStore, useModalStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { selectSingleContentInStores, toggleCtrlSelectedContentInStores } from "../store/selectedContentSync";
+import { t } from "./i18n-test-utils";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
@@ -538,7 +539,7 @@ describe("SearchResultsList", () => {
     fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
     const menu = await screen.findByTestId("content-item-context-menu");
 
-    expect(within(menu).getByRole("button", { name: "Toggle star status" })).toBeInTheDocument();
+    expect(within(menu).getByRole("button", { name: t("contentItem.toggleStarStatusTooltip") })).toBeInTheDocument();
   });
 
   it("opens move modal with the full ordered search selection from the context menu", async () => {

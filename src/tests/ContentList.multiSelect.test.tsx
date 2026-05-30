@@ -10,6 +10,7 @@ import { useAppStore } from "../store/useAppStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { useModalStore } from "../store/useModalStore";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
+import { t } from "./i18n-test-utils";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
@@ -431,7 +432,7 @@ describe("ContentList multi-select", () => {
     fireEvent.contextMenu(secondRow as HTMLElement, { clientX: 160, clientY: 120 });
 
     const menu = await screen.findByTestId("content-item-context-menu");
-    expect(within(menu).getByRole("button", { name: "Toggle star status" })).toBeInTheDocument();
+    expect(within(menu).getByRole("button", { name: t("contentItem.toggleStarStatusTooltip") })).toBeInTheDocument();
   });
 
   it("keeps selection after invoking Edit from a selected row context menu", async () => {
