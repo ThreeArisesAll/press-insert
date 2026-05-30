@@ -237,13 +237,13 @@ export const en = {
   },
 
   clearLibrary: {
-    title: "Clear Library",
+    title: "Clear Current Library",
     warning:
       'You are about to delete all {{count}} items in library "{{name}}". This action cannot be undone, proceed with caution!',
     confirm: "Confirm",
     cancel: "Cancel",
     success: "{{name}} cleared",
-    buttonLabel: "CLEAR LIBRARY",
+    buttonLabel: "Clear Current Library",
   },
 
   libraryImportExport: {

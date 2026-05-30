@@ -47,6 +47,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
   const customLibraries = useMemo(() => libraries.filter((lib) => !lib.isClipboardHistory), [libraries]);
   const clipboardLibrary = useMemo(() => libraries.find((lib) => lib.isClipboardHistory), [libraries]);
+  const isSelectedLibraryEmpty = useMemo(() => {
+    const selected = libraries.find((lib) => lib.id === selectedLibraryId);
+    return !selected || selected.contentCount === 0;
+  }, [libraries, selectedLibraryId]);
 
   const {
     dragSourceLibraryId,
@@ -401,10 +405,16 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               type="button"
               aria-label={t("clearLibrary.title")}
               onClick={onClearLibrary}
-              className="
+              disabled={isSelectedLibraryEmpty}
+              className={`
                 h-10 px-3 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
-                border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
-              "
+                border-y border-r border-border/20
+                ${
+                  isSelectedLibraryEmpty ?
+                    "bg-surface text-foreground-variant cursor-not-allowed opacity-50"
+                  : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
+                }
+              `}
             >
               {t("clearLibrary.buttonLabel")}
             </button>
