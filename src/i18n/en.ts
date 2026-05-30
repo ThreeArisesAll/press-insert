@@ -243,7 +243,7 @@ export const en = {
     confirm: "Confirm",
     cancel: "Cancel",
     success: "{{name}} cleared",
-    buttonLabel: "Clear Current Library",
+    buttonLabel: "CLEAR CURRENT LIBRARY",
   },
 
   libraryImportExport: {
