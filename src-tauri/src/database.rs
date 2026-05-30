@@ -2715,6 +2715,38 @@ mod tests {
     }
 
     #[test]
+    fn create_library_accepts_chinese_name_at_max_chars() {
+        let db = setup_test_db();
+
+        // 100 Chinese characters — each is 3 bytes in UTF-8, 1 char in .chars().count()
+        let chinese_name_at_limit = "中".repeat(MAX_LIBRARY_NAME);
+        let result = db.create_library(CreateLibraryInput {
+            name: chinese_name_at_limit,
+            library_type: "clipboard".to_string(),
+        });
+        assert!(
+            result.is_ok(),
+            "create_library should accept 100 Chinese characters (chars().count() = MAX_LIBRARY_NAME)"
+        );
+    }
+
+    #[test]
+    fn create_library_rejects_chinese_name_exceeding_max_chars() {
+        let db = setup_test_db();
+
+        // 101 Chinese characters — exceeds MAX_LIBRARY_NAME by char count
+        let chinese_name_oversized = "中".repeat(MAX_LIBRARY_NAME + 1);
+        let result = db.create_library(CreateLibraryInput {
+            name: chinese_name_oversized,
+            library_type: "clipboard".to_string(),
+        });
+        assert!(
+            result.is_err(),
+            "create_library should reject 101 Chinese characters (chars().count() > MAX_LIBRARY_NAME)"
+        );
+    }
+
+    #[test]
     fn create_text_content_replacing_duplicates_rejects_text_exceeding_max_length() {
         let db = setup_test_db();
         let library = db

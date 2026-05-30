@@ -23,7 +23,7 @@ pub(in crate::data_exchange) fn validate_payload(
         if name.is_empty() {
             return Err(format!("Library name cannot be empty at index {}", lib_idx));
         }
-        if name.len() > MAX_LIBRARY_NAME {
+        if name.chars().count() > MAX_LIBRARY_NAME {
             return Err(format!(
                 "Library name too long at index {}. Maximum length is {}",
                 lib_idx, MAX_LIBRARY_NAME

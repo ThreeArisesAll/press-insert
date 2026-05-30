@@ -1,26 +1,39 @@
-# 库列表按钮文本 → 图标
+# BugFix: 创建库时中文名称长度校验不一致
+
+**日期**: 2026-05-30
+**状态**: ✅ 已修复并验证
+
+---
 
 ## TL;DR
 
-将 LibraryList 中三个按钮（库列表 / 清空当前库 / 创建库）的文本替换为 SVG 图标，移除对应的 3 个 i18n key，并通过 i18n:check 和 tsc 验证。
+前端 JS/HTML 按字符数计数，Rust 后端按字节数计数。中文 UTF-8 每字 3 字节，导致用户输入 34 个中文字符（前端显示 34/100 合法）被后端以 102 字节拒绝。
 
-## 改动文件
+## 根因
 
-| 文件 | 改动 |
-|------|------|
-| `src/components/icons.tsx` | 新增 `List` 和 `Eraser` 两个 SVG 图标组件 |
-| `src/components/LibraryList/AllLibrariesDropdown.tsx` | 按钮文本 → `<List>` 图标 |
-| `src/components/LibraryList.tsx` | 清空按钮 → `<Eraser>`，创建按钮 → `<Plus>`（复用已有） |
-| `src/i18n/zh.ts` | 删除 `sectionLabel`、`createLabel`、`buttonLabel` 三个 key |
-| `src/i18n/en.ts` | 同上 |
+| 层级 | 计数方式 | 100 个中文结果 |
+|------|---------|---------------|
+| 前端 `maxLength` + `.length` | 字符数 (UTF-16 code units) | 100 ✓ |
+| Rust `.len()` | **字节数** (UTF-8) | 300 ✗ |
 
-## 保留的 i18n key
+`MAX_LIBRARY_NAME = 100` 在前端是 100 字符，在后端是 100 字节 → 约 33 个中文字符。
 
-- `libraryList.title` — 库列表按钮的 tooltip + aria-label
-- `libraryList.createNew` — 创建库按钮的 tooltip + aria-label
-- `clearLibrary.title` — 清空库按钮的 tooltip + aria-label
+## 修复内容
 
-## 验证
+三处将 `String::len()` 改为 `.chars().count()`：
 
-- ✅ `npm run i18n:check` — 449 keys 完全同步
-- ✅ `npx tsc --noEmit` — 零类型错误
+| 文件 | 行号 | 函数 | 说明 |
+|------|------|------|------|
+| `database/library_repository.rs` | 60 | `create_library` | 修复字节变字符 |
+| `database/library_repository.rs` | 193 | `update_library` | 修复 + 新增校验（此前缺失） |
+| `data_exchange/import/validate.rs` | 26 | `validate_payload` | 修复字节变字符 |
+
+## 测试验证
+
+- **新增测试**: 100 中文字符通过、101 中文字符拒绝 — 均通过
+- **Rust 全量**: 6/6 `create_library` 测试 + 全部集成测试通过
+- **前端全量**: 1737/1738 通过（1 个预存失败与本修复无关）
+
+## 影响范围
+
+仅影响使用中文（或 emoji 等多字节字符）作为库名的场景。纯英文名称行为不变。

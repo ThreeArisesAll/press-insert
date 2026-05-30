@@ -57,7 +57,7 @@ impl Database {
                 "Library name cannot be empty".to_string(),
             ));
         }
-        if normalized_name.len() > MAX_LIBRARY_NAME {
+        if normalized_name.chars().count() > MAX_LIBRARY_NAME {
             return Err(LibraryError::InvalidInput(format!(
                 "Library name too long. Maximum length is {} characters",
                 MAX_LIBRARY_NAME
@@ -183,15 +183,28 @@ impl Database {
     }
 
     /// Update library name
-    pub fn update_library(&self, input: UpdateLibraryInput) -> SqliteResult<Library> {
+    pub fn update_library(&self, input: UpdateLibraryInput) -> Result<Library, LibraryError> {
+        let normalized_name = input.name.trim().to_string();
+        if normalized_name.is_empty() {
+            return Err(LibraryError::InvalidInput(
+                "Library name cannot be empty".to_string(),
+            ));
+        }
+        if normalized_name.chars().count() > MAX_LIBRARY_NAME {
+            return Err(LibraryError::InvalidInput(format!(
+                "Library name too long. Maximum length is {} characters",
+                MAX_LIBRARY_NAME
+            )));
+        }
+
         let now = chrono::Utc::now().timestamp();
 
         self.conn.execute(
             "UPDATE libraries SET name = ?1, updated_at = ?2 WHERE id = ?3",
-            params![input.name, now, input.id],
+            params![normalized_name, now, input.id],
         )?;
 
-        self.get_library(input.id)
+        Ok(self.get_library(input.id)?)
     }
 
     /// Update library position
