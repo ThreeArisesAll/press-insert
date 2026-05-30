@@ -9,17 +9,11 @@ import {
 import * as tauriApi from "../api/tauri";
 import { useTemplateVariablesStore } from "../store";
 
-vi.mock("../api/tauri", () => ({
-  extractTemplateVariables: vi.fn(),
-}));
+vi.mock("../api/tauri", () => ({ extractTemplateVariables: vi.fn() }));
 
-vi.mock("../store", () => ({
-  useTemplateVariablesStore: {
-    getState: vi.fn(),
-  },
-}));
+vi.mock("../store", () => ({ useTemplateVariablesStore: { getState: vi.fn() } }));
 
-function mockStore(requestVariables: ReturnType<typeof vi.fn>) {
+function mockStore(requestVariables: (variables: string[]) => Promise<TemplateValues | null>) {
   vi.mocked(useTemplateVariablesStore.getState).mockReturnValue({
     dialogMode: "inline",
     activeDialogMode: null,
@@ -115,9 +109,7 @@ describe("templateInsert", () => {
       const mockRequestVariables = vi.fn().mockResolvedValue(mockResult);
       mockStore(mockRequestVariables);
 
-      const result = await resolveTemplateValuesForContent(
-        makeContent({ text_value: "Hello, {{name}}!" }),
-      );
+      const result = await resolveTemplateValuesForContent(makeContent({ text_value: "Hello, {{name}}!" }));
 
       expect(result).toEqual(mockResult);
       expect(extractTemplateVariablesSpy).toHaveBeenCalledWith("Hello, {{name}}!");
