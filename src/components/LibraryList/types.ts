@@ -36,6 +36,7 @@ export interface LibraryListProps {
   onLibraryContextMenu?: (libraryId: string, event: React.MouseEvent) => void;
   onRenameLibrary?: (libraryId: string) => void;
   onDeleteLibrary?: (libraryId: string) => void;
+  onClearLibrary?: () => void;
 }
 
 // ============================================================

@@ -235,6 +235,14 @@ export const en = {
     ok: "OK",
   },
 
+  clearLibrary: {
+    title: "Clear Library Contents",
+    warning: "This will permanently remove all {{count}} content items from library \"{{name}}\". This action cannot be undone.",
+    confirm: "Clear All",
+    cancel: "Cancel",
+    success: "Library contents cleared successfully",
+  },
+
   libraryImportExport: {
     title: "Import / Export Data",
     premiumGate: "Import and export are unavailable on the free plan. Please activate your license to continue.",

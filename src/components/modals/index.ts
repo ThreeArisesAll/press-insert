@@ -1,6 +1,7 @@
 export { CreateLibraryModal } from "./CreateLibraryModal";
 export { RenameLibraryModal } from "./RenameLibraryModal";
 export { DeleteLibraryModal } from "./DeleteLibraryModal";
+export { ClearLibraryModal } from "./ClearLibraryModal";
 export { CreateContentModal } from "./CreateContentModal";
 export { EditContentModal } from "./EditContentModal";
 export { DeleteContentModal } from "./DeleteContentModal";
@@ -13,6 +14,7 @@ export { FullTextEditorModal } from "./FullTextEditorModal";
 export type { CreateLibraryModalProps } from "./CreateLibraryModal";
 export type { RenameLibraryModalProps } from "./RenameLibraryModal";
 export type { DeleteLibraryModalProps } from "./DeleteLibraryModal";
+export type { ClearLibraryModalProps } from "./ClearLibraryModal";
 export type { MoveContentModalProps } from "./MoveContentModal";
 export type { LibraryImportExportWizardModalProps } from "./LibraryImportExportWizardModal";
 export type { SettingsCenterModalProps } from "./SettingsCenterModal";

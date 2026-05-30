@@ -176,6 +176,10 @@ export async function deleteContent(id: number): Promise<void> {
   return invoke<void>("delete_content", { id });
 }
 
+export async function clearLibraryContents(libraryId: number): Promise<void> {
+  return invoke<void>("clear_library_contents", { libraryId });
+}
+
 export async function moveContentToLibrary(contentId: number, newLibraryId: number): Promise<Content> {
   return invoke<Content>("move_content_to_library", { input: { content_id: contentId, new_library_id: newLibraryId } });
 }

@@ -82,6 +82,7 @@ function lazyModal<TProps>(
 const LazyCreateLibraryModal = lazyModal((module) => module.CreateLibraryModal);
 const LazyRenameLibraryModal = lazyModal((module) => module.RenameLibraryModal);
 const LazyDeleteLibraryModal = lazyModal((module) => module.DeleteLibraryModal);
+const LazyClearLibraryModal = lazyModal((module) => module.ClearLibraryModal);
 const LazyLibraryImportExportWizardModal = lazyModal((module) => module.LibraryImportExportWizardModal);
 const LazySettingsCenterModal = lazyModal((module) => module.SettingsCenterModal);
 const LazyCreateContentModal = lazyModal((module) => module.CreateContentModal);
@@ -175,6 +176,8 @@ const App = () => {
   const openImportExportWizard = useModalStore((state) => state.openImportExportWizard);
   const openRenameLibraryModal = useModalStore((state) => state.openRenameLibraryModal);
   const openDeleteLibraryModal = useModalStore((state) => state.openDeleteLibraryModal);
+  const openClearLibraryModal = useModalStore((state) => state.openClearLibraryModal);
+  const closeClearLibraryModal = useModalStore((state) => state.closeClearLibraryModal);
 
   const isSettingsCenterOpen = useModalStore((state) => state.isSettingsCenterOpen);
   const closeSettingsCenter = useModalStore((state) => state.closeSettingsCenter);
@@ -189,6 +192,7 @@ const App = () => {
   const closeRenameLibraryModal = useModalStore((state) => state.closeRenameLibraryModal);
   const isMoveContentModalOpen = useModalStore((state) => state.isMoveContentModalOpen);
   const isDeleteLibraryModalOpen = useModalStore((state) => state.isDeleteLibraryModalOpen);
+  const isClearLibraryModalOpen = useModalStore((state) => state.isClearLibraryModalOpen);
   const closeDeleteLibraryModal = useModalStore((state) => state.closeDeleteLibraryModal);
   const isLicenseManagerOpen = useModalStore((state) => state.isLicenseManagerOpen);
   const openLicenseManager = useModalStore((state) => state.openLicenseManager);
@@ -550,6 +554,10 @@ const App = () => {
     [openDeleteLibraryModal],
   );
 
+  const handleClearLibrary = useCallback(() => {
+    openClearLibraryModal();
+  }, [openClearLibraryModal]);
+
   const handleMoveContent = useCallback(async (contentIds: number[], _fromLibraryId: number, toLibraryId: number) => {
     await moveContentsBetweenLibraries(contentIds, toLibraryId);
     clearContentSelectionInStores();
@@ -669,6 +677,7 @@ const App = () => {
                 onLibraryContextMenu={handleLibraryContextMenu}
                 onRenameLibrary={handleRenameLibraryClick}
                 onDeleteLibrary={handleDeleteLibraryClick}
+                onClearLibrary={handleClearLibrary}
               />
             </div>
 
@@ -815,6 +824,16 @@ const App = () => {
                 libraryName={deletingLibraryInfo?.name || ""}
                 isClipboardHistory={deletingLibraryInfo?.library_type === "clipboard"}
                 contentCount={contentCountByLibrary.get(deletingLibraryId ?? NaN) ?? 0}
+              />
+            )}
+
+            {isClearLibraryModalOpen && (
+              <LazyClearLibraryModal
+                isOpen={isClearLibraryModalOpen}
+                onClose={closeClearLibraryModal}
+                libraryId={Number(selectedLibraryId)}
+                libraryName={libraryById.get(selectedLibraryId ?? NaN)?.name ?? ""}
+                contentCount={currentContents.length}
               />
             )}
 

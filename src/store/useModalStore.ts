@@ -23,6 +23,7 @@ const INITIAL_MODAL_STATE = {
   isCreateLibraryModalOpen: false,
   isRenameLibraryModalOpen: false,
   isDeleteLibraryModalOpen: false,
+  isClearLibraryModalOpen: false,
   isImportExportWizardOpen: false,
   renamingLibraryId: null,
   deletingLibraryId: null,
@@ -56,6 +57,7 @@ export interface ModalStore {
   isCreateLibraryModalOpen: boolean;
   isRenameLibraryModalOpen: boolean;
   isDeleteLibraryModalOpen: boolean;
+  isClearLibraryModalOpen: boolean;
   isImportExportWizardOpen: boolean;
   renamingLibraryId: number | null;
   deletingLibraryId: number | null;
@@ -85,6 +87,8 @@ export interface ModalStore {
   closeDeleteLibraryModal: () => void;
   openImportExportWizard: () => void;
   closeImportExportWizard: () => void;
+  openClearLibraryModal: () => void;
+  closeClearLibraryModal: () => void;
   openSettingsCenter: () => void;
   closeSettingsCenter: () => void;
   openUserGuideModal: () => void;
@@ -157,6 +161,8 @@ export const useModalStore = create<ModalStore>((set, get) => ({
 
   openImportExportWizard: () => set({ isImportExportWizardOpen: true }),
   closeImportExportWizard: () => set({ isImportExportWizardOpen: false }),
+  openClearLibraryModal: () => set({ isClearLibraryModalOpen: true }),
+  closeClearLibraryModal: () => set({ isClearLibraryModalOpen: false }),
   openSettingsCenter: () => set({ isSettingsCenterOpen: true }),
   closeSettingsCenter: () => set({ isSettingsCenterOpen: false }),
   openUserGuideModal: () => set({ isUserGuideModalOpen: true }),
@@ -208,6 +214,7 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       state.isCreateLibraryModalOpen ||
       state.isRenameLibraryModalOpen ||
       state.isDeleteLibraryModalOpen ||
+      state.isClearLibraryModalOpen ||
       state.isImportExportWizardOpen ||
       state.isFullTextEditorModalOpen
     );

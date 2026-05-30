@@ -1,0 +1,67 @@
+import React from "react";
+import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
+import ModalAlert from "./common/ModalAlert";
+import { useI18n } from "../../i18n";
+import { playSound } from "../../utils/sound";
+import { clearLibraryContents } from "../../api/tauri";
+
+export interface ClearLibraryModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  libraryId: number;
+  libraryName: string;
+  contentCount: number;
+}
+
+export const ClearLibraryModal: React.FC<ClearLibraryModalProps> = ({
+  isOpen,
+  onClose,
+  libraryId,
+  libraryName,
+  contentCount,
+}) => {
+  const { t } = useI18n();
+  const [isClearing, setIsClearing] = React.useState(false);
+
+  const handleClear = async () => {
+    setIsClearing(true);
+    try {
+      await clearLibraryContents(libraryId);
+      playSound("/sounds/success-3.mp3");
+      onClose();
+    } catch (error) {
+      console.error("[ClearLibraryModal] Failed to clear library contents:", error);
+      setIsClearing(false);
+    }
+  };
+
+  return (
+    <ModalTemplate
+      isOpen={isOpen}
+      onClose={onClose}
+      onConfirmShortcut={handleClear}
+      isConfirmShortcutDisabled={isClearing}
+      title={<span className="text-destructive">{t("clearLibrary.title")}</span>}
+      maxWidth="md"
+      footer={
+        <ModalActions>
+          <ModalButton variant="surface" onClick={onClose} disabled={isClearing}>
+            {t("clearLibrary.cancel")}
+          </ModalButton>
+          <ModalButton variant="destructive" onClick={handleClear} disabled={isClearing}>
+            {isClearing ? t("common.loading") : t("clearLibrary.confirm")}
+          </ModalButton>
+        </ModalActions>
+      }
+    >
+      <p className="text-sm text-foreground-variant">
+        {t("clearLibrary.warning", { name: libraryName, count: contentCount })}
+      </p>
+      <ModalAlert>
+        {t("deleteLibrary.warnPermanent")}
+      </ModalAlert>
+    </ModalTemplate>
+  );
+};
+
+export default ClearLibraryModal;

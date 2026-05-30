@@ -652,6 +652,39 @@ impl Database {
         Ok(())
     }
 
+    pub fn get_contents_by_library(&self, library_id: i64) -> SqliteResult<Vec<Content>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
+             FROM contents
+             WHERE library_id = ?1
+             ORDER BY position",
+        )?;
+
+        let contents = stmt.query_map(params![library_id], |row| {
+            Ok(Content {
+                id: row.get(0)?,
+                rapid_id: row.get(1)?,
+                library_id: row.get(2)?,
+                content_type: row.get(3)?,
+                text_value: row.get(4)?,
+                image_path: row.get(5)?,
+                video_path: row.get(6)?,
+                audio_path: row.get(7)?,
+                note_text: row.get(8)?,
+                tags: parse_tags_json(
+                    &row.get::<_, Option<String>>(9)?
+                        .unwrap_or_else(|| "[]".to_string()),
+                ),
+                is_starred: row.get::<_, i32>(10)? == 1,
+                position: row.get(11)?,
+                created_at: row.get(12)?,
+                updated_at: row.get(13)?,
+            })
+        })?;
+
+        contents.collect()
+    }
+
     pub fn delete_content_with_image_cleanup(
         &self,
         id: i64,
@@ -1583,6 +1616,22 @@ pub async fn delete_content(app_handle: AppHandle, id: i64) -> Result<(), String
         .map_err(|error| format!("Failed to get app data directory: {}", error))?;
     crate::database::with_database(&app_handle, |db| {
         db.delete_content_with_image_cleanup(id, &app_data_dir)
+    })
+}
+
+pub async fn clear_library_contents(app_handle: AppHandle, library_id: i64) -> Result<(), String> {
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("Failed to get app data directory: {}", error))?;
+    crate::database::with_database(&app_handle, |db| {
+        let contents = db
+            .get_contents_by_library(library_id)
+            .map_err(|error| format!("Failed to get contents for library {}: {}", library_id, error))?;
+        for content in contents {
+            db.delete_content_with_image_cleanup(content.id, &app_data_dir)?;
+        }
+        Ok(())
     })
 }
 

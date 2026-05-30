@@ -705,6 +705,11 @@ pub async fn delete_content(app_handle: AppHandle, id: i64) -> Result<(), String
 }
 
 #[tauri::command]
+pub async fn clear_library_contents(app_handle: AppHandle, library_id: i64) -> Result<(), String> {
+    content_repository::clear_library_contents(app_handle, library_id).await
+}
+
+#[tauri::command]
 pub async fn move_content_to_library(
     app_handle: AppHandle,
     input: MoveContentInput,

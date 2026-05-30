@@ -232,6 +232,14 @@ export const zh: I18nMessages = {
     ok: "确定",
   },
 
+  clearLibrary: {
+    title: "清空库内容",
+    warning: "此操作将永久删除库 \"{{name}}\" 中的全部 {{count}} 项内容，且无法撤销。",
+    confirm: "全部清空",
+    cancel: "取消",
+    success: "库内容已清空",
+  },
+
   libraryImportExport: {
     title: "导入 / 导出数据",
     premiumGate: "免费版不支持数据导入 / 导出功能，请激活您的许可证。",
