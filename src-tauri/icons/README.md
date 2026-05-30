@@ -9,11 +9,21 @@ Icons have been generated using Tauri's icon generation tool. For production use
 ## Required Icon Files
 
 - `32x32.png` - Small icon for Windows
+- `64x64.png` - Medium icon for Windows/macOS
 - `128x128.png` - Standard icon for macOS/Windows
-- `128x128@2x.png` - High-DPI variant
-- `icon.icns` - macOS application icon
+- `128x128@2x.png` - High-DPI variant (256x256)
+- `icon.icns` - macOS application icon (contains all standard sizes)
 - `icon.ico` - Windows executable icon
-- `icon.png` - Source icon (512x512 recommended)
+- `icon.png` - Source icon (512x512, generated from 1024x1024 master)
+
+## macOS Icon Specifications
+
+The icon follows Apple Human Interface Guidelines:
+
+- Content area occupies ~75% of canvas with ~12.5% padding on each side
+- Source master is 1024x1024 PNG
+- .icns file contains: 16x16, 32x32, 64x64, 128x128, 256x256, 512x512, 1024x1024
+- System automatically applies corner radius mask (do not add rounded corners manually)
 
 ## How to Create Custom Icons
 
