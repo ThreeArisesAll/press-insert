@@ -16,6 +16,8 @@ import { UserGuide, KeyIcon, CrownIcon, Folder } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import { useI18n } from "../../i18n";
 import { playSound } from "../../utils/sound";
+import packageJson from "../../../package.json";
+
 import {
   SettingsSwitchRow,
   SegmentedControl,
@@ -27,6 +29,8 @@ import {
   PASTE_HOTKEY_OPTIONS,
   normalizeCustomFunctionsAuthoringState,
 } from "./settings";
+
+const APP_VERSION = packageJson.version;
 
 /**
  * 设置中心模态框组件属性接口
@@ -340,13 +344,12 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <h3 className="font-semibold text-foreground">{t("settings.helpAndLicense")}</h3>
           <ModalButton
             type="button"
-            variant="surface"
+            variant="secondary"
             fullWidth={false}
-            className={`${STYLES.actionButton} w-full justify-start`}
+            className={`text-sm w-full justify-start`}
             onClick={handleOpenUserGuideFromSettings}
           >
-            <UserGuide className="h-4 w-4" />
-            {t("settings.userGuide")}
+            <UserGuide className="h-4 w-4" />v{APP_VERSION} {t("settings.userGuide")}
           </ModalButton>
           <div className={STYLES.panel}>
             <div className="flex items-center justify-between gap-2">

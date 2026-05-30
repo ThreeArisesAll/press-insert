@@ -24,9 +24,6 @@ import { Tooltip } from "./Tooltip";
 import type { ThemeMode, WindowBehavior } from "../types";
 import { useI18n } from "../i18n";
 import { blurAllFocusableElements } from "../utils/domFocus";
-import packageJson from "../../package.json";
-
-const APP_VERSION = packageJson.version;
 const NAV_ICON_BUTTON_CLASS =
   "flex items-center justify-center transition-colors duration-200 perfect-flat hover:text-primary";
 
@@ -168,10 +165,7 @@ export const NavBar: React.FC<NavBarProps> = ({
   return (
     <nav className="flex items-center justify-between px-4 py-1 bg-surface border-b border-border/20">
       <div className="flex items-center gap-2">
-        <h1 className="text-md text-foreground">
-          {t("app.title")}{" "}
-          <span className="text-xs text-foreground-variant">{t("app.version", { version: APP_VERSION })}</span>
-        </h1>
+        <h1 className="text-md text-foreground">{t("app.title")}</h1>
       </div>
 
       <div className="flex items-center gap-3">
