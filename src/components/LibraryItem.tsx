@@ -2,6 +2,7 @@ import React from "react";
 import { Edit, Trash } from "./icons";
 import { Tooltip } from "./Tooltip";
 import { useI18n } from "../i18n";
+import { truncateLibraryName } from "../utils/textTruncation";
 
 export interface LibraryItemProps {
   id: string;
@@ -113,7 +114,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
             />
           </svg>
         )}
-        <span className="truncate max-w-[128px]">{isClipboardHistory ? t("libraryList.clipboardName") : name}</span>
+        <span>{isClipboardHistory ? t("libraryList.clipboardName") : truncateLibraryName(name)}</span>
         <span className="text-xs">({contentCount})</span>
         {/* Action buttons - Only show when selected and not clipboard library */}
         {isSelected && !isClipboardHistory && (

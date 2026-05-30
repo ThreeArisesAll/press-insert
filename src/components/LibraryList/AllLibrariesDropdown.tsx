@@ -15,6 +15,7 @@ import { blurAllFocusableElements } from "../../utils/domFocus";
 import { List } from "../icons";
 
 import { filterVisibleLibraries } from "./libraryListDragUtils";
+import { truncateLibraryName } from "../../utils/textTruncation";
 
 export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
   isOpen,
@@ -185,7 +186,9 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
                         `}
                       >
                         <span className="truncate">
-                          {library.isClipboardHistory ? t("libraryList.clipboardName") : library.name}
+                          {library.isClipboardHistory ?
+                            t("libraryList.clipboardName")
+                          : truncateLibraryName(library.name)}
                         </span>
                         <span className={isSelected ? "text-foreground font-bold" : "text-foreground/70 text-xs"}>
                           ({library.contentCount})

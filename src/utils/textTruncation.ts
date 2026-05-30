@@ -170,6 +170,19 @@ export function truncateNoteText(text: string): { text: string; truncated: boole
   return { text: text.slice(0, truncateIndex), truncated: true };
 }
 
+/** Maximum character length for library name smart truncation */
+export const LIBRARY_NAME_TRUNCATION_LENGTH = 32;
+
+/**
+ * Smart truncate a library name for display.
+ *
+ * Uses word-boundary-aware truncation so library names break at natural
+ * boundaries rather than mid-word.
+ */
+export function truncateLibraryName(name: string): string {
+  return smartTruncate(name, { maxLength: LIBRARY_NAME_TRUNCATION_LENGTH, atWordBoundary: true });
+}
+
 /**
  * Get content preview text for a Content item
  */
