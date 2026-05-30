@@ -755,7 +755,7 @@ export function EditContentModal(): React.JSX.Element | null {
                     <img
                       src={displayImagePreviewSrc}
                       alt={t("editContent.imagePreview")}
-                      className="max-h-24 object-contain rounded-[6px]"
+                      className="max-h-24 max-w-full object-contain rounded-[6px]"
                     />
                   </button>
                 )}
@@ -789,7 +789,7 @@ export function EditContentModal(): React.JSX.Element | null {
                       muted
                       playsInline
                       preload="metadata"
-                      className="max-h-24 object-contain rounded-[6px]"
+                      className="max-h-24 max-w-full object-contain rounded-[6px]"
                     />
                     <span
                       data-testid="edit-video-thumbnail-play-icon"
