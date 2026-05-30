@@ -558,6 +558,15 @@ const App = () => {
     openClearLibraryModal();
   }, [openClearLibraryModal]);
 
+  const handleClearLibrarySuccess = useCallback(() => {
+    if (selectedLibraryId === null) return;
+    const appState = useAppStore.getState();
+    const remainingContents = appState.contents.filter(
+      (content) => content.library_id !== selectedLibraryId,
+    );
+    appState.setContents(remainingContents);
+  }, [selectedLibraryId]);
+
   const handleMoveContent = useCallback(async (contentIds: number[], _fromLibraryId: number, toLibraryId: number) => {
     await moveContentsBetweenLibraries(contentIds, toLibraryId);
     clearContentSelectionInStores();
@@ -834,6 +843,7 @@ const App = () => {
                 libraryId={Number(selectedLibraryId)}
                 libraryName={libraryById.get(selectedLibraryId ?? NaN)?.name ?? ""}
                 contentCount={currentContents.length}
+                onSuccess={handleClearLibrarySuccess}
               />
             )}
 

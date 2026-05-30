@@ -11,6 +11,7 @@ export interface ClearLibraryModalProps {
   libraryId: number;
   libraryName: string;
   contentCount: number;
+  onSuccess?: () => void;
 }
 
 export const ClearLibraryModal: React.FC<ClearLibraryModalProps> = ({
@@ -19,6 +20,7 @@ export const ClearLibraryModal: React.FC<ClearLibraryModalProps> = ({
   libraryId,
   libraryName,
   contentCount,
+  onSuccess,
 }) => {
   const { t } = useI18n();
   const [isClearing, setIsClearing] = React.useState(false);
@@ -28,6 +30,7 @@ export const ClearLibraryModal: React.FC<ClearLibraryModalProps> = ({
     try {
       await clearLibraryContents(libraryId);
       playSound("/sounds/success-3.mp3");
+      onSuccess?.();
       onClose();
     } catch (error) {
       console.error("[ClearLibraryModal] Failed to clear library contents:", error);
