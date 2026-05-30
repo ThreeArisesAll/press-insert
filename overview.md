@@ -1,35 +1,26 @@
-# Clear Library Contents Feature — 交付总结
+# 库列表按钮文本 → 图标
 
-## 功能
-在库列表和"创建库"按钮之间新增了一个"全部清空"按钮，点击后弹出确认对话框，确认后将当前选中库中的所有内容项全部删除（含图片等媒体文件清理）。
+## TL;DR
 
-## 实现概览
+将 LibraryList 中三个按钮（库列表 / 清空当前库 / 创建库）的文本替换为 SVG 图标，移除对应的 3 个 i18n key，并通过 i18n:check 和 tsc 验证。
 
-| 层 | 改动 |
-|---|---|
-| **Rust 后端** | 新增 `clear_library_contents` Tauri command，逐项删除内容并清理关联图片 |
-| **前端 API** | 新增 `clearLibraryContents()` 绑定 |
-| **Modal** | 新建 `ClearLibraryModal` 组件，确认后异步调用清空接口 |
-| **UI** | LibraryList 中新增清空按钮，带 Tooltip 提示 |
-| **数据刷新** | 清空成功后自动更新 store，移除已删除的内容项 |
-| **国际化** | 中英文完整翻译 |
+## 改动文件
 
-## 文件清单
+| 文件 | 改动 |
+|------|------|
+| `src/components/icons.tsx` | 新增 `List` 和 `Eraser` 两个 SVG 图标组件 |
+| `src/components/LibraryList/AllLibrariesDropdown.tsx` | 按钮文本 → `<List>` 图标 |
+| `src/components/LibraryList.tsx` | 清空按钮 → `<Eraser>`，创建按钮 → `<Plus>`（复用已有） |
+| `src/i18n/zh.ts` | 删除 `sectionLabel`、`createLabel`、`buttonLabel` 三个 key |
+| `src/i18n/en.ts` | 同上 |
 
-- `src-tauri/src/database/content_repository.rs` — `get_contents_by_library()` + `clear_library_contents()`
-- `src-tauri/src/database.rs` — command 注册
-- `src-tauri/src/main.rs` — invoke_handler 注册
-- `src/api/tauri.ts` — JS 绑定
-- `src/i18n/en.ts` / `src/i18n/zh.ts` — 翻译
-- `src/store/useModalStore.ts` — 模态框状态
-- `src/components/modals/ClearLibraryModal.tsx` — 新组件
-- `src/components/modals/index.ts` — 导出
-- `src/components/LibraryList/types.ts` — prop 类型
-- `src/components/LibraryList.tsx` — 清空按钮
-- `src/App.tsx` — 连线
+## 保留的 i18n key
 
-## 验证状态
+- `libraryList.title` — 库列表按钮的 tooltip + aria-label
+- `libraryList.createNew` — 创建库按钮的 tooltip + aria-label
+- `clearLibrary.title` — 清空库按钮的 tooltip + aria-label
 
-- ✅ 前端 `npm run build` 通过
-- ✅ Rust `cargo check` 通过
-- ✅ 已提交两个 commit
+## 验证
+
+- ✅ `npm run i18n:check` — 449 keys 完全同步
+- ✅ `npx tsc --noEmit` — 零类型错误

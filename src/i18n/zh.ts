@@ -52,8 +52,6 @@ export const zh: I18nMessages = {
     title: "库列表",
     searchPlaceholder: "搜索库...",
     noResults: "没有匹配的库。",
-    sectionLabel: "库列表",
-    createLabel: "创建库",
     createNew: "创建自定义库",
     clipboardName: "剪贴板历史库",
     itemsCount: "{{name}}（{{count}} 项）",
@@ -238,7 +236,6 @@ export const zh: I18nMessages = {
     confirm: "确认",
     cancel: "取消",
     success: "{{name}} 库已清空",
-    buttonLabel: "清空当前库",
   },
 
   libraryImportExport: {

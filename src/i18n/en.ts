@@ -52,8 +52,6 @@ export const en = {
     title: "Library List",
     searchPlaceholder: "Search libraries...",
     noResults: "No matching libraries.",
-    sectionLabel: "LIBRARIES",
-    createLabel: "CREATE LIBRARY",
     createNew: "Create Library",
     clipboardName: "Clipboard History Library",
     itemsCount: "{{name}} ({{count}} items)",
@@ -243,7 +241,6 @@ export const en = {
     confirm: "Confirm",
     cancel: "Cancel",
     success: "{{name}} cleared",
-    buttonLabel: "CLEAR CURRENT LIBRARY",
   },
 
   libraryImportExport: {

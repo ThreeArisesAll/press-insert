@@ -15,6 +15,7 @@ import { useI18n } from "../i18n";
 import { SortableLibraryItem } from "./LibraryList/SortableLibraryItem";
 import { AllLibrariesDropdown } from "./LibraryList/AllLibrariesDropdown";
 import { Tooltip } from "./Tooltip";
+import { Eraser, Plus } from "./icons";
 import { useLibraryListDrag, useContentDragAutoScroll } from "./LibraryList/useLibraryListDrag";
 import {
   computeEdgeMaskStyle,
@@ -416,7 +417,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 }
               `}
             >
-              {t("clearLibrary.buttonLabel")}
+              <Eraser className="w-4 h-4" />
             </button>
           </Tooltip>
         )}
@@ -432,7 +433,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
               "
             >
-              {t("libraryList.createLabel")}
+              <Plus className="w-4 h-4" />
             </button>
           </Tooltip>
         )}

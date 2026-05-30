@@ -12,6 +12,7 @@ import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicato
 import { Tooltip } from "../Tooltip";
 import type { AllLibrariesDropdownProps } from "./types";
 import { blurAllFocusableElements } from "../../utils/domFocus";
+import { List } from "../icons";
 
 import { filterVisibleLibraries } from "./libraryListDragUtils";
 
@@ -134,7 +135,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
             }
           `}
         >
-          {t("libraryList.sectionLabel")}
+          <List className="w-4 h-4" />
         </button>
       </Tooltip>
 
