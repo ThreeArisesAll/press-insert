@@ -37,3 +37,18 @@
 ## 影响范围
 
 仅影响使用中文（或 emoji 等多字节字符）作为库名的场景。纯英文名称行为不变。
+
+## 全模块一致性审查
+
+审查了所有 `MAX_*` 常量及其对应的 `String::len()` 用法，结论：**仅 `MAX_LIBRARY_NAME` 存在问题，其余全部安全**。
+
+| 常量 | 后端方式 | 状态 |
+|------|---------|------|
+| `MAX_LIBRARY_NAME` | `chars().count()` | ✅ 已修复 |
+| `MAX_TEXT_LENGTH` | `chars().count()` × 8 | ✅ 已一致 |
+| `MAX_TAG_LENGTH` | `chars().count()` × 3 | ✅ 已一致 |
+| `MAX_VARIABLE_NAME_LEN` | `len()` + ASCII 校验 | ✅ 安全 |
+| `MAX_IMAGE/VIDEO/AUDIO_BYTES` | `len()` 字节数 | ✅ 正确 |
+| `MAX_IMPORT/CLIPBOARD_*` | `len()` 字节/Vec | ✅ 正确 |
+| `MAX_TAGS_PER/TOTAL_*` | `len()` Vec 长度 | ✅ 正确 |
+| `PI_TRIGGER_MAX_BUFFER` | `len()` 字节截断 | ⚠️ 仅 ASCII 无影响 |
