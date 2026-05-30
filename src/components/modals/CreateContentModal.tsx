@@ -770,7 +770,7 @@ export function CreateContentModal(): React.JSX.Element {
               type="button"
               onClick={() => setContentType(type)}
               className={[
-                "flex-1 flex items-center justify-center gap-1.5 p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-sm",
+                "flex-1 flex items-center justify-center gap-1.5 p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-sm font-bold",
                 className,
                 contentType === type ? "bg-primary" : "bg-surface hover:bg-surface-variant",
               ]
