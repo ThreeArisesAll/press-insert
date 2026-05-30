@@ -56,6 +56,7 @@
 **/.devcontainer/
 
 # === AI 工具 ===
+**/.claude/worktrees/
 **/.serena/
 **/.sisyphus/
 **/auto-memory/
@@ -99,12 +100,6 @@
 **/playwright-report/
 **/test-results/
 **/playwright/
-
-# === GitHub ===
-**/.github/
-!/.github/
-!/.github/workflows/
-!/.github/workflows/**
 
 # === 文档 ===
 **/INBOX.md

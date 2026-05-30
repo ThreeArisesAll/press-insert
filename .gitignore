@@ -101,12 +101,6 @@
 **/test-results/
 **/playwright/
 
-# === GitHub ===
-**/.github/
-!/.github/
-!/.github/workflows/
-!/.github/workflows/**
-
 # === 文档 ===
 **/INBOX.md
 **/ISSUES.md
