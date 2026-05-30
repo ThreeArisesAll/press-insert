@@ -628,7 +628,7 @@ export function CreateContentModal(): React.JSX.Element {
               <img
                 src={imagePreviewUrl}
                 alt={t("createContent.imagePreview")}
-                className="max-h-24 max-w-full object-contain rounded-[6px]"
+                className="max-h-24 max-w-96 object-contain rounded-[6px]"
               />
             </button>
           )}
@@ -662,7 +662,7 @@ export function CreateContentModal(): React.JSX.Element {
                 muted
                 playsInline
                 preload="metadata"
-                className="max-h-24 max-w-full object-contain rounded-[6px]"
+                className="max-h-24 max-w-96 object-contain rounded-[6px]"
               />
               <span
                 data-testid="create-video-thumbnail-play-icon"
