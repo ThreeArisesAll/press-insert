@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ─── Code quality gates (fast, Node-only) ───────────────────────────────────
+  quality:
+    name: Quality (tsc + test + i18n)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read Node version from package.json
+        id: node-version
+        run: echo "version=$(node -p "require('./package.json').engines.node")" >> $GITHUB_OUTPUT
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.node-version.outputs.version }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Run tests
+        run: npm run test
+
+      - name: i18n key structure check
+        run: npm run i18n:check
+
+      - name: Frontend build
+        run: npm run build
+
+      - name: i18n dead key scan (informational)
+        run: npm run i18n:unused
+        continue-on-error: true
+
+  # ─── Rust compilation check (slower, separate) ─────────────────────────────
+  rust-check:
+    name: Rust cargo check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Install system deps (Tauri)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libxdo-dev
+
+      - name: Cargo check
+        run: cargo check --manifest-path src-tauri/Cargo.toml
+
+  # ─── Release: build installers on tags ─────────────────────────────────────
+  release:
+    name: Release build
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [quality, rust-check]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read Node version from package.json
+        id: node-version
+        run: echo "version=$(node -p "require('./package.json').engines.node")" >> $GITHUB_OUTPUT
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.node-version.outputs.version }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (${{ matrix.os }})
+        run: npm run tauri:build
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: press-insert-${{ matrix.os }}
+          path: src-tauri/target/release/bundle/
+          if-no-files-found: warn
