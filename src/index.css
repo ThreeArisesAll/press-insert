@@ -4,9 +4,9 @@
 
 @layer base {
   :root {
-    --primary: 15 65% 45%;
-    --secondary: 15 65% 55%;
-    --tertiary: 15 65% 65%;
+    --primary: 15 65% 50%;
+    --secondary: 15 65% 60%;
+    --tertiary: 15 65% 70%;
     --destructive: 0 80% 40%;
     --error: 0 70% 45%;
 
@@ -25,9 +25,9 @@
   }
 
   .dark {
-    --primary: 15 65% 45%;
-    --secondary: 15 65% 55%;
-    --tertiary: 15 65% 65%;
+    --primary: 15 65% 50%;
+    --secondary: 15 65% 60%;
+    --tertiary: 15 65% 70%;
     --destructive: 0 80% 40%;
     --error: 0 70% 45%;
 
