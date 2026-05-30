@@ -227,7 +227,8 @@ export const en = {
     title: "Delete Library",
     cannotDeleteTitle: "Cannot Delete",
     clipboardMsg: "Clipboard History is a built-in library and cannot be deleted.",
-    warning: 'You are about to delete the library "{{name}}" and its {{n}} items. This action cannot be undone!',
+    warning:
+      'You are about to delete the library "{{name}}" and its {{n}} items. This action cannot be undone, proceed with caution!',
     confirmPrompt: "Type the library name to confirm deletion:",
     warnPermanent: "Warning: All content in this library will be permanently lost once deleted.",
     cancel: "Cancel",
@@ -236,11 +237,13 @@ export const en = {
   },
 
   clearLibrary: {
-    title: "Clear Library Contents",
-    warning: "This will permanently remove all {{count}} content items from library \"{{name}}\". This action cannot be undone.",
-    confirm: "Clear All",
+    title: "Clear Library",
+    warning:
+      'You are about to delete all {{count}} items in library "{{name}}". This action cannot be undone, proceed with caution!',
+    confirm: "Confirm",
     cancel: "Cancel",
-    success: "Library contents cleared successfully",
+    success: "{{name}} cleared",
+    buttonLabel: "CLEAR LIBRARY",
   },
 
   libraryImportExport: {

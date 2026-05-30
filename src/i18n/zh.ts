@@ -233,11 +233,12 @@ export const zh: I18nMessages = {
   },
 
   clearLibrary: {
-    title: "清空库内容",
-    warning: "此操作将永久删除库 \"{{name}}\" 中的全部 {{count}} 项内容，且无法撤销。",
-    confirm: "全部清空",
+    title: "清空库",
+    warning: "您将删除 {{name}} 库中的全部 {{count}} 项内容，此操作不可撤销，请谨慎操作！",
+    confirm: "确认",
     cancel: "取消",
-    success: "库内容已清空",
+    success: "{{name}} 库已清空",
+    buttonLabel: "清空库",
   },
 
   libraryImportExport: {

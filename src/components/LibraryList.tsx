@@ -402,11 +402,11 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               aria-label={t("clearLibrary.title")}
               onClick={onClearLibrary}
               className="
-                h-10 px-3 rounded-xl text-sm font-semibold perfect-flat transition-colors duration-200
-                border border-border/20 bg-surface text-foreground hover:bg-surface-variant
+                h-10 px-3 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
               "
             >
-              {t("clearLibrary.confirm")}
+              {t("clearLibrary.buttonLabel")}
             </button>
           </Tooltip>
         )}
