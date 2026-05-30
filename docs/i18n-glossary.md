@@ -38,7 +38,7 @@
 | AI Actions | AI 动作 | AI 相关操作面板 |
 | Auto-Space | 自动添加空格 | 组合插入时自动加空格的设置 |
 | Content Preview | 内容预览 | 在 Tooltip 中预览内容/备注 |
-| Force Refresh | 强制刷新 | 强制刷新应用界面 |
+| Force Refresh | 强制刷新应用界面 | 强制刷新应用界面 |
 
 ## 设置项
 

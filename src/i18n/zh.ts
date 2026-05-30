@@ -38,7 +38,7 @@ export const zh: I18nMessages = {
     switchLanguage: "切换语言",
     licenseFree: "免费版",
     licensePro: "专业版",
-    forceRefresh: "强制刷新",
+    forceRefresh: "强制刷新应用界面",
     forceRefreshTooltip: "强制刷新应用界面",
   },
 
