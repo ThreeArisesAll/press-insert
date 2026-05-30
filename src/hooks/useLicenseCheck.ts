@@ -10,16 +10,16 @@ export interface UseLicenseCheckReturn {
   canCreateLibrary: boolean;
   libraryCountText: string;
   showUpgradePrompt: () => void;
-  isPremium: boolean;
+  isPro: boolean;
 }
 
 export const useLicenseCheck = (currentCustomLibraryCount: number): UseLicenseCheckReturn => {
-  const { isPremium } = useLicenseLifecycle();
+  const { isPro } = useLicenseLifecycle();
   const maxFreeLibraries = 1;
 
-  const canCreateLibrary = isPremium || currentCustomLibraryCount < maxFreeLibraries;
+  const canCreateLibrary = isPro || currentCustomLibraryCount < maxFreeLibraries;
 
-  const libraryCountText = isPremium ? "Infinite" : `${currentCustomLibraryCount}/${maxFreeLibraries}`;
+  const libraryCountText = isPro ? "Infinite" : `${currentCustomLibraryCount}/${maxFreeLibraries}`;
 
   const showUpgradePrompt = () => {
     window.dispatchEvent(
@@ -29,7 +29,7 @@ export const useLicenseCheck = (currentCustomLibraryCount: number): UseLicenseCh
     );
   };
 
-  return { canCreateLibrary, libraryCountText, showUpgradePrompt, isPremium };
+  return { canCreateLibrary, libraryCountText, showUpgradePrompt, isPro };
 };
 
 export default useLicenseCheck;

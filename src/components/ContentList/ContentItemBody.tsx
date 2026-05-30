@@ -15,7 +15,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
-import { useIsPremium, useAppStore } from "../../store/useAppStore";
+import { useIsPro, useAppStore } from "../../store/useAppStore";
 import { useNotificationStore } from "../../store";
 import { Star, StarFilled, Edit, Trash, MoveIcon } from "../icons";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
@@ -203,7 +203,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     // Rapid ID 内联编辑
     // ============================================================
 
-    const isPremium = useIsPremium();
+    const isPro = useIsPro();
     const [isEditingRapidId, setIsEditingRapidId] = useState(false);
     const [rapidIdInput, setRapidIdInput] = useState("");
     const rapidIdInputRef = useRef<HTMLInputElement>(null);
@@ -211,13 +211,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const MAX_RAPID_ID = 9007199254740991;
 
     const handleRapidIdClick = useCallback(() => {
-      if (!isPremium) {
+      if (!isPro) {
         useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdProFeature"), type: "info" });
         return;
       }
       setRapidIdInput(String(currentRapidId));
       setIsEditingRapidId(true);
-    }, [isPremium, currentRapidId, t]);
+    }, [isPro, currentRapidId, t]);
 
     const handleRapidIdSubmit = useCallback(async () => {
       const trimmed = rapidIdInput.trim();

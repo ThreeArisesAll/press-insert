@@ -434,7 +434,7 @@ export async function getMachineCode(): Promise<string> {
   return invoke<string>("get_machine_code_command");
 }
 
-export async function checkIsPremium(): Promise<boolean> {
+export async function checkIsPro(): Promise<boolean> {
   return invoke<boolean>("check_is_premium_command");
 }
 

@@ -34,7 +34,7 @@ export interface LibraryImportExportWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
   onImportFinished?: () => void | Promise<void>;
-  isPremiumUser?: boolean;
+  isProUser?: boolean;
 }
 
 function extractErrorMessage(error: unknown, fallback: string): string {
@@ -67,7 +67,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   isOpen,
   onClose,
   onImportFinished,
-  isPremiumUser = true,
+  isProUser = true,
 }) => {
   const { t } = useI18n();
   const [step, setStep] = useState<WizardStep>("select");
@@ -81,7 +81,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   const [error, setError] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<WizardResult | null>(null);
-  const isDataTransferEnabled = isPremiumUser;
+  const isDataTransferEnabled = isProUser;
 
   const resetWizard = useCallback(() => {
     setStep("select");

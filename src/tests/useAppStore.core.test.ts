@@ -13,7 +13,7 @@ vi.mock("../api/license", () => ({
     getLicenseInfo: vi.fn(),
     activateLicense: vi.fn(),
     getMachineCode: vi.fn(),
-    checkIsPremium: vi.fn(),
+    checkIsPro: vi.fn(),
   },
 }));
 
@@ -104,7 +104,7 @@ describe("useAppStore core state transitions", () => {
       inputMode: "normal",
       inputBuffer: "",
       license: null,
-      isPremium: false,
+      isPro: false,
     });
   });
 
@@ -273,7 +273,7 @@ describe("useAppStore core state transitions", () => {
       instance_id: null,
     });
     vi.mocked(licenseApi.getLicenseInfo).mockRejectedValue(new Error("db unavailable"));
-    useAppStore.setState({ license: createLicense(), isPremium: true });
+    useAppStore.setState({ license: createLicense(), isPro: true });
 
     const result = await useAppStore.getState().activateLicense("ABCD1234EFGH5678IJKL9012");
 

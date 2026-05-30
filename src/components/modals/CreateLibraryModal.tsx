@@ -11,7 +11,7 @@ export interface CreateLibraryModalProps {
   onClose: () => void;
   onCreateLibrary: (name: string) => void | Promise<void>;
   customLibraryCount?: number;
-  isPremiumUser?: boolean;
+  isProUser?: boolean;
   maxFreeLibraries?: number;
 }
 
@@ -20,7 +20,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
   onClose,
   onCreateLibrary,
   customLibraryCount = 0,
-  isPremiumUser = false,
+  isProUser = false,
   maxFreeLibraries = 1,
 }) => {
   const { t } = useI18n();
@@ -38,13 +38,13 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       setError(null);
     } else {
       // When opening: if free user and reached library limit, show upgrade prompt
-      if (!isPremiumUser && customLibraryCount >= maxFreeLibraries) {
+      if (!isProUser && customLibraryCount >= maxFreeLibraries) {
         setShowUpgradePrompt(true);
       } else {
         setShowUpgradePrompt(false);
       }
     }
-  }, [isOpen, isPremiumUser, customLibraryCount, maxFreeLibraries]);
+  }, [isOpen, isProUser, customLibraryCount, maxFreeLibraries]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -74,7 +74,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       return;
     }
 
-    if (!isPremiumUser && customLibraryCount >= maxFreeLibraries) {
+    if (!isProUser && customLibraryCount >= maxFreeLibraries) {
       setShowUpgradePrompt(true);
       return;
     }
@@ -135,7 +135,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
               />
               <div className="flex items-center justify-between">
                 <p className="text-xs text-foreground-variant">
-                  {!isPremiumUser && (
+                  {!isProUser && (
                     <>
                       {t("createLibrary.limitMessage", {
                         n: maxFreeLibraries,

@@ -31,7 +31,7 @@ function baseProps(overrides?: Record<string, unknown>) {
     onOpenImportExportWizard: vi.fn(),
     onOpenUserGuide: vi.fn(),
     onOpenLicenseManager: vi.fn(),
-    isPremium: false,
+    isPro: false,
     aiEngineConfig: DEFAULT_AI_ENGINE_CONFIG,
     onAiEngineConfigChange: vi.fn(),
     onValidateAiProvider: vi.fn().mockResolvedValue({ ok: true, latency_ms: 100, error: null }),

@@ -44,7 +44,7 @@ import {
   useTheme,
   applyThemeToDocument,
   useWindowBehavior,
-  useIsPremium,
+  useIsPro,
   useNotificationStore,
   useTemplateVariablesStore,
 } from "./store";
@@ -136,7 +136,7 @@ const App = () => {
 
   const theme = useTheme();
   const windowBehavior = useWindowBehavior();
-  const isPremium = useIsPremium();
+  const isPro = useIsPro();
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
   const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
   const contentItemTooltipEnabled = useAppStore((state) => state.contentItemTooltipEnabled);
@@ -561,9 +561,7 @@ const App = () => {
   const handleClearLibrarySuccess = useCallback(() => {
     if (selectedLibraryId === null) return;
     const appState = useAppStore.getState();
-    const remainingContents = appState.contents.filter(
-      (content) => content.library_id !== selectedLibraryId,
-    );
+    const remainingContents = appState.contents.filter((content) => content.library_id !== selectedLibraryId);
     appState.setContents(remainingContents);
   }, [selectedLibraryId]);
 
@@ -662,7 +660,7 @@ const App = () => {
             autoAppendComboSpace={autoAppendComboSpace}
             contentItemTooltipEnabled={contentItemTooltipEnabled}
             soundEnabled={soundEnabled}
-            isPremium={isPremium}
+            isPro={isPro}
             onThemeChange={handleThemeChange}
             onWindowBehaviorChange={handleWindowBehaviorChange}
             onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
@@ -786,7 +784,7 @@ const App = () => {
                 onOpenImportExportWizard={openImportExportWizard}
                 onOpenUserGuide={handleOpenUserGuide}
                 onOpenLicenseManager={openLicenseManager}
-                isPremium={isPremium}
+                isPro={isPro}
                 aiEngineConfig={aiEngineConfig}
                 onAiEngineConfigChange={handleAiEngineConfigChange}
                 onValidateAiProvider={handleValidateAiProvider}
@@ -810,7 +808,7 @@ const App = () => {
                 onClose={closeCreateLibraryModal}
                 onCreateLibrary={handleCreateLibrary}
                 customLibraryCount={customLibraryCount}
-                isPremiumUser={isPremium}
+                isProUser={isPro}
               />
             )}
 
@@ -852,7 +850,7 @@ const App = () => {
                 isOpen={isImportExportWizardOpen}
                 onClose={closeImportExportWizard}
                 onImportFinished={reloadAllDataAfterImport}
-                isPremiumUser={isPremium}
+                isProUser={isPro}
               />
             )}
 

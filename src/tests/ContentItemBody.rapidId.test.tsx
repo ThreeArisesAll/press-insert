@@ -75,7 +75,7 @@ function commonBodyProps() {
 describe("ContentItemBody Rapid ID inline editing", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAppStore.setState({ isPremium: true });
+    useAppStore.setState({ isPro: true });
     useNotificationStore.setState({ notifications: [] });
   });
 
@@ -112,7 +112,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   });
 
   it("shows Pro feature notification when non-premium user clicks Rapid ID", () => {
-    useAppStore.setState({ isPremium: false });
+    useAppStore.setState({ isPro: false });
 
     const { container } = render(
       <div data-content-id="1">
@@ -554,7 +554,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   });
 
   it("non-premium user cannot enter edit mode", () => {
-    useAppStore.setState({ isPremium: false });
+    useAppStore.setState({ isPro: false });
 
     const { container } = render(
       <div data-content-id="1">

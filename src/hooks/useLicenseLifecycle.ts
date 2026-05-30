@@ -15,7 +15,7 @@ import type { LicenseInfo } from "../types";
 
 export interface UseLicenseLifecycleReturn {
   licenseInfo: LicenseInfo | null;
-  isPremium: boolean;
+  isPro: boolean;
   isLoading: boolean;
   error: string | null;
   isActivationNeeded: boolean;
@@ -29,7 +29,7 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
   const [error, setError] = useState<string | null>(null);
 
   const storeLicense = useAppStore((state) => state.license);
-  const isPremium = useAppStore((state) => state.isPremium);
+  const isPro = useAppStore((state) => state.isPro);
   const refreshLicenseLifecycle = useAppStore((state) => state.refreshLicenseLifecycle);
   const activateStoreLicense = useAppStore((state) => state.activateLicense);
 
@@ -40,7 +40,7 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
 
     return {
       is_active: storeLicense.is_active,
-      is_premium: isPremium,
+      is_premium: isPro,
       license_key: storeLicense.license_key,
       machine_code: storeLicense.machine_code ?? "",
       activated_at: storeLicense.activated_at,
@@ -52,7 +52,7 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
       deactivation_sync_attempts: storeLicense.deactivation_sync_attempts ?? 0,
       last_deactivation_sync_error: storeLicense.last_deactivation_sync_error ?? null,
     };
-  }, [storeLicense, isPremium]);
+  }, [storeLicense, isPro]);
 
   const refreshLicense = useCallback(async () => {
     try {
@@ -116,7 +116,7 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
 
   return {
     licenseInfo,
-    isPremium,
+    isPro,
     isLoading,
     error,
     isActivationNeeded: !isLoading && !licenseInfo?.is_active,

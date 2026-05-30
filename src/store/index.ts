@@ -32,7 +32,7 @@ export {
   useInputMode,
   useInputBuffer,
   useLicense,
-  useIsPremium,
+  useIsPro,
   useLibraryActions,
   useContentActions,
   useUIActions,

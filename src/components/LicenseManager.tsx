@@ -75,7 +75,7 @@ function formatActivationErrorMessage(error: unknown): string {
 export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
   const { t } = useI18n();
   const license = useAppStore((state) => state.license);
-  const isPremium = useAppStore((state) => state.isPremium);
+  const isPro = useAppStore((state) => state.isPro);
   const activateLicense = useAppStore((state) => state.activateLicense);
   const refreshLicenseLifecycle = useAppStore((state) => state.refreshLicenseLifecycle);
 
@@ -170,9 +170,9 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
     <ModalTemplate
       isOpen
       onClose={onClose ?? (() => {})}
-      closeSound={isPremium ? "/sounds/success-3.mp3" : "/sounds/cancel-1.mp3"}
-      onConfirmShortcut={!isPremium ? handleActivate : undefined}
-      isConfirmShortcutDisabled={!isPremium && (isActivating || !licenseKey.trim())}
+      closeSound={isPro ? "/sounds/success-3.mp3" : "/sounds/cancel-1.mp3"}
+      onConfirmShortcut={!isPro ? handleActivate : undefined}
+      isConfirmShortcutDisabled={!isPro && (isActivating || !licenseKey.trim())}
       title={t("license.title")}
       description={t("license.description")}
       maxWidth="md"
@@ -195,7 +195,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
             </div>
           </div>
 
-          {!isPremium && (
+          {!isPro && (
             <div className="space-y-4">
               <input
                 type="text"

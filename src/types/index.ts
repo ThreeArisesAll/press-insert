@@ -173,7 +173,7 @@ export interface AppState {
 
   // License state
   license: License | null;
-  isPremium: boolean;
+  isPro: boolean;
 }
 
 /**

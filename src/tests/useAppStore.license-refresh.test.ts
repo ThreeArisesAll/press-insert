@@ -10,7 +10,7 @@ vi.mock("../api/license", () => {
       getLicenseInfo: vi.fn(),
       activateLicense: vi.fn(),
       getMachineCode: vi.fn(),
-      checkIsPremium: vi.fn(),
+      checkIsPro: vi.fn(),
     },
   };
 });
@@ -55,7 +55,7 @@ describe("useAppStore refreshLicenseLifecycle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useAppStore.setState({ license: createLicense(), isPremium: true });
+    useAppStore.setState({ license: createLicense(), isPro: true });
   });
 
   it("fails closed when getLicenseInfo fails", async () => {
@@ -75,7 +75,7 @@ describe("useAppStore refreshLicenseLifecycle", () => {
 
     const state = useAppStore.getState();
     expect(state.license).toBeNull();
-    expect(state.isPremium).toBe(false);
+    expect(state.isPro).toBe(false);
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });
@@ -97,7 +97,7 @@ describe("useAppStore refreshLicenseLifecycle", () => {
     const state = useAppStore.getState();
     expect(state.license?.validation_status).toBe("pending_deactivation_sync");
     expect(state.license?.deactivation_pending_sync).toBe(true);
-    expect(state.isPremium).toBe(false);
+    expect(state.isPro).toBe(false);
     expect(consoleWarnSpy).toHaveBeenCalled();
     consoleWarnSpy.mockRestore();
   });

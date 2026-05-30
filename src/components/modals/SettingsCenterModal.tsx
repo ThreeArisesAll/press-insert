@@ -56,7 +56,7 @@ export interface SettingsCenterModalProps {
   onOpenImportExportWizard: () => void;
   onOpenUserGuide: () => void;
   onOpenLicenseManager: () => void;
-  isPremium: boolean;
+  isPro: boolean;
   aiEngineConfig: AiEngineConfig;
   onAiEngineConfigChange: (config: AiEngineConfig) => void;
   onValidateAiProvider: (provider: AiEngineConfig["providers"][0]) => Promise<AiValidateProviderResult>;
@@ -98,7 +98,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   onOpenImportExportWizard,
   onOpenUserGuide,
   onOpenLicenseManager,
-  isPremium,
+  isPro,
   aiEngineConfig,
   onAiEngineConfigChange,
   onValidateAiProvider,
@@ -356,7 +356,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               <div className="min-w-0">
                 <p className="text-sm text-foreground">{t("settings.licenseStatus")}</p>
                 <p className="text-xs text-foreground-variant mt-1">
-                  {isPremium ? t("settings.proActive") : t("settings.freePlan")}
+                  {isPro ? t("settings.proActive") : t("settings.freePlan")}
                 </p>
               </div>
               <ModalButton
@@ -366,10 +366,10 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 className="min-w-[128px] shrink-0 whitespace-nowrap px-3 py-2 gap-1 text-xs leading-none !rounded-sm"
                 onClick={handleOpenLicenseManagerFromSettings}
               >
-                {isPremium ?
+                {isPro ?
                   <CrownIcon className="h-4 w-4" />
                 : <KeyIcon className="h-4 w-4" />}
-                {isPremium ? t("settings.viewLicense") : t("settings.activatePro")}
+                {isPro ? t("settings.viewLicense") : t("settings.activatePro")}
               </ModalButton>
             </div>
           </div>

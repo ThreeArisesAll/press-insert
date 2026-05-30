@@ -200,7 +200,7 @@ export function EditContentModal(): React.JSX.Element | null {
   const [previewAudioSrc, setPreviewAudioSrc] = useState<string>("");
   const [rapidIdInput, setRapidIdInput] = useState<string>("");
   const MAX_RAPID_ID = 9007199254740991;
-  const isPremium = useAppStore((state) => state.isPremium);
+  const isPro = useAppStore((state) => state.isPro);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
@@ -450,7 +450,7 @@ export function EditContentModal(): React.JSX.Element | null {
       }
 
       let updatedWithRapidId = updatedWithTags;
-      if (isPremium) {
+      if (isPro) {
         const parsedRapidId = parseInt(rapidIdInput.trim(), 10);
         const currentRapidId = getContentRapidId(editingContent);
         if (
@@ -530,7 +530,7 @@ export function EditContentModal(): React.JSX.Element | null {
     handleClose,
     isDesktopApp,
     rapidIdInput,
-    isPremium,
+    isPro,
   ]);
 
   const displayImagePreviewSrc = resolvePreviewSource(imagePreviewUrl);
@@ -635,7 +635,7 @@ export function EditContentModal(): React.JSX.Element | null {
           <span className="text-sm font-semibold">{editContentTypeLabels[contentType]}</span>
           <span className="ml-auto text-sm text-foreground-variant flex items-center gap-1.5">
             {t("editContent.rapidId")}:
-            {isPremium ?
+            {isPro ?
               <input
                 ref={rapidIdInputRef}
                 type="text"

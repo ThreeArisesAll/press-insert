@@ -22,7 +22,7 @@ export const licenseApi = {
     return invoke<LicenseValidationResult>("validate_license_command");
   },
 
-  checkIsPremium(): Promise<boolean> {
+  checkIsPro(): Promise<boolean> {
     return invoke<boolean>("check_is_premium_command");
   },
 

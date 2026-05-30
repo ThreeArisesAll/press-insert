@@ -184,7 +184,7 @@ interface AppStore {
   // License State
   // ------------------------------------------------------------------------
   license: License | null;
-  isPremium: boolean;
+  isPro: boolean;
 
   // ------------------------------------------------------------------------
   // Library Actions
@@ -230,7 +230,7 @@ interface AppStore {
   // License Actions
   // ------------------------------------------------------------------------
   setLicense: (license: License | null) => void;
-  setIsPremium: (isPremium: boolean) => void;
+  setIsPro: (isPro: boolean) => void;
   refreshLicenseLifecycle: () => Promise<void>;
   activateLicense: (licenseKey: string) => Promise<ActivationResult>;
 
@@ -346,7 +346,7 @@ export const useAppStore = create<AppStore>()(
 
       // License state
       license: null,
-      isPremium: false,
+      isPro: false,
 
       // ====================================================================
       // Library Actions
@@ -458,7 +458,7 @@ export const useAppStore = create<AppStore>()(
 
       setLicense: (license) => set({ license }),
 
-      setIsPremium: (isPremium) => set({ isPremium }),
+      setIsPro: (isPro) => set({ isPro }),
 
       refreshLicenseLifecycle: async () => {
         try {
@@ -469,11 +469,11 @@ export const useAppStore = create<AppStore>()(
 
         try {
           const info = await licenseApi.getLicenseInfo();
-          set({ license: mapLicenseInfoToStoreLicense(info), isPremium: info.is_premium });
+          set({ license: mapLicenseInfoToStoreLicense(info), isPro: info.is_premium });
         } catch (error) {
           const normalizedError = normalizeError(error, "Failed to refresh license info");
           console.error("[useAppStore] Failed to refresh license info:", error);
-          set({ license: null, isPremium: false });
+          set({ license: null, isPro: false });
           throw normalizedError;
         }
       },
@@ -517,7 +517,7 @@ export const useAppStore = create<AppStore>()(
         contentSortMode: state.contentSortMode,
         contentSortDirection: state.contentSortDirection,
         license: state.license,
-        isPremium: state.isPremium,
+        isPro: state.isPro,
         selectedLibraryId: state.selectedLibraryId, // Remember last active library
         ...(isTauriEnvironment() ?
           {}
@@ -605,7 +605,7 @@ export const useLicense = () => useAppStore((state) => state.license);
 /**
  * Get premium status
  */
-export const useIsPremium = () => useAppStore((state) => state.isPremium);
+export const useIsPro = () => useAppStore((state) => state.isPro);
 
 /**
  * Get content sort mode
@@ -676,7 +676,7 @@ export const useInputActions = () =>
 export const useLicenseActions = () =>
   useAppStore((state) => ({
     setLicense: state.setLicense,
-    setIsPremium: state.setIsPremium,
+    setIsPro: state.setIsPro,
     refreshLicenseLifecycle: state.refreshLicenseLifecycle,
     activateLicense: state.activateLicense,
   }));

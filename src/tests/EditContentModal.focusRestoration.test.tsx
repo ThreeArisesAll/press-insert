@@ -38,7 +38,7 @@ const modalState = { isEditContentModalOpen: true, closeEditContentModal, editin
 
 const contentStoreState = { contents: [baseContent], updateContent };
 
-const appStoreState = { updateContent: updateAppContent, isPremium: true };
+const appStoreState = { updateContent: updateAppContent, isPro: true };
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 

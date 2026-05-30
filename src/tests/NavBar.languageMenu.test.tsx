@@ -10,7 +10,7 @@ function createNavBarProps(overrides: Partial<NavBarProps> = {}): NavBarProps {
     autoAppendComboSpace: true,
     contentItemTooltipEnabled: true,
     soundEnabled: true,
-    isPremium: false,
+    isPro: false,
     onThemeChange: vi.fn(),
     onWindowBehaviorChange: vi.fn(),
     onToggleAutoAppendComboSpace: vi.fn(),

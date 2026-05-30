@@ -92,7 +92,7 @@ describe("LibraryImportExportWizardModal", () => {
   });
 
   it("disables import and export actions for free users", async () => {
-    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} isPremiumUser={false} />);
+    render(<LibraryImportExportWizardModal isOpen onClose={vi.fn()} isProUser={false} />);
 
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(

@@ -14,7 +14,7 @@ const mockActivateLicense = vi.fn<(licenseKey: string) => Promise<ActivationResu
 const mockRefreshLicenseLifecycle = vi.fn<() => Promise<void>>();
 
 let mockLicense: License | null = null;
-let mockIsPremium = false;
+let mockIsPro = false;
 
 vi.mock("../api/license", () => ({ licenseApi: { getMachineCode: () => mockGetMachineCode() } }));
 
@@ -24,14 +24,14 @@ vi.mock("../store", () => ({
   useAppStore: (
     selector: (state: {
       license: License | null;
-      isPremium: boolean;
+      isPro: boolean;
       activateLicense: (licenseKey: string) => Promise<ActivationResult>;
       refreshLicenseLifecycle: () => Promise<void>;
     }) => unknown,
   ) =>
     selector({
       license: mockLicense,
-      isPremium: mockIsPremium,
+      isPro: mockIsPro,
       activateLicense: mockActivateLicense,
       refreshLicenseLifecycle: mockRefreshLicenseLifecycle,
     }),
@@ -80,7 +80,7 @@ beforeEach(() => {
     requires_migration: false,
   });
 
-  mockIsPremium = true;
+  mockIsPro = true;
   mockLicense = createLicense();
 });
 
@@ -97,7 +97,7 @@ describe("License lifecycle UI logic", () => {
   });
 
   it("activates once for non-premium users and trims input", async () => {
-    mockIsPremium = false;
+    mockIsPro = false;
     mockLicense = createLicense({ is_active: false, validation_status: "inactive" });
 
     render(<LicenseManager />);
@@ -113,7 +113,7 @@ describe("License lifecycle UI logic", () => {
   });
 
   it("shows failure message when activation request fails", async () => {
-    mockIsPremium = false;
+    mockIsPro = false;
     mockLicense = createLicense({ is_active: false, validation_status: "inactive" });
     mockActivateLicense.mockResolvedValue({
       success: false,
@@ -134,7 +134,7 @@ describe("License lifecycle UI logic", () => {
   });
 
   it("does not duplicate the fallback activation failure message when the request throws", async () => {
-    mockIsPremium = false;
+    mockIsPro = false;
     mockLicense = createLicense({ is_active: false, validation_status: "inactive" });
     mockActivateLicense.mockRejectedValue(new Error("Activation failed."));
 
@@ -150,7 +150,7 @@ describe("License lifecycle UI logic", () => {
   });
 
   it("normalizes a prefixed activation error and preserves the actual reason", async () => {
-    mockIsPremium = false;
+    mockIsPro = false;
     mockLicense = createLicense({ is_active: false, validation_status: "inactive" });
     mockActivateLicense.mockRejectedValue(new Error("Activation failed.: validation failed: license_key not found."));
 
@@ -177,7 +177,7 @@ describe("Create library free-limit regression", () => {
         isOpen
         onClose={onClose}
         onCreateLibrary={onCreateLibrary}
-        isPremiumUser={false}
+        isProUser={false}
         customLibraryCount={0}
         {...overrides}
       />,

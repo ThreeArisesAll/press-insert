@@ -353,7 +353,7 @@ describe("App Escape handling", () => {
         selectedLibraryId: null,
         inputMode: "normal",
         inputBuffer: "",
-        isPremium: false,
+        isPro: false,
         license: null,
       });
       useComboStore.setState({ selectedIds: [] });

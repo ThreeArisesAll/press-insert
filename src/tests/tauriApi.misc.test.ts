@@ -31,7 +31,7 @@ import {
   activateLicense,
   validateLicense,
   getMachineCode,
-  checkIsPremium,
+  checkIsPro,
   // Settings
   getSetting,
   getAutostartEnabled,
@@ -57,9 +57,7 @@ import type { ActivationResult } from "../types";
 
 const mockInvoke = vi.fn();
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
 // ---------------------------------------------------------------------------
 // Clipboard API
@@ -89,9 +87,7 @@ describe("tauri API clipboard operations", () => {
 
     await setClipboardText("new text");
 
-    expect(mockInvoke).toHaveBeenCalledWith("set_clipboard_text", {
-      text: "new text",
-    });
+    expect(mockInvoke).toHaveBeenCalledWith("set_clipboard_text", { text: "new text" });
   });
 
   it("getClipboardImage returns image path when available", async () => {
@@ -225,26 +221,16 @@ describe("tauri API shortcut and insert operations", () => {
 
   describe("copyAndPasteContent", () => {
     it("calls without templateValues when none provided", async () => {
-      mockInvoke.mockResolvedValueOnce({
-        success: true,
-        message: "Pasted",
-        needs_manual_paste: false,
-      });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted", needs_manual_paste: false });
 
       const result = await copyAndPasteContent(42);
 
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", {
-        contentId: 42,
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 42 });
       expect(result.success).toBe(true);
     });
 
     it("passes templateValues when provided", async () => {
-      mockInvoke.mockResolvedValueOnce({
-        success: true,
-        message: "Pasted with values",
-        needs_manual_paste: false,
-      });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted with values", needs_manual_paste: false });
 
       await copyAndPasteContent(42, { name: "Alice", date: "2024-01-01" });
 
@@ -255,18 +241,12 @@ describe("tauri API shortcut and insert operations", () => {
     });
 
     it("passes templateValues when empty object (non-empty keys check)", async () => {
-      mockInvoke.mockResolvedValueOnce({
-        success: true,
-        message: "Pasted",
-        needs_manual_paste: false,
-      });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted", needs_manual_paste: false });
 
       await copyAndPasteContent(42, {});
 
       // Empty object — no keys, so should call without templateValues
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", {
-        contentId: 42,
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 42 });
     });
 
     it("throws on failure", async () => {
@@ -290,9 +270,7 @@ describe("tauri API combo insert operations", () => {
 
     await comboWriteClipboard("combo text");
 
-    expect(mockInvoke).toHaveBeenCalledWith("combo_write_clipboard", {
-      text: "combo text",
-    });
+    expect(mockInvoke).toHaveBeenCalledWith("combo_write_clipboard", { text: "combo text" });
   });
 
   it("comboSimulatePaste triggers paste simulation", async () => {
@@ -305,12 +283,7 @@ describe("tauri API combo insert operations", () => {
 
   describe("comboReturnToPreviousWindow", () => {
     it("returns window info on success", async () => {
-      const info = {
-        window_title: "Terminal",
-        process_name: "cmd.exe",
-        window_handle: "0x123",
-        focus_handle: "0x456",
-      };
+      const info = { window_title: "Terminal", process_name: "cmd.exe", window_handle: "0x123", focus_handle: "0x456" };
       mockInvoke.mockResolvedValueOnce(info);
 
       const result = await comboReturnToPreviousWindow();
@@ -334,26 +307,16 @@ describe("tauri API combo insert operations", () => {
 
   describe("comboPerformInsert", () => {
     it("performs insert without template values", async () => {
-      mockInvoke.mockResolvedValueOnce({
-        success: true,
-        message: "Inserted",
-        needs_manual_paste: false,
-      });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Inserted", needs_manual_paste: false });
 
       const result = await comboPerformInsert("hello");
 
-      expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", {
-        text: "hello",
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", { text: "hello" });
       expect(result.success).toBe(true);
     });
 
     it("passes templateValues when provided", async () => {
-      mockInvoke.mockResolvedValueOnce({
-        success: true,
-        message: "Inserted",
-        needs_manual_paste: false,
-      });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Inserted", needs_manual_paste: false });
 
       await comboPerformInsert("hello {{name}}", { name: "World" });
 
@@ -366,25 +329,15 @@ describe("tauri API combo insert operations", () => {
 
   describe("comboPerformInsertSequence", () => {
     it("passes text parts without templateValues", async () => {
-      mockInvoke.mockResolvedValueOnce({
-        success: true,
-        message: "Sequence done",
-        needs_manual_paste: false,
-      });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Sequence done", needs_manual_paste: false });
 
       await comboPerformInsertSequence([{ kind: "text", text: "Hello" }]);
 
-      expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", {
-        parts: [{ kind: "text", text: "Hello" }],
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", { parts: [{ kind: "text", text: "Hello" }] });
     });
 
     it("passes mixed parts with templateValues", async () => {
-      mockInvoke.mockResolvedValueOnce({
-        success: true,
-        message: "Sequence done",
-        needs_manual_paste: false,
-      });
+      mockInvoke.mockResolvedValueOnce({ success: true, message: "Sequence done", needs_manual_paste: false });
 
       await comboPerformInsertSequence(
         [
@@ -441,15 +394,10 @@ describe("tauri API template operations", () => {
   it("renderTemplateText renders with provided values", async () => {
     mockInvoke.mockResolvedValueOnce("Hello World");
 
-    const result = await renderTemplateText("Hello {{name}}", {
-      name: "World",
-    });
+    const result = await renderTemplateText("Hello {{name}}", { name: "World" });
 
     expect(mockInvoke).toHaveBeenCalledWith("render_template_text", {
-      input: {
-        text: "Hello {{name}}",
-        values: { name: "World" },
-      },
+      input: { text: "Hello {{name}}", values: { name: "World" } },
     });
     expect(result).toBe("Hello World");
   });
@@ -486,11 +434,7 @@ describe("tauri API template operations", () => {
     await resolveDirectInsertTemplateValues("req-1", null, "User cancelled");
 
     expect(mockInvoke).toHaveBeenCalledWith("resolve_pi_direct_insert_template_values", {
-      input: {
-        requestId: "req-1",
-        values: null,
-        error: "User cancelled",
-      },
+      input: { requestId: "req-1", values: null, error: "User cancelled" },
     });
   });
 });
@@ -514,9 +458,7 @@ describe("tauri API license operations", () => {
 
     const response = await activateLicense("XXXX-XXXX-XXXX");
 
-    expect(mockInvoke).toHaveBeenCalledWith("activate_license_command", {
-      licenseKey: "XXXX-XXXX-XXXX",
-    });
+    expect(mockInvoke).toHaveBeenCalledWith("activate_license_command", { licenseKey: "XXXX-XXXX-XXXX" });
     expect(response.success).toBe(true);
   });
 
@@ -567,10 +509,10 @@ describe("tauri API license operations", () => {
     expect(result).toBe("MACHINE-123");
   });
 
-  it("checkIsPremium returns premium status", async () => {
+  it("checkIsPro returns premium status", async () => {
     mockInvoke.mockResolvedValueOnce(true);
 
-    const result = await checkIsPremium();
+    const result = await checkIsPro();
 
     expect(result).toBe(true);
   });
@@ -621,9 +563,7 @@ describe("tauri API settings gaps", () => {
 
     const result = await setAutostartEnabled(true);
 
-    expect(mockInvoke).toHaveBeenCalledWith("set_autostart_enabled", {
-      enabled: true,
-    });
+    expect(mockInvoke).toHaveBeenCalledWith("set_autostart_enabled", { enabled: true });
     expect(result).toBe(true);
   });
 
@@ -632,9 +572,7 @@ describe("tauri API settings gaps", () => {
 
     const result = await setAutostartEnabled(false);
 
-    expect(mockInvoke).toHaveBeenCalledWith("set_autostart_enabled", {
-      enabled: false,
-    });
+    expect(mockInvoke).toHaveBeenCalledWith("set_autostart_enabled", { enabled: false });
     expect(result).toBe(false);
   });
 });
@@ -732,9 +670,7 @@ describe("tauri API AI engine operations", () => {
       const result = await getAiEngineConfig();
 
       expect(result.custom_functions).toHaveLength(1);
-      expect(result.custom_functions[0].variable_defaults).toEqual({
-        text: "default text",
-      });
+      expect(result.custom_functions[0].variable_defaults).toEqual({ text: "default text" });
     });
 
     it("coerces non-object variable_defaults to empty object", async () => {
@@ -805,9 +741,7 @@ describe("tauri API AI engine operations", () => {
       await setAiEngineConfig(DEFAULT_AI_ENGINE_CONFIG);
 
       expect(mockInvoke).toHaveBeenCalledWith("set_ai_engine_config", {
-        input: {
-          raw_json: JSON.stringify(DEFAULT_AI_ENGINE_CONFIG),
-        },
+        input: { raw_json: JSON.stringify(DEFAULT_AI_ENGINE_CONFIG) },
       });
     });
   });
@@ -833,9 +767,7 @@ describe("tauri API AI engine operations", () => {
 
       const result = await startAiTask(sampleInput);
 
-      expect(mockInvoke).toHaveBeenCalledWith("ai_start_task", {
-        input: sampleInput,
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("ai_start_task", { input: sampleInput });
       expect(result.task_id).toBe("task-123");
     });
 
@@ -844,23 +776,15 @@ describe("tauri API AI engine operations", () => {
 
       await cancelAiTask("task-123");
 
-      expect(mockInvoke).toHaveBeenCalledWith("ai_cancel_task", {
-        taskId: "task-123",
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("ai_cancel_task", { taskId: "task-123" });
     });
 
     it("validateAiProvider validates a provider config", async () => {
-      mockInvoke.mockResolvedValueOnce({
-        ok: true,
-        latency_ms: 250,
-        error: null,
-      });
+      mockInvoke.mockResolvedValueOnce({ ok: true, latency_ms: 250, error: null });
 
       const result = await validateAiProvider(sampleInput.provider);
 
-      expect(mockInvoke).toHaveBeenCalledWith("ai_validate_provider", {
-        input: sampleInput.provider,
-      });
+      expect(mockInvoke).toHaveBeenCalledWith("ai_validate_provider", { input: sampleInput.provider });
       expect(result.ok).toBe(true);
     });
 
@@ -910,9 +834,7 @@ describe("tauri API window operations", () => {
 
     await setWindowBehavior("normal");
 
-    expect(mockInvoke).toHaveBeenCalledWith("set_window_behavior", {
-      input: { mode: "normal" },
-    });
+    expect(mockInvoke).toHaveBeenCalledWith("set_window_behavior", { input: { mode: "normal" } });
   });
 
   it("setWindowBehavior sets minimize mode", async () => {
@@ -920,9 +842,7 @@ describe("tauri API window operations", () => {
 
     await setWindowBehavior("minimize");
 
-    expect(mockInvoke).toHaveBeenCalledWith("set_window_behavior", {
-      input: { mode: "minimize" },
-    });
+    expect(mockInvoke).toHaveBeenCalledWith("set_window_behavior", { input: { mode: "minimize" } });
   });
 
   it("setWindowBehavior sets always-on-top mode", async () => {
@@ -930,9 +850,7 @@ describe("tauri API window operations", () => {
 
     await setWindowBehavior("always-on-top");
 
-    expect(mockInvoke).toHaveBeenCalledWith("set_window_behavior", {
-      input: { mode: "always-on-top" },
-    });
+    expect(mockInvoke).toHaveBeenCalledWith("set_window_behavior", { input: { mode: "always-on-top" } });
   });
 });
 
@@ -964,10 +882,7 @@ describe("tauri API data exchange operations", () => {
       const result = await exportCustomLibrariesToFile("/tmp/export.zip");
 
       expect(mockInvoke).toHaveBeenCalledWith("export_custom_libraries_to_file", {
-        input: {
-          file_path: "/tmp/export.zip",
-          missing_image_policy: "strict",
-        },
+        input: { file_path: "/tmp/export.zip", missing_image_policy: "strict" },
       });
       expect(result.library_count).toBe(2);
       expect(result.warnings).toEqual([]);
@@ -992,10 +907,7 @@ describe("tauri API data exchange operations", () => {
       const result = await exportCustomLibrariesToFile("/tmp/export.zip", "best-effort");
 
       expect(mockInvoke).toHaveBeenCalledWith("export_custom_libraries_to_file", {
-        input: {
-          file_path: "/tmp/export.zip",
-          missing_image_policy: "best-effort",
-        },
+        input: { file_path: "/tmp/export.zip", missing_image_policy: "best-effort" },
       });
       expect(result.skipped_image_count).toBe(1);
     });
@@ -1021,15 +933,10 @@ describe("tauri API data exchange operations", () => {
         message: "Valid format",
       });
 
-      const result = await detectImportJsonFormat({
-        fileName: "backup.json",
-      });
+      const result = await detectImportJsonFormat({ fileName: "backup.json" });
 
       expect(mockInvoke).toHaveBeenCalledWith("detect_import_json_format", {
-        input: {
-          file_name: "backup.json",
-          file_data_base64: null,
-        },
+        input: { file_name: "backup.json", file_data_base64: null },
       });
       expect(result.is_supported).toBe(true);
     });
@@ -1047,15 +954,10 @@ describe("tauri API data exchange operations", () => {
         message: "Valid",
       });
 
-      const result = await detectImportJsonFormat({
-        fileDataBase64: "eyJmb28iOiAiYmFyIn0=",
-      });
+      const result = await detectImportJsonFormat({ fileDataBase64: "eyJmb28iOiAiYmFyIn0=" });
 
       expect(mockInvoke).toHaveBeenCalledWith("detect_import_json_format", {
-        input: {
-          file_name: null,
-          file_data_base64: "eyJmb28iOiAiYmFyIn0=",
-        },
+        input: { file_name: null, file_data_base64: "eyJmb28iOiAiYmFyIn0=" },
       });
       expect(result.is_supported).toBe(true);
     });
@@ -1094,11 +996,7 @@ describe("tauri API data exchange operations", () => {
       const result = await importCustomLibrariesJson({ fileName: "import.json" }, "incremental");
 
       expect(mockInvoke).toHaveBeenCalledWith("import_custom_libraries_json", {
-        input: {
-          file_name: "import.json",
-          file_data_base64: null,
-          mode: "incremental",
-        },
+        input: { file_name: "import.json", file_data_base64: null, mode: "incremental" },
       });
       expect(result.mode).toBe("incremental");
     });
@@ -1120,11 +1018,7 @@ describe("tauri API data exchange operations", () => {
       );
 
       expect(mockInvoke).toHaveBeenCalledWith("import_custom_libraries_json", {
-        input: {
-          file_name: "import.json",
-          file_data_base64: "base64data",
-          mode: "overwrite",
-        },
+        input: { file_name: "import.json", file_data_base64: "base64data", mode: "overwrite" },
       });
       expect(result.mode).toBe("overwrite");
     });
@@ -1132,9 +1026,7 @@ describe("tauri API data exchange operations", () => {
     it("throws on import failure", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Invalid file"));
 
-      await expect(
-        importCustomLibrariesJson({ fileName: "bad.json" }, "incremental"),
-      ).rejects.toThrow("Invalid file");
+      await expect(importCustomLibrariesJson({ fileName: "bad.json" }, "incremental")).rejects.toThrow("Invalid file");
     });
   });
 });

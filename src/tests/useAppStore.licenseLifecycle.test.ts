@@ -75,7 +75,7 @@ describe("useAppStore license lifecycle", () => {
   });
 
   describe("refreshLicenseLifecycle", () => {
-    it("updates license and isPremium on successful refresh", async () => {
+    it("updates license and isPro on successful refresh", async () => {
       let thrownError: Error | null = null;
 
       await act(async () => {
@@ -88,7 +88,7 @@ describe("useAppStore license lifecycle", () => {
 
       expect(thrownError).toBeNull();
       expect(useAppStore.getState().license).toEqual(createLicense());
-      expect(useAppStore.getState().isPremium).toBe(true);
+      expect(useAppStore.getState().isPro).toBe(true);
     });
 
     it("handles validateLicense failure gracefully (non-throwing)", async () => {
@@ -126,7 +126,7 @@ describe("useAppStore license lifecycle", () => {
       // normalizeError returns the original Error, not the fallback
       expect(thrownError?.message).toBe("License info fetch failed");
       expect(useAppStore.getState().license).toBeNull();
-      expect(useAppStore.getState().isPremium).toBe(false);
+      expect(useAppStore.getState().isPro).toBe(false);
     });
 
     it("normalizes non-Error failures to Error objects", async () => {
@@ -208,7 +208,7 @@ describe("useAppStore license lifecycle", () => {
       });
 
       expect(useAppStore.getState().license?.is_active).toBe(false);
-      expect(useAppStore.getState().isPremium).toBe(false);
+      expect(useAppStore.getState().isPro).toBe(false);
     });
   });
 
@@ -320,7 +320,7 @@ describe("useAppStore license lifecycle", () => {
     });
   });
 
-  describe("setLicense and setIsPremium", () => {
+  describe("setLicense and setIsPro", () => {
     it("setLicense updates license state", () => {
       const license = createLicense({ license_key: "NEW-KEY" });
 
@@ -343,41 +343,37 @@ describe("useAppStore license lifecycle", () => {
       expect(useAppStore.getState().license).toBeNull();
     });
 
-    it("setIsPremium updates premium state", () => {
+    it("setIsPro updates premium state", () => {
       act(() => {
-        useAppStore.getState().setIsPremium(true);
+        useAppStore.getState().setIsPro(true);
       });
 
-      expect(useAppStore.getState().isPremium).toBe(true);
+      expect(useAppStore.getState().isPro).toBe(true);
 
       act(() => {
-        useAppStore.getState().setIsPremium(false);
+        useAppStore.getState().setIsPro(false);
       });
 
-      expect(useAppStore.getState().isPremium).toBe(false);
+      expect(useAppStore.getState().isPro).toBe(false);
     });
   });
 
   describe("license persistence via partialize", () => {
-    it("license and isPremium are included in persisted state", () => {
+    it("license and isPro are included in persisted state", () => {
       act(() => {
         useAppStore.getState().setLicense(createLicense());
-        useAppStore.getState().setIsPremium(true);
+        useAppStore.getState().setIsPro(true);
       });
 
-      // The partialize function should include license and isPremium
+      // The partialize function should include license and isPro
       const partializeFn = useAppStore.persist.getOptions().partialize;
       const currentState = useAppStore.getState();
 
       // Call partialize with the relevant fields to verify it includes them
-      const partialized = partializeFn?.({
-        ...currentState,
-        license: currentState.license,
-        isPremium: currentState.isPremium,
-      });
+      const partialized = partializeFn?.({ ...currentState, license: currentState.license, isPro: currentState.isPro });
 
       expect(partialized).toHaveProperty("license");
-      expect(partialized).toHaveProperty("isPremium");
+      expect(partialized).toHaveProperty("isPro");
     });
   });
 });
@@ -417,10 +413,7 @@ describe("LicenseManager lifecycle status resolution", () => {
 
   it("prefers offline_grace_expired over is_active check", () => {
     // Even if is_active is true, offline_grace_expired takes precedence
-    const license = createLicense({
-      is_active: true,
-      validation_status: "offline_grace_expired",
-    });
+    const license = createLicense({ is_active: true, validation_status: "offline_grace_expired" });
     expect(resolveLifecycleStatus(license)).toBe("offline_grace_expired");
   });
 });
@@ -440,13 +433,13 @@ describe("License activation error normalization", () => {
 
   it('normalizes "already bound to another device" error', () => {
     expect(normalizeActivationError("License is already bound to another device")).toBe(
-      "This license is already bound to another device. License migration is disabled for this product."
+      "This license is already bound to another device. License migration is disabled for this product.",
     );
   });
 
   it('normalizes "already activated on another device" error', () => {
     expect(normalizeActivationError("This key has already been used on another device")).toBe(
-      "This license is already bound to another device. License migration is disabled for this product."
+      "This license is already bound to another device. License migration is disabled for this product.",
     );
   });
 
@@ -454,14 +447,12 @@ describe("License activation error normalization", () => {
     // The current implementation only normalizes errors containing
     // "another device", "already" + "device", or "bound"
     expect(normalizeActivationError("This license has reached its device limit")).toBe(
-      "This license has reached its device limit"
+      "This license has reached its device limit",
     );
   });
 
   it("passes through unrelated errors unchanged", () => {
-    expect(normalizeActivationError("Invalid license key format")).toBe(
-      "Invalid license key format"
-    );
+    expect(normalizeActivationError("Invalid license key format")).toBe("Invalid license key format");
     expect(normalizeActivationError("License expired")).toBe("License expired");
   });
 });

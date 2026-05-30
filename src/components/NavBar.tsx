@@ -52,7 +52,7 @@ export interface NavBarProps {
   autoAppendComboSpace: boolean;
   contentItemTooltipEnabled: boolean;
   soundEnabled: boolean;
-  isPremium: boolean;
+  isPro: boolean;
   onThemeChange: (theme: ThemeMode) => void;
   onWindowBehaviorChange: (behavior: WindowBehavior) => void;
   onToggleAutoAppendComboSpace: () => void;
@@ -73,7 +73,7 @@ export const NavBar: React.FC<NavBarProps> = ({
   autoAppendComboSpace,
   contentItemTooltipEnabled,
   soundEnabled,
-  isPremium,
+  isPro,
   onThemeChange,
   onWindowBehaviorChange,
   onToggleAutoAppendComboSpace,
@@ -352,7 +352,7 @@ export const NavBar: React.FC<NavBarProps> = ({
           </Tooltip>
         )}
 
-        <Tooltip content={t(isPremium ? "nav.licensePro" : "nav.licenseFree")} placement="bottom">
+        <Tooltip content={t(isPro ? "nav.licensePro" : "nav.licenseFree")} placement="bottom">
           <button
             type="button"
             onClick={onLicenseClick}
@@ -361,7 +361,7 @@ export const NavBar: React.FC<NavBarProps> = ({
             className={`${NAV_ICON_BUTTON_CLASS} text-foreground`}
             aria-label={t("nav.licenseStatus")}
           >
-            {isPremium ?
+            {isPro ?
               <CrownIcon className="w-4 h-4 text-primary" />
             : <KeyIcon className="w-4 h-4" />}
           </button>

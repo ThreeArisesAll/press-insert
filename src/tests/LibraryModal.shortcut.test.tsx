@@ -44,7 +44,7 @@ describe("Library modal shortcuts", () => {
         onClose={onClose}
         onCreateLibrary={vi.fn()}
         customLibraryCount={1}
-        isPremiumUser={false}
+        isProUser={false}
         maxFreeLibraries={1}
       />,
     );
