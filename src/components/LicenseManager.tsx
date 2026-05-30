@@ -5,13 +5,12 @@
  * License migration/deactivation is intentionally disabled for single-device policy.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import ModalTemplate, { ModalButton } from "./modals/common/ModalTemplate";
 import ModalAlert from "./modals/common/ModalAlert";
 import { useI18n } from "../i18n";
 import { useAppStore } from "../store";
 import type { License } from "../types";
-import { playSound } from "../utils/sound";
 
 export interface LicenseManagerProps {
   onClose?: () => void;
@@ -143,15 +142,6 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
     }
   };
 
-  const handleClose = useCallback(() => {
-    if (isPremium) {
-      playSound("/sounds/success-3.mp3");
-    } else {
-      playSound("/sounds/cancel-1.mp3");
-    }
-    onClose?.();
-  }, [isPremium, onClose]);
-
   const lifecycleUI: Record<
     LifecycleStatus,
     { label: string; description: string; containerClass: string; badgeClass: string }
@@ -179,7 +169,8 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
   return (
     <ModalTemplate
       isOpen
-      onClose={handleClose}
+      onClose={onClose ?? (() => {})}
+      closeSound={isPremium ? "/sounds/success-3.mp3" : "/sounds/cancel-1.mp3"}
       onConfirmShortcut={!isPremium ? handleActivate : undefined}
       isConfirmShortcutDisabled={!isPremium && (isActivating || !licenseKey.trim())}
       title={t("license.title")}

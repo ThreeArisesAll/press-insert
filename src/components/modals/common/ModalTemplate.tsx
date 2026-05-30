@@ -31,6 +31,8 @@ export interface ModalTemplateProps {
   isConfirmShortcutDisabled?: boolean;
   onSuccess?: () => void;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
+  /** Override the dismiss sound. Defaults to "/sounds/cancel-1.mp3". */
+  closeSound?: string;
 }
 
 export const ModalTemplate: React.FC<ModalTemplateProps> = ({
@@ -52,12 +54,15 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
   isConfirmShortcutDisabled = false,
   onSuccess,
   onEscapeKeyDown,
+  closeSound,
 }) => {
   const { t } = useI18n();
   const closeAriaLabel = closeAriaLabelProp ?? t("modalTemplate.close");
   const contentRef = useRef<HTMLDivElement | null>(null);
   const cancelJustPlayedRef = useRef(false);
   const wasOpenRef = useRef(false);
+  const closeSoundRef = useRef(closeSound);
+  closeSoundRef.current = closeSound;
   const maxWidthClass = {
     sm: "max-w-sm mx-auto",
     md: "max-w-md mx-auto",
@@ -75,7 +80,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
     }
   }, [isOpen]);
 
-  // Play cancel sound on unmount, unless handleOpenChange already did or
+  // Play close sound on unmount, unless handleOpenChange already did or
   // a success sound was just played by a confirm action.
   useEffect(() => {
     return () => {
@@ -83,14 +88,14 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
       if (!wasOpenRef.current) return;
       const lastSound = getLastPlayedSoundPath();
       if (!lastSound?.includes("success")) {
-        playSound("/sounds/cancel-1.mp3");
+        playSound(closeSoundRef.current ?? "/sounds/cancel-1.mp3");
       }
     };
   }, []);
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
-      playSound("/sounds/cancel-1.mp3");
+      playSound(closeSoundRef.current ?? "/sounds/cancel-1.mp3");
       cancelJustPlayedRef.current = true;
       onClose();
     }
