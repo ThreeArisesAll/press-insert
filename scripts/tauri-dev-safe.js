@@ -8,7 +8,7 @@ const RETRY_DELAY_MS = 1200;
 const DEV_PORT = 1420;
 const WAIT_INTERVAL_MS = 200;
 const WAIT_TIMEOUT_MS = 8000;
-const APP_LOCAL_DATA_DIR = path.join(process.env.LOCALAPPDATA || "", "com.pressinsert.desktop");
+const APP_LOCAL_DATA_DIR = path.join(process.env.LOCALAPPDATA || "", "com.press-insert.desktop");
 const WEBVIEW_DATA_DIR = path.join(APP_LOCAL_DATA_DIR, "EBWebView");
 
 function nowStamp() {

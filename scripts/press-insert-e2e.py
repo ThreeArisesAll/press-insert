@@ -101,7 +101,7 @@ def load_dependencies():
 
 def repo_db_path() -> Path:
     appdata = Path(os.environ["APPDATA"])
-    return appdata / "com.pressinsert.desktop" / "press_insert.db"
+    return appdata / "com.press-insert.desktop" / "press_insert.db"
 
 
 def load_expected_text() -> str:

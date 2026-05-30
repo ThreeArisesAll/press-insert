@@ -20,7 +20,7 @@ const REPO_ROOT = process.cwd();
 const SRC_TAURI_ROOT = path.join(REPO_ROOT, "src-tauri");
 const TARGET_EXE_PATH = path.join(SRC_TAURI_ROOT, "target", "debug", "press-insert.exe");
 const TARGET_EXE_MATCH = TARGET_EXE_PATH.toLowerCase().replaceAll("\\", "/");
-const APP_LOCAL_DATA_DIR = path.join(process.env.LOCALAPPDATA || "", "com.pressinsert.desktop");
+const APP_LOCAL_DATA_DIR = path.join(process.env.LOCALAPPDATA || "", "com.press-insert.desktop");
 
 let viteChild = null;
 let rustChild = null;
