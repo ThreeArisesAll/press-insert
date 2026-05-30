@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { Search, Settings, X } from "./icons";
+import { Search, Filter, X } from "./icons";
 import { Tooltip } from "./Tooltip";
 import { useI18n } from "../i18n";
 import type { SearchContentType, SearchScope } from "../utils/contentSearch";
@@ -139,7 +139,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
       <div className="flex items-center gap-2 min-h-10">
         <div className="relative flex-1 min-w-0">
           <span
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground-variant"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground"
             aria-hidden="true"
           >
             <Search className="w-4 h-4" />
@@ -207,7 +207,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                 )
               }`}
             >
-              <Settings className="w-3.5 h-3.5" />
+              <Filter className="w-3.5 h-3.5" />
               {t("search.filtersShort")}
             </button>
           </Tooltip>
