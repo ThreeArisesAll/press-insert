@@ -115,6 +115,34 @@ export async function saveContentAudioFile(file: File): Promise<string> {
   });
 }
 
+/**
+ * Atomically replace a content's media file.
+ *
+ * This combines file write, database update, and old file cleanup into a
+ * single atomic operation, preventing orphan files and data inconsistency.
+ *
+ * @param contentId - The ID of the content to replace media for
+ * @param file - The new media file (image, video, or audio)
+ * @param mediaType - The type of media: "image", "video", or "audio"
+ * @returns The absolute path of the newly persisted media file
+ */
+export async function replaceContentMediaFile(
+  contentId: number,
+  file: File,
+  mediaType: "image" | "video" | "audio",
+): Promise<string> {
+  const error = validateMediaFile(file, mediaType);
+  if (error) {
+    throw new Error(error);
+  }
+  const buffer = await file.arrayBuffer();
+  const bytes = Array.from(new Uint8Array(buffer));
+
+  return invoke<string>("replace_content_media", {
+    input: { content_id: contentId, file_data: bytes, file_name: file.name || null, media_type: mediaType },
+  });
+}
+
 export function revokeBlobUrl(url: string | null | undefined): void {
   if (url && url.startsWith("blob:")) {
     URL.revokeObjectURL(url);

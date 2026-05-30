@@ -484,6 +484,15 @@ pub struct GetContentsBulkInput {
     pub library_ids: Vec<i64>,
 }
 
+/// Input type for atomically replacing content media
+#[derive(Debug, Deserialize)]
+pub struct ReplaceContentMediaInput {
+    pub content_id: i64,
+    pub file_data: Vec<u8>,
+    pub file_name: Option<String>,
+    pub media_type: String, // "image" | "video" | "audio"
+}
+
 /// Input type for saving license with instance ID
 #[derive(Debug, Deserialize)]
 pub struct SaveLicenseWithInstanceInput {
@@ -715,6 +724,14 @@ pub async fn move_content_to_library(
     input: MoveContentInput,
 ) -> Result<Content, String> {
     content_repository::move_content_to_library(app_handle, input).await
+}
+
+#[tauri::command]
+pub async fn replace_content_media(
+    app_handle: AppHandle,
+    input: ReplaceContentMediaInput,
+) -> Result<String, String> {
+    content_repository::replace_content_media(app_handle, input).await
 }
 
 #[tauri::command]

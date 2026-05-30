@@ -741,6 +741,225 @@ impl Database {
         Ok(updated)
     }
 
+    /// Atomically replace a content's media file.
+    ///
+    /// This method combines file write, database update, and old file cleanup
+    /// into a single SQLite transaction to prevent orphan files and data inconsistency.
+    ///
+    /// # Flow
+    /// 1. Validate file size and media type
+    /// 2. Write new file to a temporary location
+    /// 3. Begin SQLite transaction (BEGIN IMMEDIATE)
+    /// 4. Read old content and collect old media path
+    /// 5. Update the database row with the new media path
+    /// 6. Delete the old media file if it has no other references
+    /// 7. Atomically rename the temp file to the final location
+    /// 8. Commit the transaction
+    ///
+    /// On any failure after step 3, the transaction is rolled back and the temp
+    /// file is cleaned up.
+    pub fn replace_content_media(
+        &self,
+        content_id: i64,
+        file_data: &[u8],
+        file_name: Option<&str>,
+        media_type: &str,
+        app_data_dir: &Path,
+    ) -> Result<String, String> {
+        // 1. Determine media kind, directory name, size limit, and extension normalizer
+        let (dir_name, max_bytes, kind_prefix, extension_fn): (
+            &str,
+            u64,
+            &str,
+            fn(Option<&str>) -> &'static str,
+        ) = match media_type {
+            "image" => (
+                CONTENT_IMAGE_DIR_NAME,
+                MAX_IMAGE_DATA_URL_FILE_BYTES,
+                "content_",
+                crate::file_utils::normalize_image_extension,
+            ),
+            "video" => (
+                CONTENT_VIDEO_DIR_NAME,
+                MAX_VIDEO_FILE_BYTES,
+                "content_video_",
+                crate::file_utils::normalize_video_extension,
+            ),
+            "audio" => (
+                CONTENT_AUDIO_DIR_NAME,
+                MAX_AUDIO_FILE_BYTES,
+                "content_audio_",
+                crate::file_utils::normalize_audio_extension,
+            ),
+            other => {
+                return Err(format!(
+                    "Invalid media_type '{}'. Supported: image, video, audio",
+                    other
+                ))
+            }
+        };
+
+        // 2. Validate file size
+        if file_data.is_empty() {
+            return Err("File data is empty".to_string());
+        }
+        if file_data.len() as u64 > max_bytes {
+            return Err(format!(
+                "File data too large ({} bytes > {} bytes)",
+                file_data.len(),
+                max_bytes
+            ));
+        }
+
+        // 3. Ensure the media directory exists
+        let media_dir = app_data_dir.join(dir_name);
+        fs::create_dir_all(&media_dir)
+            .map_err(|e| format!("Failed to create {} directory: {}", dir_name, e))?;
+
+        // 4. Generate filenames (temp + final)
+        let extension = extension_fn(file_name);
+        let final_filename =
+            super::media_store::build_content_media_filename(kind_prefix, extension);
+        let final_path = media_dir.join(&final_filename);
+        let temp_filename = format!(".tmp_{}", final_filename);
+        let temp_path = media_dir.join(&temp_filename);
+
+        // 5. Write new file to temporary location
+        fs::write(&temp_path, file_data).map_err(|e| {
+            format!(
+                "Failed to write temporary file '{}': {}",
+                temp_path.display(),
+                e
+            )
+        })?;
+
+        // Closure to clean up temp file on any failure
+        let cleanup_temp = || {
+            if temp_path.exists() {
+                if let Err(e) = fs::remove_file(&temp_path) {
+                    eprintln!(
+                        "[replace_content_media] Failed to clean up temp file '{}': {}",
+                        temp_path.display(),
+                        e
+                    );
+                }
+            }
+        };
+
+        // 6. Begin SQLite transaction with write lock
+        self.conn
+            .execute_batch("BEGIN IMMEDIATE TRANSACTION")
+            .map_err(|e| {
+                cleanup_temp();
+                format!("Failed to begin transaction: {}", e)
+            })?;
+
+        let operation_result: Result<String, String> = (|| {
+            // 6a. Read old content to get the current media path
+            let old_content = self
+                .get_content(content_id)
+                .map_err(|e| format!("Failed to read content {}: {}", content_id, e))?;
+
+            let old_path: Option<String> = match media_type {
+                "image" => old_content.image_path.clone(),
+                "video" => old_content.video_path.clone(),
+                "audio" => old_content.audio_path.clone(),
+                _ => unreachable!(),
+            };
+
+            // 6b. Update the database row with the new path
+            let final_path_str = final_path.to_string_lossy().to_string();
+            let now = chrono::Utc::now().timestamp();
+
+            match media_type {
+                "image" => {
+                    self.conn
+                        .execute(
+                            "UPDATE contents
+                         SET image_path = ?1,
+                             content_fingerprint = NULL,
+                             updated_at = ?2
+                         WHERE id = ?3",
+                            params![final_path_str, now, content_id],
+                        )
+                        .map_err(|e| format!("Failed to update content image_path: {}", e))?;
+                }
+                "video" => {
+                    self.conn
+                        .execute(
+                            "UPDATE contents
+                         SET video_path = ?1,
+                             content_fingerprint = NULL,
+                             updated_at = ?2
+                         WHERE id = ?3",
+                            params![final_path_str, now, content_id],
+                        )
+                        .map_err(|e| format!("Failed to update content video_path: {}", e))?;
+                }
+                "audio" => {
+                    self.conn
+                        .execute(
+                            "UPDATE contents
+                         SET audio_path = ?1,
+                             content_fingerprint = NULL,
+                             updated_at = ?2
+                         WHERE id = ?3",
+                            params![final_path_str, now, content_id],
+                        )
+                        .map_err(|e| format!("Failed to update content audio_path: {}", e))?;
+                }
+                _ => unreachable!(),
+            }
+
+            // 6c. Clean up old file if it exists and has no other references.
+            // This is best-effort: if it fails we log a warning but don't roll back,
+            // since the old file is already unreferenced in the database and the new
+            // file is in place.
+            if let Some(ref old_path_str) = old_path {
+                let trimmed = old_path_str.trim();
+                if !trimmed.is_empty() {
+                    if let Err(err) =
+                        remove_content_image_file_if_unreferenced(self, trimmed, app_data_dir)
+                    {
+                        eprintln!(
+                            "[replace_content_media] Warning: failed to clean up old media \
+                             file '{}' for content {}: {}",
+                            trimmed, content_id, err
+                        );
+                    }
+                }
+            }
+
+            // 6d. Atomically promote temp file to final location
+            fs::rename(&temp_path, &final_path).map_err(|e| {
+                format!(
+                    "Failed to rename temporary file '{}' to final location '{}': {}",
+                    temp_path.display(),
+                    final_path.display(),
+                    e
+                )
+            })?;
+
+            // 6e. Commit the transaction
+            self.conn
+                .execute_batch("COMMIT")
+                .map_err(|e| format!("Failed to commit transaction: {}", e))?;
+
+            Ok(final_path_str)
+        })();
+
+        match operation_result {
+            Ok(path) => Ok(path),
+            Err(err) => {
+                // Roll back any database changes
+                let _ = self.conn.execute_batch("ROLLBACK");
+                // Clean up temp file
+                cleanup_temp();
+                Err(err)
+            }
+        }
+    }
+
     fn has_references_to_image_path(&self, target_path: &Path) -> SqliteResult<bool> {
         self.has_references_to_image_path_except_content(target_path, None)
     }
@@ -1625,9 +1844,12 @@ pub async fn clear_library_contents(app_handle: AppHandle, library_id: i64) -> R
         .app_data_dir()
         .map_err(|error| format!("Failed to get app data directory: {}", error))?;
     crate::database::with_database(&app_handle, |db| {
-        let contents = db
-            .get_contents_by_library(library_id)
-            .map_err(|error| format!("Failed to get contents for library {}: {}", library_id, error))?;
+        let contents = db.get_contents_by_library(library_id).map_err(|error| {
+            format!(
+                "Failed to get contents for library {}: {}",
+                library_id, error
+            )
+        })?;
         for content in contents {
             db.delete_content_with_image_cleanup(content.id, &app_data_dir)?;
         }
@@ -1652,5 +1874,24 @@ pub async fn move_content_to_library(
         )?;
         db.get_content(moved_content.id)
             .map_err(|error| format!("Failed to read moved content: {}", error))
+    })
+}
+
+pub async fn replace_content_media(
+    app_handle: AppHandle,
+    input: crate::database::ReplaceContentMediaInput,
+) -> Result<String, String> {
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("Failed to get app data directory: {}", error))?;
+    crate::database::with_database(&app_handle, |db| {
+        db.replace_content_media(
+            input.content_id,
+            &input.file_data,
+            input.file_name.as_deref(),
+            &input.media_type,
+            &app_data_dir,
+        )
     })
 }

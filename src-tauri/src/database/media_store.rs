@@ -20,7 +20,7 @@ pub(super) fn is_allowed_content_image_path(canonical_path: &Path, app_data_dir:
         .any(|allowed_dir| canonical_path.starts_with(allowed_dir))
 }
 
-fn build_content_media_filename(kind: &str, extension: &str) -> String {
+pub(super) fn build_content_media_filename(kind: &str, extension: &str) -> String {
     let timestamp = chrono::Utc::now().timestamp_millis();
     let suffix = CONTENT_IMAGE_FILE_COUNTER.fetch_add(1, Ordering::Relaxed);
     format!("{}{}_{}.{}", kind, timestamp, suffix, extension)

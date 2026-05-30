@@ -259,6 +259,7 @@ fn main() {
             database::delete_content,
             database::clear_library_contents,
             database::move_content_to_library,
+            database::replace_content_media,
             // Settings commands
             database::get_setting,
             database::set_setting,

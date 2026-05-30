@@ -11,12 +11,7 @@ import { MediaContentField } from "./shared/ContentMediaFields";
 import type { Content } from "../../types";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
-import {
-  revokeBlobUrl,
-  saveContentAudioFile,
-  saveContentImageFile,
-  saveContentVideoFile,
-} from "../../utils/contentImage";
+import { revokeBlobUrl, replaceContentMediaFile } from "../../utils/contentImage";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { setContentTags } from "../../api/tauri";
 import { formatTagsInput, parseTagsInput } from "../../utils/tags";
@@ -402,7 +397,7 @@ export function EditContentModal(): React.JSX.Element | null {
       let persistedImagePath = imagePath;
       if (editingContent.content_type === "image" && selectedImageFile) {
         if (isDesktopApp) {
-          persistedImagePath = await saveContentImageFile(selectedImageFile);
+          persistedImagePath = await replaceContentMediaFile(editingContentId, selectedImageFile, "image");
         } else {
           persistedImagePath = imagePreviewUrl;
         }
@@ -410,7 +405,7 @@ export function EditContentModal(): React.JSX.Element | null {
       let persistedVideoPath = videoPath;
       if (editingContent.content_type === "video" && selectedVideoFile) {
         if (isDesktopApp) {
-          persistedVideoPath = await saveContentVideoFile(selectedVideoFile);
+          persistedVideoPath = await replaceContentMediaFile(editingContentId, selectedVideoFile, "video");
         } else {
           persistedVideoPath = selectedVideoFile.name || "video";
         }
@@ -418,7 +413,7 @@ export function EditContentModal(): React.JSX.Element | null {
       let persistedAudioPath = audioPath;
       if (editingContent.content_type === "audio" && selectedAudioFile) {
         if (isDesktopApp) {
-          persistedAudioPath = await saveContentAudioFile(selectedAudioFile);
+          persistedAudioPath = await replaceContentMediaFile(editingContentId, selectedAudioFile, "audio");
         } else {
           persistedAudioPath = selectedAudioFile.name || "audio";
         }
