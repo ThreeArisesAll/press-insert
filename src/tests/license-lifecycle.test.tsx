@@ -88,7 +88,9 @@ describe("License lifecycle UI logic", () => {
     render(<LicenseManager />);
 
     expect(
-      await screen.findByText(/single-device lifetime license\. activate your license to unlock all features/i),
+      await screen.findByText(
+        /single-device lifetime license\. activate press insert pro to unlock all advanced features/i,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("License Status")).toBeInTheDocument();
     expect(screen.getByText("Active")).toBeInTheDocument();
@@ -199,7 +201,7 @@ describe("Create library free-limit regression", () => {
     renderCreateLibraryModal({ customLibraryCount: 1 });
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/free plan library limit/i);
+    expect(alert).toHaveTextContent(/free plan.s library limit/i);
     expect(alert).toHaveClass("border-destructive/20", "bg-destructive/10", "text-destructive");
     expect(screen.queryByLabelText(/library name/i)).not.toBeInTheDocument();
   });

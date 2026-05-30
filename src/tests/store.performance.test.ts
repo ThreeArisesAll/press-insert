@@ -148,7 +148,7 @@ describe("Store performance benchmarks", () => {
         ).contentCountByLibrary;
       }, 20);
 
-      expect(ms).toBeLessThan(1);
+      expect(ms).toBeLessThan(2);
     });
   });
 

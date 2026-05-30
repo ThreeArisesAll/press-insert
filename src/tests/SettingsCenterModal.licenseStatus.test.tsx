@@ -53,7 +53,7 @@ describe("SettingsCenterModal license status action", () => {
     expect(switchElement).toBeInTheDocument();
     expect(switchElement).toHaveAttribute("aria-checked", "true");
 
-    expect(screen.getByText("Play sound cues on key operation successes or failures.")).toBeInTheDocument();
+    expect(screen.getByText("Play notification sounds when key operations succeed or fail.")).toBeInTheDocument();
   });
 
   it("calls onToggleSoundEnabled when the sound effects switch is clicked", () => {

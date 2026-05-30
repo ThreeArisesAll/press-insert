@@ -49,7 +49,7 @@ describe("Library modal shortcuts", () => {
     );
 
     await screen.findByText(
-      "You've reached the free plan library limit. Activate a Pro license to create unlimited libraries.",
+      "You've reached the free plan's library limit. Activate a Pro license to create unlimited libraries.",
     );
 
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Create Library" }), { key: "Enter", ctrlKey: true });
