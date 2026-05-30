@@ -205,6 +205,7 @@ export function EditContentModal(): React.JSX.Element | null {
   const videoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
   const rapidIdInputRef = useRef<HTMLInputElement>(null);
+  const [fileTypeError, setFileTypeError] = useState<string>("");
 
   const editingContent = contents.find((c) => c.id === editingContentId);
 
@@ -280,6 +281,7 @@ export function EditContentModal(): React.JSX.Element | null {
     resetSelectedFiles();
     closeAllPreviewDialogs();
     clearAllFileInputs();
+    setFileTypeError("");
   }, [
     imagePreviewUrl,
     videoPreviewUrl,
@@ -304,13 +306,14 @@ export function EditContentModal(): React.JSX.Element | null {
 
       const error = validateMediaFile(file, "image");
       if (error) {
-        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        setFileTypeError(error);
         e.target.value = "";
         return;
       }
 
       revokeBlobUrl(imagePreviewUrl);
       setImagePreviewUrl(URL.createObjectURL(file));
+      setFileTypeError("");
       setSelectedImageFile(file);
       closeImagePreview();
     },
@@ -326,7 +329,7 @@ export function EditContentModal(): React.JSX.Element | null {
 
       const error = validateMediaFile(file, "video");
       if (error) {
-        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        setFileTypeError(error);
         e.target.value = "";
         return;
       }
@@ -335,6 +338,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setSelectedVideoFile(file);
       setVideoPath(file.name || "video");
       setVideoPreviewUrl(URL.createObjectURL(file));
+      setFileTypeError("");
       closeVideoPreview();
     },
     [videoPreviewUrl, closeVideoPreview],
@@ -349,7 +353,7 @@ export function EditContentModal(): React.JSX.Element | null {
 
       const error = validateMediaFile(file, "audio");
       if (error) {
-        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        setFileTypeError(error);
         e.target.value = "";
         return;
       }
@@ -358,6 +362,7 @@ export function EditContentModal(): React.JSX.Element | null {
       setSelectedAudioFile(file);
       setAudioPath(file.name || "audio");
       setAudioPreviewUrl(URL.createObjectURL(file));
+      setFileTypeError("");
       closeAudioPreview();
     },
     [audioPreviewUrl, closeAudioPreview],
@@ -765,6 +770,7 @@ export function EditContentModal(): React.JSX.Element | null {
                 onNoteChange={setNoteText}
                 notePlaceholder={t("contentMedia.textNotePlaceholder")}
                 autoFocusNoteInput
+                error={fileTypeError}
               />
             )}
 
@@ -815,6 +821,7 @@ export function EditContentModal(): React.JSX.Element | null {
                 onNoteChange={setNoteText}
                 notePlaceholder={t("contentMedia.textNotePlaceholder")}
                 autoFocusNoteInput
+                error={fileTypeError}
               />
             )}
 
@@ -868,6 +875,7 @@ export function EditContentModal(): React.JSX.Element | null {
                 onNoteChange={setNoteText}
                 notePlaceholder={t("contentMedia.textNotePlaceholder")}
                 autoFocusNoteInput
+                error={fileTypeError}
               />
             )}
           </>

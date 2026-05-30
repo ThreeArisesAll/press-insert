@@ -174,6 +174,7 @@ export function CreateContentModal(): React.JSX.Element {
   const latestImagePreviewUrlRef = useRef<string>("");
   const latestVideoPreviewUrlRef = useRef<string>("");
   const latestAudioPreviewUrlRef = useRef<string>("");
+  const [fileTypeError, setFileTypeError] = useState<string>("");
 
   const closeImagePreview = useCallback((): void => {
     setIsImagePreviewDialogOpen(false);
@@ -218,6 +219,7 @@ export function CreateContentModal(): React.JSX.Element {
     setAudioPreviewUrl("");
     closeAllPreviewDialogs();
     clearAllFileInputs();
+    setFileTypeError("");
   }, [imagePreviewUrl, videoPreviewUrl, audioPreviewUrl, closeAllPreviewDialogs, clearAllFileInputs]);
 
   const handleClose = useCallback(() => {
@@ -234,13 +236,14 @@ export function CreateContentModal(): React.JSX.Element {
 
       const error = validateMediaFile(file, "image");
       if (error) {
-        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        setFileTypeError(error);
         e.target.value = "";
         return;
       }
 
       revokeBlobUrl(imagePreviewUrl);
       setImagePreviewUrl(URL.createObjectURL(file));
+      setFileTypeError("");
       setSelectedImageFile(file);
       closeImagePreview();
     },
@@ -313,7 +316,7 @@ export function CreateContentModal(): React.JSX.Element {
 
       const error = validateMediaFile(file, "video");
       if (error) {
-        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        setFileTypeError(error);
         e.target.value = "";
         return;
       }
@@ -321,6 +324,7 @@ export function CreateContentModal(): React.JSX.Element {
       revokeBlobUrl(videoPreviewUrl);
       setSelectedVideoFile(file);
       setVideoPreviewUrl(URL.createObjectURL(file));
+      setFileTypeError("");
       closeVideoPreview();
     },
     [videoPreviewUrl, closeVideoPreview],
@@ -335,7 +339,7 @@ export function CreateContentModal(): React.JSX.Element {
 
       const error = validateMediaFile(file, "audio");
       if (error) {
-        useNotificationStore.getState().enqueue({ message: error, type: "error" });
+        setFileTypeError(error);
         e.target.value = "";
         return;
       }
@@ -343,6 +347,7 @@ export function CreateContentModal(): React.JSX.Element {
       revokeBlobUrl(audioPreviewUrl);
       setSelectedAudioFile(file);
       setAudioPreviewUrl(URL.createObjectURL(file));
+      setFileTypeError("");
       closeAudioPreview();
     },
     [audioPreviewUrl, closeAudioPreview],
@@ -633,6 +638,7 @@ export function CreateContentModal(): React.JSX.Element {
           onNoteChange={setNoteText}
           notePlaceholder={t("contentMedia.textNotePlaceholder")}
           autoFocusNoteInput
+          error={fileTypeError}
         />
       );
     } else if (contentType === "video") {
@@ -683,6 +689,7 @@ export function CreateContentModal(): React.JSX.Element {
           onNoteChange={setNoteText}
           notePlaceholder={t("contentMedia.textNotePlaceholder")}
           autoFocusNoteInput
+          error={fileTypeError}
         />
       );
     } else {
@@ -736,6 +743,7 @@ export function CreateContentModal(): React.JSX.Element {
           onNoteChange={setNoteText}
           notePlaceholder={t("contentMedia.textNotePlaceholder")}
           autoFocusNoteInput
+          error={fileTypeError}
         />
       );
     }

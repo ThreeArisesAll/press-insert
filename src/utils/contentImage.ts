@@ -12,14 +12,63 @@ const MEDIA_SIZE_LIMITS: Record<string, number> = {
   audio: MAX_AUDIO_BYTES,
 };
 
-export function validateMediaFile(
-  file: File,
-  mediaType: "image" | "video" | "audio",
-): string | null {
+/** Known file extensions for each media type, used as MIME type fallback. */
+const IMAGE_EXTENSIONS = new Set([
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".gif",
+  ".bmp",
+  ".webp",
+  ".svg",
+  ".tiff",
+  ".tif",
+  ".ico",
+  ".heic",
+  ".heif",
+  ".avif",
+]);
+
+const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".avi", ".webm", ".mkv", ".wmv", ".flv", ".m4v", ".3gp", ".ogv"]);
+
+const AUDIO_EXTENSIONS = new Set([".mp3", ".wav", ".ogg", ".flac", ".aac", ".m4a", ".wma", ".opus", ".aiff", ".alac"]);
+
+const MEDIA_EXTENSIONS: Record<string, Set<string>> = {
+  image: IMAGE_EXTENSIONS,
+  video: VIDEO_EXTENSIONS,
+  audio: AUDIO_EXTENSIONS,
+};
+
+export function validateMediaFile(file: File, mediaType: "image" | "video" | "audio"): string | null {
   const limit = MEDIA_SIZE_LIMITS[mediaType];
   if (!limit) {
     return null;
   }
+
+  // --- MIME type validation ---
+  const expectedMimePrefix = `${mediaType}/`;
+  const fileType = file.type || "";
+  let typeValid = false;
+
+  if (fileType) {
+    typeValid = fileType.startsWith(expectedMimePrefix);
+  } else {
+    // Fallback: check file extension when MIME type is unavailable
+    // (e.g. files from certain macOS file systems)
+    const fileName = file.name || "";
+    const dotIndex = fileName.lastIndexOf(".");
+    if (dotIndex >= 0) {
+      const ext = fileName.slice(dotIndex).toLowerCase();
+      typeValid = MEDIA_EXTENSIONS[mediaType]?.has(ext) ?? false;
+    }
+  }
+
+  if (!typeValid) {
+    const mediaName = mediaType.charAt(0).toUpperCase() + mediaType.slice(1);
+    const detected = fileType || file.name?.split(".").pop() || "unknown";
+    return `Invalid file type. Expected ${mediaName} file, but received "${detected}".`;
+  }
+
   if (file.size > limit) {
     const sizeMB = (limit / (1024 * 1024)).toFixed(0);
     return `${mediaType.charAt(0).toUpperCase() + mediaType.slice(1)} file is too large. Maximum size is ${sizeMB} MB.`;
@@ -36,10 +85,7 @@ export async function saveContentImageFile(file: File): Promise<string> {
   const bytes = Array.from(new Uint8Array(buffer));
 
   return invoke<string>("save_content_image", {
-    input: {
-      file_name: file.name || null,
-      bytes,
-    } as SaveContentImageInput,
+    input: { file_name: file.name || null, bytes } as SaveContentImageInput,
   });
 }
 
@@ -52,10 +98,7 @@ export async function saveContentVideoFile(file: File): Promise<string> {
   const bytes = Array.from(new Uint8Array(buffer));
 
   return invoke<string>("save_content_video", {
-    input: {
-      file_name: file.name || null,
-      bytes,
-    } as SaveContentImageInput,
+    input: { file_name: file.name || null, bytes } as SaveContentImageInput,
   });
 }
 
@@ -68,10 +111,7 @@ export async function saveContentAudioFile(file: File): Promise<string> {
   const bytes = Array.from(new Uint8Array(buffer));
 
   return invoke<string>("save_content_audio", {
-    input: {
-      file_name: file.name || null,
-      bytes,
-    } as SaveContentImageInput,
+    input: { file_name: file.name || null, bytes } as SaveContentImageInput,
   });
 }
 

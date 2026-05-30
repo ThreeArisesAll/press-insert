@@ -81,6 +81,101 @@ describe("contentImage utils", () => {
       // @ts-expect-error Testing invalid media type
       expect(validateMediaFile(file, "invalid")).toBeNull();
     });
+
+    // --- MIME type validation ---
+
+    it("rejects image with non-image MIME type", () => {
+      const file = new File(["a".repeat(1024)], "test.mp4", { type: "video/mp4" });
+      const result = validateMediaFile(file, "image");
+      expect(result).not.toBeNull();
+      expect(result).toContain("Invalid file type");
+      expect(result).toContain("Expected Image");
+      expect(result).toContain("video/mp4");
+    });
+
+    it("rejects video with non-video MIME type", () => {
+      const file = new File(["a".repeat(1024)], "test.png", { type: "image/png" });
+      const result = validateMediaFile(file, "video");
+      expect(result).not.toBeNull();
+      expect(result).toContain("Invalid file type");
+      expect(result).toContain("Expected Video");
+      expect(result).toContain("image/png");
+    });
+
+    it("rejects audio with non-audio MIME type", () => {
+      const file = new File(["a".repeat(1024)], "test.mp4", { type: "video/mp4" });
+      const result = validateMediaFile(file, "audio");
+      expect(result).not.toBeNull();
+      expect(result).toContain("Invalid file type");
+      expect(result).toContain("Expected Audio");
+      expect(result).toContain("video/mp4");
+    });
+
+    it("rejects non-media file (PDF) when expecting image", () => {
+      const file = new File(["a".repeat(1024)], "doc.pdf", { type: "application/pdf" });
+      const result = validateMediaFile(file, "image");
+      expect(result).not.toBeNull();
+      expect(result).toContain("Invalid file type");
+      expect(result).toContain("application/pdf");
+    });
+
+    // --- Extension fallback (empty file.type) ---
+
+    it("accepts file with empty type but valid image extension", () => {
+      const file = new File(["a".repeat(1024)], "photo.png", { type: "" });
+      Object.defineProperty(file, "size", { value: 100 });
+
+      expect(validateMediaFile(file, "image")).toBeNull();
+    });
+
+    it("accepts file with empty type but valid video extension", () => {
+      const file = new File(["a".repeat(1024)], "clip.mp4", { type: "" });
+      Object.defineProperty(file, "size", { value: 100 });
+
+      expect(validateMediaFile(file, "video")).toBeNull();
+    });
+
+    it("accepts file with empty type but valid audio extension", () => {
+      const file = new File(["a".repeat(1024)], "song.mp3", { type: "" });
+      Object.defineProperty(file, "size", { value: 100 });
+
+      expect(validateMediaFile(file, "audio")).toBeNull();
+    });
+
+    it("rejects file with empty type and wrong extension", () => {
+      const file = new File(["a".repeat(1024)], "doc.pdf", { type: "" });
+      const result = validateMediaFile(file, "image");
+      expect(result).not.toBeNull();
+      expect(result).toContain("Invalid file type");
+      expect(result).toContain("pdf");
+    });
+
+    it("rejects file with empty type and no extension", () => {
+      const file = new File(["a".repeat(1024)], "noextension", { type: "" });
+      const result = validateMediaFile(file, "image");
+      expect(result).not.toBeNull();
+      expect(result).toContain("Invalid file type");
+    });
+
+    it("rejects file with empty type and no name", () => {
+      const file = new File(["a".repeat(1024)], "", { type: "" });
+      const result = validateMediaFile(file, "image");
+      expect(result).not.toBeNull();
+      expect(result).toContain("Invalid file type");
+    });
+
+    // --- MIME check runs before size check ---
+
+    it("rejects wrong MIME type even when file is within size limit", () => {
+      const file = new File(["a"], "test.mp4", { type: "video/mp4" });
+      Object.defineProperty(file, "size", { value: 100 });
+
+      const result = validateMediaFile(file, "image");
+      expect(result).not.toBeNull();
+      expect(result).toContain("Invalid file type");
+      // Must NOT mention size — MIME check should fail first
+      expect(result).not.toContain("too large");
+    });
   });
 
   describe("saveContentImageFile", () => {
@@ -103,6 +198,14 @@ describe("contentImage utils", () => {
 
       expect(invoke).toHaveBeenCalledWith("save_content_image", expect.anything());
       expect(result).toBe(expectedPath);
+    });
+
+    it("throws error for non-image MIME type", async () => {
+      const file = new File(["test content"], "test.mp4", { type: "video/mp4" });
+      Object.defineProperty(file, "size", { value: 100 });
+
+      await expect(saveContentImageFile(file)).rejects.toThrow("Invalid file type");
+      expect(invoke).not.toHaveBeenCalled();
     });
   });
 
@@ -127,6 +230,14 @@ describe("contentImage utils", () => {
       expect(invoke).toHaveBeenCalledWith("save_content_video", expect.anything());
       expect(result).toBe(expectedPath);
     });
+
+    it("throws error for non-video MIME type", async () => {
+      const file = new File(["test content"], "test.png", { type: "image/png" });
+      Object.defineProperty(file, "size", { value: 100 });
+
+      await expect(saveContentVideoFile(file)).rejects.toThrow("Invalid file type");
+      expect(invoke).not.toHaveBeenCalled();
+    });
   });
 
   describe("saveContentAudioFile", () => {
@@ -149,6 +260,14 @@ describe("contentImage utils", () => {
 
       expect(invoke).toHaveBeenCalledWith("save_content_audio", expect.anything());
       expect(result).toBe(expectedPath);
+    });
+
+    it("throws error for non-audio MIME type", async () => {
+      const file = new File(["test content"], "test.mp4", { type: "video/mp4" });
+      Object.defineProperty(file, "size", { value: 100 });
+
+      await expect(saveContentAudioFile(file)).rejects.toThrow("Invalid file type");
+      expect(invoke).not.toHaveBeenCalled();
     });
   });
 

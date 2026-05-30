@@ -18,6 +18,7 @@ type MediaContentFieldProps = {
   onNoteChange: (value: string) => void;
   notePlaceholder: string;
   autoFocusNoteInput?: boolean;
+  error?: string;
 };
 
 export function MediaContentField({
@@ -35,6 +36,7 @@ export function MediaContentField({
   onNoteChange,
   notePlaceholder,
   autoFocusNoteInput = false,
+  error,
 }: MediaContentFieldProps): React.JSX.Element {
   const { t } = useI18n();
   const changeButtonLabel = changeButtonLabelProp ?? t("contentMedia.changeFile");
@@ -63,6 +65,7 @@ export function MediaContentField({
           </span>
         </label>
       }
+      {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-950/30 rounded-lg p-3">{error}</p>}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
