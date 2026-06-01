@@ -11,11 +11,14 @@
  * @module ContentList/dragUtils
  */
 
-import { getEventCoordinates } from "@dnd-kit/utilities";
-import { Content } from "../../types";
-import { AUTO_SCROLL_EDGE_PX, AUTO_SCROLL_MAX_STEP_PX } from "./constants";
-import type { DropLineState, VirtualInsertionPlacement } from "./types";
-import { evaluateStarGroupReorder, resolveDestinationIndexFromInsertion } from "../../utils/contentReorder";
+import { getEventCoordinates } from '@dnd-kit/utilities';
+import { Content } from '../../types';
+import { AUTO_SCROLL_EDGE_PX, AUTO_SCROLL_MAX_STEP_PX } from './constants';
+import type { DropLineState, VirtualInsertionPlacement } from './types';
+import {
+  evaluateStarGroupReorder,
+  resolveDestinationIndexFromInsertion,
+} from '../../utils/contentReorder';
 
 // ============================================================
 // Sortable ID 解析
@@ -30,11 +33,11 @@ import { evaluateStarGroupReorder, resolveDestinationIndexFromInsertion } from "
  * getLibraryIdFromSortableId("invalid") // returns null
  */
 export const getLibraryIdFromSortableId = (sortableId: string | null): number | null => {
-  if (!sortableId || !sortableId.includes("-")) {
+  if (!sortableId || !sortableId.includes('-')) {
     return null;
   }
 
-  const parts = sortableId.split("-");
+  const parts = sortableId.split('-');
   const parsed = Number(parts[parts.length - 1]);
   return Number.isNaN(parsed) ? null : parsed;
 };
@@ -46,7 +49,9 @@ export const getLibraryIdFromSortableId = (sortableId: string | null): number | 
 /**
  * 从 activator event 中获取指针的 Y 坐标
  */
-export const getPointerClientYFromActivatorEvent = (event: Event | null | undefined): number | null => {
+export const getPointerClientYFromActivatorEvent = (
+  event: Event | null | undefined
+): number | null => {
   if (!event) {
     return null;
   }
@@ -62,7 +67,9 @@ export const getPointerClientYFromActivatorEvent = (event: Event | null | undefi
 /**
  * 从 activator event 中获取指针的 X 坐标
  */
-export const getPointerClientXFromActivatorEvent = (event: Event | null | undefined): number | null => {
+export const getPointerClientXFromActivatorEvent = (
+  event: Event | null | undefined
+): number | null => {
   if (!event) {
     return null;
   }
@@ -80,13 +87,13 @@ export const getPointerClientXFromActivatorEvent = (event: Event | null | undefi
  */
 export const getPointerClientYFromMoveEvent = (
   event: Event | null | undefined,
-  deltaY: number | undefined,
+  deltaY: number | undefined
 ): number | null => {
   const baseY = getPointerClientYFromActivatorEvent(event);
   if (baseY == null) {
     return null;
   }
-  if (typeof deltaY !== "number" || Number.isNaN(deltaY)) {
+  if (typeof deltaY !== 'number' || Number.isNaN(deltaY)) {
     return baseY;
   }
   return baseY + deltaY;
@@ -97,13 +104,13 @@ export const getPointerClientYFromMoveEvent = (
  */
 export const getPointerClientXFromMoveEvent = (
   event: Event | null | undefined,
-  deltaX: number | undefined,
+  deltaX: number | undefined
 ): number | null => {
   const baseX = getPointerClientXFromActivatorEvent(event);
   if (baseX == null) {
     return null;
   }
-  if (typeof deltaX !== "number" || Number.isNaN(deltaX)) {
+  if (typeof deltaX !== 'number' || Number.isNaN(deltaX)) {
     return baseX;
   }
   return baseX + deltaX;
@@ -121,7 +128,7 @@ export const getVirtualInsertionPlacementFromPointer = (
   pointerClientY: number | null,
   scrollContainerRect: DOMRect,
   scrollTop: number,
-  insertionOffsets: number[],
+  insertionOffsets: number[]
 ): VirtualInsertionPlacement | null => {
   if (pointerClientY == null) {
     return null;
@@ -169,12 +176,44 @@ export const getVirtualInsertionPlacementFromPointer = (
 // ============================================================
 
 /**
+ * Direction state for auto-scroll, used to dampen the step size right after
+ * the user reverses the auto-scroll direction. WebKit (macOS) carries scroll
+ * momentum after a direction change; without this damping, the next programmed
+ * scrollTop update would either be swallowed or visibly jitter, causing the
+ * drop-line placement to drift away from the cursor.
+ */
+export type AutoScrollDirection = -1 | 0 | 1;
+
+export interface AutoScrollDirectionState {
+  lastNonZeroDirection: AutoScrollDirection;
+  framesSinceReversal: number;
+}
+
+export interface AutoScrollCooldownOptions {
+  /** Number of frames after a direction reversal during which the step is clamped. */
+  cooldownFrames?: number;
+  /** Maximum step (in px) while inside the cooldown window. */
+  cooldownMaxStepPx?: number;
+}
+
+const DEFAULT_REVERSAL_COOLDOWN_FRAMES = 5;
+const DEFAULT_REVERSAL_COOLDOWN_MAX_STEP_PX = 8;
+
+/**
  * 根据指针位置计算自动滚动增量
  * - 指针靠近顶部边缘：向上滚动（负值）
  * - 指针靠近底部边缘：向下滚动（正值）
  * - 中间区域：不滚动
+ * - 当传入 directionState 且与上次非零方向相反时，在 cooldownFrames 帧内将步长
+ *   限制到 cooldownMaxStepPx（默认 8px），避免 macOS WebKit 的反向动量抵消我们
+ *   的 scrollTop 写入。
  */
-export const getAutoScrollDelta = (pointerClientY: number | null, scrollContainerRect: DOMRect): number => {
+export const getAutoScrollDelta = (
+  pointerClientY: number | null,
+  scrollContainerRect: DOMRect,
+  directionState?: AutoScrollDirectionState,
+  cooldownOptions?: AutoScrollCooldownOptions
+): number => {
   if (pointerClientY == null || scrollContainerRect.height <= 0) {
     return 0;
   }
@@ -183,17 +222,33 @@ export const getAutoScrollDelta = (pointerClientY: number | null, scrollContaine
   const distanceToTop = pointerClientY - scrollContainerRect.top;
   const distanceToBottom = scrollContainerRect.bottom - pointerClientY;
 
+  let rawDelta: number;
   if (distanceToTop < edge) {
     const intensity = Math.max(0, Math.min(1, (edge - distanceToTop) / edge));
-    return -Math.max(1, Math.round(intensity * AUTO_SCROLL_MAX_STEP_PX));
-  }
-
-  if (distanceToBottom < edge) {
+    rawDelta = -Math.max(1, Math.round(intensity * AUTO_SCROLL_MAX_STEP_PX));
+  } else if (distanceToBottom < edge) {
     const intensity = Math.max(0, Math.min(1, (edge - distanceToBottom) / edge));
-    return Math.max(1, Math.round(intensity * AUTO_SCROLL_MAX_STEP_PX));
+    rawDelta = Math.max(1, Math.round(intensity * AUTO_SCROLL_MAX_STEP_PX));
+  } else {
+    return 0;
   }
 
-  return 0;
+  if (!directionState || directionState.lastNonZeroDirection === 0) {
+    return rawDelta;
+  }
+
+  const sign = rawDelta > 0 ? 1 : -1;
+  if (sign === directionState.lastNonZeroDirection) {
+    return rawDelta;
+  }
+
+  const cooldownFrames = cooldownOptions?.cooldownFrames ?? DEFAULT_REVERSAL_COOLDOWN_FRAMES;
+  if (directionState.framesSinceReversal >= cooldownFrames) {
+    return rawDelta;
+  }
+
+  const maxStep = cooldownOptions?.cooldownMaxStepPx ?? DEFAULT_REVERSAL_COOLDOWN_MAX_STEP_PX;
+  return sign * Math.min(Math.abs(rawDelta), maxStep);
 };
 
 // ============================================================
@@ -206,7 +261,7 @@ export const getAutoScrollDelta = (pointerClientY: number | null, scrollContaine
 export const getDropLineTopFromInsertionIndex = (
   insertionIndex: number,
   insertionOffsets: number[],
-  currentScrollContainer: HTMLDivElement,
+  currentScrollContainer: HTMLDivElement
 ): number => {
   const clampedIndex = Math.max(0, Math.min(insertionIndex, insertionOffsets.length - 1));
   return insertionOffsets[clampedIndex] - currentScrollContainer.scrollTop;
@@ -227,28 +282,35 @@ export const computeDropLineState = (
   insertionOffsets: number[],
   currentScrollContainer: HTMLDivElement,
   scrollContainerRect: DOMRect,
-  containerRect: DOMRect,
+  containerRect: DOMRect
 ): { dropLine: DropLineState; projectedInsertionIndex: number } | null => {
   const clampedInsertionIndex = Math.max(0, Math.min(insertionIndex, sortedContents.length));
   const destinationIndex = resolveDestinationIndexFromInsertion(
     clampedInsertionIndex,
     activeIndex,
-    sortedContents.length,
+    sortedContents.length
   );
   const reorderEvaluation = evaluateStarGroupReorder(sortedContents, activeIndex, destinationIndex);
   if (!reorderEvaluation) {
     return null;
   }
 
-  const projectedInsertionIndex =
-    reorderEvaluation.blocked ? reorderEvaluation.boundaryInsertionIndex : clampedInsertionIndex;
+  const projectedInsertionIndex = reorderEvaluation.blocked
+    ? reorderEvaluation.boundaryInsertionIndex
+    : clampedInsertionIndex;
 
   const scrollContainerOffsetTop = scrollContainerRect.top - containerRect.top;
   const top =
-    getDropLineTopFromInsertionIndex(projectedInsertionIndex, insertionOffsets, currentScrollContainer) +
-    scrollContainerOffsetTop;
+    getDropLineTopFromInsertionIndex(
+      projectedInsertionIndex,
+      insertionOffsets,
+      currentScrollContainer
+    ) + scrollContainerOffsetTop;
 
-  return { dropLine: { visible: true, top, blocked: reorderEvaluation.blocked }, projectedInsertionIndex };
+  return {
+    dropLine: { visible: true, top, blocked: reorderEvaluation.blocked },
+    projectedInsertionIndex,
+  };
 };
 
 // ============================================================
@@ -268,15 +330,25 @@ export const blurActiveElement = () => {
 /**
  * 获取默认容器类名
  */
-export const getDefaultContainerClassName = (isSelected: boolean, contentType: Content["content_type"]): string => {
-  const base = "relative flex items-center rounded-l-lg rounded-r-none transition-colors duration-200 perfect-flat";
+export const getDefaultContainerClassName = (
+  isSelected: boolean,
+  contentType: Content['content_type']
+): string => {
+  const base =
+    'relative flex items-center rounded-l-lg rounded-r-none transition-colors duration-200 perfect-flat';
   const typeBorder =
-    contentType === "text" ? "border-l-4 border-primary"
-    : contentType === "image" ? "border-l-4 border-tertiary"
-    : contentType === "video" ? "border-l-4 border-tertiary"
-    : contentType === "audio" ? "border-l-4 border-tertiary"
-    : "border-l-4 border-tertiary";
-  const surfaceState = isSelected ? "bg-secondary text-foreground" : "bg-surface hover:bg-surface/80";
+    contentType === 'text'
+      ? 'border-l-4 border-primary'
+      : contentType === 'image'
+        ? 'border-l-4 border-tertiary'
+        : contentType === 'video'
+          ? 'border-l-4 border-tertiary'
+          : contentType === 'audio'
+            ? 'border-l-4 border-tertiary'
+            : 'border-l-4 border-tertiary';
+  const surfaceState = isSelected
+    ? 'bg-secondary text-foreground'
+    : 'bg-surface hover:bg-surface/80';
   return `${base} ${typeBorder} ${surfaceState}`.trim();
 };
 
@@ -284,7 +356,8 @@ export const getDefaultContainerClassName = (isSelected: boolean, contentType: C
  * 获取默认 ID 标签类名
  */
 export const getDefaultIdLabelClassName = (): string => {
-  const base = "flex-shrink-0 flex items-center justify-center rounded-md text-sm font-semibold px-2 py-1 perfect-flat";
+  const base =
+    'flex-shrink-0 flex items-center justify-center rounded-md text-sm font-semibold px-2 py-1 perfect-flat';
   return `${base} bg-background`;
 };
 
@@ -292,7 +365,8 @@ export const getDefaultIdLabelClassName = (): string => {
  * 获取按钮基础类名
  */
 export const getButtonClassName = (isSelected = false): string => {
-  const hoverState =
-    isSelected ? "text-background hover:text-foreground hover:[&_svg]:text-foreground" : "hover:text-primary";
+  const hoverState = isSelected
+    ? 'text-background hover:text-foreground hover:[&_svg]:text-foreground'
+    : 'hover:text-primary';
   return `group flex-shrink-0 p-1 rounded-md transition-all duration-200 bg-transparent ${hoverState} perfect-flat`;
 };
