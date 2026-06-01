@@ -55,7 +55,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
-    font-family: "Outfit Variable", "Outfit", sans-serif;
+    font-family: 'Outfit Variable', 'Outfit', sans-serif;
     scroll-behavior: smooth;
   }
 
@@ -263,6 +263,10 @@
   cursor: pointer !important;
 }
 
+.dragging-cursor-grabbing [data-search-input] {
+  pointer-events: none;
+}
+
 .droppable-zone {
   position: relative;
   border-radius: var(--radius);
@@ -296,7 +300,7 @@
 }
 
 .drag-loading::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   background-color: hsl(var(--background) / 0.8);
@@ -343,7 +347,7 @@
   text-align: center;
 }
 
-.droppable-zone[aria-dropeffect="none"] {
+.droppable-zone[aria-dropeffect='none'] {
   opacity: 0;
 }
 
@@ -443,15 +447,15 @@
   }
 }
 
-[data-content-id]:not([data-selected="true"]):hover {
+[data-content-id]:not([data-selected='true']):hover {
   background-color: hsl(var(--surface-variant) / 0.8);
 }
 
-.content-hover-suppressed [data-content-id]:not([data-selected="true"]):hover {
+.content-hover-suppressed [data-content-id]:not([data-selected='true']):hover {
   background-color: hsl(var(--surface));
 }
 
-[data-is-dragging="true"] {
+[data-is-dragging='true'] {
   opacity: 0.5;
   transition: none;
 }
