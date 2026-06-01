@@ -29,8 +29,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 #[cfg(target_os = "macos")]
 use std::thread;
+use tauri::AppHandle;
 #[cfg(target_os = "macos")]
-use tauri::{AppHandle, Emitter};
+use tauri::Emitter;
 
 // ============================================================
 // FFI declarations — CoreGraphics
