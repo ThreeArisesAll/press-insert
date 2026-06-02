@@ -1,10 +1,7 @@
 {
-  "singleQuote": false,
-  "semi": false,
+  "semi": true,
+  "singleQuote": true,
+  "trailingComma": "es5",
   "tabWidth": 2,
-  "trailingComma": "all",
-  "printWidth": 120,
-  "arrowParens": "always",
-  "experimentalTernaries": true,
-  "objectWrap": "collapse"
+  "printWidth": 100
 }
