@@ -517,7 +517,7 @@ export const en = {
     searchPlaceholder: "Search...",
   },
 
-  libraryItem: { rename: "Rename", delete: "Delete" },
+  libraryItem: { rename: "Rename", delete: "Delete", moveLeft: "Move library left", moveRight: "Move library right" },
 
   settingsPrompts: {
     translation: "Translation",

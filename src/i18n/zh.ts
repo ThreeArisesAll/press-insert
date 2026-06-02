@@ -508,7 +508,7 @@ export const zh: I18nMessages = {
     searchPlaceholder: "搜索...",
   },
 
-  libraryItem: { rename: "重命名", delete: "删除" },
+  libraryItem: { rename: "重命名", delete: "删除", moveLeft: "向左移动库", moveRight: "向右移动库" },
 
   settingsPrompts: {
     translation: "翻译",

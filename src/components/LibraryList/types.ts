@@ -27,6 +27,8 @@ export interface LibraryListProps {
   onRenameLibrary?: (libraryId: string) => void;
   onDeleteLibrary?: (libraryId: string) => void;
   onClearLibrary?: () => void;
+  onMoveLibraryLeft?: (libraryId: string) => void;
+  onMoveLibraryRight?: (libraryId: string) => void;
 }
 
 // ============================================================

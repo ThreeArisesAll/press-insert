@@ -59,6 +59,7 @@ import {
   createLibrary as createLibraryApi,
   updateLibrary as updateLibraryApi,
   deleteLibrary as deleteLibraryApi,
+  reorderLibraries as reorderLibrariesApi,
 } from "./api/tauri";
 import { calculateContentListHeight, MIN_CONTENT_LIST_HEIGHT } from "./utils/contentListLayout";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
@@ -571,6 +572,92 @@ const App = () => {
     clearContentSelectionInStores();
   }, []);
 
+  const handleMoveLibraryLeft = useCallback(
+    async (libraryId: string) => {
+      const libraryIdNum = parseInt(libraryId, 10);
+      const appState = useAppStore.getState();
+      const libraries = appState.libraries;
+
+      // Filter out clipboard history library and sort by position
+      const customLibraries = libraries
+        .filter((lib) => lib.library_type !== "clipboard")
+        .sort((a, b) => a.position - b.position);
+
+      const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
+      if (currentIndex <= 0) return; // Cannot move left if already at first position
+
+      // Swap positions with the library to the left
+      const leftLibrary = customLibraries[currentIndex - 1];
+      const currentLibrary = customLibraries[currentIndex];
+      const newPositionLeft = currentLibrary.position;
+      const newPositionRight = leftLibrary.position;
+
+      try {
+        // Call API to update positions
+        await reorderLibrariesApi([leftLibrary.id, currentLibrary.id]);
+        // Update local state by swapping positions
+        const updatedLibraries = libraries.map((lib) => {
+          if (lib.id === leftLibrary.id) {
+            return { ...lib, position: newPositionLeft };
+          }
+          if (lib.id === currentLibrary.id) {
+            return { ...lib, position: newPositionRight };
+          }
+          return lib;
+        });
+        appState.setLibraries(updatedLibraries);
+      } catch (error) {
+        console.error("Failed to reorder libraries:", error);
+        const message = error instanceof Error ? error.message : String(error);
+        showAppNotice(`Failed to reorder library: ${message}`, "error");
+      }
+    },
+    [showAppNotice],
+  );
+
+  const handleMoveLibraryRight = useCallback(
+    async (libraryId: string) => {
+      const libraryIdNum = parseInt(libraryId, 10);
+      const appState = useAppStore.getState();
+      const libraries = appState.libraries;
+
+      // Filter out clipboard history library and sort by position
+      const customLibraries = libraries
+        .filter((lib) => lib.library_type !== "clipboard")
+        .sort((a, b) => a.position - b.position);
+
+      const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
+      if (currentIndex < 0 || currentIndex >= customLibraries.length - 1) return; // Cannot move right if already at last position
+
+      // Swap positions with the library to the right
+      const rightLibrary = customLibraries[currentIndex + 1];
+      const currentLibrary = customLibraries[currentIndex];
+      const newPositionLeft = rightLibrary.position;
+      const newPositionRight = currentLibrary.position;
+
+      try {
+        // Call API to update positions
+        await reorderLibrariesApi([currentLibrary.id, rightLibrary.id]);
+        // Update local state by swapping positions
+        const updatedLibraries = libraries.map((lib) => {
+          if (lib.id === rightLibrary.id) {
+            return { ...lib, position: newPositionLeft };
+          }
+          if (lib.id === currentLibrary.id) {
+            return { ...lib, position: newPositionRight };
+          }
+          return lib;
+        });
+        appState.setLibraries(updatedLibraries);
+      } catch (error) {
+        console.error("Failed to reorder libraries:", error);
+        const message = error instanceof Error ? error.message : String(error);
+        showAppNotice(`Failed to reorder library: ${message}`, "error");
+      }
+    },
+    [showAppNotice],
+  );
+
   // ========================================================================
   // Render
   // ========================================================================
@@ -617,6 +704,8 @@ const App = () => {
               onRenameLibrary={handleRenameLibraryClick}
               onDeleteLibrary={handleDeleteLibraryClick}
               onClearLibrary={handleClearLibrary}
+              onMoveLibraryLeft={handleMoveLibraryLeft}
+              onMoveLibraryRight={handleMoveLibraryRight}
             />
           </div>
 

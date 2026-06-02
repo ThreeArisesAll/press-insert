@@ -12,7 +12,7 @@ import { useI18n } from "../i18n";
 import { LibraryItem } from "./LibraryItem";
 import { AllLibrariesDropdown } from "./LibraryList/AllLibrariesDropdown";
 import { Tooltip } from "./Tooltip";
-import { Edit, Eraser, Plus, Trash } from "./icons";
+import { ArrowLeft, ArrowRight, Edit, Eraser, Plus, Trash } from "./icons";
 import type { Library, LibraryListProps } from "./LibraryList/types";
 
 export type { Library, LibraryListProps };
@@ -26,6 +26,8 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   onRenameLibrary,
   onDeleteLibrary,
   onClearLibrary,
+  onMoveLibraryLeft,
+  onMoveLibraryRight,
 }) => {
   const { t } = useI18n();
 
@@ -45,6 +47,18 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     const selected = libraries.find((lib) => lib.id === selectedLibraryId);
     return selected?.isClipboardHistory ?? false;
   }, [libraries, selectedLibraryId]);
+
+  const selectedCustomLibraryIndex = useMemo(() => {
+    if (isSelectedLibraryClipboard) return -1;
+    return customLibraries.findIndex((lib) => lib.id === selectedLibraryId);
+  }, [customLibraries, selectedLibraryId, isSelectedLibraryClipboard]);
+
+  const canMoveLibraryLeft = onMoveLibraryLeft && !isSelectedLibraryClipboard && selectedCustomLibraryIndex > 0;
+  const canMoveLibraryRight =
+    onMoveLibraryRight &&
+    !isSelectedLibraryClipboard &&
+    selectedCustomLibraryIndex >= 0 &&
+    selectedCustomLibraryIndex < customLibraries.length - 1;
 
   const syncEdgeFades = useCallback(() => {
     const strip = listStripRef.current;
@@ -226,6 +240,52 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               "
             >
               <Edit className="w-4 h-4" />
+            </button>
+          </Tooltip>
+        )}
+
+        {onMoveLibraryLeft && (
+          <Tooltip content={t("libraryItem.moveLeft")} placement="bottom">
+            <button
+              type="button"
+              aria-label={t("libraryItem.moveLeft")}
+              onClick={() => onMoveLibraryLeft(selectedLibraryId)}
+              disabled={!canMoveLibraryLeft}
+              className={`
+                h-10 px-3 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                flex items-center justify-center
+                border-y border-r border-border/20
+                ${
+                  !canMoveLibraryLeft ?
+                    "bg-surface text-foreground-variant cursor-not-allowed opacity-50"
+                  : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
+                }
+              `}
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          </Tooltip>
+        )}
+
+        {onMoveLibraryRight && (
+          <Tooltip content={t("libraryItem.moveRight")} placement="bottom">
+            <button
+              type="button"
+              aria-label={t("libraryItem.moveRight")}
+              onClick={() => onMoveLibraryRight(selectedLibraryId)}
+              disabled={!canMoveLibraryRight}
+              className={`
+                h-10 px-3 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                flex items-center justify-center
+                border-y border-r border-border/20
+                ${
+                  !canMoveLibraryRight ?
+                    "bg-surface text-foreground-variant cursor-not-allowed opacity-50"
+                  : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
+                }
+              `}
+            >
+              <ArrowRight className="w-4 h-4" />
             </button>
           </Tooltip>
         )}
