@@ -227,7 +227,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           hasFollowingButtons={!!(onRenameLibrary || onClearLibrary || onDeleteLibrary || onCreateLibrary)}
         />
 
-        {onRenameLibrary && !isSelectedLibraryClipboard && (
+        {onRenameLibrary && selectedLibraryId && !isSelectedLibraryClipboard && (
           <Tooltip content={t("libraryItem.rename")} placement="bottom">
             <button
               type="button"
@@ -313,7 +313,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           </Tooltip>
         )}
 
-        {onDeleteLibrary && !isSelectedLibraryClipboard && (
+        {onDeleteLibrary && selectedLibraryId && !isSelectedLibraryClipboard && (
           <Tooltip content={t("libraryItem.delete")} placement="bottom">
             <button
               type="button"
