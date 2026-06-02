@@ -29,6 +29,7 @@ const LEFT_ARROW: CGKeyCode = 123;
 const META_LEFT: CGKeyCode = 55;
 const META_RIGHT: CGKeyCode = 54;
 const RETURN: CGKeyCode = 36;
+const KP_ENTER: CGKeyCode = 76;
 const RIGHT_ARROW: CGKeyCode = 124;
 const SHIFT_LEFT: CGKeyCode = 56;
 const SHIFT_RIGHT: CGKeyCode = 60;
@@ -109,6 +110,7 @@ pub fn code_from_key(key: Key) -> Option<CGKeyCode> {
         Key::MetaLeft => Some(META_LEFT),
         Key::MetaRight => Some(META_RIGHT),
         Key::Return => Some(RETURN),
+        Key::KpReturn => Some(KP_ENTER),
         Key::RightArrow => Some(RIGHT_ARROW),
         Key::ShiftLeft => Some(SHIFT_LEFT),
         Key::ShiftRight => Some(SHIFT_RIGHT),
@@ -193,6 +195,7 @@ pub fn key_from_code(code: CGKeyCode) -> Key {
         META_LEFT => Key::MetaLeft,
         META_RIGHT => Key::MetaRight,
         RETURN => Key::Return,
+        KP_ENTER => Key::KpReturn,
         RIGHT_ARROW => Key::RightArrow,
         SHIFT_LEFT => Key::ShiftLeft,
         SHIFT_RIGHT => Key::ShiftRight,
