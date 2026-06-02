@@ -580,34 +580,23 @@ const App = () => {
       const appState = useAppStore.getState();
       const libraries = appState.libraries;
 
-      // Filter out clipboard history library and sort by position
       const customLibraries = libraries
         .filter((lib) => lib.library_type !== "clipboard")
         .sort((a, b) => a.position - b.position);
 
       const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
-      if (currentIndex <= 0) return; // Cannot move left if already at first position
+      if (currentIndex <= 0) return;
 
-      // Swap positions with the library to the left
-      const leftLibrary = customLibraries[currentIndex - 1];
-      const currentLibrary = customLibraries[currentIndex];
-      // positionFromLeft is what leftLibrary will have after swap (currentLibrary's position)
-      // positionFromCurrent is what currentLibrary will have after swap (leftLibrary's position)
-      const positionFromLeft = currentLibrary.position;
-      const positionFromCurrent = leftLibrary.position;
+      // Swap the current library with the one to its left
+      const reordered = [...customLibraries];
+      [reordered[currentIndex - 1], reordered[currentIndex]] = [reordered[currentIndex], reordered[currentIndex - 1]];
 
       try {
-        // Call API to update positions
-        await reorderLibrariesApi([leftLibrary.id, currentLibrary.id]);
-        // Update local state by swapping positions
+        await reorderLibrariesApi(reordered.map((lib) => lib.id));
         const updatedLibraries = libraries.map((lib) => {
-          if (lib.id === leftLibrary.id) {
-            return { ...lib, position: positionFromLeft };
-          }
-          if (lib.id === currentLibrary.id) {
-            return { ...lib, position: positionFromCurrent };
-          }
-          return lib;
+          if (lib.library_type === "clipboard") return lib;
+          const newIndex = reordered.findIndex((r) => r.id === lib.id);
+          return { ...lib, position: newIndex };
         });
         appState.setLibraries(updatedLibraries);
       } catch (error) {
@@ -627,34 +616,23 @@ const App = () => {
       const appState = useAppStore.getState();
       const libraries = appState.libraries;
 
-      // Filter out clipboard history library and sort by position
       const customLibraries = libraries
         .filter((lib) => lib.library_type !== "clipboard")
         .sort((a, b) => a.position - b.position);
 
       const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
-      if (currentIndex < 0 || currentIndex >= customLibraries.length - 1) return; // Cannot move right if already at last position
+      if (currentIndex < 0 || currentIndex >= customLibraries.length - 1) return;
 
-      // Swap positions with the library to the right
-      const rightLibrary = customLibraries[currentIndex + 1];
-      const currentLibrary = customLibraries[currentIndex];
-      // positionFromRight is what rightLibrary will have after swap (currentLibrary's position)
-      // positionFromCurrent is what currentLibrary will have after swap (rightLibrary's position)
-      const positionFromRight = currentLibrary.position;
-      const positionFromCurrent = rightLibrary.position;
+      // Swap the current library with the one to its right
+      const reordered = [...customLibraries];
+      [reordered[currentIndex], reordered[currentIndex + 1]] = [reordered[currentIndex + 1], reordered[currentIndex]];
 
       try {
-        // Call API to update positions
-        await reorderLibrariesApi([currentLibrary.id, rightLibrary.id]);
-        // Update local state by swapping positions
+        await reorderLibrariesApi(reordered.map((lib) => lib.id));
         const updatedLibraries = libraries.map((lib) => {
-          if (lib.id === rightLibrary.id) {
-            return { ...lib, position: positionFromRight };
-          }
-          if (lib.id === currentLibrary.id) {
-            return { ...lib, position: positionFromCurrent };
-          }
-          return lib;
+          if (lib.library_type === "clipboard") return lib;
+          const newIndex = reordered.findIndex((r) => r.id === lib.id);
+          return { ...lib, position: newIndex };
         });
         appState.setLibraries(updatedLibraries);
       } catch (error) {
