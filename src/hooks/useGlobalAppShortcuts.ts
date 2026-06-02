@@ -7,7 +7,9 @@ import type { Content, Library } from "../types";
 
 function orderLibrariesForDisplay(libraries: Library[]): Library[] {
   const clipboardLibraries = libraries.filter((library) => library.library_type === "clipboard");
-  const customLibraries = libraries.filter((library) => library.library_type !== "clipboard");
+  const customLibraries = libraries
+    .filter((library) => library.library_type !== "clipboard")
+    .sort((a, b) => a.position - b.position);
   return [...clipboardLibraries, ...customLibraries];
 }
 
