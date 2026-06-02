@@ -699,8 +699,14 @@ export const ContentList: React.FC<ContentListProps> = ({
   const pendingAutoScrollDispatchRef = useRef<number | null>(null);
   const intendedScrollTopRef = useRef<number | null>(null);
   const resolveActiveScrollContainer = useCallback(() => {
-    if (scrollContainer?.isConnected) return scrollContainer;
+    if (scrollContainer?.isConnected) {
+      scrollContainer.dataset.contentScroll = "";
+      return scrollContainer;
+    }
     const listElement = listRef.current?.element ?? null;
+    if (listElement?.isConnected) {
+      listElement.dataset.contentScroll = "";
+    }
     return listElement?.isConnected ? listElement : null;
   }, [scrollContainer]);
 
@@ -1749,6 +1755,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         >
           <div
             ref={scrollContainerRef}
+            data-content-scroll
             className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-0.5"
             style={{ height: height }}
           >

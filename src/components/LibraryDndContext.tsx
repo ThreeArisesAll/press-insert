@@ -789,7 +789,13 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
     <DndContext
       sensors={sensors}
       collisionDetection={customCollisionDetection}
-      autoScroll
+      autoScroll={{
+        canScroll: (container: HTMLElement) => {
+          if (isAltPressedRef.current && activeDragType === "content" && "contentScroll" in container.dataset) {
+            return false;
+          }
+        },
+      }}
       onDragStart={(event) => {
         useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
         const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
