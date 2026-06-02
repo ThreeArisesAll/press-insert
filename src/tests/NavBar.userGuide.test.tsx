@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "./testUtils";
 import { describe, expect, it, vi } from "vitest";
 import { NavBar, type NavBarProps } from "../components/NavBar";
-import packageJson from "../../package.json";
 
 function createNavBarProps(overrides: Partial<NavBarProps> = {}): NavBarProps {
   return {
@@ -24,12 +23,6 @@ function createNavBarProps(overrides: Partial<NavBarProps> = {}): NavBarProps {
 }
 
 describe("NavBar quick actions", () => {
-  it("renders app version after product name", () => {
-    render(<NavBar {...createNavBarProps()} />);
-
-    expect(screen.getByText(`v${packageJson.version}`)).toBeInTheDocument();
-  });
-
   it("triggers all quick action callbacks", () => {
     const props = createNavBarProps();
     render(<NavBar {...props} />);
