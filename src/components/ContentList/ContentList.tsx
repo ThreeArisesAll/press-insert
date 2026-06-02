@@ -485,6 +485,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     if (!dragPreview.activeSortableId) {
       autoScrollDirectionRef.current.lastNonZeroDirection = 0;
       autoScrollDirectionRef.current.framesSinceReversal = 0;
+      intendedScrollTopRef.current = null;
       if (pendingAutoScrollDispatchRef.current !== null) {
         cancelAnimationFrame(pendingAutoScrollDispatchRef.current);
         pendingAutoScrollDispatchRef.current = null;
@@ -772,6 +773,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   // write path. We cancel it on drag end so the dispatch never lands on a
   // stale element after the user releases the drag.
   const pendingAutoScrollDispatchRef = useRef<number | null>(null);
+  const intendedScrollTopRef = useRef<number | null>(null);
   const resolveActiveScrollContainer = useCallback(() => {
     if (scrollContainer?.isConnected) return scrollContainer;
     const listElement = listRef.current?.element ?? null;
@@ -997,6 +999,15 @@ export const ContentList: React.FC<ContentListProps> = ({
     const pointerClientY = currentDragPreview.pointerClientY;
     let scrollContainerRect = currentScrollContainer.getBoundingClientRect();
     const directionState = autoScrollDirectionRef.current;
+
+    const actualScrollTop = currentScrollContainer.scrollTop;
+    const intendedScrollTop = intendedScrollTopRef.current;
+    if (intendedScrollTop !== null && Math.abs(actualScrollTop - intendedScrollTop) > 0.5) {
+      currentScrollContainer.scrollTop = intendedScrollTop;
+      void currentScrollContainer.offsetHeight;
+    }
+
+    const baseScrollTop = intendedScrollTop ?? actualScrollTop;
     const autoScrollDelta = getAutoScrollDelta(pointerClientY, scrollContainerRect, directionState);
     let autoScrollApplied = false;
     if (autoScrollDelta !== 0) {
@@ -1004,34 +1015,15 @@ export const ContentList: React.FC<ContentListProps> = ({
         0,
         currentScrollContainer.scrollHeight - currentScrollContainer.clientHeight
       );
-      const nextScrollTop = Math.max(
-        0,
-        Math.min(currentScrollContainer.scrollTop + autoScrollDelta, maxScrollTop)
-      );
-      if (nextScrollTop !== currentScrollContainer.scrollTop) {
-        // Use scrollTo({ behavior: 'auto' }) instead of assigning scrollTop
-        // directly so macOS WebKit applies the change synchronously and
-        // synchronously updates the cached layout. This is what keeps the
-        // post-scroll getBoundingClientRect() (used to place the drop line)
-        // consistent with the value we just wrote.
+      const nextScrollTop = Math.max(0, Math.min(baseScrollTop + autoScrollDelta, maxScrollTop));
+      if (nextScrollTop !== baseScrollTop) {
         if (typeof currentScrollContainer.scrollTo === 'function') {
           currentScrollContainer.scrollTo({ top: nextScrollTop, behavior: 'auto' });
         } else {
           currentScrollContainer.scrollTop = nextScrollTop;
         }
-        // Force a layout flush so that reading offsetHeight (or any layout
-        // property) below returns a value that already reflects the new
-        // scrollTop. Chromium will usually flush on its own; WebKit will not.
         void currentScrollContainer.offsetHeight;
-        // Dispatch a synthetic scroll event so react-window re-evaluates the
-        // rendered window. WebKit merges/throttles back-to-back scroll
-        // notifications, which is why the virtual list can lag the cursor on
-        // macOS during rapid auto-scroll direction changes. We schedule the
-        // dispatch through rAF so the listener (which re-runs
-        // computeAndApplyDropLine) does not fire synchronously from within
-        // the auto-scroll write and re-enter the auto-scroll branch. The
-        // frame id is tracked so we can cancel the dispatch on drag end
-        // before it lands on a stale element.
+        intendedScrollTopRef.current = nextScrollTop;
         if (pendingAutoScrollDispatchRef.current !== null) {
           cancelAnimationFrame(pendingAutoScrollDispatchRef.current);
         }
@@ -1039,9 +1031,6 @@ export const ContentList: React.FC<ContentListProps> = ({
           pendingAutoScrollDispatchRef.current = null;
           currentScrollContainer.dispatchEvent(new Event('scroll'));
         });
-        // Re-read the rect AFTER the scroll write so the drop line placement
-        // uses a layout that already accounts for the new scrollTop, instead
-        // of the stale rect captured before the write.
         scrollContainerRect = currentScrollContainer.getBoundingClientRect();
         autoScrollApplied = true;
       }
@@ -1053,6 +1042,9 @@ export const ContentList: React.FC<ContentListProps> = ({
       directionState.lastNonZeroDirection = sign;
     } else {
       directionState.framesSinceReversal += 1;
+      if (intendedScrollTopRef.current !== null) {
+        intendedScrollTopRef.current = currentScrollContainer.scrollTop;
+      }
     }
 
     const activeIndex = sortableIdToIndex.get(activeSortableId);

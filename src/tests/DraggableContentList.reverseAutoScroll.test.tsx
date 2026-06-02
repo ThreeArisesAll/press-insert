@@ -141,6 +141,7 @@ describe('ContentList - reverse auto-scroll on macOS WebKit', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     latestMonitorCallbacks = null;
     useContentStore.setState({ selectedContentId: null });
     useModalStore.getState().closeAllModals();
@@ -371,5 +372,104 @@ describe('ContentList - reverse auto-scroll on macOS WebKit', () => {
     } else {
       expect(deltas.some((d) => d < 0)).toBe(true);
     }
+  });
+
+  it('corrects scrollTop drift by writing back the intended value when the DOM has diverged', () => {
+    const { scrollableList } = mountList();
+    const counters = installCounters(scrollableList);
+    vi.spyOn(scrollableList, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 320,
+      bottom: 720,
+      width: 320,
+      height: 720,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    const MAX_SCROLL = 200;
+    let internalScrollTop = 0;
+    const writes: number[] = [];
+    Object.defineProperty(scrollableList, 'scrollTop', {
+      configurable: true,
+      get: () => internalScrollTop,
+      set: (value: number) => {
+        const clamped = Math.min(value, MAX_SCROLL);
+        writes.push(clamped);
+        internalScrollTop = clamped;
+      },
+    });
+
+    startDrag();
+    act(() => {
+      latestMonitorCallbacks?.onDragMove?.({
+        active: { id: '1-1', data: { current: { type: 'content', libraryId: 1 } } },
+        over: { id: '2-1' },
+        activatorEvent: new MouseEvent('mousemove', { clientY: 180 }),
+        delta: { x: 0, y: 600 },
+      });
+    });
+
+    const intendedBeforeDrift = writes[writes.length - 1] ?? 0;
+    internalScrollTop = intendedBeforeDrift + 5;
+
+    act(() => {
+      scrollableList.dispatchEvent(new Event('scroll'));
+    });
+
+    const correctionWrites = writes.filter((w) => w === intendedBeforeDrift);
+    expect(correctionWrites.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('uses the intended scrollTop as the computation base instead of the drifted DOM value', () => {
+    const { scrollableList } = mountList();
+    const counters = installCounters(scrollableList);
+    vi.spyOn(scrollableList, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 320,
+      bottom: 720,
+      width: 320,
+      height: 720,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    const MAX_SCROLL = 200;
+    let internalScrollTop = 0;
+    const writes: number[] = [];
+    Object.defineProperty(scrollableList, 'scrollTop', {
+      configurable: true,
+      get: () => internalScrollTop,
+      set: (value: number) => {
+        const clamped = Math.min(value, MAX_SCROLL);
+        writes.push(clamped);
+        internalScrollTop = clamped;
+      },
+    });
+
+    startDrag();
+    act(() => {
+      latestMonitorCallbacks?.onDragMove?.({
+        active: { id: '1-1', data: { current: { type: 'content', libraryId: 1 } } },
+        over: { id: '2-1' },
+        activatorEvent: new MouseEvent('mousemove', { clientY: 180 }),
+        delta: { x: 0, y: 600 },
+      });
+    });
+
+    const intendedAfterFirstScroll = writes[writes.length - 1] ?? 0;
+    internalScrollTop = intendedAfterFirstScroll + 10;
+
+    act(() => {
+      scrollableList.dispatchEvent(new Event('scroll'));
+    });
+
+    const lastWrite = writes[writes.length - 1] ?? 0;
+    expect(lastWrite).toBeLessThan(internalScrollTop + 22);
+    expect(lastWrite).toBeGreaterThan(intendedAfterFirstScroll - 22);
   });
 });

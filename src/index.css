@@ -175,6 +175,7 @@
   .scrollbar-hide {
     scrollbar-width: none;
     -ms-overflow-style: none;
+    overscroll-behavior-y: none;
   }
 
   .scrollbar-hide::-webkit-scrollbar {
