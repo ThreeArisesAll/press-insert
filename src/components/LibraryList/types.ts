@@ -39,5 +39,5 @@ export interface AllLibrariesDropdownProps {
   selectedLibraryId: string;
   onToggle: () => void;
   onSelectLibrary: (libraryId: string) => void;
-  onCreateLibrary?: () => void;
+  hasFollowingButtons?: boolean;
 }

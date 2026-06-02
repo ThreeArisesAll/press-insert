@@ -12,7 +12,7 @@ import { useI18n } from "../i18n";
 import { LibraryItem } from "./LibraryItem";
 import { AllLibrariesDropdown } from "./LibraryList/AllLibrariesDropdown";
 import { Tooltip } from "./Tooltip";
-import { Eraser, Plus } from "./icons";
+import { Edit, Eraser, Plus, Trash } from "./icons";
 import type { Library, LibraryListProps } from "./LibraryList/types";
 
 export type { Library, LibraryListProps };
@@ -40,6 +40,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const isSelectedLibraryEmpty = useMemo(() => {
     const selected = libraries.find((lib) => lib.id === selectedLibraryId);
     return !selected || selected.contentCount === 0;
+  }, [libraries, selectedLibraryId]);
+  const isSelectedLibraryClipboard = useMemo(() => {
+    const selected = libraries.find((lib) => lib.id === selectedLibraryId);
+    return selected?.isClipboardHistory ?? false;
   }, [libraries, selectedLibraryId]);
 
   const syncEdgeFades = useCallback(() => {
@@ -193,8 +197,6 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 isSelected={selectedLibraryId === library.id}
                 onSelect={() => onSelectLibrary(library.id)}
                 onContextMenu={(e) => onLibraryContextMenu?.(library.id, e)}
-                onRename={() => onRenameLibrary?.(library.id)}
-                onDelete={() => onDeleteLibrary?.(library.id)}
               />
             ))}
           </div>
@@ -208,8 +210,25 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           selectedLibraryId={selectedLibraryId}
           onToggle={handleToggleAllLibrariesMenu}
           onSelectLibrary={onSelectLibrary}
-          onCreateLibrary={onCreateLibrary}
+          hasFollowingButtons={!!(onRenameLibrary || onClearLibrary || onDeleteLibrary || onCreateLibrary)}
         />
+
+        {onRenameLibrary && !isSelectedLibraryClipboard && (
+          <Tooltip content={t("libraryItem.rename")} placement="bottom">
+            <button
+              type="button"
+              aria-label={t("libraryItem.rename")}
+              onClick={() => onRenameLibrary(selectedLibraryId)}
+              className="
+                h-10 px-3 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                flex items-center justify-center
+                border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
+              "
+            >
+              <Edit className="w-4 h-4" />
+            </button>
+          </Tooltip>
+        )}
 
         {onClearLibrary && (
           <Tooltip content={t("clearLibrary.title")} placement="bottom">
@@ -230,6 +249,23 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               `}
             >
               <Eraser className="w-4 h-4" />
+            </button>
+          </Tooltip>
+        )}
+
+        {onDeleteLibrary && !isSelectedLibraryClipboard && (
+          <Tooltip content={t("libraryItem.delete")} placement="bottom">
+            <button
+              type="button"
+              aria-label={t("libraryItem.delete")}
+              onClick={() => onDeleteLibrary(selectedLibraryId)}
+              className="
+                h-10 px-3 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                flex items-center justify-center
+                border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
+              "
+            >
+              <Trash className="w-4 h-4" />
             </button>
           </Tooltip>
         )}

@@ -125,18 +125,11 @@ describe("LibraryItem styling", () => {
   // ============================================================
 
   describe("action button transitions preserved", () => {
-    it("edit button retains transition-colors duration-200 for hover effect", () => {
-      render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected onSelect={vi.fn()} onRename={vi.fn()} />);
+    it("action buttons are no longer rendered in LibraryItem (moved to LibraryList)", () => {
+      render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected onSelect={vi.fn()} />);
 
-      const editButton = screen.getByRole("button", { name: /rename/i });
-      expect(editButton).toHaveClass("transition-colors", "duration-200");
-    });
-
-    it("delete button retains transition-colors duration-200 for hover effect", () => {
-      render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected onSelect={vi.fn()} onDelete={vi.fn()} />);
-
-      const deleteButton = screen.getByRole("button", { name: /delete/i });
-      expect(deleteButton).toHaveClass("transition-colors", "duration-200");
+      expect(screen.queryByRole("button", { name: /rename/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
     });
   });
 
@@ -236,27 +229,12 @@ describe("LibraryItem styling", () => {
 
     it("action buttons do not bubble to onSelect", () => {
       const onSelect = vi.fn();
-      const onRename = vi.fn();
-      const onDelete = vi.fn();
 
-      render(
-        <LibraryItem
-          id="1"
-          name="Library A"
-          contentCount={3}
-          isSelected
-          onSelect={onSelect}
-          onRename={onRename}
-          onDelete={onDelete}
-        />,
-      );
+      render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected onSelect={onSelect} />);
 
-      fireEvent.click(screen.getByRole("button", { name: /rename/i }));
-      fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-
-      expect(onRename).toHaveBeenCalledTimes(1);
-      expect(onDelete).toHaveBeenCalledTimes(1);
-      expect(onSelect).not.toHaveBeenCalled();
+      // Action buttons have been moved to LibraryList; verify no inline buttons exist
+      expect(screen.queryByRole("button", { name: /rename/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
     });
 
     it("context menu callback fires on right-click", () => {
@@ -292,16 +270,7 @@ describe("LibraryItem styling", () => {
     });
 
     it("does not render action buttons on unselected item", () => {
-      render(
-        <LibraryItem
-          id="1"
-          name="Library A"
-          contentCount={3}
-          isSelected={false}
-          onSelect={vi.fn()}
-          onRename={vi.fn()}
-        />,
-      );
+      render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected={false} onSelect={vi.fn()} />);
 
       expect(screen.queryByRole("button", { name: /rename/i })).not.toBeInTheDocument();
     });
@@ -315,8 +284,6 @@ describe("LibraryItem styling", () => {
           isSelected
           isClipboardHistory
           onSelect={vi.fn()}
-          onRename={vi.fn()}
-          onDelete={vi.fn()}
         />,
       );
 

@@ -29,7 +29,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
   selectedLibraryId,
   onToggle,
   onSelectLibrary,
-  onCreateLibrary,
+  hasFollowingButtons = false,
 }) => {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
@@ -132,7 +132,7 @@ export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
           onClick={onToggle}
           className={`
             h-10 px-3 ${
-              onCreateLibrary ? "rounded-l-xl" : "rounded-xl"
+              hasFollowingButtons ? "rounded-l-xl" : "rounded-xl"
             } text-sm font-semibold perfect-flat transition-colors duration-200
             flex items-center justify-center
             border border-border/20

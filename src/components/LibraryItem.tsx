@@ -1,6 +1,4 @@
 import React from "react";
-import { Edit, Trash } from "./icons";
-import { Tooltip } from "./Tooltip";
 import { useI18n } from "../i18n";
 import { truncateLibraryName } from "../utils/textTruncation";
 
@@ -13,8 +11,6 @@ export interface LibraryItemProps {
   disableHoverStyle?: boolean;
   onSelect: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
-  onRename?: () => void;
-  onDelete?: () => void;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -31,8 +27,6 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
   disableHoverStyle = false,
   onSelect,
   onContextMenu,
-  onRename,
-  onDelete,
   className = "",
   style = {},
 }) => {
@@ -99,39 +93,6 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
         )}
         <span>{isClipboardHistory ? t("libraryList.clipboardName") : truncateLibraryName(name)}</span>
         <span className="text-xs">({contentCount})</span>
-        {/* Action buttons - Only show when selected and not clipboard library */}
-        {isSelected && !isClipboardHistory && (
-          <div className="flex items-center gap-1">
-            {onRename && (
-              <Tooltip content={t("libraryItem.rename")}>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onRename();
-                  }}
-                  className="ml-1 hover:text-foreground transition-colors duration-200 perfect-flat"
-                  aria-label={t("libraryItem.rename")}
-                >
-                  <Edit className="w-3.5 h-3.5" />
-                </button>
-              </Tooltip>
-            )}
-            {onDelete && (
-              <Tooltip content={t("libraryItem.delete")}>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDelete();
-                  }}
-                  className="hover:text-foreground transition-colors duration-200 perfect-flat"
-                  aria-label={t("libraryItem.delete")}
-                >
-                  <Trash className="w-3.5 h-3.5" />
-                </button>
-              </Tooltip>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );
