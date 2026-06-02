@@ -784,12 +784,12 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
     },
     [isExplicitLibraryTargetId, parseLibraryTargetId],
   );
-  const shouldDisableAutoScroll = activeDragType === "content" && isAltPressed;
 
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={customCollisionDetection}
+      autoScroll
       onDragStart={(event) => {
         useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
         const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
@@ -824,7 +824,6 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         setActiveDragType(null);
         setDraggingCursor(false);
       }}
-      autoScroll={!shouldDisableAutoScroll}
       modifiers={[
         // Keep drag movement scoped to the nearest scrollable container while
         // still allowing DnD Kit to auto-scroll that container at the edges.
