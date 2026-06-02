@@ -12,27 +12,25 @@ interface ProjectedLibraryReorderStoreState {
   getProjectedLibraryReorderPlacement: () => ProjectedLibraryReorderPlacement | null;
 }
 
-export const useProjectedLibraryReorderStore = create<ProjectedLibraryReorderStoreState>(
-  (set, get) => ({
-    placement: null,
-    setProjectedLibraryReorderPlacement: (placement) => {
-      const current = get().placement;
-      if (
-        current &&
-        current.activeLibraryId === placement.activeLibraryId &&
-        current.insertionIndex === placement.insertionIndex
-      ) {
-        return;
-      }
+export const useProjectedLibraryReorderStore = create<ProjectedLibraryReorderStoreState>((set, get) => ({
+  placement: null,
+  setProjectedLibraryReorderPlacement: (placement) => {
+    const current = get().placement;
+    if (
+      current &&
+      current.activeLibraryId === placement.activeLibraryId &&
+      current.insertionIndex === placement.insertionIndex
+    ) {
+      return;
+    }
 
-      set({ placement });
-    },
-    clearProjectedLibraryReorderPlacement: () => {
-      if (get().placement === null) {
-        return;
-      }
-      set({ placement: null });
-    },
-    getProjectedLibraryReorderPlacement: () => get().placement,
-  }),
-);
+    set({ placement });
+  },
+  clearProjectedLibraryReorderPlacement: () => {
+    if (get().placement === null) {
+      return;
+    }
+    set({ placement: null });
+  },
+  getProjectedLibraryReorderPlacement: () => get().placement,
+}));

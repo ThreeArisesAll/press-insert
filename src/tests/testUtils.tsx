@@ -16,10 +16,7 @@ import React from "react";
 import { render as rtlRender, type RenderOptions, type RenderResult } from "@testing-library/react";
 import { I18nProvider } from "../i18n/I18nProvider";
 
-export function render(
-  ui: React.ReactElement,
-  options?: Omit<RenderOptions, "wrapper">,
-): RenderResult {
+export function render(ui: React.ReactElement, options?: Omit<RenderOptions, "wrapper">): RenderResult {
   return rtlRender(ui, { ...options, wrapper: I18nProvider });
 }
 

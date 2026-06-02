@@ -1,16 +1,13 @@
-import { useCallback } from 'react';
-import { useGlobalKeydown, stopGlobalKeydownDispatch } from './useGlobalKeydown';
-import { useAppStore, useModalStore, useContentStore } from '../store';
-import {
-  clearContentSelectionInStores,
-  selectAllContentInStores,
-} from '../store/selectedContentSync';
-import { shouldIgnoreKeyboardTarget } from '../utils/keyboardTarget';
-import type { Content, Library } from '../types';
+import { useCallback } from "react";
+import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
+import { useAppStore, useModalStore, useContentStore } from "../store";
+import { clearContentSelectionInStores, selectAllContentInStores } from "../store/selectedContentSync";
+import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
+import type { Content, Library } from "../types";
 
 function orderLibrariesForDisplay(libraries: Library[]): Library[] {
-  const clipboardLibraries = libraries.filter((library) => library.library_type === 'clipboard');
-  const customLibraries = libraries.filter((library) => library.library_type !== 'clipboard');
+  const clipboardLibraries = libraries.filter((library) => library.library_type === "clipboard");
+  const customLibraries = libraries.filter((library) => library.library_type !== "clipboard");
   return [...clipboardLibraries, ...customLibraries];
 }
 
@@ -56,7 +53,7 @@ export function useGlobalAppShortcuts({
   // Global keyboard handler
   const handleGlobalKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         if (handleEscapeKey()) {
           event.preventDefault();
         }
@@ -66,22 +63,20 @@ export function useGlobalAppShortcuts({
       if (useModalStore.getState().isAnyModalOpen()) return;
 
       const target = event.target as HTMLElement | null;
-      const isEditableTarget = shouldIgnoreKeyboardTarget(target, {
-        blockedTags: ['INPUT', 'TEXTAREA', 'SELECT'],
-      });
+      const isEditableTarget = shouldIgnoreKeyboardTarget(target, { blockedTags: ["INPUT", "TEXTAREA", "SELECT"] });
       const normalizedKey = event.key.length === 1 ? event.key.toLowerCase() : event.key;
 
       if (isEditableTarget) return;
 
       // Cmd/Ctrl + Shift + N → new library
-      if ((event.metaKey || event.ctrlKey) && event.shiftKey && normalizedKey === 'n') {
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && normalizedKey === "n") {
         event.preventDefault();
         openCreateLibraryModal();
         return;
       }
 
       // Cmd/Ctrl + N → new content
-      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === 'n') {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === "n") {
         event.preventDefault();
         const currentSelectedLibraryId = useAppStore.getState().selectedLibraryId;
         if (currentSelectedLibraryId !== null) {
@@ -91,30 +86,30 @@ export function useGlobalAppShortcuts({
       }
 
       // Ctrl/Cmd + L → toggle libraries menu
-      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === 'l') {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === "l") {
         event.preventDefault();
-        window.dispatchEvent(new CustomEvent('libraries-menu:toggle'));
+        window.dispatchEvent(new CustomEvent("libraries-menu:toggle"));
         return;
       }
 
       // Ctrl/Cmd + A → select all content in current view
-      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === 'a') {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === "a") {
         event.preventDefault();
         if (isSearchActive) {
           const searchResultIds = sortedSearchResults.map((c) => c.id);
           if (searchResultIds.length > 0) {
-            selectAllContentInStores(searchResultIds, 'search-results');
+            selectAllContentInStores(searchResultIds, "search-results");
           }
         } else {
           if (currentLibraryContentIds.length > 0) {
-            selectAllContentInStores(currentLibraryContentIds, 'content-list');
+            selectAllContentInStores(currentLibraryContentIds, "content-list");
           }
         }
         return;
       }
 
       // Arrow navigation between libraries
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
         stopGlobalKeydownDispatch(event);
 
@@ -126,22 +121,19 @@ export function useGlobalAppShortcuts({
 
         const currentIndex = stateLibraries.findIndex((lib) => lib.id === currentSelectedId);
         const newIndex =
-          currentIndex === -1
-            ? event.key === 'ArrowRight'
-              ? 0
-              : stateLibraries.length - 1
-            : event.key === 'ArrowRight'
-              ? (currentIndex + 1) % stateLibraries.length
-              : (currentIndex - 1 + stateLibraries.length) % stateLibraries.length;
+          currentIndex === -1 ?
+            event.key === "ArrowRight" ?
+              0
+            : stateLibraries.length - 1
+          : event.key === "ArrowRight" ? (currentIndex + 1) % stateLibraries.length
+          : (currentIndex - 1 + stateLibraries.length) % stateLibraries.length;
 
         const nextLibraryId = stateLibraries[newIndex].id;
         state.setSelectedLibraryId(nextLibraryId);
         clearContentSelectionInStores();
 
         requestAnimationFrame(() => {
-          const libraryButton = document.querySelector(
-            `[data-library-item="${nextLibraryId}"]`
-          ) as HTMLElement | null;
+          const libraryButton = document.querySelector(`[data-library-item="${nextLibraryId}"]`) as HTMLElement | null;
           libraryButton?.focus();
         });
       }
@@ -153,7 +145,7 @@ export function useGlobalAppShortcuts({
       isSearchActive,
       sortedSearchResults,
       currentLibraryContentIds,
-    ]
+    ],
   );
 
   useGlobalKeydown(handleGlobalKeyDown, { priority: 10 });

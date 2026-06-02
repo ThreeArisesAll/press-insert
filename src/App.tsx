@@ -1,35 +1,35 @@
-import React, { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { invoke } from "@tauri-apps/api/core"
-import { useI18n } from "./i18n"
-import { NavBar } from "./components/NavBar"
-import { LibraryList } from "./components/LibraryList"
-import { ContentList } from "./components/ContentList"
-import { LicenseManager, NotificationCenter } from "./components"
-import { SearchPanel } from "./components/SearchPanel"
-import { SortModeSelector } from "./components/ContentList/SortModeSelector"
-import { SortDirectionToggle } from "./components/ContentList/SortDirectionToggle"
-import { EmptyState } from "./components/EmptyState"
-import { ErrorBoundary } from "./components/ErrorBoundary"
-import { LoadingState } from "./components/LoadingState"
-import { LibraryDndContext } from "./components/LibraryDndContext"
-import { CreateContentButton } from "./components/CreateContentButton"
-import { InputIndicator } from "./components/InputIndicator"
-import { ComboIndicator } from "./components/ComboIndicator"
-import { useQuickInsert } from "./hooks/useQuickInsert"
-import { useComboInsert } from "./hooks/useComboInsert"
-import { useAiEngineConfig } from "./hooks/useAiEngineConfig"
-import { useAppInitialization } from "./hooks/useAppInitialization"
-import { useContentSearch } from "./hooks/useContentSearch"
-import { useDataLoader } from "./hooks/useDataLoader"
-import { useDesktopSettings } from "./hooks/useDesktopSettings"
-import { useLibraryRefresh } from "./hooks/useLibraryRefresh"
-import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync"
-import { useQuickInsertKeyHandler } from "./hooks/useQuickInsertKeyHandler"
-import { useInsertTimingLog } from "./hooks/useInsertTimingLog"
-import { useUserGuidePreference } from "./hooks/useUserGuidePreference"
-import { useGlobalAppShortcuts } from "./hooks/useGlobalAppShortcuts"
-import { useEscKeyInterceptor } from "./hooks/useEscKeyInterceptor"
-import { useTauriEventListener } from "./hooks/useTauriEventListener"
+import React, { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useI18n } from "./i18n";
+import { NavBar } from "./components/NavBar";
+import { LibraryList } from "./components/LibraryList";
+import { ContentList } from "./components/ContentList";
+import { LicenseManager, NotificationCenter } from "./components";
+import { SearchPanel } from "./components/SearchPanel";
+import { SortModeSelector } from "./components/ContentList/SortModeSelector";
+import { SortDirectionToggle } from "./components/ContentList/SortDirectionToggle";
+import { EmptyState } from "./components/EmptyState";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { LoadingState } from "./components/LoadingState";
+import { LibraryDndContext } from "./components/LibraryDndContext";
+import { CreateContentButton } from "./components/CreateContentButton";
+import { InputIndicator } from "./components/InputIndicator";
+import { ComboIndicator } from "./components/ComboIndicator";
+import { useQuickInsert } from "./hooks/useQuickInsert";
+import { useComboInsert } from "./hooks/useComboInsert";
+import { useAiEngineConfig } from "./hooks/useAiEngineConfig";
+import { useAppInitialization } from "./hooks/useAppInitialization";
+import { useContentSearch } from "./hooks/useContentSearch";
+import { useDataLoader } from "./hooks/useDataLoader";
+import { useDesktopSettings } from "./hooks/useDesktopSettings";
+import { useLibraryRefresh } from "./hooks/useLibraryRefresh";
+import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
+import { useQuickInsertKeyHandler } from "./hooks/useQuickInsertKeyHandler";
+import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
+import { useUserGuidePreference } from "./hooks/useUserGuidePreference";
+import { useGlobalAppShortcuts } from "./hooks/useGlobalAppShortcuts";
+import { useEscKeyInterceptor } from "./hooks/useEscKeyInterceptor";
+import { useTauriEventListener } from "./hooks/useTauriEventListener";
 import {
   useAppStore,
   useContentSortMode,
@@ -47,64 +47,64 @@ import {
   useIsPro,
   useNotificationStore,
   useTemplateVariablesStore,
-} from "./store"
+} from "./store";
 import {
   clearContentSelectionInStores,
   extendRangeContentInStores,
   selectRangeContentInStores,
   toggleCtrlSelectedContentInStores,
   toggleSingleContentInStores,
-} from "./store/selectedContentSync"
-import { useSelectionStore } from "./store/useSelectionStore"
+} from "./store/selectedContentSync";
+import { useSelectionStore } from "./store/useSelectionStore";
 import {
   createLibrary as createLibraryApi,
   updateLibrary as updateLibraryApi,
   deleteLibrary as deleteLibraryApi,
   updateContentsPositions as updateContentsPositionsApi,
-} from "./api/tauri"
-import { calculateContentListHeight, MIN_CONTENT_LIST_HEIGHT } from "./utils/contentListLayout"
-import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge"
-import { sortContentsForDisplay } from "./utils/contentReorder"
-import { hasTauriEventBridge, isTauriEnvironment } from "./utils/tauriEnvironment"
-import { playSound } from "./utils/sound"
-import { Library, Content, ThemeMode, WindowBehavior } from "./types"
+} from "./api/tauri";
+import { calculateContentListHeight, MIN_CONTENT_LIST_HEIGHT } from "./utils/contentListLayout";
+import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
+import { sortContentsForDisplay } from "./utils/contentReorder";
+import { hasTauriEventBridge, isTauriEnvironment } from "./utils/tauriEnvironment";
+import { playSound } from "./utils/sound";
+import { Library, Content, ThemeMode, WindowBehavior } from "./types";
 
 // Lazy-loaded modal components
 function lazyModal<TProps>(
   selectComponent: (module: typeof import("./components/modals")) => React.ComponentType<TProps>,
 ): React.LazyExoticComponent<React.ComponentType<TProps>> {
   return React.lazy(async () => {
-    const module = await import("./components/modals")
-    return { default: selectComponent(module) }
-  })
+    const module = await import("./components/modals");
+    return { default: selectComponent(module) };
+  });
 }
 
-const LazyCreateLibraryModal = lazyModal((module) => module.CreateLibraryModal)
-const LazyRenameLibraryModal = lazyModal((module) => module.RenameLibraryModal)
-const LazyDeleteLibraryModal = lazyModal((module) => module.DeleteLibraryModal)
-const LazyClearLibraryModal = lazyModal((module) => module.ClearLibraryModal)
-const LazyLibraryImportExportWizardModal = lazyModal((module) => module.LibraryImportExportWizardModal)
-const LazySettingsCenterModal = lazyModal((module) => module.SettingsCenterModal)
-const LazyCreateContentModal = lazyModal((module) => module.CreateContentModal)
-const LazyEditContentModal = lazyModal((module) => module.EditContentModal)
-const LazyDeleteContentModal = lazyModal((module) => module.DeleteContentModal)
-const LazyMoveContentModal = lazyModal((module) => module.MoveContentModal)
-const LazyTemplateVariablesModal = lazyModal((module) => module.TemplateVariablesModal)
-const LazyFullTextEditorModal = lazyModal((module) => module.FullTextEditorModal)
+const LazyCreateLibraryModal = lazyModal((module) => module.CreateLibraryModal);
+const LazyRenameLibraryModal = lazyModal((module) => module.RenameLibraryModal);
+const LazyDeleteLibraryModal = lazyModal((module) => module.DeleteLibraryModal);
+const LazyClearLibraryModal = lazyModal((module) => module.ClearLibraryModal);
+const LazyLibraryImportExportWizardModal = lazyModal((module) => module.LibraryImportExportWizardModal);
+const LazySettingsCenterModal = lazyModal((module) => module.SettingsCenterModal);
+const LazyCreateContentModal = lazyModal((module) => module.CreateContentModal);
+const LazyEditContentModal = lazyModal((module) => module.EditContentModal);
+const LazyDeleteContentModal = lazyModal((module) => module.DeleteContentModal);
+const LazyMoveContentModal = lazyModal((module) => module.MoveContentModal);
+const LazyTemplateVariablesModal = lazyModal((module) => module.TemplateVariablesModal);
+const LazyFullTextEditorModal = lazyModal((module) => module.FullTextEditorModal);
 const LazySearchResultsList = React.lazy(async () => {
-  const module = await import("./components/SearchResultsList")
-  return { default: module.SearchResultsList }
-})
+  const module = await import("./components/SearchResultsList");
+  return { default: module.SearchResultsList };
+});
 const LazyUserGuideModal = React.lazy(async () => {
-  const module = await import("./components/modals/UserGuideModal")
-  return { default: module.UserGuideModal }
-})
+  const module = await import("./components/modals/UserGuideModal");
+  return { default: module.UserGuideModal };
+});
 
 // Utilities
 function orderLibrariesForDisplay(libraries: Library[]): Library[] {
-  const clipboardLibraries = libraries.filter((library) => library.library_type === "clipboard")
-  const customLibraries = libraries.filter((library) => library.library_type !== "clipboard")
-  return [...clipboardLibraries, ...customLibraries]
+  const clipboardLibraries = libraries.filter((library) => library.library_type === "clipboard");
+  const customLibraries = libraries.filter((library) => library.library_type !== "clipboard");
+  return [...clipboardLibraries, ...customLibraries];
 }
 
 // ============================================================================
@@ -117,92 +117,92 @@ function orderLibrariesForDisplay(libraries: Library[]): Library[] {
  * delegates UI composition to focused sub-components.
  */
 const App = () => {
-  const { t } = useI18n()
+  const { t } = useI18n();
 
   // ========================================================================
   // Domain Data
   // ========================================================================
 
-  const libraries = useLibraries()
-  const contents = useContents()
+  const libraries = useLibraries();
+  const contents = useContents();
   const { contentCountByLibrary, currentContents, customLibraryCount, libraryById, libraryListData } =
-    useAppLibraryViewData()
-  const selectedContentId = useContentStore((state) => state.selectedContentId)
-  const dragState = useContentStore((state) => state.dragState)
+    useAppLibraryViewData();
+  const selectedContentId = useContentStore((state) => state.selectedContentId);
+  const dragState = useContentStore((state) => state.dragState);
 
   // ========================================================================
   // App Store Selectors
   // ========================================================================
 
-  const theme = useTheme()
-  const windowBehavior = useWindowBehavior()
-  const isPro = useIsPro()
-  const enqueueNotification = useNotificationStore((state) => state.enqueue)
-  const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace)
-  const contentItemTooltipEnabled = useAppStore((state) => state.contentItemTooltipEnabled)
-  const soundEnabled = useAppStore((state) => state.soundEnabled)
-  const selectedLibraryId = useAppStore((state) => state.selectedLibraryId)
-  const selectionScope = useSelectionStore((state) => state.selectionScope)
-  const clearOrderedSelection = useSelectionStore((state) => state.clearSelection)
+  const theme = useTheme();
+  const windowBehavior = useWindowBehavior();
+  const isPro = useIsPro();
+  const enqueueNotification = useNotificationStore((state) => state.enqueue);
+  const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
+  const contentItemTooltipEnabled = useAppStore((state) => state.contentItemTooltipEnabled);
+  const soundEnabled = useAppStore((state) => state.soundEnabled);
+  const selectedLibraryId = useAppStore((state) => state.selectedLibraryId);
+  const selectionScope = useSelectionStore((state) => state.selectionScope);
+  const clearOrderedSelection = useSelectionStore((state) => state.clearSelection);
 
   // Stable action references from store
-  const setTheme = useAppStore((state) => state.setTheme)
-  const setWindowBehavior = useAppStore((state) => state.setWindowBehavior)
-  const setAutoAppendComboSpace = useAppStore((state) => state.setAutoAppendComboSpace)
-  const setContentItemTooltipEnabled = useAppStore((state) => state.setContentItemTooltipEnabled)
-  const setSoundEnabled = useAppStore((state) => state.setSoundEnabled)
-  const createLibrary = useAppStore((state) => state.createLibrary)
-  const setAppLibraries = useAppStore((state) => state.setLibraries)
-  const updateAppLibrary = useAppStore((state) => state.updateLibrary)
-  const deleteLibrary = useAppStore((state) => state.deleteLibrary)
-  const setSelectedLibraryId = useAppStore((state) => state.setSelectedLibraryId)
+  const setTheme = useAppStore((state) => state.setTheme);
+  const setWindowBehavior = useAppStore((state) => state.setWindowBehavior);
+  const setAutoAppendComboSpace = useAppStore((state) => state.setAutoAppendComboSpace);
+  const setContentItemTooltipEnabled = useAppStore((state) => state.setContentItemTooltipEnabled);
+  const setSoundEnabled = useAppStore((state) => state.setSoundEnabled);
+  const createLibrary = useAppStore((state) => state.createLibrary);
+  const setAppLibraries = useAppStore((state) => state.setLibraries);
+  const updateAppLibrary = useAppStore((state) => state.updateLibrary);
+  const deleteLibrary = useAppStore((state) => state.deleteLibrary);
+  const setSelectedLibraryId = useAppStore((state) => state.setSelectedLibraryId);
 
   // ========================================================================
   // Sort Mode
   // ========================================================================
 
-  const contentSortMode = useContentSortMode()
-  const setContentSortMode = useAppStore((state) => state.setContentSortMode)
-  const contentSortDirection = useContentSortDirection()
-  const setContentSortDirection = useAppStore((state) => state.setContentSortDirection)
+  const contentSortMode = useContentSortMode();
+  const setContentSortMode = useAppStore((state) => state.setContentSortMode);
+  const contentSortDirection = useContentSortDirection();
+  const setContentSortDirection = useAppStore((state) => state.setContentSortDirection);
 
   // ========================================================================
   // Modal Store Selectors
   // ========================================================================
 
-  const openCreateContentModal = useModalStore((state) => state.openCreateContentModal)
-  const openCreateLibraryModal = useModalStore((state) => state.openCreateLibraryModal)
-  const openSettingsCenter = useModalStore((state) => state.openSettingsCenter)
-  const openImportExportWizard = useModalStore((state) => state.openImportExportWizard)
-  const openRenameLibraryModal = useModalStore((state) => state.openRenameLibraryModal)
-  const openDeleteLibraryModal = useModalStore((state) => state.openDeleteLibraryModal)
-  const openClearLibraryModal = useModalStore((state) => state.openClearLibraryModal)
-  const closeClearLibraryModal = useModalStore((state) => state.closeClearLibraryModal)
+  const openCreateContentModal = useModalStore((state) => state.openCreateContentModal);
+  const openCreateLibraryModal = useModalStore((state) => state.openCreateLibraryModal);
+  const openSettingsCenter = useModalStore((state) => state.openSettingsCenter);
+  const openImportExportWizard = useModalStore((state) => state.openImportExportWizard);
+  const openRenameLibraryModal = useModalStore((state) => state.openRenameLibraryModal);
+  const openDeleteLibraryModal = useModalStore((state) => state.openDeleteLibraryModal);
+  const openClearLibraryModal = useModalStore((state) => state.openClearLibraryModal);
+  const closeClearLibraryModal = useModalStore((state) => state.closeClearLibraryModal);
 
-  const isSettingsCenterOpen = useModalStore((state) => state.isSettingsCenterOpen)
-  const closeSettingsCenter = useModalStore((state) => state.closeSettingsCenter)
-  const isCreateContentModalOpen = useModalStore((state) => state.isCreateContentModalOpen)
-  const isCreateLibraryModalOpen = useModalStore((state) => state.isCreateLibraryModalOpen)
-  const closeCreateLibraryModal = useModalStore((state) => state.closeCreateLibraryModal)
-  const isEditContentModalOpen = useModalStore((state) => state.isEditContentModalOpen)
-  const isImportExportWizardOpen = useModalStore((state) => state.isImportExportWizardOpen)
-  const closeImportExportWizard = useModalStore((state) => state.closeImportExportWizard)
-  const isDeleteContentModalOpen = useModalStore((state) => state.isDeleteContentModalOpen)
-  const isRenameLibraryModalOpen = useModalStore((state) => state.isRenameLibraryModalOpen)
-  const closeRenameLibraryModal = useModalStore((state) => state.closeRenameLibraryModal)
-  const isMoveContentModalOpen = useModalStore((state) => state.isMoveContentModalOpen)
-  const isDeleteLibraryModalOpen = useModalStore((state) => state.isDeleteLibraryModalOpen)
-  const isClearLibraryModalOpen = useModalStore((state) => state.isClearLibraryModalOpen)
-  const closeDeleteLibraryModal = useModalStore((state) => state.closeDeleteLibraryModal)
-  const isLicenseManagerOpen = useModalStore((state) => state.isLicenseManagerOpen)
-  const openLicenseManager = useModalStore((state) => state.openLicenseManager)
-  const closeLicenseManager = useModalStore((state) => state.closeLicenseManager)
-  const isFullTextEditorModalOpen = useModalStore((state) => state.isFullTextEditorModalOpen)
-  const renamingLibraryId = useModalStore((state) => state.renamingLibraryId)
-  const deletingLibraryId = useModalStore((state) => state.deletingLibraryId)
+  const isSettingsCenterOpen = useModalStore((state) => state.isSettingsCenterOpen);
+  const closeSettingsCenter = useModalStore((state) => state.closeSettingsCenter);
+  const isCreateContentModalOpen = useModalStore((state) => state.isCreateContentModalOpen);
+  const isCreateLibraryModalOpen = useModalStore((state) => state.isCreateLibraryModalOpen);
+  const closeCreateLibraryModal = useModalStore((state) => state.closeCreateLibraryModal);
+  const isEditContentModalOpen = useModalStore((state) => state.isEditContentModalOpen);
+  const isImportExportWizardOpen = useModalStore((state) => state.isImportExportWizardOpen);
+  const closeImportExportWizard = useModalStore((state) => state.closeImportExportWizard);
+  const isDeleteContentModalOpen = useModalStore((state) => state.isDeleteContentModalOpen);
+  const isRenameLibraryModalOpen = useModalStore((state) => state.isRenameLibraryModalOpen);
+  const closeRenameLibraryModal = useModalStore((state) => state.closeRenameLibraryModal);
+  const isMoveContentModalOpen = useModalStore((state) => state.isMoveContentModalOpen);
+  const isDeleteLibraryModalOpen = useModalStore((state) => state.isDeleteLibraryModalOpen);
+  const isClearLibraryModalOpen = useModalStore((state) => state.isClearLibraryModalOpen);
+  const closeDeleteLibraryModal = useModalStore((state) => state.closeDeleteLibraryModal);
+  const isLicenseManagerOpen = useModalStore((state) => state.isLicenseManagerOpen);
+  const openLicenseManager = useModalStore((state) => state.openLicenseManager);
+  const closeLicenseManager = useModalStore((state) => state.closeLicenseManager);
+  const isFullTextEditorModalOpen = useModalStore((state) => state.isFullTextEditorModalOpen);
+  const renamingLibraryId = useModalStore((state) => state.renamingLibraryId);
+  const deletingLibraryId = useModalStore((state) => state.deletingLibraryId);
   const isTemplateVariablesModalOpen = useTemplateVariablesStore(
     (state) => state.activeDialogMode === "inline" && state.isOpen,
-  )
+  );
 
   // ========================================================================
   // Feature Hooks
@@ -210,14 +210,14 @@ const App = () => {
 
   const showAppNotice = useCallback(
     (message: string, type: "info" | "error" = "info") => {
-      enqueueNotification({ message, type })
+      enqueueNotification({ message, type });
     },
     [enqueueNotification],
-  )
+  );
 
-  const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig()
+  const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig();
 
-  useInsertTimingLog()
+  useInsertTimingLog();
 
   const {
     availableSearchTags,
@@ -235,17 +235,17 @@ const App = () => {
     setSearchMatchRapidId,
     setSearchQuery,
     setSearchScope,
-  } = useContentSearch({ contents, currentLibraryContents: currentContents, libraries, selectedLibraryId })
+  } = useContentSearch({ contents, currentLibraryContents: currentContents, libraries, selectedLibraryId });
 
   // Apply user-selected sort mode/direction to search results for display.
   // This overrides the default search-internal sort (recent-first or position-based)
   // with the same sort controls used by the main content list.
   const sortedSearchResults = React.useMemo(() => {
     if (!isSearchActive) {
-      return []
+      return [];
     }
-    return sortContentsForDisplay(searchResults, contentSortMode, contentSortDirection)
-  }, [searchResults, contentSortMode, contentSortDirection, isSearchActive])
+    return sortContentsForDisplay(searchResults, contentSortMode, contentSortDirection);
+  }, [searchResults, contentSortMode, contentSortDirection, isSearchActive]);
 
   const {
     handleLaunchAtStartupToggle,
@@ -253,27 +253,27 @@ const App = () => {
     isLaunchAtStartupAvailable,
     launchAtStartupEnabled,
     pasteHotkeyMode,
-  } = useDesktopSettings({ showAppNotice })
+  } = useDesktopSettings({ showAppNotice });
 
-  const { reloadAllDataAfterImport, replaceLibraryContents, syncLibrariesContents } = useLibraryRefresh()
+  const { reloadAllDataAfterImport, replaceLibraryContents, syncLibrariesContents } = useLibraryRefresh();
 
   const { hideUserGuideOnStartup, handleUserGuideModalClose, handleOpenUserGuide, isUserGuideModalOpen } =
-    useUserGuidePreference()
+    useUserGuidePreference();
 
   // ========================================================================
   // Context Menu & Tauri Event Handling
   // ========================================================================
 
   React.useEffect(() => {
-    if (!isTauriEnvironment()) return
+    if (!isTauriEnvironment()) return;
 
     const handleContextMenu = (event: MouseEvent) => {
-      event.preventDefault()
-    }
+      event.preventDefault();
+    };
 
-    window.addEventListener("contextmenu", handleContextMenu)
-    return () => window.removeEventListener("contextmenu", handleContextMenu)
-  }, [])
+    window.addEventListener("contextmenu", handleContextMenu);
+    return () => window.removeEventListener("contextmenu", handleContextMenu);
+  }, []);
 
   useTauriEventListener<string>(
     "pi://lookup_failed",
@@ -281,121 +281,121 @@ const App = () => {
       const message =
         typeof event.payload === "string" && event.payload.trim().length > 0 ?
           event.payload
-        : "Unable to resolve *-/=- trigger content."
-      showAppNotice(message, "error")
+        : "Unable to resolve *-/=- trigger content.";
+      showAppNotice(message, "error");
     },
     {
       enabled: hasTauriEventBridge(),
       onError: (error) => {
-        console.error("[App] Failed to listen for pi://lookup_failed:", error)
+        console.error("[App] Failed to listen for pi://lookup_failed:", error);
       },
     },
-  )
+  );
 
   useTauriEventListener<{ requestId: string; variables: string[] }>(
     "pi://template_values_requested",
     (event) => {
-      void handleDirectInsertTemplateValuesRequest(event.payload)
+      void handleDirectInsertTemplateValuesRequest(event.payload);
     },
     {
       enabled: hasTauriEventBridge(),
       onError: (error) => {
-        console.error("[App] Failed to listen for pi://template_values_requested:", error)
+        console.error("[App] Failed to listen for pi://template_values_requested:", error);
       },
     },
-  )
+  );
 
   useTauriEventListener(
     "pi://insert_success",
     () => {
-      playSound("/sounds/success-2.mp3")
+      playSound("/sounds/success-2.mp3");
     },
     {
       enabled: hasTauriEventBridge(),
       onError: (error) => {
-        console.error("[App] Failed to listen for pi://insert_success:", error)
+        console.error("[App] Failed to listen for pi://insert_success:", error);
       },
     },
-  )
+  );
 
   // ========================================================================
   // App Initialization
   // ========================================================================
 
-  useAppInitialization()
-  const { isLoading: isDataLoading, error: dataLoadError } = useDataLoader()
-  const [isLoading, setIsLoading] = React.useState(true)
+  useAppInitialization();
+  const { isLoading: isDataLoading, error: dataLoadError } = useDataLoader();
+  const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 500)
-    return () => clearTimeout(timer)
-  }, [])
+    const timer = setTimeout(() => setIsLoading(false), 500);
+    return () => clearTimeout(timer);
+  }, []);
 
   // App theme
   React.useEffect(() => {
-    applyThemeToDocument(theme)
+    applyThemeToDocument(theme);
     if (theme === "system") {
-      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)")
-      const handler = () => applyThemeToDocument("system")
-      mediaQuery.addEventListener("change", handler)
-      return () => mediaQuery.removeEventListener("change", handler)
+      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+      const handler = () => applyThemeToDocument("system");
+      mediaQuery.addEventListener("change", handler);
+      return () => mediaQuery.removeEventListener("change", handler);
     }
-  }, [theme])
+  }, [theme]);
 
   React.useEffect(() => {
     if (isSearchActive) {
       if (selectionScope === "content-list") {
-        clearOrderedSelection()
+        clearOrderedSelection();
       }
-      return
+      return;
     }
 
     if (selectionScope === "search-results") {
-      clearOrderedSelection()
+      clearOrderedSelection();
     }
-  }, [clearOrderedSelection, isSearchActive, selectionScope])
+  }, [clearOrderedSelection, isSearchActive, selectionScope]);
 
-  const contentListAreaRef = useRef<HTMLDivElement | null>(null)
-  const [contentListHeight, setContentListHeight] = useState(MIN_CONTENT_LIST_HEIGHT)
+  const contentListAreaRef = useRef<HTMLDivElement | null>(null);
+  const [contentListHeight, setContentListHeight] = useState(MIN_CONTENT_LIST_HEIGHT);
 
   useLayoutEffect(() => {
-    const contentListArea = contentListAreaRef.current
+    const contentListArea = contentListAreaRef.current;
     if (!contentListArea) {
       setContentListHeight((currentHeight) =>
         currentHeight === MIN_CONTENT_LIST_HEIGHT ? currentHeight : MIN_CONTENT_LIST_HEIGHT,
-      )
-      return
+      );
+      return;
     }
 
     const updateHeight = () => {
-      const style = window.getComputedStyle(contentListArea)
-      const paddingTop = Number.parseFloat(style.paddingTop) || 0
-      const paddingBottom = Number.parseFloat(style.paddingBottom) || 0
+      const style = window.getComputedStyle(contentListArea);
+      const paddingTop = Number.parseFloat(style.paddingTop) || 0;
+      const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
       const nextHeight = calculateContentListHeight(
         contentListArea.clientHeight,
         paddingTop,
         paddingBottom,
         MIN_CONTENT_LIST_HEIGHT,
-      )
-      setContentListHeight((currentHeight) => (currentHeight === nextHeight ? currentHeight : nextHeight))
-    }
+      );
+      setContentListHeight((currentHeight) => (currentHeight === nextHeight ? currentHeight : nextHeight));
+    };
 
-    updateHeight()
+    updateHeight();
 
     if (typeof ResizeObserver !== "undefined") {
-      const observer = new ResizeObserver(updateHeight)
-      observer.observe(contentListArea)
-      return () => observer.disconnect()
+      const observer = new ResizeObserver(updateHeight);
+      observer.observe(contentListArea);
+      return () => observer.disconnect();
     }
 
-    window.addEventListener("resize", updateHeight)
-    return () => window.removeEventListener("resize", updateHeight)
-  }, [isLoading, isDataLoading])
+    window.addEventListener("resize", updateHeight);
+    return () => window.removeEventListener("resize", updateHeight);
+  }, [isLoading, isDataLoading]);
 
   // Global keyboard shortcuts — called before early-return to maintain consistent hook order
-  useEscKeyInterceptor()
+  useEscKeyInterceptor();
 
-  const currentLibraryContentIds = useMemo(() => currentContents.map((c) => c.id), [currentContents])
+  const currentLibraryContentIds = useMemo(() => currentContents.map((c) => c.id), [currentContents]);
 
   useGlobalAppShortcuts({
     isLicenseManagerOpen,
@@ -405,7 +405,7 @@ const App = () => {
     isSearchActive,
     sortedSearchResults,
     currentLibraryContentIds,
-  })
+  });
 
   // ========================================================================
   // Quick Insert & Combo Insert
@@ -413,181 +413,184 @@ const App = () => {
 
   const quickInsertResult = useQuickInsert({
     onInsertError: (error) => {
-      const message = error instanceof Error ? error.message : String(error)
-      showAppNotice(message || "Failed to insert content.", "error")
+      const message = error instanceof Error ? error.message : String(error);
+      showAppNotice(message || "Failed to insert content.", "error");
     },
-  })
+  });
 
-  const comboIndicatorData = useComboInsert()
+  const comboIndicatorData = useComboInsert();
 
   // ========================================================================
   // Window Behavior & Keyboard Handler
   // ========================================================================
 
-  useWindowBehaviorSync()
+  useWindowBehaviorSync();
 
   useQuickInsertKeyHandler({
     onInserted: (result) => {
       if (result.needs_manual_paste) {
-        showAppNotice(result.message || "Manual paste required. Press your configured paste shortcut to paste.", "info")
+        showAppNotice(
+          result.message || "Manual paste required. Press your configured paste shortcut to paste.",
+          "info",
+        );
       }
     },
     onError: (error) => {
-      const message = error instanceof Error ? error.message : String(error)
-      showAppNotice(message || "Failed to insert content.", "error")
+      const message = error instanceof Error ? error.message : String(error);
+      showAppNotice(message || "Failed to insert content.", "error");
     },
-  })
+  });
 
   // ========================================================================
   // Library/Content Handlers
   // ========================================================================
 
-  const renamingLibraryInfo = renamingLibraryId ? (libraryById.get(renamingLibraryId) ?? null) : null
-  const deletingLibraryInfo = deletingLibraryId ? (libraryById.get(deletingLibraryId) ?? null) : null
+  const renamingLibraryInfo = renamingLibraryId ? (libraryById.get(renamingLibraryId) ?? null) : null;
+  const deletingLibraryInfo = deletingLibraryId ? (libraryById.get(deletingLibraryId) ?? null) : null;
 
   const handleSelectLibrary = useCallback(
     (libraryId: string) => {
-      const id = parseInt(libraryId, 10)
-      setSelectedLibraryId(id)
-      clearContentSelectionInStores()
+      const id = parseInt(libraryId, 10);
+      setSelectedLibraryId(id);
+      clearContentSelectionInStores();
     },
     [setSelectedLibraryId],
-  )
+  );
 
   const handleSelectSearchResult = useCallback(
     (content: Content, options?: { ctrlKey?: boolean; shiftKey?: boolean }) => {
-      setSelectedLibraryId(content.library_id)
-      const isCtrl = options?.ctrlKey ?? false
-      const isShift = options?.shiftKey ?? false
+      setSelectedLibraryId(content.library_id);
+      const isCtrl = options?.ctrlKey ?? false;
+      const isShift = options?.shiftKey ?? false;
 
       if (isShift && isCtrl) {
         // Shift+Ctrl/Cmd: extend range (append to existing selection)
-        const resultContentIds = sortedSearchResults.map((r) => r.id)
-        extendRangeContentInStores(content.id, resultContentIds, "search-results")
-        useAppStore.getState().setFocusContentId(content.id)
-        return
+        const resultContentIds = sortedSearchResults.map((r) => r.id);
+        extendRangeContentInStores(content.id, resultContentIds, "search-results");
+        useAppStore.getState().setFocusContentId(content.id);
+        return;
       }
       if (isShift) {
         // Shift: range select from anchor to clicked item
-        const resultContentIds = sortedSearchResults.map((r) => r.id)
-        selectRangeContentInStores(content.id, resultContentIds, "search-results")
-        useAppStore.getState().setFocusContentId(content.id)
-        return
+        const resultContentIds = sortedSearchResults.map((r) => r.id);
+        selectRangeContentInStores(content.id, resultContentIds, "search-results");
+        useAppStore.getState().setFocusContentId(content.id);
+        return;
       }
       if (isCtrl) {
-        toggleCtrlSelectedContentInStores(content.id, "search-results")
-        useAppStore.getState().setFocusContentId(content.id)
-        return
+        toggleCtrlSelectedContentInStores(content.id, "search-results");
+        useAppStore.getState().setFocusContentId(content.id);
+        return;
       }
 
-      toggleSingleContentInStores(content.id, "search-results")
-      useAppStore.getState().setFocusContentId(content.id)
+      toggleSingleContentInStores(content.id, "search-results");
+      useAppStore.getState().setFocusContentId(content.id);
     },
     [setSelectedLibraryId, sortedSearchResults],
-  )
+  );
 
-  const handleThemeChange = useCallback((newTheme: ThemeMode) => setTheme(newTheme), [setTheme])
+  const handleThemeChange = useCallback((newTheme: ThemeMode) => setTheme(newTheme), [setTheme]);
 
   const handleWindowBehaviorChange = useCallback(
     (newBehavior: WindowBehavior) => setWindowBehavior(newBehavior),
     [setWindowBehavior],
-  )
+  );
 
   const handleCreateLibrary = useCallback(
     async (name: string) => {
       try {
-        const createdLibrary = await createLibraryApi(name, "custom")
-        createLibrary(createdLibrary)
-        setSelectedLibraryId(createdLibrary.id)
+        const createdLibrary = await createLibraryApi(name, "custom");
+        createLibrary(createdLibrary);
+        setSelectedLibraryId(createdLibrary.id);
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error)
-        console.error("Failed to create library:", errorMessage)
-        throw new Error(errorMessage)
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        console.error("Failed to create library:", errorMessage);
+        throw new Error(errorMessage);
       }
     },
     [createLibrary, setSelectedLibraryId],
-  )
+  );
 
   const handleRenameLibrary = useCallback(
     async (id: number, name: string) => {
       try {
-        const updatedLibrary = await updateLibraryApi(id, name)
-        updateAppLibrary(id, { name: updatedLibrary.name, updated_at: updatedLibrary.updated_at })
+        const updatedLibrary = await updateLibraryApi(id, name);
+        updateAppLibrary(id, { name: updatedLibrary.name, updated_at: updatedLibrary.updated_at });
       } catch (error) {
-        console.error("Failed to rename library:", error)
-        const message = error instanceof Error ? error.message : String(error)
-        showAppNotice(`Failed to rename library: ${message}`, "error")
+        console.error("Failed to rename library:", error);
+        const message = error instanceof Error ? error.message : String(error);
+        showAppNotice(`Failed to rename library: ${message}`, "error");
       }
     },
     [showAppNotice, updateAppLibrary],
-  )
+  );
 
   const handleDeleteLibrary = useCallback(
     async (id: number) => {
       try {
-        await deleteLibraryApi(id)
-        deleteLibrary(id)
+        await deleteLibraryApi(id);
+        deleteLibrary(id);
       } catch (error) {
-        console.error("Failed to delete library:", error)
-        const message = error instanceof Error ? error.message : String(error)
-        showAppNotice(`Failed to delete library: ${message}`, "error")
+        console.error("Failed to delete library:", error);
+        const message = error instanceof Error ? error.message : String(error);
+        showAppNotice(`Failed to delete library: ${message}`, "error");
       }
     },
     [deleteLibrary, showAppNotice],
-  )
+  );
 
   const handleLibraryContextMenu = useCallback((_libraryId: string, event: React.MouseEvent) => {
-    event.preventDefault()
+    event.preventDefault();
     // Reserved for custom context menu integration.
-  }, [])
+  }, []);
 
   const handleCreateContent = useCallback(() => {
-    openCreateContentModal()
-  }, [openCreateContentModal])
+    openCreateContentModal();
+  }, [openCreateContentModal]);
 
   const handleGoHome = useCallback(() => {
-    setSelectedLibraryId(null)
-    setSearchQuery("")
-    clearContentSelectionInStores()
-  }, [setSelectedLibraryId, setSearchQuery])
+    setSelectedLibraryId(null);
+    setSearchQuery("");
+    clearContentSelectionInStores();
+  }, [setSelectedLibraryId, setSearchQuery]);
 
   const handleRenameLibraryClick = useCallback(
     (libraryId: string) => openRenameLibraryModal(parseInt(libraryId, 10)),
     [openRenameLibraryModal],
-  )
+  );
 
   const handleDeleteLibraryClick = useCallback(
     (libraryId: string) => openDeleteLibraryModal(parseInt(libraryId, 10)),
     [openDeleteLibraryModal],
-  )
+  );
 
   const handleClearLibrary = useCallback(() => {
-    openClearLibraryModal()
-  }, [openClearLibraryModal])
+    openClearLibraryModal();
+  }, [openClearLibraryModal]);
 
   const handleClearLibrarySuccess = useCallback(() => {
-    if (selectedLibraryId === null) return
-    const appState = useAppStore.getState()
-    const remainingContents = appState.contents.filter((content) => content.library_id !== selectedLibraryId)
-    appState.setContents(remainingContents)
-  }, [selectedLibraryId])
+    if (selectedLibraryId === null) return;
+    const appState = useAppStore.getState();
+    const remainingContents = appState.contents.filter((content) => content.library_id !== selectedLibraryId);
+    appState.setContents(remainingContents);
+  }, [selectedLibraryId]);
 
   const handleMoveContent = useCallback(async (contentIds: number[], _fromLibraryId: number, toLibraryId: number) => {
-    await moveContentsBetweenLibraries(contentIds, toLibraryId)
-    clearContentSelectionInStores()
-  }, [])
+    await moveContentsBetweenLibraries(contentIds, toLibraryId);
+    clearContentSelectionInStores();
+  }, []);
 
   const handleMoveContents = useCallback(async (contentIds: number[], toLibraryId: number) => {
-    await moveContentsBetweenLibraries(contentIds, toLibraryId)
-    clearContentSelectionInStores()
-  }, [])
+    await moveContentsBetweenLibraries(contentIds, toLibraryId);
+    clearContentSelectionInStores();
+  }, []);
 
   const handleReorderLibraries = useCallback(
     (reorderedLibraries: Library[]) => {
-      const orderedLibraries = orderLibrariesForDisplay(reorderedLibraries)
-      const normalizedLibraries = orderedLibraries.map((library, index) => ({ ...library, position: index }))
+      const orderedLibraries = orderLibrariesForDisplay(reorderedLibraries);
+      const normalizedLibraries = orderedLibraries.map((library, index) => ({ ...library, position: index }));
 
-      setAppLibraries(normalizedLibraries)
+      setAppLibraries(normalizedLibraries);
 
       void (async () => {
         try {
@@ -595,47 +598,47 @@ const App = () => {
             normalizedLibraries.map((library, index) =>
               invoke("update_library_position", { input: { id: library.id, position: index } }),
             ),
-          )
+          );
         } catch (error) {
-          console.error("Failed to persist library reorder:", error)
+          console.error("Failed to persist library reorder:", error);
           try {
-            const refreshedLibraries = await invoke<Library[]>("get_libraries")
-            setAppLibraries(refreshedLibraries)
+            const refreshedLibraries = await invoke<Library[]>("get_libraries");
+            setAppLibraries(refreshedLibraries);
           } catch (refreshError) {
-            console.error("Failed to recover libraries after reorder failure:", refreshError)
+            console.error("Failed to recover libraries after reorder failure:", refreshError);
           }
         }
-      })()
+      })();
     },
     [setAppLibraries],
-  )
+  );
 
   const handleReorderContent = useCallback(
     (libraryId: number, updatedContents: Content[]) => {
-      const appState = useAppStore.getState()
-      const currentLibraryContents = getContentsByLibraryId(appState.contents, libraryId)
+      const appState = useAppStore.getState();
+      const currentLibraryContents = getContentsByLibraryId(appState.contents, libraryId);
 
-      const currentPositionById = new Map(currentLibraryContents.map((content) => [content.id, content.position]))
+      const currentPositionById = new Map(currentLibraryContents.map((content) => [content.id, content.position]));
 
       const changedPositions = updatedContents
         .filter((content) => currentPositionById.get(content.id) !== content.position)
-        .map((content) => ({ id: content.id, position: content.position }))
+        .map((content) => ({ id: content.id, position: content.position }));
 
-      if (changedPositions.length === 0) return
+      if (changedPositions.length === 0) return;
 
-      replaceLibraryContents(libraryId, updatedContents)
+      replaceLibraryContents(libraryId, updatedContents);
 
       void (async () => {
         try {
-          await updateContentsPositionsApi(libraryId, changedPositions)
+          await updateContentsPositionsApi(libraryId, changedPositions);
         } catch (error) {
-          console.error("Failed to reorder contents:", error)
-          await syncLibrariesContents([libraryId])
+          console.error("Failed to reorder contents:", error);
+          await syncLibrariesContents([libraryId]);
         }
-      })()
+      })();
     },
     [replaceLibraryContents, syncLibrariesContents],
-  )
+  );
 
   // ========================================================================
   // Render
@@ -646,7 +649,7 @@ const App = () => {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <LoadingState type="spinner" message={dataLoadError ? `Error: ${dataLoadError}` : t("loading.spinner")} />
       </div>
-    )
+    );
   }
 
   return (
@@ -877,7 +880,7 @@ const App = () => {
         </div>
       </LibraryDndContext>
     </ErrorBoundary>
-  )
-}
+  );
+};
 
-export default App
+export default App;

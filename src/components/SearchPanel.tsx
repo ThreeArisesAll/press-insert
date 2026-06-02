@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { Search, Filter, X } from './icons';
-import { Tooltip } from './Tooltip';
-import { useI18n } from '../i18n';
-import type { SearchContentType, SearchScope } from '../utils/contentSearch';
-import { blurAllFocusableElements } from '../utils/domFocus';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { Search, Filter, X } from "./icons";
+import { Tooltip } from "./Tooltip";
+import { useI18n } from "../i18n";
+import type { SearchContentType, SearchScope } from "../utils/contentSearch";
+import { blurAllFocusableElements } from "../utils/domFocus";
 
-const SEARCH_FOCUS_EVENT = 'search:focus';
+const SEARCH_FOCUS_EVENT = "search:focus";
 
 interface SearchPanelProps {
   query: string;
@@ -46,12 +46,12 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   const { t } = useI18n();
   const contentTypeOptions = useMemo<Array<{ value: SearchContentType; label: string }>>(
     () => [
-      { value: 'text', label: t('search.text') },
-      { value: 'image', label: t('search.image') },
-      { value: 'video', label: t('search.video') },
-      { value: 'audio', label: t('search.audio') },
+      { value: "text", label: t("search.text") },
+      { value: "image", label: t("search.image") },
+      { value: "video", label: t("search.video") },
+      { value: "audio", label: t("search.audio") },
     ],
-    [t]
+    [t],
   );
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterControlsRef = useRef<HTMLDivElement | null>(null);
@@ -66,7 +66,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   useEffect(() => {
     const handleSearchFocusEvent = (event: Event) => {
       event.preventDefault();
-      const isDragging = document.body.classList.contains('dragging-cursor-grabbing');
+      const isDragging = document.body.classList.contains("dragging-cursor-grabbing");
       if (isDragging) {
         return;
       }
@@ -79,15 +79,12 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
     };
   }, [focusSearchInput]);
 
-  const hasActiveScopeFilter = scope !== 'current';
+  const hasActiveScopeFilter = scope !== "current";
   const hasActiveRapidIdFilter = !matchRapidId;
   const hasActiveContentTypeFilter = contentTypes.length > 0;
   const hasActiveFilters =
-    hasActiveScopeFilter ||
-    hasActiveContentTypeFilter ||
-    selectedTags.length > 0 ||
-    hasActiveRapidIdFilter;
-  const filterButtonCornerClass = hasActiveFilters ? 'rounded-r-xl' : 'rounded-xl';
+    hasActiveScopeFilter || hasActiveContentTypeFilter || selectedTags.length > 0 || hasActiveRapidIdFilter;
+  const filterButtonCornerClass = hasActiveFilters ? "rounded-r-xl" : "rounded-xl";
 
   const selectedTagsSet = useMemo(() => new Set(selectedTags), [selectedTags]);
 
@@ -103,19 +100,19 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setIsFilterOpen(false);
       }
     };
 
-    document.addEventListener('mousedown', handleMouseDown);
-    document.addEventListener('touchstart', handleMouseDown);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("touchstart", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.removeEventListener('mousedown', handleMouseDown);
-      document.removeEventListener('touchstart', handleMouseDown);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("touchstart", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isFilterOpen]);
 
@@ -127,7 +124,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   }, [isFilterOpen]);
 
   const handleResetFilters = () => {
-    onScopeChange('current');
+    onScopeChange("current");
     onContentTypesChange([]);
     if (!matchRapidId) {
       onMatchRapidIdChange(true);
@@ -136,9 +133,8 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   };
 
   const handleToggleContentType = (nextType: SearchContentType) => {
-    const newSelection = contentTypes.includes(nextType)
-      ? contentTypes.filter((t) => t !== nextType)
-      : [...contentTypes, nextType];
+    const newSelection =
+      contentTypes.includes(nextType) ? contentTypes.filter((t) => t !== nextType) : [...contentTypes, nextType];
     onContentTypesChange(newSelection);
   };
 
@@ -159,30 +155,30 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Escape') {
+              if (event.key === "Escape") {
                 event.stopPropagation();
                 if (query) {
-                  onQueryChange('');
+                  onQueryChange("");
                 } else {
                   searchInputRef.current?.blur();
                 }
               }
             }}
-            placeholder={t('search.placeholder')}
-            aria-label={t('search.ariaLabel')}
+            placeholder={t("search.placeholder")}
+            aria-label={t("search.ariaLabel")}
             data-search-input
             className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-sm text-foreground placeholder:text-foreground-variant focus:outline-none focus:bg-surface-variant perfect-flat border border-border/20 transition-colors duration-200"
           />
 
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-            <Tooltip content={t('search.clear')} placement="bottom">
+            <Tooltip content={t("search.clear")} placement="bottom">
               <button
                 type="button"
-                onClick={() => onQueryChange('')}
-                aria-label={t('search.clear')}
+                onClick={() => onQueryChange("")}
+                aria-label={t("search.clear")}
                 disabled={query.length === 0}
                 className={`h-6 w-6 rounded-full bg-foreground-variant text-foreground flex items-center justify-center transition-colors duration-200 perfect-flat ${
-                  query.length === 0 ? 'cursor-not-allowed opacity-50' : 'hover:bg-primary'
+                  query.length === 0 ? "cursor-not-allowed opacity-50" : "hover:bg-primary"
                 }`}
               >
                 <X className="w-3.5 h-3.5" />
@@ -193,31 +189,31 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
 
         <div ref={filterControlsRef} className="relative flex shrink-0 items-center">
           {hasActiveFilters && (
-            <Tooltip content={t('search.reset')} placement="bottom">
+            <Tooltip content={t("search.reset")} placement="bottom">
               <button
                 type="button"
                 onClick={handleResetFilters}
                 className="h-10 min-w-[80px] px-3 rounded-l-xl text-sm font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap perfect-flat border border-border/20"
               >
-                {t('search.reset')}
+                {t("search.reset")}
               </button>
             </Tooltip>
           )}
 
-          <Tooltip content={t('search.filters')} placement="bottom">
+          <Tooltip content={t("search.filters")} placement="bottom">
             <button
               type="button"
               onClick={() => setIsFilterOpen((prev) => !prev)}
-              aria-label={t('search.toggleFilters')}
+              aria-label={t("search.toggleFilters")}
               aria-expanded={isFilterOpen}
               className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-sm font-semibold transition-colors duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap perfect-flat border border-border/20 ${
-                isFilterOpen || hasActiveFilters
-                  ? 'bg-secondary text-background'
-                  : 'bg-surface text-foreground hover:bg-surface-variant'
+                isFilterOpen || hasActiveFilters ? "bg-secondary text-background" : (
+                  "bg-surface text-foreground hover:bg-surface-variant"
+                )
               }`}
             >
               <Filter className="w-3.5 h-3.5" />
-              {t('search.filtersShort')}
+              {t("search.filtersShort")}
             </button>
           </Tooltip>
 
@@ -225,52 +221,46 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
           <div
             ref={filterPanelRef}
             className={`absolute right-0 top-full z-20 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl border border-border/20 bg-surface-variant p-4 transition-opacity duration-200 ${
-              isFilterOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+              isFilterOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
             }`}
             aria-hidden={!isFilterOpen}
           >
-            <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
-              {t('search.scope')}
-            </p>
+            <p className="text-xs font-semibold text-foreground uppercase tracking-wide">{t("search.scope")}</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => onScopeChange('global')}
+                onClick={() => onScopeChange("global")}
                 className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                  scope === 'global'
-                    ? 'bg-secondary text-background'
-                    : 'bg-surface text-foreground hover:bg-primary'
+                  scope === "global" ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
-                {t('search.global')}
+                {t("search.global")}
               </button>
               <button
                 type="button"
-                onClick={() => onScopeChange('current')}
+                onClick={() => onScopeChange("current")}
                 className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                  scope === 'current'
-                    ? 'bg-secondary text-background'
-                    : 'bg-surface text-foreground hover:bg-primary'
+                  scope === "current" ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
-                {t('search.current')}
+                {t("search.current")}
               </button>
             </div>
 
             <p className="mt-4 text-xs font-semibold text-foreground uppercase tracking-wide">
-              {t('search.contentType')}
+              {t("search.contentType")}
             </p>
             <div className="mt-2 grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => onContentTypesChange([])}
                 className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                  contentTypes.length === 0
-                    ? 'bg-secondary text-background'
-                    : 'bg-surface text-foreground hover:bg-primary'
+                  contentTypes.length === 0 ?
+                    "bg-secondary text-background"
+                  : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
-                {t('search.all')}
+                {t("search.all")}
               </button>
               {contentTypeOptions.map((option) => (
                 <button
@@ -278,9 +268,9 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                   type="button"
                   onClick={() => handleToggleContentType(option.value)}
                   className={`h-8 rounded-lg text-xs font-medium transition-colors duration-200 perfect-flat ${
-                    contentTypes.includes(option.value)
-                      ? 'bg-secondary text-background'
-                      : 'bg-surface text-foreground hover:bg-primary'
+                    contentTypes.includes(option.value) ? "bg-secondary text-background" : (
+                      "bg-surface text-foreground hover:bg-primary"
+                    )
                   }`}
                 >
                   {option.label}
@@ -290,40 +280,36 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
 
             <div className="mt-4 flex items-center justify-between rounded-lg bg-surface pl-3 pr-2 py-2 perfect-flat">
               <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
-                {t('search.matchRapidId')}
+                {t("search.matchRapidId")}
               </p>
               <button
                 type="button"
                 role="switch"
                 aria-checked={matchRapidId}
-                aria-label={t('search.matchRapidId')}
+                aria-label={t("search.matchRapidId")}
                 onClick={() => onMatchRapidIdChange(!matchRapidId)}
                 className={`h-7 min-w-[64px] rounded-md px-2 text-xs font-semibold transition-colors duration-200 perfect-flat ${
-                  matchRapidId
-                    ? 'bg-secondary text-background'
-                    : 'bg-surface-variant text-foreground hover:bg-primary'
+                  matchRapidId ? "bg-secondary text-background" : "bg-surface-variant text-foreground hover:bg-primary"
                 }`}
               >
-                {matchRapidId ? t('common.on') : t('common.off')}
+                {matchRapidId ? t("common.on") : t("common.off")}
               </button>
             </div>
 
             <div className="mt-4 flex items-center justify-between">
-              <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
-                {t('search.tags')}
-              </p>
+              <p className="text-xs font-semibold text-foreground uppercase tracking-wide">{t("search.tags")}</p>
               {selectedTags.length > 0 && (
                 <button
                   type="button"
                   onClick={onClearTags}
                   className="text-xs text-foreground-variant hover:text-foreground transition-colors duration-200 perfect-flat"
                 >
-                  {t('search.clearTags')}
+                  {t("search.clearTags")}
                 </button>
               )}
             </div>
 
-            {availableTags.length > 0 ? (
+            {availableTags.length > 0 ?
               <div className="mt-2 max-h-32 overflow-y-auto scrollbar-hide pr-1">
                 <div className="flex flex-wrap gap-2">
                   {availableTags.map((tag) => {
@@ -334,9 +320,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                         type="button"
                         onClick={() => onToggleTag(tag)}
                         className={`px-2 py-1 rounded-lg text-xs transition-colors duration-200 perfect-flat ${
-                          isSelected
-                            ? 'bg-secondary text-background'
-                            : 'bg-surface text-foreground hover:bg-primary'
+                          isSelected ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                         }`}
                       >
                         #{tag}
@@ -345,9 +329,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
                   })}
                 </div>
               </div>
-            ) : (
-              <p className="mt-2 text-xs text-foreground-variant">{t('search.noTags')}</p>
-            )}
+            : <p className="mt-2 text-xs text-foreground-variant">{t("search.noTags")}</p>}
           </div>
         </div>
         {rightSlot}

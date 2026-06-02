@@ -19,11 +19,7 @@ describe("useDesktopSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useAppStore.setState({
-      autoAppendComboSpace: true,
-      contentItemTooltipEnabled: false,
-      theme: "system",
-    });
+    useAppStore.setState({ autoAppendComboSpace: true, contentItemTooltipEnabled: false, theme: "system" });
 
     vi.mocked(getAutostartEnabled).mockResolvedValue(false);
     vi.mocked(setAutostartEnabled).mockResolvedValue(false);
@@ -50,11 +46,7 @@ describe("useDesktopSettings", () => {
       return null;
     });
 
-    renderHook(() =>
-      useDesktopSettings({
-        showAppNotice: vi.fn(),
-      })
-    );
+    renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
 
     await waitFor(() => {
       expect(useAppStore.getState().contentItemTooltipEnabled).toBe(true);
@@ -64,11 +56,7 @@ describe("useDesktopSettings", () => {
   it("seeds desktop settings from the current store when Content Tooltip has no backend value", async () => {
     useAppStore.setState({ contentItemTooltipEnabled: true });
 
-    renderHook(() =>
-      useDesktopSettings({
-        showAppNotice: vi.fn(),
-      })
-    );
+    renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
 
     await waitFor(() => {
       expect(vi.mocked(setSetting)).toHaveBeenCalledWith(CONTENT_ITEM_TOOLTIP_SETTING_KEY, "true");
@@ -89,11 +77,7 @@ describe("useDesktopSettings", () => {
       return null;
     });
 
-    renderHook(() =>
-      useDesktopSettings({
-        showAppNotice: vi.fn(),
-      })
-    );
+    renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
 
     await waitFor(() => {
       expect(useAppStore.getState().contentItemTooltipEnabled).toBe(true);
@@ -123,11 +107,7 @@ describe("useDesktopSettings", () => {
       return null;
     });
 
-    renderHook(() =>
-      useDesktopSettings({
-        showAppNotice: vi.fn(),
-      })
-    );
+    renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
 
     await waitFor(() => {
       expect(useAppStore.getState().contentItemTooltipEnabled).toBe(false);

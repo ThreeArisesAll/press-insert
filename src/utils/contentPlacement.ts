@@ -83,10 +83,7 @@ export function calculatePosition(content: Content, destinationContents: Content
  * shiftPositions(contents, 2) // returns [0, 1, 3, 4]
  */
 export function shiftPositions(contents: Content[], fromPosition: number): Content[] {
-  return contents.map((c) => ({
-    ...c,
-    position: c.position >= fromPosition ? c.position + 1 : c.position,
-  }));
+  return contents.map((c) => ({ ...c, position: c.position >= fromPosition ? c.position + 1 : c.position }));
 }
 
 /**
@@ -107,10 +104,7 @@ export function normalizePositions(contents: Content[]): Content[] {
   const renumberedStarred = starred.map((c, i) => ({ ...c, position: i }));
 
   // Renumber non-starred positions starting from starred.length
-  const renumberedUnstarred = unstarred.map((c, i) => ({
-    ...c,
-    position: starred.length + i,
-  }));
+  const renumberedUnstarred = unstarred.map((c, i) => ({ ...c, position: starred.length + i }));
 
   return [...renumberedStarred, ...renumberedUnstarred];
 }
@@ -124,26 +118,16 @@ function sortByPositionAndId(contents: Content[]): Content[] {
  * at the top of its destination group while keeping other items in their
  * existing manual order.
  */
-export function repositionContentsAfterStarToggle(
-  contents: Content[],
-  updatedContent: Content,
-): Content[] {
+export function repositionContentsAfterStarToggle(contents: Content[], updatedContent: Content): Content[] {
   const remainingContents = contents.filter((content) => content.id !== updatedContent.id);
-  const targetLibraryContents = remainingContents.filter(
-    (content) => content.library_id === updatedContent.library_id,
-  );
-  const starredContents = sortByPositionAndId(
-    targetLibraryContents.filter((content) => content.is_starred),
-  );
-  const unstarredContents = sortByPositionAndId(
-    targetLibraryContents.filter((content) => !content.is_starred),
-  );
+  const targetLibraryContents = remainingContents.filter((content) => content.library_id === updatedContent.library_id);
+  const starredContents = sortByPositionAndId(targetLibraryContents.filter((content) => content.is_starred));
+  const unstarredContents = sortByPositionAndId(targetLibraryContents.filter((content) => !content.is_starred));
 
   const reorderedLibraryContents = (
-    updatedContent.is_starred
-      ? [updatedContent, ...starredContents, ...unstarredContents]
-      : [...starredContents, updatedContent, ...unstarredContents]
-  ).map((content, index) => ({
+    updatedContent.is_starred ?
+      [updatedContent, ...starredContents, ...unstarredContents]
+    : [...starredContents, updatedContent, ...unstarredContents]).map((content, index) => ({
     ...content,
     position: index,
   }));
@@ -160,10 +144,7 @@ export function repositionContentsAfterStarToggle(
  *
  * This mirrors the database insertion behavior used by `create_content`.
  */
-export function insertContentWithPositionShift(
-  contents: Content[],
-  newContent: Content,
-): Content[] {
+export function insertContentWithPositionShift(contents: Content[], newContent: Content): Content[] {
   const contentsWithoutNew = contents.filter((content) => content.id !== newContent.id);
 
   const shiftedContents = contentsWithoutNew.map((content) => {
@@ -173,10 +154,7 @@ export function insertContentWithPositionShift(
     if (content.position < newContent.position) {
       return content;
     }
-    return {
-      ...content,
-      position: content.position + 1,
-    };
+    return { ...content, position: content.position + 1 };
   });
 
   return [...shiftedContents, newContent];

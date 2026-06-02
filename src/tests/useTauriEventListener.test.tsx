@@ -3,9 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockListen = vi.fn();
 
-vi.mock("@tauri-apps/api/event", () => ({
-  listen: (...args: unknown[]) => mockListen(...args),
-}));
+vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockListen(...args) }));
 
 describe("useTauriEventListener", () => {
   beforeEach(() => {
@@ -14,21 +12,18 @@ describe("useTauriEventListener", () => {
 
   it("routes events to the latest handler without re-registering", async () => {
     let listener: ((event: { payload: string }) => void) | null = null;
-    mockListen.mockImplementation(
-      async (_eventName: string, callback: (event: { payload: string }) => void) => {
-        listener = callback;
-        return vi.fn();
-      }
-    );
+    mockListen.mockImplementation(async (_eventName: string, callback: (event: { payload: string }) => void) => {
+      listener = callback;
+      return vi.fn();
+    });
 
     const { useTauriEventListener } = await import("../hooks/useTauriEventListener");
     const firstHandler = vi.fn();
     const secondHandler = vi.fn();
 
-    const { rerender } = renderHook(
-      ({ handler }) => useTauriEventListener<string>("demo://event", handler),
-      { initialProps: { handler: firstHandler } }
-    );
+    const { rerender } = renderHook(({ handler }) => useTauriEventListener<string>("demo://event", handler), {
+      initialProps: { handler: firstHandler },
+    });
 
     await act(async () => {
       await Promise.resolve();
@@ -53,13 +48,11 @@ describe("useTauriEventListener", () => {
       () =>
         new Promise<() => void>((resolve) => {
           resolveListen = resolve;
-        })
+        }),
     );
 
     const { useTauriEventListener } = await import("../hooks/useTauriEventListener");
-    const { unmount } = renderHook(() =>
-      useTauriEventListener<string>("demo://event", vi.fn())
-    );
+    const { unmount } = renderHook(() => useTauriEventListener<string>("demo://event", vi.fn()));
 
     unmount();
 

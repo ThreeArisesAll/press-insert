@@ -158,12 +158,7 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
           return openInlineDialog(variables, trimmedValues, set);
         }
 
-        set((state) => ({
-          recentValues: {
-            ...state.recentValues,
-            ...trimmedValues,
-          },
-        }));
+        set((state) => ({ recentValues: { ...state.recentValues, ...trimmedValues } }));
         return trimmedValues;
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
@@ -192,20 +187,12 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
 
     const { errorMessage, trimmedValues } = validateTemplateValues(variables, values);
     if (errorMessage) {
-      set({
-        error: errorMessage,
-      });
+      set({ error: errorMessage });
       return;
     }
 
     resolver(trimmedValues);
-    set((state) => ({
-      ...DIALOG_STATE_RESET,
-      recentValues: {
-        ...state.recentValues,
-        ...trimmedValues,
-      },
-    }));
+    set((state) => ({ ...DIALOG_STATE_RESET, recentValues: { ...state.recentValues, ...trimmedValues } }));
   },
 
   cancel: () => {

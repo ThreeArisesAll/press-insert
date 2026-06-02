@@ -78,10 +78,7 @@ describe("truncateNoteText", () => {
   it("should return empty string for null/empty input", () => {
     expect(truncateNoteText("")).toEqual({ text: "", truncated: false });
     expect(truncateNoteText(null as unknown as string)).toEqual({ text: "", truncated: false });
-    expect(truncateNoteText(undefined as unknown as string)).toEqual({
-      text: "",
-      truncated: false,
-    });
+    expect(truncateNoteText(undefined as unknown as string)).toEqual({ text: "", truncated: false });
   });
 
   it("should return short CJK text unchanged", () => {
@@ -106,9 +103,7 @@ describe("truncateNoteText", () => {
   });
 
   it("should truncate English text to 32 characters", () => {
-    const result = truncateNoteText(
-      "this is a very long note text that should be truncated to thirty two chars max"
-    );
+    const result = truncateNoteText("this is a very long note text that should be truncated to thirty two chars max");
     expect(result.text).toBe("this is a very long note text th");
     expect(result.text.length).toBe(32);
     expect(result.truncated).toBe(true);
@@ -144,9 +139,7 @@ describe("truncateNoteText", () => {
   });
 
   it("should truncate CJK-prefixed English text when non-CJK limit is exceeded", () => {
-    const result = truncateNoteText(
-      "这是中文开头的英文内容very long text that goes on and on and on"
-    );
+    const result = truncateNoteText("这是中文开头的英文内容very long text that goes on and on and on");
     expect(result.text).toBe("这是中文开头的英文内容very long text that goes on and ");
     expect(result.text.length).toBe(43);
     expect(result.truncated).toBe(true);

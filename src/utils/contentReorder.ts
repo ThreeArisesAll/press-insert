@@ -7,12 +7,7 @@
 export type SortMode = "manual" | "content-type" | "rapid-id" | "content";
 export type SortDirection = "asc" | "desc";
 
-const CONTENT_TYPE_ORDER: Record<string, number> = {
-  text: 0,
-  image: 1,
-  video: 2,
-  audio: 3,
-};
+const CONTENT_TYPE_ORDER: Record<string, number> = { text: 0, image: 1, video: 2, audio: 3 };
 
 // ============================================================
 // Star Group
@@ -79,9 +74,7 @@ export const compareContentTextValue = (a: Content, b: Content): number => {
 
   // Both have note_text: sort by note_text
   if (aHasNote && bHasNote) {
-    return (
-      contentSortTextCollator.compare(a.note_text!, b.note_text!) || compareContentPosition(a, b)
-    );
+    return contentSortTextCollator.compare(a.note_text!, b.note_text!) || compareContentPosition(a, b);
   }
 
   // Tier 2: neither has note_text, text type before non-text type
@@ -92,10 +85,7 @@ export const compareContentTextValue = (a: Content, b: Content): number => {
 
   // Both are text type: sort by text_value
   if (aIsText && bIsText) {
-    return (
-      contentSortTextCollator.compare(a.text_value ?? "", b.text_value ?? "") ||
-      compareContentPosition(a, b)
-    );
+    return contentSortTextCollator.compare(a.text_value ?? "", b.text_value ?? "") || compareContentPosition(a, b);
   }
 
   // Tier 3: both are non-text without note_text: stable fallback
@@ -113,9 +103,7 @@ export const sortContentsForDisplay = (
 ): Content[] => {
   // Manual mode: starred first, then by position, then by id
   if (sortMode === "manual") {
-    return [...contents].sort(
-      (a, b) => compareContentStarGroup(a, b) || compareContentPosition(a, b),
-    );
+    return [...contents].sort((a, b) => compareContentStarGroup(a, b) || compareContentPosition(a, b));
   }
   const dir = direction === "desc" ? -1 : 1;
 
@@ -142,15 +130,11 @@ export const resolveDestinationIndexFromInsertion = (
   itemCount: number,
 ): number => {
   const clampedInsertionIndex = Math.max(0, Math.min(insertionIndex, itemCount));
-  const rawDestinationIndex =
-    clampedInsertionIndex > activeIndex ? clampedInsertionIndex - 1 : clampedInsertionIndex;
+  const rawDestinationIndex = clampedInsertionIndex > activeIndex ? clampedInsertionIndex - 1 : clampedInsertionIndex;
   return Math.max(0, Math.min(rawDestinationIndex, Math.max(0, itemCount - 1)));
 };
 
-export const getStarGroupBounds = (
-  libraryContents: Content[],
-  isStarred: boolean,
-): StarGroupBounds | null => {
+export const getStarGroupBounds = (libraryContents: Content[], isStarred: boolean): StarGroupBounds | null => {
   const start = libraryContents.findIndex((content) => content.is_starred === isStarred);
   if (start === -1) {
     return null;
@@ -182,19 +166,12 @@ export const evaluateStarGroupReorder = (
     return null;
   }
 
-  const blocked =
-    destinationIndex < starGroupBounds.start || destinationIndex > starGroupBounds.end;
+  const blocked = destinationIndex < starGroupBounds.start || destinationIndex > starGroupBounds.end;
   const boundaryInsertionIndex = Math.max(
     0,
-    Math.min(
-      activeContent.is_starred ? starGroupBounds.end + 1 : starGroupBounds.start,
-      libraryContents.length,
-    ),
+    Math.min(activeContent.is_starred ? starGroupBounds.end + 1 : starGroupBounds.start, libraryContents.length),
   );
-  const constrainedDestinationIndex = Math.max(
-    starGroupBounds.start,
-    Math.min(destinationIndex, starGroupBounds.end),
-  );
+  const constrainedDestinationIndex = Math.max(starGroupBounds.start, Math.min(destinationIndex, starGroupBounds.end));
 
   return {
     activeContent,
@@ -226,35 +203,21 @@ export const resolveSameLibraryReorderSelection = (
   }
 
   if (!orderedSelectedContentIds.includes(activeContentId)) {
-    return {
-      draggedContentIds: [activeContentId],
-      isMultiDragBlock: false,
-    };
+    return { draggedContentIds: [activeContentId], isMultiDragBlock: false };
   }
 
   const selectedIdSet = new Set(orderedSelectedContentIds);
   const visualSelection = libraryContents.filter((content) => selectedIdSet.has(content.id));
   if (visualSelection.length <= 1) {
-    return {
-      draggedContentIds: [activeContentId],
-      isMultiDragBlock: false,
-    };
+    return { draggedContentIds: [activeContentId], isMultiDragBlock: false };
   }
 
-  const allMatchActiveStarState = visualSelection.every(
-    (content) => content.is_starred === activeContent.is_starred,
-  );
+  const allMatchActiveStarState = visualSelection.every((content) => content.is_starred === activeContent.is_starred);
   if (!allMatchActiveStarState) {
-    return {
-      draggedContentIds: [activeContentId],
-      isMultiDragBlock: false,
-    };
+    return { draggedContentIds: [activeContentId], isMultiDragBlock: false };
   }
 
-  return {
-    draggedContentIds: visualSelection.map((content) => content.id),
-    isMultiDragBlock: true,
-  };
+  return { draggedContentIds: visualSelection.map((content) => content.id), isMultiDragBlock: true };
 };
 
 const moveContentBlock = (
@@ -291,11 +254,7 @@ export const resolveSameLibraryReorder = (
   orderedSelectedContentIds: number[],
   insertionIndex: number,
 ): SameLibraryReorderResolution | null => {
-  const selection = resolveSameLibraryReorderSelection(
-    libraryContents,
-    activeContentId,
-    orderedSelectedContentIds,
-  );
+  const selection = resolveSameLibraryReorderSelection(libraryContents, activeContentId, orderedSelectedContentIds);
   if (!selection) {
     return null;
   }
@@ -312,24 +271,14 @@ export const resolveSameLibraryReorder = (
 
   const minInsertionIndex = starGroupBounds.start;
   const maxInsertionIndex = starGroupBounds.end + 1;
-  const projectedInsertionIndex = Math.max(
-    minInsertionIndex,
-    Math.min(insertionIndex, maxInsertionIndex),
-  );
+  const projectedInsertionIndex = Math.max(minInsertionIndex, Math.min(insertionIndex, maxInsertionIndex));
   const blocked = projectedInsertionIndex !== insertionIndex;
-  const movedContents = moveContentBlock(
-    libraryContents,
-    selection.draggedContentIds,
-    projectedInsertionIndex,
-  );
+  const movedContents = moveContentBlock(libraryContents, selection.draggedContentIds, projectedInsertionIndex);
 
   return {
     ...selection,
     blocked,
     projectedInsertionIndex,
-    updatedContents: movedContents.map((content, index) => ({
-      ...content,
-      position: index,
-    })),
+    updatedContents: movedContents.map((content, index) => ({ ...content, position: index })),
   };
 };

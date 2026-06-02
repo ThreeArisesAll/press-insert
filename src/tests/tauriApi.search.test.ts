@@ -10,9 +10,7 @@ import * as contentSearchUtils from "../utils/contentSearch";
 
 const mockInvoke = vi.fn();
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
 describe("tauri API searchContents", () => {
   beforeEach(() => {
@@ -50,7 +48,7 @@ describe("tauri API searchContents", () => {
       expect.any(Array),
       expect.objectContaining({ scope: "current" }),
       expect.any(Map),
-      { mode: "current-library-manual" }
+      { mode: "current-library-manual" },
     );
   });
 
@@ -91,13 +89,8 @@ describe("tauri API searchContents", () => {
 
   it("searches across all libraries when no library ID is provided", async () => {
     mockInvoke
-      .mockResolvedValueOnce([
-        createLibrary({ id: 1, name: "A" }),
-        createLibrary({ id: 2, name: "B" }),
-      ] as Library[])
-      .mockResolvedValueOnce([
-        createContent({ id: 11, rapid_id: 11, library_id: 1, text_value: "Nope" }),
-      ] as Content[])
+      .mockResolvedValueOnce([createLibrary({ id: 1, name: "A" }), createLibrary({ id: 2, name: "B" })] as Library[])
+      .mockResolvedValueOnce([createContent({ id: 11, rapid_id: 11, library_id: 1, text_value: "Nope" })] as Content[])
       .mockResolvedValueOnce([
         createContent({ id: 21, rapid_id: 256, library_id: 2, text_value: "Also nope" }),
       ] as Content[]);
@@ -154,7 +147,7 @@ describe("tauri API searchContents", () => {
           createLibrary({ id: 2, position: 2 }),
         ]),
         mode: "global-search-recent",
-      }
+      },
     );
   });
 

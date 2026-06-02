@@ -25,24 +25,23 @@ const RootWrapper = import.meta.env.DEV ? React.Fragment : React.StrictMode;
 ReactDOM.createRoot(document.getElementById("root")).render(
   <I18nProvider>
     <RootWrapper>
-      {isTemplateVariablesView ? (
+      {isTemplateVariablesView ?
         <TemplateVariablesWindow />
-      ) : (
-        <InsertWindow
+      : <InsertWindow
           onContentInserted={(message, needsManualPaste) => {
             if (needsManualPaste) {
-              useNotificationStore.getState().enqueue({
-                message:
-                  message ||
-                  "Manual paste required. Press your configured paste shortcut to paste.",
-                type: "info",
-              });
+              useNotificationStore
+                .getState()
+                .enqueue({
+                  message: message || "Manual paste required. Press your configured paste shortcut to paste.",
+                  type: "info",
+                });
             }
           }}
         >
           <App />
         </InsertWindow>
-      )}
+      }
     </RootWrapper>
   </I18nProvider>,
 );

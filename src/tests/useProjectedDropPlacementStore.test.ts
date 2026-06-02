@@ -11,10 +11,9 @@ describe("useProjectedDropPlacementStore", () => {
 
   it("sets and reads projected drop placement by library id", () => {
     act(() => {
-      useProjectedDropPlacementStore.getState().setProjectedDropPlacement(10, {
-        activeSortableId: "content-5",
-        insertionIndex: 2,
-      });
+      useProjectedDropPlacementStore
+        .getState()
+        .setProjectedDropPlacement(10, { activeSortableId: "content-5", insertionIndex: 2 });
     });
 
     expect(useProjectedDropPlacementStore.getState().getProjectedDropPlacement(10)).toEqual({
@@ -25,18 +24,16 @@ describe("useProjectedDropPlacementStore", () => {
 
   it("does not update state when setting an identical placement", () => {
     act(() => {
-      useProjectedDropPlacementStore.getState().setProjectedDropPlacement(10, {
-        activeSortableId: "content-5",
-        insertionIndex: 2,
-      });
+      useProjectedDropPlacementStore
+        .getState()
+        .setProjectedDropPlacement(10, { activeSortableId: "content-5", insertionIndex: 2 });
     });
     const previousPlacements = useProjectedDropPlacementStore.getState().placements;
 
     act(() => {
-      useProjectedDropPlacementStore.getState().setProjectedDropPlacement(10, {
-        activeSortableId: "content-5",
-        insertionIndex: 2,
-      });
+      useProjectedDropPlacementStore
+        .getState()
+        .setProjectedDropPlacement(10, { activeSortableId: "content-5", insertionIndex: 2 });
     });
 
     expect(useProjectedDropPlacementStore.getState().placements).toBe(previousPlacements);
@@ -45,14 +42,8 @@ describe("useProjectedDropPlacementStore", () => {
   it("clears only target library placement and returns null for absent ids", () => {
     act(() => {
       const store = useProjectedDropPlacementStore.getState();
-      store.setProjectedDropPlacement(10, {
-        activeSortableId: "content-5",
-        insertionIndex: 2,
-      });
-      store.setProjectedDropPlacement(11, {
-        activeSortableId: "content-9",
-        insertionIndex: 1,
-      });
+      store.setProjectedDropPlacement(10, { activeSortableId: "content-5", insertionIndex: 2 });
+      store.setProjectedDropPlacement(11, { activeSortableId: "content-9", insertionIndex: 1 });
       store.clearProjectedDropPlacement(999);
       store.clearProjectedDropPlacement(10);
     });
@@ -67,14 +58,8 @@ describe("useProjectedDropPlacementStore", () => {
   it("clears all projected placements", () => {
     act(() => {
       const store = useProjectedDropPlacementStore.getState();
-      store.setProjectedDropPlacement(10, {
-        activeSortableId: "content-5",
-        insertionIndex: 2,
-      });
-      store.setProjectedDropPlacement(11, {
-        activeSortableId: "content-9",
-        insertionIndex: 1,
-      });
+      store.setProjectedDropPlacement(10, { activeSortableId: "content-5", insertionIndex: 2 });
+      store.setProjectedDropPlacement(11, { activeSortableId: "content-9", insertionIndex: 1 });
       store.clearAllProjectedDropPlacements();
     });
 

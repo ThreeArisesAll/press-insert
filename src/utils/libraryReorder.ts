@@ -5,13 +5,7 @@ const LIBRARY_AUTO_SCROLL_EDGE_PX = 56;
 const LIBRARY_AUTO_SCROLL_MAX_STEP_PX = 22;
 
 export const getDraggedCenterX = (
-  activeRect:
-    | {
-        initial: ClientRect | null;
-        translated: ClientRect | null;
-      }
-    | null
-    | undefined,
+  activeRect: { initial: ClientRect | null; translated: ClientRect | null } | null | undefined,
   deltaX = 0,
 ): number | null => {
   const translatedRect = activeRect?.translated;
@@ -27,9 +21,7 @@ export const getDraggedCenterX = (
   return null;
 };
 
-export const getPointerClientXFromActivatorEvent = (
-  event: Event | null | undefined,
-): number | null => {
+export const getPointerClientXFromActivatorEvent = (event: Event | null | undefined): number | null => {
   if (!event) {
     return null;
   }
@@ -42,9 +34,7 @@ export const getPointerClientXFromActivatorEvent = (
   return coordinates.x;
 };
 
-export const getPointerClientYFromActivatorEvent = (
-  event: Event | null | undefined,
-): number | null => {
+export const getPointerClientYFromActivatorEvent = (event: Event | null | undefined): number | null => {
   if (!event) {
     return null;
   }
@@ -81,10 +71,7 @@ export const resolveLibraryInsertionIndex = ({
   return Math.max(0, Math.min(insertionIndex, itemCount));
 };
 
-export const getLibraryAutoScrollDelta = (
-  dragCenterX: number | null,
-  scrollContainerRect: DOMRect,
-): number => {
+export const getLibraryAutoScrollDelta = (dragCenterX: number | null, scrollContainerRect: DOMRect): number => {
   if (dragCenterX == null || scrollContainerRect.width <= 0) {
     return 0;
   }

@@ -40,22 +40,11 @@ function clearNotificationTimer(id: string): void {
 export const useNotificationStore = create<NotificationStore>((set, get) => ({
   notifications: [],
 
-  enqueue({
-    message,
-    type = "info",
-    autoDismissMs = DEFAULT_AUTO_DISMISS_MS,
-  }: EnqueueNotificationInput): string {
+  enqueue({ message, type = "info", autoDismissMs = DEFAULT_AUTO_DISMISS_MS }: EnqueueNotificationInput): string {
     const id = `${Date.now()}-${notificationCounter++}`;
-    const notification: NotificationItem = {
-      id,
-      type,
-      message,
-      createdAt: Date.now(),
-    };
+    const notification: NotificationItem = { id, type, message, createdAt: Date.now() };
 
-    set((state) => ({
-      notifications: [...state.notifications, notification],
-    }));
+    set((state) => ({ notifications: [...state.notifications, notification] }));
 
     if (autoDismissMs !== null && autoDismissMs > 0) {
       const timer = setTimeout(() => {
@@ -69,9 +58,7 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
 
   dismiss(id: string): void {
     clearNotificationTimer(id);
-    set((state) => ({
-      notifications: state.notifications.filter((notification) => notification.id !== id),
-    }));
+    set((state) => ({ notifications: state.notifications.filter((notification) => notification.id !== id) }));
   },
 
   clear(): void {

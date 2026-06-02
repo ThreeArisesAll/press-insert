@@ -4,20 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockInvoke = vi.fn();
 const mockListen = vi.fn();
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-vi.mock("@tauri-apps/api/event", () => ({
-  listen: (...args: unknown[]) => mockListen(...args),
-}));
+vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockListen(...args) }));
 
 type DataLoaderModules = {
-  useDataLoader: () => {
-    isLoading: boolean;
-    error: string | null;
-    refetch: () => Promise<void>;
-  };
+  useDataLoader: () => { isLoading: boolean; error: string | null; refetch: () => Promise<void> };
   useAppStore: {
     getState: () => {
       libraries: Array<{ id: number; library_type: "clipboard" | "custom" }>;
@@ -42,20 +34,14 @@ type DataLoaderModules = {
 };
 
 async function loadFreshModules(): Promise<DataLoaderModules> {
-  const [{ useDataLoader }, { useAppStore }, { useContentStore }, { useLibraryStore }] =
-    await Promise.all([
-      import("../hooks/useDataLoader"),
-      import("../store/useAppStore"),
-      import("../store/useContentStore"),
-      import("../store/useContentStore"),
-    ]);
+  const [{ useDataLoader }, { useAppStore }, { useContentStore }, { useLibraryStore }] = await Promise.all([
+    import("../hooks/useDataLoader"),
+    import("../store/useAppStore"),
+    import("../store/useContentStore"),
+    import("../store/useContentStore"),
+  ]);
 
-  return {
-    useDataLoader,
-    useAppStore,
-    useContentStore,
-    useLibraryStore,
-  };
+  return { useDataLoader, useAppStore, useContentStore, useLibraryStore };
 }
 
 describe("useDataLoader", () => {
@@ -85,9 +71,7 @@ describe("useDataLoader", () => {
   });
 
   it("loads libraries and contents, then syncs app/content/library stores", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = {
-      core: { invoke: () => Promise.resolve() },
-    };
+    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
 
     const libraries = [
       {
@@ -98,14 +82,7 @@ describe("useDataLoader", () => {
         created_at: 1,
         updated_at: 1,
       },
-      {
-        id: 20,
-        name: "Custom",
-        library_type: "custom" as const,
-        position: 1,
-        created_at: 1,
-        updated_at: 1,
-      },
+      { id: 20, name: "Custom", library_type: "custom" as const, position: 1, created_at: 1, updated_at: 1 },
     ];
     const clipboardContents = [
       {
@@ -145,8 +122,7 @@ describe("useDataLoader", () => {
     });
     mockListen.mockResolvedValue(() => {});
 
-    const { useDataLoader, useAppStore, useContentStore, useLibraryStore } =
-      await loadFreshModules();
+    const { useDataLoader, useAppStore, useContentStore, useLibraryStore } = await loadFreshModules();
     const { result } = renderHook(() => useDataLoader());
 
     await waitFor(() => {
@@ -168,9 +144,7 @@ describe("useDataLoader", () => {
   });
 
   it("keeps stores empty when backend returns no libraries at startup", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = {
-      core: { invoke: () => Promise.resolve() },
-    };
+    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
 
     mockInvoke.mockImplementation((command: string) => {
       if (command === "get_libraries") {
@@ -197,9 +171,7 @@ describe("useDataLoader", () => {
   });
 
   it("reloads selected clipboard library on clipboard event and tracks new content id", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = {
-      core: { invoke: () => Promise.resolve() },
-    };
+    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
 
     const libraries = [
       {
@@ -284,9 +256,7 @@ describe("useDataLoader", () => {
   });
 
   it("refreshes clipboard library on clipboard event even when another library is selected", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = {
-      core: { invoke: () => Promise.resolve() },
-    };
+    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
 
     const libraries = [
       {
@@ -297,14 +267,7 @@ describe("useDataLoader", () => {
         created_at: 1,
         updated_at: 1,
       },
-      {
-        id: 20,
-        name: "Custom",
-        library_type: "custom" as const,
-        position: 1,
-        created_at: 1,
-        updated_at: 1,
-      },
+      { id: 20, name: "Custom", library_type: "custom" as const, position: 1, created_at: 1, updated_at: 1 },
     ];
 
     mockInvoke.mockImplementation((command: string, args?: { libraryId?: number }) => {
@@ -400,9 +363,7 @@ describe("useDataLoader", () => {
   });
 
   it("syncs clipboard library on window focus when clipboard event was missed", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = {
-      core: { invoke: () => Promise.resolve() },
-    };
+    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
 
     const libraries = [
       {
@@ -481,15 +442,13 @@ describe("useDataLoader", () => {
         useAppStore
           .getState()
           .contents.filter((content) => content.library_id === 10)
-          .map((content) => content.id)
+          .map((content) => content.id),
       ).toEqual([1, 2]);
     });
   });
 
   it("does not drop latest clipboard state for consecutive clipboard events", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = {
-      core: { invoke: () => Promise.resolve() },
-    };
+    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
 
     const libraries = [
       {
@@ -618,7 +577,7 @@ describe("useDataLoader", () => {
           useAppStore
             .getState()
             .contents.filter((content) => content.library_id === 10)
-            .map((content) => content.id)
+            .map((content) => content.id),
         ).toEqual([1, 2, 3]);
       });
     } finally {
@@ -627,9 +586,7 @@ describe("useDataLoader", () => {
   });
 
   it("cleans up late clipboard listener registration after unmount", async () => {
-    (window as { __TAURI__?: unknown }).__TAURI__ = {
-      core: { invoke: () => Promise.resolve() },
-    };
+    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: () => Promise.resolve() } };
 
     const libraries = [
       {
@@ -658,7 +615,7 @@ describe("useDataLoader", () => {
       () =>
         new Promise<() => void>((resolve) => {
           resolveListen = resolve;
-        })
+        }),
     );
 
     const { useDataLoader } = await loadFreshModules();

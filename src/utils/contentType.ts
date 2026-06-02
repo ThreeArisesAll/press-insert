@@ -11,11 +11,7 @@ import type { Content } from "../types";
 // ============================================================================
 
 /** Media type placeholders */
-export const MEDIA_PLACEHOLDERS = {
-  IMAGE: "[Image]",
-  VIDEO: "[Video]",
-  AUDIO: "[Audio]",
-} as const;
+export const MEDIA_PLACEHOLDERS = { IMAGE: "[Image]", VIDEO: "[Video]", AUDIO: "[Audio]" } as const;
 
 /** Media content types */
 export const MEDIA_TYPES = ["image", "video", "audio"] as const;
@@ -50,8 +46,6 @@ export function isMediaContent(content: Content | null): boolean {
 /**
  * Check if a content type string is a media type
  */
-export function isMediaType(
-  contentType: Content["content_type"] | undefined,
-): contentType is MediaType {
+export function isMediaType(contentType: Content["content_type"] | undefined): contentType is MediaType {
   return contentType === "image" || contentType === "video" || contentType === "audio";
 }

@@ -3,9 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
 import { useTemplateVariablesStore } from "../store/useTemplateVariablesStore";
 
-vi.mock("../utils/templateVariablesDetachedDialog", () => ({
-  requestTemplateVariablesDetached: vi.fn(),
-}));
+vi.mock("../utils/templateVariablesDetachedDialog", () => ({ requestTemplateVariablesDetached: vi.fn() }));
 
 const resetTemplateVariablesStore = () => {
   useTemplateVariablesStore.setState({
@@ -39,9 +37,7 @@ describe("useTemplateVariablesStore", () => {
   });
 
   it("deduplicates variables and returns trimmed values on confirm", async () => {
-    const pending = useTemplateVariablesStore
-      .getState()
-      .requestVariables([" name ", "email", "name", ""]);
+    const pending = useTemplateVariablesStore.getState().requestVariables([" name ", "email", "name", ""]);
 
     expect(useTemplateVariablesStore.getState().variables).toEqual(["name", "email"]);
 
@@ -52,10 +48,7 @@ describe("useTemplateVariablesStore", () => {
       store.confirm();
     });
 
-    await expect(pending).resolves.toEqual({
-      name: "Alice",
-      email: "alice@example.com",
-    });
+    await expect(pending).resolves.toEqual({ name: "Alice", email: "alice@example.com" });
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
   });
 
@@ -96,10 +89,7 @@ describe("useTemplateVariablesStore", () => {
     await expect(first).resolves.toEqual({ name: "Alice" });
 
     const second = useTemplateVariablesStore.getState().requestVariables(["name", "email"]);
-    expect(useTemplateVariablesStore.getState().values).toEqual({
-      name: "Alice",
-      email: "",
-    });
+    expect(useTemplateVariablesStore.getState().values).toEqual({ name: "Alice", email: "" });
 
     act(() => {
       const store = useTemplateVariablesStore.getState();
@@ -130,22 +120,14 @@ describe("useTemplateVariablesStore", () => {
       store.confirm();
     });
 
-    await expect(first).resolves.toEqual({
-      name: "Alice",
-      tone: "Friendly",
-    });
+    await expect(first).resolves.toEqual({ name: "Alice", tone: "Friendly" });
 
     useTemplateVariablesStore.getState().setDialogMode("detached");
-    vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({
-      tone: "  Formal  ",
-      name: "Alice",
-    });
+    vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ tone: "  Formal  ", name: "Alice" });
 
     const detached = useTemplateVariablesStore.getState().requestVariables(["tone"]);
 
-    expect(vi.mocked(requestTemplateVariablesDetached)).toHaveBeenCalledWith(["tone"], {
-      tone: "Friendly",
-    });
+    expect(vi.mocked(requestTemplateVariablesDetached)).toHaveBeenCalledWith(["tone"], { tone: "Friendly" });
     await expect(detached).resolves.toEqual({ tone: "Formal" });
   });
 
@@ -168,13 +150,10 @@ describe("useTemplateVariablesStore", () => {
 
     expect(consoleErrorSpy).toHaveBeenCalledWith(
       "[TemplateVariablesStore] Detached template variables window failed, fallback to inline modal:",
-      "detached failed"
+      "detached failed",
     );
     expect(useTemplateVariablesStore.getState().isOpen).toBe(true);
-    expect(useTemplateVariablesStore.getState().values).toEqual({
-      tone: "Friendly",
-      name: "",
-    });
+    expect(useTemplateVariablesStore.getState().values).toEqual({ tone: "Friendly", name: "" });
 
     act(() => {
       useTemplateVariablesStore.getState().confirm();
@@ -183,10 +162,7 @@ describe("useTemplateVariablesStore", () => {
     // Empty values are now allowed - confirm succeeds even with empty name
     expect(useTemplateVariablesStore.getState().error).toBeNull();
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
-    await expect(fallbackPending).resolves.toEqual({
-      tone: "Friendly",
-      name: "",
-    });
+    await expect(fallbackPending).resolves.toEqual({ tone: "Friendly", name: "" });
   });
 
   it("accepts whitespace-only values from detached dialog - they are trimmed to empty strings", async () => {
@@ -202,10 +178,7 @@ describe("useTemplateVariablesStore", () => {
 
     useTemplateVariablesStore.getState().setDialogMode("detached");
     // Whitespace-only values are now allowed and trimmed to empty strings
-    vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({
-      tone: "  Formal  ",
-      name: "   ",
-    });
+    vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ tone: "  Formal  ", name: "   " });
 
     const detached = useTemplateVariablesStore.getState().requestVariables(["tone", "name"]);
     await Promise.resolve();
@@ -213,14 +186,8 @@ describe("useTemplateVariablesStore", () => {
     // No error - whitespace values are now allowed
     expect(consoleErrorSpy).not.toHaveBeenCalled();
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
-    await expect(detached).resolves.toEqual({
-      tone: "Formal",
-      name: "",
-    });
-    expect(useTemplateVariablesStore.getState().recentValues).toEqual({
-      tone: "Formal",
-      name: "",
-    });
+    await expect(detached).resolves.toEqual({ tone: "Formal", name: "" });
+    expect(useTemplateVariablesStore.getState().recentValues).toEqual({ tone: "Formal", name: "" });
   });
 
   it("cancels previous pending request when a new request starts", async () => {

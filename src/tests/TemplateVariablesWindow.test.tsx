@@ -11,16 +11,11 @@ const mockScaleFactor = vi.fn().mockResolvedValue(1);
 const mockOuterSize = vi.fn().mockResolvedValue({ width: 400, height: 240 });
 const mockSetSize = vi.fn().mockResolvedValue(undefined);
 const mockSetPosition = vi.fn().mockResolvedValue(undefined);
-const mockCurrentMonitor = vi.fn().mockResolvedValue({
-  workArea: {
-    position: { x: 0, y: 0 },
-    size: { width: 1440, height: 900 },
-  },
-});
+const mockCurrentMonitor = vi
+  .fn()
+  .mockResolvedValue({ workArea: { position: { x: 0, y: 0 }, size: { width: 1440, height: 900 } } });
 
-vi.mock("@tauri-apps/api/event", () => ({
-  emit: (...args: unknown[]) => mockEmit(...args),
-}));
+vi.mock("@tauri-apps/api/event", () => ({ emit: (...args: unknown[]) => mockEmit(...args) }));
 
 vi.mock("@tauri-apps/api/window", () => ({
   currentMonitor: () => mockCurrentMonitor(),
@@ -61,7 +56,7 @@ describe("TemplateVariablesWindow", () => {
     window.history.replaceState(
       {},
       "",
-      "/?view=template-variables&requestId=req-1&variables=%5B%22name%22%5D&initialValues=%7B%22name%22%3A%22%22%7D&maxHeight=600"
+      "/?view=template-variables&requestId=req-1&variables=%5B%22name%22%5D&initialValues=%7B%22name%22%3A%22%22%7D&maxHeight=600",
     );
   });
 

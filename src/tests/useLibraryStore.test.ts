@@ -18,14 +18,7 @@ function createLibrary(overrides?: Partial<Library>): Library {
 describe("useLibraryStore", () => {
   beforeEach(() => {
     useLibraryStore.setState({
-      libraries: [
-        createLibrary({
-          id: 0,
-          name: "Clipboard History",
-          library_type: "clipboard",
-          position: 0,
-        }),
-      ],
+      libraries: [createLibrary({ id: 0, name: "Clipboard History", library_type: "clipboard", position: 0 })],
       selectedLibraryId: 0,
     });
   });

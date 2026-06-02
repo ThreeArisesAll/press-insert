@@ -130,15 +130,12 @@ export async function requestTemplateVariablesDetached(
     resolvePromise(value);
   };
 
-  unlistenResult = await listen<TemplateVariablesResolvedPayload>(
-    TEMPLATE_VARIABLES_RESOLVED_EVENT,
-    (event) => {
-      if (!event.payload || event.payload.requestId !== requestId) {
-        return;
-      }
-      settle(event.payload.values ?? null);
-    },
-  );
+  unlistenResult = await listen<TemplateVariablesResolvedPayload>(TEMPLATE_VARIABLES_RESOLVED_EVENT, (event) => {
+    if (!event.payload || event.payload.requestId !== requestId) {
+      return;
+    }
+    settle(event.payload.values ?? null);
+  });
 
   const dialogWindow = new WebviewWindow(TEMPLATE_VARIABLES_WINDOW_LABEL, windowOptions);
   dialogWindow.once(TauriEvent.WINDOW_CREATED, async () => {
@@ -160,19 +157,14 @@ export async function requestTemplateVariablesDetached(
   });
   dialogWindow.once("tauri://error", (event) => {
     const errorMessage =
-      typeof event.payload === "string"
-        ? event.payload
-        : "Failed to create template variables window.";
+      typeof event.payload === "string" ? event.payload : "Failed to create template variables window.";
     settle(null, new Error(errorMessage));
   });
 
   return resultPromise;
 }
 
-const positionDialogNearAnchor = async (
-  dialogWindow: WebviewWindow,
-  context: FocusAnchorContext,
-): Promise<boolean> => {
+const positionDialogNearAnchor = async (dialogWindow: WebviewWindow, context: FocusAnchorContext): Promise<boolean> => {
   try {
     const windowSize = await dialogWindow.outerSize();
     const monitor = context.monitor_work_area;
@@ -182,10 +174,7 @@ const positionDialogNearAnchor = async (
     await dialogWindow.setPosition(new PhysicalPosition(targetX, targetY));
     return true;
   } catch (error) {
-    console.error(
-      "[TemplateVariablesDetachedDialog] Failed to position detached window near anchor:",
-      error,
-    );
+    console.error("[TemplateVariablesDetachedDialog] Failed to position detached window near anchor:", error);
     return false;
   }
 };

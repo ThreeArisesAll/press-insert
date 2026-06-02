@@ -10,9 +10,7 @@ import {
 import * as contentSearchUtils from "../utils/contentSearch";
 
 vi.mock("../utils/contentSearch", async () => {
-  const actual = await vi.importActual<typeof import("../utils/contentSearch")>(
-    "../utils/contentSearch"
-  );
+  const actual = await vi.importActual<typeof import("../utils/contentSearch")>("../utils/contentSearch");
 
   return {
     ...actual,
@@ -32,25 +30,12 @@ describe("useContentSearch", () => {
   });
 
   it("collects available tags from the current library slice when scope is current", () => {
-    const libraries = [
-      createLibrary({ id: 1, name: "Work" }),
-      createLibrary({ id: 2, name: "Assets" }),
-    ];
-    const currentLibraryContents = [
-      createContent({ id: 1, library_id: 1, tags: ["work", "invoice"] }),
-    ];
-    const contents = [
-      ...currentLibraryContents,
-      createContent({ id: 2, library_id: 2, tags: ["brand"] }),
-    ];
+    const libraries = [createLibrary({ id: 1, name: "Work" }), createLibrary({ id: 2, name: "Assets" })];
+    const currentLibraryContents = [createContent({ id: 1, library_id: 1, tags: ["work", "invoice"] })];
+    const contents = [...currentLibraryContents, createContent({ id: 2, library_id: 2, tags: ["brand"] })];
 
     const { result } = renderHook(() =>
-      useContentSearch({
-        contents,
-        currentLibraryContents,
-        libraries,
-        selectedLibraryId: 1,
-      })
+      useContentSearch({ contents, currentLibraryContents, libraries, selectedLibraryId: 1 }),
     );
 
     act(() => {
@@ -58,43 +43,21 @@ describe("useContentSearch", () => {
     });
 
     expect(result.current.availableSearchTags).toEqual(["invoice", "work"]);
-    expect(vi.mocked(contentSearchUtils.collectAvailableTags).mock.calls.at(-1)?.[0]).toEqual(
-      currentLibraryContents
-    );
+    expect(vi.mocked(contentSearchUtils.collectAvailableTags).mock.calls.at(-1)?.[0]).toEqual(currentLibraryContents);
   });
 
   it("filters current-scope searches against the current library slice instead of all contents", () => {
-    const libraries = [
-      createLibrary({ id: 1, name: "Work" }),
-      createLibrary({ id: 2, name: "Assets" }),
-    ];
+    const libraries = [createLibrary({ id: 1, name: "Work" }), createLibrary({ id: 2, name: "Assets" })];
     const currentLibraryContents = [
-      createContent({
-        id: 1,
-        library_id: 1,
-        text_value: "Invoice template",
-        tags: ["work"],
-        updated_at: 10,
-      }),
+      createContent({ id: 1, library_id: 1, text_value: "Invoice template", tags: ["work"], updated_at: 10 }),
     ];
     const contents = [
       ...currentLibraryContents,
-      createContent({
-        id: 2,
-        library_id: 2,
-        text_value: "Brand logo",
-        tags: ["brand"],
-        updated_at: 20,
-      }),
+      createContent({ id: 2, library_id: 2, text_value: "Brand logo", tags: ["brand"], updated_at: 20 }),
     ];
 
     const { result } = renderHook(() =>
-      useContentSearch({
-        contents,
-        currentLibraryContents,
-        libraries,
-        selectedLibraryId: 1,
-      })
+      useContentSearch({ contents, currentLibraryContents, libraries, selectedLibraryId: 1 }),
     );
 
     act(() => {
@@ -104,36 +67,19 @@ describe("useContentSearch", () => {
 
     expect(result.current.searchResults.map((content) => content.id)).toEqual([1]);
     expect(vi.mocked(contentSearchUtils.filterContentsForSearch).mock.calls.at(-1)?.[0]).toEqual(
-      currentLibraryContents
+      currentLibraryContents,
     );
   });
 
   it("keeps current-scope search results in manual list order instead of updated_at order", () => {
     const libraries = [createLibrary({ id: 1, name: "Work", position: 0 })];
     const currentLibraryContents = [
-      createContent({
-        id: 1,
-        library_id: 1,
-        text_value: "invoice first",
-        position: 0,
-        updated_at: 10,
-      }),
-      createContent({
-        id: 2,
-        library_id: 1,
-        text_value: "invoice second",
-        position: 1,
-        updated_at: 20,
-      }),
+      createContent({ id: 1, library_id: 1, text_value: "invoice first", position: 0, updated_at: 10 }),
+      createContent({ id: 2, library_id: 1, text_value: "invoice second", position: 1, updated_at: 20 }),
     ];
 
     const { result } = renderHook(() =>
-      useContentSearch({
-        contents: currentLibraryContents,
-        currentLibraryContents,
-        libraries,
-        selectedLibraryId: 1,
-      })
+      useContentSearch({ contents: currentLibraryContents, currentLibraryContents, libraries, selectedLibraryId: 1 }),
     );
 
     act(() => {
@@ -154,30 +100,13 @@ describe("useContentSearch", () => {
       createLibrary({ id: 2, name: "Assets", position: 1 }),
     ];
     const contents = [
-      createContent({
-        id: 1,
-        library_id: 1,
-        text_value: "shared keyword work",
-        position: 0,
-        updated_at: 10,
-      }),
-      createContent({
-        id: 2,
-        library_id: 2,
-        text_value: "shared keyword assets",
-        position: 3,
-        updated_at: 20,
-      }),
+      createContent({ id: 1, library_id: 1, text_value: "shared keyword work", position: 0, updated_at: 10 }),
+      createContent({ id: 2, library_id: 2, text_value: "shared keyword assets", position: 3, updated_at: 20 }),
     ];
     const currentLibraryContents = contents.filter((content) => content.library_id === 1);
 
     const { result } = renderHook(() =>
-      useContentSearch({
-        contents,
-        currentLibraryContents,
-        libraries,
-        selectedLibraryId: 1,
-      })
+      useContentSearch({ contents, currentLibraryContents, libraries, selectedLibraryId: 1 }),
     );
 
     act(() => {

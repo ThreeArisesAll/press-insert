@@ -37,12 +37,7 @@ export const useProjectedDropPlacementStore = create<DropPlacementStoreState>((s
       return;
     }
 
-    set((state) => ({
-      placements: {
-        ...state.placements,
-        [libraryId]: placement,
-      },
-    }));
+    set((state) => ({ placements: { ...state.placements, [libraryId]: placement } }));
   },
   clearProjectedDropPlacement: (libraryId) => {
     set((state) => {

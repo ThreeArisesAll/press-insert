@@ -24,8 +24,7 @@ describe("tauriEnvironment utils", () => {
     });
 
     it("returns true when __TAURI_INTERNALS__ exists", () => {
-      const originalTauriInternals = (window as unknown as Record<string, unknown>)
-        .__TAURI_INTERNALS__;
+      const originalTauriInternals = (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
       (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
 
       expect(isTauriEnvironment()).toBe(true);
@@ -35,8 +34,7 @@ describe("tauriEnvironment utils", () => {
 
     it("returns false when neither __TAURI__ nor __TAURI_INTERNALS__ exist", () => {
       const originalTauri = (window as unknown as Record<string, unknown>).__TAURI__;
-      const originalTauriInternals = (window as unknown as Record<string, unknown>)
-        .__TAURI_INTERNALS__;
+      const originalTauriInternals = (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
       delete (window as unknown as Record<string, unknown>).__TAURI__;
       delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
 
@@ -60,8 +58,7 @@ describe("tauriEnvironment utils", () => {
     });
 
     it("returns true when __TAURI_INTERNALS__ exists", () => {
-      const originalTauriInternals = (window as unknown as Record<string, unknown>)
-        .__TAURI_INTERNALS__;
+      const originalTauriInternals = (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
       (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
 
       expect(hasTauriEventBridge()).toBe(true);
@@ -71,8 +68,7 @@ describe("tauriEnvironment utils", () => {
 
     it("returns false when only __TAURI__ exists", () => {
       const originalTauri = (window as unknown as Record<string, unknown>).__TAURI__;
-      const originalTauriInternals = (window as unknown as Record<string, unknown>)
-        .__TAURI_INTERNALS__;
+      const originalTauriInternals = (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
       (window as unknown as Record<string, unknown>).__TAURI__ = {};
       delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
 

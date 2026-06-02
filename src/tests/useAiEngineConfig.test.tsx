@@ -17,11 +17,7 @@ describe("useAiEngineConfig", () => {
   beforeEach(() => {
     mockGetAiEngineConfig.mockResolvedValue(DEFAULT_AI_ENGINE_CONFIG);
     mockSetAiEngineConfig.mockResolvedValue();
-    mockValidateAiProvider.mockResolvedValue({
-      ok: true,
-      latency_ms: 100,
-      error: null,
-    });
+    mockValidateAiProvider.mockResolvedValue({ ok: true, latency_ms: 100, error: null });
     mockIsTauriEnvironment.mockReturnValue(true);
   });
 
@@ -178,10 +174,6 @@ describe("useAiEngineConfig", () => {
       timeout_ms: 30000,
       instance_id: "validate-provider",
     });
-    expect(validationResult).toEqual({
-      ok: true,
-      latency_ms: 100,
-      error: null,
-    });
+    expect(validationResult).toEqual({ ok: true, latency_ms: 100, error: null });
   });
 });

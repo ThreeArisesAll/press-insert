@@ -1,6 +1,6 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
-export type SelectionScope = 'content-list' | 'search-results';
+export type SelectionScope = "content-list" | "search-results";
 
 /**
  * Compute the range of IDs between anchorId and targetId in the ordered list.
@@ -26,19 +26,9 @@ interface SelectionState {
   pruneSelection: (validIds: number[], scope: SelectionScope) => number[];
   isSelected: (id: number, scope?: SelectionScope) => boolean;
   /** Select a range from anchor to target, replacing current selection. */
-  selectRange: (
-    anchorId: number,
-    targetId: number,
-    orderedIds: number[],
-    scope: SelectionScope
-  ) => number[];
+  selectRange: (anchorId: number, targetId: number, orderedIds: number[], scope: SelectionScope) => number[];
   /** Extend selection by adding a range from anchor to target, keeping existing selection. */
-  extendRange: (
-    anchorId: number,
-    targetId: number,
-    orderedIds: number[],
-    scope: SelectionScope
-  ) => number[];
+  extendRange: (anchorId: number, targetId: number, orderedIds: number[], scope: SelectionScope) => number[];
   /** Select all content IDs, replacing current selection. */
   selectAll: (allIds: number[], scope: SelectionScope) => number[];
 }
@@ -56,11 +46,9 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
   toggleWithCtrl: (id, scope) => {
     const { selectedContentIds, selectionScope } = get();
     const nextSelectedContentIds =
-      selectionScope !== scope
-        ? [id]
-        : selectedContentIds.includes(id)
-          ? selectedContentIds.filter((selectedId) => selectedId !== id)
-          : [...selectedContentIds, id];
+      selectionScope !== scope ? [id]
+      : selectedContentIds.includes(id) ? selectedContentIds.filter((selectedId) => selectedId !== id)
+      : [...selectedContentIds, id];
 
     set({
       selectedContentIds: nextSelectedContentIds,

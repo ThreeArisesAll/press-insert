@@ -9,20 +9,20 @@
  * @module LibraryList
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import { useI18n } from '../i18n';
-import { SortableLibraryItem } from './LibraryList/SortableLibraryItem';
-import { AllLibrariesDropdown } from './LibraryList/AllLibrariesDropdown';
-import { Tooltip } from './Tooltip';
-import { Eraser, Plus } from './icons';
-import { useLibraryListDrag, useContentDragAutoScroll } from './LibraryList/useLibraryListDrag';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SortableContext, horizontalListSortingStrategy } from "@dnd-kit/sortable";
+import { useI18n } from "../i18n";
+import { SortableLibraryItem } from "./LibraryList/SortableLibraryItem";
+import { AllLibrariesDropdown } from "./LibraryList/AllLibrariesDropdown";
+import { Tooltip } from "./Tooltip";
+import { Eraser, Plus } from "./icons";
+import { useLibraryListDrag, useContentDragAutoScroll } from "./LibraryList/useLibraryListDrag";
 import {
   computeEdgeMaskStyle,
   computeEdgeFadesVisibility,
   getLibraryDropLinePosition,
-} from './LibraryList/libraryListDragUtils';
-import type { Library, LibraryListProps } from './LibraryList/types';
+} from "./LibraryList/libraryListDragUtils";
+import type { Library, LibraryListProps } from "./LibraryList/types";
 
 export type { Library, LibraryListProps };
 
@@ -46,14 +46,8 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const stripViewportRef = useRef<HTMLDivElement>(null);
   const listStripRef = useRef<HTMLDivElement>(null);
 
-  const customLibraries = useMemo(
-    () => libraries.filter((lib) => !lib.isClipboardHistory),
-    [libraries]
-  );
-  const clipboardLibrary = useMemo(
-    () => libraries.find((lib) => lib.isClipboardHistory),
-    [libraries]
-  );
+  const customLibraries = useMemo(() => libraries.filter((lib) => !lib.isClipboardHistory), [libraries]);
+  const clipboardLibrary = useMemo(() => libraries.find((lib) => lib.isClipboardHistory), [libraries]);
   const isSelectedLibraryEmpty = useMemo(() => {
     const selected = libraries.find((lib) => lib.id === selectedLibraryId);
     return !selected || selected.contentCount === 0;
@@ -80,7 +74,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     isAltPressed,
     isReorderingLibraries,
     contentDragRuntimeRef,
-    listStripRef
+    listStripRef,
   );
 
   const syncEdgeFades = useCallback(() => {
@@ -94,7 +88,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     const { showLeftEdgeFade: left, showRightEdgeFade: right } = computeEdgeFadesVisibility(
       strip.scrollLeft,
       strip.scrollWidth,
-      strip.clientWidth
+      strip.clientWidth,
     );
     setShowLeftEdgeFade(left);
     setShowRightEdgeFade(right);
@@ -127,17 +121,17 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         return position;
       });
     },
-    [customLibraries, sortableItemNodesRef, hideLibraryDropLine]
+    [customLibraries, sortableItemNodesRef, hideLibraryDropLine],
   );
 
   useEffect(() => {
-    if (typeof window === 'undefined') {
+    if (typeof window === "undefined") {
       return;
     }
 
     const resolveFocusedLibraryItem = (event: KeyboardEvent): HTMLElement | null => {
       const target = event.target instanceof HTMLElement ? event.target : null;
-      const targetLibraryItem = target?.closest<HTMLElement>('[data-library-item]') ?? null;
+      const targetLibraryItem = target?.closest<HTMLElement>("[data-library-item]") ?? null;
       if (targetLibraryItem) {
         return targetLibraryItem;
       }
@@ -147,23 +141,23 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         return null;
       }
 
-      return activeElement.closest<HTMLElement>('[data-library-item]');
+      return activeElement.closest<HTMLElement>("[data-library-item]");
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Alt') {
+      if (event.key === "Alt") {
         setIsAltPressed(true);
         return;
       }
 
-      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
         const focusedLibraryItem = resolveFocusedLibraryItem(event);
         focusedLibraryItem?.blur();
       }
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.key === 'Alt') {
+      if (event.key === "Alt") {
         setIsAltPressed(false);
       }
     };
@@ -172,14 +166,14 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       setIsAltPressed(false);
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleWindowBlur);
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-      window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleWindowBlur);
       setIsAltPressed(false);
     };
   }, [setIsAltPressed]);
@@ -206,7 +200,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
 
   const listEdgeMaskStyle = useMemo(
     () => computeEdgeMaskStyle(showLeftEdgeFade, showRightEdgeFade),
-    [showLeftEdgeFade, showRightEdgeFade]
+    [showLeftEdgeFade, showRightEdgeFade],
   );
 
   useEffect(() => {
@@ -214,7 +208,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   }, [libraries, syncEdgeFades]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || libraryDragPreview.activeLibraryId) {
+    if (typeof window === "undefined" || libraryDragPreview.activeLibraryId) {
       return;
     }
 
@@ -224,7 +218,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         return;
       }
 
-      selectedLibraryNode.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      selectedLibraryNode.scrollIntoView({ block: "nearest", inline: "nearest" });
       syncEdgeFades();
     });
 
@@ -278,11 +272,11 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       syncEdgeFades();
     };
 
-    strip.addEventListener('scroll', handleStripScroll, { passive: true });
-    window.addEventListener('resize', handleWindowResize);
+    strip.addEventListener("scroll", handleStripScroll, { passive: true });
+    window.addEventListener("resize", handleWindowResize);
 
     let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(() => {
         syncEdgeFades();
       });
@@ -293,8 +287,8 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     }
 
     return () => {
-      strip.removeEventListener('scroll', handleStripScroll);
-      window.removeEventListener('resize', handleWindowResize);
+      strip.removeEventListener("scroll", handleStripScroll);
+      window.removeEventListener("resize", handleWindowResize);
       resizeObserver?.disconnect();
     };
   }, [syncEdgeFades]);
@@ -313,12 +307,12 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       syncLibraryDropLine(libraryDragPreview.activeLibraryId, libraryDragPreview.insertionIndex);
     };
 
-    strip.addEventListener('scroll', handleStripGeometryChange, { passive: true });
-    window.addEventListener('resize', handleStripGeometryChange);
+    strip.addEventListener("scroll", handleStripGeometryChange, { passive: true });
+    window.addEventListener("resize", handleStripGeometryChange);
 
     return () => {
-      strip.removeEventListener('scroll', handleStripGeometryChange);
-      window.removeEventListener('resize', handleStripGeometryChange);
+      strip.removeEventListener("scroll", handleStripGeometryChange);
+      window.removeEventListener("resize", handleStripGeometryChange);
     };
   }, [libraryDragPreview, syncLibraryDropLine]);
 
@@ -338,9 +332,9 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       setIsAllLibrariesMenuOpen((open) => !open);
     };
 
-    window.addEventListener('libraries-menu:toggle', handleLibrariesMenuToggle);
+    window.addEventListener("libraries-menu:toggle", handleLibrariesMenuToggle);
     return () => {
-      window.removeEventListener('libraries-menu:toggle', handleLibrariesMenuToggle);
+      window.removeEventListener("libraries-menu:toggle", handleLibrariesMenuToggle);
     };
   }, []);
 
@@ -353,10 +347,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           style={listEdgeMaskStyle}
           onWheel={handleListWheel}
         >
-          <SortableContext
-            items={customLibraries.map((lib) => lib.id)}
-            strategy={horizontalListSortingStrategy}
-          >
+          <SortableContext items={customLibraries.map((lib) => lib.id)} strategy={horizontalListSortingStrategy}>
             <div className="flex items-center min-w-max rounded-md overflow-hidden">
               {clipboardLibrary && (
                 <SortableLibraryItem
@@ -410,10 +401,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         />
 
         {onClearLibrary && (
-          <Tooltip content={t('clearLibrary.title')} placement="bottom">
+          <Tooltip content={t("clearLibrary.title")} placement="bottom">
             <button
               type="button"
-              aria-label={t('clearLibrary.title')}
+              aria-label={t("clearLibrary.title")}
               onClick={onClearLibrary}
               disabled={isSelectedLibraryEmpty}
               className={`
@@ -421,9 +412,9 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 flex items-center justify-center
                 border-y border-r border-border/20
                 ${
-                  isSelectedLibraryEmpty
-                    ? 'bg-surface text-foreground-variant cursor-not-allowed opacity-50'
-                    : 'bg-surface text-foreground hover:bg-surface-variant cursor-pointer'
+                  isSelectedLibraryEmpty ?
+                    "bg-surface text-foreground-variant cursor-not-allowed opacity-50"
+                  : "bg-surface text-foreground hover:bg-surface-variant cursor-pointer"
                 }
               `}
             >
@@ -433,10 +424,10 @@ export const LibraryList: React.FC<LibraryListProps> = ({
         )}
 
         {onCreateLibrary && (
-          <Tooltip content={t('libraryList.createNew')} placement="bottom">
+          <Tooltip content={t("libraryList.createNew")} placement="bottom">
             <button
               type="button"
-              aria-label={t('libraryList.createNew')}
+              aria-label={t("libraryList.createNew")}
               onClick={onCreateLibrary}
               className="
                 h-10 px-3 rounded-r-xl text-sm font-semibold perfect-flat transition-colors duration-200

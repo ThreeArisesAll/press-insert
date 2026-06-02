@@ -20,11 +20,7 @@ export const useContentDragSelectionStore = create<ContentDragSelectionState>((s
 
   beginDrag: (sourceLibraryId, draggedContentIds) => {
     const normalizedDraggedContentIds = [...new Set(draggedContentIds)];
-    set({
-      sourceLibraryId,
-      draggedContentIds: normalizedDraggedContentIds,
-      isCrossLibraryDrag: false,
-    });
+    set({ sourceLibraryId, draggedContentIds: normalizedDraggedContentIds, isCrossLibraryDrag: false });
   },
 
   updateTargetLibraryId: (targetLibraryId) => {
@@ -38,10 +34,7 @@ export const useContentDragSelectionStore = create<ContentDragSelectionState>((s
         return state;
       }
 
-      return {
-        ...state,
-        isCrossLibraryDrag: nextIsCrossLibraryDrag,
-      };
+      return { ...state, isCrossLibraryDrag: nextIsCrossLibraryDrag };
     });
   },
 

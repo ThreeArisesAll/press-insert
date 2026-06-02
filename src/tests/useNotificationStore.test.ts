@@ -49,11 +49,7 @@ describe("useNotificationStore", () => {
     const { enqueue } = useNotificationStore.getState();
 
     act(() => {
-      enqueue({
-        message: "Failed to rename library: permission denied",
-        type: "error",
-        autoDismissMs: 4000,
-      });
+      enqueue({ message: "Failed to rename library: permission denied", type: "error", autoDismissMs: 4000 });
     });
 
     expect(useNotificationStore.getState().notifications).toHaveLength(1);
