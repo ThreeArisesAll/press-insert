@@ -180,10 +180,11 @@ export function selectAllContentInStores(allContentIds: number[], scope: Selecti
   }
 
   const { selectedContentIds, selectionScope } = useSelectionStore.getState();
+  const selectedSet = new Set(selectedContentIds);
   const allSelected =
     selectionScope === scope &&
     selectedContentIds.length === allContentIds.length &&
-    allContentIds.every((id) => selectedContentIds.includes(id));
+    allContentIds.every((id) => selectedSet.has(id));
 
   if (allSelected) {
     clearContentSelectionInStores();

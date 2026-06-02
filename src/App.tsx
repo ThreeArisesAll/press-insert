@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useI18n } from './i18n';
 import { NavBar } from './components/NavBar';
@@ -415,6 +415,11 @@ const App = () => {
   // Global keyboard shortcuts — called before early-return to maintain consistent hook order
   useEscKeyInterceptor();
 
+  const currentLibraryContentIds = useMemo(
+    () => currentContents.map((c) => c.id),
+    [currentContents]
+  );
+
   useGlobalAppShortcuts({
     isLicenseManagerOpen,
     openCreateLibraryModal,
@@ -422,7 +427,7 @@ const App = () => {
     closeLicenseManager,
     isSearchActive,
     sortedSearchResults,
-    currentLibraryContentIds: currentContents.map((c) => c.id),
+    currentLibraryContentIds,
   });
 
   // ========================================================================
