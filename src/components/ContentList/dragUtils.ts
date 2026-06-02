@@ -127,88 +127,19 @@ export const getVirtualInsertionPlacementFromPointer = (
     return null;
   }
 
-  // #region debug-point A:getVirtual-entry
-  fetch("http://127.0.0.1:7777/event", {
-    method: "POST",
-    body: JSON.stringify({
-      sessionId: "dropline-offset-bias",
-      runId: "post",
-      hypothesisId: "A",
-      location: "dragUtils.ts:123",
-      msg: "[DEBUG] getVirtual entry",
-      data: {
-        pointerClientY,
-        rectTop: scrollContainerRect.top,
-        rectHeight: scrollContainerRect.height,
-        scrollTop,
-        ptrOffset: pointerClientY - scrollContainerRect.top,
-      },
-      ts: Date.now(),
-    }),
-  }).catch(() => {});
-  // #endregion
-
   const pointerOffsetInContainer = pointerClientY - scrollContainerRect.top;
   const clampedOffset = Math.min(pointerOffsetInContainer, scrollContainerRect.height);
   const absolutePointerOffset = scrollTop + clampedOffset;
   const maxIndex = insertionOffsets.length - 1;
   if (maxIndex <= 0) {
-    // #region debug-point A:getVirtual-return
-    fetch("http://127.0.0.1:7777/event", {
-      method: "POST",
-      body: JSON.stringify({
-        sessionId: "dropline-offset-bias",
-        runId: "pre",
-        hypothesisId: "A",
-        location: "dragUtils.ts:163",
-        msg: "[DEBUG] getVirtual return edge",
-        data: { path: "maxIndex<=0", clampedOffset, absolutePointerOffset, insertionIndex: 0, scrollTop },
-        ts: Date.now(),
-      }),
-    }).catch(() => {});
-    // #endregion
     return { insertionIndex: 0 };
   }
 
   if (absolutePointerOffset <= insertionOffsets[0]) {
-    // #region debug-point A:getVirtual-return
-    fetch("http://127.0.0.1:7777/event", {
-      method: "POST",
-      body: JSON.stringify({
-        sessionId: "dropline-offset-bias",
-        runId: "pre",
-        hypothesisId: "A",
-        location: "dragUtils.ts:168",
-        msg: "[DEBUG] getVirtual return edge",
-        data: { path: "absPtrOffset<=offsets[0]", clampedOffset, absolutePointerOffset, insertionIndex: 0, scrollTop },
-        ts: Date.now(),
-      }),
-    }).catch(() => {});
-    // #endregion
     return { insertionIndex: 0 };
   }
 
   if (absolutePointerOffset >= insertionOffsets[maxIndex]) {
-    // #region debug-point A:getVirtual-return
-    fetch("http://127.0.0.1:7777/event", {
-      method: "POST",
-      body: JSON.stringify({
-        sessionId: "dropline-offset-bias",
-        runId: "pre",
-        hypothesisId: "A",
-        location: "dragUtils.ts:173",
-        msg: "[DEBUG] getVirtual return edge",
-        data: {
-          path: "absPtrOffset>=offsets[max]",
-          clampedOffset,
-          absolutePointerOffset,
-          insertionIndex: maxIndex,
-          scrollTop,
-        },
-        ts: Date.now(),
-      }),
-    }).catch(() => {});
-    // #endregion
     return { insertionIndex: maxIndex };
   }
 
@@ -230,30 +161,6 @@ export const getVirtualInsertionPlacementFromPointer = (
   const upperDistance = Math.abs(insertionOffsets[upperIndex] - absolutePointerOffset);
   const insertionIndex = upperDistance <= lowerDistance ? upperIndex : lowerIndex;
 
-  // #region debug-point A:getVirtual-return
-  fetch("http://127.0.0.1:7777/event", {
-    method: "POST",
-    body: JSON.stringify({
-      sessionId: "dropline-offset-bias",
-      runId: "pre",
-      hypothesisId: "A",
-      location: "dragUtils.ts:280",
-      msg: "[DEBUG] getVirtual return binary",
-      data: {
-        path: "binarySearch",
-        clampedOffset,
-        absolutePointerOffset,
-        insertionIndex,
-        scrollTop,
-        lowerIndex,
-        upperIndex,
-        lowerDistance,
-        upperDistance,
-      },
-      ts: Date.now(),
-    }),
-  }).catch(() => {});
-  // #endregion
   return { insertionIndex };
 };
 

@@ -1002,23 +1002,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     );
 
     let insertionIndex = insertionPlacementFromPointer?.insertionIndex ?? null;
-    fetch("http://127.0.0.1:7777/event", {
-      method: "POST",
-      body: JSON.stringify({
-        sessionId: "dropline-offset-bias",
-        runId: "post",
-        hypothesisId: "D",
-        location: "ContentList.tsx:1002",
-        msg: "[DEBUG] raw insertionIndex from getVirtual",
-        data: {
-          insertionIndex,
-          ptrY: pointerClientY,
-          scrollTop: currentScrollContainer.scrollTop,
-          sortedContentsLen: sortedContents.length,
-        },
-        ts: Date.now(),
-      }),
-    }).catch(() => {});
     if (insertionIndex == null) {
       const overSortableId = currentDragPreview.overSortableId;
       const overIndex = overSortableId ? sortableIdToIndex.get(overSortableId) : null;
@@ -1052,30 +1035,6 @@ export const ContentList: React.FC<ContentListProps> = ({
         insertionOffsets,
         currentScrollContainer.scrollTop,
       ) + scrollContainerOffsetTop;
-
-    // #region debug-point C:dropline-computed
-    fetch("http://127.0.0.1:7777/event", {
-      method: "POST",
-      body: JSON.stringify({
-        sessionId: "dropline-offset-bias",
-        runId: "post",
-        hypothesisId: "C",
-        location: "ContentList.tsx:1039",
-        msg: "[DEBUG] dropLine computed",
-        data: {
-          top,
-          insertionIndex: reorderResolution.projectedInsertionIndex,
-          clampedInsertionIndex,
-          pointerClientY,
-          scrollTop: currentScrollContainer.scrollTop,
-          scrollContainerOffsetTop,
-          containerRectTop: containerRect.top,
-          scrollContainerRectTop: scrollContainerRect.top,
-        },
-        ts: Date.now(),
-      }),
-    }).catch(() => {});
-    // #endregion
 
     setProjectedDropPlacement(libraryId, {
       activeSortableId,
