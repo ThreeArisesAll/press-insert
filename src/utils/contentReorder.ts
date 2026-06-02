@@ -1,4 +1,4 @@
-﻿import type { Content } from "../types";
+import type { Content } from "../types";
 
 // ============================================================
 // Sort Mode
@@ -271,7 +271,9 @@ export const resolveSameLibraryReorder = (
 
   const minInsertionIndex = starGroupBounds.start;
   const maxInsertionIndex = starGroupBounds.end + 1;
-  const projectedInsertionIndex = Math.max(minInsertionIndex, Math.min(insertionIndex, maxInsertionIndex));
+  const needsClamping = insertionIndex > 0 && insertionIndex < libraryContents.length;
+  const projectedInsertionIndex =
+    needsClamping ? Math.max(minInsertionIndex, Math.min(insertionIndex, maxInsertionIndex)) : insertionIndex;
   const blocked = projectedInsertionIndex !== insertionIndex;
   const movedContents = moveContentBlock(libraryContents, selection.draggedContentIds, projectedInsertionIndex);
 
