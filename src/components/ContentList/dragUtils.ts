@@ -254,10 +254,10 @@ export const getAutoScrollDelta = (
 export const getDropLineTopFromInsertionIndex = (
   insertionIndex: number,
   insertionOffsets: number[],
-  currentScrollContainer: HTMLDivElement,
+  scrollTop: number,
 ): number => {
   const clampedIndex = Math.max(0, Math.min(insertionIndex, insertionOffsets.length - 1));
-  return insertionOffsets[clampedIndex] - currentScrollContainer.scrollTop;
+  return insertionOffsets[clampedIndex] - scrollTop;
 };
 
 // ============================================================
@@ -293,7 +293,7 @@ export const computeDropLineState = (
 
   const scrollContainerOffsetTop = scrollContainerRect.top - containerRect.top;
   const top =
-    getDropLineTopFromInsertionIndex(projectedInsertionIndex, insertionOffsets, currentScrollContainer) +
+    getDropLineTopFromInsertionIndex(projectedInsertionIndex, insertionOffsets, currentScrollContainer.scrollTop) +
     scrollContainerOffsetTop;
 
   return { dropLine: { visible: true, top, blocked: reorderEvaluation.blocked }, projectedInsertionIndex };

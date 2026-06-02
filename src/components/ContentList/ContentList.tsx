@@ -945,9 +945,13 @@ export const ContentList: React.FC<ContentListProps> = ({
       }
     }
 
-    if (autoScrollApplied) {
+    if (autoScrollDelta !== 0) {
       const sign: -1 | 1 = autoScrollDelta > 0 ? 1 : -1;
-      directionState.framesSinceReversal = 0;
+      if (sign !== directionState.lastNonZeroDirection) {
+        directionState.framesSinceReversal = 0;
+      } else if (autoScrollApplied) {
+        directionState.framesSinceReversal = 0;
+      }
       directionState.lastNonZeroDirection = sign;
     } else {
       directionState.framesSinceReversal += 1;
@@ -1029,7 +1033,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       getDropLineTopFromInsertionIndex(
         reorderResolution.projectedInsertionIndex,
         insertionOffsets,
-        currentScrollContainer,
+        currentScrollContainer.scrollTop,
       ) + scrollContainerOffsetTop;
 
     setProjectedDropPlacement(libraryId, {

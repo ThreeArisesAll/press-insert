@@ -402,6 +402,68 @@ describe("ContentList - reverse auto-scroll on macOS WebKit", () => {
     expect(correctionWrites.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("applies direction cooldown dampening even when auto-scroll was stuck at the edge boundary", () => {
+    const { scrollableList } = mountList();
+    installCounters(scrollableList);
+    vi.spyOn(scrollableList, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 320,
+      bottom: 720,
+      width: 320,
+      height: 720,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    const MAX_SCROLL = 10;
+    Object.defineProperty(scrollableList, "scrollHeight", { configurable: true, get: () => 730 });
+    Object.defineProperty(scrollableList, "clientHeight", { configurable: true, get: () => 720 });
+
+    let internalScrollTop = 0;
+    const writes: number[] = [];
+    Object.defineProperty(scrollableList, "scrollTop", {
+      configurable: true,
+      get: () => internalScrollTop,
+      set: (value: number) => {
+        const clamped = Math.max(0, Math.min(value, MAX_SCROLL));
+        writes.push(clamped);
+        internalScrollTop = clamped;
+      },
+    });
+
+    startDrag();
+
+    act(() => {
+      latestMonitorCallbacks?.onDragMove?.({
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
+        over: { id: "2-1" },
+        activatorEvent: new MouseEvent("mousemove", { clientY: 180 }),
+        delta: { x: 0, y: 600 },
+      });
+    });
+
+    expect(internalScrollTop).toBe(MAX_SCROLL);
+
+    act(() => {
+      latestMonitorCallbacks?.onDragMove?.({
+        active: { id: "1-1", data: { current: { type: "content", libraryId: 1 } } },
+        over: { id: "2-1" },
+        activatorEvent: new MouseEvent("mousemove", { clientY: 0 }),
+        delta: { x: 0, y: -180 },
+      });
+    });
+
+    const deltas: number[] = [];
+    for (let i = 1; i < writes.length; i += 1) {
+      deltas.push(writes[i]! - writes[i - 1]!);
+    }
+    const firstNegative = deltas.find((d) => d < 0);
+    expect(firstNegative).toBeDefined();
+    expect(Math.abs(firstNegative!)).toBeLessThanOrEqual(8);
+  });
+
   it("uses the intended scrollTop as the computation base instead of the drifted DOM value", () => {
     const { scrollableList } = mountList();
     const counters = installCounters(scrollableList);
