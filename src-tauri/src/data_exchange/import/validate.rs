@@ -79,6 +79,14 @@ pub(in crate::data_exchange) fn validate_payload(
                             name, content_idx
                         ));
                     }
+                    if let Some(note_text) = content.note_text.as_deref() {
+                        if note_text.chars().count() > MAX_TEXT_LENGTH {
+                            return Err(format!(
+                                "Text note text too long at library '{}', content {}",
+                                name, content_idx
+                            ));
+                        }
+                    }
                 }
                 "image" => {
                     let image = content.image.as_ref().ok_or_else(|| {

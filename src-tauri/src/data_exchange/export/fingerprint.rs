@@ -30,7 +30,8 @@ pub(in crate::data_exchange) fn compute_payload_key_from_db_row(
     match content_type {
         ContentType::Text => {
             let text_part = row.text_value.unwrap_or_default().trim().to_string();
-            format!("{}|{}", text_part, tags_part)
+            let note_text_part = row.note_text.unwrap_or_default().trim().to_string();
+            format!("{}|{}|{}", text_part, note_text_part, tags_part)
         }
         ContentType::Image => {
             let image_part = match row.image_path {

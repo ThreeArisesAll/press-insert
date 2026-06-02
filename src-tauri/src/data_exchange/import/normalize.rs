@@ -110,7 +110,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                     "text" => contents.push(NormalizedContent {
                         content_type: ContentType::Text,
                         text_value: content.text_value,
-                        note_text: None,
+                        note_text: content.note_text,
                         tags: crate::database::normalize_tags(&content.tags).tags,
                         image: None,
                         video: None,
@@ -232,7 +232,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                     "text" => contents.push(NormalizedContent {
                         content_type: ContentType::Text,
                         text_value: content.text_value,
-                        note_text: None,
+                        note_text: content.note_text,
                         tags: crate::database::normalize_tags(&content.tags).tags,
                         image: None,
                         video: None,

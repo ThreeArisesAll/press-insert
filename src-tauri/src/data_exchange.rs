@@ -892,6 +892,130 @@ mod tests {
     }
 
     #[test]
+    fn payload_key_changes_when_note_text_changes_for_text_content() {
+        let base = NormalizedContent {
+            content_type: ContentType::Text,
+            text_value: Some("hello".to_string()),
+            note_text: None,
+            tags: vec!["work".to_string()],
+            image: None,
+            video: None,
+            audio: None,
+            is_starred: false,
+            position: 0,
+            created_at: Some(1),
+            updated_at: Some(1),
+        };
+        let with_note = NormalizedContent {
+            note_text: Some("important note".to_string()),
+            ..base.clone()
+        };
+
+        assert_ne!(
+            payload_key_for_content(&base),
+            payload_key_for_content(&with_note)
+        );
+    }
+
+    #[test]
+    fn detect_and_normalize_v2_preserves_text_note_text() {
+        let json = serde_json::json!({
+            "format": "press-insert",
+            "version": 2,
+            "exported_at": 1700000000,
+            "app": { "name": "Press Insert", "version": "0.2.0" },
+            "libraries": [
+                {
+                    "name": "Snippets",
+                    "library_type": "custom",
+                    "position": 0,
+                    "created_at": 1700000000,
+                    "updated_at": 1700000000,
+                    "contents": [
+                        {
+                            "rapid_id": 1,
+                            "content_type": "text",
+                            "text_value": "hello",
+                            "note_text": "this is a note",
+                            "tags": ["work"],
+                            "is_starred": false,
+                            "position": 0,
+                            "created_at": 1700000000,
+                            "updated_at": 1700000000
+                        }
+                    ]
+                }
+            ]
+        })
+        .to_string();
+
+        let normalized = detect_and_normalize_payload(&json).expect("payload should parse");
+        let content = &normalized.libraries[0].contents[0];
+        assert_eq!(content.text_value.as_deref(), Some("hello"));
+        assert_eq!(content.note_text.as_deref(), Some("this is a note"));
+        assert_eq!(content.tags, vec!["work".to_string()]);
+    }
+
+    #[test]
+    fn detect_and_normalize_legacy_preserves_text_note_text() {
+        let json = serde_json::json!({
+            "libraries": [
+                {
+                    "name": "Snippets",
+                    "contents": [
+                        {
+                            "content_type": "text",
+                            "text_value": "hello",
+                            "note_text": "legacy note",
+                            "tags": ["work"],
+                            "is_starred": false,
+                            "position": 0
+                        }
+                    ]
+                }
+            ]
+        })
+        .to_string();
+
+        let normalized = detect_and_normalize_payload(&json).expect("payload should parse");
+        let content = &normalized.libraries[0].contents[0];
+        assert_eq!(content.text_value.as_deref(), Some("hello"));
+        assert_eq!(content.note_text.as_deref(), Some("legacy note"));
+        assert_eq!(content.tags, vec!["work".to_string()]);
+    }
+
+    #[test]
+    fn validate_payload_rejects_text_note_text_exceeding_max_length() {
+        let oversized_note: String = "a".repeat(MAX_TEXT_LENGTH + 1);
+        let payload = NormalizedPayload {
+            detected_format: EXPORT_FORMAT.to_string(),
+            version: Some(2),
+            libraries: vec![NormalizedLibrary {
+                name: "Test".to_string(),
+                position: 0,
+                created_at: Some(1),
+                updated_at: Some(1),
+                contents: vec![NormalizedContent {
+                    content_type: ContentType::Text,
+                    text_value: Some("hello".to_string()),
+                    note_text: Some(oversized_note),
+                    tags: vec![],
+                    image: None,
+                    video: None,
+                    audio: None,
+                    is_starred: false,
+                    position: 0,
+                    created_at: Some(1),
+                    updated_at: Some(1),
+                }],
+            }],
+        };
+
+        let error = validate_payload(&payload).expect_err("oversized note_text should fail");
+        assert!(error.contains("Text note text too long"));
+    }
+
+    #[test]
     fn reject_duplicate_library_names() {
         let json = serde_json::json!({
             "libraries": [

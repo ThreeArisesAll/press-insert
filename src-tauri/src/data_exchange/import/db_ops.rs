@@ -19,7 +19,13 @@ pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedCont
                 .unwrap_or_default()
                 .trim()
                 .to_string();
-            format!("{}|{}", text_part, tags_part)
+            let note_text_part = content
+                .note_text
+                .as_deref()
+                .unwrap_or_default()
+                .trim()
+                .to_string();
+            format!("{}|{}|{}", text_part, note_text_part, tags_part)
         }
         "image" => {
             let image_part = content
@@ -105,7 +111,8 @@ pub(in crate::data_exchange) fn insert_content_row(
             } else {
                 None
             },
-            if content.content_type == ContentType::Image
+            if content.content_type == ContentType::Text
+                || content.content_type == ContentType::Image
                 || content.content_type == ContentType::Video
                 || content.content_type == ContentType::Audio
             {
