@@ -19,6 +19,8 @@ interface UseGlobalAppShortcutsOptions {
   isSearchActive: boolean;
   sortedSearchResults: Content[];
   currentLibraryContentIds: number[];
+  onMoveLibraryLeft?: (libraryId: string) => void;
+  onMoveLibraryRight?: (libraryId: string) => void;
 }
 
 export function useGlobalAppShortcuts({
@@ -29,6 +31,8 @@ export function useGlobalAppShortcuts({
   isSearchActive,
   sortedSearchResults,
   currentLibraryContentIds,
+  onMoveLibraryLeft,
+  onMoveLibraryRight,
 }: UseGlobalAppShortcutsOptions) {
   // Escape key: close license manager, or clear content selection
   const handleEscapeKey = useCallback((): boolean => {
@@ -110,32 +114,56 @@ export function useGlobalAppShortcuts({
 
       // Arrow navigation between libraries
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-        event.preventDefault();
-        stopGlobalKeydownDispatch(event);
+        const modifier = event.metaKey || event.ctrlKey;
 
-        const state = useAppStore.getState();
-        const stateLibraries = orderLibrariesForDisplay(state.libraries);
-        const currentSelectedId = state.selectedLibraryId;
+        if (modifier) {
+          // Ctrl/Cmd + ArrowLeft/Right → move library position
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
 
-        if (stateLibraries.length === 0) return;
+          const state = useAppStore.getState();
+          const selectedId = state.selectedLibraryId;
+          if (selectedId === null) return;
 
-        const currentIndex = stateLibraries.findIndex((lib) => lib.id === currentSelectedId);
-        const newIndex =
-          currentIndex === -1 ?
-            event.key === "ArrowRight" ?
-              0
-            : stateLibraries.length - 1
-          : event.key === "ArrowRight" ? (currentIndex + 1) % stateLibraries.length
-          : (currentIndex - 1 + stateLibraries.length) % stateLibraries.length;
+          const selectedLib = state.libraries.find((lib) => lib.id === selectedId);
+          if (selectedLib?.library_type === "clipboard") return;
 
-        const nextLibraryId = stateLibraries[newIndex].id;
-        state.setSelectedLibraryId(nextLibraryId);
-        clearContentSelectionInStores();
+          if (event.key === "ArrowLeft" && onMoveLibraryLeft) {
+            onMoveLibraryLeft(selectedId.toString());
+          } else if (event.key === "ArrowRight" && onMoveLibraryRight) {
+            onMoveLibraryRight(selectedId.toString());
+          }
+        } else {
+          // ArrowLeft/Right → switch selected library
+          event.preventDefault();
+          stopGlobalKeydownDispatch(event);
 
-        requestAnimationFrame(() => {
-          const libraryButton = document.querySelector(`[data-library-item="${nextLibraryId}"]`) as HTMLElement | null;
-          libraryButton?.focus();
-        });
+          const state = useAppStore.getState();
+          const stateLibraries = orderLibrariesForDisplay(state.libraries);
+          const currentSelectedId = state.selectedLibraryId;
+
+          if (stateLibraries.length === 0) return;
+
+          const currentIndex = stateLibraries.findIndex((lib) => lib.id === currentSelectedId);
+          const newIndex =
+            currentIndex === -1 ?
+              event.key === "ArrowRight" ?
+                0
+              : stateLibraries.length - 1
+            : event.key === "ArrowRight" ? (currentIndex + 1) % stateLibraries.length
+            : (currentIndex - 1 + stateLibraries.length) % stateLibraries.length;
+
+          const nextLibraryId = stateLibraries[newIndex].id;
+          state.setSelectedLibraryId(nextLibraryId);
+          clearContentSelectionInStores();
+
+          requestAnimationFrame(() => {
+            const libraryButton = document.querySelector(
+              `[data-library-item="${nextLibraryId}"]`,
+            ) as HTMLElement | null;
+            libraryButton?.focus();
+          });
+        }
       }
     },
     [
@@ -145,6 +173,8 @@ export function useGlobalAppShortcuts({
       isSearchActive,
       sortedSearchResults,
       currentLibraryContentIds,
+      onMoveLibraryLeft,
+      onMoveLibraryRight,
     ],
   );
 

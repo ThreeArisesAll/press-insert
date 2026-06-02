@@ -389,16 +389,6 @@ const App = () => {
 
   const currentLibraryContentIds = useMemo(() => currentContents.map((c) => c.id), [currentContents]);
 
-  useGlobalAppShortcuts({
-    isLicenseManagerOpen,
-    openCreateLibraryModal,
-    openCreateContentModal,
-    closeLicenseManager,
-    isSearchActive,
-    sortedSearchResults,
-    currentLibraryContentIds,
-  });
-
   // ========================================================================
   // Quick Insert & Combo Insert
   // ========================================================================
@@ -643,6 +633,18 @@ const App = () => {
     },
     [showAppNotice],
   );
+
+  useGlobalAppShortcuts({
+    isLicenseManagerOpen,
+    openCreateLibraryModal,
+    openCreateContentModal,
+    closeLicenseManager,
+    isSearchActive,
+    sortedSearchResults,
+    currentLibraryContentIds,
+    onMoveLibraryLeft: handleMoveLibraryLeft,
+    onMoveLibraryRight: handleMoveLibraryRight,
+  });
 
   // ========================================================================
   // Render
