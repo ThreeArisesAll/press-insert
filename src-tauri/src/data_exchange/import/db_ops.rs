@@ -11,65 +11,46 @@ use super::super::{
 
 pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedContent) -> String {
     let tags_part = content.tags.join(",");
-    match content.content_type.as_str() {
-        "text" => {
+    let note_text_part = content
+        .note_text
+        .as_deref()
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    match content.content_type {
+        ContentType::Text => {
             let text_part = content
                 .text_value
                 .as_deref()
                 .unwrap_or_default()
                 .trim()
                 .to_string();
-            let note_text_part = content
-                .note_text
-                .as_deref()
-                .unwrap_or_default()
-                .trim()
-                .to_string();
             format!("{}|{}|{}", text_part, note_text_part, tags_part)
         }
-        "image" => {
+        ContentType::Image => {
             let image_part = content
                 .image
                 .as_ref()
                 .map(|value| value.sha256.clone())
                 .unwrap_or_else(|| MISSING_IMAGE_SENTINEL.to_string());
-            let note_text_part = content
-                .note_text
-                .as_deref()
-                .unwrap_or_default()
-                .trim()
-                .to_string();
             format!("{}|{}|{}", image_part, note_text_part, tags_part)
         }
-        "video" => {
+        ContentType::Video => {
             let video_part = content
                 .video
                 .as_ref()
                 .map(|value| value.sha256.clone())
                 .unwrap_or_else(|| MISSING_VIDEO_SENTINEL.to_string());
-            let note_text_part = content
-                .note_text
-                .as_deref()
-                .unwrap_or_default()
-                .trim()
-                .to_string();
             format!("{}|{}|{}", video_part, note_text_part, tags_part)
         }
-        "audio" => {
+        ContentType::Audio => {
             let audio_part = content
                 .audio
                 .as_ref()
                 .map(|value| value.sha256.clone())
                 .unwrap_or_else(|| MISSING_AUDIO_SENTINEL.to_string());
-            let note_text_part = content
-                .note_text
-                .as_deref()
-                .unwrap_or_default()
-                .trim()
-                .to_string();
             format!("{}|{}|{}", audio_part, note_text_part, tags_part)
         }
-        _ => String::new(),
     }
 }
 
@@ -111,11 +92,7 @@ pub(in crate::data_exchange) fn insert_content_row(
             } else {
                 None
             },
-            if content.content_type == ContentType::Text
-                || content.content_type == ContentType::Image
-                || content.content_type == ContentType::Video
-                || content.content_type == ContentType::Audio
-            {
+            if content.content_type.is_text() || content.content_type.is_media() {
                 content.note_text.clone()
             } else {
                 None

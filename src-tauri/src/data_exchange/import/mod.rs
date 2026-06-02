@@ -323,10 +323,7 @@ pub(in crate::data_exchange) fn run_import(
                                 } else {
                                     None
                                 },
-                                if content.content_type == ContentType::Text
-                                    || content.content_type == ContentType::Image
-                                    || content.content_type == ContentType::Video
-                                    || content.content_type == ContentType::Audio
+                                if content.content_type.is_text() || content.content_type.is_media()
                                 {
                                     content.note_text.clone()
                                 } else {
