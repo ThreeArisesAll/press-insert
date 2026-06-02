@@ -27,7 +27,7 @@
  * ```
  */
 
-import React, { useCallback, useMemo, useState, useEffect, useRef } from "react";
+import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import {
   DndContext,
   DragEndEvent,
@@ -40,39 +40,48 @@ import {
   useSensor,
   useSensors,
   CollisionDetection,
-} from "@dnd-kit/core";
-import { arrayMove } from "@dnd-kit/sortable";
-import { restrictToFirstScrollableAncestor } from "@dnd-kit/modifiers";
-import { useI18n } from "../i18n";
-import { Content, Library } from "../types";
+} from '@dnd-kit/core';
+import { arrayMove } from '@dnd-kit/sortable';
+import { restrictToFirstScrollableAncestor } from '@dnd-kit/modifiers';
+import { useI18n } from '../i18n';
+import { Content, Library } from '../types';
 import {
   useContentDragSelectionStore,
   useProjectedDropPlacementStore,
   useProjectedLibraryReorderStore,
   useSelectionStore,
-} from "../store";
+} from '../store';
 import {
   resolveDestinationIndexFromInsertion,
   resolveSameLibraryReorder,
   resolveSameLibraryReorderSelection,
   sortContentsForDisplay,
-} from "../utils/contentReorder";
-import { resolveMoveTargetContentIds } from "../utils/moveSelection";
+} from '../utils/contentReorder';
+import { resolveMoveTargetContentIds } from '../utils/moveSelection';
 
-const DRAGGING_CURSOR_CLASS = "dragging-cursor-grabbing";
+const DRAGGING_CURSOR_CLASS = 'dragging-cursor-grabbing';
 
 /**
  * Detect device capabilities for sensor configuration
  */
 function detectDeviceCapabilities() {
-  if (typeof window === "undefined" || typeof navigator === "undefined") {
-    return { hasTouch: false, hasPointer: false, hasCoarsePointer: false, maxTouchPoints: 0, userAgent: "unknown" };
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return {
+      hasTouch: false,
+      hasPointer: false,
+      hasCoarsePointer: false,
+      maxTouchPoints: 0,
+      userAgent: 'unknown',
+    };
   }
 
-  const hasTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
-  const hasPointer = typeof window.matchMedia === "function" ? window.matchMedia("(pointer: fine)").matches : false;
+  const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const hasPointer =
+    typeof window.matchMedia === 'function' ? window.matchMedia('(pointer: fine)').matches : false;
   const hasCoarsePointer =
-    typeof window.matchMedia === "function" ? window.matchMedia("(pointer: coarse)").matches : false;
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(pointer: coarse)').matches
+      : false;
 
   return {
     hasTouch,
@@ -107,7 +116,11 @@ interface LibraryDndContextProps {
    * @param fromLibraryId - The source library ID
    * @param toLibraryId - The destination library ID
    */
-  onMoveContent: (contentIds: number[], fromLibraryId: number, toLibraryId: number) => Promise<void> | void;
+  onMoveContent: (
+    contentIds: number[],
+    fromLibraryId: number,
+    toLibraryId: number
+  ) => Promise<void> | void;
   /** Optional callback for surfacing move failures */
   onMoveError?: (message: string) => void;
   /**
@@ -159,19 +172,19 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") {
+    if (typeof window === 'undefined') {
       return;
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Alt") {
+      if (event.key === 'Alt') {
         isAltPressedRef.current = true;
         setIsAltPressed(true);
       }
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.key === "Alt") {
+      if (event.key === 'Alt') {
         isAltPressedRef.current = false;
         setIsAltPressed(false);
       }
@@ -182,37 +195,37 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       setIsAltPressed(false);
     };
 
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
-    window.addEventListener("blur", handleWindowBlur);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleWindowBlur);
 
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
-      window.removeEventListener("blur", handleWindowBlur);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleWindowBlur);
       isAltPressedRef.current = false;
       setIsAltPressed(false);
     };
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") {
+    if (typeof window === 'undefined') {
       return;
     }
 
     const handleSearchFocusShortcut = (event: KeyboardEvent) => {
-      const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
       const modifierKey = isMac ? event.metaKey : event.ctrlKey;
 
-      if (modifierKey && event.key.toLowerCase() === "f" && !event.shiftKey) {
+      if (modifierKey && event.key.toLowerCase() === 'f' && !event.shiftKey) {
         event.preventDefault();
-        window.dispatchEvent(new CustomEvent("search:focus"));
+        window.dispatchEvent(new CustomEvent('search:focus'));
       }
     };
 
-    window.addEventListener("keydown", handleSearchFocusShortcut, { capture: true });
+    window.addEventListener('keydown', handleSearchFocusShortcut, { capture: true });
     return () => {
-      window.removeEventListener("keydown", handleSearchFocusShortcut, { capture: true });
+      window.removeEventListener('keydown', handleSearchFocusShortcut, { capture: true });
     };
   }, []);
 
@@ -222,7 +235,9 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
   const touchDelay = deviceCapabilities.hasCoarsePointer ? 180 : 220;
   const touchTolerance = deviceCapabilities.hasCoarsePointer ? 8 : 6;
 
-  const pointerSensor = useSensor(PointerSensor, { activationConstraint: { distance: pointerActivationDistance } });
+  const pointerSensor = useSensor(PointerSensor, {
+    activationConstraint: { distance: pointerActivationDistance },
+  });
   const touchSensor = useSensor(TouchSensor, {
     activationConstraint: { delay: touchDelay, tolerance: touchTolerance },
   });
@@ -251,7 +266,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
   }, [contents]);
 
   const setDraggingCursor = useCallback((dragging: boolean) => {
-    if (typeof document === "undefined") {
+    if (typeof document === 'undefined') {
       return;
     }
 
@@ -287,8 +302,8 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
     (id: string | null): number | null => {
       if (!id) return null;
 
-      if (id.startsWith("library-")) {
-        const parsed = Number(id.replace("library-", ""));
+      if (id.startsWith('library-')) {
+        const parsed = Number(id.replace('library-', ''));
         return Number.isNaN(parsed) ? null : parsed;
       }
 
@@ -300,19 +315,19 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       // Content sortable IDs use "contentId-libraryId". If a different
       // library content row is reported as drop target, resolve the library
       // from the trailing segment so cross-library moves still route correctly.
-      if (id.includes("-")) {
-        const segments = id.split("-");
+      if (id.includes('-')) {
+        const segments = id.split('-');
         const parsed = Number(segments[segments.length - 1]);
         return Number.isNaN(parsed) || !libraries.some((lib) => lib.id === parsed) ? null : parsed;
       }
 
       return null;
     },
-    [libraries],
+    [libraries]
   );
   const isExplicitLibraryTargetId = useCallback((id: string | null): boolean => {
     if (!id) return false;
-    return id.startsWith("library-") || /^\d+$/.test(id);
+    return id.startsWith('library-') || /^\d+$/.test(id);
   }, []);
 
   /**
@@ -321,11 +336,11 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
    */
   const parseDragData = (id: string | number, data?: { libraryId?: number }): DragData => {
     const idStr = String(id);
-    const contentIdStr = idStr.includes("-") ? idStr.split("-")[0] : idStr;
+    const contentIdStr = idStr.includes('-') ? idStr.split('-')[0] : idStr;
     const contentId = Number(contentIdStr);
 
-    if (idStr.includes("-")) {
-      const parts = idStr.split("-");
+    if (idStr.includes('-')) {
+      const parts = idStr.split('-');
       const parsedLibraryId = Number(parts[parts.length - 1]);
       if (!Number.isNaN(parsedLibraryId)) {
         return { contentId, libraryId: parsedLibraryId };
@@ -352,7 +367,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 
       // Check if this is a library reorder operation
       const activeData = active.data.current as { type?: string; libraryId?: number } | undefined;
-      if (activeData?.type === "library" && onReorderLibraries) {
+      if (activeData?.type === 'library' && onReorderLibraries) {
         const projectedLibraryReorderPlacement = useProjectedLibraryReorderStore
           .getState()
           .getProjectedLibraryReorderPlacement();
@@ -370,8 +385,10 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
           return;
         }
 
-        const clipboardLibraries = libraries.filter((library) => library.library_type === "clipboard");
-        const customLibraries = libraries.filter((library) => library.library_type !== "clipboard");
+        const clipboardLibraries = libraries.filter(
+          (library) => library.library_type === 'clipboard'
+        );
+        const customLibraries = libraries.filter((library) => library.library_type !== 'clipboard');
         const oldIndex = customLibraries.findIndex((library) => library.id === activeLibraryId);
         if (oldIndex === -1) {
           return;
@@ -380,13 +397,16 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         const newIndex = resolveDestinationIndexFromInsertion(
           projectedLibraryReorderPlacement.insertionIndex,
           oldIndex,
-          customLibraries.length,
+          customLibraries.length
         );
         if (newIndex === oldIndex) {
           return;
         }
 
-        const reorderedLibraries = [...clipboardLibraries, ...arrayMove(customLibraries, oldIndex, newIndex)];
+        const reorderedLibraries = [
+          ...clipboardLibraries,
+          ...arrayMove(customLibraries, oldIndex, newIndex),
+        ];
         onReorderLibraries(reorderedLibraries);
         return;
       }
@@ -418,7 +438,8 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 
           const libraryContents = sortedContentsByLibrary.get(fromLibraryId) ?? [];
           const { selectedContentIds, selectionScope } = useSelectionStore.getState();
-          const orderedSelectedContentIds = selectionScope === "content-list" ? selectedContentIds : [];
+          const orderedSelectedContentIds =
+            selectionScope === 'content-list' ? selectedContentIds : [];
           const sortableIndexById = new Map<string, number>();
           for (let index = 0; index < libraryContents.length; index += 1) {
             const content = libraryContents[index];
@@ -435,14 +456,16 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
           const reorderSelection = resolveSameLibraryReorderSelection(
             libraryContents,
             contentId,
-            orderedSelectedContentIds,
+            orderedSelectedContentIds
           );
           if (!reorderSelection) {
             return;
           }
 
           const draggedIndices = reorderSelection.draggedContentIds
-            .map((draggedContentId) => sortableIndexById.get(`${draggedContentId}-${fromLibraryId}`))
+            .map((draggedContentId) =>
+              sortableIndexById.get(`${draggedContentId}-${fromLibraryId}`)
+            )
             .filter((index): index is number => index != null)
             .sort((a, b) => a - b);
           if (draggedIndices.length === 0) {
@@ -462,7 +485,10 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
           } else {
             if (!over || active.id === over.id) return;
             const overSortableIdCandidate = String(over.id);
-            if (overSortableIdCandidate.startsWith("library-") || !overSortableIdCandidate.includes("-")) {
+            if (
+              overSortableIdCandidate.startsWith('library-') ||
+              !overSortableIdCandidate.includes('-')
+            ) {
               return;
             }
             const overIndex = sortableIndexById.get(overSortableIdCandidate) ?? -1;
@@ -476,7 +502,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
             libraryContents,
             activeContent.id,
             orderedSelectedContentIds,
-            insertionIndex,
+            insertionIndex
           );
           if (!reorderResolution) {
             return;
@@ -485,7 +511,8 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
           const updatedContents = reorderResolution.updatedContents;
           const orderChanged = updatedContents.some(
             (content, index) =>
-              content.id !== libraryContents[index]?.id || content.position !== libraryContents[index]?.position,
+              content.id !== libraryContents[index]?.id ||
+              content.position !== libraryContents[index]?.position
           );
           if (!orderChanged) {
             return;
@@ -508,24 +535,24 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         } else if (over) {
           const { selectedContentIds, selectionScope } = useSelectionStore.getState();
           const dragContentIds =
-            selectionScope === "content-list" ?
-              resolveMoveTargetContentIds(contentId, selectedContentIds)
-            : [contentId];
+            selectionScope === 'content-list'
+              ? resolveMoveTargetContentIds(contentId, selectedContentIds)
+              : [contentId];
 
           // Different library - trigger move in background so drag cleanup is immediate.
           void Promise.resolve()
             .then(() => onMoveContent(dragContentIds, fromLibraryId, toLibraryId))
             .catch((error) => {
-              console.error("[LibraryDndContext] Cross-library move failed:", error);
+              console.error('[LibraryDndContext] Cross-library move failed:', error);
               const message = error instanceof Error ? error.message : String(error);
-              onMoveError?.(t("contentList.failedToMove", { message }));
+              onMoveError?.(t('contentList.failedToMove', { message }));
             });
         }
       } catch (error) {
         // The store's moveContentBetweenLibraries will handle error state.
-        console.error("[LibraryDndContext] Drag operation failed:", error);
+        console.error('[LibraryDndContext] Drag operation failed:', error);
         const message = error instanceof Error ? error.message : String(error);
-        onMoveError?.(t("contentList.dragFailed", { message }));
+        onMoveError?.(t('contentList.dragFailed', { message }));
       }
     },
     [
@@ -538,7 +565,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       parseLibraryTargetId,
       setActiveDragType,
       setDraggingCursor,
-    ],
+    ]
   );
 
   /**
@@ -560,12 +587,12 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
     (args) => {
       const { pointerCoordinates, droppableRects } = args;
       const activeType = args.active.data.current?.type;
-      const isContentDrag = activeType === "content";
+      const isContentDrag = activeType === 'content';
       const activeId = String(args.active.id);
       const activeLibraryDragId = !isContentDrag ? parseLibraryTargetId(activeId) : null;
       const activeSourceLibraryId = (() => {
-        if (activeId.includes("-")) {
-          const parts = activeId.split("-");
+        if (activeId.includes('-')) {
+          const parts = activeId.split('-');
           const parsed = Number(parts[parts.length - 1]);
           return Number.isNaN(parsed) ? null : parsed;
         }
@@ -590,7 +617,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 
       const pointerContentDroppables = pointerCollisions.filter((collision) => {
         const id = String(collision.id);
-        return id.includes("-") && !id.startsWith("library-");
+        return id.includes('-') && !id.startsWith('library-');
       });
 
       const isAltPressed = isAltPressedRef.current;
@@ -600,7 +627,11 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         }
 
         const libraryTargets = Array.from(droppableRects.entries())
-          .map(([id, rect]) => ({ id: String(id), rect, parsedLibraryId: parseLibraryTargetId(String(id)) }))
+          .map(([id, rect]) => ({
+            id: String(id),
+            rect,
+            parsedLibraryId: parseLibraryTargetId(String(id)),
+          }))
           .filter((target) => isExplicitLibraryTargetId(target.id))
           .filter((target) => target.parsedLibraryId !== null) as Array<{
           id: string;
@@ -613,7 +644,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         }
 
         const verticalBandTargets = libraryTargets.filter(
-          ({ rect }) => pointerCoordinates.y >= rect.top && pointerCoordinates.y <= rect.bottom,
+          ({ rect }) => pointerCoordinates.y >= rect.top && pointerCoordinates.y <= rect.bottom
         );
         if (verticalBandTargets.length === 0) {
           return [] as { id: string }[];
@@ -621,21 +652,29 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 
         verticalBandTargets.sort((a, b) => {
           const aDx =
-            pointerCoordinates.x < a.rect.left ? a.rect.left - pointerCoordinates.x
-            : pointerCoordinates.x > a.rect.right ? pointerCoordinates.x - a.rect.right
-            : 0;
+            pointerCoordinates.x < a.rect.left
+              ? a.rect.left - pointerCoordinates.x
+              : pointerCoordinates.x > a.rect.right
+                ? pointerCoordinates.x - a.rect.right
+                : 0;
           const bDx =
-            pointerCoordinates.x < b.rect.left ? b.rect.left - pointerCoordinates.x
-            : pointerCoordinates.x > b.rect.right ? pointerCoordinates.x - b.rect.right
-            : 0;
+            pointerCoordinates.x < b.rect.left
+              ? b.rect.left - pointerCoordinates.x
+              : pointerCoordinates.x > b.rect.right
+                ? pointerCoordinates.x - b.rect.right
+                : 0;
           const aDy =
-            pointerCoordinates.y < a.rect.top ? a.rect.top - pointerCoordinates.y
-            : pointerCoordinates.y > a.rect.bottom ? pointerCoordinates.y - a.rect.bottom
-            : 0;
+            pointerCoordinates.y < a.rect.top
+              ? a.rect.top - pointerCoordinates.y
+              : pointerCoordinates.y > a.rect.bottom
+                ? pointerCoordinates.y - a.rect.bottom
+                : 0;
           const bDy =
-            pointerCoordinates.y < b.rect.top ? b.rect.top - pointerCoordinates.y
-            : pointerCoordinates.y > b.rect.bottom ? pointerCoordinates.y - b.rect.bottom
-            : 0;
+            pointerCoordinates.y < b.rect.top
+              ? b.rect.top - pointerCoordinates.y
+              : pointerCoordinates.y > b.rect.bottom
+                ? pointerCoordinates.y - b.rect.bottom
+                : 0;
           const aDistSq = aDx * aDx + aDy * aDy;
           const bDistSq = bDx * bDx + bDy * bDy;
 
@@ -651,7 +690,9 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
           if (Number.isNaN(parsed) || activeSourceLibraryId == null) return false;
           return parsed !== activeSourceLibraryId;
         });
-        return crossLibraryPointerTargets.length > 0 ? crossLibraryPointerTargets : pointerLibraryDroppables;
+        return crossLibraryPointerTargets.length > 0
+          ? crossLibraryPointerTargets
+          : pointerLibraryDroppables;
       }
 
       if (isContentDrag && !isAltPressed && pointerContentDroppables.length > 0) {
@@ -667,7 +708,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       const rectCollisions = rectIntersection(args);
       const rectContentDroppables = rectCollisions.filter((collision) => {
         const id = String(collision.id);
-        return id.includes("-") && !id.startsWith("library-");
+        return id.includes('-') && !id.startsWith('library-');
       });
 
       if (isContentDrag && !isAltPressed && rectContentDroppables.length > 0) {
@@ -675,7 +716,11 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         // Otherwise, keep rect-content priority to support same-library row-gap reorder.
         const hasPointerCrossLibraryTarget = pointerLibraryDroppables.some((collision) => {
           const targetLibraryId = parseLibraryTargetId(String(collision.id));
-          return targetLibraryId !== null && activeSourceLibraryId != null && targetLibraryId !== activeSourceLibraryId;
+          return (
+            targetLibraryId !== null &&
+            activeSourceLibraryId != null &&
+            targetLibraryId !== activeSourceLibraryId
+          );
         });
 
         if (hasPointerCrossLibraryTarget) {
@@ -693,10 +738,12 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       }
 
       if (isContentDrag && isAltPressed) {
-        const nearestLibraryFallbackCollision = getNearestLibraryFallbackCollision().filter((collision) => {
-          const targetLibraryId = parseLibraryTargetId(String(collision.id));
-          return targetLibraryId !== null && targetLibraryId !== activeSourceLibraryId;
-        });
+        const nearestLibraryFallbackCollision = getNearestLibraryFallbackCollision().filter(
+          (collision) => {
+            const targetLibraryId = parseLibraryTargetId(String(collision.id));
+            return targetLibraryId !== null && targetLibraryId !== activeSourceLibraryId;
+          }
+        );
         if (nearestLibraryFallbackCollision.length > 0) {
           return nearestLibraryFallbackCollision;
         }
@@ -716,7 +763,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       // Filter to only library droppable zones
       const libraryRectCollisions = rectCollisions.filter((collision) => {
         const id = String(collision.id);
-        return id.startsWith("library-");
+        return id.startsWith('library-');
       });
 
       if (libraryRectCollisions.length > 0) {
@@ -725,7 +772,9 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         // are stacked vertically (common UI pattern)
         if (pointerCoordinates) {
           // Get rects from droppableRects Map
-          const validCollisions = libraryRectCollisions.filter((c) => droppableRects.get(c.id) != null);
+          const validCollisions = libraryRectCollisions.filter(
+            (c) => droppableRects.get(c.id) != null
+          );
 
           if (validCollisions.length > 0) {
             validCollisions.sort((a, b) => {
@@ -733,8 +782,14 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
               const bRect = droppableRects.get(b.id)!;
 
               // Calculate center points for both libraries (considering both X and Y)
-              const aCenter = { x: (aRect.left + aRect.right) / 2, y: (aRect.top + aRect.bottom) / 2 };
-              const bCenter = { x: (bRect.left + bRect.right) / 2, y: (bRect.top + bRect.bottom) / 2 };
+              const aCenter = {
+                x: (aRect.left + aRect.right) / 2,
+                y: (aRect.top + aRect.bottom) / 2,
+              };
+              const bCenter = {
+                x: (bRect.left + bRect.right) / 2,
+                y: (bRect.top + bRect.bottom) / 2,
+              };
 
               // Compare squared Euclidean distances to avoid sqrt cost.
               const aDx = pointerCoordinates.x - aCenter.x;
@@ -757,9 +812,9 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
 
       return rectCollisions.length > 0 ? rectCollisions : [];
     },
-    [isExplicitLibraryTargetId, parseLibraryTargetId],
+    [isExplicitLibraryTargetId, parseLibraryTargetId]
   );
-  const isDnDAutoScrollEnabled = !(activeDragType === "content" && isAltPressed);
+  const isDnDAutoScrollEnabled = !(activeDragType === 'content' && isAltPressed);
 
   return (
     <DndContext
@@ -767,15 +822,20 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       collisionDetection={customCollisionDetection}
       onDragStart={(event) => {
         useProjectedLibraryReorderStore.getState().clearProjectedLibraryReorderPlacement();
-        const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
+        const activeData = event.active.data.current as
+          | { type?: string; libraryId?: number }
+          | undefined;
         setActiveDragType(activeData?.type ?? null);
-        if (activeData?.type === "content") {
-          const { contentId, libraryId: sourceLibraryId } = parseDragData(event.active.id, activeData);
+        if (activeData?.type === 'content') {
+          const { contentId, libraryId: sourceLibraryId } = parseDragData(
+            event.active.id,
+            activeData
+          );
           const { selectedContentIds, selectionScope } = useSelectionStore.getState();
           const draggedContentIds =
-            selectionScope === "content-list" ?
-              resolveMoveTargetContentIds(contentId, selectedContentIds)
-            : [contentId];
+            selectionScope === 'content-list'
+              ? resolveMoveTargetContentIds(contentId, selectedContentIds)
+              : [contentId];
           useContentDragSelectionStore.getState().beginDrag(sourceLibraryId, draggedContentIds);
         } else {
           useContentDragSelectionStore.getState().clearDrag();
@@ -783,8 +843,10 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         setDraggingCursor(true);
       }}
       onDragMove={(event) => {
-        const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
-        if (activeData?.type !== "content") {
+        const activeData = event.active.data.current as
+          | { type?: string; libraryId?: number }
+          | undefined;
+        if (activeData?.type !== 'content') {
           useContentDragSelectionStore.getState().clearDrag();
           return;
         }

@@ -266,6 +266,7 @@
 
 .dragging-cursor-grabbing [data-search-input] {
   pointer-events: none;
+  user-select: none;
 }
 
 .droppable-zone {

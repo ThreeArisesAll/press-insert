@@ -1003,7 +1003,11 @@ export const ContentList: React.FC<ContentListProps> = ({
     const actualScrollTop = currentScrollContainer.scrollTop;
     const intendedScrollTop = intendedScrollTopRef.current;
     if (intendedScrollTop !== null && Math.abs(actualScrollTop - intendedScrollTop) > 0.5) {
-      currentScrollContainer.scrollTop = intendedScrollTop;
+      if (typeof currentScrollContainer.scrollTo === 'function') {
+        currentScrollContainer.scrollTo({ top: intendedScrollTop, behavior: 'auto' });
+      } else {
+        currentScrollContainer.scrollTop = intendedScrollTop;
+      }
       void currentScrollContainer.offsetHeight;
     }
 
