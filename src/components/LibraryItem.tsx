@@ -15,24 +15,12 @@ export interface LibraryItemProps {
   onContextMenu?: (e: React.MouseEvent) => void;
   onRename?: () => void;
   onDelete?: () => void;
-  /** Additional class names for styling (e.g., for drag state) */
   className?: string;
-  /** Inline styles (e.g., for transform during drag) */
   style?: React.CSSProperties;
-  /** DnD attributes to spread on the element */
-  dndAttributes?: React.HTMLAttributes<HTMLElement>;
-  /** DnD listeners to spread on the element */
-  dndListeners?: React.HTMLAttributes<HTMLElement>;
 }
 
 /**
  * LibraryItem - Pure presentational component for library tab button
- *
- * This component does NOT contain any DnD logic. All DnD-related props
- * (attributes, listeners, styles) are passed in from the parent component.
- *
- * This separates concerns: LibraryItem handles presentation and user interaction,
- * while SortableLibraryItem handles all drag-and-drop logic.
  */
 export const LibraryItem: React.FC<LibraryItemProps> = ({
   id,
@@ -47,8 +35,6 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
   onDelete,
   className = "",
   style = {},
-  dndAttributes = {},
-  dndListeners = {},
 }) => {
   const { t } = useI18n();
 
@@ -75,7 +61,6 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
     baseClasses.push("bg-surface", "font-semibold", "text-xs", "text-foreground", "bg-surface-variant");
   }
 
-  // Add any additional classes passed in (e.g., for drag state)
   if (className) {
     baseClasses.push(className);
   }
@@ -92,8 +77,6 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
       aria-selected={isSelected}
       role="tab"
       aria-label={t("libraryList.itemsCount", { name, count: contentCount })}
-      {...dndAttributes}
-      {...dndListeners}
     >
       <div
         className={`flex items-center gap-1 transition-colors duration-200${!isSelected && !disableHoverStyle ? " hover:text-primary" : ""}`}
@@ -118,13 +101,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
         <span className="text-xs">({contentCount})</span>
         {/* Action buttons - Only show when selected and not clipboard library */}
         {isSelected && !isClipboardHistory && (
-          <div
-            className="flex items-center gap-1"
-            onPointerDown={(e) => {
-              // Prevent drag event from propagating to parent element
-              e.stopPropagation();
-            }}
-          >
+          <div className="flex items-center gap-1">
             {onRename && (
               <Tooltip content={t("libraryItem.rename")}>
                 <button

@@ -1,10 +1,9 @@
-﻿/**
+/**
  * ContentList 常量定义模块
  *
- * 本模块包含拖拽列表相关的所有常量配置，包括：
- * - 拖拽行高计算常量
+ * 本模块包含内容列表相关的所有常量配置，包括：
+ * - 行高计算常量
  * - 内容预览相关常量
- * - 自动滚动配置常量
  *
  * @module ContentList/constants
  */
@@ -12,20 +11,20 @@
 import { Content } from "../../types";
 
 // ============================================================
-// 拖拽行高常量
+// 行高常量
 // ============================================================
 
-/** 拖拽行之间的间隙 */
-export const DRAG_ROW_GAP = 1;
+/** 行之间的间隙 */
+export const ROW_GAP = 1;
 
 /** 文本内容项的高度 */
-export const DRAG_TEXT_ITEM_HEIGHT = 48;
+export const TEXT_ITEM_HEIGHT = 48;
 
 /** 文本内容行的总高度（包括间隙） */
-export const DRAG_TEXT_ROW_HEIGHT = DRAG_TEXT_ITEM_HEIGHT + DRAG_ROW_GAP;
+export const TEXT_ROW_HEIGHT = TEXT_ITEM_HEIGHT + ROW_GAP;
 
 /** 图片/视频/音频内容行的高度（文本高度的两倍加间隙） */
-export const DRAG_IMAGE_ROW_HEIGHT = DRAG_TEXT_ITEM_HEIGHT * 2 + DRAG_ROW_GAP;
+export const IMAGE_ROW_HEIGHT = TEXT_ITEM_HEIGHT * 2 + ROW_GAP;
 
 // ============================================================
 // 内容预览常量
@@ -47,16 +46,6 @@ export const PAGE_JUMP_SIZE = 10;
 export const SORT_MODE_SELECTOR_HEIGHT = 40;
 
 // ============================================================
-// 自动滚动常量
-// ============================================================
-
-/** 自动滚动触发边缘（像素） */
-export const AUTO_SCROLL_EDGE_PX = 56;
-
-/** 自动滚动最大步进（像素） */
-export const AUTO_SCROLL_MAX_STEP_PX = 22;
-
-// ============================================================
 // 行高计算函数
 // ============================================================
 
@@ -68,16 +57,16 @@ export const AUTO_SCROLL_MAX_STEP_PX = 22;
  */
 export const getContentRowHeight = (content: Content): number => {
   if (content.content_type === "image") {
-    return DRAG_IMAGE_ROW_HEIGHT;
+    return IMAGE_ROW_HEIGHT;
   }
 
   if (content.content_type === "video" && content.video_path) {
-    return DRAG_IMAGE_ROW_HEIGHT;
+    return IMAGE_ROW_HEIGHT;
   }
 
   if (content.content_type === "audio" && content.audio_path) {
-    return DRAG_IMAGE_ROW_HEIGHT;
+    return IMAGE_ROW_HEIGHT;
   }
 
-  return DRAG_TEXT_ROW_HEIGHT;
+  return TEXT_ROW_HEIGHT;
 };

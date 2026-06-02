@@ -18,13 +18,7 @@ import type { TooltipProps } from "../Tooltip";
  * Container props type, supporting ref, all standard HTML attributes, and custom data-* attributes
  */
 export type ContainerProps = React.PropsWithoutRef<React.HTMLAttributes<HTMLDivElement>> &
-  React.RefAttributes<HTMLDivElement> & {
-    "data-library-id"?: number | string;
-    "data-content-item"?: number | string;
-    "data-is-dragging"?: string;
-    "data-drag-selection-active"?: string;
-    "data-sortable-id"?: string;
-  };
+  React.RefAttributes<HTMLDivElement> & { "data-library-id"?: number | string; "data-content-item"?: number | string };
 
 /**
  * Content item render configuration
@@ -38,7 +32,7 @@ export interface ContentItemRenderConfig {
   idLabelClassName?: string;
   /** Container style */
   style?: React.CSSProperties;
-  /** Container props (for passing drag-related props, ref, etc.) */
+  /** Container props (for passing ref, etc.) */
   containerProps?: ContainerProps;
 }
 
@@ -56,7 +50,7 @@ export interface ContentItemActions {
 }
 
 /**
- * Shared content item UI rendering logic for draggable list items.
+ * Shared content item UI rendering logic for list items.
  */
 export interface BaseContentItemProps {
   content: Content;
@@ -108,43 +102,10 @@ export interface BaseContentItemBodyProps {
   onContextMenuOpen?: (contentId: number) => number[];
 }
 
-/**
- * Sortable content item component (supports same-library sorting and cross-library drag)
- *
- * Uses useSortable to simultaneously support:
- * 1. Sorting within the same library (when over.id is another content item)
- * 2. Cross-library drag (when over.id is in library-{id} format, handled by LibraryDndContext)
- */
-export interface SortableContentItemProps {
-  content: Content;
-  libraryId: number;
-  isSelected: boolean;
-  showContentItemTooltip: boolean;
-  aiEngineConfig: AiEngineConfig;
-  starActionTargetContentIds: number[];
-  resolveStarActionLabel: (contentIds: number[]) => string;
-  hideWhileDragging?: boolean;
-  isInActiveDragSelection?: boolean;
-  onSelect: (contentId: number, event: React.MouseEvent<HTMLDivElement>) => void;
-  onMiddleClickInsert: (contentId: number, e: React.MouseEvent) => void;
-  onToggleStar: (contentId: number, e: React.MouseEvent, contentIds?: number[]) => void;
-  onEdit: (contentId: number) => void;
-  onInsert: (contentId: number, contentIds?: number[]) => Promise<void>;
-  onMove: (contentId: number, contentIds?: number[]) => void;
-  onDelete: (contentId: number, contentIds?: number[]) => void;
-  onApplyAiResult: (contentId: number, nextValue: string) => Promise<void>;
-  onAiOverlayVisibilityChange: (sortableId: string, open: boolean) => void;
-  onContextMenuOpen?: (contentId: number) => number[];
-  onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
-  isStarUpdating?: boolean;
-}
-
 export interface VirtualizedRowProps {
   sortedContents: Content[];
   libraryId: number;
-  activeSortableId: string | null;
-  aiOverlayOpenSortableId: string | null;
-  activeDragSelectionContentIds: number[];
+  aiOverlayOpenContentId: number | null;
   selectedContentId: number | null;
   selectedContentIds: number[];
   showContentItemTooltip: boolean;
@@ -158,28 +119,14 @@ export interface VirtualizedRowProps {
   onMove: (contentId: number, contentIds?: number[]) => void;
   onDelete: (contentId: number, contentIds?: number[]) => void;
   onApplyAiResult: (contentId: number, nextValue: string) => Promise<void>;
-  onAiOverlayVisibilityChange: (sortableId: string, open: boolean) => void;
+  onAiOverlayVisibilityChange: (contentId: number, open: boolean) => void;
   onContextMenuOpen?: (contentId: number) => number[];
   onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
   updatingStarIds: Set<number>;
-  isSortable: boolean;
-}
-
-/**
- * Drag overlay component
- */
-export interface DragOverlayItemProps {
-  content: Content;
-  sourceLibraryName?: string;
 }
 
 /**
  * ContentList Component
- * Content list supporting same-library sorting and cross-library drag
- *
- * Hybrid mode:
- * - Drag to library tab = cross-library move (handled by LibraryDndContext)
- * - Drag to other content = same-library sorting (handled internally by this component)
  */
 export interface ContentListProps {
   contents: Content[];
@@ -189,25 +136,4 @@ export interface ContentListProps {
   isLoading?: boolean;
   errorMessage?: string | null;
   showContentItemTooltip?: boolean;
-}
-
-// ============================================================
-// 内部状态类型
-// ============================================================
-
-export interface DragPreviewState {
-  activeSortableId: string | null;
-  overSortableId: string | null;
-  pointerClientY: number | null;
-  pointerClientX: number | null;
-}
-
-export interface DropLineState {
-  visible: boolean;
-  top: number;
-  blocked: boolean;
-}
-
-export interface VirtualInsertionPlacement {
-  insertionIndex: number;
 }

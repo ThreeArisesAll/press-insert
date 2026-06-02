@@ -94,7 +94,6 @@ export const en = {
   contentList: {
     moving: "Moving content...",
     failedToMove: "Failed to move content: {{message}}",
-    dragFailed: "Drag operation failed: {{message}}",
     fromLibrary: "From: {{libraryName}}",
     sortMode: "Sort By",
     sortManual: "Manual",
@@ -477,7 +476,7 @@ export const en = {
   userGuide: {
     step1Title: "Organize Content with Libraries",
     step1Desc:
-      "Create custom libraries to organize your content by topic, project, or workflow. Drag and drop content between libraries to quickly reorganize. Use the library list to switch between libraries.",
+      "Create custom libraries to organize your content by topic, project, or workflow. Use the library list to switch between libraries.",
     step2Title: "Quick Insert",
     step2Desc:
       "Each content item has a globally unique Rapid ID. Typing a number in the app opens the Quick Insert panel. Enter a Rapid ID to locate the corresponding content, then press Enter to insert it into the target application. Press Esc to cancel at any time.",
@@ -489,7 +488,7 @@ export const en = {
       "Type *- or =- in any input field to activate Direct Insert, then enter a Rapid ID and press Enter to insert the corresponding content. Direct Insert also supports combo insert.",
     step5Title: "Common Shortcuts",
     step5Desc:
-      "{mod}+F: Focus search bar; {mod}+N: Create content; {mod}+Shift+N: Create library; Enter on selected item: Insert content; Middle-click a content card: Insert content; {mod}+Click: Select multiple items; Alt/Option+Drag: Temporarily disable sorting; Esc: Cancel; {mod}+Enter: Confirm.",
+      "{mod}+F: Focus search bar; {mod}+N: Create content; {mod}+Shift+N: Create library; Enter on selected item: Insert content; Middle-click a content card: Insert content; {mod}+Click: Select multiple items; Esc: Cancel; {mod}+Enter: Confirm.",
     previous: "Previous",
     next: "Next",
     getStarted: "Get Started",

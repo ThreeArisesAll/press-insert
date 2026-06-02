@@ -6,15 +6,12 @@
  * 模块结构：
  * - types.ts: 类型定义
  * - constants.ts: 常量定义
- * - dragUtils.ts: 拖拽工具函数
  * - contentUtils.ts: 内容渲染工具
  * - TooltipComponents.tsx: Tooltip 组件
  * - ContentItemBody.tsx: 内容项主体组件
  * - BaseContentItem.tsx: 基础内容项组件
- * - SortableContentItem.tsx: 可排序内容项组件
  * - VirtualizedContentRow.tsx: 虚拟化行组件
- * - DragOverlayItem.tsx: 拖拽覆盖层组件
- * - eventHandlers.ts: 事件处理函数
+ * - selectionScroll.ts: 选择滚动工具
  * - ContentList.tsx: 主组件（整合所有模块）
  *
  * @module ContentList
@@ -23,16 +20,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { List, type ListImperativeAPI } from "react-window";
 import { useI18n } from "../../i18n";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { useDndMonitor } from "@dnd-kit/core";
 import { Content } from "../../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../../types/ai";
 import {
   useContentStore,
   useModalStore,
   useAppStore,
-  useContentDragSelectionStore,
-  useProjectedDropPlacementStore,
   useSelectionStore,
   useContentSortMode,
   useContentSortDirection,
@@ -76,24 +69,12 @@ import { VirtualizedContentRow } from "./VirtualizedContentRow";
 import { TopContentIndicator, MoreContentIndicator } from "../ScrollEdgeIndicators";
 
 // 类型
-import type { ContentListProps, DragPreviewState, DropLineState, VirtualizedRowProps } from "./types";
+import type { ContentListProps, VirtualizedRowProps } from "./types";
 
 // 常量
-import { DRAG_TEXT_ROW_HEIGHT, PAGE_JUMP_SIZE, getContentRowHeight } from "./constants";
+import { TEXT_ROW_HEIGHT, PAGE_JUMP_SIZE, getContentRowHeight } from "./constants";
 
 // 工具函数
-import {
-  getLibraryIdFromSortableId,
-  getPointerClientYFromActivatorEvent,
-  getPointerClientXFromActivatorEvent,
-  getPointerClientYFromMoveEvent,
-  getPointerClientXFromMoveEvent,
-  getVirtualInsertionPlacementFromPointer,
-  getAutoScrollDelta,
-  getDropLineTopFromInsertionIndex,
-  blurActiveElement,
-} from "./dragUtils";
-import { resolveSameLibraryReorder, resolveSameLibraryReorderSelection } from "../../utils/contentReorder";
 import { resolveElementSelectionScrollTop, resolveSelectionScrollRequest } from "./selectionScroll";
 
 // ============================================================
@@ -102,11 +83,7 @@ import { resolveElementSelectionScrollTop, resolveSelectionScrollRequest } from 
 
 /**
  * ContentList Component
- * Content list supporting same-library sorting and cross-library drag
- *
- * Hybrid mode:
- * - Drag to library tab = cross-library move (handled by LibraryDndContext)
- * - Drag to other content = same-library sorting / block reorder projection
+ * Content list with selection, keyboard navigation, and AI overlay support
  */
 export const ContentList: React.FC<ContentListProps> = ({
   contents,
@@ -126,8 +103,6 @@ export const ContentList: React.FC<ContentListProps> = ({
   const selectedContentId = useContentStore((state) => state.selectedContentId);
   const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
   const selectionScope = useSelectionStore((state) => state.selectionScope);
-  const draggedSelectionContentIds = useContentDragSelectionStore((state) => state.draggedContentIds);
-  const dragSelectionSourceLibraryId = useContentDragSelectionStore((state) => state.sourceLibraryId);
   const updateContent = useContentStore((state) => state.updateContent);
   const lastAddedContentId = useContentStore((state) => state.lastAddedContentId);
   const clearLastAddedContentId = useContentStore((state) => state.clearLastAddedContentId);
@@ -138,46 +113,28 @@ export const ContentList: React.FC<ContentListProps> = ({
   const openMoveContentModal = useModalStore((state) => state.openMoveContentModal);
   const openDeleteContentModal = useModalStore((state) => state.openDeleteContentModal);
   const isAnyModalOpen = useModalStore((state) => state.isAnyModalOpen);
-  const setProjectedDropPlacement = useProjectedDropPlacementStore((state) => state.setProjectedDropPlacement);
-  const clearProjectedDropPlacement = useProjectedDropPlacementStore((state) => state.clearProjectedDropPlacement);
 
   // ============================================================
   // 本地状态
   // ============================================================
 
-  const [dragPreview, setDragPreview] = useState<DragPreviewState>({
-    activeSortableId: null,
-    overSortableId: null,
-    pointerClientY: null,
-    pointerClientX: null,
-  });
-  const [dropLine, setDropLine] = useState<DropLineState>({ visible: false, top: 0, blocked: false });
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
-  const [aiOverlayOpenSortableId, setAiOverlayOpenSortableId] = useState<string | null>(null);
-  const [isAltPressed, setIsAltPressed] = useState(false);
-  const isAltPressedRef = useRef(false);
+  const [aiOverlayOpenContentId, setAiOverlayOpenContentId] = useState<number | null>(null);
   const orderedSelectedContentIds = useMemo(
     () => (selectionScope === "content-list" ? selectedContentIds : []),
     [selectedContentIds, selectionScope],
-  );
-  const activeDragSelectionContentIds = useMemo(
-    () =>
-      draggedSelectionContentIds.length > 1 && dragSelectionSourceLibraryId === libraryId ?
-        draggedSelectionContentIds
-      : [],
-    [dragSelectionSourceLibraryId, draggedSelectionContentIds, libraryId],
   );
 
   // ============================================================
   // AI Overlay 可见性处理
   // ============================================================
 
-  const handleAiOverlayVisibilityChange = useCallback((sortableId: string, open: boolean) => {
-    setAiOverlayOpenSortableId((previous) => {
+  const handleAiOverlayVisibilityChange = useCallback((contentId: number, open: boolean) => {
+    setAiOverlayOpenContentId((previous) => {
       if (open) {
-        return sortableId;
+        return contentId;
       }
-      return previous === sortableId ? null : previous;
+      return previous === contentId ? null : previous;
     });
   }, []);
 
@@ -185,16 +142,11 @@ export const ContentList: React.FC<ContentListProps> = ({
   // 稳定的函数引用
   // ============================================================
 
-  // Sortable rows are memoized with a custom comparator that intentionally
-  // ignores callback prop identity. Middle-click insert therefore must read the
-  // latest selection/input state from refs instead of assuming each row re-ran
-  // with a fresh closure after every Ctrl multi-select change.
   const toggleCtrlSelectedContentInStoresRef = useRef(toggleCtrlSelectedContentInStores);
   const toggleSingleContentInStoresRef = useRef(toggleSingleContentInStores);
   const selectRangeContentInStoresRef = useRef(selectRangeContentInStores);
   const extendRangeContentInStoresRef = useRef(extendRangeContentInStores);
   const clearContentSelectionInStoresRef = useRef(clearContentSelectionInStores);
-  const blurActiveElementRef = useRef(blurActiveElement);
   const inputModeRef = useRef(inputMode);
   useEffect(() => {
     toggleCtrlSelectedContentInStoresRef.current = toggleCtrlSelectedContentInStores;
@@ -202,80 +154,16 @@ export const ContentList: React.FC<ContentListProps> = ({
     selectRangeContentInStoresRef.current = selectRangeContentInStores;
     extendRangeContentInStoresRef.current = extendRangeContentInStores;
     clearContentSelectionInStoresRef.current = clearContentSelectionInStores;
-    blurActiveElementRef.current = blurActiveElement;
     inputModeRef.current = inputMode;
   });
-
-  // ============================================================
-  // DropLine 隐藏
-  // ============================================================
-
-  const hideDropLine = useCallback(
-    (deferClearProjection = false) => {
-      setDropLine((prev) => {
-        if (!prev.visible) return prev;
-        return { ...prev, visible: false };
-      });
-      if (deferClearProjection) {
-        requestAnimationFrame(() => {
-          clearProjectedDropPlacement(libraryId);
-        });
-        return;
-      }
-      clearProjectedDropPlacement(libraryId);
-    },
-    [clearProjectedDropPlacement, libraryId],
-  );
-
-  // ============================================================
-  // Alt 键状态监听
-  // ============================================================
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Alt") {
-        isAltPressedRef.current = true;
-        setIsAltPressed(true);
-      }
-    };
-
-    const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.key === "Alt") {
-        isAltPressedRef.current = false;
-        setIsAltPressed(false);
-      }
-    };
-
-    const handleWindowBlur = () => {
-      isAltPressedRef.current = false;
-      setIsAltPressed(false);
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
-    window.addEventListener("blur", handleWindowBlur);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
-      window.removeEventListener("blur", handleWindowBlur);
-    };
-  }, []);
 
   // ============================================================
   // 排序和索引计算
   // ============================================================
 
-  // Sort mode
   const contentSortMode = useContentSortMode();
-  const isManualSort = contentSortMode === "manual";
   const contentSortDirection = useContentSortDirection();
 
-  // Sorting according to the current sort mode
   const sortedContents = useMemo(
     () => sortContentsForDisplay(contents, contentSortMode, contentSortDirection),
     [contents, contentSortMode, contentSortDirection],
@@ -300,19 +188,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     return offsets;
   }, [rowHeights]);
 
-  // Generate sortable ID list
-  const sortableIds = useMemo(
-    () => sortedContents.map((content) => `${content.id}-${libraryId}`),
-    [libraryId, sortedContents],
-  );
-
-  const sortableIdToIndex = useMemo(() => {
-    const map = new Map<string, number>();
-    sortableIds.forEach((id, index) => {
-      map.set(id, index);
-    });
-    return map;
-  }, [sortableIds]);
   const contentIdToSortedIndex = useMemo(() => {
     const map = new Map<number, number>();
     sortedContents.forEach((content, index) => {
@@ -322,137 +197,11 @@ export const ContentList: React.FC<ContentListProps> = ({
   }, [sortedContents]);
 
   // ============================================================
-  // DnD Monitor
-  // ============================================================
-
-  const dragPreviewRef = useRef(dragPreview);
-  useEffect(() => {
-    dragPreviewRef.current = dragPreview;
-  }, [dragPreview]);
-
-  useDndMonitor({
-    onDragStart: (event) => {
-      const activeData = event.active.data.current as { type?: string; libraryId?: number } | undefined;
-      if (activeData?.type !== "content") {
-        setDragPreview({ activeSortableId: null, overSortableId: null, pointerClientY: null, pointerClientX: null });
-        hideDropLine();
-        return;
-      }
-
-      const activeSortableId = String(event.active.id);
-      const pointerClientY = getPointerClientYFromActivatorEvent(event.activatorEvent);
-      const pointerClientX = getPointerClientXFromActivatorEvent(event.activatorEvent);
-      setDragPreview({ activeSortableId, overSortableId: null, pointerClientY, pointerClientX });
-      hideDropLine();
-    },
-    onDragMove: (event) => {
-      const activeData = event.active.data.current as { type?: string } | undefined;
-      if (activeData?.type !== "content") return;
-
-      const activeSortableId = String(event.active.id);
-      const overId = event.over?.id ? String(event.over.id) : null;
-      const pointerClientY = getPointerClientYFromMoveEvent(event.activatorEvent, event.delta?.y);
-      const pointerClientX = getPointerClientXFromMoveEvent(event.activatorEvent, event.delta?.x);
-      const isSameLibraryContentTarget = overId !== null && overId.includes("-") && overId.endsWith(`-${libraryId}`);
-      const nextOverSortableId = isSameLibraryContentTarget && overId !== activeSortableId ? overId : null;
-
-      setDragPreview((prev) => {
-        if (
-          prev.activeSortableId === activeSortableId &&
-          prev.overSortableId === nextOverSortableId &&
-          prev.pointerClientY === pointerClientY &&
-          prev.pointerClientX === pointerClientX
-        ) {
-          return prev;
-        }
-        return { activeSortableId, overSortableId: nextOverSortableId, pointerClientY, pointerClientX };
-      });
-    },
-    onDragEnd: () => {
-      setDragPreview({ activeSortableId: null, overSortableId: null, pointerClientY: null, pointerClientX: null });
-      hideDropLine(true);
-    },
-    onDragCancel: () => {
-      setDragPreview({ activeSortableId: null, overSortableId: null, pointerClientY: null, pointerClientX: null });
-      hideDropLine(true);
-    },
-  });
-
-  // ============================================================
-  // 拖拽指针位置更新
-  // ============================================================
-
-  const updateDragPointerPosition = useCallback((clientX: number, clientY: number) => {
-    if (Number.isNaN(clientX) || Number.isNaN(clientY)) {
-      return;
-    }
-    setDragPreview((prev) => {
-      if (!prev.activeSortableId) {
-        return prev;
-      }
-      if (
-        prev.pointerClientX != null &&
-        prev.pointerClientY != null &&
-        Math.abs(prev.pointerClientX - clientX) < 0.5 &&
-        Math.abs(prev.pointerClientY - clientY) < 0.5
-      ) {
-        return prev;
-      }
-      return { ...prev, pointerClientX: clientX, pointerClientY: clientY };
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!dragPreview.activeSortableId) return;
-
-    const handlePointerMove = (event: PointerEvent) => {
-      updateDragPointerPosition(event.clientX, event.clientY);
-    };
-    const handleMouseMove = (event: MouseEvent) => {
-      updateDragPointerPosition(event.clientX, event.clientY);
-    };
-    const handleTouchMove = (event: TouchEvent) => {
-      const touch = event.touches[0] || event.changedTouches[0];
-      if (!touch) return;
-      updateDragPointerPosition(touch.clientX, touch.clientY);
-    };
-
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    window.addEventListener("touchmove", handleTouchMove, { passive: true });
-
-    return () => {
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("touchmove", handleTouchMove);
-    };
-  }, [dragPreview.activeSortableId, updateDragPointerPosition]);
-
-  // Reset the auto-scroll direction tracking whenever the active drag ends so
-  // the next drag does not inherit the previous drag's last direction. The
-  // reset lives in the effect body (not the cleanup callback) because the
-  // cleanup runs on every re-render and would clobber the in-flight counters.
-  // Also cancel any in-flight synthetic scroll dispatch so it cannot fire
-  // on a stale element after the drag has ended.
-  useEffect(() => {
-    if (!dragPreview.activeSortableId) {
-      autoScrollDirectionRef.current.lastNonZeroDirection = 0;
-      autoScrollDirectionRef.current.framesSinceReversal = 0;
-      intendedScrollTopRef.current = null;
-      if (pendingAutoScrollDispatchRef.current !== null) {
-        cancelAnimationFrame(pendingAutoScrollDispatchRef.current);
-        pendingAutoScrollDispatchRef.current = null;
-      }
-    }
-  }, [dragPreview.activeSortableId]);
-
-  // ============================================================
   // 键盘导航
   // ============================================================
 
   const handleGlobalKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      // Don't handle if list is empty
       if (sortedContents.length === 0) return;
       if (isAnyModalOpen()) return;
 
@@ -478,14 +227,12 @@ export const ContentList: React.FC<ContentListProps> = ({
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
           if (event.shiftKey) {
-            // Shift+ArrowUp: extend range from anchor upward
             const anchorContentId = currentSelectedContentId;
             const focusIndex =
               currentFocusContentId !== null ?
                 (contentIdToSortedIndex.get(currentFocusContentId) ?? currentIndex)
               : currentIndex;
             if (anchorContentId === null || focusIndex === -1) {
-              // No anchor or focus, just select last item
               const lastContent = sortedContents[sortedContents.length - 1];
               selectSingleContentInStores(lastContent.id, "content-list");
               useAppStore.getState().setFocusContentId(lastContent.id);
@@ -496,12 +243,10 @@ export const ContentList: React.FC<ContentListProps> = ({
               useAppStore.getState().setFocusContentId(prevContent.id);
             }
           } else if (currentIndex === -1) {
-            // No selection, select last
             const lastContent = sortedContents[sortedContents.length - 1];
             selectSingleContentInStores(lastContent.id, "content-list");
             useAppStore.getState().setFocusContentId(lastContent.id);
           } else {
-            // Wrap around at the top boundary.
             const prevIndex = (currentIndex - 1 + sortedContents.length) % sortedContents.length;
             const prevContent = sortedContents[prevIndex];
             selectSingleContentInStores(prevContent.id, "content-list");
@@ -512,14 +257,12 @@ export const ContentList: React.FC<ContentListProps> = ({
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
           if (event.shiftKey) {
-            // Shift+ArrowDown: extend range from anchor downward
             const anchorContentId = currentSelectedContentId;
             const focusIndex =
               currentFocusContentId !== null ?
                 (contentIdToSortedIndex.get(currentFocusContentId) ?? currentIndex)
               : currentIndex;
             if (anchorContentId === null || focusIndex === -1) {
-              // No anchor or focus, just select first item
               const firstContent = sortedContents[0];
               selectSingleContentInStores(firstContent.id, "content-list");
               useAppStore.getState().setFocusContentId(firstContent.id);
@@ -530,12 +273,10 @@ export const ContentList: React.FC<ContentListProps> = ({
               useAppStore.getState().setFocusContentId(nextContent.id);
             }
           } else if (currentIndex === -1) {
-            // No selection, select first
             const firstContent = sortedContents[0];
             selectSingleContentInStores(firstContent.id, "content-list");
             useAppStore.getState().setFocusContentId(firstContent.id);
           } else {
-            // Wrap around at the bottom boundary.
             const nextIndex = (currentIndex + 1) % sortedContents.length;
             const nextContent = sortedContents[nextIndex];
             selectSingleContentInStores(nextContent.id, "content-list");
@@ -636,7 +377,6 @@ export const ContentList: React.FC<ContentListProps> = ({
           }
           break;
         }
-        // Enter key removed - no longer triggers edit, handled by InsertWindow for quick insert
         case "Delete":
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
@@ -671,7 +411,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       const element = listRef.current?.element ?? null;
       return element?.isConnected ? element : null;
     }, []),
-    [libraryId, sortedContents.length, isManualSort],
+    [libraryId, sortedContents.length],
     { clearOnChange: libraryId },
   );
   const selectionScrollFrameRef = useRef<number | null>(null);
@@ -684,20 +424,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     overscanStopIndex: -1,
   });
 
-  // Tracks the last non-zero auto-scroll direction and how many frames have
-  // elapsed since the user reversed that direction. Used to dampen the first
-  // few frames after a reversal so macOS WebKit's residual momentum does not
-  // cancel the programed scrollTop update and push the drop line out of
-  // alignment. Reset to the zero state when the active drag ends.
-  const autoScrollDirectionRef = useRef<{ lastNonZeroDirection: -1 | 0 | 1; framesSinceReversal: number }>({
-    lastNonZeroDirection: 0,
-    framesSinceReversal: 0,
-  });
-  // Tracks a pending synthetic scroll event dispatch from the auto-scroll
-  // write path. We cancel it on drag end so the dispatch never lands on a
-  // stale element after the user releases the drag.
-  const pendingAutoScrollDispatchRef = useRef<number | null>(null);
-  const intendedScrollTopRef = useRef<number | null>(null);
   const resolveActiveScrollContainer = useCallback(() => {
     if (scrollContainer?.isConnected) {
       scrollContainer.dataset.contentScroll = "";
@@ -891,270 +617,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     };
   }, [cancelPendingSelectionScrollCorrection, cancelPendingSelectionScrollProgressCheck]);
 
-  // ============================================================
-  // DropLine 计算
-  // ============================================================
-
-  const computeAndApplyDropLine = useCallback(() => {
-    const currentDragPreview = dragPreviewRef.current;
-    const activeSortableId = currentDragPreview.activeSortableId;
-    if (!activeSortableId) {
-      hideDropLine();
-      return;
-    }
-
-    if (isAltPressedRef.current) {
-      hideDropLine();
-      return;
-    }
-
-    const currentScrollContainer = resolveActiveScrollContainer();
-    const container = listContainerRef.current;
-    if (!currentScrollContainer || !container) {
-      return;
-    }
-
-    const pointerClientY = currentDragPreview.pointerClientY;
-    let scrollContainerRect = currentScrollContainer.getBoundingClientRect();
-    const directionState = autoScrollDirectionRef.current;
-
-    const actualScrollTop = currentScrollContainer.scrollTop;
-    const intendedScrollTop = intendedScrollTopRef.current;
-    if (intendedScrollTop !== null && Math.abs(actualScrollTop - intendedScrollTop) > 0.5) {
-      if (typeof currentScrollContainer.scrollTo === "function") {
-        currentScrollContainer.scrollTo({ top: intendedScrollTop, behavior: "auto" });
-      } else {
-        currentScrollContainer.scrollTop = intendedScrollTop;
-      }
-      void currentScrollContainer.offsetHeight;
-    }
-
-    const baseScrollTop = intendedScrollTop ?? actualScrollTop;
-    const autoScrollDelta = getAutoScrollDelta(pointerClientY, scrollContainerRect, directionState);
-    let autoScrollApplied = false;
-    if (autoScrollDelta !== 0) {
-      const maxScrollTop = Math.max(0, currentScrollContainer.scrollHeight - currentScrollContainer.clientHeight);
-      const nextScrollTop = Math.max(0, Math.min(baseScrollTop + autoScrollDelta, maxScrollTop));
-      if (nextScrollTop !== baseScrollTop) {
-        if (typeof currentScrollContainer.scrollTo === "function") {
-          currentScrollContainer.scrollTo({ top: nextScrollTop, behavior: "auto" });
-        } else {
-          currentScrollContainer.scrollTop = nextScrollTop;
-        }
-        void currentScrollContainer.offsetHeight;
-        intendedScrollTopRef.current = nextScrollTop;
-        if (pendingAutoScrollDispatchRef.current !== null) {
-          cancelAnimationFrame(pendingAutoScrollDispatchRef.current);
-        }
-        pendingAutoScrollDispatchRef.current = requestAnimationFrame(() => {
-          pendingAutoScrollDispatchRef.current = null;
-          currentScrollContainer.dispatchEvent(new Event("scroll"));
-        });
-        scrollContainerRect = currentScrollContainer.getBoundingClientRect();
-        autoScrollApplied = true;
-      }
-    }
-
-    if (autoScrollDelta !== 0) {
-      const sign: -1 | 1 = autoScrollDelta > 0 ? 1 : -1;
-      if (sign !== directionState.lastNonZeroDirection) {
-        directionState.framesSinceReversal = 0;
-      } else if (autoScrollApplied) {
-        directionState.framesSinceReversal = 0;
-      }
-      directionState.lastNonZeroDirection = sign;
-    } else {
-      directionState.framesSinceReversal += 1;
-      if (intendedScrollTopRef.current !== null) {
-        intendedScrollTopRef.current = currentScrollContainer.scrollTop;
-      }
-    }
-
-    const activeIndex = sortableIdToIndex.get(activeSortableId);
-    if (activeIndex == null) {
-      hideDropLine();
-      return;
-    }
-
-    const activeContent = sortedContents[activeIndex];
-    if (!activeContent) {
-      hideDropLine();
-      return;
-    }
-
-    const reorderSelection = resolveSameLibraryReorderSelection(
-      sortedContents,
-      activeContent.id,
-      orderedSelectedContentIdsRef.current,
-    );
-    if (!reorderSelection) {
-      hideDropLine();
-      return;
-    }
-
-    const draggedIndices = reorderSelection.draggedContentIds
-      .map((contentId) => contentIdToSortedIndex.get(contentId))
-      .filter((index): index is number => index != null)
-      .sort((a, b) => a - b);
-    if (draggedIndices.length === 0) {
-      hideDropLine();
-      return;
-    }
-
-    const lastDraggedIndex = draggedIndices[draggedIndices.length - 1]!;
-    const draggedIndexSet = new Set(draggedIndices);
-
-    const insertionPlacementFromPointer = getVirtualInsertionPlacementFromPointer(
-      pointerClientY,
-      scrollContainerRect,
-      currentScrollContainer.scrollTop,
-      insertionOffsets,
-    );
-
-    let insertionIndex = insertionPlacementFromPointer?.insertionIndex ?? null;
-    if (insertionIndex == null) {
-      const overSortableId = currentDragPreview.overSortableId;
-      const overIndex = overSortableId ? sortableIdToIndex.get(overSortableId) : null;
-      if (overIndex != null && overSortableId !== activeSortableId && !draggedIndexSet.has(overIndex)) {
-        insertionIndex = overIndex > lastDraggedIndex ? overIndex + 1 : overIndex;
-      }
-    }
-
-    if (insertionIndex == null) {
-      hideDropLine();
-      return;
-    }
-
-    const clampedInsertionIndex = Math.max(0, Math.min(insertionIndex, sortedContents.length));
-    const reorderResolution = resolveSameLibraryReorder(
-      sortedContents,
-      activeContent.id,
-      orderedSelectedContentIdsRef.current,
-      clampedInsertionIndex,
-    );
-    if (!reorderResolution) {
-      hideDropLine();
-      return;
-    }
-
-    const containerRect = container.getBoundingClientRect();
-    const scrollContainerOffsetTop = scrollContainerRect.top - containerRect.top;
-    const top =
-      getDropLineTopFromInsertionIndex(
-        reorderResolution.projectedInsertionIndex,
-        insertionOffsets,
-        currentScrollContainer.scrollTop,
-      ) + scrollContainerOffsetTop;
-
-    setProjectedDropPlacement(libraryId, {
-      activeSortableId,
-      insertionIndex: reorderResolution.projectedInsertionIndex,
-    });
-
-    setDropLine((prev) => {
-      if (prev.visible && prev.blocked === reorderResolution.blocked && Math.abs(prev.top - top) < 0.5) {
-        return prev;
-      }
-      return { visible: true, top, blocked: reorderResolution.blocked };
-    });
-  }, [
-    clearProjectedDropPlacement,
-    contentIdToSortedIndex,
-    hideDropLine,
-    libraryId,
-    resolveActiveScrollContainer,
-    setProjectedDropPlacement,
-    sortableIdToIndex,
-    insertionOffsets,
-    sortedContents,
-  ]);
-
-  // Monitor drag preview and update drop line position
-  // Note: We use specific dragPreview properties in dependencies (not the entire object)
-  // to avoid excessive re-renders. computeAndApplyDropLine uses dragPreviewRef internally
-  // to get the latest values without needing them in the dependency array.
-  useEffect(() => {
-    if (!dragPreview.activeSortableId) {
-      return;
-    }
-
-    const activeLibraryId = getLibraryIdFromSortableId(dragPreview.activeSortableId);
-    if (activeLibraryId !== libraryId) {
-      hideDropLine();
-      return;
-    }
-
-    computeAndApplyDropLine();
-
-    let frameId = 0;
-    let cancelled = false;
-
-    const updateFrame = () => {
-      if (cancelled) {
-        return;
-      }
-      computeAndApplyDropLine();
-      frameId = requestAnimationFrame(updateFrame);
-    };
-
-    frameId = requestAnimationFrame(updateFrame);
-
-    return () => {
-      cancelled = true;
-      if (frameId) {
-        cancelAnimationFrame(frameId);
-      }
-    };
-  }, [
-    dragPreview.activeSortableId,
-    dragPreview.overSortableId,
-    dragPreview.pointerClientY,
-    computeAndApplyDropLine,
-    hideDropLine,
-    libraryId,
-  ]);
-
-  useEffect(() => {
-    if (!isAltPressed || !dragPreview.activeSortableId) {
-      return;
-    }
-    const activeLibraryId = getLibraryIdFromSortableId(dragPreview.activeSortableId);
-    if (activeLibraryId !== libraryId) {
-      return;
-    }
-    const scrollEl = resolveActiveScrollContainer();
-    if (!scrollEl) {
-      return;
-    }
-    const savedOverflow = scrollEl.style.overflowY;
-    scrollEl.style.overflowY = "hidden";
-    return () => {
-      scrollEl.style.overflowY = savedOverflow;
-    };
-  }, [isAltPressed, dragPreview.activeSortableId, libraryId, resolveActiveScrollContainer]);
-
-  useEffect(() => {
-    if (!dragPreview.activeSortableId) {
-      return;
-    }
-    const activeLibraryId = getLibraryIdFromSortableId(dragPreview.activeSortableId);
-    if (activeLibraryId !== libraryId) {
-      return;
-    }
-
-    const currentScrollContainer = resolveActiveScrollContainer();
-    if (!currentScrollContainer) {
-      return;
-    }
-
-    const handleScroll = () => {
-      computeAndApplyDropLine();
-    };
-
-    currentScrollContainer.addEventListener("scroll", handleScroll, { passive: true });
-    return () => currentScrollContainer.removeEventListener("scroll", handleScroll);
-  }, [dragPreview.activeSortableId, computeAndApplyDropLine, libraryId, resolveActiveScrollContainer]);
-
   useEffect(() => {
     const activeScrollContainer = resolveActiveScrollContainer();
     if (!activeScrollContainer || selectedContentId === null) {
@@ -1298,14 +760,12 @@ export const ContentList: React.FC<ContentListProps> = ({
     const isShift = event.shiftKey;
 
     if (isShift && isCtrl) {
-      // Shift+Ctrl/Cmd: extend range (append to existing selection)
       nextSelectedContentIds = extendRangeContentInStoresRef.current(
         contentId,
         sortedContentIdsRef.current,
         "content-list",
       );
     } else if (isShift) {
-      // Shift: range select from anchor to clicked item
       nextSelectedContentIds = selectRangeContentInStoresRef.current(
         contentId,
         sortedContentIdsRef.current,
@@ -1320,7 +780,9 @@ export const ContentList: React.FC<ContentListProps> = ({
     const nextSelectedContentId = nextSelectedContentIds[nextSelectedContentIds.length - 1] ?? null;
     useAppStore.getState().setFocusContentId(contentId);
     if (nextSelectedContentId === null) {
-      blurActiveElementRef.current();
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
     }
   }, []);
 
@@ -1333,7 +795,9 @@ export const ContentList: React.FC<ContentListProps> = ({
     if (target.closest('[data-content-context-menu="true"]')) return;
 
     clearContentSelectionInStoresRef.current();
-    blurActiveElementRef.current();
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
   }, []);
 
   // ============================================================
@@ -1641,8 +1105,6 @@ export const ContentList: React.FC<ContentListProps> = ({
 
     try {
       const content = contentByIdRef.current.get(contentId);
-      // "Any selected row" means any row currently inside the ordered
-      // multi-selection can trigger insertion of the full ordered selection.
       const { shouldInsertOrderedSelection, orderedContents } = resolveOrderedSelectionMiddleClickInsert(
         contentId,
         orderedSelectedContentIdsRef.current,
@@ -1670,28 +1132,20 @@ export const ContentList: React.FC<ContentListProps> = ({
   // 渲染配置
   // ============================================================
 
-  // Only render SortableContext when there are items to sort
-  // This avoids unnecessary React context creation and DnD Kit strategy computation when list is empty
-  // Cross-library drag to empty library is handled by LibraryDndContext (parent component)
   const hasItems = sortedContents.length > 0;
 
   const getRowHeight = useCallback(
     (index: number): number => {
-      return rowHeights[index] ?? DRAG_TEXT_ROW_HEIGHT;
+      return rowHeights[index] ?? TEXT_ROW_HEIGHT;
     },
     [rowHeights],
   );
-
-  const isHoverSuppressed = dragPreview.activeSortableId !== null;
-  const listContainerClassName = `relative w-full${isHoverSuppressed ? " content-hover-suppressed" : ""}`;
 
   const rowProps = useMemo<VirtualizedRowProps>(
     () => ({
       sortedContents,
       libraryId,
-      activeSortableId: dragPreview.activeSortableId,
-      aiOverlayOpenSortableId,
-      activeDragSelectionContentIds,
+      aiOverlayOpenContentId,
       selectedContentId,
       selectedContentIds: orderedSelectedContentIds,
       showContentItemTooltip,
@@ -1709,14 +1163,11 @@ export const ContentList: React.FC<ContentListProps> = ({
       onContextMenuOpen: handleContextMenuOpen,
       onSaveAsNewContent: handleSaveAsNewContent,
       updatingStarIds,
-      isSortable: isManualSort,
     }),
     [
       sortedContents,
       libraryId,
-      dragPreview.activeSortableId,
-      aiOverlayOpenSortableId,
-      activeDragSelectionContentIds,
+      aiOverlayOpenContentId,
       selectedContentId,
       orderedSelectedContentIds,
       showContentItemTooltip,
@@ -1730,7 +1181,6 @@ export const ContentList: React.FC<ContentListProps> = ({
       handleMove,
       handleDelete,
       handleApplyAiResult,
-      isManualSort,
       handleAiOverlayVisibilityChange,
       handleContextMenuOpen,
       handleSaveAsNewContent,
@@ -1742,16 +1192,14 @@ export const ContentList: React.FC<ContentListProps> = ({
   // 渲染
   // ============================================================
 
-  // SORT_MODE_SELECTOR_HEIGHT removed — selector moved to App.tsx
-
   const renderContentList = () => {
     if (!hasItems) {
       return (
         <div
-          className={listContainerClassName}
+          className="relative w-full"
           style={{ height: height }}
           onMouseDownCapture={handleListBackgroundMouseDown}
-          data-testid="draggable-content-list-container"
+          data-testid="content-list-container"
         >
           <div
             ref={scrollContainerRef}
@@ -1776,13 +1224,13 @@ export const ContentList: React.FC<ContentListProps> = ({
       );
     }
 
-    const listContent = (
+    return (
       <div
         ref={listContainerRef}
-        className={listContainerClassName}
+        className="relative w-full"
         style={{ height: height }}
         onMouseDownCapture={handleListBackgroundMouseDown}
-        data-testid="draggable-content-list-container"
+        data-testid="content-list-container"
       >
         <List
           key={`library-list-${libraryId}`}
@@ -1798,17 +1246,6 @@ export const ContentList: React.FC<ContentListProps> = ({
         />
 
         <TopContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
-
-        {dropLine.visible && (
-          <div
-            data-testid="drop-line-indicator"
-            className={["drop-line-indicator", dropLine.blocked ? "drop-line-indicator--blocked" : ""]
-              .filter(Boolean)
-              .join(" ")}
-            data-blocked={dropLine.blocked ? "true" : "false"}
-            style={{ top: `${dropLine.top}px` }}
-          />
-        )}
 
         {(isLoading || errorMessage) && (
           <div className="absolute top-2 left-2 right-2 z-10 flex flex-col gap-2 pointer-events-none">
@@ -1829,16 +1266,6 @@ export const ContentList: React.FC<ContentListProps> = ({
         <MoreContentIndicator scrollContainer={resolveActiveScrollContainer()} isEmpty={false} />
       </div>
     );
-
-    if (isManualSort) {
-      return (
-        <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
-          {listContent}
-        </SortableContext>
-      );
-    }
-
-    return listContent;
   };
 
   return <>{renderContentList()}</>;
@@ -1848,7 +1275,4 @@ export const ContentList: React.FC<ContentListProps> = ({
 // 导出
 // ============================================================
 
-// Export components for reuse in non-sortable contexts.
 export { BaseContentItem } from "./BaseContentItem";
-export { DragOverlayItem } from "./DragOverlayItem";
-export { DragOverlayItem as default } from "./DragOverlayItem";

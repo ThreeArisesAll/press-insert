@@ -9,7 +9,6 @@
  *
  * @see src/components/ContentList/ContentItemBody.tsx - contentItemTooltipContent
  * @see src/components/ContentList/TooltipComponents.tsx - ContentItemTooltip
- * @see src/tests/DraggableContentList.empty.test.tsx - existing tooltip test patterns
  */
 
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";

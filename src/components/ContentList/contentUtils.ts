@@ -11,7 +11,6 @@
  */
 
 import { Content } from "../../types";
-import { truncateText } from "../../utils/textTruncation";
 
 // ============================================================
 // 内容预览
@@ -34,42 +33,6 @@ export const getContentPreview = (content: Content): string => {
   }
   if (content.content_type === "audio") {
     return "";
-  }
-  return "[Image]";
-};
-
-/**
- * 获取内容预览文本（用于拖拽overlay显示）
- *
- * 视频和音频类型返回笔记文本而非空字符串
- */
-export const getDragOverlayContentPreview = (content: Content): string => {
-  if (content.content_type === "text") {
-    return content.text_value || "";
-  }
-  if (content.content_type === "video") {
-    return content.note_text || "";
-  }
-  if (content.content_type === "audio") {
-    return content.note_text || "";
-  }
-  return "[Image]";
-};
-
-/**
- * 根据内容类型获取拖拽overlay显示的文本
- */
-export const getDragOverlayDisplayText = (content: Content, maxLength: number = 50): string => {
-  const preview = getDragOverlayContentPreview(content);
-
-  if (content.content_type === "text") {
-    return truncateText(preview, maxLength);
-  }
-  if (content.content_type === "video") {
-    return truncateText(preview, maxLength);
-  }
-  if (content.content_type === "audio") {
-    return truncateText(preview, maxLength);
   }
   return "[Image]";
 };

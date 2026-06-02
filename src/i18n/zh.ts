@@ -94,7 +94,6 @@ export const zh: I18nMessages = {
   contentList: {
     moving: "正在移动内容...",
     failedToMove: "移动内容失败：{{message}}",
-    dragFailed: "拖拽操作失败：{{message}}",
     fromLibrary: "来自：{{libraryName}}",
     sortMode: "排序方式",
     sortManual: "手动",
@@ -468,8 +467,7 @@ export const zh: I18nMessages = {
 
   userGuide: {
     step1Title: "使用库组织内容",
-    step1Desc:
-      "创建自定义库，按主题、项目或工作流高效地组织内容；拖拽内容到其它库可以快速重新组织内容；使用库列表可以快速在不同的库之间切换。",
+    step1Desc: "创建自定义库，按主题、项目或工作流高效地组织内容；使用库列表可以快速在不同的库之间切换。",
     step2Title: "快速插入",
     step2Desc:
       "每项内容都有全局唯一的 Rapid ID；在应用程序界面中直接输入数字将打开快速插入弹窗；输入 Rapid ID 将定位到对应的内容；按 Enter 键可将内容插入到目标应用；按 Esc 键可随时取消操作。",
@@ -481,7 +479,7 @@ export const zh: I18nMessages = {
       "在任意输入框内输入 *- 或 =- 将激活直接插入功能，紧接着输入 Rapid ID，然后按 Enter 键即可直接插入对应的内容；直接插入模式同样支持组合插入。",
     step5Title: "常用的快捷键",
     step5Desc:
-      "{mod}+F：快速定位到搜索框；{mod}+N：创建内容；{mod}+Shift+N：创建自定义库；选中内容项后按 Enter 键：插入选中的内容；鼠标中键点击内容卡片：插入内容；按住 {mod} 点击内容卡片：多选内容项；按住 Alt/Option 拖拽内容卡片：临时禁用排序；Esc：取消操作；{mod}+Enter：确认操作。",
+      "{mod}+F：快速定位到搜索框；{mod}+N：创建内容；{mod}+Shift+N：创建自定义库；选中内容项后按 Enter 键：插入选中的内容；鼠标中键点击内容卡片：插入内容；按住 {mod} 点击内容卡片：多选内容项；Esc：取消操作；{mod}+Enter：确认操作。",
     previous: "上一步",
     next: "下一步",
     getStarted: "开始",

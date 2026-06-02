@@ -1,9 +1,8 @@
 ﻿import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, waitFor } from "./testUtils";
-import { DndContext } from "@dnd-kit/core";
 import { ContentList } from "../components/ContentList";
-import { DRAG_TEXT_ROW_HEIGHT } from "../components/ContentList/constants";
+import { TEXT_ROW_HEIGHT } from "../components/ContentList/constants";
 import type { Content } from "../types";
 
 const mockState = vi.hoisted(() => {
@@ -34,10 +33,6 @@ const mockState = vi.hoisted(() => {
     selectionScope: null as "content-list" | "search-results" | null,
   };
 
-  const dragSelectionStoreState = { draggedContentIds: [] as number[], sourceLibraryId: null as number | null };
-
-  const projectedDropPlacementStoreState = { setProjectedDropPlacement: vi.fn(), clearProjectedDropPlacement: vi.fn() };
-
   return {
     scrollToRowMock,
     scrollToMock,
@@ -59,8 +54,6 @@ const mockState = vi.hoisted(() => {
     appStoreState,
     modalStoreState,
     selectionStoreState,
-    dragSelectionStoreState,
-    projectedDropPlacementStoreState,
   };
 });
 
@@ -85,13 +78,6 @@ vi.mock("../store", () => ({
   ),
   useSelectionStore: vi.fn((selector?: (state: typeof mockState.selectionStoreState) => unknown) =>
     selector ? selector(mockState.selectionStoreState) : mockState.selectionStoreState,
-  ),
-  useContentDragSelectionStore: vi.fn((selector?: (state: typeof mockState.dragSelectionStoreState) => unknown) =>
-    selector ? selector(mockState.dragSelectionStoreState) : mockState.dragSelectionStoreState,
-  ),
-  useProjectedDropPlacementStore: vi.fn(
-    (selector?: (state: typeof mockState.projectedDropPlacementStoreState) => unknown) =>
-      selector ? selector(mockState.projectedDropPlacementStoreState) : mockState.projectedDropPlacementStoreState,
   ),
 }));
 
@@ -286,13 +272,11 @@ describe("ContentList selected-row auto scroll", () => {
     mockState.contentStoreState.lastAddedContentId = null;
     mockState.selectionStoreState.selectedContentIds = [];
     mockState.selectionStoreState.selectionScope = null;
-    mockState.dragSelectionStoreState.draggedContentIds = [];
-    mockState.dragSelectionStoreState.sourceLibraryId = null;
   });
 
   it("skips scrolling when the selected row is already fully visible, including after data refresh", () => {
     mockState.contentStoreState.selectedContentId = 2;
-    mockState.clientHeight = DRAG_TEXT_ROW_HEIGHT * 3;
+    mockState.clientHeight = TEXT_ROW_HEIGHT * 3;
 
     const contents = [
       createContent({ id: 1, position: 0 }),
@@ -300,22 +284,16 @@ describe("ContentList selected-row auto scroll", () => {
       createContent({ id: 3, position: 2 }),
     ];
 
-    const { rerender } = render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />
-      </DndContext>,
-    );
+    const { rerender } = render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
 
     expect(mockState.scrollToRowMock).not.toHaveBeenCalled();
 
     rerender(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList
-          contents={contents.map((content) => ({ ...content, updated_at: content.updated_at + 1 }))}
-          libraryId={1}
-          height={mockState.clientHeight}
-        />
-      </DndContext>,
+      <ContentList
+        contents={contents.map((content) => ({ ...content, updated_at: content.updated_at + 1 }))}
+        libraryId={1}
+        height={mockState.clientHeight}
+      />,
     );
 
     expect(mockState.scrollToRowMock).not.toHaveBeenCalled();
@@ -323,7 +301,7 @@ describe("ContentList selected-row auto scroll", () => {
 
   it("scrolls smoothly when a selected row moves out of view after list data reorders", () => {
     mockState.contentStoreState.selectedContentId = 2;
-    mockState.clientHeight = DRAG_TEXT_ROW_HEIGHT * 2;
+    mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
 
     const initialContents = [
       createContent({ id: 1, position: 0 }),
@@ -332,25 +310,21 @@ describe("ContentList selected-row auto scroll", () => {
     ];
 
     const { rerender } = render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList contents={initialContents} libraryId={1} height={mockState.clientHeight} />
-      </DndContext>,
+      <ContentList contents={initialContents} libraryId={1} height={mockState.clientHeight} />,
     );
 
     expect(mockState.scrollToRowMock).not.toHaveBeenCalled();
 
     rerender(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList
-          contents={[
-            createContent({ id: 1, position: 0 }),
-            createContent({ id: 3, position: 1 }),
-            createContent({ id: 2, position: 2 }),
-          ]}
-          libraryId={1}
-          height={mockState.clientHeight}
-        />
-      </DndContext>,
+      <ContentList
+        contents={[
+          createContent({ id: 1, position: 0 }),
+          createContent({ id: 3, position: 1 }),
+          createContent({ id: 2, position: 2 }),
+        ]}
+        libraryId={1}
+        height={mockState.clientHeight}
+      />,
     );
 
     expect(mockState.scrollToRowMock).toHaveBeenCalledWith({ index: 2, align: "auto", behavior: "auto" });
@@ -358,20 +332,18 @@ describe("ContentList selected-row auto scroll", () => {
 
   it("anchors oversized selected rows from the start edge when they cannot fully fit", () => {
     mockState.contentStoreState.selectedContentId = 3;
-    mockState.clientHeight = DRAG_TEXT_ROW_HEIGHT;
+    mockState.clientHeight = TEXT_ROW_HEIGHT;
 
     render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList
-          contents={[
-            createContent({ id: 1, position: 0 }),
-            createContent({ id: 2, position: 1 }),
-            createContent({ id: 3, position: 2, content_type: "image", image_path: "preview.png", text_value: null }),
-          ]}
-          libraryId={1}
-          height={mockState.clientHeight}
-        />
-      </DndContext>,
+      <ContentList
+        contents={[
+          createContent({ id: 1, position: 0 }),
+          createContent({ id: 2, position: 1 }),
+          createContent({ id: 3, position: 2, content_type: "image", image_path: "preview.png", text_value: null }),
+        ]}
+        libraryId={1}
+        height={mockState.clientHeight}
+      />,
     );
 
     expect(mockState.scrollToRowMock).toHaveBeenCalledWith({ index: 2, align: "start", behavior: "auto" });
@@ -379,23 +351,21 @@ describe("ContentList selected-row auto scroll", () => {
 
   it("uses rendered DOM measurements to correct clipped selected rows without redundant row scrolling", async () => {
     mockState.contentStoreState.selectedContentId = 2;
-    mockState.clientHeight = DRAG_TEXT_ROW_HEIGHT * 2;
-    mockState.scrollHeight = DRAG_TEXT_ROW_HEIGHT * 5;
+    mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
+    mockState.scrollHeight = TEXT_ROW_HEIGHT * 5;
     mockState.containerRect = createDomRect(0, mockState.clientHeight);
-    mockState.rowRects.set(2, createDomRect(DRAG_TEXT_ROW_HEIGHT, DRAG_TEXT_ROW_HEIGHT + 25));
+    mockState.rowRects.set(2, createDomRect(TEXT_ROW_HEIGHT, TEXT_ROW_HEIGHT + 25));
 
     render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList
-          contents={[
-            createContent({ id: 1, position: 0 }),
-            createContent({ id: 2, position: 1 }),
-            createContent({ id: 3, position: 2 }),
-          ]}
-          libraryId={1}
-          height={mockState.clientHeight}
-        />
-      </DndContext>,
+      <ContentList
+        contents={[
+          createContent({ id: 1, position: 0 }),
+          createContent({ id: 2, position: 1 }),
+          createContent({ id: 3, position: 2 }),
+        ]}
+        libraryId={1}
+        height={mockState.clientHeight}
+      />,
     );
 
     await waitFor(() => {
@@ -412,9 +382,9 @@ describe("ContentList selected-row auto scroll", () => {
     );
 
     mockState.contentStoreState.selectedContentId = 11;
-    mockState.clientHeight = DRAG_TEXT_ROW_HEIGHT * 2;
-    mockState.scrollHeight = totalItems * DRAG_TEXT_ROW_HEIGHT;
-    mockState.scrollTop = DRAG_TEXT_ROW_HEIGHT * 9;
+    mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
+    mockState.scrollHeight = totalItems * TEXT_ROW_HEIGHT;
+    mockState.scrollTop = TEXT_ROW_HEIGHT * 9;
     mockState.initialRenderRange = { start: 0, stop: 4 };
     mockState.onScrollToRow = ({ index, rowCount, setRenderRange }) => {
       const start = Math.max(0, Math.min(index - 1, rowCount - 3));
@@ -422,11 +392,7 @@ describe("ContentList selected-row auto scroll", () => {
       setRenderRange({ start, stop });
     };
 
-    render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />
-      </DndContext>,
-    );
+    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
 
     await waitFor(() => {
       expect(mockState.scrollToRowMock).toHaveBeenCalledWith({ index: 10, align: "end", behavior: "auto" });
@@ -440,9 +406,9 @@ describe("ContentList selected-row auto scroll", () => {
     );
 
     mockState.contentStoreState.selectedContentId = 10;
-    mockState.clientHeight = DRAG_TEXT_ROW_HEIGHT * 2;
-    mockState.scrollHeight = totalItems * DRAG_TEXT_ROW_HEIGHT;
-    mockState.scrollTop = DRAG_TEXT_ROW_HEIGHT * 9;
+    mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
+    mockState.scrollHeight = totalItems * TEXT_ROW_HEIGHT;
+    mockState.scrollTop = TEXT_ROW_HEIGHT * 9;
     mockState.initialRenderRange = { start: 15, stop: 19 };
     mockState.onScrollToRow = ({ index, rowCount, setRenderRange }) => {
       const start = Math.max(0, Math.min(index, rowCount - 3));
@@ -450,11 +416,7 @@ describe("ContentList selected-row auto scroll", () => {
       setRenderRange({ start, stop });
     };
 
-    render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />
-      </DndContext>,
-    );
+    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
 
     await waitFor(() => {
       expect(mockState.scrollToRowMock).toHaveBeenCalledWith({ index: 9, align: "start", behavior: "auto" });
@@ -468,9 +430,9 @@ describe("ContentList selected-row auto scroll", () => {
     );
 
     mockState.contentStoreState.selectedContentId = 11;
-    mockState.clientHeight = DRAG_TEXT_ROW_HEIGHT * 2;
-    mockState.scrollHeight = totalItems * DRAG_TEXT_ROW_HEIGHT;
-    mockState.scrollTop = DRAG_TEXT_ROW_HEIGHT * 9;
+    mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
+    mockState.scrollHeight = totalItems * TEXT_ROW_HEIGHT;
+    mockState.scrollTop = TEXT_ROW_HEIGHT * 9;
     mockState.initialRenderRange = { start: 0, stop: 2 };
 
     let renderAttempt = 0;
@@ -484,11 +446,7 @@ describe("ContentList selected-row auto scroll", () => {
       setRenderRange({ start: 9, stop: 11 });
     };
 
-    render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />
-      </DndContext>,
-    );
+    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
 
     await waitFor(() => {
       expect(mockState.scrollToRowMock).toHaveBeenCalledTimes(2);
@@ -504,14 +462,14 @@ describe("ContentList selected-row auto scroll", () => {
       createContent({ id: index + 1, position: index }),
     );
     const lastContentId = totalItems;
-    const totalHeight = totalItems * DRAG_TEXT_ROW_HEIGHT;
+    const totalHeight = totalItems * TEXT_ROW_HEIGHT;
 
     mockState.contentStoreState.selectedContentId = lastContentId;
-    mockState.clientHeight = DRAG_TEXT_ROW_HEIGHT * 2;
+    mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
     mockState.scrollHeight = totalHeight;
     mockState.containerRect = createDomRect(0, mockState.clientHeight);
     mockState.initialRenderRange = { start: 0, stop: 4 };
-    mockState.rowRects.set(lastContentId, createDomRect(DRAG_TEXT_ROW_HEIGHT, DRAG_TEXT_ROW_HEIGHT + 28));
+    mockState.rowRects.set(lastContentId, createDomRect(TEXT_ROW_HEIGHT, TEXT_ROW_HEIGHT + 28));
     mockState.onScrollToRow = ({ index, rowCount, setRenderRange }) => {
       const start = Math.max(0, Math.min(index - 1, rowCount - 3));
       const stop = Math.min(rowCount - 1, start + 2);
@@ -519,11 +477,7 @@ describe("ContentList selected-row auto scroll", () => {
       setRenderRange({ start, stop });
     };
 
-    render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />
-      </DndContext>,
-    );
+    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
 
     await waitFor(() => {
       expect(mockState.scrollToRowMock).toHaveBeenCalledWith({
@@ -547,27 +501,23 @@ describe("ContentList selected-row auto scroll", () => {
       createContent({ id: index + 1, position: index }),
     );
     const pageDownTargetContentId = 20;
-    const totalHeight = totalItems * DRAG_TEXT_ROW_HEIGHT;
+    const totalHeight = totalItems * TEXT_ROW_HEIGHT;
 
     mockState.contentStoreState.selectedContentId = pageDownTargetContentId;
-    mockState.clientHeight = DRAG_TEXT_ROW_HEIGHT * 2;
+    mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
     mockState.scrollHeight = totalHeight;
     mockState.containerRect = createDomRect(0, mockState.clientHeight);
     mockState.initialRenderRange = { start: 0, stop: 4 };
     mockState.onScrollToRow = ({ index, rowCount, setRenderRange }) => {
       const start = Math.max(0, Math.min(index - 1, rowCount - 3));
       const stop = Math.min(rowCount - 1, start + 2);
-      mockState.scrollTop = index * DRAG_TEXT_ROW_HEIGHT - 28;
+      mockState.scrollTop = index * TEXT_ROW_HEIGHT - 28;
       setRenderRange({ start, stop });
     };
 
-    render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />
-      </DndContext>,
-    );
+    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
 
-    mockState.rowRects.set(pageDownTargetContentId, createDomRect(DRAG_TEXT_ROW_HEIGHT, DRAG_TEXT_ROW_HEIGHT + 28));
+    mockState.rowRects.set(pageDownTargetContentId, createDomRect(TEXT_ROW_HEIGHT, TEXT_ROW_HEIGHT + 28));
 
     await waitFor(() => {
       expect(mockState.scrollToRowMock).toHaveBeenCalledWith({
@@ -588,24 +538,20 @@ describe("ContentList selected-row auto scroll", () => {
       createContent({ id: index + 1, position: index }),
     );
     const lastContentId = totalItems;
-    const totalHeight = totalItems * DRAG_TEXT_ROW_HEIGHT;
+    const totalHeight = totalItems * TEXT_ROW_HEIGHT;
 
     mockState.contentStoreState.selectedContentId = lastContentId;
-    mockState.clientHeight = DRAG_TEXT_ROW_HEIGHT * 2;
+    mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
     mockState.scrollHeight = totalHeight;
     mockState.containerRect = createDomRect(0, mockState.clientHeight);
     mockState.initialRenderRange = { start: totalItems - 3, stop: totalItems - 1 };
 
-    render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />
-      </DndContext>,
-    );
+    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
 
     expect(mockState.scrollToRowMock).toHaveBeenCalledWith({ index: totalItems - 1, align: "auto", behavior: "auto" });
 
     mockState.scrollTop = totalHeight - mockState.clientHeight - 28;
-    mockState.rowRects.set(lastContentId, createDomRect(DRAG_TEXT_ROW_HEIGHT, DRAG_TEXT_ROW_HEIGHT + 28));
+    mockState.rowRects.set(lastContentId, createDomRect(TEXT_ROW_HEIGHT, TEXT_ROW_HEIGHT + 28));
 
     const scrollElement = mockState.listElement;
     expect(scrollElement).not.toBeNull();

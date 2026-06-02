@@ -308,10 +308,8 @@ describe("quick insert vs combo insert priority", () => {
 // ============================================================================
 // defaultPrevented Handoff Tests
 // ============================================================================
-// When @dnd-kit KeyboardSensor intercepts the main Enter key, it sets
+// When another handler intercepts the main Enter key, it sets
 // event.defaultPrevented. The quick insert handler must skip in that case.
-// With the fix removing Enter from KeyboardSensor start codes, this should
-// never happen — the test locks in the invariant.
 
 describe("defaultPrevented handoff", () => {
   beforeEach(() => {

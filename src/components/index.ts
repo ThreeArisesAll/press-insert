@@ -5,8 +5,6 @@
 export { LibraryList } from "./LibraryList";
 export { LibraryItem } from "./LibraryItem";
 export { ContentList } from "./ContentList";
-export { LibraryDndContext } from "./LibraryDndContext";
-export { DroppableLibraryZone } from "./DroppableLibraryZone";
 
 // ============================================================================
 // Quick Insert Components

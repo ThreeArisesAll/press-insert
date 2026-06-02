@@ -1,9 +1,9 @@
-﻿import React from "react";
+import React from "react";
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { SearchResultsList } from "../components/SearchResultsList";
-import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT } from "../components/ContentList/constants";
+import { ROW_GAP, TEXT_ROW_HEIGHT } from "../components/ContentList/constants";
 import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
@@ -1201,7 +1201,7 @@ describe("SearchResultsList", () => {
     const rowWrapper = (row as HTMLElement).parentElement;
     expect(rowWrapper).not.toBeNull();
     expect((row as HTMLElement).className).toContain("h-full");
-    expect((rowWrapper as HTMLElement).style.height).toBe(`${DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP}px`);
+    expect((rowWrapper as HTMLElement).style.height).toBe(`${TEXT_ROW_HEIGHT * 2 + ROW_GAP}px`);
   });
 
   it("supports keyboard selection on focused search result rows with Space", () => {

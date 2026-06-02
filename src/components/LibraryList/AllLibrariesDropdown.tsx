@@ -13,9 +13,15 @@ import { Tooltip } from "../Tooltip";
 import type { AllLibrariesDropdownProps } from "./types";
 import { blurAllFocusableElements } from "../../utils/domFocus";
 import { List } from "../icons";
-
-import { filterVisibleLibraries } from "./libraryListDragUtils";
 import { truncateLibraryName } from "../../utils/textTruncation";
+
+const filterVisibleLibraries = (libraries: AllLibrariesDropdownProps["libraries"], query: string) => {
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) {
+    return libraries;
+  }
+  return libraries.filter((library) => library.name.toLowerCase().includes(normalizedQuery));
+};
 
 export const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
   isOpen,

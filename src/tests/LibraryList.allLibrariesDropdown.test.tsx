@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "./testUtils";
-import { DndContext } from "@dnd-kit/core";
 import { LibraryList, type Library as LibraryListItem } from "../components/LibraryList";
 
 class ResizeObserverMock {
@@ -20,14 +19,11 @@ function renderLibraryList(
   const onSelectLibrary = overrides?.onSelectLibrary ?? vi.fn();
 
   render(
-    <DndContext onDragEnd={vi.fn()}>
-      <LibraryList
-        libraries={libraries}
-        selectedLibraryId={overrides?.selectedLibraryId ?? "1"}
-        onSelectLibrary={onSelectLibrary}
-        onReorder={vi.fn()}
-      />
-    </DndContext>,
+    <LibraryList
+      libraries={libraries}
+      selectedLibraryId={overrides?.selectedLibraryId ?? "1"}
+      onSelectLibrary={onSelectLibrary}
+    />,
   );
 
   return { onSelectLibrary };
@@ -51,15 +47,12 @@ describe("LibraryList all libraries dropdown", () => {
     ];
 
     render(
-      <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-          onCreateLibrary={onCreateLibrary}
-        />
-      </DndContext>,
+      <LibraryList
+        libraries={libraries}
+        selectedLibraryId="1"
+        onSelectLibrary={vi.fn()}
+        onCreateLibrary={onCreateLibrary}
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Create Library" }));
@@ -75,15 +68,12 @@ describe("LibraryList all libraries dropdown", () => {
     ];
 
     render(
-      <DndContext onDragEnd={vi.fn()}>
-        <LibraryList
-          libraries={libraries}
-          selectedLibraryId="1"
-          onSelectLibrary={vi.fn()}
-          onReorder={vi.fn()}
-          onCreateLibrary={onCreateLibrary}
-        />
-      </DndContext>,
+      <LibraryList
+        libraries={libraries}
+        selectedLibraryId="1"
+        onSelectLibrary={vi.fn()}
+        onCreateLibrary={onCreateLibrary}
+      />,
     );
 
     const librariesButton = screen.getByRole("button", { name: "Library List" });
@@ -116,24 +106,16 @@ describe("LibraryList all libraries dropdown", () => {
       })),
     ];
 
-    const { rerender } = render(
-      <DndContext onDragEnd={vi.fn()}>
-        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
-      </DndContext>,
-    );
+    const { rerender } = render(<LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} />);
 
     const targetLibraryItem = screen.getByLabelText("Library 11 (11 items)");
-    const targetSortableNode = targetLibraryItem.parentElement as HTMLElement | null;
-    expect(targetSortableNode).not.toBeNull();
+    const targetNode = targetLibraryItem as HTMLElement;
+    expect(targetNode).not.toBeNull();
 
     const scrollIntoViewMock = vi.fn();
-    Object.defineProperty(targetSortableNode!, "scrollIntoView", { value: scrollIntoViewMock, configurable: true });
+    Object.defineProperty(targetNode, "scrollIntoView", { value: scrollIntoViewMock, configurable: true });
 
-    rerender(
-      <DndContext onDragEnd={vi.fn()}>
-        <LibraryList libraries={libraries} selectedLibraryId="11" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
-      </DndContext>,
-    );
+    rerender(<LibraryList libraries={libraries} selectedLibraryId="11" onSelectLibrary={vi.fn()} />);
 
     await waitFor(() => {
       expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
@@ -162,11 +144,7 @@ describe("LibraryList all libraries dropdown", () => {
       isClipboardHistory: index === 0,
     }));
 
-    render(
-      <DndContext onDragEnd={vi.fn()}>
-        <LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} onReorder={vi.fn()} />
-      </DndContext>,
-    );
+    render(<LibraryList libraries={libraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Library List" }));
 

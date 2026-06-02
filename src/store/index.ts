@@ -2,14 +2,11 @@
 export { useLibraryStore } from "./useContentStore";
 export { moveContentBetweenLibraries } from "./useContentStore";
 export { moveContentsBetweenLibraries } from "./useContentStore";
-export type { DragState } from "./useContentStore";
-export { useContentUiStore, useHoveredContentId, useDragState, useLastAddedContentId } from "./useContentStore";
+export type { MoveState } from "./useContentStore";
+export { useContentUiStore, useHoveredContentId, useMoveState, useLastAddedContentId } from "./useContentStore";
 export { useModalStore } from "./useModalStore";
 export type { LongTextEditSource } from "./useModalStore";
 export { useAppStore } from "./useAppStore";
-export { useContentDragSelectionStore } from "./useContentDragSelectionStore";
-export { useProjectedDropPlacementStore } from "./useProjectedDropPlacementStore";
-export { useProjectedLibraryReorderStore } from "./useProjectedLibraryReorderStore";
 export { useNotificationStore } from "./useNotificationStore";
 export { useTemplateVariablesStore } from "./useTemplateVariablesStore";
 export { useSelectionStore } from "./useSelectionStore";

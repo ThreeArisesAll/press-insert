@@ -3,7 +3,7 @@
  *
  * Tests cover:
  * - moveContentBetweenLibraries: Cross-library content move logic with optimistic update and rollback
- * - Drag state management: loading and error states
+ * - Move state management: loading and error states
  * - State validation and edge cases
  *
  */
@@ -50,7 +50,7 @@ describe("useContentStore", () => {
     useAppStore.setState({ contents: [], selectedContentId: null });
     useContentStore.setState({
       hoveredContentId: null,
-      dragState: { isLoading: false, errorMessage: null },
+      moveState: { isLoading: false, errorMessage: null },
       lastAddedContentId: null,
     });
   });
@@ -70,9 +70,9 @@ describe("useContentStore", () => {
       expect(result.current.selectedContentId).toBeNull();
     });
 
-    it("should have clean drag state", () => {
+    it("should have clean move state", () => {
       const { result } = renderHook(() => useContentStore());
-      expect(result.current.dragState).toEqual({ isLoading: false, errorMessage: null });
+      expect(result.current.moveState).toEqual({ isLoading: false, errorMessage: null });
     });
 
     it("keeps getState in sync with direct app-store writes", () => {
@@ -152,13 +152,13 @@ describe("useContentStore", () => {
   });
 
   // ========================================================================
-  // Drag State Management Tests
+  // Move State Management Tests
   // ========================================================================
 
-  describe("drag state management", () => {
-    it("should have clean drag state initially", () => {
+  describe("move state management", () => {
+    it("should have clean move state initially", () => {
       const { result } = renderHook(() => useContentStore());
-      expect(result.current.dragState).toEqual({ isLoading: false, errorMessage: null });
+      expect(result.current.moveState).toEqual({ isLoading: false, errorMessage: null });
     });
 
     it("should clear error state", async () => {
@@ -174,22 +174,22 @@ describe("useContentStore", () => {
       });
 
       // Verify error is set
-      expect(result.current.dragState.errorMessage).toBe("Cannot move content within the same library");
+      expect(result.current.moveState.errorMessage).toBe("Cannot move content within the same library");
 
       // Clear the error
       act(() => {
-        result.current.clearDragState();
+        result.current.clearMoveState();
       });
 
       // Verify error is cleared
-      expect(result.current.dragState.errorMessage).toBeNull();
+      expect(result.current.moveState.errorMessage).toBeNull();
     });
 
-    it("updates selector subscribers when ui-only drag state changes", () => {
-      const { result } = renderHook(() => useContentStore((state) => state.dragState));
+    it("updates selector subscribers when ui-only move state changes", () => {
+      const { result } = renderHook(() => useContentStore((state) => state.moveState));
 
       act(() => {
-        useContentUiStore.getState().setDragState({ isLoading: true, errorMessage: "Moving" });
+        useContentUiStore.getState().setMoveState({ isLoading: true, errorMessage: "Moving" });
       });
 
       expect(result.current).toEqual({ isLoading: true, errorMessage: "Moving" });
@@ -223,7 +223,7 @@ describe("useContentStore", () => {
         await result.current.moveContentBetweenLibraries(1, 1);
       });
 
-      expect(result.current.dragState.errorMessage).toBe("Cannot move content within the same library");
+      expect(result.current.moveState.errorMessage).toBe("Cannot move content within the same library");
       expect(mockInvoke).not.toHaveBeenCalled();
     });
 
@@ -234,7 +234,7 @@ describe("useContentStore", () => {
         await result.current.moveContentBetweenLibraries(999, 2);
       });
 
-      expect(result.current.dragState.errorMessage).toBe("Cannot find content to move");
+      expect(result.current.moveState.errorMessage).toBe("Cannot find content to move");
       expect(mockInvoke).not.toHaveBeenCalled();
     });
 
@@ -280,8 +280,8 @@ describe("useContentStore", () => {
       expect(movedContentInStore?.library_id).toBe(2);
       expect(movedContentInStore?.text_value).toBe("Content to move");
       expect(result.current.contents.find((c: Content) => c.id === 1)).toBeUndefined();
-      expect(result.current.dragState.isLoading).toBe(false);
-      expect(result.current.dragState.errorMessage).toBeNull();
+      expect(result.current.moveState.isLoading).toBe(false);
+      expect(result.current.moveState.errorMessage).toBeNull();
     });
 
     it("should update selected content ID if moved content was selected", async () => {
@@ -354,7 +354,7 @@ describe("useContentStore", () => {
 
       expect(moveCallOrder).toEqual([3, 2, 1]);
       expect(result.current.contents.map((content) => content.id).sort((a, b) => a - b)).toEqual([101, 102, 103]);
-      expect(result.current.dragState.errorMessage).toBeNull();
+      expect(result.current.moveState.errorMessage).toBeNull();
     });
   });
 
@@ -368,7 +368,7 @@ describe("useContentStore", () => {
       const { result } = renderHook(() => useContentStore());
       act(() => {
         result.current.setContents([]);
-        result.current.clearDragState();
+        result.current.clearMoveState();
       });
     });
 
@@ -394,8 +394,8 @@ describe("useContentStore", () => {
       const contentAfterFailure = result.current.contents.find((c: Content) => c.id === 1);
       expect(contentAfterFailure?.library_id).toBe(1);
       expect(contentAfterFailure?.position).toBe(0);
-      expect(result.current.dragState.errorMessage).toBe("Network error");
-      expect(result.current.dragState.isLoading).toBe(false);
+      expect(result.current.moveState.errorMessage).toBe("Network error");
+      expect(result.current.moveState.isLoading).toBe(false);
       expect(consoleErrorSpy).toHaveBeenCalled();
       consoleErrorSpy.mockRestore();
     });
@@ -448,7 +448,7 @@ describe("useContentStore", () => {
         await result.current.moveContentBetweenLibraries(1, 2);
       });
 
-      expect(result.current.dragState.errorMessage).toBe("Network error");
+      expect(result.current.moveState.errorMessage).toBe("Network error");
 
       // Second attempt succeeds
       const movedContent = createMockContent({ id: 101, library_id: 2, text_value: "Content to move", position: 0 });
@@ -466,7 +466,7 @@ describe("useContentStore", () => {
 
       // Clear error and retry
       act(() => {
-        result.current.clearDragState();
+        result.current.clearMoveState();
       });
 
       await act(async () => {
@@ -476,7 +476,7 @@ describe("useContentStore", () => {
       // After retry succeeds, content should be moved
       const movedContentInStore = result.current.contents.find((c: Content) => c.id === 101);
       expect(movedContentInStore?.library_id).toBe(2);
-      expect(result.current.dragState.errorMessage).toBeNull();
+      expect(result.current.moveState.errorMessage).toBeNull();
       expect(consoleErrorSpy).toHaveBeenCalled();
       consoleErrorSpy.mockRestore();
     });

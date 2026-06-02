@@ -26,7 +26,6 @@ import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { smartTruncate, truncateNoteText } from "../../utils/textTruncation";
 import { ContentItemTooltip, ActionButtonTooltip } from "./TooltipComponents";
-import { getButtonClassName } from "./dragUtils";
 import {
   CONTENT_PREVIEW_MAX_LENGTH,
   CONTENT_ITEM_TOOLTIP_MAX_LENGTH,
@@ -34,6 +33,12 @@ import {
 } from "./constants";
 import type { BaseContentItemBodyProps } from "./types";
 import type { Content } from "../../types";
+
+const getButtonClassName = (isSelected = false): string => {
+  const hoverState =
+    isSelected ? "text-background hover:text-foreground hover:[&_svg]:text-foreground" : "hover:text-primary";
+  return `group flex-shrink-0 p-1 rounded-md transition-all duration-200 bg-transparent ${hoverState} perfect-flat`;
+};
 
 const CONTEXT_MENU_VIEWPORT_MARGIN_PX = 8;
 const CONTEXT_MENU_WIDTH_PX = 176;
@@ -1121,7 +1126,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       tagsEqual;
 
     // Note: We don't compare action function references because they
-    // are memoized in the parent component (SortableContentItem).
+    // are memoized in the parent component.
     return (
       contentEquals &&
       prev.isSelected === next.isSelected &&

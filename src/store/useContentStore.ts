@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Compatibility stores backed by the authoritative app store plus a small UI-only store.
  *
  * `useAppStore` owns domain data.
@@ -14,18 +14,18 @@ import type { Content, Library } from "../types";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
 import { sortContentsForDisplay } from "../utils/contentReorder";
 
-export interface DragState {
+export interface MoveState {
   isLoading: boolean;
   errorMessage: string | null;
 }
 
 interface ContentUiState {
   hoveredContentId: number | null;
-  dragState: DragState;
+  moveState: MoveState;
   lastAddedContentId: number | null;
   setHoveredContentId: (id: number | null) => void;
-  setDragState: (dragState: DragState) => void;
-  clearDragState: () => void;
+  setMoveState: (moveState: MoveState) => void;
+  clearMoveState: () => void;
   setLastAddedContentId: (id: number | null) => void;
   clearLastAddedContentId: () => void;
 }
@@ -34,7 +34,7 @@ type ContentStoreShape = {
   contents: Content[];
   selectedContentId: number | null;
   hoveredContentId: number | null;
-  dragState: DragState;
+  moveState: MoveState;
   lastAddedContentId: number | null;
   setContents: (contents: Content[]) => void;
   createContent: (content: Content) => void;
@@ -44,7 +44,7 @@ type ContentStoreShape = {
   reorderContents: (contents: Content[]) => void;
   setSelectedContentId: (id: number | null) => void;
   setHoveredContentId: (id: number | null) => void;
-  clearDragState: () => void;
+  clearMoveState: () => void;
   moveContentBetweenLibraries: (contentId: number, toLibraryId: number) => Promise<void>;
   moveContentsBetweenLibraries: (contentIds: number[], toLibraryId: number) => Promise<void>;
   setLastAddedContentId: (id: number | null) => void;
@@ -64,21 +64,21 @@ type LibraryStoreShape = {
   getSelectedLibrary: () => Library | null;
 };
 
-const DEFAULT_DRAG_STATE: DragState = { isLoading: false, errorMessage: null };
+const DEFAULT_MOVE_STATE: MoveState = { isLoading: false, errorMessage: null };
 
 export const useContentUiStore = create<ContentUiState>()((set) => ({
   hoveredContentId: null,
-  dragState: DEFAULT_DRAG_STATE,
+  moveState: DEFAULT_MOVE_STATE,
   lastAddedContentId: null,
   setHoveredContentId: (id) => set({ hoveredContentId: id }),
-  setDragState: (dragState) => set({ dragState }),
-  clearDragState: () => set({ dragState: DEFAULT_DRAG_STATE }),
+  setMoveState: (moveState) => set({ moveState }),
+  clearMoveState: () => set({ moveState: DEFAULT_MOVE_STATE }),
   setLastAddedContentId: (id) => set({ lastAddedContentId: id }),
   clearLastAddedContentId: () => set({ lastAddedContentId: null }),
 }));
 
 export const useHoveredContentId = () => useContentUiStore((state) => state.hoveredContentId);
-export const useDragState = () => useContentUiStore((state) => state.dragState);
+export const useMoveState = () => useContentUiStore((state) => state.moveState);
 export const useLastAddedContentId = () => useContentUiStore((state) => state.lastAddedContentId);
 
 const inFlightMoveContentIds = new Set<number>();
@@ -96,7 +96,7 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
   if (uniqueContentIds.some((contentId) => inFlightMoveContentIds.has(contentId))) {
     useContentUiStore
       .getState()
-      .setDragState({ isLoading: false, errorMessage: "Move operation is already in progress" });
+      .setMoveState({ isLoading: false, errorMessage: "Move operation is already in progress" });
     return;
   }
 
@@ -107,7 +107,7 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
     .filter((content): content is Content => content !== null);
 
   if (requestedContents.length !== uniqueContentIds.length) {
-    useContentUiStore.getState().setDragState({ isLoading: false, errorMessage: "Cannot find content to move" });
+    useContentUiStore.getState().setMoveState({ isLoading: false, errorMessage: "Cannot find content to move" });
     return;
   }
 
@@ -116,7 +116,7 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
   if (movableContents.length === 0) {
     useContentUiStore
       .getState()
-      .setDragState({
+      .setMoveState({
         isLoading: false,
         errorMessage:
           uniqueContentIds.length === 1 ?
@@ -143,7 +143,7 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
     .concat(movableContents.map((content) => ({ ...content, library_id: toLibraryId })));
 
   useAppStore.getState().setContents(optimisticContents);
-  useContentUiStore.getState().setDragState({ isLoading: true, errorMessage: null });
+  useContentUiStore.getState().setMoveState({ isLoading: true, errorMessage: null });
 
   try {
     const movedContentsByOriginalId = new Map<number, Content>();
@@ -178,7 +178,7 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
         (movedContentsByOriginalId.get(originalSelectedContentId)?.id ?? originalSelectedContentId)
       );
     useAppStore.getState().setSelectedContentId(nextSelectedContentId);
-    useContentUiStore.getState().clearDragState();
+    useContentUiStore.getState().clearMoveState();
   } catch (error) {
     console.error("Failed to move contents between libraries:", error);
     const errorMessage = error instanceof Error ? error.message : "Failed to move content";
@@ -203,7 +203,7 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
       useAppStore.getState().setSelectedContentId(originalSelectedContentId);
     }
 
-    useContentUiStore.getState().setDragState({ isLoading: false, errorMessage });
+    useContentUiStore.getState().setMoveState({ isLoading: false, errorMessage });
   } finally {
     for (const contentId of movableContentIds) {
       inFlightMoveContentIds.delete(contentId);
@@ -213,7 +213,7 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
 
 function getContentStoreFields(): Pick<
   ContentStoreShape,
-  "contents" | "selectedContentId" | "hoveredContentId" | "dragState" | "lastAddedContentId"
+  "contents" | "selectedContentId" | "hoveredContentId" | "moveState" | "lastAddedContentId"
 > {
   const appState = useAppStore.getState();
   const uiState = useContentUiStore.getState();
@@ -222,7 +222,7 @@ function getContentStoreFields(): Pick<
     contents: appState.contents,
     selectedContentId: appState.selectedContentId,
     hoveredContentId: uiState.hoveredContentId,
-    dragState: uiState.dragState,
+    moveState: uiState.moveState,
     lastAddedContentId: uiState.lastAddedContentId,
   };
 }
@@ -235,7 +235,7 @@ function getLibraryStoreFields(): Pick<LibraryStoreShape, "libraries" | "selecte
 
 const contentStoreActions: Omit<
   ContentStoreShape,
-  "contents" | "selectedContentId" | "hoveredContentId" | "dragState" | "lastAddedContentId"
+  "contents" | "selectedContentId" | "hoveredContentId" | "moveState" | "lastAddedContentId"
 > = {
   setContents: (contents) => {
     useAppStore.getState().setContents(contents);
@@ -262,8 +262,8 @@ const contentStoreActions: Omit<
   setHoveredContentId: (id) => {
     useContentUiStore.getState().setHoveredContentId(id);
   },
-  clearDragState: () => {
-    useContentUiStore.getState().clearDragState();
+  clearMoveState: () => {
+    useContentUiStore.getState().clearMoveState();
   },
   moveContentBetweenLibraries,
   moveContentsBetweenLibraries,
@@ -329,8 +329,8 @@ function applyContentStorePartial(partial: Partial<ContentStoreShape>): void {
   if (partial.hoveredContentId !== undefined) {
     useContentUiStore.getState().setHoveredContentId(partial.hoveredContentId);
   }
-  if (partial.dragState !== undefined) {
-    useContentUiStore.getState().setDragState(partial.dragState);
+  if (partial.moveState !== undefined) {
+    useContentUiStore.getState().setMoveState(partial.moveState);
   }
   if (partial.lastAddedContentId !== undefined) {
     useContentUiStore.getState().setLastAddedContentId(partial.lastAddedContentId);
@@ -364,7 +364,7 @@ useContentUiStore.subscribe((state, previousState) => {
   try {
     if (
       state.hoveredContentId !== previousState.hoveredContentId ||
-      state.dragState !== previousState.dragState ||
+      state.moveState !== previousState.moveState ||
       state.lastAddedContentId !== previousState.lastAddedContentId
     ) {
       syncContentStoreFields();

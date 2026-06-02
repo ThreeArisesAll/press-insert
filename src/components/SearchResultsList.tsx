@@ -5,7 +5,7 @@ import type { Content } from "../types";
 import type { AiEngineConfig } from "../types/ai";
 import type { SearchResultsSortMode } from "../utils/contentSearch";
 import { BaseContentItem } from "./ContentList";
-import { DRAG_ROW_GAP, DRAG_TEXT_ROW_HEIGHT, PAGE_JUMP_SIZE } from "./ContentList/constants";
+import { ROW_GAP, TEXT_ROW_HEIGHT, PAGE_JUMP_SIZE } from "./ContentList/constants";
 import { MoreContentIndicator, TopContentIndicator } from "./ScrollEdgeIndicators";
 import {
   executeContentInsert,
@@ -49,7 +49,7 @@ function getSearchResultRowHeight(content: Content): number {
     (content.content_type === "video" && content.video_path) ||
     (content.content_type === "audio" && content.audio_path);
 
-  return isMediaWithPreview ? DRAG_TEXT_ROW_HEIGHT * 2 + DRAG_ROW_GAP : DRAG_TEXT_ROW_HEIGHT;
+  return isMediaWithPreview ? TEXT_ROW_HEIGHT * 2 + ROW_GAP : TEXT_ROW_HEIGHT;
 }
 
 export const SearchResultsList: React.FC<SearchResultsListProps> = ({

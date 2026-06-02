@@ -1,5 +1,5 @@
 /**
- * Content placement utilities for cross-library drag and drop.
+ * Content placement utilities for cross-library content moves.
  *
  * These utilities handle Rapid ID recalculation and position normalization when
  * content is moved between libraries, ensuring each library maintains its own

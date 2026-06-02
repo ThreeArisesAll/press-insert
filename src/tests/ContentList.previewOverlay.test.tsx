@@ -1,7 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DndContext } from "@dnd-kit/core";
 import { invoke } from "@tauri-apps/api/core";
 import { ContentList } from "../components/ContentList";
 import type { Content } from "../types";
@@ -81,9 +80,7 @@ describe("ContentList preview overlay close preserves selection", () => {
     });
 
     return render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList contents={customContents} libraryId={1} height={360} aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG} />
-      </DndContext>,
+      <ContentList contents={customContents} libraryId={1} height={360} aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG} />,
     );
   }
 
@@ -270,7 +267,7 @@ describe("ContentList preview overlay close preserves selection", () => {
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2]);
 
-    const listContainer = container.querySelector('[data-testid="draggable-content-list-container"]');
+    const listContainer = container.querySelector('[data-testid="content-list-container"]');
     expect(listContainer).not.toBeNull();
 
     fireEvent.mouseDown(listContainer!, { target: listContainer! });

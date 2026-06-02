@@ -10,18 +10,7 @@ import { useSelectionStore } from "../store/useSelectionStore";
 import App from "../App";
 
 let globalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
-let capturedLibraryDndProps: {
-  onReorderLibraries?: (
-    libraries: Array<{
-      id: number;
-      name: string;
-      library_type: "clipboard" | "custom";
-      position: number;
-      created_at: number;
-      updated_at: number;
-    }>,
-  ) => void;
-} | null = null;
+let capturedLibraryListProps: Record<string, unknown> | null = null;
 let capturedSearchResultsListProps: {
   results: Array<Record<string, unknown>>;
   sortMode?: string;
@@ -30,8 +19,6 @@ let capturedSearchResultsListProps: {
 const mockUseContentSearch = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
-
-vi.mock("@dnd-kit/core", () => ({ useDndContext: () => ({ active: null }) }));
 
 vi.mock("../hooks/useGlobalKeydown", () => ({
   useGlobalKeydown: (handler: (event: KeyboardEvent) => void) => {
@@ -211,10 +198,10 @@ vi.mock("../components/SearchResultsList", () => ({
 
 vi.mock("../components/UserGuideModal", () => ({ UserGuideModal: () => null }));
 
-vi.mock("../components/LibraryDndContext", () => ({
-  LibraryDndContext: ({ children, ...props }: { children: React.ReactNode } & Record<string, unknown>) => {
-    capturedLibraryDndProps = props;
-    return <>{children}</>;
+vi.mock("../components/LibraryList", () => ({
+  LibraryList: (props: Record<string, unknown>) => {
+    capturedLibraryListProps = props;
+    return <div data-testid="library-list" />;
   },
 }));
 
@@ -291,7 +278,7 @@ describe("App Escape handling", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     globalKeydownHandler = null;
-    capturedLibraryDndProps = null;
+    capturedLibraryListProps = null;
     capturedSearchResultsListProps = null;
     useSelectionStore.getState().clearSelection();
     mockUseContentSearch.mockReturnValue({
@@ -361,7 +348,7 @@ describe("App Escape handling", () => {
         contents: [],
         selectedContentId: null,
         hoveredContentId: null,
-        dragState: { isLoading: false, errorMessage: null },
+        moveState: { isLoading: false, errorMessage: null },
         lastAddedContentId: null,
       });
     });
@@ -539,40 +526,6 @@ describe("App Escape handling", () => {
     });
 
     expect(useAppStore.getState().selectedLibraryId).toBe(3);
-  });
-
-  it("normalizes library order after drag reorder callback so clipboard stays first", () => {
-    act(() => {
-      useAppStore.setState({
-        libraries: [
-          createLibrary(1, "Clipboard History", "clipboard"),
-          createLibrary(2, "Work"),
-          createLibrary(3, "Personal"),
-        ],
-        selectedLibraryId: 1,
-      });
-    });
-
-    render(<App />);
-
-    act(() => {
-      vi.advanceTimersByTime(600);
-    });
-    vi.useRealTimers();
-
-    expect(capturedLibraryDndProps?.onReorderLibraries).toBeTypeOf("function");
-
-    act(() => {
-      capturedLibraryDndProps?.onReorderLibraries?.([
-        createLibrary(2, "Work"),
-        createLibrary(3, "Personal"),
-        createLibrary(1, "Clipboard History", "clipboard"),
-      ]);
-    });
-
-    const reordered = useAppStore.getState().libraries;
-    expect(reordered.map((library) => library.id)).toEqual([1, 2, 3]);
-    expect(reordered.map((library) => library.position)).toEqual([0, 1, 2]);
   });
 
   it("keeps floating Create Content button above content-list overlays via isolated stacking context", () => {

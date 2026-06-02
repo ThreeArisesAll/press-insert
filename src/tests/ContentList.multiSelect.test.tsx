@@ -1,7 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DndContext } from "@dnd-kit/core";
 import { invoke } from "@tauri-apps/api/core";
 import { ContentList } from "../components/ContentList";
 import type { Content } from "../types";
@@ -76,9 +75,7 @@ describe("ContentList multi-select", () => {
     });
 
     return render(
-      <DndContext onDragEnd={vi.fn()}>
-        <ContentList contents={customContents} libraryId={1} height={360} aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG} />
-      </DndContext>,
+      <ContentList contents={customContents} libraryId={1} height={360} aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG} />,
     );
   }
 

@@ -11,7 +11,7 @@ import { SortDirectionToggle } from "./components/ContentList/SortDirectionToggl
 import { EmptyState } from "./components/EmptyState";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LoadingState } from "./components/LoadingState";
-import { LibraryDndContext } from "./components/LibraryDndContext";
+
 import { CreateContentButton } from "./components/CreateContentButton";
 import { InputIndicator } from "./components/InputIndicator";
 import { ComboIndicator } from "./components/ComboIndicator";
@@ -37,7 +37,6 @@ import {
   useModalStore,
   useContentStore,
   moveContentsBetweenLibraries,
-  getContentsByLibraryId,
   useAppLibraryViewData,
   useLibraries,
   useContents,
@@ -60,7 +59,6 @@ import {
   createLibrary as createLibraryApi,
   updateLibrary as updateLibraryApi,
   deleteLibrary as deleteLibraryApi,
-  updateContentsPositions as updateContentsPositionsApi,
 } from "./api/tauri";
 import { calculateContentListHeight, MIN_CONTENT_LIST_HEIGHT } from "./utils/contentListLayout";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
@@ -100,13 +98,6 @@ const LazyUserGuideModal = React.lazy(async () => {
   return { default: module.UserGuideModal };
 });
 
-// Utilities
-function orderLibrariesForDisplay(libraries: Library[]): Library[] {
-  const clipboardLibraries = libraries.filter((library) => library.library_type === "clipboard");
-  const customLibraries = libraries.filter((library) => library.library_type !== "clipboard");
-  return [...clipboardLibraries, ...customLibraries];
-}
-
 // ============================================================================
 // Main App Component
 // ============================================================================
@@ -128,7 +119,7 @@ const App = () => {
   const { contentCountByLibrary, currentContents, customLibraryCount, libraryById, libraryListData } =
     useAppLibraryViewData();
   const selectedContentId = useContentStore((state) => state.selectedContentId);
-  const dragState = useContentStore((state) => state.dragState);
+  const moveState = useContentStore((state) => state.moveState);
 
   // ========================================================================
   // App Store Selectors
@@ -255,7 +246,7 @@ const App = () => {
     pasteHotkeyMode,
   } = useDesktopSettings({ showAppNotice });
 
-  const { reloadAllDataAfterImport, replaceLibraryContents, syncLibrariesContents } = useLibraryRefresh();
+  const { reloadAllDataAfterImport } = useLibraryRefresh();
 
   const { hideUserGuideOnStartup, handleUserGuideModalClose, handleOpenUserGuide, isUserGuideModalOpen } =
     useUserGuidePreference();
@@ -575,70 +566,10 @@ const App = () => {
     appState.setContents(remainingContents);
   }, [selectedLibraryId]);
 
-  const handleMoveContent = useCallback(async (contentIds: number[], _fromLibraryId: number, toLibraryId: number) => {
-    await moveContentsBetweenLibraries(contentIds, toLibraryId);
-    clearContentSelectionInStores();
-  }, []);
-
   const handleMoveContents = useCallback(async (contentIds: number[], toLibraryId: number) => {
     await moveContentsBetweenLibraries(contentIds, toLibraryId);
     clearContentSelectionInStores();
   }, []);
-
-  const handleReorderLibraries = useCallback(
-    (reorderedLibraries: Library[]) => {
-      const orderedLibraries = orderLibrariesForDisplay(reorderedLibraries);
-      const normalizedLibraries = orderedLibraries.map((library, index) => ({ ...library, position: index }));
-
-      setAppLibraries(normalizedLibraries);
-
-      void (async () => {
-        try {
-          await Promise.all(
-            normalizedLibraries.map((library, index) =>
-              invoke("update_library_position", { input: { id: library.id, position: index } }),
-            ),
-          );
-        } catch (error) {
-          console.error("Failed to persist library reorder:", error);
-          try {
-            const refreshedLibraries = await invoke<Library[]>("get_libraries");
-            setAppLibraries(refreshedLibraries);
-          } catch (refreshError) {
-            console.error("Failed to recover libraries after reorder failure:", refreshError);
-          }
-        }
-      })();
-    },
-    [setAppLibraries],
-  );
-
-  const handleReorderContent = useCallback(
-    (libraryId: number, updatedContents: Content[]) => {
-      const appState = useAppStore.getState();
-      const currentLibraryContents = getContentsByLibraryId(appState.contents, libraryId);
-
-      const currentPositionById = new Map(currentLibraryContents.map((content) => [content.id, content.position]));
-
-      const changedPositions = updatedContents
-        .filter((content) => currentPositionById.get(content.id) !== content.position)
-        .map((content) => ({ id: content.id, position: content.position }));
-
-      if (changedPositions.length === 0) return;
-
-      replaceLibraryContents(libraryId, updatedContents);
-
-      void (async () => {
-        try {
-          await updateContentsPositionsApi(libraryId, changedPositions);
-        } catch (error) {
-          console.error("Failed to reorder contents:", error);
-          await syncLibrariesContents([libraryId]);
-        }
-      })();
-    },
-    [replaceLibraryContents, syncLibrariesContents],
-  );
 
   // ========================================================================
   // Render
@@ -654,231 +585,221 @@ const App = () => {
 
   return (
     <ErrorBoundary onGoHome={handleGoHome} onOpenSettings={openSettingsCenter}>
-      <LibraryDndContext
-        libraries={libraries}
-        contents={contents}
-        onMoveContent={handleMoveContent}
-        onMoveError={(message) => showAppNotice(message, "error")}
-        onReorderLibraries={handleReorderLibraries}
-        onReorderContent={handleReorderContent}
-      >
-        <div className="h-screen flex flex-col bg-background overflow-hidden relative">
-          {/* Navigation bar */}
-          <NavBar
-            theme={theme}
-            windowBehavior={windowBehavior}
-            autoAppendComboSpace={autoAppendComboSpace}
-            contentItemTooltipEnabled={contentItemTooltipEnabled}
-            soundEnabled={soundEnabled}
-            isPro={isPro}
-            onThemeChange={handleThemeChange}
-            onWindowBehaviorChange={handleWindowBehaviorChange}
-            onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
-            onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
-            onToggleSoundEnabled={() => setSoundEnabled(!soundEnabled)}
-            onUserGuideClick={handleOpenUserGuide}
-            onLicenseClick={openLicenseManager}
-            onOpenSettings={openSettingsCenter}
-          />
+      <div className="h-screen flex flex-col bg-background overflow-hidden relative">
+        {/* Navigation bar */}
+        <NavBar
+          theme={theme}
+          windowBehavior={windowBehavior}
+          autoAppendComboSpace={autoAppendComboSpace}
+          contentItemTooltipEnabled={contentItemTooltipEnabled}
+          soundEnabled={soundEnabled}
+          isPro={isPro}
+          onThemeChange={handleThemeChange}
+          onWindowBehaviorChange={handleWindowBehaviorChange}
+          onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
+          onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
+          onToggleSoundEnabled={() => setSoundEnabled(!soundEnabled)}
+          onUserGuideClick={handleOpenUserGuide}
+          onLicenseClick={openLicenseManager}
+          onOpenSettings={openSettingsCenter}
+        />
 
-          {/* Main content area */}
-          <div className="flex-1 flex flex-col overflow-hidden">
-            {/* Library list */}
-            <div className="px-4 py-3 border-b border-border/20 bg-surface">
-              <LibraryList
-                libraries={libraryListData}
-                selectedLibraryId={selectedLibraryId?.toString() || ""}
-                onSelectLibrary={handleSelectLibrary}
-                onReorder={handleReorderLibraries}
-                onCreateLibrary={openCreateLibraryModal}
-                onLibraryContextMenu={handleLibraryContextMenu}
-                onRenameLibrary={handleRenameLibraryClick}
-                onDeleteLibrary={handleDeleteLibraryClick}
-                onClearLibrary={handleClearLibrary}
-              />
-            </div>
-
-            {/* Search panel */}
-            <SearchPanel
-              query={searchQuery}
-              onQueryChange={setSearchQuery}
-              scope={searchScope}
-              onScopeChange={setSearchScope}
-              contentTypes={searchContentTypes}
-              onContentTypesChange={setSearchContentTypes}
-              matchRapidId={searchMatchRapidId}
-              onMatchRapidIdChange={setSearchMatchRapidId}
-              availableTags={availableSearchTags}
-              selectedTags={selectedSearchTags}
-              onToggleTag={handleToggleSearchTag}
-              onClearTags={handleClearSearchTags}
-              isSearchActive={isSearchActive}
-              resultCount={searchResults.length}
-              rightSlot={
-                <div className="flex items-center">
-                  <SortModeSelector
-                    sortMode={contentSortMode}
-                    onChange={setContentSortMode}
-                    disabled={isSearchActive ? searchResults.length === 0 : currentContents.length === 0}
-                  />
-                  <SortDirectionToggle
-                    direction={contentSortDirection}
-                    onChange={setContentSortDirection}
-                    disabled={
-                      (isSearchActive ? searchResults.length === 0 : currentContents.length === 0) ||
-                      contentSortMode === "manual"
-                    }
-                  />
-                </div>
-              }
+        {/* Main content area */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Library list */}
+          <div className="px-4 py-3 border-b border-border/20 bg-surface">
+            <LibraryList
+              libraries={libraryListData}
+              selectedLibraryId={selectedLibraryId?.toString() || ""}
+              onSelectLibrary={handleSelectLibrary}
+              onCreateLibrary={openCreateLibraryModal}
+              onLibraryContextMenu={handleLibraryContextMenu}
+              onRenameLibrary={handleRenameLibraryClick}
+              onDeleteLibrary={handleDeleteLibraryClick}
+              onClearLibrary={handleClearLibrary}
             />
-            {/* Content list area */}
-            <div
-              ref={contentListAreaRef}
-              data-testid="content-list-area"
-              className="flex-1 py-4 pl-4 overflow-hidden relative z-0"
-            >
-              {libraries.length === 0 ?
-                <EmptyState type="no-libraries" onCreateLibrary={openCreateLibraryModal} />
-              : isSearchActive ?
-                <Suspense fallback={null}>
-                  <LazySearchResultsList
-                    results={sortedSearchResults}
-                    selectedContentId={selectedContentId}
-                    height={contentListHeight}
-                    showContentItemTooltip={contentItemTooltipEnabled}
-                    aiEngineConfig={aiEngineConfig}
-                    sortMode={searchResultsSortMode}
-                    onSelectResult={handleSelectSearchResult}
-                  />
-                </Suspense>
-              : currentContents.length === 0 ?
-                <EmptyState type="no-contents" />
-              : <ContentList
-                  contents={currentContents}
-                  libraryId={selectedLibraryId || 0}
-                  aiEngineConfig={aiEngineConfig}
-                  height={contentListHeight}
-                  isLoading={dragState.isLoading}
-                  errorMessage={dragState.errorMessage}
-                  showContentItemTooltip={contentItemTooltipEnabled}
-                />
-              }
-            </div>
           </div>
 
-          {/* Floating create content button */}
-          <CreateContentButton isVisible={selectedLibraryId !== null} onCreateContent={handleCreateContent} />
-
-          {/* Modals */}
-          <Suspense fallback={null}>
-            {isSettingsCenterOpen && (
-              <LazySettingsCenterModal
-                isOpen={isSettingsCenterOpen}
-                onClose={closeSettingsCenter}
-                autoAppendComboSpace={autoAppendComboSpace}
-                onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
-                launchAtStartupEnabled={launchAtStartupEnabled}
-                isLaunchAtStartupAvailable={isLaunchAtStartupAvailable}
-                onToggleLaunchAtStartup={handleLaunchAtStartupToggle}
-                windowBehavior={windowBehavior}
-                onWindowBehaviorChange={handleWindowBehaviorChange}
-                pasteHotkeyMode={pasteHotkeyMode}
-                onPasteHotkeyModeChange={handlePasteHotkeyModeChange}
-                contentItemTooltipEnabled={contentItemTooltipEnabled}
-                onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
-                soundEnabled={soundEnabled}
-                onToggleSoundEnabled={() => setSoundEnabled(!soundEnabled)}
-                theme={theme}
-                onThemeChange={handleThemeChange}
-                onOpenImportExportWizard={openImportExportWizard}
-                onOpenUserGuide={handleOpenUserGuide}
-                onOpenLicenseManager={openLicenseManager}
-                isPro={isPro}
+          {/* Search panel */}
+          <SearchPanel
+            query={searchQuery}
+            onQueryChange={setSearchQuery}
+            scope={searchScope}
+            onScopeChange={setSearchScope}
+            contentTypes={searchContentTypes}
+            onContentTypesChange={setSearchContentTypes}
+            matchRapidId={searchMatchRapidId}
+            onMatchRapidIdChange={setSearchMatchRapidId}
+            availableTags={availableSearchTags}
+            selectedTags={selectedSearchTags}
+            onToggleTag={handleToggleSearchTag}
+            onClearTags={handleClearSearchTags}
+            isSearchActive={isSearchActive}
+            resultCount={searchResults.length}
+            rightSlot={
+              <div className="flex items-center">
+                <SortModeSelector
+                  sortMode={contentSortMode}
+                  onChange={setContentSortMode}
+                  disabled={isSearchActive ? searchResults.length === 0 : currentContents.length === 0}
+                />
+                <SortDirectionToggle
+                  direction={contentSortDirection}
+                  onChange={setContentSortDirection}
+                  disabled={
+                    (isSearchActive ? searchResults.length === 0 : currentContents.length === 0) ||
+                    contentSortMode === "manual"
+                  }
+                />
+              </div>
+            }
+          />
+          {/* Content list area */}
+          <div
+            ref={contentListAreaRef}
+            data-testid="content-list-area"
+            className="flex-1 py-4 pl-4 overflow-hidden relative z-0"
+          >
+            {libraries.length === 0 ?
+              <EmptyState type="no-libraries" onCreateLibrary={openCreateLibraryModal} />
+            : isSearchActive ?
+              <Suspense fallback={null}>
+                <LazySearchResultsList
+                  results={sortedSearchResults}
+                  selectedContentId={selectedContentId}
+                  height={contentListHeight}
+                  showContentItemTooltip={contentItemTooltipEnabled}
+                  aiEngineConfig={aiEngineConfig}
+                  sortMode={searchResultsSortMode}
+                  onSelectResult={handleSelectSearchResult}
+                />
+              </Suspense>
+            : currentContents.length === 0 ?
+              <EmptyState type="no-contents" />
+            : <ContentList
+                contents={currentContents}
+                libraryId={selectedLibraryId || 0}
                 aiEngineConfig={aiEngineConfig}
-                onAiEngineConfigChange={handleAiEngineConfigChange}
-                onValidateAiProvider={handleValidateAiProvider}
+                height={contentListHeight}
+                isLoading={moveState.isLoading}
+                errorMessage={moveState.errorMessage}
+                showContentItemTooltip={contentItemTooltipEnabled}
               />
-            )}
-
-            {isLicenseManagerOpen && <LicenseManager onClose={closeLicenseManager} />}
-
-            {isUserGuideModalOpen && (
-              <LazyUserGuideModal
-                isOpen={isUserGuideModalOpen}
-                onClose={handleUserGuideModalClose}
-                onCreateLibrary={openCreateLibraryModal}
-                defaultHideOnStartup={hideUserGuideOnStartup}
-              />
-            )}
-
-            {isCreateLibraryModalOpen && (
-              <LazyCreateLibraryModal
-                isOpen={isCreateLibraryModalOpen}
-                onClose={closeCreateLibraryModal}
-                onCreateLibrary={handleCreateLibrary}
-                customLibraryCount={customLibraryCount}
-                isProUser={isPro}
-              />
-            )}
-
-            {isRenameLibraryModalOpen && (
-              <LazyRenameLibraryModal
-                isOpen={isRenameLibraryModalOpen}
-                onClose={closeRenameLibraryModal}
-                onRenameLibrary={(libraryId, name) => handleRenameLibrary(parseInt(libraryId, 10), name)}
-                libraryId={renamingLibraryId?.toString() || ""}
-                libraryName={renamingLibraryInfo?.name || ""}
-              />
-            )}
-
-            {isDeleteLibraryModalOpen && (
-              <LazyDeleteLibraryModal
-                isOpen={isDeleteLibraryModalOpen}
-                onClose={closeDeleteLibraryModal}
-                onDeleteLibrary={(libraryId) => handleDeleteLibrary(parseInt(libraryId, 10))}
-                libraryId={deletingLibraryId?.toString() || ""}
-                libraryName={deletingLibraryInfo?.name || ""}
-                isClipboardHistory={deletingLibraryInfo?.library_type === "clipboard"}
-                contentCount={contentCountByLibrary.get(deletingLibraryId ?? NaN) ?? 0}
-              />
-            )}
-
-            {isClearLibraryModalOpen && (
-              <LazyClearLibraryModal
-                isOpen={isClearLibraryModalOpen}
-                onClose={closeClearLibraryModal}
-                libraryId={Number(selectedLibraryId)}
-                libraryName={libraryById.get(selectedLibraryId ?? NaN)?.name ?? ""}
-                contentCount={currentContents.length}
-                onSuccess={handleClearLibrarySuccess}
-              />
-            )}
-
-            {isImportExportWizardOpen && (
-              <LazyLibraryImportExportWizardModal
-                isOpen={isImportExportWizardOpen}
-                onClose={closeImportExportWizard}
-                onImportFinished={reloadAllDataAfterImport}
-                isProUser={isPro}
-              />
-            )}
-
-            {isCreateContentModalOpen && <LazyCreateContentModal />}
-            {isEditContentModalOpen && <LazyEditContentModal />}
-            {isDeleteContentModalOpen && <LazyDeleteContentModal />}
-            {isMoveContentModalOpen && <LazyMoveContentModal onMoveContent={handleMoveContents} />}
-            {isTemplateVariablesModalOpen && <LazyTemplateVariablesModal />}
-            {isFullTextEditorModalOpen && <LazyFullTextEditorModal />}
-          </Suspense>
-
-          {/* Quick Insert & Combo Insert indicators */}
-          <InputIndicator locateResult={quickInsertResult} contents={contents} />
-          <ComboIndicator {...comboIndicatorData} />
-
-          <NotificationCenter />
+            }
+          </div>
         </div>
-      </LibraryDndContext>
+
+        {/* Floating create content button */}
+        <CreateContentButton isVisible={selectedLibraryId !== null} onCreateContent={handleCreateContent} />
+
+        {/* Modals */}
+        <Suspense fallback={null}>
+          {isSettingsCenterOpen && (
+            <LazySettingsCenterModal
+              isOpen={isSettingsCenterOpen}
+              onClose={closeSettingsCenter}
+              autoAppendComboSpace={autoAppendComboSpace}
+              onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
+              launchAtStartupEnabled={launchAtStartupEnabled}
+              isLaunchAtStartupAvailable={isLaunchAtStartupAvailable}
+              onToggleLaunchAtStartup={handleLaunchAtStartupToggle}
+              windowBehavior={windowBehavior}
+              onWindowBehaviorChange={handleWindowBehaviorChange}
+              pasteHotkeyMode={pasteHotkeyMode}
+              onPasteHotkeyModeChange={handlePasteHotkeyModeChange}
+              contentItemTooltipEnabled={contentItemTooltipEnabled}
+              onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
+              soundEnabled={soundEnabled}
+              onToggleSoundEnabled={() => setSoundEnabled(!soundEnabled)}
+              theme={theme}
+              onThemeChange={handleThemeChange}
+              onOpenImportExportWizard={openImportExportWizard}
+              onOpenUserGuide={handleOpenUserGuide}
+              onOpenLicenseManager={openLicenseManager}
+              isPro={isPro}
+              aiEngineConfig={aiEngineConfig}
+              onAiEngineConfigChange={handleAiEngineConfigChange}
+              onValidateAiProvider={handleValidateAiProvider}
+            />
+          )}
+
+          {isLicenseManagerOpen && <LicenseManager onClose={closeLicenseManager} />}
+
+          {isUserGuideModalOpen && (
+            <LazyUserGuideModal
+              isOpen={isUserGuideModalOpen}
+              onClose={handleUserGuideModalClose}
+              onCreateLibrary={openCreateLibraryModal}
+              defaultHideOnStartup={hideUserGuideOnStartup}
+            />
+          )}
+
+          {isCreateLibraryModalOpen && (
+            <LazyCreateLibraryModal
+              isOpen={isCreateLibraryModalOpen}
+              onClose={closeCreateLibraryModal}
+              onCreateLibrary={handleCreateLibrary}
+              customLibraryCount={customLibraryCount}
+              isProUser={isPro}
+            />
+          )}
+
+          {isRenameLibraryModalOpen && (
+            <LazyRenameLibraryModal
+              isOpen={isRenameLibraryModalOpen}
+              onClose={closeRenameLibraryModal}
+              onRenameLibrary={(libraryId, name) => handleRenameLibrary(parseInt(libraryId, 10), name)}
+              libraryId={renamingLibraryId?.toString() || ""}
+              libraryName={renamingLibraryInfo?.name || ""}
+            />
+          )}
+
+          {isDeleteLibraryModalOpen && (
+            <LazyDeleteLibraryModal
+              isOpen={isDeleteLibraryModalOpen}
+              onClose={closeDeleteLibraryModal}
+              onDeleteLibrary={(libraryId) => handleDeleteLibrary(parseInt(libraryId, 10))}
+              libraryId={deletingLibraryId?.toString() || ""}
+              libraryName={deletingLibraryInfo?.name || ""}
+              isClipboardHistory={deletingLibraryInfo?.library_type === "clipboard"}
+              contentCount={contentCountByLibrary.get(deletingLibraryId ?? NaN) ?? 0}
+            />
+          )}
+
+          {isClearLibraryModalOpen && (
+            <LazyClearLibraryModal
+              isOpen={isClearLibraryModalOpen}
+              onClose={closeClearLibraryModal}
+              libraryId={Number(selectedLibraryId)}
+              libraryName={libraryById.get(selectedLibraryId ?? NaN)?.name ?? ""}
+              contentCount={currentContents.length}
+              onSuccess={handleClearLibrarySuccess}
+            />
+          )}
+
+          {isImportExportWizardOpen && (
+            <LazyLibraryImportExportWizardModal
+              isOpen={isImportExportWizardOpen}
+              onClose={closeImportExportWizard}
+              onImportFinished={reloadAllDataAfterImport}
+              isProUser={isPro}
+            />
+          )}
+
+          {isCreateContentModalOpen && <LazyCreateContentModal />}
+          {isEditContentModalOpen && <LazyEditContentModal />}
+          {isDeleteContentModalOpen && <LazyDeleteContentModal />}
+          {isMoveContentModalOpen && <LazyMoveContentModal onMoveContent={handleMoveContents} />}
+          {isTemplateVariablesModalOpen && <LazyTemplateVariablesModal />}
+          {isFullTextEditorModalOpen && <LazyFullTextEditorModal />}
+        </Suspense>
+
+        {/* Quick Insert & Combo Insert indicators */}
+        <InputIndicator locateResult={quickInsertResult} contents={contents} />
+        <ComboIndicator {...comboIndicatorData} />
+
+        <NotificationCenter />
+      </div>
     </ErrorBoundary>
   );
 };

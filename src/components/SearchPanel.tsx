@@ -66,10 +66,6 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   useEffect(() => {
     const handleSearchFocusEvent = (event: Event) => {
       event.preventDefault();
-      const isDragging = document.body.classList.contains("dragging-cursor-grabbing");
-      if (isDragging) {
-        return;
-      }
       focusSearchInput();
     };
 

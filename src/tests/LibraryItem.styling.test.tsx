@@ -353,22 +353,5 @@ describe("LibraryItem styling", () => {
       expect(tab).toHaveClass("custom-extra");
       expect(tab).toHaveStyle({ opacity: "0.5" });
     });
-
-    it("spreads dndAttributes and dndListeners onto root element", () => {
-      render(
-        <LibraryItem
-          id="1"
-          name="Library A"
-          contentCount={3}
-          isSelected
-          onSelect={vi.fn()}
-          dndAttributes={{ "aria-roledescription": "sortable" } as React.HTMLAttributes<HTMLElement>}
-          dndListeners={{ onPointerDown: vi.fn() } as unknown as React.HTMLAttributes<HTMLElement>}
-        />,
-      );
-
-      const tab = screen.getByRole("tab");
-      expect(tab).toHaveAttribute("aria-roledescription", "sortable");
-    });
   });
 });

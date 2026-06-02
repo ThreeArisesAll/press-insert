@@ -13,7 +13,6 @@
 // 主组件及可复用组件导出
 export { ContentList } from "./ContentList/ContentList";
 export { BaseContentItem } from "./ContentList/BaseContentItem";
-export { DragOverlayItem } from "./ContentList/DragOverlayItem";
 
 // 类型导出
 export type {
@@ -24,10 +23,6 @@ export type {
   BaseContentItemProps,
   ContentItemTooltipProps,
   ActionButtonTooltipProps,
-  SortableContentItemProps,
+  BaseContentItemBodyProps,
   VirtualizedRowProps,
-  DragOverlayItemProps,
-  DragPreviewState,
-  DropLineState,
-  VirtualInsertionPlacement,
 } from "./ContentList/types";
