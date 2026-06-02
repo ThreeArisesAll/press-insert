@@ -784,7 +784,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
     },
     [isExplicitLibraryTargetId, parseLibraryTargetId],
   );
-  const isDnDAutoScrollEnabled = !(activeDragType === "content" && isAltPressed);
+  const shouldDisableAutoScroll = activeDragType === "content" && isAltPressed;
 
   return (
     <DndContext
@@ -824,7 +824,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
         setActiveDragType(null);
         setDraggingCursor(false);
       }}
-      autoScroll={isDnDAutoScrollEnabled}
+      autoScroll={!shouldDisableAutoScroll}
       modifiers={[
         // Keep drag movement scoped to the nearest scrollable container while
         // still allowing DnD Kit to auto-scroll that container at the edges.

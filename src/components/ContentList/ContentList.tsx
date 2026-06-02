@@ -155,6 +155,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
   const [aiOverlayOpenSortableId, setAiOverlayOpenSortableId] = useState<string | null>(null);
   const [isAltPressed, setIsAltPressed] = useState(false);
+  const isAltPressedRef = useRef(false);
   const orderedSelectedContentIds = useMemo(
     () => (selectionScope === "content-list" ? selectedContentIds : []),
     [selectedContentIds, selectionScope],
@@ -237,17 +238,20 @@ export const ContentList: React.FC<ContentListProps> = ({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Alt") {
+        isAltPressedRef.current = true;
         setIsAltPressed(true);
       }
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
       if (event.key === "Alt") {
+        isAltPressedRef.current = false;
         setIsAltPressed(false);
       }
     };
 
     const handleWindowBlur = () => {
+      isAltPressedRef.current = false;
       setIsAltPressed(false);
     };
 
@@ -893,7 +897,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       return;
     }
 
-    if (isAltPressed) {
+    if (isAltPressedRef.current) {
       hideDropLine();
       return;
     }
@@ -1057,7 +1061,6 @@ export const ContentList: React.FC<ContentListProps> = ({
     sortableIdToIndex,
     insertionOffsets,
     sortedContents,
-    isAltPressed,
   ]);
 
   // Monitor drag preview and update drop line position
@@ -1104,6 +1107,25 @@ export const ContentList: React.FC<ContentListProps> = ({
     hideDropLine,
     libraryId,
   ]);
+
+  useEffect(() => {
+    if (!isAltPressed || !dragPreview.activeSortableId) {
+      return;
+    }
+    const activeLibraryId = getLibraryIdFromSortableId(dragPreview.activeSortableId);
+    if (activeLibraryId !== libraryId) {
+      return;
+    }
+    const scrollEl = resolveActiveScrollContainer();
+    if (!scrollEl) {
+      return;
+    }
+    const savedOverflow = scrollEl.style.overflowY;
+    scrollEl.style.overflowY = "hidden";
+    return () => {
+      scrollEl.style.overflowY = savedOverflow;
+    };
+  }, [isAltPressed, dragPreview.activeSortableId, libraryId, resolveActiveScrollContainer]);
 
   useEffect(() => {
     if (!dragPreview.activeSortableId) {
