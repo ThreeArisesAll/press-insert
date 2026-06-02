@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Press Insert Application State Management
  * Uses Zustand to manage global application state
  */
@@ -292,7 +292,9 @@ export function buildAppLibraryViewData(
   const libraryListData: LibraryListDataItem[] = [];
   let customLibraryCount = 0;
 
-  for (const library of libraries) {
+  const sortedLibraries = [...libraries].sort((a, b) => a.position - b.position);
+
+  for (const library of sortedLibraries) {
     libraryById.set(library.id, library);
 
     if (library.library_type === "custom") {

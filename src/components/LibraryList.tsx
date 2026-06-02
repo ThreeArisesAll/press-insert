@@ -129,7 +129,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [selectedLibraryId, syncEdgeFades]);
+  }, [selectedLibraryId, libraries, syncEdgeFades]);
 
   useEffect(() => {
     const strip = listStripRef.current;
