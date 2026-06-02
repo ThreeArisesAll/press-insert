@@ -506,6 +506,7 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
           });
           return;
         } else if (over) {
+          if (!isAltPressedRef.current) return;
           const { selectedContentIds, selectionScope } = useSelectionStore.getState();
           const dragContentIds =
             selectionScope === "content-list" ?
@@ -655,7 +656,15 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       }
 
       if (isContentDrag && !isAltPressed && pointerContentDroppables.length > 0) {
-        return pointerContentDroppables;
+        const sameLibraryContent = pointerContentDroppables.filter((collision) => {
+          const id = String(collision.id);
+          if (id.startsWith("library-")) return false;
+          const lastHyphenIdx = id.lastIndexOf("-");
+          if (lastHyphenIdx === -1) return true;
+          const contentLibraryId = Number(id.slice(lastHyphenIdx + 1));
+          return Number.isNaN(contentLibraryId) || contentLibraryId === activeSourceLibraryId;
+        });
+        if (sameLibraryContent.length > 0) return sameLibraryContent;
       }
 
       // For library reorder, ignore collisions that only point back to the active item.
@@ -671,25 +680,30 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       });
 
       if (isContentDrag && !isAltPressed && rectContentDroppables.length > 0) {
-        // If pointer is already over a different library zone, preserve cross-library intent.
-        // Otherwise, keep rect-content priority to support same-library row-gap reorder.
-        const hasPointerCrossLibraryTarget = pointerLibraryDroppables.some((collision) => {
-          const targetLibraryId = parseLibraryTargetId(String(collision.id));
-          return targetLibraryId !== null && activeSourceLibraryId != null && targetLibraryId !== activeSourceLibraryId;
+        const sameLibraryContent = rectContentDroppables.filter((collision) => {
+          const id = String(collision.id);
+          if (id.startsWith("library-")) return false;
+          const lastHyphenIdx = id.lastIndexOf("-");
+          if (lastHyphenIdx === -1) return true;
+          const contentLibraryId = Number(id.slice(lastHyphenIdx + 1));
+          return Number.isNaN(contentLibraryId) || contentLibraryId === activeSourceLibraryId;
         });
-
-        if (hasPointerCrossLibraryTarget) {
-          return pointerLibraryDroppables;
-        }
-
-        return rectContentDroppables;
+        if (sameLibraryContent.length > 0) return sameLibraryContent;
       }
 
       // When pointer is in a same-library row gap, it may only hit the library
       // zone while the dragged rect still intersects nearby content rows.
       // Keep library fallback after rect-content fallback to preserve reorder.
       if (isContentDrag && pointerLibraryDroppables.length > 0) {
-        return pointerLibraryDroppables;
+        if (!isAltPressed) {
+          const sameLibraryDroppables = pointerLibraryDroppables.filter((collision) => {
+            const targetLibraryId = parseLibraryTargetId(String(collision.id));
+            return targetLibraryId !== null && targetLibraryId === activeSourceLibraryId;
+          });
+          if (sameLibraryDroppables.length > 0) return sameLibraryDroppables;
+        } else {
+          return pointerLibraryDroppables;
+        }
       }
 
       if (isContentDrag && isAltPressed) {
@@ -703,7 +717,18 @@ export const LibraryDndContext: React.FC<LibraryDndContextProps> = ({
       }
 
       if (isContentDrag && pointerCollisions.length > 0 && !isAltPressed) {
-        return pointerCollisions;
+        const sameLibraryCollisions = pointerCollisions.filter((collision) => {
+          const id = String(collision.id);
+          if (id.startsWith("library-")) {
+            const targetLibraryId = parseLibraryTargetId(id);
+            return targetLibraryId !== null && targetLibraryId === activeSourceLibraryId;
+          }
+          const lastHyphenIdx = id.lastIndexOf("-");
+          if (lastHyphenIdx === -1) return true;
+          const contentLibraryId = Number(id.slice(lastHyphenIdx + 1));
+          return Number.isNaN(contentLibraryId) || contentLibraryId === activeSourceLibraryId;
+        });
+        if (sameLibraryCollisions.length > 0) return sameLibraryCollisions;
       }
 
       if (!isContentDrag) {
