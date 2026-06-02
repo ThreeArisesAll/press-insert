@@ -572,6 +572,8 @@ const App = () => {
     clearContentSelectionInStores();
   }, []);
 
+  // handleMoveLibraryLeft uses getState() pattern to avoid stale closures.
+  // The function reads current libraries from store at call time, not at render time.
   const handleMoveLibraryLeft = useCallback(
     async (libraryId: string) => {
       const libraryIdNum = parseInt(libraryId, 10);
@@ -589,8 +591,10 @@ const App = () => {
       // Swap positions with the library to the left
       const leftLibrary = customLibraries[currentIndex - 1];
       const currentLibrary = customLibraries[currentIndex];
-      const newPositionLeft = currentLibrary.position;
-      const newPositionRight = leftLibrary.position;
+      // positionFromLeft is what leftLibrary will have after swap (currentLibrary's position)
+      // positionFromCurrent is what currentLibrary will have after swap (leftLibrary's position)
+      const positionFromLeft = currentLibrary.position;
+      const positionFromCurrent = leftLibrary.position;
 
       try {
         // Call API to update positions
@@ -598,10 +602,10 @@ const App = () => {
         // Update local state by swapping positions
         const updatedLibraries = libraries.map((lib) => {
           if (lib.id === leftLibrary.id) {
-            return { ...lib, position: newPositionLeft };
+            return { ...lib, position: positionFromLeft };
           }
           if (lib.id === currentLibrary.id) {
-            return { ...lib, position: newPositionRight };
+            return { ...lib, position: positionFromCurrent };
           }
           return lib;
         });
@@ -615,6 +619,8 @@ const App = () => {
     [showAppNotice],
   );
 
+  // handleMoveLibraryRight uses getState() pattern to avoid stale closures.
+  // The function reads current libraries from store at call time, not at render time.
   const handleMoveLibraryRight = useCallback(
     async (libraryId: string) => {
       const libraryIdNum = parseInt(libraryId, 10);
@@ -632,8 +638,10 @@ const App = () => {
       // Swap positions with the library to the right
       const rightLibrary = customLibraries[currentIndex + 1];
       const currentLibrary = customLibraries[currentIndex];
-      const newPositionLeft = rightLibrary.position;
-      const newPositionRight = currentLibrary.position;
+      // positionFromRight is what rightLibrary will have after swap (currentLibrary's position)
+      // positionFromCurrent is what currentLibrary will have after swap (rightLibrary's position)
+      const positionFromRight = currentLibrary.position;
+      const positionFromCurrent = rightLibrary.position;
 
       try {
         // Call API to update positions
@@ -641,10 +649,10 @@ const App = () => {
         // Update local state by swapping positions
         const updatedLibraries = libraries.map((lib) => {
           if (lib.id === rightLibrary.id) {
-            return { ...lib, position: newPositionLeft };
+            return { ...lib, position: positionFromRight };
           }
           if (lib.id === currentLibrary.id) {
-            return { ...lib, position: newPositionRight };
+            return { ...lib, position: positionFromCurrent };
           }
           return lib;
         });
