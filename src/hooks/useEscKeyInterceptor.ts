@@ -3,6 +3,7 @@ import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown"
 import { useNotificationStore } from "../store";
 import { useAppStore } from "../store/useAppStore";
 import { useComboStore } from "../store/useComboStore";
+import { useContentUiStore } from "../store";
 
 interface UseEscKeyInterceptorOptions {
   enabled?: boolean;
@@ -28,6 +29,9 @@ const shouldPassthroughEsc = (): boolean => {
     return true;
   }
   if (useComboStore.getState().comboState !== "normal") {
+    return true;
+  }
+  if (useContentUiStore.getState().sharedSwapContentIds.length > 0) {
     return true;
   }
   return false;
