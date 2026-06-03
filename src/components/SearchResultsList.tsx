@@ -472,6 +472,19 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     }
   }, [swapSourceContentIds, registerExternalDialog, unregisterExternalDialog]);
 
+  // Sync from shared store back to local state when swap mode is ended externally
+  // (e.g., via cross-library move in LibraryList). Without this, SearchResultsList
+  // would remain in swap mode with stale local swapSourceContentIds, preventing
+  // normal content selection.
+  const swapSourceContentIdsRef = React.useRef(swapSourceContentIds);
+  swapSourceContentIdsRef.current = swapSourceContentIds;
+  const sharedSwapContentIds = useContentUiStore((state) => state.sharedSwapContentIds);
+  React.useEffect(() => {
+    if (sharedSwapContentIds.length === 0 && swapSourceContentIdsRef.current.length > 0) {
+      setSwapSourceContentIds([]);
+    }
+  }, [sharedSwapContentIds]);
+
   const handleContextMenuOpen = React.useCallback(
     (contentId: number) => {
       if (orderedSelectedContentIdsRef.current.includes(contentId)) {
@@ -559,6 +572,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         event.preventDefault();
         stopGlobalKeydownDispatch(event);
         setSwapSourceContentIds([]);
+        useContentUiStore.getState().clearSharedSwapContentIds();
         return;
       }
 

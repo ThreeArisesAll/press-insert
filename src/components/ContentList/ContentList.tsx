@@ -122,6 +122,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
   const [aiOverlayOpenContentId, setAiOverlayOpenContentId] = useState<number | null>(null);
   const [swapSourceContentIds, setSwapSourceContentIds] = useState<number[]>([]);
+  const sharedSwapContentIds = useContentUiStore((state) => state.sharedSwapContentIds);
   const orderedSelectedContentIds = useMemo(
     () => (selectionScope === "content-list" ? selectedContentIds : []),
     [selectedContentIds, selectionScope],
@@ -213,6 +214,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         event.preventDefault();
         stopGlobalKeydownDispatch(event);
         setSwapSourceContentIds([]);
+        useContentUiStore.getState().clearSharedSwapContentIds();
         return;
       }
 
@@ -1298,6 +1300,18 @@ export const ContentList: React.FC<ContentListProps> = ({
       return () => unregisterExternalDialog();
     }
   }, [swapSourceContentIds, registerExternalDialog, unregisterExternalDialog]);
+
+  // Sync from shared store back to local state when swap mode is ended externally
+  // (e.g., via cross-library move in LibraryList). Without this, ContentList
+  // would remain in swap mode with stale local swapSourceContentIds, preventing
+  // normal content selection.
+  const swapSourceContentIdsRef = useRef(swapSourceContentIds);
+  swapSourceContentIdsRef.current = swapSourceContentIds;
+  useEffect(() => {
+    if (sharedSwapContentIds.length === 0 && swapSourceContentIdsRef.current.length > 0) {
+      setSwapSourceContentIds([]);
+    }
+  }, [sharedSwapContentIds]);
 
   // ============================================================
   // 渲染配置

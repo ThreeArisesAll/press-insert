@@ -79,6 +79,7 @@ vi.mock("../store", () => ({
   useSelectionStore: vi.fn((selector?: (state: typeof mockState.selectionStoreState) => unknown) =>
     selector ? selector(mockState.selectionStoreState) : mockState.selectionStoreState,
   ),
+  useContentUiStore: vi.fn(() => ({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null })),
 }));
 
 vi.mock("../components/ScrollEdgeIndicators", () => ({

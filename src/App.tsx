@@ -570,6 +570,7 @@ const App = () => {
     const targetLibraryId = parseInt(libraryId, 10);
     void moveContentsBetweenLibraries(sharedSwapContentIds, targetLibraryId).then(() => {
       useContentUiStore.getState().clearSharedSwapContentIds();
+      playSound("/sounds/success-3.mp3");
     });
   }, []);
 
