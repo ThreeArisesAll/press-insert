@@ -1203,24 +1203,32 @@ export const ContentList: React.FC<ContentListProps> = ({
 
       if (sourceIds.length === 1) {
         // Single item swap: exchange positions
-        const swapResult = computeSingleItemSwap(sourceIds[0], targetContentId, contents);
+        // Use the full contents from the store so other libraries' contents are preserved
+        const appState = useAppStore.getState();
+        const fullContents = appState.contents;
+        const swapResult = computeSingleItemSwap(sourceIds[0], targetContentId, fullContents);
         if (!swapResult) return;
 
-        useContentStore.getState().reorderContents(swapResult.updated);
+        appState.setContents(swapResult.updated);
         setSwapSourceContentIds([]);
 
         try {
           await updateContentsPositionsApi(libraryId, swapResult.positions);
         } catch (error) {
           console.error("Failed to persist content swap:", error);
-          useContentStore.getState().reorderContents(contents);
+          appState.setContents(fullContents);
         }
         return;
       }
 
       // Multi-item group move: place all source items after the target
+      // Use the full contents from the store so other libraries' contents are preserved
+      const appState = useAppStore.getState();
+      const fullContents = appState.contents;
+      const scopedContents = fullContents.filter((c) => c.library_id === libraryId);
+
       const sourceContents = sourceIds
-        .map((id) => contents.find((c) => c.id === id))
+        .map((id) => scopedContents.find((c) => c.id === id))
         .filter((c): c is typeof c => c != null)
         .sort((a, b) => a.position - b.position);
 
@@ -1228,7 +1236,9 @@ export const ContentList: React.FC<ContentListProps> = ({
 
       // Assign new positions: target stays, source items go after target, rest shift
       const nonSourceIds = new Set(sourceIds);
-      const nonSourceItems = contents.filter((c) => !nonSourceIds.has(c.id)).sort((a, b) => a.position - b.position);
+      const nonSourceItems = scopedContents
+        .filter((c) => !nonSourceIds.has(c.id))
+        .sort((a, b) => a.position - b.position);
 
       const rebuild: { id: number; position: number }[] = [];
       let pos = 0;
@@ -1243,24 +1253,24 @@ export const ContentList: React.FC<ContentListProps> = ({
       }
 
       const positionMap = new Map(rebuild.map((r) => [r.id, r.position]));
-      const updatedContents = contents.map((c) => {
+      const updatedScopedContents = scopedContents.map((c) => {
         const nextPos = positionMap.get(c.id);
         return nextPos != null ? { ...c, position: nextPos } : c;
       });
 
-      const originalContents = contents;
-      useContentStore.getState().reorderContents(updatedContents);
+      const otherContents = fullContents.filter((c) => c.library_id !== libraryId);
+      appState.setContents([...otherContents, ...updatedScopedContents]);
       setSwapSourceContentIds([]);
 
       try {
         const changes = rebuild.filter((r) => {
-          const original = contents.find((c) => c.id === r.id);
+          const original = scopedContents.find((c) => c.id === r.id);
           return original && original.position !== r.position;
         });
         await updateContentsPositionsApi(libraryId, changes);
       } catch (error) {
         console.error("Failed to persist group move:", error);
-        useContentStore.getState().reorderContents(originalContents);
+        appState.setContents(fullContents);
       }
     },
     [swapSourceContentIds, contents, libraryId, updateContentsPositionsApi],
