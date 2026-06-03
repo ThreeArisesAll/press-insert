@@ -17,6 +17,20 @@ import type { Library, LibraryListProps } from "./LibraryList/types";
 
 export type { Library, LibraryListProps };
 
+export function computeEdgeFadeVisibility({
+  scrollLeft,
+  scrollWidth,
+  clientWidth,
+}: {
+  scrollLeft: number;
+  scrollWidth: number;
+  clientWidth: number;
+}): { hideLeft: boolean; hideRight: boolean } {
+  const hideLeft = scrollWidth <= clientWidth || scrollLeft <= 0;
+  const hideRight = scrollWidth <= clientWidth || scrollLeft + clientWidth >= scrollWidth - 1;
+  return { hideLeft, hideRight };
+}
+
 export const LibraryList: React.FC<LibraryListProps> = ({
   libraries,
   selectedLibraryId,
@@ -32,10 +46,11 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const { t } = useI18n();
 
   const [isAllLibrariesMenuOpen, setIsAllLibrariesMenuOpen] = useState(false);
-  const [showLeftEdgeFade, setShowLeftEdgeFade] = useState(false);
-  const [showRightEdgeFade, setShowRightEdgeFade] = useState(false);
+  const [hideLeftEdgeFade, setHideLeftEdgeFade] = useState(false);
+  const [hideRightEdgeFade, setHideRightEdgeFade] = useState(false);
 
   const listStripRef = useRef<HTMLDivElement>(null);
+  const isScrollRafPendingRef = useRef(false);
 
   const customLibraries = useMemo(() => libraries.filter((lib) => !lib.isClipboardHistory), [libraries]);
   const clipboardLibrary = useMemo(() => libraries.find((lib) => lib.isClipboardHistory), [libraries]);
@@ -63,17 +78,16 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const syncEdgeFades = useCallback(() => {
     const strip = listStripRef.current;
     if (!strip) {
-      setShowLeftEdgeFade(false);
-      setShowRightEdgeFade(false);
       return;
     }
 
-    const { scrollLeft, scrollWidth, clientWidth } = strip;
-    const hasOverflow = scrollWidth > clientWidth;
-    const left = hasOverflow && scrollLeft > 0;
-    const right = hasOverflow && scrollLeft + clientWidth < scrollWidth - 1;
-    setShowLeftEdgeFade(left);
-    setShowRightEdgeFade(right);
+    if (isScrollRafPendingRef.current) {
+      return;
+    }
+
+    const { hideLeft, hideRight } = computeEdgeFadeVisibility(strip);
+    setHideLeftEdgeFade(hideLeft);
+    setHideRightEdgeFade(hideRight);
   }, []);
 
   const handleListWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
@@ -97,13 +111,13 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   }, []);
 
   const listEdgeMaskStyle = useMemo(() => {
-    const left = showLeftEdgeFade ? "40px" : "0";
-    const right = showRightEdgeFade ? "40px" : "0";
+    const left = !hideLeftEdgeFade ? "40px" : "0";
+    const right = !hideRightEdgeFade ? "40px" : "0";
     return {
       maskImage: `linear-gradient(to right, transparent, black ${left}, black calc(100% - ${right}), transparent)`,
       WebkitMaskImage: `linear-gradient(to right, transparent, black ${left}, black calc(100% - ${right}), transparent)`,
     };
-  }, [showLeftEdgeFade, showRightEdgeFade]);
+  }, [hideLeftEdgeFade, hideRightEdgeFade]);
 
   useEffect(() => {
     syncEdgeFades();
@@ -114,20 +128,24 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       return;
     }
 
+    isScrollRafPendingRef.current = true;
     const rafId = window.requestAnimationFrame(() => {
-      const selectedLibraryNode = listStripRef.current?.querySelector<HTMLElement>(
-        `[data-library-item="${selectedLibraryId}"]`,
-      );
+      const strip = listStripRef.current;
+      const selectedLibraryNode = strip?.querySelector<HTMLElement>(`[data-library-item="${selectedLibraryId}"]`);
       if (!selectedLibraryNode || !selectedLibraryNode.isConnected) {
+        isScrollRafPendingRef.current = false;
+        syncEdgeFades();
         return;
       }
 
       selectedLibraryNode.scrollIntoView({ block: "nearest", inline: "nearest" });
+      isScrollRafPendingRef.current = false;
       syncEdgeFades();
     });
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      isScrollRafPendingRef.current = false;
     };
   }, [selectedLibraryId, libraries, syncEdgeFades]);
 
