@@ -34,6 +34,7 @@ import {
   useAppStore,
   useContentSortMode,
   useContentSortDirection,
+  useContentUiStore,
   useModalStore,
   useContentStore,
   moveContentsBetweenLibraries,
@@ -562,6 +563,16 @@ const App = () => {
     clearContentSelectionInStores();
   }, []);
 
+  const handleMoveToLibrary = useCallback((libraryId: string) => {
+    const { sharedSwapContentIds } = useContentUiStore.getState();
+    if (sharedSwapContentIds.length === 0) return;
+
+    const targetLibraryId = parseInt(libraryId, 10);
+    void moveContentsBetweenLibraries(sharedSwapContentIds, targetLibraryId).then(() => {
+      useContentUiStore.getState().clearSharedSwapContentIds();
+    });
+  }, []);
+
   // handleMoveLibraryLeft uses getState() pattern to avoid stale closures.
   // The function reads current libraries from store at call time, not at render time.
   const handleMoveLibraryLeft = useCallback(
@@ -694,6 +705,7 @@ const App = () => {
               onClearLibrary={handleClearLibrary}
               onMoveLibraryLeft={handleMoveLibraryLeft}
               onMoveLibraryRight={handleMoveLibraryRight}
+              onMoveToLibrary={handleMoveToLibrary}
             />
           </div>
 

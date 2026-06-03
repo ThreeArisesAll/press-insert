@@ -20,7 +20,7 @@ import {
 } from "../utils/moveSelection";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { getContents, updateContentsPositions } from "../api/tauri";
-import { useAppStore, useContentSortMode, useContentStore, useModalStore } from "../store";
+import { useAppStore, useContentSortMode, useContentStore, useContentUiStore, useModalStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { clearContentSelectionInStores, pruneSelectedContentIdsInStores } from "../store/selectedContentSync";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
@@ -324,19 +324,33 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         updateAppContent(contentId, updates);
       },
       onSwapActivate: (contentId: number) => {
+        const currentSwapIds = swapSourceContentIds;
+        let newIds: number[];
         // If clicked card is in the current multi-selection, treat entire selection as source group
         if (orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(contentId)) {
-          setSwapSourceContentIds((prev) =>
+          newIds =
             (
-              prev.length === orderedSelectedContentIds.length &&
-              orderedSelectedContentIds.every((id) => prev.includes(id))
+              currentSwapIds.length === orderedSelectedContentIds.length &&
+              orderedSelectedContentIds.every((id) => currentSwapIds.includes(id))
             ) ?
               []
-            : [...orderedSelectedContentIds],
-          );
-          return;
+            : [...orderedSelectedContentIds];
+        } else {
+          newIds = currentSwapIds.includes(contentId) && currentSwapIds.length === 1 ? [] : [contentId];
         }
-        setSwapSourceContentIds((prev) => (prev.includes(contentId) && prev.length === 1 ? [] : [contentId]));
+        setSwapSourceContentIds(newIds);
+
+        // Sync to shared store for LibraryList cross-library move
+        if (newIds.length > 0) {
+          // Determine source library from the content items (may span multiple libraries)
+          const sourceLibraryIds = new Set(
+            newIds.map((id) => contentById.get(id)?.library_id).filter((id): id is number => id != null),
+          );
+          const sourceLibraryId = sourceLibraryIds.size === 1 ? sourceLibraryIds.values().next().value : null;
+          useContentUiStore.getState().setSharedSwapContentIds(newIds, sourceLibraryId);
+        } else {
+          useContentUiStore.getState().clearSharedSwapContentIds();
+        }
       },
       onSwapExecute: async (targetContentId: number) => {
         const sourceIds = swapSourceContentIds;
@@ -357,6 +371,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           const currentContents = allContents;
           appState.setContents(swapResult.updated);
           setSwapSourceContentIds([]);
+          useContentUiStore.getState().clearSharedSwapContentIds();
 
           try {
             const positions = swapResult.positions;
@@ -414,6 +429,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         const originalContents = allContents;
         appState.setContents(updatedContents);
         setSwapSourceContentIds([]);
+        useContentUiStore.getState().clearSharedSwapContentIds();
 
         try {
           const libraries = new Map<number, { id: number; position: number }[]>();

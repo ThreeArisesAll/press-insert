@@ -9,6 +9,7 @@ export interface LibraryItemProps {
   isSelected: boolean;
   isClipboardHistory?: boolean;
   disableHoverStyle?: boolean;
+  isDisabled?: boolean;
   onSelect: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   className?: string;
@@ -25,6 +26,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
   isSelected,
   isClipboardHistory = false,
   disableHoverStyle = false,
+  isDisabled = false,
   onSelect,
   onContextMenu,
   className = "",
@@ -33,26 +35,40 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
   const { t } = useI18n();
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (isDisabled) return;
     if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
       event.preventDefault();
       onSelect();
     }
   };
 
-  const baseClasses = [
-    "flex-shrink-0",
-    "px-2.5",
-    "py-2",
-    "perfect-flat",
-    "focus:outline-none",
-    "cursor-pointer",
-    "select-none",
-  ];
+  const handleClick = () => {
+    if (isDisabled) return;
+    onSelect();
+  };
 
-  if (isSelected) {
-    baseClasses.push("bg-secondary", "text-background", "font-semibold", "text-xs");
+  const baseClasses = ["flex-shrink-0", "px-2.5", "py-2", "perfect-flat", "focus:outline-none", "select-none"];
+
+  if (isDisabled) {
+    baseClasses.push(
+      "cursor-not-allowed",
+      "opacity-40",
+      "bg-surface",
+      "font-semibold",
+      "text-xs",
+      "text-foreground-variant",
+    );
+  } else if (isSelected) {
+    baseClasses.push("cursor-pointer", "bg-secondary", "text-background", "font-semibold", "text-xs");
   } else {
-    baseClasses.push("bg-surface", "font-semibold", "text-xs", "text-foreground", "bg-surface-variant");
+    baseClasses.push(
+      "cursor-pointer",
+      "bg-surface",
+      "font-semibold",
+      "text-xs",
+      "text-foreground",
+      "bg-surface-variant",
+    );
   }
 
   if (className) {
@@ -64,16 +80,17 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
       data-library-item={id}
       className={baseClasses.join(" ")}
       style={style}
-      onClick={onSelect}
+      onClick={handleClick}
       onKeyDown={handleKeyDown}
       onContextMenu={onContextMenu}
       tabIndex={isSelected ? 0 : -1}
       aria-selected={isSelected}
+      aria-disabled={isDisabled || undefined}
       role="tab"
       aria-label={t("libraryList.itemsCount", { name, count: contentCount })}
     >
       <div
-        className={`flex items-center gap-1${!isSelected && !disableHoverStyle ? " transition-colors duration-200 hover:text-primary" : ""}`}
+        className={`flex items-center gap-1${!isSelected && !disableHoverStyle && !isDisabled ? " transition-colors duration-200 hover:text-primary" : ""}`}
       >
         {isClipboardHistory && (
           <svg

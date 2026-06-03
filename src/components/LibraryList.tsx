@@ -13,6 +13,7 @@ import { LibraryItem } from "./LibraryItem";
 import { AllLibrariesDropdown } from "./LibraryList/AllLibrariesDropdown";
 import { Tooltip } from "./Tooltip";
 import { ArrowLeft, ArrowRight, Edit, Eraser, Plus, Trash } from "./icons";
+import { useContentUiStore } from "../store/useContentStore";
 import type { Library, LibraryListProps } from "./LibraryList/types";
 
 export type { Library, LibraryListProps };
@@ -42,8 +43,13 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   onClearLibrary,
   onMoveLibraryLeft,
   onMoveLibraryRight,
+  onMoveToLibrary,
 }) => {
   const { t } = useI18n();
+
+  const sharedSwapContentIds = useContentUiStore((state) => state.sharedSwapContentIds);
+  const sharedSwapSourceLibraryId = useContentUiStore((state) => state.sharedSwapSourceLibraryId);
+  const isSwapModeActive = sharedSwapContentIds.length > 0;
 
   const [isAllLibrariesMenuOpen, setIsAllLibrariesMenuOpen] = useState(false);
   const [hideLeftEdgeFade, setHideLeftEdgeFade] = useState(false);
@@ -166,6 +172,17 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     };
   }, [selectedLibraryId, libraries]);
 
+  const handleSelectWithSwap = useCallback(
+    (libraryId: string) => {
+      if (isSwapModeActive && onMoveToLibrary) {
+        onMoveToLibrary(libraryId);
+        return;
+      }
+      onSelectLibrary(libraryId);
+    },
+    [isSwapModeActive, onMoveToLibrary, onSelectLibrary],
+  );
+
   const handleToggleAllLibrariesMenu = useCallback(() => {
     setIsAllLibrariesMenuOpen((open) => !open);
   }, []);
@@ -212,7 +229,8 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 contentCount={clipboardLibrary.contentCount}
                 isSelected={selectedLibraryId === clipboardLibrary.id}
                 isClipboardHistory
-                onSelect={() => onSelectLibrary(clipboardLibrary.id)}
+                isDisabled={isSwapModeActive && sharedSwapSourceLibraryId?.toString() === clipboardLibrary.id}
+                onSelect={() => handleSelectWithSwap(clipboardLibrary.id)}
                 onContextMenu={(e) => onLibraryContextMenu?.(clipboardLibrary.id, e)}
               />
             )}
@@ -223,7 +241,8 @@ export const LibraryList: React.FC<LibraryListProps> = ({
                 name={library.name}
                 contentCount={library.contentCount}
                 isSelected={selectedLibraryId === library.id}
-                onSelect={() => onSelectLibrary(library.id)}
+                isDisabled={isSwapModeActive && sharedSwapSourceLibraryId?.toString() === library.id}
+                onSelect={() => handleSelectWithSwap(library.id)}
                 onContextMenu={(e) => onLibraryContextMenu?.(library.id, e)}
               />
             ))}

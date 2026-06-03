@@ -24,6 +24,7 @@ import { Content } from "../../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../../types/ai";
 import {
   useContentStore,
+  useContentUiStore,
   useModalStore,
   useAppStore,
   useSelectionStore,
@@ -1174,21 +1175,29 @@ export const ContentList: React.FC<ContentListProps> = ({
 
   const handleSwapActivate = useCallback(
     (contentId: number) => {
+      const currentSwapIds = swapSourceContentIds;
+      let newIds: number[];
       // If clicked card is in the current multi-selection, treat entire selection as source group
       if (orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(contentId)) {
-        setSwapSourceContentIds((prev) =>
+        newIds =
           (
-            prev.length === orderedSelectedContentIds.length &&
-            orderedSelectedContentIds.every((id) => prev.includes(id))
+            currentSwapIds.length === orderedSelectedContentIds.length &&
+            orderedSelectedContentIds.every((id) => currentSwapIds.includes(id))
           ) ?
             []
-          : [...orderedSelectedContentIds],
-        );
-        return;
+          : [...orderedSelectedContentIds];
+      } else {
+        newIds = currentSwapIds.includes(contentId) && currentSwapIds.length === 1 ? [] : [contentId];
       }
-      setSwapSourceContentIds((prev) => (prev.includes(contentId) && prev.length === 1 ? [] : [contentId]));
+      setSwapSourceContentIds(newIds);
+      // Sync to shared store for LibraryList cross-library move
+      if (newIds.length > 0) {
+        useContentUiStore.getState().setSharedSwapContentIds(newIds, libraryId);
+      } else {
+        useContentUiStore.getState().clearSharedSwapContentIds();
+      }
     },
-    [orderedSelectedContentIds],
+    [orderedSelectedContentIds, swapSourceContentIds, libraryId],
   );
 
   const handleSwapExecute = useCallback(
@@ -1211,6 +1220,7 @@ export const ContentList: React.FC<ContentListProps> = ({
 
         appState.setContents(swapResult.updated);
         setSwapSourceContentIds([]);
+        useContentUiStore.getState().clearSharedSwapContentIds();
 
         try {
           await updateContentsPositionsApi(libraryId, swapResult.positions);
@@ -1262,6 +1272,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       const otherContents = fullContents.filter((c) => c.library_id !== libraryId);
       appState.setContents([...otherContents, ...updatedScopedContents]);
       setSwapSourceContentIds([]);
+      useContentUiStore.getState().clearSharedSwapContentIds();
 
       try {
         const changes = rebuild.filter((r) => {
