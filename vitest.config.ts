@@ -30,11 +30,7 @@ const config: UserConfig & { test: InlineConfig } = {
       ],
     },
   },
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
-  },
+  resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
 };
 
 export default config;
