@@ -483,7 +483,11 @@ export const ContentList: React.FC<ContentListProps> = ({
       }
 
       if (typeof activeScrollContainer.scrollTo === "function") {
-        activeScrollContainer.scrollTo({ top: nextScrollTop, behavior: "smooth" });
+        // Use "auto" behavior because the correction is always system-driven
+        // (triggered by handleRowsRendered, scheduleSelectionVisibilityCorrection,
+        // or the main selected-content effect). Smooth animation combined with a
+        // prior instant scrollToRow creates a visible two-phase scroll jump.
+        activeScrollContainer.scrollTo({ top: nextScrollTop, behavior: "auto" });
       } else {
         activeScrollContainer.scrollTop = nextScrollTop;
       }
@@ -502,6 +506,13 @@ export const ContentList: React.FC<ContentListProps> = ({
 
       const runCorrection = () => {
         selectionScrollFrameRef.current = null;
+
+        // Guard: if handleRowsRendered already resolved this pending scroll
+        // or the selection has changed, don't waste a reconciliation call.
+        const pending = pendingSelectionScrollRef.current;
+        if (!pending || pending.contentId !== contentId) {
+          return;
+        }
 
         const result = reconcileRenderedSelectionVisibility(contentId);
         if (result !== "missing") {
@@ -540,15 +551,22 @@ export const ContentList: React.FC<ContentListProps> = ({
   }, []);
 
   const requestSelectionRowRender = useCallback(
-    (contentId: number, index: number) => {
+    (contentId: number, index: number, alignOverride?: "auto" | "start" | "end") => {
       const activeScrollContainer = resolveActiveScrollContainer();
-      const scrollRequest = resolveSelectionScrollRequest({
-        index,
-        insertionOffsets,
-        viewportHeight: activeScrollContainer?.clientHeight ?? height,
-        viewportTop: activeScrollContainer?.scrollTop ?? 0,
-      });
-      const align = scrollRequest?.align ?? resolveMissingSelectionRenderAlign(index);
+
+      let align: "auto" | "start" | "end";
+      if (alignOverride) {
+        // Caller already resolved the alignment (avoids redundant computation).
+        align = alignOverride;
+      } else {
+        const scrollRequest = resolveSelectionScrollRequest({
+          index,
+          insertionOffsets,
+          viewportHeight: activeScrollContainer?.clientHeight ?? height,
+          viewportTop: activeScrollContainer?.scrollTop ?? 0,
+        });
+        align = scrollRequest?.align ?? resolveMissingSelectionRenderAlign(index);
+      }
 
       listRef.current?.scrollToRow({ index, align, behavior: "auto" });
 
@@ -707,7 +725,10 @@ export const ContentList: React.FC<ContentListProps> = ({
 
     if (!scrollRequest) {
       if (missingSelectionRenderAlign !== "auto") {
-        requestSelectionRowRender(selectedContentId, selectedIndex);
+        // scrollRequest is null → resolveSelectionScrollRequest would return null
+        // → requestSelectionRowRender would fall back to resolveMissingSelectionRenderAlign.
+        // Pass the pre-computed value to skip the redundant computation.
+        requestSelectionRowRender(selectedContentId, selectedIndex, missingSelectionRenderAlign);
         return;
       }
 

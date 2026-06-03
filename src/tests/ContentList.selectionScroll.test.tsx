@@ -369,7 +369,7 @@ describe("ContentList selected-row auto scroll", () => {
     );
 
     await waitFor(() => {
-      expect(mockState.scrollToMock).toHaveBeenCalledWith({ top: 25, behavior: "smooth" });
+      expect(mockState.scrollToMock).toHaveBeenCalledWith({ top: 25, behavior: "auto" });
     });
 
     expect(mockState.scrollToRowMock).not.toHaveBeenCalled();
@@ -490,7 +490,7 @@ describe("ContentList selected-row auto scroll", () => {
     await waitFor(() => {
       expect(mockState.scrollToMock).toHaveBeenCalledWith({
         top: totalHeight - mockState.clientHeight,
-        behavior: "smooth",
+        behavior: "auto",
       });
     });
   });
@@ -528,7 +528,7 @@ describe("ContentList selected-row auto scroll", () => {
     });
 
     await waitFor(() => {
-      expect(mockState.scrollToMock).toHaveBeenCalledWith({ top: 931, behavior: "smooth" });
+      expect(mockState.scrollToMock).toHaveBeenCalledWith({ top: 931, behavior: "auto" });
     });
   });
 
@@ -560,7 +560,7 @@ describe("ContentList selected-row auto scroll", () => {
     await waitFor(() => {
       expect(mockState.scrollToMock).toHaveBeenCalledWith({
         top: totalHeight - mockState.clientHeight,
-        behavior: "smooth",
+        behavior: "auto",
       });
     });
   });
