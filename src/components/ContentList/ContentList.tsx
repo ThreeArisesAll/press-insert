@@ -1208,7 +1208,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         useContentStore.getState().reorderContents(contents);
       }
     },
-    [swapSourceContentId, contents, libraryId],
+    [swapSourceContentId, contents, libraryId, updateContentsPositionsApi],
   );
 
   const registerExternalDialog = useModalStore((state) => state.registerExternalDialog);
