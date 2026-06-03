@@ -1214,6 +1214,7 @@ export const ContentList: React.FC<ContentListProps> = ({
 
         try {
           await updateContentsPositionsApi(libraryId, swapResult.positions);
+          playSound("/sounds/success-3.mp3");
         } catch (error) {
           console.error("Failed to persist content swap:", error);
           appState.setContents(fullContents);
@@ -1268,6 +1269,7 @@ export const ContentList: React.FC<ContentListProps> = ({
           return original && original.position !== r.position;
         });
         await updateContentsPositionsApi(libraryId, changes);
+        playSound("/sounds/success-3.mp3");
       } catch (error) {
         console.error("Failed to persist group move:", error);
         appState.setContents(fullContents);
