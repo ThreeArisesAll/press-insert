@@ -258,7 +258,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           </Tooltip>
         )}
 
-        {onMoveLibraryLeft && (
+        {onMoveLibraryLeft && !isSelectedLibraryClipboard && (
           <Tooltip content={t("libraryItem.moveLeft")} placement="bottom">
             <button
               type="button"
@@ -281,7 +281,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
           </Tooltip>
         )}
 
-        {onMoveLibraryRight && (
+        {onMoveLibraryRight && !isSelectedLibraryClipboard && (
           <Tooltip content={t("libraryItem.moveRight")} placement="bottom">
             <button
               type="button"
