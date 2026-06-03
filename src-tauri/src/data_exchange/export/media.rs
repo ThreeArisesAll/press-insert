@@ -6,7 +6,7 @@ use super::super::{
     hash_hex, ExportImage, ExportImageResolution, ExportMediaAsset, ExportMediaAssetResolution,
     MissingImagePolicy, MAX_AUDIO_BYTES, MAX_EXPORT_WARNINGS, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES,
 };
-use crate::file_utils::infer_mime;
+use crate::file_utils::{infer_mime, normalize_path_key};
 
 pub(in crate::data_exchange) fn push_export_warning(warnings: &mut Vec<String>, warning: String) {
     if warnings.len() < MAX_EXPORT_WARNINGS {
@@ -21,29 +21,44 @@ pub(in crate::data_exchange) fn push_export_warning(warnings: &mut Vec<String>, 
 }
 
 fn validate_export_media_path(path: &str, app_data_dir: &Path) -> Result<String, String> {
-    let canonical_path =
-        fs::canonicalize(path).map_err(|e| format!("Failed to resolve media path: {}", e))?;
-    let canonical_app_data =
-        fs::canonicalize(app_data_dir).unwrap_or_else(|_| app_data_dir.to_path_buf());
+    let media_path = Path::new(path);
+    if !media_path.is_absolute() {
+        return Err("Media path must be absolute".to_string());
+    }
+    let parent = media_path.parent().ok_or_else(|| {
+        format!("Media path '{}' has no parent directory", path)
+    })?;
+    let file_name = media_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| format!("Media path '{}' has no file name", path))?;
+    if file_name.trim().is_empty() {
+        return Err(format!("Media path '{}' has an empty file name", path));
+    }
 
     let allowed_dirs = [
-        canonical_app_data.join("content_images"),
-        canonical_app_data.join("content_videos"),
-        canonical_app_data.join("content_audios"),
-        canonical_app_data.join("clipboard_images"),
-        canonical_app_data.join("clipboard_videos"),
-        canonical_app_data.join("clipboard_audios"),
-        canonical_app_data.join("imported_media"),
+        app_data_dir.join("content_images"),
+        app_data_dir.join("content_videos"),
+        app_data_dir.join("content_audios"),
+        app_data_dir.join("clipboard_images"),
+        app_data_dir.join("clipboard_videos"),
+        app_data_dir.join("clipboard_audios"),
+        app_data_dir.join("imported_media"),
     ];
 
+    let parent_key = normalize_path_key(parent);
     if !allowed_dirs
         .iter()
-        .any(|dir| canonical_path.starts_with(dir))
+        .any(|allowed| normalize_path_key(allowed) == parent_key)
     {
         return Err("Media path is outside allowed directories".to_string());
     }
 
-    Ok(canonical_path.to_string_lossy().to_string())
+    if !media_path.exists() {
+        return Err(format!("Media file '{}' does not exist", path));
+    }
+
+    Ok(path.to_string())
 }
 
 pub(in crate::data_exchange) fn resolve_export_media_content(
