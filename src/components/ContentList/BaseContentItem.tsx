@@ -51,6 +51,11 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   resolveStarActionLabel,
   onAiOverlayVisibilityChange,
   onContextMenuOpen,
+  contentSortMode,
+  swapSourceContentId,
+  swapSourceIsStarred,
+  starredCount,
+  nonStarredCount,
 }) => {
   const { isSelected, containerClassName, idLabelClassName, style, containerProps = {} } = config;
 
@@ -87,6 +92,11 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
         resolveStarActionLabel={resolveStarActionLabel}
         onAiOverlayVisibilityChange={onAiOverlayVisibilityChange}
         onContextMenuOpen={onContextMenuOpen}
+        contentSortMode={contentSortMode}
+        swapSourceContentId={swapSourceContentId}
+        swapSourceIsStarred={swapSourceIsStarred}
+        starredCount={starredCount}
+        nonStarredCount={nonStarredCount}
       />
     </div>
   );

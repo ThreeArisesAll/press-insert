@@ -52,6 +52,8 @@ function getSearchResultRowHeight(content: Content): number {
   return isMediaWithPreview ? TEXT_ROW_HEIGHT * 2 + ROW_GAP : TEXT_ROW_HEIGHT;
 }
 
+const NOOP = () => {};
+
 export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   results,
   selectedContentId,
@@ -110,6 +112,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     }
     return map;
   }, [results]);
+  const starredCount = React.useMemo(() => results.filter((c) => c.is_starred).length, [results]);
+  const nonStarredCount = React.useMemo(() => results.filter((c) => !c.is_starred).length, [results]);
 
   const contentIdToIndex = React.useMemo(() => {
     const map = new Map<number, number>();
@@ -318,6 +322,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         updateContent(contentId, updates);
         updateAppContent(contentId, updates);
       },
+      onSwapActivate: NOOP,
+      onSwapExecute: NOOP,
     }),
     [
       contentById,
@@ -599,6 +605,11 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                   starActionTargetContentIds={starActionTargetContentIds}
                   resolveStarActionLabel={resolveStarActionLabel}
                   onContextMenuOpen={handleContextMenuOpen}
+                  contentSortMode="manual"
+                  swapSourceContentId={null}
+                  swapSourceIsStarred={null}
+                  starredCount={starredCount}
+                  nonStarredCount={nonStarredCount}
                 />
               </div>
             );

@@ -80,6 +80,8 @@ function commonBodyProps() {
       onMove: vi.fn(),
       onDelete: vi.fn(),
       onApplyAiResult: vi.fn(async () => undefined),
+      onSwapActivate: vi.fn(),
+      onSwapExecute: vi.fn(),
     },
     isStarUpdating: false,
     showContentItemTooltip: true,
@@ -87,6 +89,11 @@ function commonBodyProps() {
     showActionButtons: true,
     starActionTargetContentIds: [1],
     resolveStarActionLabel: () => "Star",
+    contentSortMode: "manual",
+    swapSourceContentId: null,
+    starredCount: 2,
+    nonStarredCount: 2,
+    swapSourceIsStarred: null,
   };
 }
 

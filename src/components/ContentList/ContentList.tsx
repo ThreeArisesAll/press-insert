@@ -120,6 +120,7 @@ export const ContentList: React.FC<ContentListProps> = ({
 
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
   const [aiOverlayOpenContentId, setAiOverlayOpenContentId] = useState<number | null>(null);
+  const [swapSourceContentId, setSwapSourceContentId] = useState<number | null>(null);
   const orderedSelectedContentIds = useMemo(
     () => (selectionScope === "content-list" ? selectedContentIds : []),
     [selectedContentIds, selectionScope],
@@ -164,6 +165,9 @@ export const ContentList: React.FC<ContentListProps> = ({
   const contentSortMode = useContentSortMode();
   const contentSortDirection = useContentSortDirection();
 
+  const starredCount = useMemo(() => contents.filter((c) => c.is_starred).length, [contents]);
+  const nonStarredCount = useMemo(() => contents.filter((c) => !c.is_starred).length, [contents]);
+
   const sortedContents = useMemo(
     () => sortContentsForDisplay(contents, contentSortMode, contentSortDirection),
     [contents, contentSortMode, contentSortDirection],
@@ -203,6 +207,14 @@ export const ContentList: React.FC<ContentListProps> = ({
   const handleGlobalKeyDown = useCallback(
     (event: KeyboardEvent) => {
       if (sortedContents.length === 0) return;
+
+      if (event.key === "Escape" && swapSourceContentId !== null) {
+        event.preventDefault();
+        stopGlobalKeydownDispatch(event);
+        setSwapSourceContentId(null);
+        return;
+      }
+
       if (isAnyModalOpen()) return;
 
       const target = event.target as HTMLElement | null;
@@ -394,7 +406,14 @@ export const ContentList: React.FC<ContentListProps> = ({
           break;
       }
     },
-    [sortedContents, sortedContentIds, isAnyModalOpen, contentIdToSortedIndex, openDeleteContentModal],
+    [
+      sortedContents,
+      sortedContentIds,
+      isAnyModalOpen,
+      contentIdToSortedIndex,
+      openDeleteContentModal,
+      swapSourceContentId,
+    ],
   );
 
   useGlobalKeydown(handleGlobalKeyDown, { priority: 20 });
@@ -1150,6 +1169,59 @@ export const ContentList: React.FC<ContentListProps> = ({
   }, []);
 
   // ============================================================
+  // 交换位置处理
+  // ============================================================
+
+  const handleSwapActivate = useCallback((contentId: number) => {
+    setSwapSourceContentId((prev) => (prev === contentId ? null : contentId));
+  }, []);
+
+  const handleSwapExecute = useCallback(
+    async (targetContentId: number) => {
+      const sourceId = swapSourceContentId;
+      if (sourceId == null || sourceId === targetContentId) return;
+
+      const sourceContent = contents.find((c) => c.id === sourceId);
+      const targetContent = contents.find((c) => c.id === targetContentId);
+      if (!sourceContent || !targetContent) return;
+
+      const sourcePos = sourceContent.position;
+      const targetPos = targetContent.position;
+
+      const updatedContents = contents.map((c) => {
+        if (c.id === sourceId) return { ...c, position: targetPos };
+        if (c.id === targetContentId) return { ...c, position: sourcePos };
+        return c;
+      });
+      useContentStore.getState().reorderContents(updatedContents);
+
+      setSwapSourceContentId(null);
+
+      try {
+        await updateContentsPositionsApi(libraryId, [
+          { id: sourceId, position: targetPos },
+          { id: targetContentId, position: sourcePos },
+        ]);
+      } catch (error) {
+        console.error("Failed to persist content swap:", error);
+        // Rollback: restore original positions
+        useContentStore.getState().reorderContents(contents);
+      }
+    },
+    [swapSourceContentId, contents, libraryId],
+  );
+
+  const registerExternalDialog = useModalStore((state) => state.registerExternalDialog);
+  const unregisterExternalDialog = useModalStore((state) => state.unregisterExternalDialog);
+
+  useEffect(() => {
+    if (swapSourceContentId !== null) {
+      registerExternalDialog();
+      return () => unregisterExternalDialog();
+    }
+  }, [swapSourceContentId, registerExternalDialog, unregisterExternalDialog]);
+
+  // ============================================================
   // 渲染配置
   // ============================================================
 
@@ -1184,6 +1256,14 @@ export const ContentList: React.FC<ContentListProps> = ({
       onContextMenuOpen: handleContextMenuOpen,
       onSaveAsNewContent: handleSaveAsNewContent,
       updatingStarIds,
+      contentSortMode,
+      swapSourceContentId,
+      swapSourceIsStarred:
+        swapSourceContentId != null ? (contents.find((c) => c.id === swapSourceContentId)?.is_starred ?? null) : null,
+      starredCount,
+      nonStarredCount,
+      onSwapActivate: handleSwapActivate,
+      onSwapExecute: handleSwapExecute,
     }),
     [
       sortedContents,
@@ -1206,6 +1286,13 @@ export const ContentList: React.FC<ContentListProps> = ({
       handleContextMenuOpen,
       handleSaveAsNewContent,
       updatingStarIds,
+      contentSortMode,
+      swapSourceContentId,
+      starredCount,
+      nonStarredCount,
+      handleSwapActivate,
+      handleSwapExecute,
+      contents,
     ],
   );
 

@@ -1,0 +1,23 @@
+# Checklist
+
+- [x] Swap button uses MapPin icon from lucide-react
+- [x] Swap button appears between Star and Edit buttons in the action button group
+- [x] Swap button only visible when sort mode is "manual"
+- [x] Swap button hidden for sort modes: "content-type", "rapid-id", "content"
+- [x] Swap button disabled when only 1 item in the card's star group (starred/non-starred counted independently)
+- [x] Swap button enabled when 2+ items exist in the same star group
+- [x] Clicking swap button enters swap pending mode; button highlights with secondary color
+- [x] Clicking same swap button again cancels swap pending mode
+- [x] Clicking another card's swap button completes position swap
+- [x] Clicking another card body (while swap pending) completes position swap
+- [x] Store is updated immediately after swap with new positions
+- [x] Backend `updateContentsPositions` API is called after swap
+- [x] After page refresh, swapped positions are persisted
+- [x] Tooltip shows "Swap position" in default state
+- [x] Tooltip shows "Swap with [preview]" when swap is pending on another card
+- [x] Tooltip shows "Cancel swap" on the source card during pending mode
+- [x] Swap executes regardless of items' selected/unselected state
+- [x] Selection state preserved after swap (selections follow content IDs, not positions)
+- [x] Escape key or modal open cancels swap pending mode
+- [x] All existing tests pass: `npm run test`
+- [x] i18n keys pass check: `npm run i18n:check`

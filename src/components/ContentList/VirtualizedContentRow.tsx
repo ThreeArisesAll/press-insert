@@ -46,6 +46,13 @@ export const VirtualizedContentRow = ({
   onContextMenuOpen,
   onSaveAsNewContent,
   updatingStarIds,
+  contentSortMode,
+  swapSourceContentId,
+  swapSourceIsStarred,
+  starredCount,
+  nonStarredCount,
+  onSwapActivate,
+  onSwapExecute,
 }: RowComponentProps<VirtualizedRowProps>): React.ReactElement | null => {
   const content = sortedContents[index];
   if (!content) return null;
@@ -55,6 +62,12 @@ export const VirtualizedContentRow = ({
   const isSelected = selectedContentIds.includes(content.id) || selectedContentId === content.id;
 
   const handleSelect = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (swapSourceContentId !== null && swapSourceContentId !== content.id) {
+      if (swapSourceIsStarred !== null && content.is_starred !== swapSourceIsStarred) {
+        return;
+      }
+      return onSwapExecute(content.id);
+    }
     onSelect(content.id, event);
   };
 
@@ -70,6 +83,8 @@ export const VirtualizedContentRow = ({
     onDelete: (cid: number, contentIds?: number[]) => onDelete(cid, contentIds),
     onApplyAiResult: (cid: number, nextValue: string) => onApplyAiResult(cid, nextValue),
     onSaveAsNewContent: onSaveAsNewContent ? (text: string, lid: number) => onSaveAsNewContent!(text, lid) : undefined,
+    onSwapActivate: (cid: number) => onSwapActivate(cid),
+    onSwapExecute: (targetCid: number) => onSwapExecute(targetCid),
   };
 
   return (
@@ -97,6 +112,11 @@ export const VirtualizedContentRow = ({
         resolveStarActionLabel={resolveStarActionLabel}
         onAiOverlayVisibilityChange={(open) => onAiOverlayVisibilityChange(content.id, open)}
         onContextMenuOpen={onContextMenuOpen}
+        contentSortMode={contentSortMode}
+        swapSourceContentId={swapSourceContentId}
+        swapSourceIsStarred={swapSourceIsStarred}
+        starredCount={starredCount}
+        nonStarredCount={nonStarredCount}
       />
     </div>
   );

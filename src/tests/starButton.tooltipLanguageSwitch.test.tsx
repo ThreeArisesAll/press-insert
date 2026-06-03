@@ -68,6 +68,8 @@ function createActions(): ContentItemActions {
     onDelete: vi.fn(),
     onApplyAiResult: vi.fn(async () => undefined),
     onSaveAsNewContent: vi.fn(),
+    onSwapActivate: vi.fn(),
+    onSwapExecute: vi.fn(),
   };
 }
 
@@ -85,6 +87,11 @@ function createCommonBodyProps(overrides?: {
     showActionButtons: true,
     starActionTargetContentIds: overrides?.starActionTargetContentIds ?? [1],
     resolveStarActionLabel: overrides?.resolveStarActionLabel ?? (() => "Star"),
+    contentSortMode: "manual",
+    swapSourceContentId: null,
+    starredCount: 2,
+    nonStarredCount: 2,
+    swapSourceIsStarred: null,
   };
 }
 

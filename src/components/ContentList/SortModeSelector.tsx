@@ -132,7 +132,7 @@ export const SortModeSelector: React.FC<SortModeSelectorProps> = ({ sortMode, on
             "border border-border/20 rounded-l-xl",
             open ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-surface-variant",
             "transition-colors duration-200",
-            disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
+            disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
           ].join(" ")}
           onClick={handleToggle}
           onMouseDown={(e) => e.preventDefault()}

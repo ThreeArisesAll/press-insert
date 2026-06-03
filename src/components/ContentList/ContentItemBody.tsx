@@ -17,7 +17,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
 import { useIsPro, useAppStore } from "../../store/useAppStore";
 import { useNotificationStore } from "../../store";
-import { Star, StarFilled, Edit, Trash, MoveIcon } from "../icons";
+import { Star, StarFilled, Edit, Trash, MoveIcon, MapPin } from "../icons";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
 import AudioPreviewDialog from "../modals/AudioPreviewDialog";
@@ -75,9 +75,17 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     resolveStarActionLabel,
     onAiOverlayVisibilityChange,
     onContextMenuOpen,
+    contentSortMode,
+    swapSourceContentId,
+    swapSourceIsStarred,
+    starredCount,
+    nonStarredCount,
   }) => {
     const { t } = useI18n();
     const { onToggleStar, onEdit, onInsert, onMove, onDelete, onApplyAiResult, onSaveAsNewContent } = actions;
+    const swapDisabled =
+      (content.is_starred ? starredCount : nonStarredCount) <= 1 ||
+      (swapSourceIsStarred !== null && content.is_starred !== swapSourceIsStarred);
     const previewTextClassName = `text-xs font-medium truncate min-w-0 ${isSelected ? "text-background" : ""}`.trim();
     const noteTextClassName = `text-xs font-medium truncate min-w-0 ${
       isSelected ? "text-foreground" : "text-secondary"
@@ -931,6 +939,38 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               </button>
             </ActionButtonTooltip>
 
+            {/* Swap position button */}
+            {contentSortMode === "manual" && (
+              <ActionButtonTooltip
+                content={
+                  swapSourceContentId === content.id ? t("contentItem.cancelSwap")
+                  : swapSourceContentId != null ?
+                    `${t("contentItem.swapWith")} ...`
+                  : t("contentItem.swapPosition")
+                }
+              >
+                <button
+                  type="button"
+                  className={`${getButtonClassName(isSelected)} ${
+                    content.id === swapSourceContentId ? "!bg-tertiary !rounded-full text-background" : ""
+                  } ${swapDisabled ? "opacity-50 cursor-not-allowed" : ""}`.trim()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (swapDisabled) return;
+                    if (swapSourceContentId != null && swapSourceContentId !== content.id) {
+                      actions.onSwapExecute(content.id);
+                    } else {
+                      actions.onSwapActivate(content.id);
+                    }
+                  }}
+                  aria-label={t("contentItem.swapPosition")}
+                  disabled={swapDisabled}
+                >
+                  <MapPin className="w-4 h-4" />
+                </button>
+              </ActionButtonTooltip>
+            )}
+
             {/* Edit button */}
             <ActionButtonTooltip content={t("contentItem.edit")}>
               <button
@@ -1141,7 +1181,12 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.starActionTargetContentIds.every((contentId, index) => {
         return contentId === next.starActionTargetContentIds[index];
       }) &&
-      prev.resolveStarActionLabel === next.resolveStarActionLabel
+      prev.resolveStarActionLabel === next.resolveStarActionLabel &&
+      prev.contentSortMode === next.contentSortMode &&
+      prev.swapSourceContentId === next.swapSourceContentId &&
+      prev.swapSourceIsStarred === next.swapSourceIsStarred &&
+      prev.starredCount === next.starredCount &&
+      prev.nonStarredCount === next.nonStarredCount
     );
   },
 );

@@ -65,13 +65,27 @@ describe("ContentItemBody context menu", () => {
           content={createContent()}
           isSelected={false}
           idLabelClassName=""
-          actions={{ onToggleStar, onEdit, onInsert, onMove, onDelete, onApplyAiResult: vi.fn(async () => undefined) }}
+          actions={{
+            onToggleStar,
+            onEdit,
+            onInsert,
+            onMove,
+            onDelete,
+            onApplyAiResult: vi.fn(async () => undefined),
+            onSwapActivate: vi.fn(),
+            onSwapExecute: vi.fn(),
+          }}
           isStarUpdating={false}
           showContentItemTooltip={false}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
           showActionButtons={true}
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
+          contentSortMode="manual"
+          swapSourceContentId={null}
+          swapSourceIsStarred={null}
+          starredCount={1}
+          nonStarredCount={1}
         />
       </div>,
     );
@@ -110,6 +124,8 @@ describe("ContentItemBody context menu", () => {
             onMove: vi.fn(),
             onDelete: vi.fn(),
             onApplyAiResult: vi.fn(async () => undefined),
+            onSwapActivate: vi.fn(),
+            onSwapExecute: vi.fn(),
           }}
           isStarUpdating={false}
           showContentItemTooltip={false}
@@ -117,6 +133,11 @@ describe("ContentItemBody context menu", () => {
           showActionButtons={true}
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
+          contentSortMode="manual"
+          swapSourceContentId={null}
+          swapSourceIsStarred={null}
+          starredCount={1}
+          nonStarredCount={1}
         />
       </div>,
     );
@@ -147,6 +168,8 @@ describe("ContentItemBody context menu", () => {
             onMove,
             onDelete: vi.fn(),
             onApplyAiResult: vi.fn(async () => undefined),
+            onSwapActivate: vi.fn(),
+            onSwapExecute: vi.fn(),
           }}
           isStarUpdating={false}
           showContentItemTooltip={false}
@@ -154,6 +177,11 @@ describe("ContentItemBody context menu", () => {
           showActionButtons={true}
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
+          contentSortMode="manual"
+          swapSourceContentId={null}
+          swapSourceIsStarred={null}
+          starredCount={1}
+          nonStarredCount={1}
         />
       </div>,
     );
@@ -182,6 +210,8 @@ describe("ContentItemBody context menu", () => {
             onMove: vi.fn(),
             onDelete: vi.fn(),
             onApplyAiResult: vi.fn(async () => undefined),
+            onSwapActivate: vi.fn(),
+            onSwapExecute: vi.fn(),
           }}
           isStarUpdating={false}
           showContentItemTooltip={false}
@@ -189,6 +219,11 @@ describe("ContentItemBody context menu", () => {
           showActionButtons={true}
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
+          contentSortMode="manual"
+          swapSourceContentId={null}
+          swapSourceIsStarred={null}
+          starredCount={1}
+          nonStarredCount={1}
         />
       </div>,
     );
@@ -273,6 +308,8 @@ describe("ContentItemBody context menu", () => {
             onMove: vi.fn(),
             onDelete: vi.fn(),
             onApplyAiResult: vi.fn(async () => undefined),
+            onSwapActivate: vi.fn(),
+            onSwapExecute: vi.fn(),
           }}
           isStarUpdating={false}
           showContentItemTooltip={false}
@@ -280,6 +317,11 @@ describe("ContentItemBody context menu", () => {
           showActionButtons={true}
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
+          contentSortMode="manual"
+          swapSourceContentId={null}
+          swapSourceIsStarred={null}
+          starredCount={1}
+          nonStarredCount={1}
         />
       </div>,
     );

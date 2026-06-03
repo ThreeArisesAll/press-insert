@@ -119,6 +119,9 @@ export const en = {
     unstarTooltip: "Unstar",
     toggleStarStatusTooltip: "Toggle star status",
     clickToEditRapidId: "Click to edit Rapid ID",
+    swapPosition: "Swap position",
+    cancelSwap: "Cancel swap",
+    swapWith: "Swap with",
   },
 
   createContent: {

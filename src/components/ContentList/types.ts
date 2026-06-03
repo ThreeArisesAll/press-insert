@@ -47,6 +47,8 @@ export interface ContentItemActions {
   onDelete: (contentId: number, contentIds?: number[]) => void;
   onApplyAiResult: (contentId: number, nextValue: string) => Promise<void>;
   onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
+  onSwapActivate: (contentId: number) => void;
+  onSwapExecute: (targetContentId: number) => void;
 }
 
 /**
@@ -64,6 +66,11 @@ export interface BaseContentItemProps {
   resolveStarActionLabel: (contentIds: number[]) => string;
   onAiOverlayVisibilityChange?: (open: boolean) => void;
   onContextMenuOpen?: (contentId: number) => number[];
+  contentSortMode: string;
+  swapSourceContentId: number | null;
+  swapSourceIsStarred: boolean | null;
+  starredCount: number;
+  nonStarredCount: number;
 }
 
 export interface ContentItemTooltipProps extends Omit<TooltipProps, "children"> {
@@ -100,6 +107,11 @@ export interface BaseContentItemBodyProps {
   resolveStarActionLabel: (contentIds: number[]) => string;
   onAiOverlayVisibilityChange?: (open: boolean) => void;
   onContextMenuOpen?: (contentId: number) => number[];
+  contentSortMode: string;
+  swapSourceContentId: number | null;
+  swapSourceIsStarred: boolean | null;
+  starredCount: number;
+  nonStarredCount: number;
 }
 
 export interface VirtualizedRowProps {
@@ -123,6 +135,13 @@ export interface VirtualizedRowProps {
   onContextMenuOpen?: (contentId: number) => number[];
   onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
   updatingStarIds: Set<number>;
+  contentSortMode: string;
+  swapSourceContentId: number | null;
+  swapSourceIsStarred: boolean | null;
+  starredCount: number;
+  nonStarredCount: number;
+  onSwapActivate: (contentId: number) => void;
+  onSwapExecute: (targetContentId: number) => void;
 }
 
 /**
