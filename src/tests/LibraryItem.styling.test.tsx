@@ -75,7 +75,7 @@ describe("LibraryItem styling", () => {
     });
   });
 
-  describe("inner content element has NO transitions (selection changes instant)", () => {
+  describe("inner content element transitions only on unselected items for hover animation", () => {
     const getInnerContent = () => screen.getByRole("tab").firstElementChild;
 
     it("selected item inner content does NOT have transition-color classes", () => {
