@@ -97,3 +97,34 @@ export const sortContentsForDisplay = (
     }
   });
 };
+
+/**
+ * Compute the result of swapping positions for two content items.
+ * Does NOT persist to the store or API — only computes the new state.
+ */
+export const computeSingleItemSwap = (
+  sourceId: number,
+  targetId: number,
+  contents: Content[],
+): { updated: Content[]; positions: { id: number; position: number }[] } | null => {
+  const source = contents.find((c) => c.id === sourceId);
+  const target = contents.find((c) => c.id === targetId);
+  if (!source || !target) return null;
+
+  const sourcePos = source.position;
+  const targetPos = target.position;
+
+  const updated = contents.map((c) => {
+    if (c.id === sourceId) return { ...c, position: targetPos };
+    if (c.id === targetId) return { ...c, position: sourcePos };
+    return c;
+  });
+
+  return {
+    updated,
+    positions: [
+      { id: sourceId, position: targetPos },
+      { id: targetId, position: sourcePos },
+    ],
+  };
+};

@@ -52,8 +52,8 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   onAiOverlayVisibilityChange,
   onContextMenuOpen,
   contentSortMode,
-  swapSourceContentId,
-  swapSourceIsStarred,
+  swapSourceContentIds,
+  isSwapSourceStarred,
   starredCount,
   nonStarredCount,
 }) => {
@@ -93,8 +93,8 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
         onAiOverlayVisibilityChange={onAiOverlayVisibilityChange}
         onContextMenuOpen={onContextMenuOpen}
         contentSortMode={contentSortMode}
-        swapSourceContentId={swapSourceContentId}
-        swapSourceIsStarred={swapSourceIsStarred}
+        swapSourceContentIds={swapSourceContentIds}
+        isSwapSourceStarred={isSwapSourceStarred}
         starredCount={starredCount}
         nonStarredCount={nonStarredCount}
       />

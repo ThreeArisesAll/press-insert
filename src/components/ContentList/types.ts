@@ -68,8 +68,8 @@ export interface BaseContentItemProps {
   onAiOverlayVisibilityChange?: (open: boolean) => void;
   onContextMenuOpen?: (contentId: number) => number[];
   contentSortMode: SortMode;
-  swapSourceContentId: number | null;
-  swapSourceIsStarred: boolean | null;
+  swapSourceContentIds: number[];
+  isSwapSourceStarred: boolean | null;
   starredCount: number;
   nonStarredCount: number;
 }
@@ -109,8 +109,8 @@ export interface BaseContentItemBodyProps {
   onAiOverlayVisibilityChange?: (open: boolean) => void;
   onContextMenuOpen?: (contentId: number) => number[];
   contentSortMode: SortMode;
-  swapSourceContentId: number | null;
-  swapSourceIsStarred: boolean | null;
+  swapSourceContentIds: number[];
+  isSwapSourceStarred: boolean | null;
   starredCount: number;
   nonStarredCount: number;
 }
@@ -137,8 +137,8 @@ export interface VirtualizedRowProps {
   onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
   updatingStarIds: Set<number>;
   contentSortMode: SortMode;
-  swapSourceContentId: number | null;
-  swapSourceIsStarred: boolean | null;
+  swapSourceContentIds: number[];
+  isSwapSourceStarred: boolean | null;
   starredCount: number;
   nonStarredCount: number;
   onSwapActivate: (contentId: number) => void;

@@ -90,10 +90,10 @@ function commonBodyProps() {
     starActionTargetContentIds: [1],
     resolveStarActionLabel: () => "Star",
     contentSortMode: "manual" as const,
-    swapSourceContentId: null,
+    swapSourceContentIds: [],
+    isSwapSourceStarred: null,
     starredCount: 2,
     nonStarredCount: 2,
-    swapSourceIsStarred: null,
   };
 }
 

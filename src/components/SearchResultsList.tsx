@@ -32,6 +32,7 @@ import {
   resolveStarToggleTargetContentIds,
 } from "../utils/starToggle";
 import { useResolvedElement } from "../hooks/useResolvedElement";
+import { computeSingleItemSwap } from "../utils/contentReorder";
 
 interface SearchResultsListProps {
   results: Content[];
@@ -73,7 +74,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const openMoveContentModal = useModalStore((state) => state.openMoveContentModal);
   const openDeleteContentModal = useModalStore((state) => state.openDeleteContentModal);
   const [updatingStarIds, setUpdatingStarIds] = React.useState<Set<number>>(new Set());
-  const [swapSourceContentId, setSwapSourceContentId] = React.useState<number | null>(null);
+  const [swapSourceContentIds, setSwapSourceContentIds] = React.useState<number[]>([]);
   const resultsContainerRef = React.useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
   const activeScrollContainer = useResolvedElement(
@@ -114,10 +115,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   }, [results]);
   const starredCount = React.useMemo(() => results.filter((c) => c.is_starred).length, [results]);
   const nonStarredCount = React.useMemo(() => results.filter((c) => !c.is_starred).length, [results]);
-  const swapSourceIsStarred = React.useMemo(
-    () => (swapSourceContentId != null ? (contentById.get(swapSourceContentId)?.is_starred ?? null) : null),
-    [swapSourceContentId, contentById],
-  );
 
   const contentIdToIndex = React.useMemo(() => {
     const map = new Map<number, number>();
@@ -327,49 +324,112 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         updateAppContent(contentId, updates);
       },
       onSwapActivate: (contentId: number) => {
-        setSwapSourceContentId((prev) => (prev === contentId ? null : contentId));
+        // If clicked card is in the current multi-selection, treat entire selection as source group
+        if (orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(contentId)) {
+          setSwapSourceContentIds((prev) =>
+            (
+              prev.length === orderedSelectedContentIds.length &&
+              orderedSelectedContentIds.every((id) => prev.includes(id))
+            ) ?
+              []
+            : [...orderedSelectedContentIds],
+          );
+          return;
+        }
+        setSwapSourceContentIds((prev) => (prev.includes(contentId) && prev.length === 1 ? [] : [contentId]));
       },
       onSwapExecute: async (targetContentId: number) => {
-        const sourceId = swapSourceContentId;
-        if (sourceId == null || sourceId === targetContentId) return;
+        const sourceIds = swapSourceContentIds;
+        if (sourceIds.length === 0) return;
 
-        const sourceContent = contentById.get(sourceId);
         const targetContent = contentById.get(targetContentId);
-        if (!sourceContent || !targetContent) return;
+        if (!targetContent) return;
+        if (sourceIds.includes(targetContentId)) return;
 
-        const sourcePos = sourceContent.position;
-        const targetPos = targetContent.position;
-
-        // Optimistic update in store
         const appState = useAppStore.getState();
-        const currentContents = appState.contents;
-        const updatedContents = currentContents.map((c) => {
-          if (c.id === sourceId) return { ...c, position: targetPos };
-          if (c.id === targetContentId) return { ...c, position: sourcePos };
-          return c;
-        });
-        appState.setContents(updatedContents);
+        const allContents = appState.contents;
 
-        setSwapSourceContentId(null);
+        if (sourceIds.length === 1) {
+          // Single item swap
+          const swapResult = computeSingleItemSwap(sourceIds[0], targetContentId, allContents);
+          if (!swapResult) return;
 
-        // Persist: group by library since results can span multiple libraries
-        try {
-          const sourceLibId = sourceContent.library_id;
-          const targetLibId = targetContent.library_id;
-          if (sourceLibId === targetLibId) {
-            await updateContentsPositions(sourceLibId, [
-              { id: sourceId, position: targetPos },
-              { id: targetContentId, position: sourcePos },
-            ]);
-          } else {
-            await Promise.all([
-              updateContentsPositions(sourceLibId, [{ id: sourceId, position: targetPos }]),
-              updateContentsPositions(targetLibId, [{ id: targetContentId, position: sourcePos }]),
-            ]);
+          const currentContents = allContents;
+          appState.setContents(swapResult.updated);
+          setSwapSourceContentIds([]);
+
+          try {
+            const positions = swapResult.positions;
+            const sourceContent = contentById.get(sourceIds[0]);
+            const targetContent = contentById.get(targetContentId);
+            if (!sourceContent || !targetContent) return;
+
+            const sourceLibId = sourceContent.library_id;
+            const targetLibId = targetContent.library_id;
+            if (sourceLibId === targetLibId) {
+              await updateContentsPositions(sourceLibId, positions);
+            } else {
+              await Promise.all([
+                updateContentsPositions(sourceLibId, [{ id: sourceIds[0], position: positions[0].position }]),
+                updateContentsPositions(targetLibId, [{ id: targetContentId, position: positions[1].position }]),
+              ]);
+            }
+          } catch (error) {
+            console.error("Failed to persist content swap from search results:", error);
+            appState.setContents(currentContents);
           }
+          return;
+        }
+
+        // Multi-item group move: place all source items after the target
+        const sourceContents = sourceIds
+          .map((id) => allContents.find((c) => c.id === id))
+          .filter((c): c is typeof c => c != null)
+          .sort((a, b) => a.position - b.position);
+
+        if (sourceContents.length === 0) return;
+
+        const nonSourceIds = new Set(sourceIds);
+        const nonSourceItems = allContents
+          .filter((c) => !nonSourceIds.has(c.id))
+          .sort((a, b) => a.position - b.position);
+
+        const rebuild: { id: number; position: number }[] = [];
+        let pos = 0;
+        for (const item of nonSourceItems) {
+          rebuild.push({ id: item.id, position: pos++ });
+          if (item.id === targetContentId) {
+            for (const src of sourceContents) {
+              rebuild.push({ id: src.id, position: pos++ });
+            }
+          }
+        }
+
+        const positionMap = new Map(rebuild.map((r) => [r.id, r.position]));
+        const updatedContents = allContents.map((c) => {
+          const nextPos = positionMap.get(c.id);
+          return nextPos != null ? { ...c, position: nextPos } : c;
+        });
+
+        const originalContents = allContents;
+        appState.setContents(updatedContents);
+        setSwapSourceContentIds([]);
+
+        try {
+          const libraries = new Map<number, { id: number; position: number }[]>();
+          for (const r of rebuild) {
+            const original = allContents.find((c) => c.id === r.id);
+            if (!original || original.position === r.position) continue;
+            const lib = libraries.get(original.library_id) || [];
+            lib.push(r);
+            libraries.set(original.library_id, lib);
+          }
+          await Promise.all(
+            [...libraries.entries()].map(([libId, positions]) => updateContentsPositions(libId, positions)),
+          );
         } catch (error) {
-          console.error("Failed to persist content swap from search results:", error);
-          appState.setContents(currentContents);
+          console.error("Failed to persist group move from search results:", error);
+          appState.setContents(originalContents);
         }
       },
     }),
@@ -379,7 +439,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       openEditContentModal,
       openMoveContentModal,
       sortMode,
-      swapSourceContentId,
+      swapSourceContentIds,
+      orderedSelectedContentIds,
       updateAppContent,
       updateContent,
     ],
@@ -389,11 +450,11 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const unregisterExternalDialog = useModalStore((state) => state.unregisterExternalDialog);
 
   React.useEffect(() => {
-    if (swapSourceContentId !== null) {
+    if (swapSourceContentIds.length > 0) {
       registerExternalDialog();
       return () => unregisterExternalDialog();
     }
-  }, [swapSourceContentId, registerExternalDialog, unregisterExternalDialog]);
+  }, [swapSourceContentIds, registerExternalDialog, unregisterExternalDialog]);
 
   const handleContextMenuOpen = React.useCallback(
     (contentId: number) => {
@@ -478,10 +539,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     (event: KeyboardEvent) => {
       if (results.length === 0) return;
 
-      if (event.key === "Escape" && swapSourceContentId !== null) {
+      if (event.key === "Escape" && swapSourceContentIds.length > 0) {
         event.preventDefault();
         stopGlobalKeydownDispatch(event);
-        setSwapSourceContentId(null);
+        setSwapSourceContentIds([]);
         return;
       }
 
@@ -570,7 +631,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       results,
       selectedContentId,
       openDeleteContentModal,
-      swapSourceContentId,
+      swapSourceContentIds,
     ],
   );
 
@@ -640,6 +701,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
             const isSelected = orderedSelectedContentIds.includes(content.id) || selectedContentId === content.id;
             const rowHeight = getSearchResultRowHeight(content);
             const starActionTargetContentIds = resolveStarToggleTargetContentIds(content.id, orderedSelectedContentIds);
+            const isSwapSourceStarred =
+              swapSourceContentIds.length === 1 ? (contentById.get(swapSourceContentIds[0])?.is_starred ?? null) : null;
 
             return (
               <div
@@ -654,8 +717,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                     containerClassName: ["cursor-pointer touch-none select-none gap-3 p-3", "h-full"].join(" "),
                     containerProps: {
                       onClick: (event: React.MouseEvent<HTMLDivElement>) => {
-                        if (swapSourceContentId !== null && swapSourceContentId !== content.id) {
-                          if (swapSourceIsStarred !== null && content.is_starred !== swapSourceIsStarred) {
+                        if (swapSourceContentIds.length > 0 && !swapSourceContentIds.includes(content.id)) {
+                          if (isSwapSourceStarred !== null && content.is_starred !== isSwapSourceStarred) {
                             playSound("/sounds/cancel-1.mp3");
                             return;
                           }
@@ -691,8 +754,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                   resolveStarActionLabel={resolveStarActionLabel}
                   onContextMenuOpen={handleContextMenuOpen}
                   contentSortMode={contentSortMode}
-                  swapSourceContentId={swapSourceContentId}
-                  swapSourceIsStarred={swapSourceIsStarred}
+                  swapSourceContentIds={swapSourceContentIds}
+                  isSwapSourceStarred={isSwapSourceStarred}
                   starredCount={starredCount}
                   nonStarredCount={nonStarredCount}
                 />

@@ -82,8 +82,8 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
           contentSortMode="manual"
-          swapSourceContentId={null}
-          swapSourceIsStarred={null}
+          swapSourceContentIds={[]}
+          isSwapSourceStarred={null}
           starredCount={1}
           nonStarredCount={1}
         />
@@ -134,8 +134,8 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
           contentSortMode="manual"
-          swapSourceContentId={null}
-          swapSourceIsStarred={null}
+          swapSourceContentIds={[]}
+          isSwapSourceStarred={null}
           starredCount={1}
           nonStarredCount={1}
         />
@@ -178,8 +178,8 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
           contentSortMode="manual"
-          swapSourceContentId={null}
-          swapSourceIsStarred={null}
+          swapSourceContentIds={[]}
+          isSwapSourceStarred={null}
           starredCount={1}
           nonStarredCount={1}
         />
@@ -220,8 +220,8 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
           contentSortMode="manual"
-          swapSourceContentId={null}
-          swapSourceIsStarred={null}
+          swapSourceContentIds={[]}
+          isSwapSourceStarred={null}
           starredCount={1}
           nonStarredCount={1}
         />
@@ -318,8 +318,8 @@ describe("ContentItemBody context menu", () => {
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
           contentSortMode="manual"
-          swapSourceContentId={null}
-          swapSourceIsStarred={null}
+          swapSourceContentIds={[]}
+          isSwapSourceStarred={null}
           starredCount={1}
           nonStarredCount={1}
         />

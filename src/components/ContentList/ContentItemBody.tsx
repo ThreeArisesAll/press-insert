@@ -76,16 +76,18 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     onAiOverlayVisibilityChange,
     onContextMenuOpen,
     contentSortMode,
-    swapSourceContentId,
-    swapSourceIsStarred,
+    swapSourceContentIds,
+    isSwapSourceStarred,
     starredCount,
     nonStarredCount,
   }) => {
     const { t } = useI18n();
     const { onToggleStar, onEdit, onInsert, onMove, onDelete, onApplyAiResult, onSaveAsNewContent } = actions;
+    const isSwapPending = swapSourceContentIds.length > 0;
+    const isSwapSource = swapSourceContentIds.includes(content.id);
     const swapDisabled =
       (content.is_starred ? starredCount : nonStarredCount) <= 1 ||
-      (swapSourceIsStarred !== null && content.is_starred !== swapSourceIsStarred);
+      (isSwapSourceStarred !== null && content.is_starred !== isSwapSourceStarred);
     const previewTextClassName = `text-xs font-medium truncate min-w-0 ${isSelected ? "text-background" : ""}`.trim();
     const noteTextClassName = `text-xs font-medium truncate min-w-0 ${
       isSelected ? "text-foreground" : "text-secondary"
@@ -943,8 +945,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
             {contentSortMode === "manual" && (
               <ActionButtonTooltip
                 content={
-                  swapSourceContentId === content.id ? t("contentItem.cancelSwap")
-                  : swapSourceContentId != null ?
+                  isSwapSource ? t("contentItem.cancelSwap")
+                  : isSwapPending ?
                     `${t("contentItem.swapWith")} ...`
                   : t("contentItem.swapPosition")
                 }
@@ -952,12 +954,12 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 <button
                   type="button"
                   className={`${getButtonClassName(isSelected)} ${
-                    content.id === swapSourceContentId ? "!bg-tertiary !rounded-full text-background" : ""
+                    isSwapSource ? "!bg-tertiary !rounded-full text-background" : ""
                   } ${swapDisabled ? "opacity-50 cursor-not-allowed" : ""}`.trim()}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (swapDisabled) return;
-                    if (swapSourceContentId != null && swapSourceContentId !== content.id) {
+                    if (isSwapPending && !isSwapSource) {
                       actions.onSwapExecute(content.id);
                     } else {
                       actions.onSwapActivate(content.id);
@@ -1183,8 +1185,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       }) &&
       prev.resolveStarActionLabel === next.resolveStarActionLabel &&
       prev.contentSortMode === next.contentSortMode &&
-      prev.swapSourceContentId === next.swapSourceContentId &&
-      prev.swapSourceIsStarred === next.swapSourceIsStarred &&
+      prev.swapSourceContentIds.length === next.swapSourceContentIds.length &&
+      prev.swapSourceContentIds.every((id, i) => id === next.swapSourceContentIds[i]) &&
+      prev.isSwapSourceStarred === next.isSwapSourceStarred &&
       prev.starredCount === next.starredCount &&
       prev.nonStarredCount === next.nonStarredCount
     );

@@ -48,8 +48,8 @@ export const VirtualizedContentRow = ({
   onSaveAsNewContent,
   updatingStarIds,
   contentSortMode,
-  swapSourceContentId,
-  swapSourceIsStarred,
+  swapSourceContentIds,
+  isSwapSourceStarred,
   starredCount,
   nonStarredCount,
   onSwapActivate,
@@ -63,8 +63,8 @@ export const VirtualizedContentRow = ({
   const isSelected = selectedContentIds.includes(content.id) || selectedContentId === content.id;
 
   const handleSelect = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (swapSourceContentId !== null && swapSourceContentId !== content.id) {
-      if (swapSourceIsStarred !== null && content.is_starred !== swapSourceIsStarred) {
+    if (swapSourceContentIds.length > 0 && !swapSourceContentIds.includes(content.id)) {
+      if (isSwapSourceStarred !== null && content.is_starred !== isSwapSourceStarred) {
         playSound("/sounds/cancel-1.mp3");
         return;
       }
@@ -115,8 +115,8 @@ export const VirtualizedContentRow = ({
         onAiOverlayVisibilityChange={(open) => onAiOverlayVisibilityChange(content.id, open)}
         onContextMenuOpen={onContextMenuOpen}
         contentSortMode={contentSortMode}
-        swapSourceContentId={swapSourceContentId}
-        swapSourceIsStarred={swapSourceIsStarred}
+        swapSourceContentIds={swapSourceContentIds}
+        isSwapSourceStarred={isSwapSourceStarred}
         starredCount={starredCount}
         nonStarredCount={nonStarredCount}
       />

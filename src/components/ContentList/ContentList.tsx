@@ -43,7 +43,7 @@ import {
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import { useResolvedElement } from "../../hooks/useResolvedElement";
 import { createContent, getContents, updateContentsPositions as updateContentsPositionsApi } from "../../api/tauri";
-import { sortContentsForDisplay } from "../../utils/contentReorder";
+import { sortContentsForDisplay, computeSingleItemSwap } from "../../utils/contentReorder";
 import {
   executeContentInsert,
   executeOrderedContentInsert,
@@ -120,7 +120,7 @@ export const ContentList: React.FC<ContentListProps> = ({
 
   const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
   const [aiOverlayOpenContentId, setAiOverlayOpenContentId] = useState<number | null>(null);
-  const [swapSourceContentId, setSwapSourceContentId] = useState<number | null>(null);
+  const [swapSourceContentIds, setSwapSourceContentIds] = useState<number[]>([]);
   const orderedSelectedContentIds = useMemo(
     () => (selectionScope === "content-list" ? selectedContentIds : []),
     [selectedContentIds, selectionScope],
@@ -208,10 +208,10 @@ export const ContentList: React.FC<ContentListProps> = ({
     (event: KeyboardEvent) => {
       if (sortedContents.length === 0) return;
 
-      if (event.key === "Escape" && swapSourceContentId !== null) {
+      if (event.key === "Escape" && swapSourceContentIds.length > 0) {
         event.preventDefault();
         stopGlobalKeydownDispatch(event);
-        setSwapSourceContentId(null);
+        setSwapSourceContentIds([]);
         return;
       }
 
@@ -412,7 +412,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       isAnyModalOpen,
       contentIdToSortedIndex,
       openDeleteContentModal,
-      swapSourceContentId,
+      swapSourceContentIds,
     ],
   );
 
@@ -1172,54 +1172,109 @@ export const ContentList: React.FC<ContentListProps> = ({
   // 交换位置处理
   // ============================================================
 
-  const handleSwapActivate = useCallback((contentId: number) => {
-    setSwapSourceContentId((prev) => (prev === contentId ? null : contentId));
-  }, []);
+  const handleSwapActivate = useCallback(
+    (contentId: number) => {
+      // If clicked card is in the current multi-selection, treat entire selection as source group
+      if (orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(contentId)) {
+        setSwapSourceContentIds((prev) =>
+          (
+            prev.length === orderedSelectedContentIds.length &&
+            orderedSelectedContentIds.every((id) => prev.includes(id))
+          ) ?
+            []
+          : [...orderedSelectedContentIds],
+        );
+        return;
+      }
+      setSwapSourceContentIds((prev) => (prev.includes(contentId) && prev.length === 1 ? [] : [contentId]));
+    },
+    [orderedSelectedContentIds],
+  );
 
   const handleSwapExecute = useCallback(
     async (targetContentId: number) => {
-      const sourceId = swapSourceContentId;
-      if (sourceId == null || sourceId === targetContentId) return;
+      const sourceIds = swapSourceContentIds;
+      if (sourceIds.length === 0) return;
 
-      const sourceContent = contents.find((c) => c.id === sourceId);
       const targetContent = contents.find((c) => c.id === targetContentId);
-      if (!sourceContent || !targetContent) return;
+      if (!targetContent) return;
+      // Can't swap/move onto a target that's in the source group
+      if (sourceIds.includes(targetContentId)) return;
 
-      const sourcePos = sourceContent.position;
-      const targetPos = targetContent.position;
+      if (sourceIds.length === 1) {
+        // Single item swap: exchange positions
+        const swapResult = computeSingleItemSwap(sourceIds[0], targetContentId, contents);
+        if (!swapResult) return;
 
+        useContentStore.getState().reorderContents(swapResult.updated);
+        setSwapSourceContentIds([]);
+
+        try {
+          await updateContentsPositionsApi(libraryId, swapResult.positions);
+        } catch (error) {
+          console.error("Failed to persist content swap:", error);
+          useContentStore.getState().reorderContents(contents);
+        }
+        return;
+      }
+
+      // Multi-item group move: place all source items after the target
+      const sourceContents = sourceIds
+        .map((id) => contents.find((c) => c.id === id))
+        .filter((c): c is typeof c => c != null)
+        .sort((a, b) => a.position - b.position);
+
+      if (sourceContents.length === 0) return;
+
+      // Assign new positions: target stays, source items go after target, rest shift
+      const nonSourceIds = new Set(sourceIds);
+      const nonSourceItems = contents.filter((c) => !nonSourceIds.has(c.id)).sort((a, b) => a.position - b.position);
+
+      const rebuild: { id: number; position: number }[] = [];
+      let pos = 0;
+      for (const item of nonSourceItems) {
+        rebuild.push({ id: item.id, position: pos++ });
+        // After placing the target, insert all source items
+        if (item.id === targetContentId) {
+          for (const src of sourceContents) {
+            rebuild.push({ id: src.id, position: pos++ });
+          }
+        }
+      }
+
+      const positionMap = new Map(rebuild.map((r) => [r.id, r.position]));
       const updatedContents = contents.map((c) => {
-        if (c.id === sourceId) return { ...c, position: targetPos };
-        if (c.id === targetContentId) return { ...c, position: sourcePos };
-        return c;
+        const nextPos = positionMap.get(c.id);
+        return nextPos != null ? { ...c, position: nextPos } : c;
       });
-      useContentStore.getState().reorderContents(updatedContents);
 
-      setSwapSourceContentId(null);
+      const originalContents = contents;
+      useContentStore.getState().reorderContents(updatedContents);
+      setSwapSourceContentIds([]);
 
       try {
-        await updateContentsPositionsApi(libraryId, [
-          { id: sourceId, position: targetPos },
-          { id: targetContentId, position: sourcePos },
-        ]);
+        const changes = rebuild.filter((r) => {
+          const original = contents.find((c) => c.id === r.id);
+          return original && original.position !== r.position;
+        });
+        await updateContentsPositionsApi(libraryId, changes);
       } catch (error) {
-        console.error("Failed to persist content swap:", error);
-        // Rollback: restore original positions
-        useContentStore.getState().reorderContents(contents);
+        console.error("Failed to persist group move:", error);
+        useContentStore.getState().reorderContents(originalContents);
       }
     },
-    [swapSourceContentId, contents, libraryId, updateContentsPositionsApi],
+    [swapSourceContentIds, contents, libraryId, updateContentsPositionsApi],
   );
 
   const registerExternalDialog = useModalStore((state) => state.registerExternalDialog);
   const unregisterExternalDialog = useModalStore((state) => state.unregisterExternalDialog);
 
   useEffect(() => {
-    if (swapSourceContentId !== null) {
+    if (swapSourceContentIds.length > 0) {
       registerExternalDialog();
       return () => unregisterExternalDialog();
     }
-  }, [swapSourceContentId, registerExternalDialog, unregisterExternalDialog]);
+  }, [swapSourceContentIds, registerExternalDialog, unregisterExternalDialog]);
 
   // ============================================================
   // 渲染配置
@@ -1257,9 +1312,11 @@ export const ContentList: React.FC<ContentListProps> = ({
       onSaveAsNewContent: handleSaveAsNewContent,
       updatingStarIds,
       contentSortMode,
-      swapSourceContentId,
-      swapSourceIsStarred:
-        swapSourceContentId != null ? (contents.find((c) => c.id === swapSourceContentId)?.is_starred ?? null) : null,
+      swapSourceContentIds,
+      isSwapSourceStarred:
+        swapSourceContentIds.length === 1 ?
+          (contents.find((c) => c.id === swapSourceContentIds[0])?.is_starred ?? null)
+        : null,
       starredCount,
       nonStarredCount,
       onSwapActivate: handleSwapActivate,
@@ -1287,7 +1344,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       handleSaveAsNewContent,
       updatingStarIds,
       contentSortMode,
-      swapSourceContentId,
+      swapSourceContentIds,
       starredCount,
       nonStarredCount,
       handleSwapActivate,
