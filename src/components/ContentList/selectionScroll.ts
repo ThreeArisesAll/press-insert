@@ -76,8 +76,7 @@ export const resolveSelectionScrollRequest = ({
 /**
  * Resolve the exact scrollTop needed to fully reveal a rendered selected row.
  *
- * This complements the virtual-list index-based scroll heuristic by measuring
- * the real DOM box after render. It corrects drift from stale estimates,
+ * Measures the real DOM box after render to correct drift from stale estimates,
  * dynamic row size changes, and reorder/mount timing without re-scrolling rows
  * that are already acceptably visible.
  */
