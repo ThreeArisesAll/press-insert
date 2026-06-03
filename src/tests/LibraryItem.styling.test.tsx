@@ -5,11 +5,10 @@ import { LibraryItem } from "../components/LibraryItem";
 
 describe("LibraryItem styling", () => {
   // ============================================================
-  // 根元素无过渡动画（选择状态变化时无动画）
-  // 内部元素有过渡动画（hover 效果有动画）
+  // 所有元素无过渡动画（选择状态变化时无动画）
   // ============================================================
 
-  describe("root element has NO transitions (selection changes instant)", () => {
+  describe("all elements have NO transitions (selection changes instant)", () => {
     it("selected item does NOT have transition-color classes on root", () => {
       render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected onSelect={vi.fn()} />);
 
@@ -76,25 +75,18 @@ describe("LibraryItem styling", () => {
     });
   });
 
-  describe("inner content element HAS transitions for hover animation", () => {
+  describe("inner content element has NO transitions (selection changes instant)", () => {
     const getInnerContent = () => screen.getByRole("tab").firstElementChild;
 
-    it("selected item inner content HAS transition-color classes", () => {
+    it("selected item inner content does NOT have transition-color classes", () => {
       render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected onSelect={vi.fn()} />);
 
       const inner = getInnerContent();
-      expect(inner).toHaveClass("transition-colors", "duration-200");
+      expect(inner).not.toHaveClass("transition-colors", "duration-200");
       expect(inner).not.toHaveClass("hover:text-primary");
     });
 
-    it("selected item inner content does NOT change color on hover", () => {
-      render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected onSelect={vi.fn()} />);
-
-      const inner = getInnerContent();
-      expect(inner).not.toHaveClass("hover:text-primary");
-    });
-
-    it("unselected item inner content HAS transition-color classes", () => {
+    it("unselected item inner content HAS transition-color classes for hover animation", () => {
       render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected={false} onSelect={vi.fn()} />);
 
       const inner = getInnerContent();
@@ -115,7 +107,7 @@ describe("LibraryItem styling", () => {
       );
 
       const inner = getInnerContent();
-      expect(inner).toHaveClass("transition-colors", "duration-200");
+      expect(inner).not.toHaveClass("transition-colors", "duration-200");
       expect(inner).not.toHaveClass("hover:text-primary");
     });
   });
