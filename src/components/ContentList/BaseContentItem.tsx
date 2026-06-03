@@ -14,14 +14,14 @@ import { BaseContentItemBody } from "./ContentItemBody";
 import { Content } from "../../types";
 
 const getDefaultContainerClassName = (isSelected: boolean, contentType: Content["content_type"]): string => {
-  const base = "relative flex items-center rounded-l-lg rounded-r-none transition-colors duration-200 perfect-flat";
+  const base = "relative flex items-center rounded-l-lg rounded-r-none perfect-flat";
   const typeBorder =
     contentType === "text" ? "border-l-4 border-primary"
     : contentType === "image" ? "border-l-4 border-tertiary"
     : contentType === "video" ? "border-l-4 border-tertiary"
     : contentType === "audio" ? "border-l-4 border-tertiary"
     : "border-l-4 border-tertiary";
-  const surfaceState = isSelected ? "bg-secondary text-foreground" : "bg-surface hover:bg-surface/80";
+  const surfaceState = isSelected ? "bg-secondary text-foreground" : "bg-surface";
   return `${base} ${typeBorder} ${surfaceState}`.trim();
 };
 

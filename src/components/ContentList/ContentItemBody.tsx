@@ -921,8 +921,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               >
                 {content.is_starred ?
                   <StarFilled
-                    className={`w-4 h-4 ${
-                      isSelected ? "text-background group-hover:text-foreground" : "text-tertiary"
+                    className={`w-4 h-4 transition-colors duration-200 ${
+                      isSelected ?
+                        "text-background group-hover:text-foreground"
+                      : "text-tertiary group-hover:text-primary"
                     }`.trim()}
                   />
                 : <Star className="w-4 h-4" />}
