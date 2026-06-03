@@ -119,9 +119,9 @@ export const zh: I18nMessages = {
     unstarTooltip: "取消星标",
     toggleStarStatusTooltip: "切换星标状态",
     clickToEditRapidId: "点击编辑 Rapid ID",
-    swapPosition: "交换位置",
-    cancelSwap: "取消交换",
-    swapWith: "交换到",
+    swapPosition: "移动到",
+    cancelSwap: "取消移动",
+    swapWith: "移动到这里",
   },
 
   createContent: {
