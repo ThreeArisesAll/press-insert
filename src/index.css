@@ -342,11 +342,8 @@
   }
 }
 
-[data-content-id]:not([data-selected="true"]) {
-  transition: background-color 200ms ease;
-}
-
 [data-content-id]:not([data-selected="true"]):hover {
+  transition: background-color 200ms ease;
   background-color: hsl(var(--surface-variant) / 0.8);
 }
 
