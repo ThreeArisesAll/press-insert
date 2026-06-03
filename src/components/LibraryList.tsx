@@ -75,7 +75,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     selectedCustomLibraryIndex >= 0 &&
     selectedCustomLibraryIndex < customLibraries.length - 1;
 
-  const syncEdgeFades = useCallback(() => {
+  const syncEdgeFades = () => {
     const strip = listStripRef.current;
     if (!strip) {
       return;
@@ -88,7 +88,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     const { hideLeft, hideRight } = computeEdgeFadeVisibility(strip);
     setHideLeftEdgeFade(hideLeft);
     setHideRightEdgeFade(hideRight);
-  }, []);
+  };
 
   const handleListWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
     const strip = listStripRef.current;
@@ -110,18 +110,35 @@ export const LibraryList: React.FC<LibraryListProps> = ({
     event.preventDefault();
   }, []);
 
-  const listEdgeMaskStyle = useMemo(() => {
-    const left = !hideLeftEdgeFade ? "40px" : "0";
-    const right = !hideRightEdgeFade ? "40px" : "0";
-    return {
-      maskImage: `linear-gradient(to right, transparent, black ${left}, black calc(100% - ${right}), transparent)`,
-      WebkitMaskImage: `linear-gradient(to right, transparent, black ${left}, black calc(100% - ${right}), transparent)`,
-    };
-  }, [hideLeftEdgeFade, hideRightEdgeFade]);
-
   useEffect(() => {
+    const strip = listStripRef.current;
+    if (!strip) {
+      return;
+    }
+
     syncEdgeFades();
-  }, [libraries, syncEdgeFades]);
+
+    const handleStripScroll = () => syncEdgeFades();
+    const handleWindowResize = () => syncEdgeFades();
+
+    strip.addEventListener("scroll", handleStripScroll, { passive: true });
+    window.addEventListener("resize", handleWindowResize);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => syncEdgeFades());
+      resizeObserver.observe(strip);
+      if (strip.firstElementChild) {
+        resizeObserver.observe(strip.firstElementChild);
+      }
+    }
+
+    return () => {
+      strip.removeEventListener("scroll", handleStripScroll);
+      window.removeEventListener("resize", handleWindowResize);
+      resizeObserver?.disconnect();
+    };
+  }, [libraries]);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -147,41 +164,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
       window.cancelAnimationFrame(rafId);
       isScrollRafPendingRef.current = false;
     };
-  }, [selectedLibraryId, libraries, syncEdgeFades]);
-
-  useEffect(() => {
-    const strip = listStripRef.current;
-    if (!strip) {
-      return;
-    }
-
-    const handleStripScroll = () => {
-      syncEdgeFades();
-    };
-    const handleWindowResize = () => {
-      syncEdgeFades();
-    };
-
-    strip.addEventListener("scroll", handleStripScroll, { passive: true });
-    window.addEventListener("resize", handleWindowResize);
-
-    let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(() => {
-        syncEdgeFades();
-      });
-      resizeObserver.observe(strip);
-      if (strip.firstElementChild) {
-        resizeObserver.observe(strip.firstElementChild);
-      }
-    }
-
-    return () => {
-      strip.removeEventListener("scroll", handleStripScroll);
-      window.removeEventListener("resize", handleWindowResize);
-      resizeObserver?.disconnect();
-    };
-  }, [syncEdgeFades]);
+  }, [selectedLibraryId, libraries]);
 
   const handleToggleAllLibrariesMenu = useCallback(() => {
     setIsAllLibrariesMenuOpen((open) => !open);
@@ -201,10 +184,23 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   return (
     <div className="flex items-center gap-4">
       <div className="relative flex-1 min-w-0">
+        {!hideLeftEdgeFade && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 z-10"
+            style={{ background: "linear-gradient(to right, hsl(var(--surface)), transparent)" }}
+          />
+        )}
+        {!hideRightEdgeFade && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 z-10"
+            style={{ background: "linear-gradient(to left, hsl(var(--surface)), transparent)" }}
+          />
+        )}
         <div
           ref={listStripRef}
           className="flex-1 overflow-x-auto overflow-y-hidden scrollbar-hide h-10 flex items-center"
-          style={listEdgeMaskStyle}
           onWheel={handleListWheel}
         >
           <div className="flex items-center min-w-max rounded-md overflow-hidden">

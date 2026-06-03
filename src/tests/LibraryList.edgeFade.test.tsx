@@ -108,9 +108,12 @@ describe("LibraryList edge fade initial render", () => {
 
     // After syncEdgeFades runs with overflow and middle scroll position, both fades should be visible
     await waitFor(() => {
-      const style = listStrip.style;
-      expect(style.maskImage).toContain("40px");
-      expect(style.maskImage).toContain("calc(100% - 40px)");
+      const masks = container.querySelectorAll('[aria-hidden="true"]');
+      expect(masks.length).toBe(2);
+      const leftMask = container.querySelector(".left-0");
+      const rightMask = container.querySelector(".right-0");
+      expect(leftMask).not.toBeNull();
+      expect(rightMask).not.toBeNull();
     });
   });
 });
