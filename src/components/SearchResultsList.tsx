@@ -20,7 +20,7 @@ import {
 } from "../utils/moveSelection";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { getContents, updateContentsPositions } from "../api/tauri";
-import { useAppStore, useContentStore, useModalStore } from "../store";
+import { useAppStore, useContentSortMode, useContentStore, useModalStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { clearContentSelectionInStores, pruneSelectedContentIdsInStores } from "../store/selectedContentSync";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
@@ -64,6 +64,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   onSelectResult,
 }) => {
   const { t } = useI18n();
+  const contentSortMode = useContentSortMode();
   const inputMode = useAppStore((state) => state.inputMode);
   const updateContent = useContentStore((state) => state.updateContent);
   const updateAppContent = useAppStore((state) => state.updateContent);
@@ -605,7 +606,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                   starActionTargetContentIds={starActionTargetContentIds}
                   resolveStarActionLabel={resolveStarActionLabel}
                   onContextMenuOpen={handleContextMenuOpen}
-                  contentSortMode="manual"
+                  contentSortMode={contentSortMode}
                   swapSourceContentId={null}
                   swapSourceIsStarred={null}
                   starredCount={starredCount}
