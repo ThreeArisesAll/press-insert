@@ -248,7 +248,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               aria-label={t("libraryItem.rename")}
               onClick={() => onRenameLibrary(selectedLibraryId)}
               className="
-                h-10 px-2 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
               "
@@ -266,7 +266,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               onClick={() => onMoveLibraryLeft(selectedLibraryId)}
               disabled={!canMoveLibraryLeft}
               className={`
-                h-10 px-1.5 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
                 ${
@@ -289,7 +289,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               onClick={() => onMoveLibraryRight(selectedLibraryId)}
               disabled={!canMoveLibraryRight}
               className={`
-                h-10 px-1.5 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
                 ${
@@ -312,7 +312,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               onClick={onClearLibrary}
               disabled={isSelectedLibraryEmpty}
               className={`
-                h-10 px-1.5 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
                 ${
@@ -334,7 +334,7 @@ export const LibraryList: React.FC<LibraryListProps> = ({
               aria-label={t("libraryItem.delete")}
               onClick={() => onDeleteLibrary(selectedLibraryId)}
               className="
-                h-10 px-2 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-sm font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
               "
