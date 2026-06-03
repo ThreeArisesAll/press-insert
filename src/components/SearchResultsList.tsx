@@ -52,8 +52,6 @@ function getSearchResultRowHeight(content: Content): number {
   return isMediaWithPreview ? TEXT_ROW_HEIGHT * 2 + ROW_GAP : TEXT_ROW_HEIGHT;
 }
 
-const NOOP = () => {};
-
 export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   results,
   selectedContentId,
@@ -75,6 +73,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const openMoveContentModal = useModalStore((state) => state.openMoveContentModal);
   const openDeleteContentModal = useModalStore((state) => state.openDeleteContentModal);
   const [updatingStarIds, setUpdatingStarIds] = React.useState<Set<number>>(new Set());
+  const [swapSourceContentId, setSwapSourceContentId] = React.useState<number | null>(null);
   const resultsContainerRef = React.useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
   const activeScrollContainer = useResolvedElement(
@@ -115,6 +114,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   }, [results]);
   const starredCount = React.useMemo(() => results.filter((c) => c.is_starred).length, [results]);
   const nonStarredCount = React.useMemo(() => results.filter((c) => !c.is_starred).length, [results]);
+  const swapSourceIsStarred = React.useMemo(
+    () => (swapSourceContentId != null ? (contentById.get(swapSourceContentId)?.is_starred ?? null) : null),
+    [swapSourceContentId, contentById],
+  );
 
   const contentIdToIndex = React.useMemo(() => {
     const map = new Map<number, number>();
@@ -323,8 +326,52 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         updateContent(contentId, updates);
         updateAppContent(contentId, updates);
       },
-      onSwapActivate: NOOP,
-      onSwapExecute: NOOP,
+      onSwapActivate: (contentId: number) => {
+        setSwapSourceContentId((prev) => (prev === contentId ? null : contentId));
+      },
+      onSwapExecute: async (targetContentId: number) => {
+        const sourceId = swapSourceContentId;
+        if (sourceId == null || sourceId === targetContentId) return;
+
+        const sourceContent = contentById.get(sourceId);
+        const targetContent = contentById.get(targetContentId);
+        if (!sourceContent || !targetContent) return;
+
+        const sourcePos = sourceContent.position;
+        const targetPos = targetContent.position;
+
+        // Optimistic update in store
+        const appState = useAppStore.getState();
+        const currentContents = appState.contents;
+        const updatedContents = currentContents.map((c) => {
+          if (c.id === sourceId) return { ...c, position: targetPos };
+          if (c.id === targetContentId) return { ...c, position: sourcePos };
+          return c;
+        });
+        appState.setContents(updatedContents);
+
+        setSwapSourceContentId(null);
+
+        // Persist: group by library since results can span multiple libraries
+        try {
+          const sourceLibId = sourceContent.library_id;
+          const targetLibId = targetContent.library_id;
+          if (sourceLibId === targetLibId) {
+            await updateContentsPositions(sourceLibId, [
+              { id: sourceId, position: targetPos },
+              { id: targetContentId, position: sourcePos },
+            ]);
+          } else {
+            await Promise.all([
+              updateContentsPositions(sourceLibId, [{ id: sourceId, position: targetPos }]),
+              updateContentsPositions(targetLibId, [{ id: targetContentId, position: sourcePos }]),
+            ]);
+          }
+        } catch (error) {
+          console.error("Failed to persist content swap from search results:", error);
+          appState.setContents(currentContents);
+        }
+      },
     }),
     [
       contentById,
@@ -332,10 +379,21 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       openEditContentModal,
       openMoveContentModal,
       sortMode,
+      swapSourceContentId,
       updateAppContent,
       updateContent,
     ],
   );
+
+  const registerExternalDialog = useModalStore((state) => state.registerExternalDialog);
+  const unregisterExternalDialog = useModalStore((state) => state.unregisterExternalDialog);
+
+  React.useEffect(() => {
+    if (swapSourceContentId !== null) {
+      registerExternalDialog();
+      return () => unregisterExternalDialog();
+    }
+  }, [swapSourceContentId, registerExternalDialog, unregisterExternalDialog]);
 
   const handleContextMenuOpen = React.useCallback(
     (contentId: number) => {
@@ -418,9 +476,16 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
   const handleGlobalKeyDown = React.useCallback(
     (event: KeyboardEvent) => {
-      if (results.length === 0 || isAnyModalOpen()) {
+      if (results.length === 0) return;
+
+      if (event.key === "Escape" && swapSourceContentId !== null) {
+        event.preventDefault();
+        stopGlobalKeydownDispatch(event);
+        setSwapSourceContentId(null);
         return;
       }
+
+      if (isAnyModalOpen()) return;
 
       const target = event.target as HTMLElement | null;
       const isEditableTarget =
@@ -498,7 +563,15 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         }
       }
     },
-    [contentIdToIndex, isAnyModalOpen, onSelectResult, results, selectedContentId, openDeleteContentModal],
+    [
+      contentIdToIndex,
+      isAnyModalOpen,
+      onSelectResult,
+      results,
+      selectedContentId,
+      openDeleteContentModal,
+      swapSourceContentId,
+    ],
   );
 
   useGlobalKeydown(handleGlobalKeyDown, { priority: 20 });
@@ -581,6 +654,17 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                     containerClassName: ["cursor-pointer touch-none select-none gap-3 p-3", "h-full"].join(" "),
                     containerProps: {
                       onClick: (event: React.MouseEvent<HTMLDivElement>) => {
+                        if (swapSourceContentId !== null && swapSourceContentId !== content.id) {
+                          if (swapSourceIsStarred !== null && content.is_starred !== swapSourceIsStarred) {
+                            playSound("/sounds/cancel-1.mp3");
+                            return;
+                          }
+                          event.preventDefault();
+                          event.stopPropagation();
+                          void actions.onSwapExecute(content.id);
+                          return;
+                        }
+
                         if (event.currentTarget.getAttribute("data-suppress-next-row-click") === "true") {
                           event.currentTarget.removeAttribute("data-suppress-next-row-click");
                           event.preventDefault();
@@ -607,8 +691,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                   resolveStarActionLabel={resolveStarActionLabel}
                   onContextMenuOpen={handleContextMenuOpen}
                   contentSortMode={contentSortMode}
-                  swapSourceContentId={null}
-                  swapSourceIsStarred={null}
+                  swapSourceContentId={swapSourceContentId}
+                  swapSourceIsStarred={swapSourceIsStarred}
                   starredCount={starredCount}
                   nonStarredCount={nonStarredCount}
                 />

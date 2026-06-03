@@ -9,6 +9,7 @@
 
 import type { Content, AiEngineConfig } from "../../types";
 import type { TooltipProps } from "../Tooltip";
+import type { SortMode } from "../../utils/contentReorder";
 
 // ============================================================
 // 组件 Props 类型
@@ -66,7 +67,7 @@ export interface BaseContentItemProps {
   resolveStarActionLabel: (contentIds: number[]) => string;
   onAiOverlayVisibilityChange?: (open: boolean) => void;
   onContextMenuOpen?: (contentId: number) => number[];
-  contentSortMode: string;
+  contentSortMode: SortMode;
   swapSourceContentId: number | null;
   swapSourceIsStarred: boolean | null;
   starredCount: number;
@@ -107,7 +108,7 @@ export interface BaseContentItemBodyProps {
   resolveStarActionLabel: (contentIds: number[]) => string;
   onAiOverlayVisibilityChange?: (open: boolean) => void;
   onContextMenuOpen?: (contentId: number) => number[];
-  contentSortMode: string;
+  contentSortMode: SortMode;
   swapSourceContentId: number | null;
   swapSourceIsStarred: boolean | null;
   starredCount: number;
@@ -135,7 +136,7 @@ export interface VirtualizedRowProps {
   onContextMenuOpen?: (contentId: number) => number[];
   onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
   updatingStarIds: Set<number>;
-  contentSortMode: string;
+  contentSortMode: SortMode;
   swapSourceContentId: number | null;
   swapSourceIsStarred: boolean | null;
   starredCount: number;

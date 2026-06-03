@@ -71,7 +71,7 @@ function commonBodyProps() {
     showActionButtons: true,
     starActionTargetContentIds: [1],
     resolveStarActionLabel: () => "Star",
-    contentSortMode: "manual",
+    contentSortMode: "manual" as const,
     swapSourceContentId: null,
     starredCount: 2,
     nonStarredCount: 2,

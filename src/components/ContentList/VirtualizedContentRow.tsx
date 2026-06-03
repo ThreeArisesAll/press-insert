@@ -14,6 +14,7 @@ import type { VirtualizedRowProps } from "./types";
 import { BaseContentItem } from "./BaseContentItem";
 import { ROW_GAP } from "./constants";
 import { resolveStarToggleTargetContentIds } from "../../utils/starToggle";
+import { playSound } from "../../utils/sound";
 
 /**
  * VirtualizedContentRow 组件
@@ -64,6 +65,7 @@ export const VirtualizedContentRow = ({
   const handleSelect = (event: React.MouseEvent<HTMLDivElement>) => {
     if (swapSourceContentId !== null && swapSourceContentId !== content.id) {
       if (swapSourceIsStarred !== null && content.is_starred !== swapSourceIsStarred) {
+        playSound("/sounds/cancel-1.mp3");
         return;
       }
       return onSwapExecute(content.id);

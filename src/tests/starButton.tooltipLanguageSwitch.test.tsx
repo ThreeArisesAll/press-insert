@@ -87,7 +87,7 @@ function createCommonBodyProps(overrides?: {
     showActionButtons: true,
     starActionTargetContentIds: overrides?.starActionTargetContentIds ?? [1],
     resolveStarActionLabel: overrides?.resolveStarActionLabel ?? (() => "Star"),
-    contentSortMode: "manual",
+    contentSortMode: "manual" as const,
     swapSourceContentId: null,
     starredCount: 2,
     nonStarredCount: 2,
