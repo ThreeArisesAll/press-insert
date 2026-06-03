@@ -79,7 +79,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 | `src/`       | React + TypeScript 前端（components, hooks, store, api, utils, types） |
 | `src-tauri/` | Rust 后端（database, clipboard, shortcut, window 等模块）              |
 | `www/`       | 独立官网与支付站点                                                     |
-| `docs/`      | 产品文档（含 `i18n-glossary.md` 术语对照表）                               |
+| `docs/`      | 产品文档（含 `i18n-glossary.md` 术语对照表）                           |
 | `dist/`      | 构建输出                                                               |
 
 ---
@@ -151,7 +151,7 @@ useEffect(() => {
 
 ## Commit 规范
 
-- Conventional Commits：`feat(dnd):`, `fix(ui):`, `refactor:` 等。保持 scope 单一。
+- Conventional Commits：`fix(ui):`, `refactor:` 等。保持 scope 单一。
 
 ---
 
@@ -159,18 +159,18 @@ useEffect(() => {
 
 ### 同步追踪机制
 
-| 命令 | 用途 |
-|------|------|
+| 命令                       | 用途                 |
+| -------------------------- | -------------------- |
 | `npm run platform:compare` | 生成平台代码差异报告 |
-| `npm run platform:diff` | 仅生成平台 diff |
-| `npm run platform:report` | 生成进度报告 |
+| `npm run platform:diff`    | 仅生成平台 diff      |
+| `npm run platform:report`  | 生成进度报告         |
 
 ### 平台差异文件
 
-| 模块 | macOS | Windows |
-|------|-------|---------|
-| 快捷键触发 | `pi_trigger/unix_impl.rs` | `pi_trigger/windows_impl.rs` |
-| 依赖 | `objc`, `cocoa`, `rdev` | `clipboard-win`, `windows` crate |
+| 模块       | macOS                     | Windows                          |
+| ---------- | ------------------------- | -------------------------------- |
+| 快捷键触发 | `pi_trigger/unix_impl.rs` | `pi_trigger/windows_impl.rs`     |
+| 依赖       | `objc`, `cocoa`, `rdev`   | `clipboard-win`, `windows` crate |
 
 ### 同步检查清单
 

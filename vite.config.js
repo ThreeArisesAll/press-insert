@@ -8,13 +8,8 @@ function getManualChunk(id) {
 
   const packagePath = id.split("node_modules/")[1];
   const packageSegments = packagePath.split("/");
-  const packageName = packageSegments[0].startsWith("@")
-    ? `${packageSegments[0]}/${packageSegments[1]}`
-    : packageSegments[0];
-
-  if (packageName.startsWith("@dnd-kit/")) {
-    return "vendor-dnd";
-  }
+  const packageName =
+    packageSegments[0].startsWith("@") ? `${packageSegments[0]}/${packageSegments[1]}` : packageSegments[0];
 
   if (packageName.startsWith("@tauri-apps/")) {
     return "vendor-tauri";
@@ -47,11 +42,5 @@ export default defineConfig(async () => ({
       ignored: ["**/src-tauri/**"],
     },
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: getManualChunk,
-      },
-    },
-  },
+  build: { rollupOptions: { output: { manualChunks: getManualChunk } } },
 }));

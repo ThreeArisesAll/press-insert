@@ -105,9 +105,7 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 - `Vite`
 - `TypeScript`
 - `Zustand`
-- `@dnd-kit/*`
 - `@radix-ui/react-dialog`
-- `react-window`
 - `Vitest` + `Testing Library` + `happy-dom`
 
 ### Tauri backend

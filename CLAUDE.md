@@ -79,7 +79,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 | `src/`       | React + TypeScript 前端（components, hooks, store, api, utils, types） |
 | `src-tauri/` | Rust 后端（database, clipboard, shortcut, window 等模块）              |
 | `www/`       | 独立官网与支付站点                                                     |
-| `docs/`      | 产品文档（含 `i18n-glossary.md` 术语对照表）                               |
+| `docs/`      | 产品文档（含 `i18n-glossary.md` 术语对照表）                           |
 | `dist/`      | 构建输出                                                               |
 
 ---
@@ -151,7 +151,7 @@ useEffect(() => {
 
 ## Commit 规范
 
-- Conventional Commits：`feat(dnd):`, `fix(ui):`, `refactor:` 等。保持 scope 单一。
+- Conventional Commits：`fix(ui):`, `refactor:` 等。保持 scope 单一。
 
 ---
 

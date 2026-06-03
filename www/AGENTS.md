@@ -75,7 +75,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## Commit 规范
 
-- Conventional Commits：`feat(dnd):`, `fix(ui):`, `refactor:` 等。保持 scope 单一。
+- Conventional Commits：`fix(ui):`, `refactor:` 等。保持 scope 单一。
 
 ---
 
