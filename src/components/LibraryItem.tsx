@@ -35,7 +35,6 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
   const { t } = useI18n();
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (isDisabled) return;
     if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
       event.preventDefault();
       onSelect();
@@ -43,7 +42,6 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
   };
 
   const handleClick = () => {
-    if (isDisabled) return;
     onSelect();
   };
 

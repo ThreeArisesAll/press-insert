@@ -12,6 +12,10 @@ import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { act, fireEvent, render, screen } from "./testUtils";
 import { LibraryList, type Library as LibraryListItem } from "../components/LibraryList";
 import { useContentUiStore } from "../store/useContentStore";
+import { useNotificationStore } from "../store";
+
+const mockPlaySound = vi.fn();
+vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 
 class ResizeObserverMock {
   observe = vi.fn();
@@ -28,10 +32,12 @@ describe("LibraryList swap mode", () => {
 
   beforeEach(() => {
     vi.stubGlobal("ResizeObserver", ResizeObserverMock);
-    // Start with clean swap state
+    // Start with clean swap state and notifications
     act(() => {
       useContentUiStore.getState().clearSharedSwapContentIds();
+      useNotificationStore.getState().clear();
     });
+    mockPlaySound.mockClear();
   });
 
   afterEach(() => {
@@ -160,7 +166,7 @@ describe("LibraryList swap mode", () => {
       expect(onSelectLibrary).not.toHaveBeenCalled();
     });
 
-    it("does NOT call onMoveToLibrary or onSelectLibrary when clicking a disabled (source) library", () => {
+    it("shows error and plays cancel sound when clicking the disabled source library in swap mode", () => {
       const onMoveToLibrary = vi.fn();
       const onSelectLibrary = vi.fn();
 
@@ -182,6 +188,9 @@ describe("LibraryList swap mode", () => {
 
       expect(onMoveToLibrary).not.toHaveBeenCalled();
       expect(onSelectLibrary).not.toHaveBeenCalled();
+      expect(mockPlaySound).toHaveBeenCalledWith("/sounds/cancel-1.mp3");
+      expect(useNotificationStore.getState().notifications.length).toBeGreaterThan(0);
+      expect(useNotificationStore.getState().notifications[0].type).toBe("error");
     });
 
     it("calls onSelectLibrary in normal mode (no swap active)", () => {

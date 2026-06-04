@@ -135,13 +135,15 @@ describe("ContentItemBody swap button", () => {
   // Disabled state — verified via HTML disabled attribute
   // ============================================================
 
-  it("disables swap button when swap is pending and target is from different star group", () => {
+  it("applies visual disabled style when swap is pending and target is from different star group", () => {
     const { container } = renderSwapBody({
       content: createContent({ id: 2, is_starred: false }),
       swapSourceContentIds: [1],
       isSwapSourceStarred: true, // source is starred, target is not
     });
-    expect(getSwapButton(container)).toBeDisabled();
+    const btn = getSwapButton(container);
+    expect(btn).toBeInTheDocument();
+    expect(btn!.className).toContain("cursor-not-allowed");
   });
 
   // ============================================================
@@ -228,7 +230,7 @@ describe("ContentItemBody swap button", () => {
     expect(onSwapActivate).toHaveBeenCalledWith(1);
   });
 
-  it("does not call any handler when swap button is disabled due to cross-star-group constraint", () => {
+  it("shows visual disabled style and does not call handlers when swap is blocked by cross-star-group constraint", () => {
     const onSwapActivate = vi.fn();
     const onSwapExecute = vi.fn();
     const { container } = renderSwapBody({
@@ -240,9 +242,11 @@ describe("ContentItemBody swap button", () => {
     });
 
     const btn = getSwapButton(container);
-    expect(btn).toBeDisabled();
+    expect(btn).toBeInTheDocument();
+    expect(btn!.className).toContain("cursor-not-allowed");
 
-    // No callbacks should have been invoked
+    // Click the button — onClick fires notification but no swap callbacks
+    btn!.click();
     expect(onSwapActivate).not.toHaveBeenCalled();
     expect(onSwapExecute).not.toHaveBeenCalled();
   });

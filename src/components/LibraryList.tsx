@@ -13,7 +13,9 @@ import { LibraryItem } from "./LibraryItem";
 import { AllLibrariesDropdown } from "./LibraryList/AllLibrariesDropdown";
 import { Tooltip } from "./Tooltip";
 import { ArrowLeft, ArrowRight, Edit, Eraser, Plus, Trash } from "./icons";
+import { useNotificationStore } from "../store";
 import { useContentUiStore } from "../store/useContentStore";
+import { playSound } from "../utils/sound";
 import type { Library, LibraryListProps } from "./LibraryList/types";
 
 export type { Library, LibraryListProps };
@@ -175,12 +177,18 @@ export const LibraryList: React.FC<LibraryListProps> = ({
   const handleSelectWithSwap = useCallback(
     (libraryId: string) => {
       if (isSwapModeActive && onMoveToLibrary) {
+        // Clicking the source library in swap mode is invalid — show feedback
+        if (sharedSwapSourceLibraryId?.toString() === libraryId) {
+          playSound("/sounds/cancel-1.mp3");
+          useNotificationStore.getState().enqueue({ message: t("contentItem.swapSameLibraryDisabled"), type: "error" });
+          return;
+        }
         onMoveToLibrary(libraryId);
         return;
       }
       onSelectLibrary(libraryId);
     },
-    [isSwapModeActive, onMoveToLibrary, onSelectLibrary],
+    [isSwapModeActive, onMoveToLibrary, onSelectLibrary, sharedSwapSourceLibraryId, t],
   );
 
   const handleToggleAllLibrariesMenu = useCallback(() => {

@@ -26,6 +26,7 @@ import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { openExternalUrl } from "../../utils/externalLinks";
 import { smartTruncate, truncateNoteText } from "../../utils/textTruncation";
+import { playSound } from "../../utils/sound";
 import { ContentItemTooltip, ActionButtonTooltip } from "./TooltipComponents";
 import {
   CONTENT_PREVIEW_MAX_LENGTH,
@@ -1039,7 +1040,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   } ${swapDisabled ? "opacity-50 cursor-not-allowed" : ""}`.trim()}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (swapDisabled) return;
+                    if (swapDisabled) {
+                      playSound("/sounds/cancel-1.mp3");
+                      useNotificationStore
+                        .getState()
+                        .enqueue({ message: t("contentItem.swapCrossGroupDisabled"), type: "error" });
+                      return;
+                    }
                     if (isSwapPending && !isSwapSource) {
                       actions.onSwapExecute(content.id);
                     } else {
@@ -1047,7 +1054,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     }
                   }}
                   aria-label={t("contentItem.swapPosition")}
-                  disabled={swapDisabled}
                 >
                   <MapPin className="w-4 h-4" />
                 </button>

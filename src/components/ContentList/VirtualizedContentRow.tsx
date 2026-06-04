@@ -9,6 +9,8 @@
  * @module ContentList/VirtualizedContentRow
  */
 
+import { useI18n } from "../../i18n";
+import { useNotificationStore } from "../../store";
 import { RowComponentProps } from "react-window";
 import type { VirtualizedRowProps } from "./types";
 import { BaseContentItem } from "./BaseContentItem";
@@ -55,6 +57,7 @@ export const VirtualizedContentRow = ({
 }: RowComponentProps<VirtualizedRowProps>): React.ReactElement | null => {
   const content = sortedContents[index];
   if (!content) return null;
+  const { t } = useI18n();
 
   const isAiOverlayOpenOnRow = aiOverlayOpenContentId === content.id;
   const starActionTargetContentIds = resolveStarToggleTargetContentIds(content.id, selectedContentIds);
@@ -64,6 +67,7 @@ export const VirtualizedContentRow = ({
     if (swapSourceContentIds.length > 0 && !swapSourceContentIds.includes(content.id)) {
       if (isSwapSourceStarred !== null && content.is_starred !== isSwapSourceStarred) {
         playSound("/sounds/cancel-1.mp3");
+        useNotificationStore.getState().enqueue({ message: t("contentItem.swapCrossGroupDisabled"), type: "error" });
         return;
       }
       return onSwapExecute(content.id);

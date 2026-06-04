@@ -124,6 +124,8 @@ export const en = {
     swapPosition: "Swap position",
     cancelSwap: "Cancel swap",
     swapWith: "Swap with",
+    swapCrossGroupDisabled: "Cannot swap between starred and non-starred content",
+    swapSameLibraryDisabled: "Cannot move content to the same library",
   },
 
   createContent: {
