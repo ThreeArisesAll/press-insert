@@ -416,16 +416,26 @@ export function EditContentModal(): React.JSX.Element | null {
         return;
       }
 
+      const error = validateMediaFile(file, "image");
+      if (error) {
+        setFileTypeError(error);
+        e.target.value = "";
+        return;
+      }
+
       try {
         const savedPath = await savePageThumbnail(file);
         if (editingContentId) {
           await updateContentThumbnail(editingContentId, savedPath);
         }
         setThumbnailPath(savedPath);
+        setFileTypeError("");
+        e.target.value = "";
         useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         console.error("Failed to upload thumbnail:", message);
+        e.target.value = "";
         useNotificationStore
           .getState()
           .enqueue({ message: `${t("editContent.thumbnailFetchError")}: ${message}`, type: "error" });
