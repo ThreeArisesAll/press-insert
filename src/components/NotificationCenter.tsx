@@ -4,7 +4,7 @@ import { X } from "./icons";
 
 const notificationTypeStyles = {
   info: "bg-surface/90 border border-border/20 text-foreground",
-  error: "bg-destructive/90 border border-destructive text-foreground",
+  error: "bg-destructive/90 border border-destructive text-background",
 } as const;
 
 export function NotificationCenter() {
@@ -31,10 +31,10 @@ export function NotificationCenter() {
               <button
                 type="button"
                 onClick={() => dismiss(notification.id)}
-                className="rounded-full p-0.5 bg-black/10 hover:bg-black/50 dark:bg-white/10 dark:hover:bg-white/50 transition-colors duration-200 flex-shrink-0"
+                className="rounded-full mt-0.5 p-0.5 bg-black/20 hover:bg-black/50 dark:bg-white/20 dark:hover:bg-white/50 transition-colors duration-200 flex-shrink-0"
                 aria-label={t("notification.dismiss")}
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3 w-3" />
               </button>
             </div>
           </div>
