@@ -10,6 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
+use tokio::sync::Semaphore;
 
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -31,6 +32,15 @@ static CLIPBOARD_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// Cached clipboard library ID to avoid iterating all libraries on every save.
 static CLIPBOARD_LIBRARY_ID: OnceLock<i64> = OnceLock::new();
+
+/// Semaphore limiting concurrent clipboard screenshot tasks to prevent
+/// excessive webview instances when URLs are copied rapidly.
+static SCREENSHOT_SEMAPHORE: OnceLock<Semaphore> = OnceLock::new();
+const MAX_CONCURRENT_SCREENSHOTS: usize = 3;
+
+fn get_screenshot_semaphore() -> &'static Semaphore {
+    SCREENSHOT_SEMAPHORE.get_or_init(|| Semaphore::new(MAX_CONCURRENT_SCREENSHOTS))
+}
 
 /// Generate a unique filename for a clipboard item with the given extension.
 pub fn build_clipboard_filename(extension: &str) -> String {
@@ -127,9 +137,7 @@ pub fn save_content_static(
                 let url = crate::database::truncate_at_char_boundary(url, MAX_TEXT_LENGTH);
                 let content = db
                     .create_url_content_replacing_duplicates(lib_id, &url, &app_data_dir)
-                    .map_err(|e| {
-                        format!("Failed to save deduplicated clipboard URL: {}", e)
-                    })?;
+                    .map_err(|e| format!("Failed to save deduplicated clipboard URL: {}", e))?;
                 crate::database::enforce_library_item_limit_with_cleanup(
                     db,
                     lib_id,
@@ -137,17 +145,16 @@ pub fn save_content_static(
                 )?;
 
                 // Fire-and-forget: fetch page thumbnail in the background
+                // with concurrency control to limit hidden webview instances.
                 let app_handle = app_handle.clone();
                 let url_string = url.to_string();
                 let content_id = content.id;
                 tauri::async_runtime::spawn(async move {
+                    let _permit = get_screenshot_semaphore().acquire().await;
                     if let Err(e) =
                         fetch_clipboard_url_thumbnail(app_handle, url_string, content_id).await
                     {
-                        eprintln!(
-                            "[Clipboard] Failed to fetch URL thumbnail: {}",
-                            e
-                        );
+                        eprintln!("[Clipboard] Failed to fetch URL thumbnail: {}", e);
                     }
                 });
 

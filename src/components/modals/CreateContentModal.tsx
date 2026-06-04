@@ -164,6 +164,7 @@ async function fetchUrlThumbnail(contentId: number, url: string): Promise<void> 
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error("Failed to auto-fetch URL thumbnail:", message);
+    useNotificationStore.getState().enqueue({ message: `Failed to fetch page thumbnail: ${message}`, type: "error" });
   }
 }
 
@@ -524,10 +525,8 @@ export function CreateContentModal(): React.JSX.Element {
         }
 
         // Auto-fetch thumbnail for URL content
-        if (contentType === "url" && urlValue.trim() && isDesktopApp) {
-          fetchUrlThumbnail(newContent.id, urlValue.trim()).catch((error) => {
-            console.error("Auto-fetch thumbnail failed:", error);
-          });
+        if (contentType === "url" && isDesktopApp) {
+          fetchUrlThumbnail(newContent.id, urlValue.trim());
         }
 
         try {
