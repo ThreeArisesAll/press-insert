@@ -609,7 +609,7 @@ impl Database {
             "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
              FROM contents
              WHERE library_id = ?1 AND content_type = ?2 AND url_value = ?3
-             ORDER BY updated_at DESC LIMIT 1",
+             ORDER BY id DESC LIMIT 1",
         )?;
         let mut rows = stmt.query(params![library_id, ContentType::Url, url_value])?;
         match rows.next()? {

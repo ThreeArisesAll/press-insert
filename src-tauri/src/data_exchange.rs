@@ -304,9 +304,9 @@ struct ExportContent {
     position: i64,
     created_at: i64,
     updated_at: i64,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     url_value: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     thumbnail_path: Option<String>,
 }
 
