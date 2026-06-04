@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentStore, useAppStore, useNotificationStore } from "../../store";
-import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, GlobeIcon } from "../icons";
+import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, GlobeIcon, Refresh } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
@@ -16,6 +16,7 @@ import { resolveImageSrc } from "../../utils/imageSrc";
 import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../../api/tauri";
 import { formatTagsInput, parseTagsInput } from "../../utils/tags";
 import { useI18n } from "../../i18n";
+import { Tooltip } from "../Tooltip";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
 import { validateMediaFile } from "../../utils/contentImage";
 import { playSound } from "../../utils/sound";
@@ -957,23 +958,26 @@ export function EditContentModal(): React.JSX.Element | null {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("editContent.urlLabel")}</p>
-                  <input
-                    type="url"
-                    value={urlValue}
-                    onChange={(e) => setUrlValue(e.target.value)}
-                    placeholder={t("editContent.urlPlaceholder")}
-                    className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleFetchThumbnail}
-                    disabled={!isUrlValid || isFetchingThumbnail}
-                    className="px-4 py-2 rounded-xl bg-surface text-sm text-foreground transition-colors duration-200 hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {isFetchingThumbnail ? t("editContent.fetchingThumbnail") : t("editContent.fetchThumbnail")}
-                  </button>
+                  <div className="relative">
+                    <input
+                      type="url"
+                      value={urlValue}
+                      onChange={(e) => setUrlValue(e.target.value)}
+                      placeholder={t("editContent.urlPlaceholder")}
+                      className="w-full p-4 pr-12 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+                    />
+                    <Tooltip content={t("editContent.fetchThumbnail")}>
+                      <button
+                        type="button"
+                        onClick={handleFetchThumbnail}
+                        disabled={!isUrlValid || isFetchingThumbnail}
+                        className="absolute top-1/2 -translate-y-1/2 right-3 rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                        aria-label={t("editContent.fetchThumbnail")}
+                      >
+                        <Refresh className="h-4 w-4" />
+                      </button>
+                    </Tooltip>
+                  </div>
                 </div>
                 {thumbnailPath && (
                   <div className="space-y-2">
