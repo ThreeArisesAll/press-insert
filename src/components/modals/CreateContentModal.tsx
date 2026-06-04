@@ -43,14 +43,14 @@ type CreateContentInput = {
 
 type PersistedPaths = { imagePath: string | null; videoPath: string | null; audioPath: string | null };
 
-type TabConfig = { type: ContentType; label: string; Icon: typeof Type; className: string };
+type TabConfig = { type: ContentType; Icon: typeof Type };
 
 const CONTENT_TYPE_TABS: TabConfig[] = [
-  { type: "text", label: "Text", Icon: Type, className: "rounded-l-xl" },
-  { type: "image", label: "Image", Icon: ImageIcon, className: "" },
-  { type: "video", label: "Video", Icon: VideoIcon, className: "" },
-  { type: "audio", label: "Audio", Icon: AudioIcon, className: "" },
-  { type: "url", label: "URL", Icon: LinkIcon, className: "rounded-r-xl" },
+  { type: "text", Icon: Type },
+  { type: "image", Icon: ImageIcon },
+  { type: "video", Icon: VideoIcon },
+  { type: "audio", Icon: AudioIcon },
+  { type: "url", Icon: LinkIcon },
 ];
 
 function clearFileInput(ref: React.RefObject<HTMLInputElement>): void {
@@ -637,7 +637,7 @@ export function CreateContentModal(): React.JSX.Element {
     );
   } else if (contentType === "url") {
     contentFields = (
-      <div className="space-y-2.5">
+      <div className="space-y-4">
         <input
           type="url"
           value={urlValue}
@@ -840,15 +840,14 @@ export function CreateContentModal(): React.JSX.Element {
           </ModalActions>
         }
       >
-        <div className="flex">
-          {CONTENT_TYPE_TABS.map(({ type, label, Icon, className }) => (
+        <div className="grid grid-cols-5 overflow-hidden rounded-xl">
+          {CONTENT_TYPE_TABS.map(({ type, Icon }) => (
             <button
               key={type}
               type="button"
               onClick={() => setContentType(type)}
               className={[
-                "flex-1 flex items-center justify-center gap-1.5 p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-sm font-bold",
-                className,
+                "flex items-center justify-center gap-1.5 p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-sm font-bold",
                 contentType === type ? "bg-primary" : "bg-surface hover:bg-surface-variant",
               ]
                 .filter(Boolean)
