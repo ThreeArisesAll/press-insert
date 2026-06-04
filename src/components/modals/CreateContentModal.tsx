@@ -2,7 +2,6 @@ import React, { useState, useRef, useCallback, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentStore, useLibraryStore, useAppStore } from "../../store";
 import { setSelectedContentIdInStores } from "../../store/selectedContentSync";
-import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, Link as LinkIcon } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
@@ -43,14 +42,14 @@ type CreateContentInput = {
 
 type PersistedPaths = { imagePath: string | null; videoPath: string | null; audioPath: string | null };
 
-type TabConfig = { type: ContentType; Icon: typeof Type };
+type TabConfig = { type: ContentType };
 
 const CONTENT_TYPE_TABS: TabConfig[] = [
-  { type: "text", Icon: Type },
-  { type: "image", Icon: ImageIcon },
-  { type: "video", Icon: VideoIcon },
-  { type: "audio", Icon: AudioIcon },
-  { type: "url", Icon: LinkIcon },
+  { type: "text" },
+  { type: "image" },
+  { type: "video" },
+  { type: "audio" },
+  { type: "url" },
 ];
 
 function clearFileInput(ref: React.RefObject<HTMLInputElement>): void {
@@ -841,19 +840,18 @@ export function CreateContentModal(): React.JSX.Element {
         }
       >
         <div className="grid grid-cols-5 overflow-hidden rounded-xl">
-          {CONTENT_TYPE_TABS.map(({ type, Icon }) => (
+          {CONTENT_TYPE_TABS.map(({ type }) => (
             <button
               key={type}
               type="button"
               onClick={() => setContentType(type)}
               className={[
-                "flex items-center justify-center gap-1.5 p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-sm font-bold",
+                "flex items-center justify-center p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-sm font-bold",
                 contentType === type ? "bg-primary" : "bg-surface hover:bg-surface-variant",
               ]
                 .filter(Boolean)
                 .join(" ")}
             >
-              <Icon className="w-4 h-4" />
               <span>{contentTypeLabels[type]}</span>
             </button>
           ))}
