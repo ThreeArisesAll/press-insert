@@ -112,6 +112,7 @@ fn resolve_content_media_paths(
         image_path,
         video_path,
         audio_path,
+        thumbnail_path: None,
     })
 }
 

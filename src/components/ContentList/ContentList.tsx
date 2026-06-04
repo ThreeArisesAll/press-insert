@@ -1298,6 +1298,14 @@ export const ContentList: React.FC<ContentListProps> = ({
     }
   }, [swapSourceContentIds, registerExternalDialog, unregisterExternalDialog]);
 
+  // Clear swap state when sort mode changes — if the user switches sort mode
+  // while in swap mode, the visual order changes, making swap positions invalid.
+  useEffect(() => {
+    if (swapSourceContentIds.length > 0) {
+      setSwapSourceContentIds([]);
+    }
+  }, [contentSortMode]);
+
   // Sync from shared store back to local state when swap mode is ended externally
   // (e.g., via cross-library move in LibraryList). Without this, ContentList
   // would remain in swap mode with stale local swapSourceContentIds, preventing

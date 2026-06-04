@@ -80,7 +80,7 @@ pub(in crate::data_exchange) fn build_export_payload(
     for (library_id, library_name, position, created_at, updated_at) in library_rows {
         let mut content_stmt = conn
             .prepare(
-                "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
+                "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
                  FROM contents
                  WHERE library_id = ?1
                  ORDER BY position ASC, id ASC",
@@ -102,6 +102,8 @@ pub(in crate::data_exchange) fn build_export_payload(
                     row.get::<_, i64>(9)?,
                     row.get::<_, i64>(10)?,
                     row.get::<_, i64>(11)?,
+                    row.get::<_, Option<String>>(12)?,
+                    row.get::<_, Option<String>>(13)?,
                 ))
             })
             .map_err(|e| format!("Failed to query contents for '{}': {}", library_name, e))?
@@ -122,6 +124,8 @@ pub(in crate::data_exchange) fn build_export_payload(
             c_position,
             c_created,
             c_updated,
+            url_value,
+            thumbnail_path,
         ) in rows
         {
             let tags = parse_db_tags(tags_json.as_deref());
@@ -256,6 +260,8 @@ pub(in crate::data_exchange) fn build_export_payload(
                 position: c_position,
                 created_at: c_created,
                 updated_at: c_updated,
+                url_value,
+                thumbnail_path,
             });
         }
 

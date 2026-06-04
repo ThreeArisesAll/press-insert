@@ -110,6 +110,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                     "text" => contents.push(NormalizedContent {
                         content_type: ContentType::Text,
                         text_value: content.text_value,
+                        url_value: None,
+                        thumbnail_path: None,
                         note_text: content.note_text,
                         tags: crate::database::normalize_tags(&content.tags).tags,
                         image: None,
@@ -131,6 +133,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         contents.push(NormalizedContent {
                             content_type: ContentType::Image,
                             text_value: None,
+                            url_value: None,
+                            thumbnail_path: None,
                             note_text: content.note_text,
                             tags: crate::database::normalize_tags(&content.tags).tags,
                             image: Some(decoded),
@@ -153,6 +157,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         contents.push(NormalizedContent {
                             content_type: ContentType::Video,
                             text_value: None,
+                            url_value: None,
+                            thumbnail_path: None,
                             note_text: content.note_text,
                             tags: crate::database::normalize_tags(&content.tags).tags,
                             image: None,
@@ -175,6 +181,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         contents.push(NormalizedContent {
                             content_type: ContentType::Audio,
                             text_value: None,
+                            url_value: None,
+                            thumbnail_path: None,
                             note_text: content.note_text,
                             tags: crate::database::normalize_tags(&content.tags).tags,
                             image: None,
@@ -186,6 +194,21 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                             updated_at: Some(content.updated_at),
                         });
                     }
+                    "url" => contents.push(NormalizedContent {
+                        content_type: ContentType::Url,
+                        text_value: None,
+                        url_value: content.url_value,
+                        note_text: content.note_text,
+                        tags: crate::database::normalize_tags(&content.tags).tags,
+                        image: None,
+                        video: None,
+                        audio: None,
+                        thumbnail_path: content.thumbnail_path,
+                        is_starred: content.is_starred,
+                        position: content.position,
+                        created_at: Some(content.created_at),
+                        updated_at: Some(content.updated_at),
+                    }),
                     other => {
                         return Err(format!(
                             "Unsupported content type '{}' at library {}, content {}",
@@ -232,6 +255,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                     "text" => contents.push(NormalizedContent {
                         content_type: ContentType::Text,
                         text_value: content.text_value,
+                        url_value: None,
+                        thumbnail_path: None,
                         note_text: content.note_text,
                         tags: crate::database::normalize_tags(&content.tags).tags,
                         image: None,
@@ -263,6 +288,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         contents.push(NormalizedContent {
                             content_type: ContentType::Image,
                             text_value: None,
+                            url_value: None,
+                            thumbnail_path: None,
                             note_text: content.note_text,
                             tags: crate::database::normalize_tags(&content.tags).tags,
                             image: Some(decoded),
@@ -295,6 +322,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         contents.push(NormalizedContent {
                             content_type: ContentType::Video,
                             text_value: None,
+                            url_value: None,
+                            thumbnail_path: None,
                             note_text: content.note_text,
                             tags: crate::database::normalize_tags(&content.tags).tags,
                             image: None,
@@ -327,6 +356,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         contents.push(NormalizedContent {
                             content_type: ContentType::Audio,
                             text_value: None,
+                            url_value: None,
+                            thumbnail_path: None,
                             note_text: content.note_text,
                             tags: crate::database::normalize_tags(&content.tags).tags,
                             image: None,

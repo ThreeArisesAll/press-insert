@@ -53,7 +53,7 @@ pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedCont
         }
         ContentType::Url => {
             let url_part = content
-                .text_value
+                .url_value
                 .as_deref()
                 .unwrap_or_default()
                 .trim()
@@ -75,8 +75,8 @@ pub(in crate::data_exchange) fn insert_content_row(
     tx.execute(
         "INSERT INTO contents (
             rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, content_fingerprint,
-            is_starred, position, created_at, updated_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+            is_starred, position, created_at, updated_at, url_value, thumbnail_path
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
         params![
             meta.rapid_id,
             library_id,
@@ -112,6 +112,16 @@ pub(in crate::data_exchange) fn insert_content_row(
             meta.position,
             content.created_at.unwrap_or(meta.now),
             content.updated_at.unwrap_or(meta.now),
+            if content.content_type == ContentType::Url {
+                content.url_value.clone()
+            } else {
+                None
+            },
+            if content.content_type == ContentType::Url {
+                paths.thumbnail_path
+            } else {
+                None
+            },
         ],
     )
     .map_err(|e| format!("Failed to insert imported content: {}", e))?;
@@ -223,6 +233,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                     image_path,
                     video_path,
                     audio_path,
+                    thumbnail_path: None,
                 },
             });
     }

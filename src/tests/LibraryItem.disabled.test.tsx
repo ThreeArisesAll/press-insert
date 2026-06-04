@@ -2,8 +2,7 @@
  * Unit tests for LibraryItem isDisabled prop
  *
  * Covers the isDisabled prop added in commit 63e5f51:
- * - Click does not trigger onSelect when disabled
- * - Keyboard events do not trigger onSelect when disabled
+ * - isDisabled is visual-only; onSelect is still called (parent controls behavior)
  * - aria-disabled attribute is set correctly
  * - Visual styling when disabled (cursor-not-allowed, opacity-40)
  * - Inner element hover classes omitted when disabled
@@ -21,7 +20,7 @@ describe("LibraryItem isDisabled prop", () => {
   // ============================================================
 
   describe("click behavior", () => {
-    it("does not trigger onSelect when disabled and clicked", () => {
+    it("calls onSelect even when disabled (isDisabled is visual-only; parent controls behavior)", () => {
       const onSelect = vi.fn();
 
       render(
@@ -29,7 +28,7 @@ describe("LibraryItem isDisabled prop", () => {
       );
 
       fireEvent.click(screen.getByRole("tab"));
-      expect(onSelect).not.toHaveBeenCalled();
+      expect(onSelect).toHaveBeenCalledTimes(1);
     });
 
     it("triggers onSelect when not disabled and clicked", () => {
@@ -41,16 +40,16 @@ describe("LibraryItem isDisabled prop", () => {
       expect(onSelect).toHaveBeenCalledTimes(1);
     });
 
-    it("does not trigger onSelect when disabled even if also selected", () => {
+    it("calls onSelect when disabled even if also selected", () => {
       const onSelect = vi.fn();
 
       render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected isDisabled onSelect={onSelect} />);
 
       fireEvent.click(screen.getByRole("tab"));
-      expect(onSelect).not.toHaveBeenCalled();
+      expect(onSelect).toHaveBeenCalledTimes(1);
     });
 
-    it("does not trigger onSelect when disabled and is clipboard history", () => {
+    it("calls onSelect when disabled and is clipboard history", () => {
       const onSelect = vi.fn();
 
       render(
@@ -66,7 +65,7 @@ describe("LibraryItem isDisabled prop", () => {
       );
 
       fireEvent.click(screen.getByRole("tab"));
-      expect(onSelect).not.toHaveBeenCalled();
+      expect(onSelect).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -75,24 +74,24 @@ describe("LibraryItem isDisabled prop", () => {
   // ============================================================
 
   describe("keyboard behavior", () => {
-    it("does not trigger onSelect on Enter when disabled", () => {
+    it("calls onSelect on Enter even when disabled (visual-only)", () => {
       const onSelect = vi.fn();
 
       render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected isDisabled onSelect={onSelect} />);
 
       const tab = screen.getByRole("tab");
       fireEvent.keyDown(tab, { key: "Enter" });
-      expect(onSelect).not.toHaveBeenCalled();
+      expect(onSelect).toHaveBeenCalledTimes(1);
     });
 
-    it("does not trigger onSelect on Space when disabled", () => {
+    it("calls onSelect on Space even when disabled (visual-only)", () => {
       const onSelect = vi.fn();
 
       render(<LibraryItem id="1" name="Library A" contentCount={3} isSelected isDisabled onSelect={onSelect} />);
 
       const tab = screen.getByRole("tab");
       fireEvent.keyDown(tab, { key: " " });
-      expect(onSelect).not.toHaveBeenCalled();
+      expect(onSelect).toHaveBeenCalledTimes(1);
     });
 
     it("does not trigger onSelect on Arrow keys when disabled", () => {

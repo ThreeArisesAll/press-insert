@@ -114,6 +114,7 @@ struct ContentMediaPaths {
     image_path: Option<String>,
     video_path: Option<String>,
     audio_path: Option<String>,
+    thumbnail_path: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -303,6 +304,10 @@ struct ExportContent {
     position: i64,
     created_at: i64,
     updated_at: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    url_value: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    thumbnail_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -402,6 +407,8 @@ struct NormalizedLibrary {
 struct NormalizedContent {
     content_type: ContentType,
     text_value: Option<String>,
+    url_value: Option<String>,
+    thumbnail_path: Option<String>,
     note_text: Option<String>,
     tags: Vec<String>,
     image: Option<NormalizedImage>,
@@ -871,6 +878,8 @@ mod tests {
         let base = NormalizedContent {
             content_type: ContentType::Text,
             text_value: Some("hello".to_string()),
+            url_value: None,
+            thumbnail_path: None,
             note_text: None,
             tags: vec!["work".to_string()],
             image: None,
@@ -897,6 +906,8 @@ mod tests {
         let base = NormalizedContent {
             content_type: ContentType::Text,
             text_value: Some("hello".to_string()),
+            url_value: None,
+            thumbnail_path: None,
             note_text: None,
             tags: vec!["work".to_string()],
             image: None,
@@ -999,6 +1010,8 @@ mod tests {
                 contents: vec![NormalizedContent {
                     content_type: ContentType::Text,
                     text_value: Some("hello".to_string()),
+                    url_value: None,
+                    thumbnail_path: None,
                     note_text: Some(oversized_note),
                     tags: vec![],
                     image: None,

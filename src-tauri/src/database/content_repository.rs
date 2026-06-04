@@ -602,6 +602,42 @@ impl Database {
         contents.collect()
     }
 
+    /// Find a URL content by its url_value, returning the latest matching content.
+    /// Returns None if no matching content exists.
+    pub fn find_url_content(&self, library_id: i64, url_value: &str) -> SqliteResult<Option<Content>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
+             FROM contents
+             WHERE library_id = ?1 AND content_type = ?2 AND url_value = ?3
+             ORDER BY updated_at DESC LIMIT 1",
+        )?;
+        let mut rows = stmt.query(params![library_id, ContentType::Url, url_value])?;
+        match rows.next()? {
+            Some(row) => Ok(Some(Content {
+                id: row.get(0)?,
+                rapid_id: row.get(1)?,
+                library_id: row.get(2)?,
+                content_type: row.get(3)?,
+                text_value: row.get(4)?,
+                image_path: row.get(5)?,
+                video_path: row.get(6)?,
+                audio_path: row.get(7)?,
+                note_text: row.get(8)?,
+                tags: parse_tags_json(
+                    &row.get::<_, Option<String>>(9)?
+                        .unwrap_or_else(|| "[]".to_string()),
+                ),
+                is_starred: row.get::<_, i32>(10)? == 1,
+                position: row.get(11)?,
+                created_at: row.get(12)?,
+                updated_at: row.get(13)?,
+                url_value: row.get(14)?,
+                thumbnail_path: row.get(15)?,
+            })),
+            None => Ok(None),
+        }
+    }
+
     pub fn get_content(&self, id: i64) -> SqliteResult<Content> {
         self.conn.query_row(
             "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
@@ -2017,6 +2053,16 @@ pub async fn get_contents_bulk(
     crate::database::with_database(&app_handle, |db| {
         db.get_contents_bulk(&input.library_ids)
             .map_err(|error| format!("Failed to get contents in bulk: {}", error))
+    })
+}
+
+/// Find a URL content by its url_value in a specific library, returning the
+/// latest matching content. Used to resolve stale content_ids in fire-and-forget
+/// clipboard thumbnail tasks after content deduplication.
+pub fn find_url_content(app_handle: &AppHandle, library_id: i64, url_value: &str) -> Result<Option<Content>, String> {
+    crate::database::with_database(app_handle, |db| {
+        db.find_url_content(library_id, url_value)
+            .map_err(|e| format!("Failed to find URL content: {}", e))
     })
 }
 

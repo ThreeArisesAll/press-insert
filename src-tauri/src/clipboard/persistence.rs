@@ -135,7 +135,7 @@ pub fn save_content_static(
             }
             ClipboardContent::Url(ref url) => {
                 let url = crate::database::truncate_at_char_boundary(url, MAX_TEXT_LENGTH);
-                let content = db
+                let _content = db
                     .create_url_content_replacing_duplicates(lib_id, &url, &app_data_dir)
                     .map_err(|e| format!("Failed to save deduplicated clipboard URL: {}", e))?;
                 crate::database::enforce_library_item_limit_with_cleanup(
@@ -148,11 +148,11 @@ pub fn save_content_static(
                 // with concurrency control to limit hidden webview instances.
                 let app_handle = app_handle.clone();
                 let url_string = url.to_string();
-                let content_id = content.id;
+                let library_id = lib_id;
                 tauri::async_runtime::spawn(async move {
                     let _permit = get_screenshot_semaphore().acquire().await;
                     if let Err(e) =
-                        fetch_clipboard_url_thumbnail(app_handle, url_string, content_id).await
+                        fetch_clipboard_url_thumbnail(app_handle, url_string, library_id).await
                     {
                         eprintln!("[Clipboard] Failed to fetch URL thumbnail: {}", e);
                     }
@@ -259,11 +259,25 @@ pub fn save_content_static(
 ///
 /// Spawned as a fire-and-forget task after clipboard URL persistence to avoid
 /// blocking the clipboard monitoring loop.
+///
+/// Re-queries the content_id from the database after acquiring the semaphore
+/// to guard against the race where the content is replaced by a duplicate
+/// paste while waiting for the semaphore or screenshot.
 async fn fetch_clipboard_url_thumbnail(
     app_handle: tauri::AppHandle,
     url: String,
-    content_id: i64,
+    library_id: i64,
 ) -> Result<(), String> {
+    // Re-query the latest content_id for this URL/library pair. The original
+    // content_id may be stale if create_url_content_replacing_duplicates
+    // replaced the content while we were waiting for the semaphore.
+    let content = crate::database::content_repository::find_url_content(
+        &app_handle,
+        library_id,
+        &url,
+    )?
+    .ok_or_else(|| format!("URL content not found for: {}", url))?;
+
     let screenshot = screenshot::capture_page_screenshot(
         app_handle.clone(),
         CapturePageScreenshotInput {
@@ -286,7 +300,7 @@ async fn fetch_clipboard_url_thumbnail(
     crate::database::update_content_thumbnail(
         app_handle,
         UpdateContentThumbnailInput {
-            id: content_id,
+            id: content.id,
             thumbnail_path: Some(thumbnail_path),
         },
     )

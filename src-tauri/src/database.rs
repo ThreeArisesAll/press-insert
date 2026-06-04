@@ -10,7 +10,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
 mod bootstrap;
-mod content_repository;
+pub(crate) mod content_repository;
 mod library_repository;
 mod license_repository;
 mod media_store;

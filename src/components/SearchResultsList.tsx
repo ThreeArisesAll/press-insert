@@ -401,7 +401,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           return;
         }
 
-        // Multi-item group move: place all source items after the target
+        // Multi-item group move: place all source items after the target.
+        // Process each source library independently to avoid cross-library position contamination.
         const sourceContents = sourceIds
           .map((id) => allContents.find((c) => c.id === id))
           .filter((c): c is typeof c => c != null)
@@ -410,25 +411,53 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         if (sourceContents.length === 0) return;
 
         const nonSourceIds = new Set(sourceIds);
-        const nonSourceItems = allContents
-          .filter((c) => !nonSourceIds.has(c.id))
-          .sort((a, b) => a.position - b.position);
+        const sourceByLibrary = new Map<number, typeof sourceContents>();
+        for (const src of sourceContents) {
+          const group = sourceByLibrary.get(src.library_id) || [];
+          group.push(src);
+          sourceByLibrary.set(src.library_id, group);
+        }
 
-        const rebuild: { id: number; position: number }[] = [];
-        let pos = 0;
-        for (const item of nonSourceItems) {
-          rebuild.push({ id: item.id, position: pos++ });
-          if (item.id === targetContentId) {
-            for (const src of sourceContents) {
-              rebuild.push({ id: src.id, position: pos++ });
+        // Look up target in allContents (not just contentById) so we have
+        // position data even if the target is not in the current search results.
+        const targetInAllContents = allContents.find((c) => c.id === targetContentId);
+        if (!targetInAllContents) return;
+
+        const targetLibraryId = targetInAllContents.library_id;
+        let updatedScoped: Content[] | undefined;
+
+        for (const [sourceLibId, libSourceContents] of sourceByLibrary) {
+          const scopedContents = allContents.filter((c) => c.library_id === sourceLibId);
+          const libNonSourceItems = scopedContents
+            .filter((c) => !nonSourceIds.has(c.id))
+            .sort((a, b) => a.position - b.position);
+
+          const rebuild: { id: number; position: number }[] = [];
+          let pos = 0;
+          for (const item of libNonSourceItems) {
+            rebuild.push({ id: item.id, position: pos++ });
+            // Insert source items after the target when processing the target's library
+            if (sourceLibId === targetLibraryId && item.id === targetContentId) {
+              for (const src of libSourceContents) {
+                rebuild.push({ id: src.id, position: pos++ });
+              }
+            }
+          }
+
+          for (const r of rebuild) {
+            const original = allContents.find((c) => c.id === r.id);
+            if (original) {
+              if (!updatedScoped) updatedScoped = [];
+              updatedScoped.push({ ...original, position: r.position });
             }
           }
         }
 
-        const positionMap = new Map(rebuild.map((r) => [r.id, r.position]));
+        if (!updatedScoped) return;
+
         const updatedContents = allContents.map((c) => {
-          const nextPos = positionMap.get(c.id);
-          return nextPos != null ? { ...c, position: nextPos } : c;
+          const next = updatedScoped!.find((u) => u.id === c.id);
+          return next || c;
         });
 
         const originalContents = allContents;
@@ -438,11 +467,11 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
         try {
           const libraries = new Map<number, { id: number; position: number }[]>();
-          for (const r of rebuild) {
-            const original = allContents.find((c) => c.id === r.id);
-            if (!original || original.position === r.position) continue;
+          for (const u of updatedScoped) {
+            const original = allContents.find((c) => c.id === u.id);
+            if (!original || original.position === u.position) continue;
             const lib = libraries.get(original.library_id) || [];
-            lib.push(r);
+            lib.push({ id: u.id, position: u.position });
             libraries.set(original.library_id, lib);
           }
           await Promise.all(
@@ -476,6 +505,14 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       return () => unregisterExternalDialog();
     }
   }, [swapSourceContentIds, registerExternalDialog, unregisterExternalDialog]);
+
+  // Clear swap state when sort mode changes — if the user switches sort mode
+  // while in swap mode, the visual order changes, making swap positions invalid.
+  React.useEffect(() => {
+    if (swapSourceContentIds.length > 0) {
+      setSwapSourceContentIds([]);
+    }
+  }, [contentSortMode]);
 
   // Sync from shared store back to local state when swap mode is ended externally
   // (e.g., via cross-library move in LibraryList). Without this, SearchResultsList

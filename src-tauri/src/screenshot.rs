@@ -46,6 +46,18 @@ pub async fn capture_page_screenshot(
     input: CapturePageScreenshotInput,
 ) -> Result<CapturePageScreenshotResult, String> {
     let url = input.url;
+
+    // Security: restrict to http/https only to prevent SSRF attacks and
+    // local file access via file://, data://, javascript://, etc.
+    let is_allowed_scheme =
+        url.starts_with("http://") || url.starts_with("https://");
+    if !is_allowed_scheme {
+        return Err(format!(
+            "URL scheme not allowed. Only http:// and https:// are supported, got '{}'",
+            url
+        ));
+    }
+
     let width = input.width.unwrap_or(SCREENSHOT_WIDTH);
     let height = input.height.unwrap_or(SCREENSHOT_HEIGHT);
 
