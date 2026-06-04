@@ -332,6 +332,7 @@ fn main() {
 
     app.run(|app_handle, event| match event {
         tauri::RunEvent::ExitRequested { .. } => {
+            window::set_quitting();
             cleanup_on_exit(app_handle, "ExitRequested", "during exit request");
         }
         tauri::RunEvent::Exit => {

@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow};
 
@@ -80,6 +81,15 @@ fn parse_persisted_window_behavior(value: &str) -> Option<WindowBehaviorMode> {
 
 fn parse_persisted_window_geometry(value: &str) -> Option<PersistedWindowGeometry> {
     serde_json::from_str::<PersistedWindowGeometry>(value).ok()
+}
+
+static IS_QUITTING: AtomicBool = AtomicBool::new(false);
+
+/// Signal that the app is quitting. When this is set, CloseRequested will allow
+/// the window to close normally instead of hiding to tray — required for
+/// NSApp.terminate() to complete without hanging on macOS.
+pub fn set_quitting() {
+    IS_QUITTING.store(true, Ordering::SeqCst);
 }
 
 fn should_close_to_tray(_mode: &WindowBehaviorMode) -> bool {
@@ -560,6 +570,12 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
 
         window.on_window_event(move |event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                // During quit (e.g. NSApp.terminate()), let the window close
+                // normally so Cocoa's termination sequence can complete.
+                if IS_QUITTING.load(Ordering::SeqCst) {
+                    return;
+                }
+
                 let mode = get_stored_window_behavior(&app_handle_clone).unwrap_or_default();
 
                 if should_close_to_tray(&mode) {

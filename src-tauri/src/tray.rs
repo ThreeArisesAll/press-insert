@@ -199,7 +199,25 @@ fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent, _app_handle
             }
         }
         MENU_ITEM_QUIT => {
-            app.exit(0);
+            crate::window::set_quitting();
+            #[cfg(target_os = "macos")]
+            {
+                // Defer NSApp.terminate() to the next run-loop iteration to avoid
+                // reentrancy with the Tauri menu-event callback. Using Cocoa's
+                // normal termination path prevents the "unexpectedly quit" dialog
+                // that std::process::exit(0) would trigger.
+                use cocoa::base::nil;
+                use objc::{class, msg_send, sel, sel_impl};
+                unsafe {
+                    let ns_app: *mut objc::runtime::Object =
+                        msg_send![class!(NSApplication), sharedApplication];
+                    let _: () = msg_send![ns_app, performSelector: sel!(terminate:) withObject: nil afterDelay: 0.0];
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                app.exit(0);
+            }
         }
         _ => {}
     }
