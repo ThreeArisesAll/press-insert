@@ -82,6 +82,7 @@ pub fn init(app: &App) -> Result<(), String> {
         MenuItem::with_id(app, MENU_ITEM_MODE_NORMAL, "Normal", true, None::<&str>)
             .map_err(|e| format!("Failed to create normal mode item: {}", e))?;
 
+    #[cfg(not(target_os = "macos"))]
     let mode_minimize_item = MenuItem::with_id(
         app,
         MENU_ITEM_MODE_MINIMIZE,
@@ -103,7 +104,19 @@ pub fn init(app: &App) -> Result<(), String> {
     let quit_item = MenuItem::with_id(app, MENU_ITEM_QUIT, "Quit", true, None::<&str>)
         .map_err(|e| format!("Failed to create quit menu item: {}", e))?;
 
-    // Build menu with items
+    // macOS: minimize-to-tray has no meaningful effect, so hide it from the menu
+    #[cfg(target_os = "macos")]
+    let menu = MenuBuilder::new(app)
+        .item(&show_item)
+        .separator()
+        .item(&mode_normal_item)
+        .item(&mode_always_on_top_item)
+        .separator()
+        .item(&quit_item)
+        .build()
+        .map_err(|e| format!("Failed to build menu: {}", e))?;
+
+    #[cfg(not(target_os = "macos"))]
     let menu = MenuBuilder::new(app)
         .item(&show_item)
         .separator()
