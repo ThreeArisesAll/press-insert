@@ -50,8 +50,6 @@ export const VirtualizedContentRow = ({
   contentSortMode,
   swapSourceContentIds,
   isSwapSourceStarred,
-  starredCount,
-  nonStarredCount,
   onSwapActivate,
   onSwapExecute,
 }: RowComponentProps<VirtualizedRowProps>): React.ReactElement | null => {
@@ -117,8 +115,6 @@ export const VirtualizedContentRow = ({
         contentSortMode={contentSortMode}
         swapSourceContentIds={swapSourceContentIds}
         isSwapSourceStarred={isSwapSourceStarred}
-        starredCount={starredCount}
-        nonStarredCount={nonStarredCount}
       />
     </div>
   );

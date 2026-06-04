@@ -54,8 +54,6 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   contentSortMode,
   swapSourceContentIds,
   isSwapSourceStarred,
-  starredCount,
-  nonStarredCount,
 }) => {
   const { isSelected, containerClassName, idLabelClassName, style, containerProps = {} } = config;
 
@@ -95,8 +93,6 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
         contentSortMode={contentSortMode}
         swapSourceContentIds={swapSourceContentIds}
         isSwapSourceStarred={isSwapSourceStarred}
-        starredCount={starredCount}
-        nonStarredCount={nonStarredCount}
       />
     </div>
   );

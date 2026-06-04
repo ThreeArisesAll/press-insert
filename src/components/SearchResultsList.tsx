@@ -114,9 +114,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     }
     return map;
   }, [results]);
-  const starredCount = React.useMemo(() => results.filter((c) => c.is_starred).length, [results]);
-  const nonStarredCount = React.useMemo(() => results.filter((c) => !c.is_starred).length, [results]);
-
   const contentIdToIndex = React.useMemo(() => {
     const map = new Map<number, number>();
     for (const [index, content] of results.entries()) {
@@ -787,8 +784,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                   contentSortMode={contentSortMode}
                   swapSourceContentIds={swapSourceContentIds}
                   isSwapSourceStarred={isSwapSourceStarred}
-                  starredCount={starredCount}
-                  nonStarredCount={nonStarredCount}
                 />
               </div>
             );

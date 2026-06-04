@@ -92,8 +92,6 @@ function commonBodyProps() {
     contentSortMode: "manual" as const,
     swapSourceContentIds: [],
     isSwapSourceStarred: null,
-    starredCount: 2,
-    nonStarredCount: 2,
   };
 }
 

@@ -167,9 +167,6 @@ export const ContentList: React.FC<ContentListProps> = ({
   const contentSortMode = useContentSortMode();
   const contentSortDirection = useContentSortDirection();
 
-  const starredCount = useMemo(() => contents.filter((c) => c.is_starred).length, [contents]);
-  const nonStarredCount = useMemo(() => contents.filter((c) => !c.is_starred).length, [contents]);
-
   const sortedContents = useMemo(
     () => sortContentsForDisplay(contents, contentSortMode, contentSortDirection),
     [contents, contentSortMode, contentSortDirection],
@@ -1354,8 +1351,6 @@ export const ContentList: React.FC<ContentListProps> = ({
         swapSourceContentIds.length === 1 ?
           (contents.find((c) => c.id === swapSourceContentIds[0])?.is_starred ?? null)
         : null,
-      starredCount,
-      nonStarredCount,
       onSwapActivate: handleSwapActivate,
       onSwapExecute: handleSwapExecute,
     }),
@@ -1382,8 +1377,6 @@ export const ContentList: React.FC<ContentListProps> = ({
       updatingStarIds,
       contentSortMode,
       swapSourceContentIds,
-      starredCount,
-      nonStarredCount,
       handleSwapActivate,
       handleSwapExecute,
       contents,

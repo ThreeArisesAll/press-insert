@@ -59,8 +59,6 @@ function renderSwapBody({
   contentSortMode = "manual",
   swapSourceContentIds = [],
   isSwapSourceStarred = null,
-  starredCount = 3,
-  nonStarredCount = 3,
   onSwapActivate = vi.fn(),
   onSwapExecute = vi.fn(),
 }: {
@@ -68,8 +66,6 @@ function renderSwapBody({
   contentSortMode?: string;
   swapSourceContentIds?: number[];
   isSwapSourceStarred?: boolean | null;
-  starredCount?: number;
-  nonStarredCount?: number;
   onSwapActivate?: (contentId: number) => void;
   onSwapExecute?: (targetContentId: number) => void;
 } = {}) {
@@ -99,8 +95,6 @@ function renderSwapBody({
         contentSortMode={contentSortMode as "manual" | "content-type" | "rapid-id" | "content"}
         swapSourceContentIds={swapSourceContentIds}
         isSwapSourceStarred={isSwapSourceStarred}
-        starredCount={starredCount}
-        nonStarredCount={nonStarredCount}
       />
     </div>,
   );
@@ -141,40 +135,11 @@ describe("ContentItemBody swap button", () => {
   // Disabled state — verified via HTML disabled attribute
   // ============================================================
 
-  it("disables swap button when starred count is 1 and content is starred", () => {
-    const { container } = renderSwapBody({
-      content: createContent({ id: 1, is_starred: true }),
-      starredCount: 1,
-      nonStarredCount: 5,
-    });
-    expect(getSwapButton(container)).toBeDisabled();
-  });
-
-  it("disables swap button when non-starred count is 1 and content is not starred", () => {
-    const { container } = renderSwapBody({
-      content: createContent({ id: 1, is_starred: false }),
-      starredCount: 5,
-      nonStarredCount: 1,
-    });
-    expect(getSwapButton(container)).toBeDisabled();
-  });
-
-  it("enables swap button when both groups have more than 1 item", () => {
-    const { container } = renderSwapBody({
-      content: createContent({ id: 1, is_starred: false }),
-      starredCount: 3,
-      nonStarredCount: 3,
-    });
-    expect(getSwapButton(container)).not.toBeDisabled();
-  });
-
   it("disables swap button when swap is pending and target is from different star group", () => {
     const { container } = renderSwapBody({
       content: createContent({ id: 2, is_starred: false }),
       swapSourceContentIds: [1],
       isSwapSourceStarred: true, // source is starred, target is not
-      starredCount: 3,
-      nonStarredCount: 3,
     });
     expect(getSwapButton(container)).toBeDisabled();
   });
@@ -263,12 +228,13 @@ describe("ContentItemBody swap button", () => {
     expect(onSwapActivate).toHaveBeenCalledWith(1);
   });
 
-  it("does not call any handler when swap button is disabled", () => {
+  it("does not call any handler when swap button is disabled due to cross-star-group constraint", () => {
     const onSwapActivate = vi.fn();
     const onSwapExecute = vi.fn();
     const { container } = renderSwapBody({
-      content: createContent({ id: 1, is_starred: true }),
-      starredCount: 1,
+      content: createContent({ id: 2, is_starred: false }),
+      swapSourceContentIds: [1],
+      isSwapSourceStarred: true,
       onSwapActivate,
       onSwapExecute,
     });

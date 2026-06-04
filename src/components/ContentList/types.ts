@@ -70,8 +70,6 @@ export interface BaseContentItemProps {
   contentSortMode: SortMode;
   swapSourceContentIds: number[];
   isSwapSourceStarred: boolean | null;
-  starredCount: number;
-  nonStarredCount: number;
 }
 
 export interface ContentItemTooltipProps extends Omit<TooltipProps, "children"> {
@@ -111,8 +109,6 @@ export interface BaseContentItemBodyProps {
   contentSortMode: SortMode;
   swapSourceContentIds: number[];
   isSwapSourceStarred: boolean | null;
-  starredCount: number;
-  nonStarredCount: number;
 }
 
 export interface VirtualizedRowProps {
@@ -139,8 +135,6 @@ export interface VirtualizedRowProps {
   contentSortMode: SortMode;
   swapSourceContentIds: number[];
   isSwapSourceStarred: boolean | null;
-  starredCount: number;
-  nonStarredCount: number;
   onSwapActivate: (contentId: number) => void;
   onSwapExecute: (targetContentId: number) => void;
 }

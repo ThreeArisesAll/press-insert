@@ -79,16 +79,12 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     contentSortMode,
     swapSourceContentIds,
     isSwapSourceStarred,
-    starredCount,
-    nonStarredCount,
   }) => {
     const { t } = useI18n();
     const { onToggleStar, onEdit, onInsert, onMove, onDelete, onApplyAiResult, onSaveAsNewContent } = actions;
     const isSwapPending = swapSourceContentIds.length > 0;
     const isSwapSource = swapSourceContentIds.includes(content.id);
-    const swapDisabled =
-      (content.is_starred ? starredCount : nonStarredCount) <= 1 ||
-      (isSwapSourceStarred !== null && content.is_starred !== isSwapSourceStarred);
+    const swapDisabled = isSwapSourceStarred !== null && content.is_starred !== isSwapSourceStarred;
     const previewTextClassName = `text-xs font-medium truncate min-w-0 ${isSelected ? "text-background" : ""}`.trim();
     const noteTextClassName = `text-xs font-medium truncate min-w-0 ${
       isSelected ? "text-foreground" : "text-secondary"
@@ -1274,9 +1270,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.contentSortMode === next.contentSortMode &&
       prev.swapSourceContentIds.length === next.swapSourceContentIds.length &&
       prev.swapSourceContentIds.every((id, i) => id === next.swapSourceContentIds[i]) &&
-      prev.isSwapSourceStarred === next.isSwapSourceStarred &&
-      prev.starredCount === next.starredCount &&
-      prev.nonStarredCount === next.nonStarredCount
+      prev.isSwapSourceStarred === next.isSwapSourceStarred
     );
   },
 );

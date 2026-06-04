@@ -84,8 +84,6 @@ describe("ContentItemBody context menu", () => {
           contentSortMode="manual"
           swapSourceContentIds={[]}
           isSwapSourceStarred={null}
-          starredCount={1}
-          nonStarredCount={1}
         />
       </div>,
     );
@@ -136,8 +134,6 @@ describe("ContentItemBody context menu", () => {
           contentSortMode="manual"
           swapSourceContentIds={[]}
           isSwapSourceStarred={null}
-          starredCount={1}
-          nonStarredCount={1}
         />
       </div>,
     );
@@ -180,8 +176,6 @@ describe("ContentItemBody context menu", () => {
           contentSortMode="manual"
           swapSourceContentIds={[]}
           isSwapSourceStarred={null}
-          starredCount={1}
-          nonStarredCount={1}
         />
       </div>,
     );
@@ -222,8 +216,6 @@ describe("ContentItemBody context menu", () => {
           contentSortMode="manual"
           swapSourceContentIds={[]}
           isSwapSourceStarred={null}
-          starredCount={1}
-          nonStarredCount={1}
         />
       </div>,
     );
@@ -320,8 +312,6 @@ describe("ContentItemBody context menu", () => {
           contentSortMode="manual"
           swapSourceContentIds={[]}
           isSwapSourceStarred={null}
-          starredCount={1}
-          nonStarredCount={1}
         />
       </div>,
     );
