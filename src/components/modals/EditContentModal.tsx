@@ -241,9 +241,11 @@ export function EditContentModal(): React.JSX.Element | null {
   const videoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
   const rapidIdInputRef = useRef<HTMLInputElement>(null);
+  const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const [fileTypeError, setFileTypeError] = useState<string>("");
 
   const editingContent = contents.find((c) => c.id === editingContentId);
+  const contentType = editingContent?.content_type;
 
   const handleRapidIdBlur = useCallback(() => {
     const parsed = parseInt(rapidIdInput.trim(), 10);
@@ -299,6 +301,7 @@ export function EditContentModal(): React.JSX.Element | null {
     clearFileInput(fileInputRef);
     clearFileInput(videoInputRef);
     clearFileInput(audioInputRef);
+    clearFileInput(thumbnailInputRef);
   }, []);
 
   useEffect(() => {
@@ -404,6 +407,31 @@ export function EditContentModal(): React.JSX.Element | null {
       closeAudioPreview();
     },
     [audioPreviewUrl, closeAudioPreview],
+  );
+
+  const handleThumbnailSelect = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) {
+        return;
+      }
+
+      try {
+        const savedPath = await savePageThumbnail(file);
+        if (editingContentId) {
+          await updateContentThumbnail(editingContentId, savedPath);
+        }
+        setThumbnailPath(savedPath);
+        useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Failed to upload thumbnail:", message);
+        useNotificationStore
+          .getState()
+          .enqueue({ message: `${t("editContent.thumbnailFetchError")}: ${message}`, type: "error" });
+      }
+    },
+    [editingContentId, t],
   );
 
   useEffect(() => {
@@ -588,22 +616,22 @@ export function EditContentModal(): React.JSX.Element | null {
   const displayAudioPreviewSrc = resolvePreviewSource(audioPreviewUrl);
 
   useEffect(() => {
-    if (previewImageSrc && previewImageSrc !== displayImagePreviewSrc) {
+    if (contentType === "image" && previewImageSrc && previewImageSrc !== displayImagePreviewSrc) {
       closeImagePreview();
     }
-  }, [previewImageSrc, displayImagePreviewSrc, closeImagePreview]);
+  }, [contentType, previewImageSrc, displayImagePreviewSrc, closeImagePreview]);
 
   useEffect(() => {
-    if (previewVideoSrc && previewVideoSrc !== displayVideoPreviewSrc) {
+    if (contentType === "video" && previewVideoSrc && previewVideoSrc !== displayVideoPreviewSrc) {
       closeVideoPreview();
     }
-  }, [previewVideoSrc, displayVideoPreviewSrc, closeVideoPreview]);
+  }, [contentType, previewVideoSrc, displayVideoPreviewSrc, closeVideoPreview]);
 
   useEffect(() => {
-    if (previewAudioSrc && previewAudioSrc !== displayAudioPreviewSrc) {
+    if (contentType === "audio" && previewAudioSrc && previewAudioSrc !== displayAudioPreviewSrc) {
       closeAudioPreview();
     }
-  }, [previewAudioSrc, displayAudioPreviewSrc, closeAudioPreview]);
+  }, [contentType, previewAudioSrc, displayAudioPreviewSrc, closeAudioPreview]);
 
   const openImagePreview = useCallback((src: string) => {
     if (!src) {
@@ -636,8 +664,7 @@ export function EditContentModal(): React.JSX.Element | null {
     return null;
   }
 
-  const contentType = editingContent.content_type;
-  const { icon: ContentTypeIcon, label: contentTypeLabel } = getContentTypeMeta(contentType);
+  const { icon: ContentTypeIcon, label: contentTypeLabel } = getContentTypeMeta(contentType!);
 
   const isUrlValid = urlValue.trim() && /^https?:\/\/.+/i.test(urlValue.trim());
 
@@ -659,8 +686,11 @@ export function EditContentModal(): React.JSX.Element | null {
       setThumbnailPath(savedPath);
       useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
     } catch (error) {
-      console.error("Failed to fetch page thumbnail:", error);
-      useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchError"), type: "error" });
+      const message = error instanceof Error ? error.message : String(error);
+      console.error("Failed to fetch page thumbnail:", message);
+      useNotificationStore
+        .getState()
+        .enqueue({ message: `${t("editContent.thumbnailFetchError")}: ${message}`, type: "error" });
     } finally {
       setIsFetchingThumbnail(false);
     }
@@ -980,13 +1010,36 @@ export function EditContentModal(): React.JSX.Element | null {
                   </div>
                 </div>
                 {thumbnailPath && (
-                  <div className="space-y-2">
-                    <p className="text-sm text-foreground">{t("editContent.thumbnailPreview")}</p>
-                    <img
-                      src={resolveImageSrc(thumbnailPath)}
-                      alt={t("editContent.thumbnailPreview")}
-                      className="max-h-24 max-w-96 object-contain rounded-[6px]"
+                  <div className="flex flex-col items-center">
+                    <div className="flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => openImagePreview(resolveImageSrc(thumbnailPath))}
+                        aria-label={t("editContent.thumbnailPreview")}
+                        className="rounded-[6px] perfect-flat"
+                      >
+                        <img
+                          src={resolveImageSrc(thumbnailPath)}
+                          alt={t("editContent.thumbnailPreview")}
+                          className="max-h-24 max-w-96 object-contain rounded-[6px]"
+                        />
+                      </button>
+                    </div>
+                    <input
+                      ref={thumbnailInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleThumbnailSelect}
+                      className="hidden"
+                      aria-hidden="true"
                     />
+                    <button
+                      type="button"
+                      onClick={() => thumbnailInputRef.current?.click()}
+                      className="text-sm mt-2 text-foreground-variant hover:text-foreground transition-colors duration-200"
+                    >
+                      {t("contentMedia.changeFile")}
+                    </button>
                   </div>
                 )}
                 <div className="space-y-2">

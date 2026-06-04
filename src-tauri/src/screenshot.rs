@@ -8,6 +8,10 @@ use std::sync::{Arc, Mutex};
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 use tokio::sync::oneshot;
 
+/// Delay after page load before taking the screenshot (milliseconds),
+/// allowing JavaScript to render the page content.
+const POST_LOAD_DELAY_MS: u64 = 3000;
+
 /// Default viewport width for the screenshot webview.
 const SCREENSHOT_WIDTH: f64 = 1280.0;
 /// Default viewport height for the screenshot webview.
@@ -68,6 +72,31 @@ pub async fn capture_page_screenshot(
     let webview_window = WebviewWindowBuilder::new(&app_handle, &label, webview_url)
         .inner_size(width, height)
         .visible(false)
+        .initialization_script(
+            r#"
+            (function() {
+                document.addEventListener('play', function(e) {
+                    if (e.target instanceof HTMLMediaElement) {
+                        e.target.muted = true;
+                    }
+                }, true);
+                var _play = HTMLMediaElement.prototype.play;
+                HTMLMediaElement.prototype.play = function() {
+                    this.muted = true;
+                    return _play.apply(this, arguments);
+                };
+                var _AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (_AudioContext) {
+                    window.AudioContext = function() {
+                        var ctx = new _AudioContext();
+                        ctx.suspend();
+                        return ctx;
+                    };
+                    window.AudioContext.prototype = _AudioContext.prototype;
+                }
+            })();
+            "#,
+        )
         .on_page_load(move |window, payload| {
             use tauri::webview::PageLoadEvent;
 
@@ -77,8 +106,16 @@ pub async fn capture_page_screenshot(
                     let label = label_clone.clone();
                     let app = window.app_handle().clone();
 
-                    // Take the screenshot on the main thread via with_webview.
-                    take_screenshot(app, label, tx);
+                    // Delay to let JavaScript render the page before capturing.
+                    tauri::async_runtime::spawn(async move {
+                        tokio::time::sleep(std::time::Duration::from_millis(POST_LOAD_DELAY_MS))
+                            .await;
+                        let app = app.clone();
+                        let app_clone = app.clone();
+                        let _ = app.run_on_main_thread(move || {
+                            take_screenshot(app_clone, label, tx);
+                        });
+                    });
                 }
             }
         })
@@ -89,21 +126,21 @@ pub async fn capture_page_screenshot(
     let result = tokio::time::timeout(std::time::Duration::from_secs(PAGE_LOAD_TIMEOUT_SECS), rx)
         .await
         .map_err(|_| {
-            // Clean up the webview window on timeout.
-            let _ = webview_window.destroy();
             format!(
                 "Timed out waiting for page to load after {}s",
                 PAGE_LOAD_TIMEOUT_SECS
             )
         })?
         .map_err(|e| format!("Screenshot channel dropped: {}", e))?
-        .map_err(|e| format!("Screenshot failed: {}", e))?;
+        .map_err(|e| format!("Screenshot failed: {}", e));
 
-    // Clean up the webview window.
+    // Always destroy the webview window to free memory, regardless of outcome.
     let _ = webview_window.destroy();
 
+    let png_bytes = result?;
+
     Ok(CapturePageScreenshotResult {
-        png_bytes: result,
+        png_bytes,
         url,
     })
 }

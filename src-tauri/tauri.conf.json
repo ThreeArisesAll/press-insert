@@ -38,7 +38,8 @@
           "$APPDATA/clipboard_videos/**",
           "$APPDATA/clipboard_audios/**",
           "$APPDATA/imported_media/**",
-          "$APPDATA/imported_images/**"
+          "$APPDATA/imported_images/**",
+          "$APPDATA/page_thumbnails/**"
         ]
       },
       "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://asset.localhost data: blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none';",
