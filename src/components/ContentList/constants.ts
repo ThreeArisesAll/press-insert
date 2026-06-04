@@ -68,7 +68,7 @@ export const getContentRowHeight = (content: Content): number => {
     return IMAGE_ROW_HEIGHT;
   }
 
-  if (content.content_type === "url" && content.thumbnail_path) {
+  if (content.content_type === "url") {
     return IMAGE_ROW_HEIGHT;
   }
 

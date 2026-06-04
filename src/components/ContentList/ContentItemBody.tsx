@@ -187,8 +187,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         (content.content_type === "image" && Boolean(content.image_path)) ||
         (content.content_type === "video" && Boolean(content.video_path)) ||
         (content.content_type === "audio" && Boolean(content.audio_path)) ||
-        (content.content_type === "url" && Boolean(content.thumbnail_path)),
-      [content.content_type, content.image_path, content.video_path, content.audio_path, content.thumbnail_path],
+        content.content_type === "url",
+      [content.content_type, content.image_path, content.video_path, content.audio_path],
     );
 
     // ============================================================
@@ -643,16 +643,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       [content.url_value],
     );
 
-    const urlDomain = useMemo(() => {
-      if (!content.url_value) return "";
-      try {
-        const url = new URL(content.url_value);
-        return url.hostname;
-      } catch {
-        return content.url_value;
-      }
-    }, [content.url_value]);
-
     const handleVideoThumbnailLoadedData = useCallback((src: string | null) => {
       if (!src) {
         return;
@@ -906,16 +896,16 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 >
                   <img
                     src={displayThumbnailSrc}
-                    alt={urlDomain}
+                    alt={content.url_value || ""}
                     className="block h-full w-full object-cover"
                     loading="lazy"
                     onError={() => setDisplayThumbnailSrc(null)}
                   />
                 </button>
                 <div className="min-w-0 flex-1">
-                  {urlDomain && (
+                  {content.url_value && (
                     <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
-                      {urlDomain}
+                      {content.url_value}
                     </p>
                   )}
                   {noteTextPreview && (
@@ -943,9 +933,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   </div>
                 </button>
                 <div className="min-w-0 flex-1">
-                  {urlDomain && (
+                  {content.url_value && (
                     <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
-                      {urlDomain}
+                      {content.url_value}
                     </p>
                   )}
                   {noteTextPreview && (

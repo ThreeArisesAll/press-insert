@@ -76,5 +76,5 @@
       "nsis": { "installMode": "perMachine" }
     }
   },
-  "plugins": { "shell": { "open": "https://pressinsert\\.app(?:/.*)?" } }
+  "plugins": { "shell": { "open": true } }
 }
