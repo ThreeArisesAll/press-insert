@@ -14,9 +14,9 @@ use crate::insert_session::{end_main_window_input_flow, ShortcutGlobalState};
 #[serde(rename_all = "kebab-case")]
 pub enum WindowBehaviorMode {
     /// Standard window behavior while visible
+    #[default]
     Normal,
     /// Minimize button sends window to tray
-    #[default]
     Minimize,
     /// Always stay on top of other windows
     AlwaysOnTop,
@@ -530,7 +530,7 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
     })?
     .as_deref()
     .and_then(parse_persisted_window_behavior)
-    .unwrap_or(WindowBehaviorMode::Minimize);
+    .unwrap_or(WindowBehaviorMode::Normal);
 
     // Store initial window behavior in memory without re-writing database state.
     {
@@ -650,8 +650,8 @@ mod tests {
     };
 
     #[test]
-    fn default_window_behavior_mode_is_minimize() {
-        assert_eq!(WindowBehaviorMode::default(), WindowBehaviorMode::Minimize);
+    fn default_window_behavior_mode_is_normal() {
+        assert_eq!(WindowBehaviorMode::default(), WindowBehaviorMode::Normal);
     }
 
     #[test]

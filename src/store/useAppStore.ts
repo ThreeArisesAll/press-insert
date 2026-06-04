@@ -334,7 +334,7 @@ export const useAppStore = create<AppStore>()(
 
       // UI state
       theme: "system",
-      windowBehavior: "minimize",
+      windowBehavior: "normal",
       autoAppendComboSpace: true,
       contentItemTooltipEnabled: false,
       soundEnabled: true,
