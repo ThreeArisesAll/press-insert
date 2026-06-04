@@ -63,5 +63,10 @@ pub(in crate::data_exchange) fn compute_payload_key_from_db_row(
             let note_text_part = row.note_text.unwrap_or_default().trim().to_string();
             format!("{}|{}|{}", audio_part, note_text_part, tags_part)
         }
+        ContentType::Url => {
+            let url_part = row.url_value.unwrap_or_default().trim().to_string();
+            let note_text_part = row.note_text.unwrap_or_default().trim().to_string();
+            format!("{}|{}|{}", url_part, note_text_part, tags_part)
+        }
     }
 }

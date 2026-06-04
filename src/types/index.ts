@@ -28,8 +28,8 @@ export interface Content {
   rapid_id?: number;
   /** ID of the library this content belongs to */
   library_id: number;
-  /** Content type: text, image, video or audio */
-  content_type: "text" | "image" | "video" | "audio";
+  /** Content type: text, image, video, audio or url */
+  content_type: "text" | "image" | "video" | "audio" | "url";
   /** Text content (used when content_type is 'text') */
   text_value: string | null;
   /** Image path (used when content_type is 'image') */
@@ -38,7 +38,11 @@ export interface Content {
   video_path?: string | null;
   /** Audio path (used when content_type is 'audio') */
   audio_path?: string | null;
-  /** Text note for image/video/audio content (optional) */
+  /** URL value (used when content_type is 'url') */
+  url_value?: string | null;
+  /** Page thumbnail path (used when content_type is 'url') */
+  thumbnail_path?: string | null;
+  /** Text note for image/video/audio/url content (optional) */
   note_text?: string | null;
   /** Content tags for search/filtering */
   tags?: string[];

@@ -12,6 +12,8 @@ export function createTestContent(overrides: Partial<Content> = {}): Content {
     image_path: overrides.image_path ?? null,
     video_path: overrides.video_path ?? null,
     audio_path: overrides.audio_path ?? null,
+    url_value: overrides.url_value ?? null,
+    thumbnail_path: overrides.thumbnail_path ?? null,
     note_text: overrides.note_text ?? null,
     tags: overrides.tags ?? [],
     is_starred: overrides.is_starred ?? false,

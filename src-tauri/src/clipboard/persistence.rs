@@ -120,6 +120,17 @@ pub fn save_content_static(
 
                 return Ok(Some(lib_id));
             }
+            ClipboardContent::Url(ref url) => {
+                let url = crate::database::truncate_at_char_boundary(url, MAX_TEXT_LENGTH);
+                db.create_url_content_replacing_duplicates(lib_id, &url, &app_data_dir)
+                    .map_err(|e| format!("Failed to save deduplicated clipboard URL: {}", e))?;
+                crate::database::enforce_library_item_limit_with_cleanup(
+                    db,
+                    lib_id,
+                    &app_data_dir,
+                )?;
+                return Ok(Some(lib_id));
+            }
             ClipboardContent::Image(ref data) => {
                 let images_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_IMAGES_DIR)?;
                 let filename = build_clipboard_filename("png");
@@ -196,6 +207,8 @@ pub fn save_content_static(
             video_path,
             audio_path,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         };
 
         if db.create_content(input).is_ok() {

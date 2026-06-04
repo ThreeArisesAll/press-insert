@@ -140,6 +140,13 @@ fn build_direct_insert_parts_from_contents(
                     }
                 }
             }
+            crate::database::ContentType::Url => {
+                if let Some(url) = content.url_value.as_deref() {
+                    if !url.is_empty() {
+                        pending_text_parts.push(url.to_string());
+                    }
+                }
+            }
             crate::database::ContentType::Image
             | crate::database::ContentType::Video
             | crate::database::ContentType::Audio => {
@@ -393,6 +400,8 @@ mod tests {
             position: rapid_id,
             created_at: 0,
             updated_at: 0,
+            url_value: None,
+            thumbnail_path: None,
         }
     }
 

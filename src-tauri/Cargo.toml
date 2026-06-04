@@ -19,7 +19,7 @@ path = "src/lib.rs"
 tauri-build = { version = "2.0", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["protocol-asset", "tray-icon", "image-png"] }
+tauri = { version = "2", features = ["protocol-asset", "tray-icon", "image-png", "unstable"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-shell = "2"
 tauri-plugin-global-shortcut = "2"
@@ -61,6 +61,7 @@ objc = { version = "0.2", features = ["exception"] }
 cocoa = "0.25"
 rdev = { version = "0.5.3", features = ["unstable_grab"] }
 libc = "0.2"
+block = "0.1"
 
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 tauri-plugin-autostart = "2"

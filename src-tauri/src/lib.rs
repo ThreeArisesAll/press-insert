@@ -16,6 +16,7 @@ pub mod license;
 pub mod machine_id;
 pub mod performance;
 pub mod pi_trigger;
+pub mod screenshot;
 pub mod secure_storage;
 pub mod shortcut;
 pub mod template;

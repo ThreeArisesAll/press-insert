@@ -1,0 +1,216 @@
+//! Webview-based page screenshot module.
+//!
+//! Loads a URL in a hidden webview window, waits for the page to finish
+//! loading, takes a snapshot via the platform's native webview API, and
+//! returns the PNG bytes.
+
+use std::sync::{Arc, Mutex};
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tokio::sync::oneshot;
+
+/// Default viewport width for the screenshot webview.
+const SCREENSHOT_WIDTH: f64 = 1280.0;
+/// Default viewport height for the screenshot webview.
+const SCREENSHOT_HEIGHT: f64 = 800.0;
+/// Maximum time to wait for the page to load (seconds).
+const PAGE_LOAD_TIMEOUT_SECS: u64 = 30;
+
+/// Input for the `capture_page_screenshot` command.
+#[derive(Debug, serde::Deserialize)]
+pub struct CapturePageScreenshotInput {
+    /// The URL to capture.
+    pub url: String,
+    /// Optional viewport width (defaults to 1280).
+    pub width: Option<f64>,
+    /// Optional viewport height (defaults to 800).
+    pub height: Option<f64>,
+}
+
+/// Result of the `capture_page_screenshot` command.
+#[derive(Debug, serde::Serialize)]
+pub struct CapturePageScreenshotResult {
+    /// PNG image bytes.
+    pub png_bytes: Vec<u8>,
+    /// The URL that was captured.
+    pub url: String,
+}
+
+/// Captures a screenshot of a web page by loading it in a hidden webview.
+#[tauri::command]
+pub async fn capture_page_screenshot(
+    app_handle: tauri::AppHandle,
+    input: CapturePageScreenshotInput,
+) -> Result<CapturePageScreenshotResult, String> {
+    let url = input.url;
+    let width = input.width.unwrap_or(SCREENSHOT_WIDTH);
+    let height = input.height.unwrap_or(SCREENSHOT_HEIGHT);
+
+    let webview_url = WebviewUrl::External(
+        tauri::Url::parse(&url).map_err(|e| format!("Invalid URL '{}': {}", url, e))?,
+    );
+
+    // Generate a unique label for the screenshot webview.
+    let label = format!(
+        "screenshot-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis()
+    );
+
+    let (tx, rx) = oneshot::channel::<Result<Vec<u8>, String>>();
+    // Wrap the oneshot sender in Arc<Mutex<Option<>>> so the block closure
+    // can take ownership via Option::take (which is Fn-safe).
+    let tx = Arc::new(Mutex::new(Some(tx)));
+
+    let label_clone = label.clone();
+
+    let webview_window = WebviewWindowBuilder::new(&app_handle, &label, webview_url)
+        .inner_size(width, height)
+        .visible(false)
+        .on_page_load(move |window, payload| {
+            use tauri::webview::PageLoadEvent;
+
+            if payload.event() == PageLoadEvent::Finished {
+                let tx = tx.lock().unwrap().take();
+                if let Some(tx) = tx {
+                    let label = label_clone.clone();
+                    let app = window.app_handle().clone();
+
+                    // Take the screenshot on the main thread via with_webview.
+                    take_screenshot(app, label, tx);
+                }
+            }
+        })
+        .build()
+        .map_err(|e| format!("Failed to create screenshot webview: {}", e))?;
+
+    // Wait for the screenshot result with a timeout.
+    let result = tokio::time::timeout(std::time::Duration::from_secs(PAGE_LOAD_TIMEOUT_SECS), rx)
+        .await
+        .map_err(|_| {
+            // Clean up the webview window on timeout.
+            let _ = webview_window.destroy();
+            format!(
+                "Timed out waiting for page to load after {}s",
+                PAGE_LOAD_TIMEOUT_SECS
+            )
+        })?
+        .map_err(|e| format!("Screenshot channel dropped: {}", e))?
+        .map_err(|e| format!("Screenshot failed: {}", e))?;
+
+    // Clean up the webview window.
+    let _ = webview_window.destroy();
+
+    Ok(CapturePageScreenshotResult {
+        png_bytes: result,
+        url,
+    })
+}
+
+/// Takes a screenshot of the webview identified by `label` using the
+/// platform's native webview snapshot API.
+fn take_screenshot(
+    app_handle: tauri::AppHandle,
+    label: String,
+    tx: oneshot::Sender<Result<Vec<u8>, String>>,
+) {
+    let webview = match app_handle.get_webview(&label) {
+        Some(w) => w,
+        None => {
+            let _ = tx.send(Err(format!("Webview '{}' not found", label)));
+            return;
+        }
+    };
+
+    let _ = webview.with_webview(move |platform_webview| {
+        #[cfg(target_os = "macos")]
+        {
+            macos_take_snapshot(platform_webview, tx);
+        }
+
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = tx.send(Err(
+                "Page screenshot is currently only supported on macOS".to_string()
+            ));
+        }
+    });
+}
+
+/// macOS implementation: uses WKWebView's `takeSnapshotWithConfiguration:completionHandler:`
+/// to capture the webview contents as a PNG image.
+///
+/// The completion handler signature is `void (^)(NSImage *, NSError *)`.
+/// We convert NSImage → TIFF → NSBitmapImageRep → PNG NSData → Vec<u8>.
+#[cfg(target_os = "macos")]
+fn macos_take_snapshot(
+    platform_webview: tauri::webview::PlatformWebview,
+    tx: oneshot::Sender<Result<Vec<u8>, String>>,
+) {
+    use cocoa::base::{id, nil};
+    use objc::{class, msg_send, sel, sel_impl};
+
+    // Wrap the sender in Arc<Mutex<Option<>>> so the ObjC block (which must
+    // be Fn) can consume it via Option::take.
+    let tx = Arc::new(Mutex::new(Some(tx)));
+
+    unsafe {
+        let wkwebview: id = platform_webview.inner().cast();
+
+        // Create WKSnapshotConfiguration.
+        let snapshot_config: id = msg_send![class!(WKSnapshotConfiguration), alloc];
+        let snapshot_config: id = msg_send![snapshot_config, init];
+
+        // Build the completion handler block: void (^)(NSImage *, NSError *)
+        let block = block::ConcreteBlock::new(move |image: id, _error: id| {
+            let tx = tx.lock().unwrap().take();
+            if let Some(tx) = tx {
+                if image == nil {
+                    let _ = tx.send(Err("WKWebView.takeSnapshot returned nil image".to_string()));
+                    return;
+                }
+
+                // Get TIFF representation from NSImage.
+                let tiff_data: id = msg_send![image, TIFFRepresentation];
+                if tiff_data == nil {
+                    let _ = tx.send(Err(
+                        "Failed to get TIFF representation from snapshot".to_string()
+                    ));
+                    return;
+                }
+
+                // Convert TIFF to PNG via NSBitmapImageRep.
+                let rep: id = msg_send![class!(NSBitmapImageRep), alloc];
+                let rep: id = msg_send![rep, initWithData: tiff_data];
+                if rep == nil {
+                    let _ = tx.send(Err(
+                        "Failed to create NSBitmapImageRep from TIFF data".to_string()
+                    ));
+                    return;
+                }
+
+                // NSBitmapImageFileTypePNG = 4
+                let png_data: id = msg_send![rep, representationUsingType: 4 properties: nil];
+
+                if png_data == nil {
+                    let _ = tx.send(Err("Failed to convert to PNG data".to_string()));
+                    return;
+                }
+
+                let length: usize = msg_send![png_data, length];
+                let bytes_ptr: *const u8 = msg_send![png_data, bytes];
+
+                let png_bytes = std::slice::from_raw_parts(bytes_ptr, length).to_vec();
+                let _ = tx.send(Ok(png_bytes));
+            }
+        });
+        let block = block.copy();
+
+        let _: () = msg_send![
+            wkwebview,
+            takeSnapshotWithConfiguration: snapshot_config
+            completionHandler: block
+        ];
+    }
+}

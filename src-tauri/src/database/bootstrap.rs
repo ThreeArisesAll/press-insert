@@ -88,6 +88,8 @@ impl Database {
                 position INTEGER NOT NULL,
                 created_at INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL,
+                url_value TEXT,
+                thumbnail_path TEXT,
                 FOREIGN KEY (library_id) REFERENCES libraries(id) ON DELETE CASCADE
             )",
             [],
@@ -274,6 +276,12 @@ impl Database {
             self.repair_out_of_range_and_duplicate_rapid_ids()?;
             self.set_schema_version(9)?;
             schema_version = 9;
+        }
+
+        if schema_version < 10 {
+            self.migrate_contents_url_columns()?;
+            self.set_schema_version(10)?;
+            schema_version = 10;
         }
 
         self.create_content_indexes()?;
@@ -544,6 +552,38 @@ impl Database {
 
         self.conn
             .execute("UPDATE contents SET content_fingerprint = NULL", [])?;
+
+        Ok(())
+    }
+
+    fn migrate_contents_url_columns(&self) -> SqliteResult<()> {
+        let has_url_value: i64 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('contents') WHERE name='url_value'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap_or(0);
+
+        if has_url_value == 0 {
+            self.conn
+                .execute("ALTER TABLE contents ADD COLUMN url_value TEXT", [])?;
+        }
+
+        let has_thumbnail_path: i64 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('contents') WHERE name='thumbnail_path'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap_or(0);
+
+        if has_thumbnail_path == 0 {
+            self.conn
+                .execute("ALTER TABLE contents ADD COLUMN thumbnail_path TEXT", [])?;
+        }
 
         Ok(())
     }

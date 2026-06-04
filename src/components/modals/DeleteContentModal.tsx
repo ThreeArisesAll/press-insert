@@ -111,6 +111,15 @@ export const DeleteContentModal: React.FC = () => {
       return null;
     return resolveImageSrc(primaryDeletingContent.audio_path);
   }, [primaryDeletingContent]);
+  const thumbnailPreviewSrc = useMemo(() => {
+    if (
+      !primaryDeletingContent ||
+      primaryDeletingContent.content_type !== "url" ||
+      !primaryDeletingContent.thumbnail_path
+    )
+      return null;
+    return resolveImageSrc(primaryDeletingContent.thumbnail_path);
+  }, [primaryDeletingContent]);
 
   const handleOpenImagePreview = useCallback(
     (e: React.MouseEvent) => {
@@ -143,7 +152,10 @@ export const DeleteContentModal: React.FC = () => {
   if (!primaryDeletingContent) {
     return null;
   }
-  const contentPreview = primaryDeletingContent.content_type === "text" ? primaryDeletingContent.text_value || "" : "";
+  const contentPreview =
+    primaryDeletingContent.content_type === "text" ? primaryDeletingContent.text_value || ""
+    : primaryDeletingContent.content_type === "url" ? primaryDeletingContent.url_value || ""
+    : "";
   const previewRapidIds = deletingContents.map((content) => getContentRapidId(content)).join(", ");
 
   return (
@@ -255,6 +267,17 @@ export const DeleteContentModal: React.FC = () => {
                     </span>
                   </span>
                 </button>
+              : thumbnailPreviewSrc ?
+                <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px]">
+                  <img src={thumbnailPreviewSrc} alt="" className="h-full w-full object-cover" />
+                </div>
+              : primaryDeletingContent.content_type === "url" ?
+                <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] bg-surface-variant flex items-center justify-center text-secondary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-6 w-6">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                </div>
               : null}
               <div className="min-w-0 flex-1">
                 {contentPreview ?
@@ -264,7 +287,7 @@ export const DeleteContentModal: React.FC = () => {
                   </p>
                 : null}
                 <p
-                  className={`text-sm text-foreground-variant ${primaryDeletingContent.content_type !== "text" ? "text-right" : "mt-2"}`}
+                  className={`text-sm text-foreground-variant ${primaryDeletingContent.content_type !== "text" && primaryDeletingContent.content_type !== "url" ? "text-right" : "mt-2"}`}
                 >
                   {t("deleteContent.rapidId")}: {getContentRapidId(primaryDeletingContent)}
                 </p>

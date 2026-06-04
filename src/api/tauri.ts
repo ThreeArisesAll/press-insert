@@ -18,7 +18,10 @@ export interface ContentPositionUpdateItem {
   position: number;
 }
 
-type ContentEditableFields = Pick<Content, "text_value" | "image_path" | "video_path" | "audio_path" | "note_text">;
+type ContentEditableFields = Pick<
+  Content,
+  "text_value" | "image_path" | "video_path" | "audio_path" | "note_text" | "url_value" | "thumbnail_path"
+>;
 
 type ContentUpdateFields = Partial<ContentEditableFields & Pick<Content, "is_starred" | "position" | "rapid_id">>;
 
@@ -28,6 +31,8 @@ const CONTENT_EDITABLE_FIELD_KEYS: Array<keyof ContentEditableFields> = [
   "video_path",
   "audio_path",
   "note_text",
+  "url_value",
+  "thumbnail_path",
 ];
 
 function isNotFoundErrorMessage(message: string): boolean {
@@ -51,6 +56,8 @@ function buildContentUpdateInput(
     video_path: updates.video_path ?? latest.video_path,
     audio_path: updates.audio_path ?? latest.audio_path,
     note_text: updates.note_text ?? latest.note_text,
+    url_value: updates.url_value ?? latest.url_value,
+    thumbnail_path: updates.thumbnail_path ?? latest.thumbnail_path,
   };
 }
 
@@ -121,12 +128,14 @@ export async function getContent(id: number): Promise<Content | null> {
 
 export async function createContent(
   libraryId: number,
-  contentType: "text" | "image" | "video" | "audio",
+  contentType: "text" | "image" | "video" | "audio" | "url",
   textValue: string | null,
   imagePath: string | null,
   noteText: string | null = null,
   videoPath: string | null = null,
   audioPath: string | null = null,
+  urlValue: string | null = null,
+  thumbnailPath: string | null = null,
 ): Promise<Content> {
   return invoke<Content>("create_content", {
     input: {
@@ -137,6 +146,8 @@ export async function createContent(
       video_path: videoPath,
       audio_path: audioPath,
       note_text: noteText,
+      url_value: urlValue,
+      thumbnail_path: thumbnailPath,
     },
   });
 }
@@ -201,6 +212,17 @@ export async function toggleContentStar(id: number): Promise<Content> {
   const content = await getRequiredContent(id);
 
   return invoke<Content>("update_content_starred", { input: { id, is_starred: !content.is_starred } });
+}
+
+export async function savePageThumbnail(file: File): Promise<string> {
+  const buffer = await file.arrayBuffer();
+  const bytes = Array.from(new Uint8Array(buffer));
+
+  return invoke<string>("save_page_thumbnail", { input: { file_name: file.name || null, bytes } });
+}
+
+export async function updateContentThumbnail(id: number, thumbnailPath: string | null): Promise<Content> {
+  return invoke<Content>("update_content_thumbnail", { input: { id, thumbnail_path: thumbnailPath } });
 }
 
 /**

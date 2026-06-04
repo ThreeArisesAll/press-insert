@@ -51,6 +51,15 @@ pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedCont
                 .unwrap_or_else(|| MISSING_AUDIO_SENTINEL.to_string());
             format!("{}|{}|{}", audio_part, note_text_part, tags_part)
         }
+        ContentType::Url => {
+            let url_part = content
+                .text_value
+                .as_deref()
+                .unwrap_or_default()
+                .trim()
+                .to_string();
+            format!("{}|{}|{}", url_part, note_text_part, tags_part)
+        }
     }
 }
 
@@ -117,7 +126,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
 ) -> Result<std::collections::HashMap<String, ExistingFingerprintRecord>, String> {
     let mut stmt = tx
         .prepare(
-            "SELECT id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, content_fingerprint
+            "SELECT id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, content_fingerprint, url_value
              FROM contents
              WHERE library_id = ?1",
         )
@@ -135,6 +144,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                 row.get::<_, Option<String>>(6)?,
                 row.get::<_, Option<String>>(7)?,
                 row.get::<_, Option<String>>(8)?,
+                row.get::<_, Option<String>>(9)?,
             ))
         })
         .map_err(|e| format!("Failed to query existing contents: {}", e))?
@@ -152,6 +162,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
         note_text,
         tags,
         content_fingerprint,
+        url_value,
     ) in rows
     {
         let ct = ContentType::from_str(&content_type)
@@ -169,6 +180,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                         audio_path: audio_path.as_deref(),
                         note_text: note_text.as_deref(),
                         tags_json: tags.as_deref(),
+                        url_value: url_value.as_deref(),
                     },
                 );
                 let computed = build_content_fingerprint(ct, &payload_key);
@@ -192,6 +204,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                     audio_path: audio_path.as_deref(),
                     note_text: note_text.as_deref(),
                     tags_json: tags.as_deref(),
+                    url_value: url_value.as_deref(),
                 },
             );
             let computed = build_content_fingerprint(ct, &payload_key);

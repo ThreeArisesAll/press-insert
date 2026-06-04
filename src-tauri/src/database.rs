@@ -35,13 +35,14 @@ const FREE_CUSTOM_LIBRARY_LIMIT: i64 = 1;
 const CONTENT_IMAGE_DIR_NAME: &str = "content_images";
 const CONTENT_VIDEO_DIR_NAME: &str = "content_videos";
 const CONTENT_AUDIO_DIR_NAME: &str = "content_audios";
+const PAGE_THUMBNAILS_DIR_NAME: &str = "page_thumbnails";
 const DEFAULT_CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 const DEFAULT_CLIPBOARD_LIBRARY_TYPE: &str = "clipboard";
 const LIBRARY_TYPE_CUSTOM: &str = "custom";
 pub(crate) const MAX_LIBRARY_CONTENT_ITEMS: usize = 1000;
 static CONTENT_IMAGE_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
 const SQLITE_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
-const CURRENT_SCHEMA_VERSION: i64 = 9;
+const CURRENT_SCHEMA_VERSION: i64 = 10;
 const SCHEMA_META_KEY_VERSION: &str = "schema_version";
 const MAX_IMAGE_DATA_URL_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_VIDEO_FILE_BYTES: u64 = 1024 * 1024 * 1024;
@@ -127,6 +128,7 @@ pub enum ContentType {
     Image,
     Video,
     Audio,
+    Url,
 }
 
 impl ContentType {
@@ -137,6 +139,7 @@ impl ContentType {
             Self::Image => "image",
             Self::Video => "video",
             Self::Audio => "audio",
+            Self::Url => "url",
         }
     }
 
@@ -147,8 +150,9 @@ impl ContentType {
             "image" => Ok(Self::Image),
             "video" => Ok(Self::Video),
             "audio" => Ok(Self::Audio),
+            "url" => Ok(Self::Url),
             other => Err(format!(
-                "Invalid content_type '{}'. Supported values: text, image, video, audio",
+                "Invalid content_type '{}'. Supported values: text, image, video, audio, url",
                 other
             )),
         }
@@ -159,9 +163,9 @@ impl ContentType {
         self == Self::Text
     }
 
-    /// Check if this is a media content type (image, video, or audio).
+    /// Check if this is a media content type (image, video, audio, or url).
     pub fn is_media(self) -> bool {
-        matches!(self, Self::Image | Self::Video | Self::Audio)
+        matches!(self, Self::Image | Self::Video | Self::Audio | Self::Url)
     }
 }
 
@@ -324,6 +328,8 @@ pub struct Content {
     pub position: i64,
     pub created_at: i64,
     pub updated_at: i64,
+    pub url_value: Option<String>,
+    pub thumbnail_path: Option<String>,
 }
 
 /// Lightweight content ID for deletion operations.
@@ -383,6 +389,8 @@ pub struct CreateContentInput {
     pub video_path: Option<String>,
     pub audio_path: Option<String>,
     pub note_text: Option<String>,
+    pub url_value: Option<String>,
+    pub thumbnail_path: Option<String>,
 }
 
 /// Input type for updating content
@@ -394,6 +402,8 @@ pub struct UpdateContentInput {
     pub video_path: Option<String>,
     pub audio_path: Option<String>,
     pub note_text: Option<String>,
+    pub url_value: Option<String>,
+    pub thumbnail_path: Option<String>,
 }
 
 /// Input type for updating content tags
@@ -490,7 +500,21 @@ pub struct ReplaceContentMediaInput {
     pub content_id: i64,
     pub file_data: Vec<u8>,
     pub file_name: Option<String>,
-    pub media_type: String, // "image" | "video" | "audio"
+    pub media_type: String, // "image" | "video" | "audio" | "thumbnail"
+}
+
+/// Input type for saving page thumbnails
+#[derive(Debug, Deserialize)]
+pub struct SavePageThumbnailInput {
+    pub file_name: Option<String>,
+    pub bytes: Vec<u8>,
+}
+
+/// Input type for updating URL content thumbnail
+#[derive(Debug, Deserialize)]
+pub struct UpdateContentThumbnailInput {
+    pub id: i64,
+    pub thumbnail_path: Option<String>,
 }
 
 /// Input type for saving license with instance ID
@@ -735,6 +759,22 @@ pub async fn replace_content_media(
 }
 
 #[tauri::command]
+pub async fn save_page_thumbnail(
+    app_handle: AppHandle,
+    input: SavePageThumbnailInput,
+) -> Result<String, String> {
+    media_store::save_page_thumbnail(app_handle, input).await
+}
+
+#[tauri::command]
+pub async fn update_content_thumbnail(
+    app_handle: AppHandle,
+    input: UpdateContentThumbnailInput,
+) -> Result<Content, String> {
+    content_repository::update_content_thumbnail(app_handle, input).await
+}
+
+#[tauri::command]
 pub async fn get_setting(app_handle: AppHandle, key: String) -> Result<Option<String>, String> {
     settings_repository::get_setting(app_handle, key).await
 }
@@ -810,6 +850,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("first content for library A should be created");
         let a2 = db
@@ -821,6 +863,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("second content for library A should be created");
         let b1 = db
@@ -832,6 +876,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("first content for library B should be created");
 
@@ -899,6 +945,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -1090,6 +1138,8 @@ mod tests {
                     video_path: None,
                     audio_path: None,
                     note_text: None,
+                    url_value: None,
+                    thumbnail_path: None,
                 })
             }));
         }
@@ -1160,6 +1210,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("first content should be created");
         let second = db
@@ -1171,6 +1223,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("second content should be created");
 
@@ -1205,6 +1259,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         })
         .expect("first matching text should be created");
         db.create_content(CreateContentInput {
@@ -1215,6 +1271,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         })
         .expect("second matching text should be created");
 
@@ -1258,6 +1316,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("seed text should be created");
 
@@ -1413,6 +1473,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(invalid_type.is_err());
 
@@ -1424,6 +1486,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(missing_text.is_err());
 
@@ -1435,6 +1499,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(missing_image_path.is_err());
 
@@ -1446,6 +1512,8 @@ mod tests {
             video_path: Some("   ".to_string()),
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(missing_video_path.is_err());
 
@@ -1457,6 +1525,8 @@ mod tests {
             video_path: None,
             audio_path: Some("   ".to_string()),
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(missing_audio_path.is_err());
     }
@@ -1480,6 +1550,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("text content should be created");
 
@@ -1491,6 +1563,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(
             result.is_err(),
@@ -1505,6 +1579,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(
             result.is_ok(),
@@ -1568,6 +1644,8 @@ mod tests {
                     video_path: None,
                     audio_path: None,
                     note_text: None,
+                    url_value: None,
+                    thumbnail_path: None,
                 })
                 .expect("content should be created");
             db.conn
@@ -1622,6 +1700,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: Some("text note".to_string()),
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("text content with note should be created");
         assert_eq!(text_content.note_text.as_deref(), Some("text note"));
@@ -1635,6 +1715,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: Some("image note".to_string()),
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("image content with note text should be created");
         assert_eq!(image_content.note_text.as_deref(), Some("image note"));
@@ -1648,6 +1730,8 @@ mod tests {
                 video_path: Some("C:/tmp/main-video.mp4".to_string()),
                 audio_path: None,
                 note_text: Some("video note".to_string()),
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("video content with note text should be created");
         assert_eq!(video_content.note_text.as_deref(), Some("video note"));
@@ -1659,6 +1743,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: Some("   ".to_string()),
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(blank_image_note.is_err());
 
@@ -1669,6 +1755,8 @@ mod tests {
             video_path: Some("C:/tmp/main-video.mp4".to_string()),
             audio_path: None,
             note_text: Some("   ".to_string()),
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(blank_video_note.is_err());
     }
@@ -1691,6 +1779,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("text content should be created");
 
@@ -1730,6 +1820,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("text content should be created");
 
@@ -1775,6 +1867,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("text content should be created");
 
@@ -1792,6 +1886,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         })
         .expect("content should update");
 
@@ -1824,6 +1920,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("text content should be created");
 
@@ -1834,6 +1932,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(result.is_err());
     }
@@ -1863,6 +1963,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content a1 should be created");
         let b1 = db
@@ -1874,6 +1976,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content b1 should be created");
 
@@ -1917,6 +2021,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -1969,6 +2075,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("existing content should be created");
 
@@ -1987,6 +2095,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         })
         .expect("new content should be created");
 
@@ -2069,6 +2179,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("image content should be created");
 
@@ -2109,6 +2221,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("first image content should be created");
         let second = db
@@ -2120,6 +2234,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("second image content should be created");
 
@@ -2167,6 +2283,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: Some("note".to_string()),
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("image content should be created");
 
@@ -2179,6 +2297,8 @@ mod tests {
                     video_path: None,
                     audio_path: None,
                     note_text: Some("updated".to_string()),
+                    url_value: None,
+                    thumbnail_path: None,
                 },
                 app_data_dir,
             )
@@ -2255,6 +2375,8 @@ mod tests {
                     video_path,
                     audio_path,
                     note_text: None,
+                    url_value: None,
+                    thumbnail_path: None,
                 })
                 .expect("media content should be created in clipboard library");
 
@@ -2364,6 +2486,8 @@ mod tests {
                     video_path,
                     audio_path,
                     note_text: None,
+                    url_value: None,
+                    thumbnail_path: None,
                 })
                 .expect("media content should be created in custom library");
 
@@ -2446,6 +2570,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         })
         .expect("image content in library A should be created");
 
@@ -2457,6 +2583,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         })
         .expect("text content in library A should be created");
 
@@ -2468,6 +2596,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         })
         .expect("shared image content in library A should be created");
 
@@ -2479,6 +2609,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         })
         .expect("shared image content in library B should be created");
 
@@ -2545,6 +2677,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(
             result.is_err(),
@@ -2560,6 +2694,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: None,
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(
             result.is_ok(),
@@ -2586,6 +2722,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: Some(oversized_note),
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(
             result.is_err(),
@@ -2601,6 +2739,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: Some(at_limit_note),
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(
             result.is_ok(),
@@ -2627,6 +2767,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("text content should be created");
 
@@ -2638,6 +2780,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: Some(oversized_note),
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(
             result.is_err(),
@@ -2652,6 +2796,8 @@ mod tests {
             video_path: None,
             audio_path: None,
             note_text: Some(at_limit_note),
+            url_value: None,
+            thumbnail_path: None,
         });
         assert!(
             result.is_ok(),
@@ -2678,6 +2824,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("text content should be created");
 
@@ -2816,6 +2964,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -2848,6 +2998,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("first content should be created");
 
@@ -2860,6 +3012,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("second content should be created");
 
@@ -2903,6 +3057,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -2935,6 +3091,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -2978,6 +3136,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3010,6 +3170,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3044,6 +3206,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3090,6 +3254,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3136,6 +3302,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3148,6 +3316,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3209,6 +3379,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3261,6 +3433,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3273,6 +3447,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3330,6 +3506,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3404,6 +3582,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3416,6 +3596,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3478,6 +3660,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3490,6 +3674,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3544,6 +3730,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created");
 
@@ -3563,6 +3751,8 @@ mod tests {
                 video_path: None,
                 audio_path: None,
                 note_text: None,
+                url_value: None,
+                thumbnail_path: None,
             })
             .expect("content should be created after wrap");
 

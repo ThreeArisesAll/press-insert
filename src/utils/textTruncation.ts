@@ -196,5 +196,8 @@ export function getContentPreview(content: Content, maxLength: number): string {
   if (content.content_type === "audio") {
     return "[Audio]";
   }
+  if (content.content_type === "url") {
+    return truncateText(content.url_value || "", maxLength);
+  }
   return "[Image]";
 }

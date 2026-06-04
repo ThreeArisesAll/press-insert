@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentStore, useAppStore, useNotificationStore } from "../../store";
-import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon } from "../icons";
+import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, GlobeIcon } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
@@ -13,7 +13,7 @@ import { getContentRapidId } from "../../utils/contentRapidId";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { revokeBlobUrl, replaceContentMediaFile } from "../../utils/contentImage";
 import { resolveImageSrc } from "../../utils/imageSrc";
-import { setContentTags } from "../../api/tauri";
+import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../../api/tauri";
 import { formatTagsInput, parseTagsInput } from "../../utils/tags";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
@@ -31,6 +31,8 @@ type EditFormState = {
   audioPath: string;
   audioPreviewUrl: string;
   rapidIdInput: string;
+  urlValue: string;
+  thumbnailPath: string;
 };
 
 type UpdateContentInput = {
@@ -40,6 +42,8 @@ type UpdateContentInput = {
   video_path: string | null;
   audio_path: string | null;
   note_text: string | null;
+  url_value: string | null;
+  thumbnail_path: string | null;
 };
 
 const EMPTY_FORM_STATE: EditFormState = {
@@ -53,6 +57,8 @@ const EMPTY_FORM_STATE: EditFormState = {
   audioPath: "",
   audioPreviewUrl: "",
   rapidIdInput: "",
+  urlValue: "",
+  thumbnailPath: "",
 };
 
 function buildFormState(content: Content): EditFormState {
@@ -78,6 +84,14 @@ function buildFormState(content: Content): EditFormState {
       const audioPath = content.audio_path || "";
       return { ...baseState, noteText: content.note_text || "", audioPath, audioPreviewUrl: audioPath };
     }
+    case "url": {
+      return {
+        ...baseState,
+        noteText: content.note_text || "",
+        urlValue: content.url_value || "",
+        thumbnailPath: content.thumbnail_path || "",
+      };
+    }
   }
 }
 
@@ -87,6 +101,7 @@ function buildUpdateInput(
   textContent: string,
   noteText: string,
   persistedPaths: { imagePath: string; videoPath: string; audioPath: string },
+  urlFields?: { urlValue: string; thumbnailPath: string },
 ): UpdateContentInput {
   const trimmedNoteText = noteText.trim() || null;
 
@@ -99,6 +114,8 @@ function buildUpdateInput(
         video_path: null,
         audio_path: null,
         note_text: trimmedNoteText,
+        url_value: null,
+        thumbnail_path: null,
       };
     case "image":
       return {
@@ -108,6 +125,8 @@ function buildUpdateInput(
         video_path: null,
         audio_path: null,
         note_text: trimmedNoteText,
+        url_value: null,
+        thumbnail_path: null,
       };
     case "video":
       return {
@@ -117,6 +136,8 @@ function buildUpdateInput(
         video_path: persistedPaths.videoPath,
         audio_path: null,
         note_text: trimmedNoteText,
+        url_value: null,
+        thumbnail_path: null,
       };
     case "audio":
       return {
@@ -126,6 +147,19 @@ function buildUpdateInput(
         video_path: null,
         audio_path: persistedPaths.audioPath,
         note_text: trimmedNoteText,
+        url_value: null,
+        thumbnail_path: null,
+      };
+    case "url":
+      return {
+        id: contentId,
+        text_value: null,
+        image_path: null,
+        video_path: null,
+        audio_path: null,
+        note_text: trimmedNoteText,
+        url_value: urlFields?.urlValue || null,
+        thumbnail_path: urlFields?.thumbnailPath || null,
       };
   }
 }
@@ -140,6 +174,8 @@ function getContentTypeMeta(contentType: Content["content_type"]): { icon: typeo
       return { icon: VideoIcon, label: "Video" };
     case "audio":
       return { icon: AudioIcon, label: "Audio" };
+    case "url":
+      return { icon: GlobeIcon, label: "URL" };
   }
 }
 
@@ -170,6 +206,7 @@ export function EditContentModal(): React.JSX.Element | null {
     image: t("createContent.tabImage"),
     video: t("createContent.tabVideo"),
     audio: t("createContent.tabAudio"),
+    url: t("createContent.tabUrl"),
   };
 
   const [textContent, setTextContent] = useState("");
@@ -194,6 +231,9 @@ export function EditContentModal(): React.JSX.Element | null {
   const [isAudioPreviewDialogOpen, setIsAudioPreviewDialogOpen] = useState(false);
   const [previewAudioSrc, setPreviewAudioSrc] = useState<string>("");
   const [rapidIdInput, setRapidIdInput] = useState<string>("");
+  const [urlValue, setUrlValue] = useState<string>("");
+  const [thumbnailPath, setThumbnailPath] = useState<string>("");
+  const [isFetchingThumbnail, setIsFetchingThumbnail] = useState(false);
   const MAX_RAPID_ID = 9007199254740991;
   const isPro = useAppStore((state) => state.isPro);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -223,6 +263,8 @@ export function EditContentModal(): React.JSX.Element | null {
     setAudioPath(state.audioPath);
     setAudioPreviewUrl(state.audioPreviewUrl);
     setRapidIdInput(state.rapidIdInput);
+    setUrlValue(state.urlValue);
+    setThumbnailPath(state.thumbnailPath);
   }, []);
 
   const resetSelectedFiles = useCallback((): void => {
@@ -419,11 +461,14 @@ export function EditContentModal(): React.JSX.Element | null {
         }
       }
 
-      const updateInput = buildUpdateInput(editingContent, editingContentId, textContent, noteText, {
-        imagePath: persistedImagePath,
-        videoPath: persistedVideoPath,
-        audioPath: persistedAudioPath,
-      });
+      const updateInput = buildUpdateInput(
+        editingContent,
+        editingContentId,
+        textContent,
+        noteText,
+        { imagePath: persistedImagePath, videoPath: persistedVideoPath, audioPath: persistedAudioPath },
+        { urlValue, thumbnailPath },
+      );
 
       const updated =
         isDesktopApp ?
@@ -500,6 +545,8 @@ export function EditContentModal(): React.JSX.Element | null {
         video_path: updatedWithRapidId.video_path,
         audio_path: updatedWithRapidId.audio_path,
         note_text: updatedWithRapidId.note_text,
+        url_value: updatedWithRapidId.url_value,
+        thumbnail_path: updatedWithRapidId.thumbnail_path,
         tags: updatedWithRapidId.tags,
         rapid_id: updatedWithRapidId.rapid_id,
         updated_at: updatedWithRapidId.updated_at,
@@ -525,6 +572,8 @@ export function EditContentModal(): React.JSX.Element | null {
     selectedAudioFile,
     noteText,
     tagsInput,
+    urlValue,
+    thumbnailPath,
     updateContent,
     updateAppContent,
     handleClose,
@@ -589,6 +638,33 @@ export function EditContentModal(): React.JSX.Element | null {
   const contentType = editingContent.content_type;
   const { icon: ContentTypeIcon, label: contentTypeLabel } = getContentTypeMeta(contentType);
 
+  const isUrlValid = urlValue.trim() && /^https?:\/\/.+/i.test(urlValue.trim());
+
+  const handleFetchThumbnail = useCallback(async () => {
+    if (!editingContentId || !isUrlValid || isFetchingThumbnail) {
+      return;
+    }
+
+    setIsFetchingThumbnail(true);
+    try {
+      const result = await invoke<{ png_bytes: number[]; url: string }>("capture_page_screenshot", {
+        input: { url: urlValue },
+      });
+      const uint8Array = new Uint8Array(result.png_bytes);
+      const blob = new Blob([uint8Array], { type: "image/png" });
+      const file = new File([blob], "page_screenshot.png", { type: "image/png" });
+      const savedPath = await savePageThumbnail(file);
+      await updateContentThumbnail(editingContentId, savedPath);
+      setThumbnailPath(savedPath);
+      useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
+    } catch (error) {
+      console.error("Failed to fetch page thumbnail:", error);
+      useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchError"), type: "error" });
+    } finally {
+      setIsFetchingThumbnail(false);
+    }
+  }, [editingContentId, isUrlValid, isFetchingThumbnail, urlValue, t]);
+
   let isSaveDisabled = false;
   switch (contentType) {
     case "text":
@@ -602,6 +678,9 @@ export function EditContentModal(): React.JSX.Element | null {
       break;
     case "audio":
       isSaveDisabled = !audioPath;
+      break;
+    case "url":
+      isSaveDisabled = !urlValue.trim();
       break;
   }
 
@@ -872,6 +951,76 @@ export function EditContentModal(): React.JSX.Element | null {
                 autoFocusNoteInput
                 error={fileTypeError}
               />
+            )}
+
+            {contentType === "url" && (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <p className="text-sm text-foreground">{t("editContent.urlLabel")}</p>
+                  <input
+                    type="url"
+                    value={urlValue}
+                    onChange={(e) => setUrlValue(e.target.value)}
+                    placeholder={t("editContent.urlPlaceholder")}
+                    className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleFetchThumbnail}
+                    disabled={!isUrlValid || isFetchingThumbnail}
+                    className="px-4 py-2 rounded-xl bg-surface text-sm text-foreground transition-colors duration-200 hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isFetchingThumbnail ? t("editContent.fetchingThumbnail") : t("editContent.fetchThumbnail")}
+                  </button>
+                </div>
+                {thumbnailPath && (
+                  <div className="space-y-2">
+                    <p className="text-sm text-foreground">{t("editContent.thumbnailPreview")}</p>
+                    <img
+                      src={resolveImageSrc(thumbnailPath)}
+                      alt={t("editContent.thumbnailPreview")}
+                      className="max-h-24 max-w-96 object-contain rounded-[6px]"
+                    />
+                  </div>
+                )}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
+                    {noteText.trim() ?
+                      <button
+                        type="button"
+                        onClick={() => setNoteText("")}
+                        className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary"
+                      >
+                        {t("contentMedia.remove")}
+                      </button>
+                    : null}
+                  </div>
+                  <input
+                    type="text"
+                    value={noteText}
+                    onChange={(e) => setNoteText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        (e.target as HTMLInputElement).blur();
+                        (e.target as HTMLInputElement).closest<HTMLElement>('[role="dialog"]')?.focus();
+                      }
+                    }}
+                    placeholder={t("contentMedia.textNotePlaceholder")}
+                    maxLength={MAX_TEXT_LENGTH}
+                    className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+                  />
+                  {showNoteTruncationWarning && (
+                    <p className="text-xs text-red-500">
+                      {t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
+                    </p>
+                  )}
+                </div>
+              </div>
             )}
           </>
         )}

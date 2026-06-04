@@ -35,6 +35,21 @@ impl Database {
         } else {
             None
         };
+        let (url_value, thumbnail_path) = if normalized_content_type == ContentType::Url {
+            let url = require_non_empty_text("url_value", &input.url_value)?;
+            let trimmed = url.trim();
+            if !trimmed.starts_with("http://") && !trimmed.starts_with("https://") {
+                return Err(rusqlite::Error::InvalidParameterName(
+                    "url_value must start with http:// or https://".to_string(),
+                ));
+            }
+            (
+                Some(url),
+                normalize_optional_non_empty_text("thumbnail_path", &input.thumbnail_path)?,
+            )
+        } else {
+            (None, None)
+        };
         let note_text = if normalized_content_type.is_media() || normalized_content_type.is_text() {
             let text = normalize_optional_non_empty_text("note_text", &input.note_text)?;
             if let Some(ref note) = text {
@@ -108,8 +123,8 @@ impl Database {
             }
 
             self.conn.execute(
-                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
                 params![
                     next_rapid_id,
                     input.library_id,
@@ -123,6 +138,8 @@ impl Database {
                     insertion_position,
                     now,
                     now,
+                    url_value,
+                    thumbnail_path,
                 ],
             )?;
 
@@ -143,7 +160,7 @@ impl Database {
 
     pub fn get_contents(&self, library_id: i64) -> SqliteResult<Vec<Content>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
              FROM contents
              WHERE library_id = ?1
              ORDER BY position ASC, id ASC",
@@ -168,6 +185,8 @@ impl Database {
                 position: row.get(11)?,
                 created_at: row.get(12)?,
                 updated_at: row.get(13)?,
+                url_value: row.get(14)?,
+                thumbnail_path: row.get(15)?,
             })
         })?;
 
@@ -228,7 +247,7 @@ impl Database {
             let mut duplicate_stmt = self
                 .conn
                 .prepare(
-                    "SELECT id, image_path, video_path, audio_path
+                    "SELECT id, image_path, video_path, audio_path, thumbnail_path
                      FROM contents
                      WHERE library_id = ?1
                        AND content_type = ?2
@@ -243,17 +262,20 @@ impl Database {
                         row.get::<_, Option<String>>(1)?,
                         row.get::<_, Option<String>>(2)?,
                         row.get::<_, Option<String>>(3)?,
+                        row.get::<_, Option<String>>(4)?,
                     ))
                 })
                 .map_err(|e| e.to_string())?;
 
             let mut duplicate_ids = Vec::new();
             for row in duplicate_rows {
-                let (id, image_path, video_path, audio_path) = row.map_err(|e| e.to_string())?;
+                let (id, image_path, video_path, audio_path, thumbnail_path) =
+                    row.map_err(|e| e.to_string())?;
                 duplicate_ids.push(id);
                 insert_non_empty_path(&mut duplicate_paths, &image_path);
                 insert_non_empty_path(&mut duplicate_paths, &video_path);
                 insert_non_empty_path(&mut duplicate_paths, &audio_path);
+                insert_non_empty_path(&mut duplicate_paths, &thumbnail_path);
             }
 
             for duplicate_id in duplicate_ids {
@@ -302,8 +324,8 @@ impl Database {
 
             self.conn
                 .execute(
-                    "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                    "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
                     params![
                         next_rapid_id,
                         library_id,
@@ -317,6 +339,8 @@ impl Database {
                         insertion_position,
                         now,
                         now,
+                        Option::<String>::None,
+                        Option::<String>::None,
                     ],
                 )
                 .map_err(|e| e.to_string())?;
@@ -344,6 +368,158 @@ impl Database {
         }
     }
 
+    pub fn create_url_content_replacing_duplicates(
+        &self,
+        library_id: i64,
+        url_value: &str,
+        app_data_dir: &Path,
+    ) -> Result<Content, String> {
+        if url_value.trim().is_empty() {
+            return Err("url_value cannot be empty".to_string());
+        }
+        let trimmed = url_value.trim();
+        if !trimmed.starts_with("http://") && !trimmed.starts_with("https://") {
+            return Err("url_value must start with http:// or https://".to_string());
+        }
+        if url_value.chars().count() > MAX_TEXT_LENGTH {
+            return Err(format!(
+                "url_value too long. Maximum length is {} characters",
+                MAX_TEXT_LENGTH
+            ));
+        }
+
+        let now = chrono::Utc::now().timestamp();
+        self.conn
+            .execute_batch("BEGIN IMMEDIATE TRANSACTION")
+            .map_err(|e| e.to_string())?;
+
+        let operation_result: Result<(i64, HashSet<String>), String> = (|| {
+            let mut duplicate_paths = HashSet::new();
+
+            let mut duplicate_stmt = self
+                .conn
+                .prepare(
+                    "SELECT id, image_path, video_path, audio_path, thumbnail_path
+                     FROM contents
+                     WHERE library_id = ?1
+                       AND content_type = ?2
+                       AND url_value = ?3",
+                )
+                .map_err(|e| e.to_string())?;
+
+            let duplicate_rows = duplicate_stmt
+                .query_map(params![library_id, ContentType::Url, url_value], |row| {
+                    Ok((
+                        row.get::<_, i64>(0)?,
+                        row.get::<_, Option<String>>(1)?,
+                        row.get::<_, Option<String>>(2)?,
+                        row.get::<_, Option<String>>(3)?,
+                        row.get::<_, Option<String>>(4)?,
+                    ))
+                })
+                .map_err(|e| e.to_string())?;
+
+            let mut duplicate_ids = Vec::new();
+            for row in duplicate_rows {
+                let (id, image_path, video_path, audio_path, thumbnail_path) =
+                    row.map_err(|e| e.to_string())?;
+                duplicate_ids.push(id);
+                insert_non_empty_path(&mut duplicate_paths, &image_path);
+                insert_non_empty_path(&mut duplicate_paths, &video_path);
+                insert_non_empty_path(&mut duplicate_paths, &audio_path);
+                insert_non_empty_path(&mut duplicate_paths, &thumbnail_path);
+            }
+
+            for duplicate_id in duplicate_ids {
+                self.conn
+                    .execute("DELETE FROM contents WHERE id = ?1", params![duplicate_id])
+                    .map_err(|e| e.to_string())?;
+            }
+
+            let first_non_starred_position: Option<i64> = self
+                .conn
+                .query_row(
+                    "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
+                    params![library_id],
+                    |row| row.get(0),
+                )
+                .map_err(|e| e.to_string())?;
+            let insertion_position: i64 = match first_non_starred_position {
+                Some(position) => position,
+                None => self
+                    .conn
+                    .query_row(
+                        "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
+                        params![library_id],
+                        |row| row.get(0),
+                    )
+                    .map_err(|e| e.to_string())?,
+            };
+
+            self.conn
+                .execute(
+                    "UPDATE contents
+                     SET position = position + 1
+                     WHERE library_id = ?1 AND position >= ?2",
+                    params![library_id, insertion_position],
+                )
+                .map_err(|e| e.to_string())?;
+
+            let next_rapid_id: i64 = self
+                .conn
+                .query_row(
+                    "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
+                    [],
+                    |row| row.get(0),
+                )
+                .map_err(|e| e.to_string())?;
+
+            self.conn
+                .execute(
+                    "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                    params![
+                        next_rapid_id,
+                        library_id,
+                        ContentType::Url,
+                        Option::<String>::None,
+                        Option::<String>::None,
+                        Option::<String>::None,
+                        Option::<String>::None,
+                        Option::<String>::None,
+                        false,
+                        insertion_position,
+                        now,
+                        now,
+                        url_value,
+                        Option::<String>::None,
+                    ],
+                )
+                .map_err(|e| e.to_string())?;
+
+            Ok((self.conn.last_insert_rowid(), duplicate_paths))
+        })();
+
+        match operation_result {
+            Ok((content_id, duplicate_paths)) => {
+                self.conn
+                    .execute_batch("COMMIT")
+                    .map_err(|e| e.to_string())?;
+                self.cleanup_candidate_image_paths(
+                    content_id,
+                    "create_url_content_replacing_duplicates",
+                    duplicate_paths,
+                    app_data_dir,
+                );
+                self.get_content(content_id).map_err(|e| e.to_string())
+            }
+            Err(err) => {
+                let _ = self.conn.execute_batch("ROLLBACK");
+                Err(err)
+            }
+        }
+    }
+
     pub fn get_contents_bulk(&self, library_ids: &[i64]) -> SqliteResult<Vec<Content>> {
         if library_ids.is_empty() {
             return Ok(Vec::new());
@@ -351,7 +527,7 @@ impl Database {
 
         let placeholders = vec!["?"; library_ids.len()].join(", ");
         let sql = format!(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
              FROM contents
              WHERE library_id IN ({})
              ORDER BY library_id ASC, position ASC, id ASC",
@@ -377,6 +553,8 @@ impl Database {
                 position: row.get(11)?,
                 created_at: row.get(12)?,
                 updated_at: row.get(13)?,
+                url_value: row.get(14)?,
+                thumbnail_path: row.get(15)?,
             })
         })?;
 
@@ -390,7 +568,7 @@ impl Database {
 
         let placeholders = vec!["?"; rapid_ids.len()].join(", ");
         let sql = format!(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
              FROM contents
              WHERE rapid_id IN ({})
              ORDER BY rapid_id ASC, id ASC",
@@ -416,6 +594,8 @@ impl Database {
                 position: row.get(11)?,
                 created_at: row.get(12)?,
                 updated_at: row.get(13)?,
+                url_value: row.get(14)?,
+                thumbnail_path: row.get(15)?,
             })
         })?;
 
@@ -424,7 +604,7 @@ impl Database {
 
     pub fn get_content(&self, id: i64) -> SqliteResult<Content> {
         self.conn.query_row(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
              FROM contents WHERE id = ?1",
             params![id],
             |row| {
@@ -446,6 +626,8 @@ impl Database {
                     position: row.get(11)?,
                     created_at: row.get(12)?,
                     updated_at: row.get(13)?,
+                    url_value: row.get(14)?,
+                    thumbnail_path: row.get(15)?,
                 })
             },
         )
@@ -453,7 +635,7 @@ impl Database {
 
     pub fn update_content(&self, input: UpdateContentInput) -> SqliteResult<Content> {
         let existing = self.get_content(input.id)?;
-        let (text_value, image_path, video_path, audio_path, note_text) =
+        let (text_value, image_path, video_path, audio_path, note_text, url_value, thumbnail_path) =
             match existing.content_type {
                 ContentType::Text => {
                     let text = require_non_empty_text("text_value", &input.text_value)?;
@@ -469,6 +651,8 @@ impl Database {
                         None,
                         None,
                         normalize_optional_non_empty_text("note_text", &input.note_text)?,
+                        None,
+                        None,
                     )
                 }
                 ContentType::Image => (
@@ -477,6 +661,8 @@ impl Database {
                     None,
                     None,
                     normalize_optional_non_empty_text("note_text", &input.note_text)?,
+                    None,
+                    None,
                 ),
                 ContentType::Video => (
                     None,
@@ -484,6 +670,8 @@ impl Database {
                     Some(require_non_empty_text("video_path", &input.video_path)?),
                     None,
                     normalize_optional_non_empty_text("note_text", &input.note_text)?,
+                    None,
+                    None,
                 ),
                 ContentType::Audio => (
                     None,
@@ -491,7 +679,27 @@ impl Database {
                     None,
                     Some(require_non_empty_text("audio_path", &input.audio_path)?),
                     normalize_optional_non_empty_text("note_text", &input.note_text)?,
+                    None,
+                    None,
                 ),
+                ContentType::Url => {
+                    let url = require_non_empty_text("url_value", &input.url_value)?;
+                    let trimmed = url.trim();
+                    if !trimmed.starts_with("http://") && !trimmed.starts_with("https://") {
+                        return Err(rusqlite::Error::InvalidParameterName(
+                            "url_value must start with http:// or https://".to_string(),
+                        ));
+                    }
+                    (
+                        None,
+                        None,
+                        None,
+                        None,
+                        normalize_optional_non_empty_text("note_text", &input.note_text)?,
+                        Some(url),
+                        normalize_optional_non_empty_text("thumbnail_path", &input.thumbnail_path)?,
+                    )
+                }
             };
         if let Some(ref note) = note_text {
             if note.chars().count() > MAX_TEXT_LENGTH {
@@ -512,9 +720,21 @@ impl Database {
                  audio_path = ?4,
                  note_text = ?5,
                  content_fingerprint = NULL,
-                 updated_at = ?6
-             WHERE id = ?7",
-            params![text_value, image_path, video_path, audio_path, note_text, now, input.id],
+                 updated_at = ?6,
+                 url_value = ?7,
+                 thumbnail_path = ?8
+             WHERE id = ?9",
+            params![
+                text_value,
+                image_path,
+                video_path,
+                audio_path,
+                note_text,
+                now,
+                url_value,
+                thumbnail_path,
+                input.id
+            ],
         )?;
 
         self.get_content(input.id)
@@ -654,7 +874,7 @@ impl Database {
 
     pub fn get_contents_by_library(&self, library_id: i64) -> SqliteResult<Vec<Content>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
+            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
              FROM contents
              WHERE library_id = ?1
              ORDER BY position",
@@ -679,6 +899,8 @@ impl Database {
                 position: row.get(11)?,
                 created_at: row.get(12)?,
                 updated_at: row.get(13)?,
+                url_value: row.get(14)?,
+                thumbnail_path: row.get(15)?,
             })
         })?;
 
@@ -723,6 +945,11 @@ impl Database {
             }
             ContentType::Audio => {
                 if let Some(ref path) = input.audio_path {
+                    validate_media_path(path, app_data_dir)?;
+                }
+            }
+            ContentType::Url => {
+                if let Some(ref path) = input.thumbnail_path {
                     validate_media_path(path, app_data_dir)?;
                 }
             }
@@ -791,9 +1018,15 @@ impl Database {
                 "content_audio_",
                 crate::file_utils::normalize_audio_extension,
             ),
+            "thumbnail" => (
+                PAGE_THUMBNAILS_DIR_NAME,
+                MAX_IMAGE_DATA_URL_FILE_BYTES,
+                "page_thumb_",
+                crate::file_utils::normalize_image_extension,
+            ),
             other => {
                 return Err(format!(
-                    "Invalid media_type '{}'. Supported: image, video, audio",
+                    "Invalid media_type '{}'. Supported: image, video, audio, thumbnail",
                     other
                 ))
             }
@@ -864,6 +1097,7 @@ impl Database {
                 "image" => old_content.image_path.clone(),
                 "video" => old_content.video_path.clone(),
                 "audio" => old_content.audio_path.clone(),
+                "thumbnail" => old_content.thumbnail_path.clone(),
                 _ => unreachable!(),
             };
 
@@ -907,6 +1141,18 @@ impl Database {
                             params![final_path_str, now, content_id],
                         )
                         .map_err(|e| format!("Failed to update content audio_path: {}", e))?;
+                }
+                "thumbnail" => {
+                    self.conn
+                        .execute(
+                            "UPDATE contents
+                         SET thumbnail_path = ?1,
+                             content_fingerprint = NULL,
+                             updated_at = ?2
+                         WHERE id = ?3",
+                            params![final_path_str, now, content_id],
+                        )
+                        .map_err(|e| format!("Failed to update content thumbnail_path: {}", e))?;
                 }
                 _ => unreachable!(),
             }
@@ -972,9 +1218,9 @@ impl Database {
         let target_key = crate::file_utils::normalize_path_key(target_path);
 
         let mut stmt = self.conn.prepare(
-            "SELECT id, image_path, video_path, audio_path
+            "SELECT id, image_path, video_path, audio_path, thumbnail_path
              FROM contents
-             WHERE image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL",
+             WHERE image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL OR thumbnail_path IS NOT NULL",
         )?;
 
         let rows = stmt.query_map([], |row| {
@@ -983,17 +1229,19 @@ impl Database {
                 row.get::<_, Option<String>>(1)?,
                 row.get::<_, Option<String>>(2)?,
                 row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<String>>(4)?,
             ))
         })?;
 
         for row in rows {
-            let (content_id, image_path, video_path, audio_path) = row?;
+            let (content_id, image_path, video_path, audio_path, thumbnail_path) = row?;
             if excluded_content_id.is_some_and(|id| id == content_id) {
                 continue;
             }
             if Self::path_matches(&target_key, &image_path)
                 || Self::path_matches(&target_key, &video_path)
                 || Self::path_matches(&target_key, &audio_path)
+                || Self::path_matches(&target_key, &thumbnail_path)
             {
                 return Ok(true);
             }
@@ -1015,24 +1263,26 @@ impl Database {
     ) -> SqliteResult<HashSet<String>> {
         let mut paths = HashSet::new();
         let mut stmt = self.conn.prepare(
-            "SELECT image_path, video_path, audio_path
+            "SELECT image_path, video_path, audio_path, thumbnail_path
              FROM contents
              WHERE library_id = ?1
-               AND (image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL)",
+               AND (image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL OR thumbnail_path IS NOT NULL)",
         )?;
         let rows = stmt.query_map(params![library_id], |row| {
             Ok((
                 row.get::<_, Option<String>>(0)?,
                 row.get::<_, Option<String>>(1)?,
                 row.get::<_, Option<String>>(2)?,
+                row.get::<_, Option<String>>(3)?,
             ))
         })?;
 
         for row in rows {
-            let (image_path, video_path, audio_path) = row?;
+            let (image_path, video_path, audio_path, thumbnail_path) = row?;
             insert_non_empty_path(&mut paths, &image_path);
             insert_non_empty_path(&mut paths, &video_path);
             insert_non_empty_path(&mut paths, &audio_path);
+            insert_non_empty_path(&mut paths, &thumbnail_path);
         }
 
         Ok(paths)
@@ -1106,6 +1356,8 @@ impl Database {
             app_data_dir,
             &mut rollback_actions,
         )?;
+        // thumbnail_path stays in page_thumbnails/ regardless of library type
+        let thumbnail_path = original_content.thumbnail_path.clone();
 
         let original_position = original_content.position;
         let original_library_id = original_content.library_id;
@@ -1176,8 +1428,8 @@ impl Database {
             let tags_json =
                 serde_json::to_string(&original_content.tags).unwrap_or_else(|_| "[]".to_string());
             tx.execute(
-                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
                 params![
                     original_content.rapid_id,
                     input.new_library_id,
@@ -1192,12 +1444,14 @@ impl Database {
                     insertion_position,
                     now,
                     now,
+                    original_content.url_value,
+                    thumbnail_path,
                 ],
             )?;
 
             let new_content_id = tx.last_insert_rowid();
             let new_content = tx.query_row(
-                "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
+                "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
                  FROM contents WHERE id = ?1",
                 params![new_content_id],
                 |row| {
@@ -1219,6 +1473,8 @@ impl Database {
                         position: row.get(11)?,
                         created_at: row.get(12)?,
                         updated_at: row.get(13)?,
+                        url_value: row.get(14)?,
+                        thumbnail_path: row.get(15)?,
                     })
                 },
             )?;
@@ -1390,6 +1646,7 @@ fn collect_content_image_paths(content: &Content) -> HashSet<String> {
     insert_non_empty_path(&mut paths, &content.image_path);
     insert_non_empty_path(&mut paths, &content.video_path);
     insert_non_empty_path(&mut paths, &content.audio_path);
+    insert_non_empty_path(&mut paths, &content.thumbnail_path);
 
     paths
 }
@@ -1709,6 +1966,11 @@ fn validate_content_media_paths(
                 validate_media_path(path, app_data_dir)?;
             }
         }
+        Ok(ContentType::Url) => {
+            if let Some(ref path) = input.thumbnail_path {
+                validate_media_path(path, app_data_dir)?;
+            }
+        }
         _ => {}
     }
     Ok(())
@@ -1893,5 +2155,38 @@ pub async fn replace_content_media(
             &input.media_type,
             &app_data_dir,
         )
+    })
+}
+
+pub async fn update_content_thumbnail(
+    app_handle: AppHandle,
+    input: crate::database::UpdateContentThumbnailInput,
+) -> Result<Content, String> {
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("Failed to get app data directory: {}", error))?;
+    crate::database::with_database(&app_handle, |db| {
+        let existing = db.get_content(input.id).map_err(|e| e.to_string())?;
+        if existing.content_type != ContentType::Url {
+            return Err("Content is not a URL type".to_string());
+        }
+        let candidate_paths = {
+            let mut paths = HashSet::new();
+            insert_non_empty_path(&mut paths, &existing.thumbnail_path);
+            paths
+        };
+        let now = chrono::Utc::now().timestamp();
+        db.conn.execute(
+            "UPDATE contents SET thumbnail_path = ?1, content_fingerprint = NULL, updated_at = ?2 WHERE id = ?3",
+            rusqlite::params![input.thumbnail_path, now, input.id],
+        ).map_err(|e| e.to_string())?;
+        db.cleanup_candidate_image_paths(
+            input.id,
+            "update_content_thumbnail",
+            candidate_paths,
+            &app_data_dir,
+        );
+        db.get_content(input.id).map_err(|e| e.to_string())
     })
 }

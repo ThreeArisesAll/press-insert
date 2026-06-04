@@ -38,6 +38,9 @@ pub const CONTENT_TYPE_VIDEO: &str = "video";
 /// Database content-type label for audio.
 pub const CONTENT_TYPE_AUDIO: &str = "audio";
 
+/// Database content-type label for URLs.
+pub const CONTENT_TYPE_URL: &str = "url";
+
 // Magic byte signatures
 
 /// PNG magic byte header.
@@ -76,6 +79,8 @@ pub enum ClipboardContent {
     },
     /// Animated GIF raw data (preserved as-is to avoid arboard decoding).
     AnimatedGif(Vec<u8>),
+    /// URL content.
+    Url(String),
 }
 
 impl ClipboardContent {
@@ -97,6 +102,7 @@ impl ClipboardContent {
                 extension.hash(&mut hasher);
             }
             ClipboardContent::AnimatedGif(data) => data.hash(&mut hasher),
+            ClipboardContent::Url(u) => u.hash(&mut hasher),
         }
         hasher.finish()
     }
@@ -119,6 +125,12 @@ pub fn has_gif_signature(bytes: &[u8]) -> bool {
 /// Returns true if the byte slice has a valid WebP RIFF header.
 pub fn is_webp_signature(bytes: &[u8]) -> bool {
     bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP"
+}
+
+/// Returns true if the text is a URL (starts with http:// or https://).
+pub fn is_url_text(text: &str) -> bool {
+    let trimmed = text.trim();
+    trimmed.starts_with("http://") || trimmed.starts_with("https://")
 }
 
 /// Read a file if it exists and its size is within the allowed limit.

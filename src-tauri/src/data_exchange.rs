@@ -106,6 +106,7 @@ struct DbContentRowRefs<'a> {
     audio_path: Option<&'a str>,
     note_text: Option<&'a str>,
     tags_json: Option<&'a str>,
+    url_value: Option<&'a str>,
 }
 
 #[derive(Debug, Clone, Default)]

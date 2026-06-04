@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentStore, useLibraryStore, useAppStore } from "../../store";
 import { setSelectedContentIdInStores } from "../../store/selectedContentSync";
-import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon } from "../icons";
+import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, Link as LinkIcon } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
@@ -37,6 +37,8 @@ type CreateContentInput = {
   video_path: string | null;
   audio_path: string | null;
   note_text: string | null;
+  url_value?: string | null;
+  thumbnail_path?: string | null;
 };
 
 type PersistedPaths = { imagePath: string | null; videoPath: string | null; audioPath: string | null };
@@ -47,7 +49,8 @@ const CONTENT_TYPE_TABS: TabConfig[] = [
   { type: "text", label: "Text", Icon: Type, className: "rounded-l-xl" },
   { type: "image", label: "Image", Icon: ImageIcon, className: "" },
   { type: "video", label: "Video", Icon: VideoIcon, className: "" },
-  { type: "audio", label: "Audio", Icon: AudioIcon, className: "rounded-r-xl" },
+  { type: "audio", label: "Audio", Icon: AudioIcon, className: "" },
+  { type: "url", label: "URL", Icon: LinkIcon, className: "rounded-r-xl" },
 ];
 
 function clearFileInput(ref: React.RefObject<HTMLInputElement>): void {
@@ -62,6 +65,7 @@ function buildCreateInput(
   textContent: string,
   noteText: string,
   persistedPaths: PersistedPaths,
+  urlValue: string | null = null,
 ): CreateContentInput {
   const trimmedNoteText = noteText.trim() || null;
 
@@ -106,6 +110,18 @@ function buildCreateInput(
         audio_path: persistedPaths.audioPath,
         note_text: trimmedNoteText,
       };
+    case "url":
+      return {
+        library_id: libraryId,
+        content_type: contentType,
+        text_value: null,
+        image_path: null,
+        video_path: null,
+        audio_path: null,
+        note_text: trimmedNoteText,
+        url_value: urlValue,
+        thumbnail_path: null,
+      };
   }
 }
 
@@ -127,6 +143,8 @@ function buildLocalContent(
     video_path: input.video_path,
     audio_path: input.audio_path,
     note_text: input.note_text,
+    url_value: input.url_value ?? null,
+    thumbnail_path: input.thumbnail_path ?? null,
     tags,
     is_starred: false,
     position,
@@ -147,9 +165,10 @@ export function CreateContentModal(): React.JSX.Element {
     image: t("createContent.tabImage"),
     video: t("createContent.tabVideo"),
     audio: t("createContent.tabAudio"),
+    url: t("createContent.tabUrl"),
   };
 
-  const [contentType, setContentType] = useState<"text" | "image" | "video" | "audio">("text");
+  const [contentType, setContentType] = useState<"text" | "image" | "video" | "audio" | "url">("text");
   const [textContent, setTextContent] = useState("");
   const [noteText, setNoteText] = useState("");
   const [tagsInput, setTagsInput] = useState("");
@@ -175,6 +194,7 @@ export function CreateContentModal(): React.JSX.Element {
   const latestVideoPreviewUrlRef = useRef<string>("");
   const latestAudioPreviewUrlRef = useRef<string>("");
   const [fileTypeError, setFileTypeError] = useState<string>("");
+  const [urlValue, setUrlValue] = useState("");
 
   const closeImagePreview = useCallback((): void => {
     setIsImagePreviewDialogOpen(false);
@@ -220,6 +240,7 @@ export function CreateContentModal(): React.JSX.Element {
     closeAllPreviewDialogs();
     clearAllFileInputs();
     setFileTypeError("");
+    setUrlValue("");
   }, [imagePreviewUrl, videoPreviewUrl, audioPreviewUrl, closeAllPreviewDialogs, clearAllFileInputs]);
 
   const handleClose = useCallback(() => {
@@ -457,11 +478,14 @@ export function CreateContentModal(): React.JSX.Element {
       }
     }
 
-    const createInput = buildCreateInput(selectedLibraryId, contentType, textContent, noteText, {
-      imagePath: persistedImagePath,
-      videoPath: persistedVideoPath,
-      audioPath: persistedAudioPath,
-    });
+    const createInput = buildCreateInput(
+      selectedLibraryId,
+      contentType,
+      textContent,
+      noteText,
+      { imagePath: persistedImagePath, videoPath: persistedVideoPath, audioPath: persistedAudioPath },
+      contentType === "url" ? urlValue.trim() : null,
+    );
 
     if (isDesktopApp) {
       try {
@@ -518,7 +542,8 @@ export function CreateContentModal(): React.JSX.Element {
       (contentType === "text" && !textContent.trim()) ||
       (contentType === "image" && !persistedImagePath) ||
       (contentType === "video" && !persistedVideoPath) ||
-      (contentType === "audio" && !persistedAudioPath)
+      (contentType === "audio" && !persistedAudioPath) ||
+      (contentType === "url" && !urlValue.trim())
     ) {
       return;
     }
@@ -543,6 +568,7 @@ export function CreateContentModal(): React.JSX.Element {
     setLastAddedContentId,
     handleClose,
     isDesktopApp,
+    urlValue,
   ]);
 
   let isSubmitDisabled = false;
@@ -558,6 +584,9 @@ export function CreateContentModal(): React.JSX.Element {
       break;
     case "audio":
       isSubmitDisabled = !selectedAudioFile;
+      break;
+    case "url":
+      isSubmitDisabled = !/^https?:\/\/.+/.test(urlValue.trim());
       break;
   }
 
@@ -577,6 +606,46 @@ export function CreateContentModal(): React.JSX.Element {
             {t("createContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
           </p>
         )}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
+            {noteText.trim() ?
+              <button
+                type="button"
+                onClick={() => setNoteText("")}
+                className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary"
+              >
+                {t("contentMedia.remove")}
+              </button>
+            : null}
+          </div>
+          <input
+            type="text"
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            placeholder={t("contentMedia.textNotePlaceholder")}
+            maxLength={MAX_TEXT_LENGTH}
+            className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+          />
+          {showNoteTruncationWarning && (
+            <p className="text-xs text-red-500">
+              {t("createContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  } else if (contentType === "url") {
+    contentFields = (
+      <div className="space-y-2.5">
+        <input
+          type="url"
+          value={urlValue}
+          onChange={(e) => setUrlValue(e.target.value)}
+          placeholder={t("createContent.urlPlaceholder")}
+          autoFocus
+          className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+        />
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>

@@ -16,8 +16,8 @@ use tauri::AppHandle;
 #[cfg(target_os = "windows")]
 use crate::clipboard::content::{self, is_webp_signature};
 use crate::clipboard::content::{
-    has_gif_signature, is_valid_clipboard_size, ClipboardContent, MAX_CLIPBOARD_READ_SIZE,
-    PNG_MAGIC,
+    has_gif_signature, is_url_text, is_valid_clipboard_size, ClipboardContent,
+    MAX_CLIPBOARD_READ_SIZE, PNG_MAGIC,
 };
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
@@ -125,6 +125,9 @@ impl ClipboardManager {
     ) -> Option<ClipboardContent> {
         if let Some(text) = text_candidate {
             if !text.trim().is_empty() {
+                if is_url_text(&text) {
+                    return Some(ClipboardContent::Url(text));
+                }
                 return Some(ClipboardContent::Text(text));
             }
         }
@@ -147,7 +150,11 @@ impl ClipboardManager {
             .as_ref()
             .is_some_and(|t| !t.trim().is_empty())
         {
-            return Some(ClipboardContent::Text(text_candidate.unwrap()));
+            let text = text_candidate.unwrap();
+            if is_url_text(&text) {
+                return Some(ClipboardContent::Url(text));
+            }
+            return Some(ClipboardContent::Text(text));
         }
 
         let arboard_image_candidate = ctx

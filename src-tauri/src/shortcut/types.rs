@@ -312,6 +312,14 @@ pub(crate) fn prepare_insert_part_from_content(
             let rendered_text = render_template_text(text, template_values)?;
             Ok(InsertPart::Text(rendered_text))
         }
+        crate::database::ContentType::Url => {
+            let url = content
+                .url_value
+                .as_deref()
+                .ok_or_else(|| "Content has no URL value".to_string())?;
+            let rendered_url = render_template_text(url, template_values)?;
+            Ok(InsertPart::Text(rendered_url))
+        }
         crate::database::ContentType::Image => content
             .image_path
             .clone()

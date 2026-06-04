@@ -134,7 +134,15 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
       return null;
     return resolveImageSrc(primaryMovingContent.audio_path);
   }, [primaryMovingContent]);
-  const previewText = primaryMovingContent?.content_type === "text" ? (primaryMovingContent?.text_value ?? "") : "";
+  const thumbnailPreviewSrc = useMemo(() => {
+    if (!primaryMovingContent || primaryMovingContent.content_type !== "url" || !primaryMovingContent.thumbnail_path)
+      return null;
+    return resolveImageSrc(primaryMovingContent.thumbnail_path);
+  }, [primaryMovingContent]);
+  const previewText =
+    primaryMovingContent?.content_type === "text" ? (primaryMovingContent?.text_value ?? "")
+    : primaryMovingContent?.content_type === "url" ? (primaryMovingContent?.url_value ?? "")
+    : "";
   const previewRapidIds = movingContents.map((content) => getContentRapidId(content)).join(", ");
   const isBulkMove = movingContents.length > 1;
   const isMoveDisabled = isSubmitting || targetLibraryId === null || movingContents.length === 0;
@@ -272,6 +280,17 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                     </span>
                   </span>
                 </button>
+              : thumbnailPreviewSrc ?
+                <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px]">
+                  <img src={thumbnailPreviewSrc} alt="" className="h-full w-full object-cover" />
+                </div>
+              : primaryMovingContent.content_type === "url" ?
+                <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] bg-surface-variant flex items-center justify-center text-secondary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-6 w-6">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                </div>
               : null}
               <div className="min-w-0 flex-1">
                 {previewText ?
@@ -281,7 +300,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
                   </p>
                 : null}
                 <p
-                  className={`text-sm text-foreground-variant ${primaryMovingContent.content_type !== "text" ? "text-right" : "mt-2"}`}
+                  className={`text-sm text-foreground-variant ${primaryMovingContent.content_type !== "text" && primaryMovingContent.content_type !== "url" ? "text-right" : "mt-2"}`}
                 >
                   {t("moveContent.rapidId")}: {getContentRapidId(primaryMovingContent)}
                 </p>

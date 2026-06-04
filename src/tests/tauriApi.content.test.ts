@@ -43,6 +43,8 @@ describe("tauri API content operations", () => {
           video_path: existingContent.video_path,
           audio_path: existingContent.audio_path,
           note_text: existingContent.note_text,
+          url_value: existingContent.url_value,
+          thumbnail_path: existingContent.thumbnail_path,
         },
       });
       expect(result).toEqual(updatedContent);

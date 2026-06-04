@@ -9,6 +9,7 @@ pub(super) fn is_allowed_content_image_path(canonical_path: &Path, app_data_dir:
         app_data_dir.join(CONTENT_IMAGE_DIR_NAME),
         app_data_dir.join(CONTENT_VIDEO_DIR_NAME),
         app_data_dir.join(CONTENT_AUDIO_DIR_NAME),
+        app_data_dir.join(PAGE_THUMBNAILS_DIR_NAME),
         app_data_dir.join("clipboard_images"),
         app_data_dir.join("clipboard_videos"),
         app_data_dir.join("clipboard_audios"),
@@ -180,4 +181,39 @@ pub async fn read_content_image_data_url(
     let encoded = BASE64_STANDARD.encode(bytes);
 
     Ok(format!("data:{};base64,{}", mime_type, encoded))
+}
+
+pub async fn save_page_thumbnail(
+    app_handle: AppHandle,
+    input: super::SavePageThumbnailInput,
+) -> Result<String, String> {
+    if input.bytes.is_empty() {
+        return Err("Thumbnail data is empty".to_string());
+    }
+
+    if input.bytes.len() as u64 > MAX_IMAGE_DATA_URL_FILE_BYTES {
+        return Err(format!(
+            "Thumbnail data too large ({} bytes > {} bytes)",
+            input.bytes.len(),
+            MAX_IMAGE_DATA_URL_FILE_BYTES
+        ));
+    }
+
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+    let thumbnails_dir = app_data_dir.join(PAGE_THUMBNAILS_DIR_NAME);
+
+    fs::create_dir_all(&thumbnails_dir)
+        .map_err(|e| format!("Failed to create page thumbnails directory: {}", e))?;
+
+    let extension = file_utils::normalize_image_extension(input.file_name.as_deref());
+    let file_name = build_content_media_filename("page_thumb_", extension);
+    let file_path = thumbnails_dir.join(file_name);
+
+    fs::write(&file_path, &input.bytes)
+        .map_err(|e| format!("Failed to write page thumbnail file: {}", e))?;
+
+    Ok(file_path.to_string_lossy().to_string())
 }

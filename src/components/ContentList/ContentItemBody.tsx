@@ -24,6 +24,7 @@ import AudioPreviewDialog from "../modals/AudioPreviewDialog";
 import AiActions, { resolveAiMenuOptions, type AiActionsHandle } from "../AiActions";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
+import { openExternalUrl } from "../../utils/externalLinks";
 import { smartTruncate, truncateNoteText } from "../../utils/textTruncation";
 import { ContentItemTooltip, ActionButtonTooltip } from "./TooltipComponents";
 import {
@@ -107,6 +108,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       if (content.content_type === "audio") {
         return "";
       }
+      if (content.content_type === "url") {
+        return content.url_value || "";
+      }
       return t("contentItem.imagePrefix");
     }, [content]);
 
@@ -174,12 +178,17 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       if (!content.audio_path) return null;
       return resolveImageSrc(content.audio_path);
     }, [content.audio_path]);
+    const thumbnailSrc = useMemo(() => {
+      if (!content.thumbnail_path) return null;
+      return resolveImageSrc(content.thumbnail_path);
+    }, [content.thumbnail_path]);
     const hasFullHeightMediaPreview = useMemo(
       () =>
         (content.content_type === "image" && Boolean(content.image_path)) ||
         (content.content_type === "video" && Boolean(content.video_path)) ||
-        (content.content_type === "audio" && Boolean(content.audio_path)),
-      [content.content_type, content.image_path, content.video_path, content.audio_path],
+        (content.content_type === "audio" && Boolean(content.audio_path)) ||
+        (content.content_type === "url" && Boolean(content.thumbnail_path)),
+      [content.content_type, content.image_path, content.video_path, content.audio_path, content.thumbnail_path],
     );
 
     // ============================================================
@@ -189,6 +198,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const [displayImageSrc, setDisplayImageSrc] = useState<string | null>(imageSrc);
     const [displayVideoSrc, setDisplayVideoSrc] = useState<string | null>(videoSrc);
     const [displayAudioSrc, setDisplayAudioSrc] = useState<string | null>(audioSrc);
+    const [displayThumbnailSrc, setDisplayThumbnailSrc] = useState<string | null>(thumbnailSrc);
 
     // ============================================================
     // 预览对话框状态
@@ -460,6 +470,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     useEffect(() => {
       setDisplayAudioSrc(audioSrc);
     }, [audioSrc]);
+    useEffect(() => {
+      setDisplayThumbnailSrc(thumbnailSrc);
+    }, [thumbnailSrc]);
 
     // ============================================================
     // Effects: 清理预览对话框状态
@@ -618,6 +631,27 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       setPreviewAudioSrc(src);
       setIsItemAudioPreviewOpen(true);
     }, []);
+
+    const handleOpenUrl = useCallback(
+      (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!content.url_value) {
+          return;
+        }
+        openExternalUrl(content.url_value);
+      },
+      [content.url_value],
+    );
+
+    const urlDomain = useMemo(() => {
+      if (!content.url_value) return "";
+      try {
+        const url = new URL(content.url_value);
+        return url.hostname;
+      } catch {
+        return content.url_value;
+      }
+    }, [content.url_value]);
 
     const handleVideoThumbnailLoadedData = useCallback((src: string | null) => {
       if (!src) {
@@ -859,6 +893,67 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     {noteTextPreview}
                   </p>
                 )}
+              </div>
+            : content.content_type === "url" && displayThumbnailSrc ?
+              <div className="flex items-center gap-3 h-full">
+                <button
+                  type="button"
+                  onClick={handleOpenUrl}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
+                  aria-label={t("contentItem.clickToOpenUrl")}
+                >
+                  <img
+                    src={displayThumbnailSrc}
+                    alt={urlDomain}
+                    className="block h-full w-full object-cover"
+                    loading="lazy"
+                    onError={() => setDisplayThumbnailSrc(null)}
+                  />
+                </button>
+                <div className="min-w-0 flex-1">
+                  {urlDomain && (
+                    <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
+                      {urlDomain}
+                    </p>
+                  )}
+                  {noteTextPreview && (
+                    <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
+                      {noteTextPreview}
+                    </p>
+                  )}
+                </div>
+              </div>
+            : content.content_type === "url" ?
+              <div className="flex items-center gap-3 h-full">
+                <button
+                  type="button"
+                  onClick={handleOpenUrl}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 bg-surface-variant perfect-flat"
+                  aria-label={t("contentItem.clickToOpenUrl")}
+                >
+                  <div className="url-default-thumbnail flex items-center justify-center h-full w-full text-secondary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-8 w-8">
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                    </svg>
+                  </div>
+                </button>
+                <div className="min-w-0 flex-1">
+                  {urlDomain && (
+                    <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
+                      {urlDomain}
+                    </p>
+                  )}
+                  {noteTextPreview && (
+                    <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
+                      {noteTextPreview}
+                    </p>
+                  )}
+                </div>
               </div>
             : <div className="flex items-center gap-3 min-w-0">
                 {content.note_text && noteDisplay.text ?
@@ -1165,6 +1260,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.content.image_path === next.content.image_path &&
       prev.content.video_path === next.content.video_path &&
       prev.content.audio_path === next.content.audio_path &&
+      prev.content.url_value === next.content.url_value &&
+      prev.content.thumbnail_path === next.content.thumbnail_path &&
       prev.content.is_starred === next.content.is_starred &&
       prev.content.updated_at === next.content.updated_at &&
       tagsEqual;

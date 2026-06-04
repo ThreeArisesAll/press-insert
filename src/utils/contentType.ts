@@ -11,10 +11,10 @@ import type { Content } from "../types";
 // ============================================================================
 
 /** Media type placeholders */
-export const MEDIA_PLACEHOLDERS = { IMAGE: "[Image]", VIDEO: "[Video]", AUDIO: "[Audio]" } as const;
+export const MEDIA_PLACEHOLDERS = { IMAGE: "[Image]", VIDEO: "[Video]", AUDIO: "[Audio]", URL: "[URL]" } as const;
 
 /** Media content types */
-export const MEDIA_TYPES = ["image", "video", "audio"] as const;
+export const MEDIA_TYPES = ["image", "video", "audio", "url"] as const;
 type MediaType = (typeof MEDIA_TYPES)[number];
 
 // ============================================================================
@@ -30,6 +30,8 @@ export function getMediaPlaceholder(contentType: string | undefined): string {
       return MEDIA_PLACEHOLDERS.VIDEO;
     case "audio":
       return MEDIA_PLACEHOLDERS.AUDIO;
+    case "url":
+      return MEDIA_PLACEHOLDERS.URL;
     case "image":
     default:
       return MEDIA_PLACEHOLDERS.IMAGE;
@@ -47,5 +49,5 @@ export function isMediaContent(content: Content | null): boolean {
  * Check if a content type string is a media type
  */
 export function isMediaType(contentType: Content["content_type"] | undefined): contentType is MediaType {
-  return contentType === "image" || contentType === "video" || contentType === "audio";
+  return contentType === "image" || contentType === "video" || contentType === "audio" || contentType === "url";
 }

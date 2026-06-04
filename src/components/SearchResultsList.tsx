@@ -48,7 +48,8 @@ function getSearchResultRowHeight(content: Content): number {
   const isMediaWithPreview =
     content.content_type === "image" ||
     (content.content_type === "video" && content.video_path) ||
-    (content.content_type === "audio" && content.audio_path);
+    (content.content_type === "audio" && content.audio_path) ||
+    (content.content_type === "url" && content.thumbnail_path);
 
   return isMediaWithPreview ? TEXT_ROW_HEIGHT * 2 + ROW_GAP : TEXT_ROW_HEIGHT;
 }

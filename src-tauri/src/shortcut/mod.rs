@@ -110,6 +110,8 @@ mod tests {
             position: 0,
             created_at: 0,
             updated_at: 0,
+            url_value: None,
+            thumbnail_path: None,
         }
     }
 

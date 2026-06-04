@@ -7,7 +7,8 @@
 // All modules live in the library crate (lib.rs); the binary just re-uses them.
 use press_insert_lib::{
     ai_config, ai_engine, autostart, clipboard, constants, data_exchange, database, license,
-    machine_id, performance, pi_trigger, shortcut, template, trackpad_gesture, tray, window,
+    machine_id, performance, pi_trigger, screenshot, shortcut, template, trackpad_gesture, tray,
+    window,
 };
 
 use performance::PerformanceMonitor;
@@ -260,6 +261,8 @@ fn main() {
             database::clear_library_contents,
             database::move_content_to_library,
             database::replace_content_media,
+            database::save_page_thumbnail,
+            database::update_content_thumbnail,
             // Settings commands
             database::get_setting,
             database::set_setting,
@@ -314,6 +317,8 @@ fn main() {
             shortcut::combo_simulate_paste,
             shortcut::combo_return_to_previous_window,
             shortcut::combo_perform_insert,
+            // Screenshot commands
+            screenshot::capture_page_screenshot,
         ])
         .build(tauri::generate_context!())
         .unwrap_or_else(|error| {

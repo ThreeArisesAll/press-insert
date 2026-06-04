@@ -34,5 +34,8 @@ export const getContentPreview = (content: Content): string => {
   if (content.content_type === "audio") {
     return "";
   }
+  if (content.content_type === "url") {
+    return content.url_value || "";
+  }
   return "[Image]";
 };
