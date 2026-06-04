@@ -414,6 +414,8 @@ impl Drop for ClipboardMonitoringPauseGuard {
 
         match crate::clipboard::get_clipboard_manager() {
             Ok(manager) => {
+                manager.sync_last_hash_with_clipboard();
+
                 if let Err(error) = manager.start() {
                     eprintln!(
                         "{} Failed to resume clipboard monitoring: {}",

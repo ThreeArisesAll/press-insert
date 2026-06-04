@@ -115,6 +115,47 @@ impl ClipboardManager {
         false
     }
 
+    /// Synchronize the last content hash with the current clipboard content.
+    ///
+    /// Called after clipboard monitoring is paused (e.g., during insert
+    /// operations) and before resuming. Prevents the monitoring loop from
+    /// re-saving content that was just written to the clipboard — which
+    /// would trigger deduplication and replace the original entry in the
+    /// clipboard history library.
+    pub(crate) fn sync_last_hash_with_clipboard(&self) {
+        #[cfg(target_os = "macos")]
+        {
+            if let Some(gif_data) = Self::check_macos_for_gif() {
+                let content = ClipboardContent::AnimatedGif(gif_data);
+                let hash = content.hash_content();
+                if let Ok(mut last) = self.last_content_hash.lock() {
+                    *last = Some(hash);
+                    return;
+                }
+            }
+
+            if let Some(file_content) = Self::read_macos_pasteboard_file_content() {
+                let hash = file_content.hash_content();
+                if let Ok(mut last) = self.last_content_hash.lock() {
+                    *last = Some(hash);
+                    return;
+                }
+            }
+        }
+
+        let mut ctx = match arboard::Clipboard::new() {
+            Ok(ctx) => ctx,
+            Err(_) => return,
+        };
+
+        if let Some(content) = Self::read_clipboard_content(&mut ctx) {
+            let hash = content.hash_content();
+            if let Ok(mut last) = self.last_content_hash.lock() {
+                *last = Some(hash);
+            }
+        }
+    }
+
     // ========================================================================
     // Content Selection
     // ========================================================================
