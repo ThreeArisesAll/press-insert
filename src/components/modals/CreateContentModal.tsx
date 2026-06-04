@@ -17,6 +17,7 @@ import {
   saveContentImageFile,
   saveContentVideoFile,
 } from "../../utils/contentImage";
+import { savePageThumbnail, updateContentThumbnail } from "../../api/tauri";
 import { playSound } from "../../utils/sound";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
@@ -150,6 +151,20 @@ function buildLocalContent(
     created_at: timestamp,
     updated_at: timestamp,
   };
+}
+
+async function fetchUrlThumbnail(contentId: number, url: string): Promise<void> {
+  try {
+    const result = await invoke<{ png_bytes: number[]; url: string }>("capture_page_screenshot", { input: { url } });
+    const uint8Array = new Uint8Array(result.png_bytes);
+    const blob = new Blob([uint8Array], { type: "image/png" });
+    const file = new File([blob], "page_screenshot.png", { type: "image/png" });
+    const savedPath = await savePageThumbnail(file);
+    await updateContentThumbnail(contentId, savedPath);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("Failed to auto-fetch URL thumbnail:", message);
+  }
 }
 
 export function CreateContentModal(): React.JSX.Element {
@@ -506,6 +521,13 @@ export function CreateContentModal(): React.JSX.Element {
           } catch (error) {
             console.error("Failed to save content tags after creation:", error);
           }
+        }
+
+        // Auto-fetch thumbnail for URL content
+        if (contentType === "url" && urlValue.trim() && isDesktopApp) {
+          fetchUrlThumbnail(newContent.id, urlValue.trim()).catch((error) => {
+            console.error("Auto-fetch thumbnail failed:", error);
+          });
         }
 
         try {

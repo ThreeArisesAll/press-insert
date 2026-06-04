@@ -18,7 +18,10 @@ use crate::clipboard::content::{
     CLIPBOARD_LIBRARY_TYPE, CLIPBOARD_VIDEOS_DIR, CONTENT_TYPE_AUDIO, CONTENT_TYPE_IMAGE,
     CONTENT_TYPE_VIDEO,
 };
-use crate::database::{CreateContentInput, Database};
+use crate::database::{
+    CreateContentInput, Database, SavePageThumbnailInput, UpdateContentThumbnailInput,
+};
+use crate::screenshot::{self, CapturePageScreenshotInput};
 
 /// Maximum length of a single text entry. Uses the shared constant from database layer.
 const MAX_TEXT_LENGTH: usize = crate::database::MAX_TEXT_LENGTH;
@@ -122,13 +125,32 @@ pub fn save_content_static(
             }
             ClipboardContent::Url(ref url) => {
                 let url = crate::database::truncate_at_char_boundary(url, MAX_TEXT_LENGTH);
-                db.create_url_content_replacing_duplicates(lib_id, &url, &app_data_dir)
-                    .map_err(|e| format!("Failed to save deduplicated clipboard URL: {}", e))?;
+                let content = db
+                    .create_url_content_replacing_duplicates(lib_id, &url, &app_data_dir)
+                    .map_err(|e| {
+                        format!("Failed to save deduplicated clipboard URL: {}", e)
+                    })?;
                 crate::database::enforce_library_item_limit_with_cleanup(
                     db,
                     lib_id,
                     &app_data_dir,
                 )?;
+
+                // Fire-and-forget: fetch page thumbnail in the background
+                let app_handle = app_handle.clone();
+                let url_string = url.to_string();
+                let content_id = content.id;
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) =
+                        fetch_clipboard_url_thumbnail(app_handle, url_string, content_id).await
+                    {
+                        eprintln!(
+                            "[Clipboard] Failed to fetch URL thumbnail: {}",
+                            e
+                        );
+                    }
+                });
+
                 return Ok(Some(lib_id));
             }
             ClipboardContent::Image(ref data) => {
@@ -222,6 +244,46 @@ pub fn save_content_static(
     if let Some(_lib_id) = saved_library_id {
         let _ = app_handle.emit("clipboard://new", ());
     }
+
+    Ok(())
+}
+
+/// Asynchronously fetch a page thumbnail for a URL content saved from clipboard.
+///
+/// Spawned as a fire-and-forget task after clipboard URL persistence to avoid
+/// blocking the clipboard monitoring loop.
+async fn fetch_clipboard_url_thumbnail(
+    app_handle: tauri::AppHandle,
+    url: String,
+    content_id: i64,
+) -> Result<(), String> {
+    let screenshot = screenshot::capture_page_screenshot(
+        app_handle.clone(),
+        CapturePageScreenshotInput {
+            url,
+            width: None,
+            height: None,
+        },
+    )
+    .await?;
+
+    let thumbnail_path = crate::database::save_page_thumbnail(
+        app_handle.clone(),
+        SavePageThumbnailInput {
+            file_name: Some("clipboard_thumb.png".to_string()),
+            bytes: screenshot.png_bytes,
+        },
+    )
+    .await?;
+
+    crate::database::update_content_thumbnail(
+        app_handle,
+        UpdateContentThumbnailInput {
+            id: content_id,
+            thumbnail_path: Some(thumbnail_path),
+        },
+    )
+    .await?;
 
     Ok(())
 }
