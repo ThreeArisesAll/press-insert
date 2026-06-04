@@ -90,7 +90,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
               type="checkbox"
               checked={hideOnStartup}
               onChange={(event) => setHideOnStartup(event.target.checked)}
-              className="h-3 w-3 appearance-none rounded-full border-2 border-foreground-variant checked:border-foreground-variant checked:bg-primary perfect-flat"
+              className="h-3 w-3 appearance-none rounded-full border-2 border-foreground-variant checked:border-primary checked:bg-primary perfect-flat"
             />
             <span>{t("userGuide.hideOnStartup")}</span>
           </label>
