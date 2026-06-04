@@ -18,6 +18,7 @@ import { useAppStore } from "../store/useAppStore";
 import { useContentStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
 import { useContentUiStore } from "../store/useContentStore";
+import { useNotificationStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
@@ -227,20 +228,29 @@ describe("SearchResultsList swap execute", () => {
       expect(onSelectResult).toHaveBeenCalledWith(contents[0], { ctrlKey: false, shiftKey: false });
     });
 
-    it("plays cancel sound when clicking target from different star group during swap", () => {
-      // Create contents where source is starred but target is not
+    it("plays cancel sound and enqueues error notification when clicking cross-group target during swap", () => {
       const contents = [
         createContent({ id: 1, library_id: 1, position: 0, is_starred: true, text_value: "Starred source" }),
         createContent({ id: 2, library_id: 1, position: 1, is_starred: false, text_value: "Non-starred target" }),
       ];
       seedStores(contents);
-
       renderSearchResults(contents);
 
-      // We can't easily activate internal swap mode from outside,
-      // but we can verify the component renders correctly with different star states
-      expect(screen.getByText("Starred source")).toBeInTheDocument();
-      expect(screen.getByText("Non-starred target")).toBeInTheDocument();
+      // Activate swap mode on the starred item (id=1) by clicking its swap button
+      const sourceRow = document.querySelector('[data-content-id="1"]');
+      expect(sourceRow).not.toBeNull();
+      const sourceSwapBtn = sourceRow!.querySelector('button[aria-label="Swap position"]');
+      expect(sourceSwapBtn).not.toBeNull();
+      fireEvent.click(sourceSwapBtn!);
+
+      // Click the non-starred item's row (id=2) — cross-group should be blocked
+      const targetRow = document.querySelector('[data-content-id="2"]');
+      expect(targetRow).not.toBeNull();
+      fireEvent.click(targetRow!);
+
+      // Verify sound + notification
+      expect(mockPlaySound).toHaveBeenCalledWith("/sounds/cancel-1.mp3");
+      expect(useNotificationStore.getState().notifications.length).toBeGreaterThan(0);
     });
   });
 

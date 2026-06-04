@@ -153,7 +153,7 @@ function buildLocalContent(
   };
 }
 
-async function fetchUrlThumbnail(contentId: number, url: string): Promise<void> {
+export async function fetchUrlThumbnail(contentId: number, url: string): Promise<void> {
   try {
     const result = await invoke<{ png_bytes: number[]; url: string }>("capture_page_screenshot", { input: { url } });
     const uint8Array = new Uint8Array(result.png_bytes);

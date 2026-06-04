@@ -22,8 +22,12 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render } from "./testUtils";
 import { BaseContentItemBody } from "../components/ContentList/ContentItemBody";
+import { useNotificationStore } from "../store";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
+
+const mockPlaySound = vi.fn();
+vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 
 // AiActions mock (simplified — we don't need AI submenu in swap tests)
 vi.mock("../components/AiActions", async () => {
@@ -110,6 +114,7 @@ function getSwapButton(container?: HTMLElement): HTMLElement | null {
 describe("ContentItemBody swap button", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useNotificationStore.getState().clear();
   });
 
   // ============================================================
@@ -230,7 +235,7 @@ describe("ContentItemBody swap button", () => {
     expect(onSwapActivate).toHaveBeenCalledWith(1);
   });
 
-  it("shows visual disabled style and does not call handlers when swap is blocked by cross-star-group constraint", () => {
+  it("shows visual disabled style, plays sound, enqueues notification and does not call handlers when swap is blocked by cross-star-group constraint", () => {
     const onSwapActivate = vi.fn();
     const onSwapExecute = vi.fn();
     const { container } = renderSwapBody({
@@ -245,9 +250,14 @@ describe("ContentItemBody swap button", () => {
     expect(btn).toBeInTheDocument();
     expect(btn!.className).toContain("cursor-not-allowed");
 
-    // Click the button — onClick fires notification but no swap callbacks
+    // Click the button — onClick fires notification + sound but no swap callbacks
     btn!.click();
     expect(onSwapActivate).not.toHaveBeenCalled();
     expect(onSwapExecute).not.toHaveBeenCalled();
+    expect(mockPlaySound).toHaveBeenCalledWith("/sounds/cancel-1.mp3");
+    const notifications = useNotificationStore.getState().notifications;
+    expect(notifications.length).toBeGreaterThan(0);
+    expect(notifications[0].type).toBe("error");
+    expect(notifications[0].message).toBe("Cannot swap between starred and non-starred content");
   });
 });

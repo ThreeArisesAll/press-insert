@@ -20,7 +20,14 @@ import {
 } from "../utils/moveSelection";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { getContents, updateContentsPositions } from "../api/tauri";
-import { useAppStore, useContentSortMode, useContentStore, useContentUiStore, useModalStore } from "../store";
+import {
+  useAppStore,
+  useContentSortMode,
+  useContentStore,
+  useContentUiStore,
+  useModalStore,
+  useNotificationStore,
+} from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { clearContentSelectionInStores, pruneSelectedContentIdsInStores } from "../store/selectedContentSync";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
@@ -748,6 +755,9 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
                         if (swapSourceContentIds.length > 0 && !swapSourceContentIds.includes(content.id)) {
                           if (isSwapSourceStarred !== null && content.is_starred !== isSwapSourceStarred) {
                             playSound("/sounds/cancel-1.mp3");
+                            useNotificationStore
+                              .getState()
+                              .enqueue({ message: t("contentItem.swapCrossGroupDisabled"), type: "error" });
                             return;
                           }
                           event.preventDefault();
