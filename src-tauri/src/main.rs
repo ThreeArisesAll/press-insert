@@ -337,6 +337,11 @@ fn main() {
         tauri::RunEvent::Exit => {
             cleanup_on_exit(app_handle, "Exit", "during exit");
         }
+        tauri::RunEvent::Reopen { has_visible_windows, .. } => {
+            if !has_visible_windows {
+                let _ = window::restore_main_window_for_interaction(app_handle, "Reopen");
+            }
+        }
         _ => {}
     });
 }
