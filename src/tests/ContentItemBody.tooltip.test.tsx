@@ -60,6 +60,8 @@ function createContent(overrides?: Partial<Content>): Content {
     note_text: overrides?.note_text ?? null,
     video_path: overrides?.video_path ?? null,
     audio_path: overrides?.audio_path ?? null,
+    url_value: overrides?.url_value ?? undefined,
+    thumbnail_path: overrides?.thumbnail_path ?? undefined,
     is_starred: overrides?.is_starred ?? false,
     position: overrides?.position ?? 0,
     created_at: overrides?.created_at ?? now,
@@ -338,6 +340,356 @@ describe("ContentItemBody tooltip tags", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  // ========================================================================
+  // URL content tooltip behavior
+  // ========================================================================
+
+  describe("URL content tooltip", () => {
+    it("shows URL value in tooltip for URL content", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({ content_type: "url", url_value: "https://example.com", note_text: null })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      triggerTooltip(container);
+
+      await waitFor(
+        () => {
+          const tooltip = screen.getByRole("tooltip");
+          expect(tooltip.textContent).toBe("https://example.com");
+          expect(tooltip.querySelector(".content-item-tooltip-text")).toBeInTheDocument();
+        },
+        { timeout: 1500 },
+      );
+    });
+
+    it("shows URL value, not note_text in tooltip for URL content", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({
+              content_type: "url",
+              url_value: "https://example.com/article",
+              note_text: "My important article",
+            })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      triggerTooltip(container);
+
+      await waitFor(
+        () => {
+          const tooltip = screen.getByRole("tooltip");
+          // Tooltip should show URL, not the note text
+          expect(tooltip.textContent).toContain("https://example.com/article");
+          expect(tooltip.textContent).not.toContain("My important article");
+        },
+        { timeout: 1500 },
+      );
+    });
+
+    it("shows URL and tags in tooltip for URL content", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({
+              content_type: "url",
+              url_value: "https://example.com",
+              note_text: null,
+              tags: ["bookmark", "dev"],
+            })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      triggerTooltip(container);
+
+      await waitFor(
+        () => {
+          const tooltip = screen.getByRole("tooltip");
+          expect(tooltip.textContent).toContain("https://example.com");
+          expect(tooltip.textContent).toContain("#bookmark #dev");
+          const tagsEl = tooltip.querySelector(".content-item-tooltip-tags");
+          expect(tagsEl).toBeInTheDocument();
+        },
+        { timeout: 1500 },
+      );
+    });
+
+    it("shows URL and tags in tooltip for URL content even when note_text exists", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({
+              content_type: "url",
+              url_value: "https://docs.example.com",
+              note_text: "Documentation site",
+              tags: ["docs", "reference"],
+            })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      triggerTooltip(container);
+
+      await waitFor(
+        () => {
+          const tooltip = screen.getByRole("tooltip");
+          // URL content always shows URL (not note_text) as primary text
+          expect(tooltip.textContent).toContain("https://docs.example.com");
+          expect(tooltip.textContent).toContain("#docs #reference");
+          // Note text should NOT be in tooltip
+          expect(tooltip.textContent).not.toContain("Documentation site");
+        },
+        { timeout: 1500 },
+      );
+    });
+
+    it("shows only URL in tooltip for URL content when tags is undefined", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({ content_type: "url", url_value: "https://example.com/page", tags: undefined })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      triggerTooltip(container);
+
+      await waitFor(
+        () => {
+          const tooltip = screen.getByRole("tooltip");
+          expect(tooltip.textContent).toBe("https://example.com/page");
+          expect(tooltip.querySelector(".content-item-tooltip-tags")).not.toBeInTheDocument();
+          expect(tooltip.querySelector(".content-item-tooltip-text")).toBeInTheDocument();
+        },
+        { timeout: 1500 },
+      );
+    });
+
+    it("shows only URL in tooltip for URL content when tags is empty array", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({ content_type: "url", url_value: "https://example.com/empty-tags", tags: [] })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      triggerTooltip(container);
+
+      await waitFor(
+        () => {
+          const tooltip = screen.getByRole("tooltip");
+          expect(tooltip.textContent).toBe("https://example.com/empty-tags");
+          expect(tooltip.querySelector(".content-item-tooltip-tags")).not.toBeInTheDocument();
+        },
+        { timeout: 1500 },
+      );
+    });
+
+    it("does not render tooltip when URL content has empty url_value", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody content={createContent({ content_type: "url", url_value: "" })} {...commonBodyProps()} />
+        </div>,
+      );
+
+      // With empty url_value, there is no p.text-xs preview element,
+      // and the tooltip should not render at all
+      const textPreview = container.querySelector('[data-content-id="1"] p.text-xs');
+      expect(textPreview).not.toBeInTheDocument();
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+
+    it("does not render tooltip when URL content has null url_value", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({ content_type: "url", url_value: null as unknown as undefined })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      // With null url_value, there is no p.text-xs preview element,
+      // and the tooltip should not render at all
+      const textPreview = container.querySelector('[data-content-id="1"] p.text-xs');
+      expect(textPreview).not.toBeInTheDocument();
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+
+    it("truncates long URL in tooltip", async () => {
+      const longUrl = `https://example.com/${"a".repeat(400)}`;
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({ content_type: "url", url_value: longUrl, note_text: null })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      triggerTooltip(container);
+
+      await waitFor(
+        () => {
+          const tooltip = screen.getByRole("tooltip");
+          const textEl = tooltip.querySelector(".content-item-tooltip-text");
+          expect(textEl).toBeInTheDocument();
+          // The truncated text should be shorter than the original
+          expect(textEl?.textContent?.length).toBeLessThan(longUrl.length);
+          // Should start with the original prefix
+          expect(textEl?.textContent).toContain("https://example.com/");
+        },
+        { timeout: 1500 },
+      );
+    });
+
+    it("does not render tooltip for URL content when showContentItemTooltip is false", async () => {
+      vi.useFakeTimers();
+      try {
+        const { container } = render(
+          <div data-content-id="1">
+            <BaseContentItemBody
+              content={createContent({ content_type: "url", url_value: "https://example.com" })}
+              {...commonBodyProps()}
+              showContentItemTooltip={false}
+            />
+          </div>,
+        );
+
+        const textPreview = container.querySelector('[data-content-id="1"] p.text-xs');
+        expect(textPreview).toBeInTheDocument();
+        fireEvent.mouseEnter(textPreview as Element);
+
+        await act(async () => {
+          vi.advanceTimersByTime(500);
+        });
+
+        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  // ========================================================================
+  // Regression: other content types unaffected by URL tooltip change
+  // ========================================================================
+
+  describe("regression: non-URL content types still show note_text in tooltip", () => {
+    it("image content shows note_text in tooltip (not image_path)", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({
+              content_type: "image",
+              image_path: "/path/to/image.jpg",
+              note_text: "Photo of sunset",
+              tags: ["photo"],
+            })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      triggerTooltip(container);
+
+      await waitFor(
+        () => {
+          const tooltip = screen.getByRole("tooltip");
+          expect(tooltip.textContent).toContain("Photo of sunset");
+          expect(tooltip.textContent).not.toContain("/path/to/image.jpg");
+        },
+        { timeout: 1500 },
+      );
+    });
+
+    it("video content shows note_text in tooltip (not empty string)", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({
+              content_type: "video",
+              video_path: "/path/to/video.mp4",
+              note_text: "My vacation video",
+            })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      triggerTooltip(container);
+
+      await waitFor(
+        () => {
+          const tooltip = screen.getByRole("tooltip");
+          expect(tooltip.textContent).toContain("My vacation video");
+        },
+        { timeout: 1500 },
+      );
+    });
+
+    it("audio content shows note_text in tooltip (not empty string)", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({
+              content_type: "audio",
+              audio_path: "/path/to/audio.mp3",
+              note_text: "Podcast episode 5",
+            })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      triggerTooltip(container);
+
+      await waitFor(
+        () => {
+          const tooltip = screen.getByRole("tooltip");
+          expect(tooltip.textContent).toContain("Podcast episode 5");
+        },
+        { timeout: 1500 },
+      );
+    });
+
+    it("text content still shows text_value in tooltip (unchanged)", async () => {
+      const { container } = render(
+        <div data-content-id="1">
+          <BaseContentItemBody
+            content={createContent({ content_type: "text", text_value: "Hello world", note_text: "A note" })}
+            {...commonBodyProps()}
+          />
+        </div>,
+      );
+
+      triggerTooltip(container);
+
+      await waitFor(
+        () => {
+          const tooltip = screen.getByRole("tooltip");
+          // Text content shows text_value, not note_text
+          expect(tooltip.textContent).toContain("Hello world");
+          expect(tooltip.textContent).not.toContain("A note");
+        },
+        { timeout: 1500 },
+      );
     });
   });
 });

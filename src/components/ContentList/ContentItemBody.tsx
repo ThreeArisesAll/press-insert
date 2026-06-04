@@ -126,7 +126,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     );
     const noteDisplay = useMemo(() => truncateNoteText(content.note_text || ""), [content.note_text]);
     const contentItemTooltipContent = useMemo(() => {
-      const text = content.content_type === "text" ? contentPreview.trim() : (content.note_text || "").trim();
+      const text =
+        content.content_type === "text" || content.content_type === "url" ?
+          contentPreview.trim()
+        : (content.note_text || "").trim();
 
       const truncatedText = smartTruncate(text, {
         maxLength: CONTENT_ITEM_TOOLTIP_MAX_LENGTH,
