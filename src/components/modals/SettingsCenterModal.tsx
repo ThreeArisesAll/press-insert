@@ -105,17 +105,21 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 }) => {
   const { t, locale, setLocale } = useI18n();
 
+  const isMac = useMemo(() => navigator.platform.toUpperCase().indexOf("MAC") >= 0, []);
+
   /**
    * 窗口行为选项
    */
-  const windowBehaviorOptions = useMemo(
-    (): Array<{ value: WindowBehavior; label: string }> => [
+  const windowBehaviorOptions = useMemo((): Array<{ value: WindowBehavior; label: string }> => {
+    const options: Array<{ value: WindowBehavior; label: string }> = [
       { value: "normal", label: t("windowBehavior.normal") },
-      { value: "minimize", label: t("windowBehavior.minimizeToTray") },
       { value: "always-on-top", label: t("windowBehavior.alwaysOnTop") },
-    ],
-    [t],
-  );
+    ];
+    if (!isMac) {
+      options.splice(1, 0, { value: "minimize", label: t("windowBehavior.minimizeToTray") });
+    }
+    return options;
+  }, [t, isMac]);
 
   /**
    * 主题选项

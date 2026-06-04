@@ -102,9 +102,10 @@ export const NavBar: React.FC<NavBarProps> = ({
   };
 
   const handleWindowBehaviorToggle = () => {
-    const behaviors: WindowBehavior[] = ["normal", "minimize", "always-on-top"];
+    const behaviors: WindowBehavior[] = isMac ? ["normal", "always-on-top"] : ["normal", "minimize", "always-on-top"];
     const currentIndex = behaviors.indexOf(windowBehavior);
-    const nextBehavior = behaviors[(currentIndex + 1) % behaviors.length];
+    const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % behaviors.length;
+    const nextBehavior = behaviors[nextIndex];
     onWindowBehaviorChange(nextBehavior);
   };
 
@@ -113,7 +114,7 @@ export const NavBar: React.FC<NavBarProps> = ({
       case "normal":
         return <WindowNormal className="w-4 h-4" />;
       case "minimize":
-        return <WindowMinimize className="w-4 h-4" />;
+        return isMac ? <WindowNormal className="w-4 h-4" /> : <WindowMinimize className="w-4 h-4" />;
       default:
         return <WindowAlwaysOnTop className="w-4 h-4" />;
     }
@@ -156,7 +157,7 @@ export const NavBar: React.FC<NavBarProps> = ({
       case "normal":
         return "windowBehavior.normal";
       case "minimize":
-        return "windowBehavior.minimizeToTray";
+        return isMac ? "windowBehavior.normal" : "windowBehavior.minimizeToTray";
       default:
         return "windowBehavior.alwaysOnTop";
     }
