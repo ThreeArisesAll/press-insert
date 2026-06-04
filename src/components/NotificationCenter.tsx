@@ -17,8 +17,8 @@ export function NotificationCenter() {
   }
 
   return (
-    <div className="fixed top-4 left-1/2 z-40 w-full max-w-[90vw] -translate-x-1/2 px-4 pointer-events-none">
-      <div className="flex flex-col items-center gap-2">
+    <div className="fixed bottom-4 left-0 z-40 w-full max-w-[90vw] px-4 pointer-events-none">
+      <div className="flex flex-col items-start gap-2">
         {notifications.map((notification) => (
           <div
             key={notification.id}

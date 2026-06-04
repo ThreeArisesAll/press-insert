@@ -3,6 +3,9 @@ import { create } from "zustand";
 /** Default auto-dismiss timeout for notifications (ms) */
 const DEFAULT_AUTO_DISMISS_MS = 4000;
 
+/** Maximum number of concurrent notifications before evicting the oldest */
+const MAX_CONCURRENT_NOTIFICATIONS = 8;
+
 export type NotificationType = "info" | "error";
 
 export interface NotificationItem {
@@ -44,7 +47,18 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
     const id = `${Date.now()}-${notificationCounter++}`;
     const notification: NotificationItem = { id, type, message, createdAt: Date.now() };
 
-    set((state) => ({ notifications: [...state.notifications, notification] }));
+    set((state) => {
+      let next = [...state.notifications, notification];
+      // Evict the oldest if over the limit
+      if (next.length > MAX_CONCURRENT_NOTIFICATIONS) {
+        const evicted = next.splice(0, next.length - MAX_CONCURRENT_NOTIFICATIONS);
+        // Clean up timers for evicted notifications
+        for (const n of evicted) {
+          clearNotificationTimer(n.id);
+        }
+      }
+      return { notifications: next };
+    });
 
     if (autoDismissMs !== null && autoDismissMs > 0) {
       const timer = setTimeout(() => {
