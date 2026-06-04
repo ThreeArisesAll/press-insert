@@ -946,6 +946,9 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </div>
               </div>
             : <div className="flex items-center gap-3 min-w-0">
+                <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
+                  {truncatedPreview}
+                </p>
                 {content.note_text && noteDisplay.text ?
                   <span
                     className={`text-xs font-medium shrink-0 ${isSelected ? "text-foreground" : "text-secondary"}`}
@@ -961,9 +964,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     {noteDisplay.text}
                   </span>
                 : null}
-                <p className={previewTextClassName} style={{ lineHeight: "1.25rem" }}>
-                  {truncatedPreview}
-                </p>
               </div>
             }
           </div>
