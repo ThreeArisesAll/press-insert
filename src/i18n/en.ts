@@ -126,6 +126,7 @@ export const en = {
     swapWith: "Swap with",
     swapCrossGroupDisabled: "Cannot swap between starred and non-starred content",
     swapSameLibraryDisabled: "Cannot move content to the same library",
+    refreshThumbnail: "Refresh thumbnail",
   },
 
   createContent: {

@@ -263,6 +263,7 @@ fn main() {
             database::replace_content_media,
             database::save_page_thumbnail,
             database::update_content_thumbnail,
+            database::refresh_url_thumbnail,
             // Settings commands
             database::get_setting,
             database::set_setting,

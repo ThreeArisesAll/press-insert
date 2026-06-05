@@ -46,6 +46,8 @@ const getButtonClassName = (isSelected = false): string => {
 const CONTEXT_MENU_VIEWPORT_MARGIN_PX = 8;
 const CONTEXT_MENU_WIDTH_PX = 176;
 const CONTEXT_MENU_FALLBACK_HEIGHT_PX = 180;
+const MAX_THUMBNAIL_RETRIES = 2;
+const THUMBNAIL_RETRY_DELAY_MS = 2000;
 
 // ============================================================
 // BaseContentItemBody
@@ -201,6 +203,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const [displayAudioSrc, setDisplayAudioSrc] = useState<string | null>(audioSrc);
     const [displayThumbnailSrc, setDisplayThumbnailSrc] = useState<string | null>(thumbnailSrc);
     const [imageLoadFailed, setImageLoadFailed] = useState(false);
+    const [thumbnailRetryKey, setThumbnailRetryKey] = useState(0);
+    const [isRefreshingThumbnail, setIsRefreshingThumbnail] = useState(false);
 
     // ============================================================
     // 预览对话框状态
@@ -220,6 +224,8 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const isMountedRef = useRef(true);
     const videoThumbnailRefs = useRef(new Map<string, HTMLVideoElement>());
     const attemptedImageFallbackRef = useRef(false);
+    const thumbnailRetryCountRef = useRef(0);
+    const thumbnailRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const aiActionsRef = useRef<AiActionsHandle | null>(null);
     const contextMenuAnchorRef = useRef<HTMLDivElement | null>(null);
     const contextMenuRef = useRef<HTMLDivElement | null>(null);
@@ -475,6 +481,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     }, [audioSrc]);
     useEffect(() => {
       setDisplayThumbnailSrc(thumbnailSrc);
+      thumbnailRetryCountRef.current = 0;
+      setThumbnailRetryKey(0);
+      setIsRefreshingThumbnail(false);
+      if (thumbnailRetryTimerRef.current !== null) {
+        clearTimeout(thumbnailRetryTimerRef.current);
+        thumbnailRetryTimerRef.current = null;
+      }
     }, [thumbnailSrc]);
 
     // ============================================================
@@ -505,8 +518,23 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       return () => {
         isMountedRef.current = false;
         clearRowClickSuppressionTimeout();
+        if (thumbnailRetryTimerRef.current !== null) {
+          clearTimeout(thumbnailRetryTimerRef.current);
+          thumbnailRetryTimerRef.current = null;
+        }
       };
     }, [clearRowClickSuppressionTimeout]);
+
+    // 注入缩略图旋转关键帧（不依赖 Tailwind JIT 检测）
+    useEffect(() => {
+      if (document.getElementById("pi-thumbnail-spin")) {
+        return;
+      }
+      const style = document.createElement("style");
+      style.id = "pi-thumbnail-spin";
+      style.textContent = `@keyframes pi-thumbnail-spin{to{transform:rotate(360deg)}}`;
+      document.head.appendChild(style);
+    }, []);
 
     useEffect(() => {
       if (!showActionButtons) {
@@ -608,6 +636,52 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         setImageLoadFailed(true);
       }
     }, [content.image_path]);
+
+    // ============================================================
+    // 缩略图加载错误处理（带自动重试）
+    // ============================================================
+
+    const handleThumbnailLoadError = useCallback(() => {
+      setIsRefreshingThumbnail(false);
+      if (thumbnailRetryCountRef.current < MAX_THUMBNAIL_RETRIES) {
+        thumbnailRetryCountRef.current += 1;
+        thumbnailRetryTimerRef.current = setTimeout(() => {
+          if (!isMountedRef.current) {
+            return;
+          }
+          setThumbnailRetryKey((k) => k + 1);
+          setDisplayThumbnailSrc(thumbnailSrc);
+        }, THUMBNAIL_RETRY_DELAY_MS);
+      } else {
+        setDisplayThumbnailSrc(null);
+      }
+    }, [thumbnailSrc]);
+
+    const handleThumbnailManualRetry = useCallback(async () => {
+      if (content.content_type !== "url" || !content.url_value) {
+        return;
+      }
+      setIsRefreshingThumbnail(true);
+      try {
+        const updated = await invoke<Content>("refresh_url_thumbnail", { contentId: content.id });
+        useAppStore.getState().updateContent(content.id, updated);
+        setThumbnailRetryKey((k) => k + 1);
+        setDisplayThumbnailSrc(thumbnailSrc);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        useNotificationStore.getState().enqueue({ message, type: "error" });
+        setIsRefreshingThumbnail(false);
+      }
+    }, [content.id, content.content_type, content.url_value, thumbnailSrc]);
+
+    const handleThumbnailLoadSuccess = useCallback(() => {
+      // 延迟 300ms 再停止旋转，避免 onLoad 与 setState 竞争导致动画瞬间被清掉
+      setTimeout(() => {
+        if (isMountedRef.current) {
+          setIsRefreshingThumbnail(false);
+        }
+      }, 300);
+    }, []);
 
     // ============================================================
     // 预览对话框打开处理
@@ -931,12 +1005,39 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   aria-label={t("contentItem.clickToOpenUrl")}
                 >
                   <img
+                    key={thumbnailRetryKey}
                     src={displayThumbnailSrc}
                     alt={content.url_value || ""}
                     className="block h-full w-full object-cover"
                     loading="lazy"
-                    onError={() => setDisplayThumbnailSrc(null)}
+                    onLoad={handleThumbnailLoadSuccess}
+                    onError={handleThumbnailLoadError}
                   />
+                  <ActionButtonTooltip content={t("contentItem.refreshThumbnail")}>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleThumbnailManualRetry();
+                      }}
+                      className="absolute bottom-1 left-1 flex items-center justify-center p-1 rounded-full bg-black/60 text-white hover:bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        className="h-3 w-3"
+                        style={
+                          isRefreshingThumbnail ? { animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
+                        }
+                      >
+                        <path d="M1 4v6h6" />
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                      </svg>
+                    </button>
+                  </ActionButtonTooltip>
                 </button>
                 <div className="min-w-0 flex-1">
                   {content.url_value && (
@@ -961,7 +1062,36 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
                   aria-label={t("contentItem.clickToOpenUrl")}
                 >
-                  <DefaultThumbnail contentType="url" className="h-full w-full" iconClassName="h-8 w-8" />
+                  {content.thumbnail_path ?
+                    <div className="relative h-full w-full">
+                      <DefaultThumbnail contentType="url" className="h-full w-full" iconClassName="h-8 w-8" />
+                      <ActionButtonTooltip content={t("contentItem.refreshThumbnail")}>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleThumbnailManualRetry();
+                          }}
+                          className="absolute bottom-1 left-1 flex items-center justify-center p-1 rounded-full bg-black/60 text-white hover:bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                            className="h-3 w-3"
+                            style={
+                              isRefreshingThumbnail ? { animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
+                            }
+                          >
+                            <path d="M1 4v6h6" />
+                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                          </svg>
+                        </button>
+                      </ActionButtonTooltip>
+                    </div>
+                  : <DefaultThumbnail contentType="url" className="h-full w-full" iconClassName="h-8 w-8" />}
                 </button>
                 <div className="min-w-0 flex-1">
                   {content.url_value && (

@@ -126,6 +126,7 @@ export const zh: I18nMessages = {
     swapWith: "移动到这里",
     swapCrossGroupDisabled: "无法在星标内容和非星标内容之间交换",
     swapSameLibraryDisabled: "无法将内容移动到同一个库",
+    refreshThumbnail: "刷新缩略图",
   },
 
   createContent: {
