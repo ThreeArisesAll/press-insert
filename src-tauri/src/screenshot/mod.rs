@@ -111,8 +111,8 @@ fn is_private_ip(ip: IpAddr) -> bool {
 /// attacks via DNS names that resolve to internal addresses (including
 /// DNS rebinding within the resolution window).
 async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
-    let parsed = tauri::Url::parse(url_str)
-        .map_err(|e| format!("Invalid URL '{}': {}", url_str, e))?;
+    let parsed =
+        tauri::Url::parse(url_str).map_err(|e| format!("Invalid URL '{}': {}", url_str, e))?;
     let host = parsed
         .host_str()
         .ok_or_else(|| "URL has no host component".to_string())?;
@@ -138,7 +138,9 @@ async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
     }
 
     // Hostname: resolve via DNS and check all returned addresses
-    let port = parsed.port().unwrap_or(if parsed.scheme() == "https" { 443 } else { 80 });
+    let port = parsed
+        .port()
+        .unwrap_or(if parsed.scheme() == "https" { 443 } else { 80 });
     let lookup_result = tokio::time::timeout(
         std::time::Duration::from_secs(SSRF_DNS_TIMEOUT_SECS),
         tokio::net::lookup_host(format!("{}:{}", host, port)),
@@ -150,10 +152,7 @@ async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
             "DNS resolution timed out after {}s for host '{}'",
             SSRF_DNS_TIMEOUT_SECS, host
         )),
-        Ok(Err(e)) => Err(format!(
-            "DNS resolution failed for host '{}': {}",
-            host, e
-        )),
+        Ok(Err(e)) => Err(format!("DNS resolution failed for host '{}': {}", host, e)),
         Ok(Ok(addrs)) => {
             let mut addr_count = 0;
             for socket_addr in addrs {
@@ -387,7 +386,9 @@ pub async fn capture_page_screenshot(
                             // shutting down). Consume the sender so the
                             // receiver is unblocked immediately instead of
                             // waiting for the full timeout.
-                            if let Some(tx) = tx_arc.lock().unwrap_or_else(|e| e.into_inner()).take() {
+                            if let Some(tx) =
+                                tx_arc.lock().unwrap_or_else(|e| e.into_inner()).take()
+                            {
                                 let _ = tx.send(Err(format!(
                                     "Failed to schedule screenshot on main thread: {}",
                                     e
@@ -424,6 +425,187 @@ pub async fn capture_page_screenshot(
     Ok(CapturePageScreenshotResult { png_bytes, url })
 }
 
+#[cfg(test)]
+mod tests {
+    //! Unit tests for SSRF protection (`is_private_ip` and
+    //! `validate_url_not_internal`). These are the highest-risk functions in
+    //! the screenshot module because a regression would let attackers probe
+    //! or attack the user's local network via the page-screenshot command.
+
+    use super::*;
+    use std::net::Ipv4Addr;
+
+    // -----------------------------------------------------------------------
+    // is_private_ip — IPv4 cases
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn is_private_ip_loopback_v4() {
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1))));
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(127, 255, 255, 254))));
+    }
+
+    #[test]
+    fn is_private_ip_rfc1918_10_dot() {
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1))));
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(10, 255, 255, 254))));
+    }
+
+    #[test]
+    fn is_private_ip_rfc1918_172_16() {
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(172, 16, 0, 1))));
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(172, 31, 255, 254))));
+    }
+
+    #[test]
+    fn is_private_ip_rfc1918_192_168() {
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(192, 168, 0, 1))));
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(192, 168, 255, 254))));
+    }
+
+    #[test]
+    fn is_private_ip_link_local_169_254() {
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(169, 254, 0, 1))));
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(169, 254, 255, 254))));
+    }
+
+    #[test]
+    fn is_private_ip_cgnat_100_64() {
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(100, 64, 0, 1))));
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(100, 127, 255, 254))));
+    }
+
+    #[test]
+    fn is_private_ip_unspecified_v4() {
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(0, 0, 0, 0))));
+    }
+
+    #[test]
+    fn is_private_ip_broadcast_v4() {
+        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(255, 255, 255, 255))));
+    }
+
+    #[test]
+    fn is_private_ip_public_v4() {
+        // Public addresses that MUST be allowed
+        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(8, 8, 8, 8))));
+        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1))));
+        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(93, 184, 216, 34))));
+    }
+
+    #[test]
+    fn is_private_ip_boundary_just_outside_rfc1918() {
+        // 11.x.x.x is public (just above 10.0.0.0/8)
+        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(11, 0, 0, 1))));
+        // 172.15.x.x is public
+        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(172, 15, 0, 1))));
+        // 172.32.x.x is public
+        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(172, 32, 0, 1))));
+        // 192.167.x.x is public
+        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(
+            192, 167, 255, 254
+        ))));
+        // 192.169.x.x is public
+        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(192, 169, 0, 1))));
+    }
+
+    // -----------------------------------------------------------------------
+    // is_private_ip — IPv6 cases
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn is_private_ip_loopback_v6() {
+        assert!(is_private_ip(IpAddr::V6("::1".parse().unwrap())));
+    }
+
+    #[test]
+    fn is_private_ip_unique_local_v6() {
+        // fc00::/7 — covers both fc00:: and fd00::
+        assert!(is_private_ip(IpAddr::V6("fc00::1".parse().unwrap())));
+        assert!(is_private_ip(IpAddr::V6("fd00::1".parse().unwrap())));
+        assert!(is_private_ip(IpAddr::V6(
+            "fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff".parse().unwrap()
+        )));
+    }
+
+    #[test]
+    fn is_private_ip_link_local_v6() {
+        assert!(is_private_ip(IpAddr::V6("fe80::1".parse().unwrap())));
+    }
+
+    #[test]
+    fn is_private_ip_ipv4_mapped_loopback() {
+        // ::ffff:127.0.0.1 — IPv4-mapped IPv6 that should be detected as private
+        assert!(is_private_ip(IpAddr::V6(
+            "::ffff:127.0.0.1".parse().unwrap()
+        )));
+    }
+
+    #[test]
+    fn is_private_ip_ipv4_mapped_public() {
+        // ::ffff:8.8.8.8 — IPv4-mapped IPv6 that should be public
+        assert!(!is_private_ip(IpAddr::V6(
+            "::ffff:8.8.8.8".parse().unwrap()
+        )));
+    }
+
+    #[test]
+    fn is_private_ip_public_v6() {
+        assert!(!is_private_ip(IpAddr::V6(
+            "2001:4860:4860::8888".parse().unwrap()
+        )));
+    }
+
+    // -----------------------------------------------------------------------
+    // validate_url_not_internal — URL parsing cases
+    // -----------------------------------------------------------------------
+
+    #[tokio::test]
+    async fn validate_url_not_internal_rejects_loopback_literal() {
+        let result = validate_url_not_internal("http://127.0.0.1/x").await;
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_lowercase().contains("local"));
+    }
+
+    #[tokio::test]
+    async fn validate_url_not_internal_rejects_rfc1918_literal() {
+        assert!(validate_url_not_internal("http://10.0.0.1/").await.is_err());
+        assert!(validate_url_not_internal("http://192.168.1.1/")
+            .await
+            .is_err());
+        assert!(validate_url_not_internal("http://172.16.0.1/")
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn validate_url_not_internal_rejects_link_local_literal() {
+        assert!(validate_url_not_internal("http://169.254.169.254/")
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn validate_url_not_internal_rejects_invalid_url() {
+        let result = validate_url_not_internal("not a url").await;
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn validate_url_not_internal_rejects_url_without_host() {
+        // file:///path has no host component
+        let result = validate_url_not_internal("file:///etc/passwd").await;
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn validate_url_not_internal_allows_public_ip_literal() {
+        // Cloudflare DNS — public address
+        let result = validate_url_not_internal("https://1.1.1.1/").await;
+        assert!(result.is_ok(), "1.1.1.1 should be public: {:?}", result);
+    }
+}
+
 /// Takes a screenshot of the webview identified by `label` using the
 /// platform's native webview snapshot API. Dispatches to the macOS or
 /// Windows implementation based on the build target.
@@ -454,7 +636,7 @@ fn take_screenshot(
         #[cfg(not(any(target_os = "macos", windows)))]
         {
             let _ = tx.send(Err(
-                "Page screenshot is not supported on this platform".to_string(),
+                "Page screenshot is not supported on this platform".to_string()
             ));
         }
     });

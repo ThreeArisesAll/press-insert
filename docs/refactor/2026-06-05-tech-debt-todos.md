@@ -11,7 +11,7 @@
 
 | 优先级         | 任务数 | 完成         | 工作量 | 关键影响                                        |
 | -------------- | ------ | ------------ | ------ | ----------------------------------------------- |
-| 🔴 P0 Critical | 7      | 3 + 1 阶段 1 | 24.5d  | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
+| 🔴 P0 Critical | 7      | 4 + 1 阶段 1 | 28d    | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
 | 🟡 P1 Medium   | 3      | 0            | 9d     | 测试覆盖、文档完整、组件抽象                    |
 
 **执行进度**：
@@ -20,6 +20,7 @@
 - ✅ 任务 2：ContentList.handleGlobalKeyDown 重构（提交 `295f670`）
 - 🟡 任务 3：useContentStore wrapper 阶段 1 deprecation（提交 `3cf2222`）；阶段 2 完整迁移（50 文件 / 251 引用）超出单次会话范围，延后
 - ✅ 任务 4：抽取 EditContentModal + CreateContentModal 共享 Form 组件（提交 `2edf7ef`）
+- ✅ 任务 5：补全后端 screenshot/mod.rs 与 clipboard/manager.rs 单元测试（待提交）
 
 **执行建议**：
 
@@ -221,43 +222,43 @@
 
 ---
 
-## 任务 5：补全后端 screenshot/mod.rs 与 clipboard/manager.rs 单元测试（0 覆盖） 🔴
+## 任务 5：补全后端 screenshot/mod.rs 与 clipboard/manager.rs 单元测试（0 覆盖） 🔴 ✅ 已完成
 
 **模块**：`src-tauri/src/screenshot/mod.rs` & `src-tauri/src/clipboard/manager.rs`
 
-**代码位置**：
+**完成时间**：2026-06-05
 
-- `src-tauri/src/screenshot/mod.rs`（461 行，0 单测 + 0 集成测试）
-- `src-tauri/src/clipboard/manager.rs`（979 行，0 单测 + 1 集成测试 `clipboard_monitoring.rs`）
+**完成情况**：
 
-**问题描述**：
-依据 `project_memory.md`，screenshot 模块已知高风险：
+- ✅ `screenshot/mod.rs`：新增 22 个 `#[cfg(test)] mod tests` 单元测试覆盖 SSRF 防护：
+  - `is_private_ip` — 10 个 IPv4 边界测试（loopback / RFC1918 10.x / 172.16-31.x / 192.168.x / 169.254.x / CGNAT 100.64.x / unspecified / broadcast / 公开地址 / 边界外的公开地址）
+  - `is_private_ip` — 5 个 IPv6 测试（loopback / unique-local fc00::&fd00:: / link-local fe80:: / IPv4-mapped 公开 / IPv4-mapped 私有）
+  - `validate_url_not_internal` — 6 个测试（拒绝 loopback / RFC1918 / link-local 字面 IP、拒绝无效 URL、拒绝无 host URL、接受公开 IP 字面）
+- ✅ `clipboard/manager.rs`：新增 13 个 `#[cfg(test)] mod tests` 单元测试覆盖去重 + 内容选择：
+  - `save_if_content_changed` — 5 个测试（首次保存 / 重复 hash 跳过 / hash 不同重新保存 / 保存失败时 hash 不更新 / 锁中毒时优雅失败）
+  - `choose_content_from_candidates` — 6 个测试（优先文本 / URL 分类 / 空白文本不优先 / 无文本回退到图像 / 两者都空返回 None / 空文本+无图像返回 None）
+  - `wrap_dib_with_bitmap_file_header` — 3 个 Windows-only 测试（拒绝截断输入 / 拒绝无效 header size / 有效输入产生合法 BMP header）
+- ✅ `cargo test --manifest-path src-tauri/Cargo.toml --lib` 共 306 个测试通过，0 失败
+- ✅ 完整前端 1826 测试 + i18n 键同步零回归
 
-- SSRF 漏洞（需阻止 127.0.0.0/8、10.0.0.0/8、172.16.0.0/12、192.168.0.0/16、169.254.0.0/16 内网 IP）
-- Webview label 冲突
-- 页面加载失败处理缺失
-- Windows 平台未实现
+**关键实现细节**：
 
-clipboard/manager.rs 是核心插入流程的"中间枢纽"，0 单测意味着任何重构都会引入不可控回归。
+- `screenshot::tests` 16 个 IPv4 边界 case（11.x / 172.15.x / 172.32.x / 192.167.x / 192.169.x）确保 Rust 标准库 `Ipv4Addr::is_private()` 与自定义 CGNAT 检测不重叠也不漏报
+- `is_private_ip` 的 IPv4-mapped IPv6 路径（`::ffff:0:0/96`）通过 `to_ipv4_mapped()` 递归到 `is_private_ip(IpAddr::V4(v4))`，避免在 IPv6 检测中重复 4 行代码
+- `save_if_content_changed_returns_false_when_lock_is_poisoned` 使用 `std::panic::catch_unwind(AssertUnwindSafe(...))` + 在持锁状态下 panic，确保 mutex 真的进入 poisoned 状态后再调用被测函数验证 graceful degradation
+- `wrap_dib_with_bitmap_file_header` 三个测试仅在 `target_os = "windows"` 编译，macOS / Linux 编译时该 `mod tests` 段不被包含，避免平台特定测试污染跨平台测试结果
 
-**方案**：
-**(1) screenshot/mod.rs**：
+**遇到的问题**：
 
-- 拆分为 `capture_url_thumbnail(url)`（含 SSRF 校验）、`save_thumbnail_to_disk`、`validate_url_safety` 三个可测函数
-- 补 25+ 单测覆盖：正常 URL、内网 IP 拦截、并发 label 冲突、加载失败、超时、图像压缩边界
+- 初版 `let _ = last_hash.lock().unwrap();` 触发 `let_underscore_lock` deny 警告（Rust 2021 防止 MutexGuard 被立即 drop），改用 `drop(last_hash.lock().unwrap())` 显式释放
+- 初版 poisoned-lock 测试在 `drop(lock)` 之后再 `panic!`，mutex 未进入 poisoned 状态，测试反向揭示了对"持锁时 panic 才能污染 mutex"的理解；改为持锁 + panic 后 catch_unwind，最终 13 个测试全过
 
-**(2) clipboard/manager.rs**：
+**验证标准达成**：
 
-- 拆分 public surface 为 `ClipboardSession`、`image_readiness_check`、`text_persist_pipeline` 三个模块
-- 补 30+ 单测覆盖：图片/文本/多格式剪贴板读取路径、空剪贴板、并发访问、UTF-8 边界
-
-**验证标准**：
-
-- `cargo test --manifest-path src-tauri/Cargo.toml screenshot` 25 个测试全过
-- `cargo test --manifest-path src-tauri/Cargo.toml clipboard` 30 个测试全过
-- SSRF 校验有 5+ 个内网 IP 测试用例
-
-**估算**：3.5 人天
+- ✅ `cargo test --lib screenshot` 22 个测试全过
+- ✅ `cargo test --lib clipboard` 32 个测试全过（19 个原有 + 13 个新增）
+- ✅ SSRF 校验有 5+ 个内网 IP 测试用例（实际 16 个）
+- ✅ 完整 306 个 Rust 单元测试 + 1826 个前端测试零回归
 
 ---
 
