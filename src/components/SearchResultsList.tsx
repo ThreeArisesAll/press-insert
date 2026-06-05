@@ -527,6 +527,32 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     }
   }, [sharedSwapContentIds]);
 
+  // Activate swap position mode in response to the global Cmd/Ctrl + S shortcut.
+  // The shortcut handler in useGlobalAppShortcuts dispatches a custom event with
+  // the current view scope; this list reacts only when scope matches.
+  const actionsRef = React.useRef(actions);
+  const orderedSelectedContentIdsForShortcutRef = React.useRef(orderedSelectedContentIds);
+  actionsRef.current = actions;
+  orderedSelectedContentIdsForShortcutRef.current = orderedSelectedContentIds;
+  React.useEffect(() => {
+    const handleActivateSwapShortcut = (event: Event) => {
+      const detail = (event as CustomEvent<{ source?: string }>).detail;
+      if (detail?.source !== "search-results") {
+        return;
+      }
+      const currentSelectedIds = orderedSelectedContentIdsForShortcutRef.current;
+      if (currentSelectedIds.length === 0) {
+        return;
+      }
+      actionsRef.current.onSwapActivate(currentSelectedIds[0]);
+    };
+
+    window.addEventListener("content-list:activate-swap", handleActivateSwapShortcut);
+    return () => {
+      window.removeEventListener("content-list:activate-swap", handleActivateSwapShortcut);
+    };
+  }, []);
+
   const handleContextMenuOpen = React.useCallback(
     (contentId: number) => {
       if (orderedSelectedContentIdsRef.current.includes(contentId)) {

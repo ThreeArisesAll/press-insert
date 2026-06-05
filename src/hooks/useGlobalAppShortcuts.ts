@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
 import { useAppStore, useModalStore, useContentStore } from "../store";
+import { useSelectionStore } from "../store/useSelectionStore";
 import { clearContentSelectionInStores, selectAllContentInStores } from "../store/selectedContentSync";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import type { Content, Library } from "../types";
@@ -119,6 +120,18 @@ export function useGlobalAppShortcuts({
             selectAllContentInStores(currentLibraryContentIds, "content-list");
           }
         }
+        return;
+      }
+
+      // Ctrl/Cmd + S → activate swap position for the current selection
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === "s") {
+        event.preventDefault();
+        const expectedScope = isSearchActive ? "search-results" : "content-list";
+        const { selectedContentIds, selectionScope } = useSelectionStore.getState();
+        if (selectionScope !== expectedScope || selectedContentIds.length === 0) {
+          return;
+        }
+        window.dispatchEvent(new CustomEvent("content-list:activate-swap", { detail: { source: expectedScope } }));
         return;
       }
 

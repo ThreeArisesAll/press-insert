@@ -1318,6 +1318,32 @@ export const ContentList: React.FC<ContentListProps> = ({
     }
   }, [sharedSwapContentIds]);
 
+  // Activate swap position mode in response to the global Cmd/Ctrl + S shortcut.
+  // The shortcut handler in useGlobalAppShortcuts dispatches a custom event with
+  // the current view scope; this list reacts only when scope matches.
+  const handleSwapActivateRef = useRef(handleSwapActivate);
+  const orderedSelectedContentIdsForShortcutRef = useRef(orderedSelectedContentIds);
+  handleSwapActivateRef.current = handleSwapActivate;
+  orderedSelectedContentIdsForShortcutRef.current = orderedSelectedContentIds;
+  useEffect(() => {
+    const handleActivateSwapShortcut = (event: Event) => {
+      const detail = (event as CustomEvent<{ source?: string }>).detail;
+      if (detail?.source !== "content-list") {
+        return;
+      }
+      const currentSelectedIds = orderedSelectedContentIdsForShortcutRef.current;
+      if (currentSelectedIds.length === 0) {
+        return;
+      }
+      handleSwapActivateRef.current(currentSelectedIds[0]);
+    };
+
+    window.addEventListener("content-list:activate-swap", handleActivateSwapShortcut);
+    return () => {
+      window.removeEventListener("content-list:activate-swap", handleActivateSwapShortcut);
+    };
+  }, []);
+
   // ============================================================
   // 渲染配置
   // ============================================================
