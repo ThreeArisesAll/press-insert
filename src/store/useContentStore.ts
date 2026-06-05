@@ -1,10 +1,19 @@
 /**
- * Compatibility stores backed by the authoritative app store plus a small UI-only store.
+ * @deprecated The compatibility `useContentStore` / `useLibraryStore` facades
+ * are slated for removal. New code should import the domain stores directly:
+ *   - useContentDataStore / useContents / useContentActions (data slice)
+ *   - useContentUiStore (transient content-list UI state — kept here)
+ *   - useLibraryStore (new) / useLibraries / useLibraryActions (library slice)
  *
- * `useAppStore` owns domain data.
- * `useContentUiStore` owns transient content-list UI state.
- * `useContentStore` / `useLibraryStore` expose a merged compatibility surface for
- * older callers that still expect a single store hook with Zustand-style helpers.
+ * Phase 1 (done): mark the legacy exports `@deprecated` and emit a one-time
+ * dev-mode warning when the override `setState` path is hit. Phase 2 (tracked
+ * in `docs/refactor/2026-06-05-tech-debt-todos.md` task 3) is the full
+ * migration of the ~50 consumer files. Until that work lands, the wrapper
+ * remains so existing callers keep working.
+ *
+ * `useContentUiStore` itself is NOT deprecated — it owns real transient UI
+ * state (hover, move loading, swap-source IDs) that has no home in the
+ * domain stores.
  */
 
 import { create } from "zustand";
@@ -13,6 +22,30 @@ import { useAppStore } from "./useAppStore";
 import type { Content, Library } from "../types";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
 import { sortContentsForDisplay } from "../utils/contentReorder";
+
+// ============================================================================
+// Deprecation warning (dev mode only, fires once per store per session)
+// ============================================================================
+
+const warnedCompatStores = new Set<string>();
+
+function warnLegacyCompatStore(storeName: "useContentStore" | "useLibraryStore", method: "setState" | "access"): void {
+  if (typeof import.meta.env !== "undefined" && import.meta.env.PROD) {
+    return;
+  }
+  const key = `${storeName}:${method}`;
+  if (warnedCompatStores.has(key)) {
+    return;
+  }
+  warnedCompatStores.add(key);
+  // eslint-disable-next-line no-console
+  console.warn(
+    `[deprecation] ${storeName} compatibility wrapper is deprecated and slated for removal ` +
+      `(this fires once per ${method} per session). Import the domain stores directly: ` +
+      `useContentDataStore / useLibraryStore / useContentUiStore. ` +
+      `See docs/refactor/2026-06-05-tech-debt-todos.md task 3.`,
+  );
+}
 
 export interface MoveState {
   isLoading: boolean;
@@ -390,6 +423,7 @@ type ContentStoreSetState = Partial<ContentStoreShape> | ((state: ContentStoreSh
 type LibraryStoreSetState = Partial<LibraryStoreShape> | ((state: LibraryStoreShape) => Partial<LibraryStoreShape>);
 
 useContentStoreBase.setState = (partial: ContentStoreSetState, replace?: boolean): void => {
+  warnLegacyCompatStore("useContentStore", "setState");
   const resolvedPartial = typeof partial === "function" ? partial(useContentStoreBase.getState()) : partial;
 
   applyContentStorePartial(resolvedPartial);
@@ -403,6 +437,7 @@ useContentStoreBase.setState = (partial: ContentStoreSetState, replace?: boolean
 };
 
 useLibraryStoreBase.setState = (partial: LibraryStoreSetState, replace?: boolean): void => {
+  warnLegacyCompatStore("useLibraryStore", "setState");
   const resolvedPartial = typeof partial === "function" ? partial(useLibraryStoreBase.getState()) : partial;
 
   applyLibraryStorePartial(resolvedPartial);
@@ -415,5 +450,7 @@ useLibraryStoreBase.setState = (partial: LibraryStoreSetState, replace?: boolean
   syncLibraryStoreFields();
 };
 
+/** @deprecated Use `useContentDataStore` + `useContentUiStore` directly. */
 export const useContentStore = useContentStoreBase;
+/** @deprecated Use the new `useLibraryStore` from `./useLibraryStore` directly. */
 export const useLibraryStore = useLibraryStoreBase;
