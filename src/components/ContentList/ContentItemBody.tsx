@@ -1064,7 +1064,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                         className={
                           isRefreshingThumbnail ?
                             "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white opacity-50 cursor-not-allowed perfect-flat"
-                          : "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white transition-colors duration-200 hover:bg-primary hover:text-foreground perfect-flat"
+                          : "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white hover:bg-primary hover:text-foreground perfect-flat"
                         }
                       >
                         <span
@@ -1074,7 +1074,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                             : undefined
                           }
                         >
-                          <Refresh className="h-4 w-4" />
+                          <Refresh className="h-3 w-3" />
                         </span>
                       </button>
                     </ActionButtonTooltip>
