@@ -1023,7 +1023,9 @@ export function EditContentModal(): React.JSX.Element | null {
                       >
                         <span
                           style={
-                            isFetchingThumbnail ? { animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
+                            isFetchingThumbnail ?
+                              { display: "block", animation: "pi-thumbnail-spin 1s linear infinite" }
+                            : undefined
                           }
                         >
                           <Refresh className="h-4 w-4" />
