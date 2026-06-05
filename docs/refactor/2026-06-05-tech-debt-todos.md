@@ -1,0 +1,418 @@
+# 技术债务重构待办清单
+
+> **分析日期**：2026-06-05
+> **基于**：系统性深度分析（覆盖 66,504 行 TS/TSX + 39,484 行 Rust + 148 个测试文件）
+> **总工作量估算**：~29.5 人天
+> **执行原则**：遵循 [AGENTS.md](../../AGENTS.md) 的"外科手术式变更"原则，每项改动 trace 到具体问题，不过度抽象
+
+---
+
+## 总览
+
+| 优先级         | 任务数 | 工作量 | 关键影响                                        |
+| -------------- | ------ | ------ | ----------------------------------------------- |
+| 🔴 P0 Critical | 7      | 21.5d  | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
+| 🟡 P1 Medium   | 3      | 9d     | 测试覆盖、文档完整、组件抽象                    |
+
+**执行建议**：
+
+- 第 1 周（5d）：任务 1 + 2 + 4 — 拆分 store + 修键盘 + 抽 Form
+- 第 2 周（5d）：任务 3 + 5 + 6 — 废弃 wrapper + 后端单测 + App/Combo 重构
+- 第 3 周（5d）：任务 7 + 8 — 后端模块拆分 + 前端测试补全
+- 第 4 周（5d）：任务 9 + 10 — 组件抽象 + 文档 + 剩余单测
+
+---
+
+## 任务 1：拆分 useAppStore 上帝 store（684 行，27 个消费者） 🔴
+
+**模块**：`src/store/useAppStore.ts`
+
+**代码位置**：
+
+- `src/store/useAppStore.ts:150-242`（AppStore 接口 16 字段）
+- `src/store/useAppStore.ts:319-530`（store 实现 + persist 配置）
+
+**问题描述**：
+该 store 同时持有 16 个互不相关的状态字段（libraries/contents/selectedContentId/focusContentId/theme/windowBehavior/autoAppendComboSpace/contentItemTooltipEnabled/soundEnabled/contentSortMode/contentSortDirection/inputMode/inputBuffer/isLocateMode/license/isPro），被 **27 个非测试文件**直接引用。任意字段变更都可能影响所有 27 个消费者的重渲染；持久化配置（`partialize` 第 513-527 行）混入运行时数据；任何字段修改都需要全局回归测试。
+
+**方案**：
+按职责拆分为 5 个独立 store：
+
+- `useLibraryStore`（libraries, selectedLibraryId）
+- `useContentDataStore`（contents, selectedContentId, focusContentId）
+- `useUiPreferencesStore`（theme, soundEnabled, contentItemTooltipEnabled, windowBehavior, sort\*）
+- `useInputModeStore`（inputMode, inputBuffer, isLocateMode）
+- `useLicenseStore`（license, isPro）
+
+保留 `useAppStore` 作为 facade（标记 `@deprecated`）逐步迁移，6 个月内移除。同步迁移 142 个测试文件中的所有引用。
+
+**验证标准**：
+
+- `npm run test` 全部通过
+- 27 个消费者文件中无新增 import warning
+- Zustand DevTools 可见 5 个独立 store
+
+**估算**：3-4 人天
+
+---
+
+## 任务 2：重构 ContentList.handleGlobalKeyDown（211 行，圈复杂度 ~30） 🔴
+
+**模块**：`src/components/ContentList/ContentList.tsx`
+
+**代码位置**：
+
+- `src/components/ContentList/ContentList.tsx:206-417`
+
+**问题描述**：
+switch 语句中 ArrowUp/ArrowDown/Home/End/PageUp/PageDown 五个 case 各写 3 遍"shift 模式/有焦点/无焦点"分支，共 ~170 行近乎重复代码。新增键盘快捷键时极易引入不一致 bug。维护成本极高。
+
+**方案**：
+抽出统一 `moveSelection(direction, shift)` 函数（~30 行），case 体内仅剩 5 行调用。删除分支中的 `selectSingleContentInStores/selectRangeContentInStores/setFocusContentId` 重复模板，仅保留方向参数化逻辑。
+
+**验证标准**：
+
+- 5 个 case 体总行数从 ~170 行缩至 ~25 行
+- 现有 `useEscKeyInterceptor.swapMode.test.tsx` 等测试零回归
+- 圈复杂度从 ~30 降至 ~8
+
+**估算**：0.5 人天
+
+---
+
+## 任务 3：废弃 useContentStore 兼容性 wrapper（419 行三重同步机制） 🔴
+
+**模块**：`src/store/useContentStore.ts`
+
+**代码位置**：
+
+- `src/store/useContentStore.ts:75-89`（useContentUiStore 定义）
+- `src/store/useContentStore.ts:97-223`（moveContentsBetweenLibraries 126 行）
+- `src/store/useContentStore.ts:247-316`（contentStoreActions 全部 delegate）
+- `src/store/useContentStore.ts:318-419`（三重同步：subscribe + setState override + applyContentStorePartial）
+
+**问题描述**：
+`useContentStore/useLibraryStore` 实质是 `useAppStore + useContentUiStore` 的 facade，但所有 actions 都 delegate（`contentStoreActions` 247-316 行），且维护**三重同步机制**：
+
+- `useAppStore.subscribe`（L360）
+- `useContentUiStore.subscribe`（L374）
+- `setState` 重写（L392-416）
+
+状态漂移和内存泄漏风险高。
+
+**方案**：
+废弃 `useContentStore/useLibraryStore` 的 compatibility alias，将所有消费者**强制迁移**到 `useAppStore + useContentUiStore`。删除 `contentStoreActions`、`libraryStoreActions`、`applyContentStorePartial`、`applyLibraryStorePartial`、订阅同步、`setState` override 等 200+ 行冗余代码。一次性迁移（约 20 个文件）而非渐进。
+
+**验证标准**：
+
+- `useContentStore` 引用计数降为 0
+- `useContentStore.test.ts` 与 `useLibraryStore.test.ts` 删除或迁移
+- `npm run store.performance.test.ts` 通过
+
+**估算**：2 人天
+
+---
+
+## 任务 4：抽取 EditContentModal + CreateContentModal 共享 Form 组件（~70% 重复） 🔴
+
+**模块**：`src/components/modals/EditContentModal.tsx` & `src/components/modals/CreateContentModal.tsx`
+
+**代码位置**：
+
+- `EditContentModal.tsx:24-97`（EditFormState + buildFormState + buildUpdateInput）
+- `CreateContentModal.tsx:30-100`（CreateContentInput + buildCreateInput）
+- 两个文件共享 18+ import：ImagePreviewDialog, VideoPreviewDialog, AudioPreviewDialog, TextareaWithExpandButton, MediaContentField, parseTagsInput, formatTagsInput, validateMediaFile, savePageThumbnail 等
+
+**问题描述**：
+两个 modal 共享 70% 逻辑（textContent, noteText, imagePath, videoPath, audioPath, urlValue, thumbnailPath 状态；media 预览对话框；标签解析；媒体校验；缩略图保存），但未抽象。任何表单字段变更需双份修改；当前文件 1169 + 949 行严重超标。
+
+**方案**：
+抽取 4 个共享单元到 `src/components/modals/shared/`：
+
+1. `useContentFormState()` hook — 状态机 + reset
+2. `useContentFormSubmit({mode:'create'|'edit'})` — 提交逻辑
+3. `<ContentFormFields />` — text/note/url 字段
+4. `<ContentFormMediaFields />` — image/video/audio 媒体字段
+
+目标：EditContentModal 缩至 ~300 行，CreateContentModal 缩至 ~250 行。回归现有 12 个相关测试文件。
+
+**验证标准**：
+
+- EditContentModal 现有 12 个测试（_.autofocus、_.browser、_.focusRestoration、_.imagePreview、_.rapidId、_.shortcut、\*.tags 等）全部通过
+- 共享 hook 自身有 ≥5 个单元测试
+- 行为零变化（截图对比）
+
+**估算**：3 人天
+
+---
+
+## 任务 5：补全后端 screenshot/mod.rs 与 clipboard/manager.rs 单元测试（0 覆盖） 🔴
+
+**模块**：`src-tauri/src/screenshot/mod.rs` & `src-tauri/src/clipboard/manager.rs`
+
+**代码位置**：
+
+- `src-tauri/src/screenshot/mod.rs`（461 行，0 单测 + 0 集成测试）
+- `src-tauri/src/clipboard/manager.rs`（979 行，0 单测 + 1 集成测试 `clipboard_monitoring.rs`）
+
+**问题描述**：
+依据 `project_memory.md`，screenshot 模块已知高风险：
+
+- SSRF 漏洞（需阻止 127.0.0.0/8、10.0.0.0/8、172.16.0.0/12、192.168.0.0/16、169.254.0.0/16 内网 IP）
+- Webview label 冲突
+- 页面加载失败处理缺失
+- Windows 平台未实现
+
+clipboard/manager.rs 是核心插入流程的"中间枢纽"，0 单测意味着任何重构都会引入不可控回归。
+
+**方案**：
+**(1) screenshot/mod.rs**：
+
+- 拆分为 `capture_url_thumbnail(url)`（含 SSRF 校验）、`save_thumbnail_to_disk`、`validate_url_safety` 三个可测函数
+- 补 25+ 单测覆盖：正常 URL、内网 IP 拦截、并发 label 冲突、加载失败、超时、图像压缩边界
+
+**(2) clipboard/manager.rs**：
+
+- 拆分 public surface 为 `ClipboardSession`、`image_readiness_check`、`text_persist_pipeline` 三个模块
+- 补 30+ 单测覆盖：图片/文本/多格式剪贴板读取路径、空剪贴板、并发访问、UTF-8 边界
+
+**验证标准**：
+
+- `cargo test --manifest-path src-tauri/Cargo.toml screenshot` 25 个测试全过
+- `cargo test --manifest-path src-tauri/Cargo.toml clipboard` 30 个测试全过
+- SSRF 校验有 5+ 个内网 IP 测试用例
+
+**估算**：3.5 人天
+
+---
+
+## 任务 6：拆分 App.tsx 容器 + 重构 useComboInsert.handleKeyDown（圈复杂度 ~28） 🔴
+
+**模块**：`src/App.tsx` & `src/hooks/useComboInsert.ts`
+
+**代码位置**：
+
+- `App.tsx:1-70`（38 个 import）、`App.tsx` 897 行总长度（编排 6 个职责）
+- `useComboInsert.ts:155-356`（handleKeyDown 201 行 + Enter 分支嵌套 4 层）
+
+**问题描述**：
+**App.tsx** 是"上帝容器"：路由 + 布局 + 初始化 + 键盘 + 设置同步 + AI 配置 6 职责混杂，单文件 38 个 import。
+
+**useComboInsert.handleKeyDown** 圈复杂度 ~28，嵌套 if/else 难以测试，新增按键极易引入 stale closure。
+
+**方案**：
+
+**App.tsx 拆分**：
+
+- `AppShell.tsx`（layout + 路由）
+- `AppShortcuts.tsx`（useGlobalAppShortcuts + useEscKeyInterceptor 编排）
+- `AppInit.tsx`（useAppInitialization + useDataLoader + useLibraryRefresh）
+
+**useComboInsert 拆分**：
+
+- handleKeyDown 拆为按 key 分发的子函数（`onEscapeKey`/`onBackspaceKey`/`onEnterKey`/`onPlusKey`/`onDigitKey`），每个 ≤ 30 行
+- 每个子函数可独立测试
+
+**验证标准**：
+
+- App.tsx 缩至 < 250 行，仅保留 JSX
+- 三个新组件各 < 200 行
+- `useComboInsert.stateMachine.test.tsx` 全部通过
+- 圈复杂度从 ~28 降至 ~10
+
+**估算**：3 人天
+
+---
+
+## 任务 7：拆分 src-tauri/src/database.rs（3814 行）+ data_exchange.rs（1670 行） 🔴
+
+**模块**：`src-tauri/src/database.rs` & `src-tauri/src/data_exchange.rs`
+
+**代码位置**：
+
+- `database.rs:1-3814`（constants + LibraryError + ContentType + 多 repository + bootstrap + media_store + settings_repository 混在同一文件）
+- `data_exchange.rs:1-1670`（顶层 mod.rs 承担了过多职责，未充分下沉到 export/_、import/_ 子模块）
+
+**问题描述**：
+`database.rs` 同时含枚举定义、错误类型、常量、repository 逻辑、媒体存储、引导逻辑，单文件 3814 行。`data_exchange.rs` 1670 行但已有子模块结构（`export/bundle.rs` 等），未充分利用。修改一处需要全文搜索，影响 diff review 效率。
+
+**方案**：
+
+**database.rs 拆分**：
+
+- `database/mod.rs`（仅 re-export）
+- `database/constants.rs`（全部 const：MAX*\*、THUMBNAIL*_、SCHEMA\__ 等）
+- `database/error.rs`（LibraryError + impl Display/From）
+- `database/content_type.rs`（ContentType + FromSql/ToSql）
+- `database/operations.rs`（repository 公共 helpers）
+- 现有 `database/*_repository.rs` 保持不变
+
+**data_exchange.rs 拆分**：
+
+- 缩至 < 200 行
+- 主体逻辑下沉到现有子模块（`import/mod.rs` 已 470 行可继续拆为 `import/db_ops.rs`、`import/decode.rs`、`import/normalize.rs`）
+- `export/mod.rs` 类似处理
+
+**验证标准**：
+
+- `database/mod.rs` < 200 行
+- 所有现有测试零修改通过
+- `cargo build --manifest-path src-tauri/Cargo.toml` 成功
+
+**估算**：5 人天
+
+---
+
+## 任务 8：补全 32 个无测试前端组件的 smoke 测试 + AiActions 单测 🟡
+
+**模块**：`src/components/` 全部 + `src/components/AiActions/`
+
+**代码位置**：
+无测试组件包括：
+
+- **3 个 preview dialog**：AudioPreviewDialog、ImagePreviewDialog、VideoPreviewDialog
+- **4 个 library modal**：CreateLibraryModal、DeleteLibraryModal、RenameLibraryModal、ClearLibraryModal
+- **3 个 ContentList 子组件**：BaseContentItem、VirtualizedContentRow、TooltipComponents
+- **1 个 AI 核心**：`AiActions/index.tsx`（918 行 0 测试）
+- **10 个通用组件**：ErrorBoundary、NotificationCenter、LoadingState、EmptyState、LicenseManager、UpgradePrompt、InsertWindow、ScrollEdgeIndicators、`icons.tsx`、DefaultThumbnail
+- **6 个 settings 子组件**：AiParamsSection、CustomFunctionsSection、ProviderConfigSection、SegmentedControl、SettingsSwitchRow、SystemPromptsSection
+- **3 个其他**：AllLibrariesDropdown、ContentMediaFields、TextareaWithExpandButton
+
+**问题描述**：
+32 个组件完全无测试。**AiActions** 这个 918 行的 forwardRef 组件（含 18+ useState 和 3 种状态机）零覆盖，一旦改动几乎必然引入回归。Settings 中心 6 个子组件无测试意味着设置无法可靠演进。
+
+**方案**：
+分两批：
+
+- **(1) 优先 AiActions/index.tsx 完整覆盖**（state machine 转换 + 事件监听 + 错误处理）— 1.5d
+- **(2) 32 个组件各写 3-5 个 smoke 测试**（render 成功 + 关键交互 + 边界）— 3d
+
+目标覆盖率从 38% 提升至 55%+。
+
+**验证标准**：
+
+- 每个组件有 ≥3 个 smoke 测试
+- AiActions 完整覆盖 3 种状态机的转换路径
+- `npm run test:coverage` 报告中 components/ 目录覆盖率 ≥55%
+
+**估算**：4.5 人天
+
+---
+
+## 任务 9：抽取 Modal 快捷键注册模板 + safeInvoke utility + 6 utils JSDoc 🟡
+
+**模块**：`src/components/modals/*` + `src/utils/*` + 缺失文档的 utils
+
+**代码位置**：
+
+- 9 个 modal 组件（CreateLibraryModal/RenameLibraryModal/DeleteLibraryModal/ClearLibraryModal/SettingsCenterModal/CreateContentModal/EditContentModal/DeleteContentModal/MoveContentModal/TemplateVariablesModal）重复 `useEffect + registerExternalDialog/unregisterExternalDialog` 模式
+- EditContentModal/CreateContentModal/ContentItemBody 各有 4-6 处 `try/catch + invoke` 重复
+- 6 个核心 utils（`contentPlacement.ts`/`libraryContentSync.ts`/`moveSelection.ts`/`starToggle.ts`/`rapidIdBuffer.ts`/`directInsertTemplateBridge.ts`）完全无 JSDoc
+
+**问题描述**：
+Modal 快捷键注册模板在 9 个组件中重复（违反 [AGENTS.md](../../AGENTS.md) 的"避免重复"原则）。`safeInvoke` 模式重复 12+ 次，每次错误处理各异。i18n 双语同步已有脚本但 utils 文档缺失意味着新成员上手成本高。
+
+**方案**：
+
+1. **Modal 注册模板**：在 `ModalTemplate` 中封装 `useModalShortcutRegistration()` hook，9 个 modal 改用此 hook — 1d
+2. **safeInvoke utility**：抽取 `src/utils/safeInvoke.ts`（错误归一化 + 可选 toast 触发）— 0.5d
+3. **JSDoc 补全**：为 6 个 utils 补完整 JSDoc（@param、@returns、@example）— 0.5d
+
+**验证标准**：
+
+- 9 个 modal 中无 `useEffect` 中调用 `registerExternalDialog` 的模式
+- `safeInvoke` 至少被 3 处使用
+- 6 个 utils 文件每个函数都有 JSDoc
+
+**估算**：2 人天
+
+---
+
+## 任务 10：补全 5 个零覆盖 Rust 模块单测 + 编写架构文档 🟡
+
+**模块**：
+
+- `src-tauri/src/ai_config.rs`
+- `src-tauri/src/file_utils.rs`
+- `src-tauri/src/secure_storage.rs`
+- `src-tauri/src/machine_id.rs`
+- `src-tauri/src/tray.rs`
+- `src-tauri/src/autostart.rs`
+
+**代码位置**：
+
+- 上述 6 个 .rs 文件 0 单测
+- 缺失 `docs/architecture.md`（模块依赖图、状态机说明）
+- 缺失 `docs/keyboard-map.md`（全局快捷键总表）
+
+**问题描述**：
+
+- `ai_config.rs` 是 AI provider 配置核心（涉及密钥持久化、provider 验证），零测试是安全风险
+- `file_utils.rs` 提供图片压缩/缩放关键功能（`project_memory.md` 中明确其重要性），无测试意味着缩略图质量与文件大小约束无人守护
+- `secure_storage.rs` 涉及加密存储无测试
+- 架构文档缺失让新成员需要 1-2 周才能进入状态
+
+**方案**：
+
+1. **ai_config.rs**：补 15+ 单测覆盖 provider 验证、配置序列化、fallback 路径 — 1d
+2. **file_utils.rs**：补 20+ 单测覆盖 `compress_and_resize_image`、THUMBNAIL*\*常量、MAX*\*\_FILE_BYTES 边界 — 0.5d
+3. **secure_storage.rs + machine_id.rs + tray.rs + autostart.rs**：各补 5-10 smoke 测试 — 0.5d
+4. **架构文档**：
+   - 编写 `docs/architecture.md`（含模块依赖图、状态机）— 0.5d
+   - 编写 `docs/keyboard-map.md`（全局快捷键总表）— 内含在上一项
+
+**验证标准**：
+
+- `cargo test --manifest-path src-tauri/Cargo.toml` 报告所有模块有测试
+- `docs/architecture.md` 包含 mermaid 模块依赖图
+- `docs/keyboard-map.md` 列出所有全局快捷键及其用途
+
+**估算**：2.5 人天
+
+---
+
+## 附录 A：问题模块严重度排行
+
+| 排名 | 模块                                  | 类型             | 严重度      | 任务 ID |
+| ---- | ------------------------------------- | ---------------- | ----------- | ------- |
+| 1    | useAppStore.ts                        | God Module       | 🚨 Critical | 1       |
+| 2    | EditContentModal + CreateContentModal | Code Duplication | 🚨 Critical | 4       |
+| 3    | screenshot/mod.rs                     | Zero Coverage    | 🚨 Critical | 5       |
+| 4    | clipboard/manager.rs                  | Zero Coverage    | 🚨 Critical | 5       |
+| 5    | ContentList.handleGlobalKeyDown       | High Complexity  | 🚨 Critical | 2       |
+| 6    | useContentStore.ts                    | Triple Sync      | 🚨 Critical | 3       |
+| 7    | App.tsx                               | God Container    | 🟠 High     | 6       |
+| 8    | useComboInsert.handleKeyDown          | High Complexity  | 🟠 High     | 6       |
+| 9    | database.rs                           | Mega File        | 🟠 High     | 7       |
+| 10   | AiActions/index.tsx                   | Zero Coverage    | 🟠 High     | 8       |
+
+---
+
+## 附录 B：风险与缓解
+
+| 风险                                 | 影响 | 缓解措施                                                     |
+| ------------------------------------ | ---- | ------------------------------------------------------------ |
+| useAppStore 拆分破坏 142 测试        | 高   | 分阶段：先拆 facade → 后置 deprecated 标记 → 6 个月后移除    |
+| 后端 Rust 模块拆分影响 IPC 命令路径  | 中   | 保持 `mod` 名称稳定；只移动代码不改 pub 签名                 |
+| AiActions 重构破坏 18+ useState 状态 | 中   | 写完测试再重构；状态机模型先形式化                           |
+| 后端单测补全量大                     | 中   | 优先 screenshot/clipboard 这两个高风险模块                   |
+| 重构期间引入新 bug                   | 中   | 任务顺序按"基础设施→上层"：先 1/2，再 4/3/5/6，最后 7/8/9/10 |
+| 平台同步破坏 Windows 实现            | 中   | 每完成一个文件立即跑 `npm run platform:compare` 验证         |
+
+---
+
+## 附录 C：参考文档
+
+- [AGENTS.md](../../AGENTS.md) — 项目行为规范
+- [OVERVIEW.md](../../OVERVIEW.md) — 项目总览
+- [project_memory.md](../../../.trae-cn/memory/projects/-Users-threeaa-Dev-press-insert/project_memory.md) — 关键约束（缩略图、SSRF 等）
+- [docs/platform-sync/](../platform-sync/) — 平台同步进度
+- [docs/researches/](../researches/) — 历史研究文档
+
+---
+
+## 修订历史
+
+| 日期       | 版本 | 变更                           |
+| ---------- | ---- | ------------------------------ |
+| 2026-06-05 | v1.0 | 初始创建（基于系统性代码分析） |
