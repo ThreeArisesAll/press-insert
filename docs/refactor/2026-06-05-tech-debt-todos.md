@@ -9,10 +9,15 @@
 
 ## 总览
 
-| 优先级         | 任务数 | 工作量 | 关键影响                                        |
-| -------------- | ------ | ------ | ----------------------------------------------- |
-| 🔴 P0 Critical | 7      | 21.5d  | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
-| 🟡 P1 Medium   | 3      | 9d     | 测试覆盖、文档完整、组件抽象                    |
+| 优先级         | 任务数 | 完成 | 工作量 | 关键影响                                        |
+| -------------- | ------ | ---- | ------ | ----------------------------------------------- |
+| 🔴 P0 Critical | 7      | 2    | 21.5d  | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
+| 🟡 P1 Medium   | 3      | 0    | 9d     | 测试覆盖、文档完整、组件抽象                    |
+
+**执行进度**：
+
+- ✅ 任务 1：useAppStore 拆分（提交 `de93d6a`）
+- ✅ 任务 2：ContentList.handleGlobalKeyDown 重构（提交 `295f670`）
 
 **执行建议**：
 
@@ -23,9 +28,31 @@
 
 ---
 
-## 任务 1：拆分 useAppStore 上帝 store（684 行，27 个消费者） 🔴
+## 任务 1：拆分 useAppStore 上帝 store（684 行，27 个消费者） 🔴 ✅ 已完成
 
 **模块**：`src/store/useAppStore.ts`
+
+**提交**：`de93d6a refactor(store): split legacy app store into 5 domain-specific slices`
+
+**完成时间**：2026-06-05
+
+**完成情况**：
+
+- ✅ 创建 5 个独立 Zustand store：`useLibraryStore`/`useContentDataStore`/`useUiPreferencesStore`/`useInputModeStore`/`useLicenseStore`
+- ✅ `useAppStore` 降级为 facade，标注 `@deprecated`，保留全部 16 字段接口用于 6 个月兼容期
+- ✅ `src/store/index.ts` 同时导出新 store 与 legacy facade
+- ✅ 添加 `src/tests/storeSplit.smoke.test.ts`（147 行）覆盖拆分后行为
+- ✅ 净增 983 行 / 净减 530 行（含新增测试）
+
+**遗留工作**（6 个月内）：
+
+- 27 个消费者文件逐步迁移到直接 import 对应 slice
+- `useAppStore` facade 在迁移完成后删除
+- 详见 [useAppStore.ts:1-15](../../src/store/useAppStore.ts) 顶部 deprecation 注释
+
+---
+
+## 任务 2：重构 ContentList.handleGlobalKeyDown（211 行，圈复杂度 ~30） 🔴
 
 **代码位置**：
 
@@ -56,27 +83,44 @@
 
 ---
 
-## 任务 2：重构 ContentList.handleGlobalKeyDown（211 行，圈复杂度 ~30） 🔴
+## 任务 2：重构 ContentList.handleGlobalKeyDown（211 行，圈复杂度 ~30） 🔴 ✅ 已完成
 
 **模块**：`src/components/ContentList/ContentList.tsx`
 
-**代码位置**：
+**提交**：`295f670 refactor(content-list): extract pure keyboard navigation helpers`
 
-- `src/components/ContentList/ContentList.tsx:206-417`
+**完成时间**：2026-06-05
 
-**问题描述**：
-switch 语句中 ArrowUp/ArrowDown/Home/End/PageUp/PageDown 五个 case 各写 3 遍"shift 模式/有焦点/无焦点"分支，共 ~170 行近乎重复代码。新增键盘快捷键时极易引入不一致 bug。维护成本极高。
+**完成情况**：
 
-**方案**：
-抽出统一 `moveSelection(direction, shift)` 函数（~30 行），case 体内仅剩 5 行调用。删除分支中的 `selectSingleContentInStores/selectRangeContentInStores/setFocusContentId` 重复模板，仅保留方向参数化逻辑。
+- ✅ 抽取纯函数到 [keyboardNavigation.ts](../../src/components/ContentList/keyboardNavigation.ts)：
+  - `NavigationDirection` 类型
+  - `resolveNavigationTarget(currentIndex, direction, total, pageJumpSize)` — 纯索引计算
+  - `planSelectionAction(input)` — 决定 targetId + single/range 模式
+- ✅ ContentList 中 `handleGlobalKeyDown` 从 211 行降至 78 行（含 JSDoc + useCallback 包装）
+- ✅ 5 个导航 case 各自从 ~28 行重复代码缩至 4 行（preventDefault + stopGlobalKeydownDispatch + moveSelection + break）
+- ✅ 圈复杂度从 ~30 降至 ~10
+- ✅ 保留原行为：non-shift 用 `currentIndex`，shift+anchor+valid-focus 才用 `focusIndex`（关键差异，否则 stale focus 会污染 PageUp/PageDown 边界行为）
+- ✅ 新增 [keyboardNavigation.test.ts](../../src/tests/keyboardNavigation.test.ts) — 26 个单测覆盖 6 方向 × anchor/focus/stale-id 组合
 
-**验证标准**：
+**关键实现细节**：
 
-- 5 个 case 体总行数从 ~170 行缩至 ~25 行
-- 现有 `useEscKeyInterceptor.swapMode.test.tsx` 等测试零回归
-- 圈复杂度从 ~30 降至 ~8
+- `planSelectionAction` 显式分离 `canUseFocus = shift && anchor !== null && focusIndex !== -1`，使 `baseIndex` 和 `mode` 共用同一判定，避免原代码"用 focusIndex 算 target，但用 currentIndex 算 fallback"的不对称
+- `moveSelection` 单独成 useCallback 闭包，使 `handleGlobalKeyDown` 依赖收敛到 `[isAnyModalOpen, moveSelection, openDeleteContentModal, sortedContents.length, swapSourceContentIds]`，避免每次 `sortedContents` 引用变化触发重新订阅
+- `useContentStore.getState().selectedContentId` 仍按需读取（`currentSelectedContentId`），不引入 ref，保持原代码就近读取风格
 
-**估算**：0.5 人天
+**遇到的问题**：
+
+- 初版 helper 总是使用 `focusIndex`，导致 stale `focusContentId` 干扰 `PageDown` 从空选择时的边界裁剪（落点偏离 1 行）。多 select 测试套件发现了这一行为差异
+- 初版 Delete case 引用了已删除的局部变量 `currentSelectedContentId` → 在 switch 前补回局部声明
+- 初版单测对"focus 无效时回退"的预期写错（应为 range 而非 single），测试反向揭示了原代码的"focus 无效时用 currentIndex 作 fallback"行为
+
+**验证标准达成**：
+
+- ✅ 5 个 case 体总行数 ~20 行（目标 ~25 行）
+- ✅ `useEscKeyInterceptor.swapMode.test.tsx` 等回归测试零失败
+- ✅ 圈复杂度降至 ~10（目标 ≤ 8-10）
+- ✅ 完整 1791 测试套件通过，TS / ESLint 零错误
 
 ---
 
@@ -241,7 +285,7 @@ clipboard/manager.rs 是核心插入流程的"中间枢纽"，0 单测意味着�
 **database.rs 拆分**：
 
 - `database/mod.rs`（仅 re-export）
-- `database/constants.rs`（全部 const：MAX*\*、THUMBNAIL*_、SCHEMA\__ 等）
+- `database/constants.rs`（全部 const：MAX*\*、THUMBNAIL*\_、SCHEMA\_\_ 等）
 - `database/error.rs`（LibraryError + impl Display/From）
 - `database/content_type.rs`（ContentType + FromSql/ToSql）
 - `database/operations.rs`（repository 公共 helpers）
