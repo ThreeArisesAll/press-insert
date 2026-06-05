@@ -17,7 +17,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
 import { useIsPro, useAppStore } from "../../store/useAppStore";
 import { useNotificationStore } from "../../store";
-import { Star, StarFilled, Edit, Trash, MoveIcon, MapPin } from "../icons";
+import { Star, StarFilled, Edit, Trash, MoveIcon, MapPin, Refresh } from "../icons";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
@@ -1011,20 +1011,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                       }}
                       className="absolute bottom-1 left-1 flex items-center justify-center p-1 rounded-full bg-black/60 text-white hover:bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity"
                     >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        className="h-3 w-3"
+                      <span
                         style={
                           isRefreshingThumbnail ? { animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
                         }
                       >
-                        <path d="M1 4v6h6" />
-                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-                      </svg>
+                        <Refresh className="h-4 w-4" />
+                      </span>
                     </button>
                   </ActionButtonTooltip>
                 </button>
@@ -1063,20 +1056,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                           }}
                           className="absolute bottom-1 left-1 flex items-center justify-center p-1 rounded-full bg-black/60 text-white hover:bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity"
                         >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={2}
-                            className="h-3 w-3"
+                          <span
                             style={
                               isRefreshingThumbnail ? { animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
                             }
                           >
-                            <path d="M1 4v6h6" />
-                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-                          </svg>
+                            <Refresh className="h-4 w-4" />
+                          </span>
                         </button>
                       </ActionButtonTooltip>
                     </div>
