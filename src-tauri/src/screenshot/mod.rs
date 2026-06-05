@@ -16,10 +16,11 @@
 //! a `linux_impl` module would need to be implemented using GTK WebKit or
 //! Qt WebEngine.
 
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, Semaphore};
 
 #[cfg(target_os = "macos")]
 mod macos_impl;
@@ -61,6 +62,121 @@ const PAGE_LOAD_TIMEOUT_SECS: u64 = 15;
 /// main-thread scheduling latency and screenshot capture time.
 const EXTRA_BUFFER_SECS: u64 = 5;
 
+/// Timeout for DNS resolution during SSRF check (seconds).
+const SSRF_DNS_TIMEOUT_SECS: u64 = 5;
+
+/// Maximum number of concurrent screenshot webviews. Each screenshot creates
+/// a hidden webview window which is resource-heavy (memory, CPU, network), so
+/// we limit concurrency to prevent resource exhaustion when many URL thumbnails
+/// are requested simultaneously (e.g. batch clipboard imports).
+const MAX_CONCURRENT_SCREENSHOTS: usize = 3;
+
+/// Global semaphore that gates concurrent screenshot webviews. Lazily
+/// initialized on first use via `OnceLock`.
+fn screenshot_semaphore() -> &'static Semaphore {
+    static SEM: OnceLock<Semaphore> = OnceLock::new();
+    SEM.get_or_init(|| Semaphore::new(MAX_CONCURRENT_SCREENSHOTS))
+}
+
+/// Checks whether the given IP address is private or reserved, which would
+/// allow SSRF attacks against internal network services.
+fn is_private_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_broadcast()
+                || v4.is_unspecified()
+                || v4.octets()[0] == 100 && (v4.octets()[1] & 0xC0) == 64 // 100.64.0.0/10 CGNAT
+        }
+        IpAddr::V6(v6) => {
+            v6.is_loopback()
+                || v6.is_unspecified()
+                // fc00::/7 unique local addresses
+                || (v6.segments()[0] & 0xFE00) == 0xFC00
+                // fe80::/10 link-local
+                || (v6.segments()[0] & 0xFFC0) == 0xFE80
+                // ::ffff:0:0/96 IPv4-mapped IPv6 addresses — check the inner IPv4
+                || match v6.to_ipv4_mapped() {
+                    Some(v4) => is_private_ip(IpAddr::V4(v4)),
+                    None => false,
+                }
+        }
+    }
+}
+
+/// Resolves the hostname from a parsed URL and checks that none of the
+/// resolved IP addresses are private or reserved. This mitigates SSRF
+/// attacks via DNS names that resolve to internal addresses (including
+/// DNS rebinding within the resolution window).
+async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
+    let parsed = tauri::Url::parse(url_str)
+        .map_err(|e| format!("Invalid URL '{}': {}", url_str, e))?;
+    let host = parsed
+        .host_str()
+        .ok_or_else(|| "URL has no host component".to_string())?;
+
+    // Fast path: if the host is a direct IP literal, check immediately
+    if let Ok(v4) = host.parse::<Ipv4Addr>() {
+        if is_private_ip(IpAddr::V4(v4)) {
+            return Err(format!(
+                "URL targets a private/reserved IP address: {}",
+                v4
+            ));
+        }
+        return Ok(());
+    }
+    if let Ok(v6) = host.parse::<Ipv6Addr>() {
+        if is_private_ip(IpAddr::V6(v6)) {
+            return Err(format!(
+                "URL targets a private/reserved IP address: {}",
+                v6
+            ));
+        }
+        return Ok(());
+    }
+
+    // Hostname: resolve via DNS and check all returned addresses
+    let port = parsed.port().unwrap_or(if parsed.scheme() == "https" { 443 } else { 80 });
+    let lookup_result = tokio::time::timeout(
+        std::time::Duration::from_secs(SSRF_DNS_TIMEOUT_SECS),
+        tokio::net::lookup_host(format!("{}:{}", host, port)),
+    )
+    .await;
+
+    match lookup_result {
+        Err(_) => Err(format!(
+            "DNS resolution timed out after {}s for host '{}'",
+            SSRF_DNS_TIMEOUT_SECS, host
+        )),
+        Ok(Err(e)) => Err(format!(
+            "DNS resolution failed for host '{}': {}",
+            host, e
+        )),
+        Ok(Ok(addrs)) => {
+            let mut addr_count = 0;
+            for socket_addr in addrs {
+                addr_count += 1;
+                if is_private_ip(socket_addr.ip()) {
+                    return Err(format!(
+                        "URL host '{}' resolves to a private/reserved IP address: {}",
+                        host,
+                        socket_addr.ip()
+                    ));
+                }
+            }
+            if addr_count == 0 {
+                return Err(format!(
+                    "DNS resolution returned no addresses for host '{}'",
+                    host
+                ));
+            }
+            Ok(())
+        }
+    }
+}
+
 /// Input for the `capture_page_screenshot` command.
 #[derive(Debug, serde::Deserialize)]
 pub struct CapturePageScreenshotInput {
@@ -99,6 +215,14 @@ pub async fn capture_page_screenshot(
         ));
     }
 
+    // Acquire a concurrency permit before doing any heavy work (DNS, network,
+    // webview creation). The permit is held for the entire screenshot lifetime
+    // and released when this function returns.
+    let _permit = screenshot_semaphore()
+        .acquire()
+        .await
+        .map_err(|e| format!("Failed to acquire screenshot semaphore: {}", e))?;
+
     let width = input.width.unwrap_or(SCREENSHOT_WIDTH);
     let height = input.height.unwrap_or(SCREENSHOT_HEIGHT);
 
@@ -106,26 +230,43 @@ pub async fn capture_page_screenshot(
         tauri::Url::parse(&url).map_err(|e| format!("Invalid URL '{}': {}", url, e))?,
     );
 
+    // SSRF mitigation: resolve the hostname and verify that none of the
+    // resulting IP addresses are private or reserved. This catches both
+    // direct IP literals (e.g. http://192.168.1.1) and DNS names that
+    // resolve to internal addresses.
+    validate_url_not_internal(&url).await?;
+
     // Pre-flight HEAD request: quickly verify URL reachability before
     // creating a webview. Catches DNS failures, connection refused, etc.
     // in URL_CHECK_TIMEOUT_SECS seconds instead of waiting for the full
-    // page load timeout. Non-fatal HTTP errors (4xx/5xx) are ignored
-    // since the server is reachable and the webview should handle them.
+    // page load timeout. HTTP 4xx/5xx responses are treated as errors
+    // since capturing an error page produces a useless thumbnail.
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(URL_CHECK_TIMEOUT_SECS))
         .build()
         .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
 
     let head_result = client.head(&url).send().await;
-    if let Err(e) = &head_result {
-        if e.is_connect() || e.is_timeout() {
+    match &head_result {
+        Err(e) if e.is_connect() || e.is_timeout() => {
             return Err(format!(
                 "Failed to reach URL (checked for {}s): {}",
                 URL_CHECK_TIMEOUT_SECS, e
             ));
         }
-        // Other errors (e.g. redirect loop) are non-fatal — let the
-        // webview attempt the request anyway.
+        Err(_) => {
+            // Other errors (e.g. redirect loop) are non-fatal — let the
+            // webview attempt the request anyway.
+        }
+        Ok(response) => {
+            let status = response.status();
+            if status.is_client_error() || status.is_server_error() {
+                return Err(format!(
+                    "URL returned HTTP {} — skipping screenshot for error page",
+                    status
+                ));
+            }
+        }
     }
 
     // Generate a unique label for the screenshot webview using a monotonically
@@ -157,7 +298,7 @@ pub async fn capture_page_screenshot(
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(PAGE_LOAD_TIMEOUT_SECS)).await;
         if !page_load_finished_guard.load(Ordering::Relaxed) {
-            if let Some(tx) = tx_timeout.lock().unwrap().take() {
+            if let Some(tx) = tx_timeout.lock().unwrap_or_else(|e| e.into_inner()).take() {
                 let _ = tx.send(Err(format!(
                     "Page load timed out after {}s",
                     PAGE_LOAD_TIMEOUT_SECS
@@ -228,7 +369,7 @@ pub async fn capture_page_screenshot(
                 // the tx, then Finished arrived too late and the
                 // caller has already been notified of the timeout.
                 let tx_arc = tx.clone();
-                let tx = tx.lock().unwrap().take();
+                let tx = tx.lock().unwrap_or_else(|e| e.into_inner()).take();
                 if let Some(tx) = tx {
                     let label = label_clone.clone();
                     let app = window.app_handle().clone();
@@ -246,7 +387,7 @@ pub async fn capture_page_screenshot(
                             // shutting down). Consume the sender so the
                             // receiver is unblocked immediately instead of
                             // waiting for the full timeout.
-                            if let Some(tx) = tx_arc.lock().unwrap().take() {
+                            if let Some(tx) = tx_arc.lock().unwrap_or_else(|e| e.into_inner()).take() {
                                 let _ = tx.send(Err(format!(
                                     "Failed to schedule screenshot on main thread: {}",
                                     e

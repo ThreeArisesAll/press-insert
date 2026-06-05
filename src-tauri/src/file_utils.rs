@@ -513,7 +513,7 @@ pub fn compress_and_resize_image(
     bytes: &[u8],
     max_width: u32,
     max_height: u32,
-    _quality: u8,
+    quality: u8,
 ) -> Result<Vec<u8>, String> {
     let reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
@@ -533,8 +533,9 @@ pub fn compress_and_resize_image(
 
     let mut buffer = Vec::new();
     let mut cursor = Cursor::new(&mut buffer);
+    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut cursor, quality);
     resized_img
-        .write_to(&mut cursor, image::ImageFormat::Jpeg)
+        .write_with_encoder(encoder)
         .map_err(|e| format!("Failed to write compressed image: {}", e))?;
 
     Ok(buffer)

@@ -22,7 +22,7 @@ pub(super) fn take_snapshot(
     unsafe {
         let inner = platform_webview.inner();
         if inner.is_null() {
-            let _ = tx.lock().unwrap().take().map(|tx| {
+            let _ = tx.lock().unwrap_or_else(|e| e.into_inner()).take().map(|tx| {
                 tx.send(Err("Platform webview inner pointer is null".to_string()))
             });
             return;
@@ -35,7 +35,7 @@ pub(super) fn take_snapshot(
 
         // Build the completion handler block: void (^)(NSImage *, NSError *)
         let block = block::ConcreteBlock::new(move |image: id, _error: id| {
-            let tx = tx.lock().unwrap().take();
+            let tx = tx.lock().unwrap_or_else(|e| e.into_inner()).take();
             if let Some(tx) = tx {
                 if image == nil {
                     let _ = tx.send(Err("WKWebView.takeSnapshot returned nil image".to_string()));
@@ -71,6 +71,13 @@ pub(super) fn take_snapshot(
 
                 let length: usize = msg_send![png_data, length];
                 let bytes_ptr: *const u8 = msg_send![png_data, bytes];
+
+                if bytes_ptr.is_null() || length == 0 {
+                    let _ = tx.send(Err(
+                        "PNG data has null bytes pointer or zero length".to_string()
+                    ));
+                    return;
+                }
 
                 let png_bytes = std::slice::from_raw_parts(bytes_ptr, length).to_vec();
                 let _ = tx.send(Ok(png_bytes));

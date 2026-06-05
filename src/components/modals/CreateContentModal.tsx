@@ -605,9 +605,16 @@ export function CreateContentModal(): React.JSX.Element {
     case "audio":
       isSubmitDisabled = !selectedAudioFile;
       break;
-    case "url":
-      isSubmitDisabled = !/^https?:\/\/.+/.test(urlValue.trim());
+    case "url": {
+      const trimmedUrl = urlValue.trim();
+      try {
+        const parsed = new URL(trimmedUrl);
+        isSubmitDisabled = parsed.protocol !== "http:" && parsed.protocol !== "https:";
+      } catch {
+        isSubmitDisabled = true;
+      }
       break;
+    }
   }
 
   let contentFields: React.JSX.Element;

@@ -32,7 +32,7 @@ pub(super) fn take_snapshot(
     let core_webview2: ICoreWebView2 = match unsafe { platform_webview.controller().CoreWebView2() } {
         Ok(c) => c,
         Err(e) => {
-            if let Some(tx) = tx.lock().unwrap().take() {
+            if let Some(tx) = tx.lock().unwrap_or_else(|e| e.into_inner()).take() {
                 let _ = tx.send(Err(format!(
                     "ICoreWebView2Controller.CoreWebView2 failed: {}",
                     format_error(e)
@@ -56,7 +56,7 @@ pub(super) fn take_snapshot(
     let stream = match unsafe { CreateStreamOnHGlobal(HGLOBAL(std::ptr::null_mut()), true) } {
         Ok(s) => s,
         Err(e) => {
-            if let Some(tx) = tx.lock().unwrap().take() {
+            if let Some(tx) = tx.lock().unwrap_or_else(|e| e.into_inner()).take() {
                 let _ = tx.send(Err(format!(
                     "CreateStreamOnHGlobal failed: {}",
                     format_error(e)
@@ -78,7 +78,7 @@ pub(super) fn take_snapshot(
     let handler = CapturePreviewCompletedHandler::create(Box::new(move |result| {
         // The closure is FnOnce + Send + 'static, so we can't move
         // `tx_for_callback` out. Take from the Option to consume.
-        let tx = tx_for_callback.lock().unwrap().take();
+        let tx = tx_for_callback.lock().unwrap_or_else(|e| e.into_inner()).take();
         let Some(tx) = tx else {
             return Ok(());
         };
@@ -114,7 +114,7 @@ pub(super) fn take_snapshot(
         // CapturePreview rejected the call synchronously — the
         // completion handler will not fire, so propagate the error
         // ourselves to avoid hanging the receiver.
-        if let Some(tx) = tx.lock().unwrap().take() {
+        if let Some(tx) = tx.lock().unwrap_or_else(|e| e.into_inner()).take() {
             let _ = tx.send(Err(format!(
                 "ICoreWebView2.CapturePreview call failed: {}",
                 format_error(e)
@@ -128,6 +128,10 @@ pub(super) fn take_snapshot(
 /// WebView2 leaves the stream pointer at the end of the PNG payload.
 fn read_stream_to_vec(stream: &IStream) -> Result<Vec<u8>, String> {
     const CHUNK_SIZE: usize = 8 * 1024;
+    /// Upper bound on screenshot PNG size (50 MB). A 1280×800 PNG is
+    /// typically under 2 MB; anything beyond this almost certainly indicates
+    /// a corrupted or unexpected stream.
+    const MAX_STREAM_BYTES: usize = 50 * 1024 * 1024;
 
     let mut new_pos: u64 = 0;
     // `IStream::Seek` returns `Result<(), Error>` in windows-rs 0.61, so
@@ -164,6 +168,12 @@ fn read_stream_to_vec(stream: &IStream) -> Result<Vec<u8>, String> {
             break;
         }
         output.extend_from_slice(&buffer[..bytes_read as usize]);
+        if output.len() > MAX_STREAM_BYTES {
+            return Err(format!(
+                "Screenshot stream exceeds maximum allowed size of {} MB",
+                MAX_STREAM_BYTES / (1024 * 1024)
+            ));
+        }
         if (bytes_read as usize) < buffer.len() {
             // Short read means we hit the end of the stream.
             break;
