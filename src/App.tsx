@@ -1,53 +1,44 @@
-import React, { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { useI18n } from "./i18n";
-import { NavBar } from "./components/NavBar";
-import { LibraryList } from "./components/LibraryList";
-import { ContentList } from "./components/ContentList";
-import { LicenseManager, NotificationCenter } from "./components";
-import { SearchPanel } from "./components/SearchPanel";
-import { SortModeSelector } from "./components/ContentList/SortModeSelector";
-import { SortDirectionToggle } from "./components/ContentList/SortDirectionToggle";
-import { EmptyState } from "./components/EmptyState";
-import { ErrorBoundary } from "./components/ErrorBoundary";
-import { LoadingState } from "./components/LoadingState";
+/**
+ * App Component
+ * Press Insert main app entry point — orchestrates features via hooks
+ * and delegates UI composition to AppShell and keyboard handling to
+ * AppShortcuts. Most of the legacy inline state extraction and effect
+ * setup moved to focused modules; this file is now the wiring layer.
+ */
 
-import { CreateContentButton } from "./components/CreateContentButton";
-import { InputIndicator } from "./components/InputIndicator";
-import { ComboIndicator } from "./components/ComboIndicator";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useI18n } from "./i18n";
+import { LoadingState } from "./components/LoadingState";
+import { AppShell } from "./AppShell";
+import { AppShortcuts } from "./AppShortcuts";
 import { useQuickInsert } from "./hooks/useQuickInsert";
 import { useComboInsert } from "./hooks/useComboInsert";
 import { useAiEngineConfig } from "./hooks/useAiEngineConfig";
-import { useAppInitialization } from "./hooks/useAppInitialization";
-import { useContentSearch } from "./hooks/useContentSearch";
-import { useDataLoader } from "./hooks/useDataLoader";
 import { useDesktopSettings } from "./hooks/useDesktopSettings";
 import { useLibraryRefresh } from "./hooks/useLibraryRefresh";
-import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
-import { useQuickInsertKeyHandler } from "./hooks/useQuickInsertKeyHandler";
-import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useUserGuidePreference } from "./hooks/useUserGuidePreference";
-import { useGlobalAppShortcuts } from "./hooks/useGlobalAppShortcuts";
-import { useEscKeyInterceptor } from "./hooks/useEscKeyInterceptor";
+import { useQuickInsertKeyHandler } from "./hooks/useQuickInsertKeyHandler";
+import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
+import { useAppInitialization } from "./hooks/useAppInitialization";
+import { useDataLoader } from "./hooks/useDataLoader";
+import { useContentSearch } from "./hooks/useContentSearch";
+import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
 import {
   useAppStore,
-  useContentSortMode,
-  useContentSortDirection,
-  useContentUiStore,
-  useModalStore,
-  useContentStore,
-  moveContentsBetweenLibraries,
   useAppLibraryViewData,
-  useLibraries,
-  useContents,
   useTheme,
-  applyThemeToDocument,
   useWindowBehavior,
   useIsPro,
   useNotificationStore,
+  useContentUiStore,
+  useModalStore,
   useTemplateVariablesStore,
+  moveContentsBetweenLibraries,
+  applyThemeToDocument,
 } from "./store";
+import { useContentDataStore } from "./store/useContentDataStore";
+import { useSelectionStore } from "./store/useSelectionStore";
 import {
   clearContentSelectionInStores,
   extendRangeContentInStores,
@@ -55,60 +46,19 @@ import {
   toggleCtrlSelectedContentInStores,
   toggleSingleContentInStores,
 } from "./store/selectedContentSync";
-import { useSelectionStore } from "./store/useSelectionStore";
 import {
   createLibrary as createLibraryApi,
   updateLibrary as updateLibraryApi,
   deleteLibrary as deleteLibraryApi,
   reorderLibraries as reorderLibrariesApi,
 } from "./api/tauri";
-import { calculateContentListHeight, MIN_CONTENT_LIST_HEIGHT } from "./utils/contentListLayout";
-import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
 import { sortContentsForDisplay } from "./utils/contentReorder";
 import { hasTauriEventBridge, isTauriEnvironment } from "./utils/tauriEnvironment";
+import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
 import { playSound } from "./utils/sound";
-import { Library, Content, ThemeMode, WindowBehavior } from "./types";
+import { calculateContentListHeight, MIN_CONTENT_LIST_HEIGHT } from "./utils/contentListLayout";
+import type { Content, ThemeMode, WindowBehavior } from "./types";
 
-// Lazy-loaded modal components
-function lazyModal<TProps>(
-  selectComponent: (module: typeof import("./components/modals")) => React.ComponentType<TProps>,
-): React.LazyExoticComponent<React.ComponentType<TProps>> {
-  return React.lazy(async () => {
-    const module = await import("./components/modals");
-    return { default: selectComponent(module) };
-  });
-}
-
-const LazyCreateLibraryModal = lazyModal((module) => module.CreateLibraryModal);
-const LazyRenameLibraryModal = lazyModal((module) => module.RenameLibraryModal);
-const LazyDeleteLibraryModal = lazyModal((module) => module.DeleteLibraryModal);
-const LazyClearLibraryModal = lazyModal((module) => module.ClearLibraryModal);
-const LazyLibraryImportExportWizardModal = lazyModal((module) => module.LibraryImportExportWizardModal);
-const LazySettingsCenterModal = lazyModal((module) => module.SettingsCenterModal);
-const LazyCreateContentModal = lazyModal((module) => module.CreateContentModal);
-const LazyEditContentModal = lazyModal((module) => module.EditContentModal);
-const LazyDeleteContentModal = lazyModal((module) => module.DeleteContentModal);
-const LazyMoveContentModal = lazyModal((module) => module.MoveContentModal);
-const LazyTemplateVariablesModal = lazyModal((module) => module.TemplateVariablesModal);
-const LazyFullTextEditorModal = lazyModal((module) => module.FullTextEditorModal);
-const LazySearchResultsList = React.lazy(async () => {
-  const module = await import("./components/SearchResultsList");
-  return { default: module.SearchResultsList };
-});
-const LazyUserGuideModal = React.lazy(async () => {
-  const module = await import("./components/modals/UserGuideModal");
-  return { default: module.UserGuideModal };
-});
-
-// ============================================================================
-// Main App Component
-// ============================================================================
-
-/**
- * App Component
- * Press Insert main app entry point - orchestrates features via hooks and
- * delegates UI composition to focused sub-components.
- */
 const App = () => {
   const { t } = useI18n();
 
@@ -116,12 +66,12 @@ const App = () => {
   // Domain Data
   // ========================================================================
 
-  const libraries = useLibraries();
-  const contents = useContents();
+  const libraries = useAppStore((state) => state.libraries);
+  const contents = useAppStore((state) => state.contents);
   const { contentCountByLibrary, currentContents, customLibraryCount, libraryById, libraryListData } =
     useAppLibraryViewData();
-  const selectedContentId = useContentStore((state) => state.selectedContentId);
-  const moveState = useContentStore((state) => state.moveState);
+  const moveState = useContentUiStore((state) => state.moveState);
+  const selectedContentId = useContentDataStore((state) => state.selectedContentId);
 
   // ========================================================================
   // App Store Selectors
@@ -144,20 +94,11 @@ const App = () => {
   const setAutoAppendComboSpace = useAppStore((state) => state.setAutoAppendComboSpace);
   const setContentItemTooltipEnabled = useAppStore((state) => state.setContentItemTooltipEnabled);
   const setSoundEnabled = useAppStore((state) => state.setSoundEnabled);
-  const createLibrary = useAppStore((state) => state.createLibrary);
-  const setAppLibraries = useAppStore((state) => state.setLibraries);
-  const updateAppLibrary = useAppStore((state) => state.updateLibrary);
-  const deleteLibrary = useAppStore((state) => state.deleteLibrary);
   const setSelectedLibraryId = useAppStore((state) => state.setSelectedLibraryId);
-
-  // ========================================================================
-  // Sort Mode
-  // ========================================================================
-
-  const contentSortMode = useContentSortMode();
   const setContentSortMode = useAppStore((state) => state.setContentSortMode);
-  const contentSortDirection = useContentSortDirection();
   const setContentSortDirection = useAppStore((state) => state.setContentSortDirection);
+  const contentSortMode = useAppStore((state) => state.contentSortMode);
+  const contentSortDirection = useAppStore((state) => state.contentSortDirection);
 
   // ========================================================================
   // Modal Store Selectors
@@ -170,8 +111,8 @@ const App = () => {
   const openRenameLibraryModal = useModalStore((state) => state.openRenameLibraryModal);
   const openDeleteLibraryModal = useModalStore((state) => state.openDeleteLibraryModal);
   const openClearLibraryModal = useModalStore((state) => state.openClearLibraryModal);
+  const isClearLibraryModalOpen = useModalStore((state) => state.isClearLibraryModalOpen);
   const closeClearLibraryModal = useModalStore((state) => state.closeClearLibraryModal);
-
   const isSettingsCenterOpen = useModalStore((state) => state.isSettingsCenterOpen);
   const closeSettingsCenter = useModalStore((state) => state.closeSettingsCenter);
   const isCreateContentModalOpen = useModalStore((state) => state.isCreateContentModalOpen);
@@ -185,7 +126,6 @@ const App = () => {
   const closeRenameLibraryModal = useModalStore((state) => state.closeRenameLibraryModal);
   const isMoveContentModalOpen = useModalStore((state) => state.isMoveContentModalOpen);
   const isDeleteLibraryModalOpen = useModalStore((state) => state.isDeleteLibraryModalOpen);
-  const isClearLibraryModalOpen = useModalStore((state) => state.isClearLibraryModalOpen);
   const closeDeleteLibraryModal = useModalStore((state) => state.closeDeleteLibraryModal);
   const isLicenseManagerOpen = useModalStore((state) => state.isLicenseManagerOpen);
   const openLicenseManager = useModalStore((state) => state.openLicenseManager);
@@ -198,7 +138,7 @@ const App = () => {
   );
 
   // ========================================================================
-  // Feature Hooks
+  // Notice helper + feature hooks
   // ========================================================================
 
   const showAppNotice = useCallback(
@@ -230,10 +170,7 @@ const App = () => {
     setSearchScope,
   } = useContentSearch({ contents, currentLibraryContents: currentContents, libraries, selectedLibraryId });
 
-  // Apply user-selected sort mode/direction to search results for display.
-  // This overrides the default search-internal sort (recent-first or position-based)
-  // with the same sort controls used by the main content list.
-  const sortedSearchResults = React.useMemo(() => {
+  const sortedSearchResults = useMemo(() => {
     if (!isSearchActive) {
       return [];
     }
@@ -254,16 +191,45 @@ const App = () => {
     useUserGuidePreference();
 
   // ========================================================================
-  // Context Menu & Tauri Event Handling
+  // Init / data loading
   // ========================================================================
 
-  React.useEffect(() => {
-    if (!isTauriEnvironment()) return;
+  useAppInitialization();
+  const { isLoading: isDataLoading, error: dataLoadError } = useDataLoader();
+  const [isLoading, setIsLoading] = useState(true);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    applyThemeToDocument(theme);
+    if (theme === "system") {
+      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+      const handler = () => applyThemeToDocument("system");
+      mediaQuery.addEventListener("change", handler);
+      return () => mediaQuery.removeEventListener("change", handler);
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    if (isSearchActive) {
+      if (selectionScope === "content-list") {
+        clearOrderedSelection();
+      }
+      return;
+    }
+    if (selectionScope === "search-results") {
+      clearOrderedSelection();
+    }
+  }, [clearOrderedSelection, isSearchActive, selectionScope]);
+
+  useEffect(() => {
+    if (!isTauriEnvironment()) return;
     const handleContextMenu = (event: MouseEvent) => {
       event.preventDefault();
     };
-
     window.addEventListener("contextmenu", handleContextMenu);
     return () => window.removeEventListener("contextmenu", handleContextMenu);
   }, []);
@@ -312,41 +278,8 @@ const App = () => {
   );
 
   // ========================================================================
-  // App Initialization
+  // Content list area height observer
   // ========================================================================
-
-  useAppInitialization();
-  const { isLoading: isDataLoading, error: dataLoadError } = useDataLoader();
-  const [isLoading, setIsLoading] = React.useState(true);
-
-  React.useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  // App theme
-  React.useEffect(() => {
-    applyThemeToDocument(theme);
-    if (theme === "system") {
-      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      const handler = () => applyThemeToDocument("system");
-      mediaQuery.addEventListener("change", handler);
-      return () => mediaQuery.removeEventListener("change", handler);
-    }
-  }, [theme]);
-
-  React.useEffect(() => {
-    if (isSearchActive) {
-      if (selectionScope === "content-list") {
-        clearOrderedSelection();
-      }
-      return;
-    }
-
-    if (selectionScope === "search-results") {
-      clearOrderedSelection();
-    }
-  }, [clearOrderedSelection, isSearchActive, selectionScope]);
 
   const contentListAreaRef = useRef<HTMLDivElement | null>(null);
   const [contentListHeight, setContentListHeight] = useState(MIN_CONTENT_LIST_HEIGHT);
@@ -385,26 +318,23 @@ const App = () => {
     return () => window.removeEventListener("resize", updateHeight);
   }, [isLoading, isDataLoading]);
 
-  // Global keyboard shortcuts — called before early-return to maintain consistent hook order
-  useEscKeyInterceptor();
-
   const currentLibraryContentIds = useMemo(() => currentContents.map((c) => c.id), [currentContents]);
 
   // ========================================================================
   // Quick Insert & Combo Insert
   // ========================================================================
 
-  const quickInsertResult = useQuickInsert({
+  const quickInsert = useQuickInsert({
     onInsertError: (error) => {
       const message = error instanceof Error ? error.message : String(error);
       showAppNotice(message || "Failed to insert content.", "error");
     },
   });
 
-  const comboIndicatorData = useComboInsert();
+  const comboInsert = useComboInsert();
 
   // ========================================================================
-  // Window Behavior & Keyboard Handler
+  // Window behavior & keyboard handler
   // ========================================================================
 
   useWindowBehaviorSync();
@@ -447,14 +377,12 @@ const App = () => {
       const isShift = options?.shiftKey ?? false;
 
       if (isShift && isCtrl) {
-        // Shift+Ctrl/Cmd: extend range (append to existing selection)
         const resultContentIds = sortedSearchResults.map((r) => r.id);
         extendRangeContentInStores(content.id, resultContentIds, "search-results");
         useAppStore.getState().setFocusContentId(content.id);
         return;
       }
       if (isShift) {
-        // Shift: range select from anchor to clicked item
         const resultContentIds = sortedSearchResults.map((r) => r.id);
         selectRangeContentInStores(content.id, resultContentIds, "search-results");
         useAppStore.getState().setFocusContentId(content.id);
@@ -483,7 +411,7 @@ const App = () => {
     async (name: string) => {
       try {
         const createdLibrary = await createLibraryApi(name, "custom");
-        createLibrary(createdLibrary);
+        useAppStore.getState().createLibrary(createdLibrary);
         setSelectedLibraryId(createdLibrary.id);
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
@@ -491,35 +419,35 @@ const App = () => {
         throw new Error(errorMessage);
       }
     },
-    [createLibrary, setSelectedLibraryId],
+    [setSelectedLibraryId],
   );
 
   const handleRenameLibrary = useCallback(
     async (id: number, name: string) => {
       try {
         const updatedLibrary = await updateLibraryApi(id, name);
-        updateAppLibrary(id, { name: updatedLibrary.name, updated_at: updatedLibrary.updated_at });
+        useAppStore.getState().updateLibrary(id, { name: updatedLibrary.name, updated_at: updatedLibrary.updated_at });
       } catch (error) {
         console.error("Failed to rename library:", error);
         const message = error instanceof Error ? error.message : String(error);
         showAppNotice(`Failed to rename library: ${message}`, "error");
       }
     },
-    [showAppNotice, updateAppLibrary],
+    [showAppNotice],
   );
 
   const handleDeleteLibrary = useCallback(
     async (id: number) => {
       try {
         await deleteLibraryApi(id);
-        deleteLibrary(id);
+        useAppStore.getState().deleteLibrary(id);
       } catch (error) {
         console.error("Failed to delete library:", error);
         const message = error instanceof Error ? error.message : String(error);
         showAppNotice(`Failed to delete library: ${message}`, "error");
       }
     },
-    [deleteLibrary, showAppNotice],
+    [showAppNotice],
   );
 
   const handleLibraryContextMenu = useCallback((_libraryId: string, event: React.MouseEvent) => {
@@ -574,28 +502,25 @@ const App = () => {
     });
   }, []);
 
-  // handleMoveLibraryLeft uses getState() pattern to avoid stale closures.
-  // The function reads current libraries from store at call time, not at render time.
   const handleMoveLibraryLeft = useCallback(
     async (libraryId: string) => {
       const libraryIdNum = parseInt(libraryId, 10);
       const appState = useAppStore.getState();
-      const libraries = appState.libraries;
+      const librariesSnapshot = appState.libraries;
 
-      const customLibraries = libraries
+      const customLibraries = librariesSnapshot
         .filter((lib) => lib.library_type !== "clipboard")
         .sort((a, b) => a.position - b.position);
 
       const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
       if (currentIndex <= 0) return;
 
-      // Swap the current library with the one to its left
       const reordered = [...customLibraries];
       [reordered[currentIndex - 1], reordered[currentIndex]] = [reordered[currentIndex], reordered[currentIndex - 1]];
 
       try {
         await reorderLibrariesApi(reordered.map((lib) => lib.id));
-        const updatedLibraries = libraries.map((lib) => {
+        const updatedLibraries = librariesSnapshot.map((lib) => {
           if (lib.library_type === "clipboard") return lib;
           const newIndex = reordered.findIndex((r) => r.id === lib.id);
           return { ...lib, position: newIndex };
@@ -610,28 +535,25 @@ const App = () => {
     [showAppNotice],
   );
 
-  // handleMoveLibraryRight uses getState() pattern to avoid stale closures.
-  // The function reads current libraries from store at call time, not at render time.
   const handleMoveLibraryRight = useCallback(
     async (libraryId: string) => {
       const libraryIdNum = parseInt(libraryId, 10);
       const appState = useAppStore.getState();
-      const libraries = appState.libraries;
+      const librariesSnapshot = appState.libraries;
 
-      const customLibraries = libraries
+      const customLibraries = librariesSnapshot
         .filter((lib) => lib.library_type !== "clipboard")
         .sort((a, b) => a.position - b.position);
 
       const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
       if (currentIndex < 0 || currentIndex >= customLibraries.length - 1) return;
 
-      // Swap the current library with the one to its right
       const reordered = [...customLibraries];
       [reordered[currentIndex], reordered[currentIndex + 1]] = [reordered[currentIndex + 1], reordered[currentIndex]];
 
       try {
         await reorderLibrariesApi(reordered.map((lib) => lib.id));
-        const updatedLibraries = libraries.map((lib) => {
+        const updatedLibraries = librariesSnapshot.map((lib) => {
           if (lib.library_type === "clipboard") return lib;
           const newIndex = reordered.findIndex((r) => r.id === lib.id);
           return { ...lib, position: newIndex };
@@ -645,18 +567,6 @@ const App = () => {
     },
     [showAppNotice],
   );
-
-  useGlobalAppShortcuts({
-    isLicenseManagerOpen,
-    openCreateLibraryModal,
-    openCreateContentModal,
-    closeLicenseManager,
-    isSearchActive,
-    sortedSearchResults,
-    currentLibraryContentIds,
-    onMoveLibraryLeft: handleMoveLibraryLeft,
-    onMoveLibraryRight: handleMoveLibraryRight,
-  });
 
   // ========================================================================
   // Render
@@ -671,226 +581,130 @@ const App = () => {
   }
 
   return (
-    <ErrorBoundary onGoHome={handleGoHome} onOpenSettings={openSettingsCenter}>
-      <div className="h-screen flex flex-col bg-background overflow-hidden relative">
-        {/* Navigation bar */}
-        <NavBar
-          theme={theme}
-          windowBehavior={windowBehavior}
-          autoAppendComboSpace={autoAppendComboSpace}
-          contentItemTooltipEnabled={contentItemTooltipEnabled}
-          soundEnabled={soundEnabled}
-          isPro={isPro}
-          onThemeChange={handleThemeChange}
-          onWindowBehaviorChange={handleWindowBehaviorChange}
-          onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
-          onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
-          onToggleSoundEnabled={() => setSoundEnabled(!soundEnabled)}
-          onUserGuideClick={handleOpenUserGuide}
-          onLicenseClick={openLicenseManager}
-          onOpenSettings={openSettingsCenter}
-        />
-
-        {/* Main content area */}
-        <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Library list */}
-          <div className="px-4 py-3 border-b border-border/20 bg-surface">
-            <LibraryList
-              libraries={libraryListData}
-              selectedLibraryId={selectedLibraryId?.toString() || ""}
-              onSelectLibrary={handleSelectLibrary}
-              onCreateLibrary={openCreateLibraryModal}
-              onLibraryContextMenu={handleLibraryContextMenu}
-              onRenameLibrary={handleRenameLibraryClick}
-              onDeleteLibrary={handleDeleteLibraryClick}
-              onClearLibrary={handleClearLibrary}
-              onMoveLibraryLeft={handleMoveLibraryLeft}
-              onMoveLibraryRight={handleMoveLibraryRight}
-              onMoveToLibrary={handleMoveToLibrary}
-            />
-          </div>
-
-          {/* Search panel */}
-          <SearchPanel
-            query={searchQuery}
-            onQueryChange={setSearchQuery}
-            scope={searchScope}
-            onScopeChange={setSearchScope}
-            contentTypes={searchContentTypes}
-            onContentTypesChange={setSearchContentTypes}
-            matchRapidId={searchMatchRapidId}
-            onMatchRapidIdChange={setSearchMatchRapidId}
-            availableTags={availableSearchTags}
-            selectedTags={selectedSearchTags}
-            onToggleTag={handleToggleSearchTag}
-            onClearTags={handleClearSearchTags}
-            isSearchActive={isSearchActive}
-            resultCount={searchResults.length}
-            rightSlot={
-              <div className="flex items-center">
-                <SortModeSelector
-                  sortMode={contentSortMode}
-                  onChange={setContentSortMode}
-                  disabled={isSearchActive ? searchResults.length === 0 : currentContents.length === 0}
-                />
-                <SortDirectionToggle
-                  direction={contentSortDirection}
-                  onChange={setContentSortDirection}
-                  disabled={
-                    (isSearchActive ? searchResults.length === 0 : currentContents.length === 0) ||
-                    contentSortMode === "manual"
-                  }
-                />
-              </div>
-            }
-          />
-          {/* Content list area */}
-          <div
-            ref={contentListAreaRef}
-            data-testid="content-list-area"
-            className="flex-1 py-4 pl-4 overflow-hidden relative z-0"
-          >
-            {libraries.length === 0 ?
-              <EmptyState type="no-libraries" onCreateLibrary={openCreateLibraryModal} />
-            : isSearchActive ?
-              <Suspense fallback={null}>
-                <LazySearchResultsList
-                  results={sortedSearchResults}
-                  selectedContentId={selectedContentId}
-                  height={contentListHeight}
-                  showContentItemTooltip={contentItemTooltipEnabled}
-                  aiEngineConfig={aiEngineConfig}
-                  sortMode={searchResultsSortMode}
-                  onSelectResult={handleSelectSearchResult}
-                />
-              </Suspense>
-            : currentContents.length === 0 ?
-              <EmptyState type="no-contents" />
-            : <ContentList
-                contents={currentContents}
-                libraryId={selectedLibraryId || 0}
-                aiEngineConfig={aiEngineConfig}
-                height={contentListHeight}
-                isLoading={moveState.isLoading}
-                errorMessage={moveState.errorMessage}
-                showContentItemTooltip={contentItemTooltipEnabled}
-              />
-            }
-          </div>
-        </div>
-
-        {/* Floating create content button */}
-        <CreateContentButton isVisible={selectedLibraryId !== null} onCreateContent={handleCreateContent} />
-
-        {/* Modals */}
-        <Suspense fallback={null}>
-          {isSettingsCenterOpen && (
-            <LazySettingsCenterModal
-              isOpen={isSettingsCenterOpen}
-              onClose={closeSettingsCenter}
-              autoAppendComboSpace={autoAppendComboSpace}
-              onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
-              launchAtStartupEnabled={launchAtStartupEnabled}
-              isLaunchAtStartupAvailable={isLaunchAtStartupAvailable}
-              onToggleLaunchAtStartup={handleLaunchAtStartupToggle}
-              windowBehavior={windowBehavior}
-              onWindowBehaviorChange={handleWindowBehaviorChange}
-              pasteHotkeyMode={pasteHotkeyMode}
-              onPasteHotkeyModeChange={handlePasteHotkeyModeChange}
-              contentItemTooltipEnabled={contentItemTooltipEnabled}
-              onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
-              soundEnabled={soundEnabled}
-              onToggleSoundEnabled={() => setSoundEnabled(!soundEnabled)}
-              theme={theme}
-              onThemeChange={handleThemeChange}
-              onOpenImportExportWizard={openImportExportWizard}
-              onOpenUserGuide={handleOpenUserGuide}
-              onOpenLicenseManager={openLicenseManager}
-              isPro={isPro}
-              aiEngineConfig={aiEngineConfig}
-              onAiEngineConfigChange={handleAiEngineConfigChange}
-              onValidateAiProvider={handleValidateAiProvider}
-            />
-          )}
-
-          {isLicenseManagerOpen && <LicenseManager onClose={closeLicenseManager} />}
-
-          {isUserGuideModalOpen && (
-            <LazyUserGuideModal
-              isOpen={isUserGuideModalOpen}
-              onClose={handleUserGuideModalClose}
-              onCreateLibrary={openCreateLibraryModal}
-              defaultHideOnStartup={hideUserGuideOnStartup}
-            />
-          )}
-
-          {isCreateLibraryModalOpen && (
-            <LazyCreateLibraryModal
-              isOpen={isCreateLibraryModalOpen}
-              onClose={closeCreateLibraryModal}
-              onCreateLibrary={handleCreateLibrary}
-              customLibraryCount={customLibraryCount}
-              isProUser={isPro}
-            />
-          )}
-
-          {isRenameLibraryModalOpen && (
-            <LazyRenameLibraryModal
-              isOpen={isRenameLibraryModalOpen}
-              onClose={closeRenameLibraryModal}
-              onRenameLibrary={(libraryId, name) => handleRenameLibrary(parseInt(libraryId, 10), name)}
-              libraryId={renamingLibraryId?.toString() || ""}
-              libraryName={renamingLibraryInfo?.name || ""}
-            />
-          )}
-
-          {isDeleteLibraryModalOpen && (
-            <LazyDeleteLibraryModal
-              isOpen={isDeleteLibraryModalOpen}
-              onClose={closeDeleteLibraryModal}
-              onDeleteLibrary={(libraryId) => handleDeleteLibrary(parseInt(libraryId, 10))}
-              libraryId={deletingLibraryId?.toString() || ""}
-              libraryName={deletingLibraryInfo?.name || ""}
-              isClipboardHistory={deletingLibraryInfo?.library_type === "clipboard"}
-              contentCount={contentCountByLibrary.get(deletingLibraryId ?? NaN) ?? 0}
-            />
-          )}
-
-          {isClearLibraryModalOpen && (
-            <LazyClearLibraryModal
-              isOpen={isClearLibraryModalOpen}
-              onClose={closeClearLibraryModal}
-              libraryId={Number(selectedLibraryId)}
-              libraryName={libraryById.get(selectedLibraryId ?? NaN)?.name ?? ""}
-              contentCount={currentContents.length}
-              onSuccess={handleClearLibrarySuccess}
-            />
-          )}
-
-          {isImportExportWizardOpen && (
-            <LazyLibraryImportExportWizardModal
-              isOpen={isImportExportWizardOpen}
-              onClose={closeImportExportWizard}
-              onImportFinished={reloadAllDataAfterImport}
-              isProUser={isPro}
-            />
-          )}
-
-          {isCreateContentModalOpen && <LazyCreateContentModal />}
-          {isEditContentModalOpen && <LazyEditContentModal />}
-          {isDeleteContentModalOpen && <LazyDeleteContentModal />}
-          {isMoveContentModalOpen && <LazyMoveContentModal onMoveContent={handleMoveContents} />}
-          {isTemplateVariablesModalOpen && <LazyTemplateVariablesModal />}
-          {isFullTextEditorModalOpen && <LazyFullTextEditorModal />}
-        </Suspense>
-
-        {/* Quick Insert & Combo Insert indicators */}
-        <InputIndicator locateResult={quickInsertResult} contents={contents} />
-        <ComboIndicator {...comboIndicatorData} />
-
-        <NotificationCenter />
-      </div>
-    </ErrorBoundary>
+    <>
+      <AppShortcuts
+        isLicenseManagerOpen={isLicenseManagerOpen}
+        openCreateLibraryModal={openCreateLibraryModal}
+        openCreateContentModal={openCreateContentModal}
+        closeLicenseManager={closeLicenseManager}
+        isSearchActive={isSearchActive}
+        sortedSearchResults={sortedSearchResults}
+        currentLibraryContentIds={currentLibraryContentIds}
+        onMoveLibraryLeft={handleMoveLibraryLeft}
+        onMoveLibraryRight={handleMoveLibraryRight}
+      />
+      <AppShell
+        theme={theme}
+        windowBehavior={windowBehavior}
+        isPro={isPro}
+        autoAppendComboSpace={autoAppendComboSpace}
+        contentItemTooltipEnabled={contentItemTooltipEnabled}
+        soundEnabled={soundEnabled}
+        onThemeChange={handleThemeChange}
+        onWindowBehaviorChange={handleWindowBehaviorChange}
+        onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
+        onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
+        onToggleSoundEnabled={() => setSoundEnabled(!soundEnabled)}
+        onUserGuideClick={handleOpenUserGuide}
+        onLicenseClick={openLicenseManager}
+        onOpenSettings={openSettingsCenter}
+        libraryListData={libraryListData}
+        librariesCount={libraries.length}
+        selectedLibraryId={selectedLibraryId}
+        onSelectLibrary={handleSelectLibrary}
+        onCreateLibrary={openCreateLibraryModal}
+        onLibraryContextMenu={handleLibraryContextMenu}
+        onRenameLibrary={handleRenameLibraryClick}
+        onDeleteLibrary={handleDeleteLibraryClick}
+        onClearLibrary={handleClearLibrary}
+        onMoveLibraryLeft={handleMoveLibraryLeft}
+        onMoveLibraryRight={handleMoveLibraryRight}
+        onMoveToLibrary={handleMoveToLibrary}
+        searchQuery={searchQuery}
+        onSearchQueryChange={setSearchQuery}
+        searchScope={searchScope}
+        onSearchScopeChange={setSearchScope}
+        searchContentTypes={searchContentTypes}
+        onSearchContentTypesChange={setSearchContentTypes}
+        searchMatchRapidId={searchMatchRapidId}
+        onSearchMatchRapidIdChange={setSearchMatchRapidId}
+        availableSearchTags={availableSearchTags}
+        selectedSearchTags={selectedSearchTags}
+        onToggleSearchTag={handleToggleSearchTag}
+        onClearSearchTags={handleClearSearchTags}
+        isSearchActive={isSearchActive}
+        searchResultsCount={searchResults.length}
+        contentSortMode={contentSortMode}
+        onContentSortModeChange={setContentSortMode}
+        contentSortDirection={contentSortDirection}
+        onContentSortDirectionChange={setContentSortDirection}
+        currentContents={currentContents}
+        contentListHeight={contentListHeight}
+        contentListAreaRef={contentListAreaRef}
+        selectedContentId={selectedContentId}
+        isMoveLoading={moveState.isLoading}
+        moveErrorMessage={moveState.errorMessage}
+        sortedSearchResults={sortedSearchResults}
+        aiEngineConfig={aiEngineConfig}
+        searchResultsSortMode={searchResultsSortMode}
+        onSelectSearchResult={handleSelectSearchResult}
+        onCreateContent={handleCreateContent}
+        isSettingsCenterOpen={isSettingsCenterOpen}
+        closeSettingsCenter={closeSettingsCenter}
+        launchAtStartupEnabled={launchAtStartupEnabled}
+        isLaunchAtStartupAvailable={isLaunchAtStartupAvailable}
+        onToggleLaunchAtStartup={handleLaunchAtStartupToggle}
+        pasteHotkeyMode={pasteHotkeyMode}
+        onPasteHotkeyModeChange={handlePasteHotkeyModeChange}
+        onOpenImportExportWizard={openImportExportWizard}
+        onValidateAiProvider={handleValidateAiProvider}
+        onAiEngineConfigChange={handleAiEngineConfigChange}
+        onOpenUserGuide={handleOpenUserGuide}
+        onOpenLicenseManager={openLicenseManager}
+        isLicenseManagerOpen={isLicenseManagerOpen}
+        closeLicenseManager={closeLicenseManager}
+        isUserGuideModalOpen={isUserGuideModalOpen}
+        onUserGuideModalClose={handleUserGuideModalClose}
+        onCreateLibraryFromUserGuide={openCreateLibraryModal}
+        hideUserGuideOnStartup={hideUserGuideOnStartup}
+        isCreateLibraryModalOpen={isCreateLibraryModalOpen}
+        closeCreateLibraryModal={closeCreateLibraryModal}
+        onCreateLibrarySubmit={handleCreateLibrary}
+        customLibraryCount={customLibraryCount}
+        isRenameLibraryModalOpen={isRenameLibraryModalOpen}
+        closeRenameLibraryModal={closeRenameLibraryModal}
+        renamingLibraryId={renamingLibraryId}
+        renamingLibraryName={renamingLibraryInfo?.name || ""}
+        onRenameLibrarySubmit={(libraryId, name) => handleRenameLibrary(parseInt(libraryId, 10), name)}
+        isDeleteLibraryModalOpen={isDeleteLibraryModalOpen}
+        closeDeleteLibraryModal={closeDeleteLibraryModal}
+        deletingLibraryId={deletingLibraryId}
+        deletingLibraryName={deletingLibraryInfo?.name || ""}
+        isDeletingClipboardHistory={deletingLibraryInfo?.library_type === "clipboard"}
+        deletingLibraryContentCount={contentCountByLibrary.get(deletingLibraryId ?? NaN) ?? 0}
+        onDeleteLibrarySubmit={(libraryId) => handleDeleteLibrary(parseInt(libraryId, 10))}
+        isClearLibraryModalOpen={isClearLibraryModalOpen}
+        closeClearLibraryModal={closeClearLibraryModal}
+        currentClearLibraryId={Number(selectedLibraryId)}
+        currentClearLibraryName={libraryById.get(selectedLibraryId ?? NaN)?.name ?? ""}
+        currentClearLibraryContentCount={currentContents.length}
+        onClearLibrarySuccess={handleClearLibrarySuccess}
+        isImportExportWizardOpen={isImportExportWizardOpen}
+        closeImportExportWizard={closeImportExportWizard}
+        onImportFinished={reloadAllDataAfterImport}
+        isCreateContentModalOpen={isCreateContentModalOpen}
+        isEditContentModalOpen={isEditContentModalOpen}
+        isDeleteContentModalOpen={isDeleteContentModalOpen}
+        isMoveContentModalOpen={isMoveContentModalOpen}
+        onMoveContents={handleMoveContents}
+        isTemplateVariablesModalOpen={isTemplateVariablesModalOpen}
+        isFullTextEditorModalOpen={isFullTextEditorModalOpen}
+        onGoHome={handleGoHome}
+        quickInsert={quickInsert}
+        comboInsert={comboInsert}
+        contents={contents}
+      />
+    </>
   );
 };
 

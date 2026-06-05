@@ -5,14 +5,28 @@ import { useComboStore, type ComboItem } from "../store/useComboStore";
 import { useModalStore } from "../store/useModalStore";
 import { joinComboTextParts } from "../utils/comboInsertText";
 import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
-import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
+import { isDigitKey } from "../utils/digitKeys";
 import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
-import { EMPTY_TEMPLATE_VALUES, resolveTemplateValuesForText } from "../utils/templateInsert";
-import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
-import { isComboActivationKey, isComboSeparatorKey, isPlusKey } from "../utils/comboInsertKeys";
+import type { TemplateValues } from "../utils/templateInsert";
+import { useGlobalKeydown } from "./useGlobalKeydown";
+import { isComboSeparatorKey, isPlusKey } from "../utils/comboInsertKeys";
 import { getMediaPlaceholder, isMediaContent } from "../utils/contentType";
-import { playSound } from "../utils/sound";
+import {
+  buildComboKeyContext,
+  handleArrowKey,
+  handleBackspaceKey,
+  handleDigitKey,
+  handleEnterKey,
+  handleEscapeKey,
+  handlePlusKey,
+  handleSeparatorKey,
+  shouldHandleActivation,
+  type AppInputMode,
+  type ComboInsertCallbacks,
+} from "./comboInsertKeyHandlers";
+
+export type { ComboInsertCallbacks } from "./comboInsertKeyHandlers";
 
 function createComboPreviewItem(id: number, content: Content): ComboItem {
   return {
@@ -56,12 +70,6 @@ function buildPreviewTextFromItems(comboItems: ComboItem[], autoAppendSpace: boo
 // Hook Implementation
 // ============================================================================
 
-export interface ComboInsertCallbacks {
-  onActivated?: () => void;
-  onCancelled?: () => void;
-  onAssemble?: () => void;
-}
-
 export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   const contents = useAppStore((state) => state.contents);
   const selectedLibraryId = useAppStore((state) => state.selectedLibraryId);
@@ -73,10 +81,6 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   }, [contents]);
 
   const comboState = useComboStore((state) => state.comboState);
-  const selectedIds = useComboStore((state) => state.selectedIds);
-  const comboItems = useComboStore((state) => state.comboItems);
-  const comboResult = useComboStore((state) => state.comboResult);
-  const isInserting = useComboStore((state) => state.isInserting);
   const comboError = useComboStore((state) => state.error);
 
   const activateComboMode = useComboStore((state) => state.activateComboMode);
@@ -85,7 +89,6 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   const returnToNormal = useComboStore((state) => state.returnToNormal);
   const returnToComboInput = useComboStore((state) => state.returnToComboInput);
 
-  const addSelectedId = useComboStore((state) => state.addSelectedId);
   const removeLastSelectedId = useComboStore((state) => state.removeLastSelectedId);
   const performInsert = useComboStore((state) => state.performInsert);
 
@@ -136,14 +139,14 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
     if (content) {
       clearIdBuffer();
-      addSelectedId(targetId, content);
+      useComboStore.getState().addSelectedId(targetId, content);
       return true;
     } else {
       const { setError } = useComboStore.getState();
       setError("comboIndicator.notFound");
       return false;
     }
-  }, [idBuffer, contentIndex, contents, addSelectedId, clearIdBuffer]);
+  }, [idBuffer, contentIndex, contents, clearIdBuffer]);
 
   const cancelCombo = useCallback(() => {
     clearIdBuffer();
@@ -151,6 +154,13 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     setInputMode("normal");
     callbacksRef.current?.onCancelled?.();
   }, [clearIdBuffer, exitComboMode, setInputMode]);
+
+  const performInsertWithTemplateValues = useCallback(
+    async (templateValues: TemplateValues) => {
+      return performInsert(templateValues);
+    },
+    [performInsert],
+  );
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -163,14 +173,10 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       }
 
       const key = e.key;
-      const latestAppInputMode = useAppStore.getState().inputMode;
+      const latestAppInputMode = useAppStore.getState().inputMode as AppInputMode;
       const latestComboState = useComboStore.getState().comboState;
 
-      if (isComboActivationKey(key) && latestComboState === "normal") {
-        if (latestAppInputMode !== "normal") {
-          return;
-        }
-
+      if (shouldHandleActivation(key, latestAppInputMode, latestComboState)) {
         e.preventDefault();
         clearIdBuffer();
         activateComboMode();
@@ -183,162 +189,28 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         return;
       }
 
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
-        e.preventDefault();
-        stopGlobalKeydownDispatch(e);
-        return;
-      }
+      const ctx = buildComboKeyContext({
+        idBuffer,
+        isHandlingActionRef,
+        callbacksRef,
+        clearIdBuffer,
+        cancelCombo,
+        flushIdBuffer,
+        removeLastSelectedId,
+        enterAssembleState,
+        returnToComboInput,
+        setInputMode,
+        performInsert: performInsertWithTemplateValues,
+        shouldSkipAction,
+      });
 
-      if (key === "Escape") {
-        e.preventDefault();
-        playSound("/sounds/cancel-2.mp3");
-        cancelCombo();
-        return;
-      }
-
-      if (key === "Backspace") {
-        e.preventDefault();
-        if (idBuffer.hasValue()) {
-          idBuffer.backspace();
-          useComboStore.getState().setError(null);
-        } else {
-          const comboStore = useComboStore.getState();
-
-          if (comboStore.selectedIds.length === 0) {
-            if (comboStore.error) {
-              comboStore.setError(null);
-            }
-            return;
-          }
-
-          removeLastSelectedId();
-        }
-        return;
-      }
-
-      if (key === "Enter") {
-        if (shouldSkipAction(e)) {
-          return;
-        }
-
-        e.preventDefault();
-
-        if (latestComboState === "combo-input") {
-          isHandlingActionRef.current = true;
-
-          const hadPendingBuffer = idBuffer.hasValue();
-          const didFlushCurrentBuffer = hadPendingBuffer ? flushIdBuffer() : false;
-          const latestSelectedIds = useComboStore.getState().selectedIds;
-
-          if (hadPendingBuffer && !didFlushCurrentBuffer) {
-            isHandlingActionRef.current = false;
-            return;
-          }
-
-          if (latestSelectedIds.length === 0) {
-            const { setError } = useComboStore.getState();
-            setError("comboIndicator.notFound");
-            isHandlingActionRef.current = false;
-            return;
-          }
-
-          enterAssembleState();
-          callbacksRef.current?.onAssemble?.();
-
-          const executeInsert = async () => {
-            const latestState = useComboStore.getState();
-            const templateSourceText = latestState.comboResult?.templateText ?? "";
-            const templateValues =
-              templateSourceText.trim().length > 0 ?
-                await resolveTemplateValuesForText(templateSourceText)
-              : EMPTY_TEMPLATE_VALUES;
-            if (templateValues === null) {
-              return;
-            }
-
-            await performInsert(templateValues);
-          };
-
-          executeInsert()
-            .then(() => {
-              setInputMode("normal");
-            })
-            .catch((err) => {
-              const { setError } = useComboStore.getState();
-              setError(err.message || "Insert operation failed");
-            })
-            .finally(() => {
-              isHandlingActionRef.current = false;
-            });
-        } else if (latestComboState === "assemble") {
-          isHandlingActionRef.current = true;
-          const executeInsert = async () => {
-            const latestState = useComboStore.getState();
-            const templateSourceText = latestState.comboResult?.templateText ?? "";
-            const templateValues =
-              templateSourceText.trim().length > 0 ?
-                await resolveTemplateValuesForText(templateSourceText)
-              : EMPTY_TEMPLATE_VALUES;
-            if (templateValues === null) {
-              return;
-            }
-
-            await performInsert(templateValues);
-          };
-
-          executeInsert()
-            .then(() => {
-              const latestState = useComboStore.getState();
-              if (latestState.comboState === "normal") {
-                setInputMode("normal");
-              }
-            })
-            .catch((err) => {
-              const { setError } = useComboStore.getState();
-              setError(err.message || "Insert operation failed");
-            })
-            .finally(() => {
-              isHandlingActionRef.current = false;
-            });
-        }
-        return;
-      }
-
-      if (isComboSeparatorKey(key) && latestComboState === "combo-input") {
-        if (shouldSkipAction(e)) {
-          return;
-        }
-
-        e.preventDefault();
-        isHandlingActionRef.current = true;
-        try {
-          flushIdBuffer();
-        } finally {
-          isHandlingActionRef.current = false;
-        }
-        return;
-      }
-
-      if (isPlusKey(key) && latestComboState === "assemble") {
-        if (shouldSkipAction(e)) {
-          return;
-        }
-
-        e.preventDefault();
-        returnToComboInput();
-        return;
-      }
-
-      if (isDigitKey(key) && latestComboState === "combo-input") {
-        e.preventDefault();
-        e.stopPropagation();
-
-        const digit = DIGIT_KEY_MAP[key];
-        const comboStore = useComboStore.getState();
-        const shouldReplaceInvalidBuffer = comboStore.error !== null && idBuffer.hasValue();
-        idBuffer.appendDigit(digit, { replace: shouldReplaceInvalidBuffer });
-        comboStore.setError(null);
-      }
+      if (handleArrowKey(e, key)) return;
+      if (key === "Escape") return handleEscapeKey(e, ctx);
+      if (key === "Backspace") return handleBackspaceKey(e, ctx);
+      if (key === "Enter") return handleEnterKey(e, latestComboState, ctx);
+      if (isComboSeparatorKey(key) && latestComboState === "combo-input") return handleSeparatorKey(e, ctx);
+      if (isPlusKey(key) && latestComboState === "assemble") return handlePlusKey(e, ctx);
+      if (isDigitKey(key) && latestComboState === "combo-input") return handleDigitKey(e, key, ctx);
     },
     [
       setInputMode,
@@ -346,7 +218,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       enterAssembleState,
       returnToComboInput,
       removeLastSelectedId,
-      performInsert,
+      performInsertWithTemplateValues,
       flushIdBuffer,
       idBuffer,
       cancelCombo,
@@ -383,6 +255,11 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       callbacksRef.current?.onCancelled?.();
     }
   }, [selectedLibraryId, comboState, returnToNormal, setInputMode, clearIdBuffer]);
+
+  const selectedIds = useComboStore((state) => state.selectedIds);
+  const comboItems = useComboStore((state) => state.comboItems);
+  const comboResult = useComboStore((state) => state.comboResult);
+  const isInserting = useComboStore((state) => state.isInserting);
 
   const pendingPreviewItem = useMemo(() => {
     if (comboState !== "combo-input" || !currentIdBuffer) {
