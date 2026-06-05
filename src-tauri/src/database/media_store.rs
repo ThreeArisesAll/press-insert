@@ -191,11 +191,19 @@ pub async fn save_page_thumbnail(
         return Err("Thumbnail data is empty".to_string());
     }
 
-    if input.bytes.len() as u64 > MAX_IMAGE_DATA_URL_FILE_BYTES {
+    let compressed_bytes = file_utils::compress_and_resize_image(
+        &input.bytes,
+        THUMBNAIL_MAX_WIDTH,
+        THUMBNAIL_MAX_HEIGHT,
+        THUMBNAIL_JPEG_QUALITY,
+    )
+    .map_err(|e| format!("Failed to compress thumbnail: {}", e))?;
+
+    if compressed_bytes.len() as u64 > MAX_THUMBNAIL_FILE_BYTES {
         return Err(format!(
-            "Thumbnail data too large ({} bytes > {} bytes)",
-            input.bytes.len(),
-            MAX_IMAGE_DATA_URL_FILE_BYTES
+            "Compressed thumbnail data still too large ({} bytes > {} bytes)",
+            compressed_bytes.len(),
+            MAX_THUMBNAIL_FILE_BYTES
         ));
     }
 
@@ -208,11 +216,11 @@ pub async fn save_page_thumbnail(
     fs::create_dir_all(&thumbnails_dir)
         .map_err(|e| format!("Failed to create page thumbnails directory: {}", e))?;
 
-    let extension = file_utils::normalize_image_extension(input.file_name.as_deref());
+    let extension = "jpg"; // Always use JPEG for compressed thumbnails
     let file_name = build_content_media_filename("page_thumb_", extension);
     let file_path = thumbnails_dir.join(file_name);
 
-    fs::write(&file_path, &input.bytes)
+    fs::write(&file_path, &compressed_bytes)
         .map_err(|e| format!("Failed to write page thumbnail file: {}", e))?;
 
     Ok(file_path.to_string_lossy().to_string())

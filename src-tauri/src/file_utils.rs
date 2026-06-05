@@ -3,7 +3,9 @@
 //! This module provides common functionality for normalizing and validating
 //! file extensions, used by both clipboard and database modules.
 
+use image::{imageops, GenericImageView, ImageReader};
 use std::fs;
+use std::io::Cursor;
 use std::path::Path;
 
 // ============================================================================
@@ -488,4 +490,84 @@ mod tests {
         assert_eq!(ext_from_mime(Some("application/unknown")), "bin");
         assert_eq!(ext_from_mime(None), "bin");
     }
+}
+
+// ============================================================================
+// Image Compression and Resizing
+// ============================================================================
+
+/// Compresses and resizes an image for thumbnail usage.
+///
+/// Takes the raw image bytes, resizes it to fit within the specified maximum dimensions,
+/// and compresses it as a JPEG with the given quality.
+///
+/// # Arguments
+/// * `bytes` - The raw image bytes
+/// * `max_width` - Maximum allowed width (the image will be resized down if larger)
+/// * `max_height` - Maximum allowed height (the image will be resized down if larger)
+/// * `quality` - JPEG compression quality (0-100, higher is better quality)
+///
+/// # Returns
+/// The compressed JPEG bytes, or an error string
+pub fn compress_and_resize_image(
+    bytes: &[u8],
+    max_width: u32,
+    max_height: u32,
+    quality: u8,
+) -> Result<Vec<u8>, String> {
+    let reader = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|e| format!("Failed to detect image format: {}", e))?;
+
+    let img = reader
+        .decode()
+        .map_err(|e| format!("Failed to decode image: {}", e))?;
+
+    let (original_width, original_height) = img.dimensions();
+
+    let resized_img = if original_width > max_width || original_height > max_height {
+        img.resize(max_width, max_height, imageops::FilterType::Lanczos3)
+    } else {
+        img
+    };
+
+    let mut buffer = Vec::new();
+    let mut cursor = Cursor::new(&mut buffer);
+    resized_img
+        .write_to(&mut cursor, image::ImageFormat::Jpeg)
+        .map_err(|e| format!("Failed to write compressed image: {}", e))?;
+
+    Ok(buffer)
+}
+
+/// Compresses an image as a PNG without resizing.
+///
+/// # Arguments
+/// * `bytes` - The raw image bytes
+/// * `quality` - PNG compression level (0-100, higher is better quality but slower)
+///
+/// # Returns
+/// The compressed PNG bytes, or an error string
+pub fn compress_png(bytes: &[u8], _quality: u8) -> Result<Vec<u8>, String> {
+    let reader = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|e| format!("Failed to detect image format: {}", e))?;
+
+    let img = reader
+        .decode()
+        .map_err(|e| format!("Failed to decode image: {}", e))?;
+
+    let mut buffer = Vec::new();
+    let mut cursor = Cursor::new(&mut buffer);
+
+    let encoder = image::codecs::png::PngEncoder::new_with_quality(
+        &mut cursor,
+        image::codecs::png::CompressionType::Default,
+        image::codecs::png::FilterType::Adaptive,
+    );
+
+    img.write_with_encoder(encoder)
+        .map_err(|e| format!("Failed to write compressed PNG: {}", e))?;
+
+    Ok(buffer)
 }
