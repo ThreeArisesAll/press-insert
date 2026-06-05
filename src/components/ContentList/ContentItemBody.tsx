@@ -819,13 +819,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   onClick={(e) => handleOpenImagePreview(e, displayImageSrc)}
                   onMouseDown={(e) => e.stopPropagation()}
                   onPointerDown={(e) => e.stopPropagation()}
-                  className="h-full aspect-square rounded-md flex-shrink-0 perfect-flat"
+                  className="h-full aspect-square rounded-[8px] flex-shrink-0 perfect-flat"
                   aria-label={t("contentItem.clickToPreviewImage")}
                 >
                   <img
                     src={displayImageSrc}
                     alt={t("contentItem.imagePreview")}
-                    className="h-full aspect-square object-cover rounded-md"
+                    className="h-full aspect-square object-cover rounded-[8px]"
                     loading="lazy"
                     onError={handleImageLoadError}
                   />
@@ -842,7 +842,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               <div className="flex items-center gap-3 h-full">
                 <DefaultThumbnail
                   contentType="image"
-                  className="h-full aspect-square rounded-md flex-shrink-0"
+                  className="h-full aspect-square rounded-[8px] flex-shrink-0"
                   iconClassName="h-8 w-8"
                 />
                 <div className="min-w-0 flex-1">
@@ -860,7 +860,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   onClick={(e) => handleOpenVideoPreview(e, displayVideoSrc)}
                   onMouseDown={(e) => e.stopPropagation()}
                   onPointerDown={(e) => e.stopPropagation()}
-                  className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
+                  className="group relative h-full aspect-square rounded-[8px] overflow-hidden flex-shrink-0 perfect-flat"
                   aria-label={t("contentItem.clickToPreviewVideo")}
                 >
                   <video
@@ -911,7 +911,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               <div className="flex items-center gap-3 h-full">
                 <DefaultThumbnail
                   contentType="video"
-                  className="h-full aspect-square rounded-md flex-shrink-0"
+                  className="h-full aspect-square rounded-[8px] flex-shrink-0"
                   iconClassName="h-8 w-8"
                 />
                 <div className="min-w-0 flex-1">
@@ -929,7 +929,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   onClick={(e) => handleOpenAudioPreview(e, displayAudioSrc)}
                   onMouseDown={(e) => e.stopPropagation()}
                   onPointerDown={(e) => e.stopPropagation()}
-                  className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
+                  className="group relative h-full aspect-square rounded-[8px] overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
                   aria-label={t("contentItem.clickToPreviewAudio")}
                 >
                   <span
@@ -972,7 +972,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
               <div className="flex items-center gap-3 h-full">
                 <DefaultThumbnail
                   contentType="audio"
-                  className="h-full aspect-square rounded-md flex-shrink-0"
+                  className="h-full aspect-square rounded-[8px] flex-shrink-0"
                   iconClassName="h-8 w-8"
                 />
                 <div className="min-w-0 flex-1">
@@ -990,7 +990,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   onClick={handleOpenUrl}
                   onMouseDown={(e) => e.stopPropagation()}
                   onPointerDown={(e) => e.stopPropagation()}
-                  className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
+                  className="group relative h-full aspect-square rounded-[8px] overflow-hidden flex-shrink-0 perfect-flat"
                   aria-label={t("contentItem.clickToOpenUrl")}
                 >
                   <img
@@ -1048,7 +1048,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   onClick={handleOpenUrl}
                   onMouseDown={(e) => e.stopPropagation()}
                   onPointerDown={(e) => e.stopPropagation()}
-                  className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
+                  className="group relative h-full aspect-square rounded-[8px] overflow-hidden flex-shrink-0 perfect-flat"
                   aria-label={t("contentItem.clickToOpenUrl")}
                 >
                   <div className="relative h-full w-full">
