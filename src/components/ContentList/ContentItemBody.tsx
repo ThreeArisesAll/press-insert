@@ -1044,29 +1044,27 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
                   aria-label={t("contentItem.clickToOpenUrl")}
                 >
-                  {content.thumbnail_path ?
-                    <div className="relative h-full w-full">
-                      <DefaultThumbnail contentType="url" className="h-full w-full" iconClassName="h-8 w-8" />
-                      <ActionButtonTooltip content={t("contentItem.refreshThumbnail")}>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleThumbnailManualRetry();
-                          }}
-                          className="absolute bottom-1 left-1 flex items-center justify-center p-1 rounded-full bg-black/60 text-white hover:bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity"
+                  <div className="relative h-full w-full">
+                    <DefaultThumbnail contentType="url" className="h-full w-full" iconClassName="h-8 w-8" />
+                    <ActionButtonTooltip content={t("contentItem.refreshThumbnail")}>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleThumbnailManualRetry();
+                        }}
+                        className="absolute bottom-1 left-1 flex items-center justify-center p-1 rounded-full bg-black/60 text-white hover:bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <span
+                          style={
+                            isRefreshingThumbnail ? { animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
+                          }
                         >
-                          <span
-                            style={
-                              isRefreshingThumbnail ? { animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
-                            }
-                          >
-                            <Refresh className="h-4 w-4" />
-                          </span>
-                        </button>
-                      </ActionButtonTooltip>
-                    </div>
-                  : <DefaultThumbnail contentType="url" className="h-full w-full" iconClassName="h-8 w-8" />}
+                          <Refresh className="h-4 w-4" />
+                        </span>
+                      </button>
+                    </ActionButtonTooltip>
+                  </div>
                 </button>
                 <div className="min-w-0 flex-1">
                   {content.url_value && (
