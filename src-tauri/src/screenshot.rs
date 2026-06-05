@@ -4,9 +4,13 @@
 //! loading, takes a snapshot via the platform's native webview API, and
 //! returns the PNG bytes.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tokio::sync::oneshot;
+
+/// Monotonically increasing counter for generating unique screenshot webview labels.
+static SCREENSHOT_LABEL_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// RAII guard that destroys the webview window when dropped,
 /// ensuring cleanup even on early returns or panics.
@@ -81,13 +85,11 @@ pub async fn capture_page_screenshot(
         tauri::Url::parse(&url).map_err(|e| format!("Invalid URL '{}': {}", url, e))?,
     );
 
-    // Generate a unique label for the screenshot webview.
+    // Generate a unique label for the screenshot webview using a monotonically
+    // increasing counter, safe under high concurrency.
     let label = format!(
         "screenshot-{}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis()
+        SCREENSHOT_LABEL_COUNTER.fetch_add(1, Ordering::Relaxed)
     );
 
     let (tx, rx) = oneshot::channel::<Result<Vec<u8>, String>>();
