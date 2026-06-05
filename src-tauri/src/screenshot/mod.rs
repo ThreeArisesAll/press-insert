@@ -121,7 +121,7 @@ async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
     if let Ok(v4) = host.parse::<Ipv4Addr>() {
         if is_private_ip(IpAddr::V4(v4)) {
             return Err(format!(
-                "URL targets a private/reserved IP address: {}",
+                "For your data security, screenshots of local or private network addresses ({}) are not allowed. Only public URLs are supported.",
                 v4
             ));
         }
@@ -130,7 +130,7 @@ async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
     if let Ok(v6) = host.parse::<Ipv6Addr>() {
         if is_private_ip(IpAddr::V6(v6)) {
             return Err(format!(
-                "URL targets a private/reserved IP address: {}",
+                "For your data security, screenshots of local or private network addresses ({}) are not allowed. Only public URLs are supported.",
                 v6
             ));
         }
@@ -160,7 +160,7 @@ async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
                 addr_count += 1;
                 if is_private_ip(socket_addr.ip()) {
                     return Err(format!(
-                        "URL host '{}' resolves to a private/reserved IP address: {}",
+                        "For your data security, screenshots of '{}' are not allowed because it points to a local network address ({}). Only public URLs are supported.",
                         host,
                         socket_addr.ip()
                     ));
