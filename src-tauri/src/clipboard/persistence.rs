@@ -150,7 +150,6 @@ pub fn save_content_static(
                 let url_string = url.to_string();
                 let library_id = lib_id;
                 tauri::async_runtime::spawn(async move {
-                    let _permit = get_screenshot_semaphore().acquire().await;
                     if let Err(e) =
                         fetch_clipboard_url_thumbnail(app_handle, url_string, library_id).await
                     {
@@ -271,22 +270,25 @@ async fn fetch_clipboard_url_thumbnail(
     // Re-query the latest content_id for this URL/library pair. The original
     // content_id may be stale if create_url_content_replacing_duplicates
     // replaced the content while we were waiting for the semaphore.
-    let content = crate::database::content_repository::find_url_content(
-        &app_handle,
-        library_id,
-        &url,
-    )?
-    .ok_or_else(|| format!("URL content not found for: {}", url))?;
+    let content =
+        crate::database::content_repository::find_url_content(&app_handle, library_id, &url)?
+            .ok_or_else(|| format!("URL content not found for: {}", url))?;
 
-    let screenshot = screenshot::capture_page_screenshot(
-        app_handle.clone(),
-        CapturePageScreenshotInput {
-            url,
-            width: None,
-            height: None,
-        },
-    )
-    .await?;
+    // Only hold the semaphore during the actual screenshot capture,
+    // not during subsequent file I/O and database operations, to avoid
+    // unnecessarily blocking other screenshot tasks.
+    let screenshot = {
+        let _permit = get_screenshot_semaphore().acquire().await;
+        screenshot::capture_page_screenshot(
+            app_handle.clone(),
+            CapturePageScreenshotInput {
+                url,
+                width: None,
+                height: None,
+            },
+        )
+        .await?
+    };
 
     let thumbnail_path = crate::database::save_page_thumbnail(
         app_handle.clone(),
