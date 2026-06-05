@@ -9,15 +9,16 @@
 
 ## 总览
 
-| 优先级         | 任务数 | 完成 | 工作量 | 关键影响                                        |
-| -------------- | ------ | ---- | ------ | ----------------------------------------------- |
-| 🔴 P0 Critical | 7      | 2    | 21.5d  | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
-| 🟡 P1 Medium   | 3      | 0    | 9d     | 测试覆盖、文档完整、组件抽象                    |
+| 优先级         | 任务数 | 完成         | 工作量 | 关键影响                                        |
+| -------------- | ------ | ------------ | ------ | ----------------------------------------------- |
+| 🔴 P0 Critical | 7      | 2 + 1 阶段 1 | 21.5d  | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
+| 🟡 P1 Medium   | 3      | 0            | 9d     | 测试覆盖、文档完整、组件抽象                    |
 
 **执行进度**：
 
 - ✅ 任务 1：useAppStore 拆分（提交 `de93d6a`）
 - ✅ 任务 2：ContentList.handleGlobalKeyDown 重构（提交 `295f670`）
+- 🟡 任务 3：useContentStore wrapper 阶段 1 deprecation（提交 `3cf2222`）；阶段 2 完整迁移（50 文件 / 251 引用）超出单次会话范围，延后
 
 **执行建议**：
 
@@ -124,36 +125,43 @@
 
 ---
 
-## 任务 3：废弃 useContentStore 兼容性 wrapper（419 行三重同步机制） 🔴
+## 任务 3：废弃 useContentStore 兼容性 wrapper（419 行三重同步机制） 🔴 🚧 阶段 1 完成 / 阶段 2 待办
 
 **模块**：`src/store/useContentStore.ts`
 
-**代码位置**：
+**阶段 1 提交**：`3cf2222 refactor(store): mark useContentStore/useLibraryStore wrappers as deprecated`
 
-- `src/store/useContentStore.ts:75-89`（useContentUiStore 定义）
-- `src/store/useContentStore.ts:97-223`（moveContentsBetweenLibraries 126 行）
-- `src/store/useContentStore.ts:247-316`（contentStoreActions 全部 delegate）
-- `src/store/useContentStore.ts:318-419`（三重同步：subscribe + setState override + applyContentStorePartial）
+**完成时间**：2026-06-05
 
-**问题描述**：
-`useContentStore/useLibraryStore` 实质是 `useAppStore + useContentUiStore` 的 facade，但所有 actions 都 delegate（`contentStoreActions` 247-316 行），且维护**三重同步机制**：
+**完成情况（阶段 1）**：
 
-- `useAppStore.subscribe`（L360）
-- `useContentUiStore.subscribe`（L374）
-- `setState` 重写（L392-416）
+- ✅ 在 [useContentStore.ts](../../src/store/useContentStore.ts) 顶部和 `useContentStore` / `useLibraryStore` 导出添加 `@deprecated` JSDoc，提示迁移方向
+- ✅ 在 `useContentStoreBase.setState` 和 `useLibraryStoreBase.setState` 路径上添加 dev-mode `console.warn`（`[deprecation] useContentStore compatibility wrapper is deprecated...`）
+- ✅ 警告按 `(store, method)` 去重，每会话每个键最多触发 1 次，避免污染控制台
+- ✅ 通过 `import.meta.env.PROD` 守卫在生产构建中完全静默
+- ✅ 行为零变化：wrapper 仍正确路由到 `useAppStore` / `useContentUiStore`，50 个消费者无需立即迁移
+- ✅ 新增 [useContentStore.deprecation.test.ts](../../src/tests/useContentStore.deprecation.test.ts) — 6 个单测覆盖：警告触发、按 key 去重、转发写入到 `useAppStore`、导出标识带 `@deprecated` JSDoc
+- ✅ 完整 1797 测试套件通过，TS / ESLint 零错误
 
-状态漂移和内存泄漏风险高。
+**阶段 2（后续会话执行）**：完整迁移 50 个文件 / 251 处引用
 
-**方案**：
-废弃 `useContentStore/useLibraryStore` 的 compatibility alias，将所有消费者**强制迁移**到 `useAppStore + useContentUiStore`。删除 `contentStoreActions`、`libraryStoreActions`、`applyContentStorePartial`、`applyLibraryStorePartial`、订阅同步、`setState` override 等 200+ 行冗余代码。一次性迁移（约 20 个文件）而非渐进。
+- 一次性将所有消费者从 `useContentStore` / `useLibraryStore` 切换到 `useContentDataStore` + `useLibraryStore`（新）+ `useContentUiStore` 三个直接 import
+- 删除 `contentStoreActions` / `libraryStoreActions` / `applyContentStorePartial` / `applyLibraryStorePartial` / 订阅同步 / `setState` override（~200 行）
+- 删除或迁移 `useContentStore.test.ts` / `useLibraryStore.test.ts` 的旧行为测试
+- 从 [src/store/index.ts](../../src/store/index.ts) 移除 `useContentStore` / `useLibraryStore` 导出
+- 由于规模（~20 个源文件 + 30+ 个测试文件）超出单次会话可完成范围，**显式延后到阶段 2**
 
-**验证标准**：
+**遇到的问题**：
 
-- `useContentStore` 引用计数降为 0
-- `useContentStore.test.ts` 与 `useLibraryStore.test.ts` 删除或迁移
-- `npm run store.performance.test.ts` 通过
+- 范围过大：原计划"一次性迁移 ~20 个文件"，实际 `useContentStore\b|useLibraryStore\b` 在 50 个文件 / 251 处出现，含 22 处 `useContentStore.setState`（含 5 个测试文件 16+ 处）。单次会话完成不现实
+- 测试调试：初版 dedup 测试用 `vi.resetModules()` + 全局 `vi.spyOn(console, 'warn')` 跨模块交互不稳，导致 4 个测试假阴；最终在 fresh module 同一 `import` 作用域内重写
+- 初版静态检查正则 `/export const useContentStore[\s\S]*?@deprecated/` 写反——`@deprecated` 在 JSDoc 中位于 `export` 之前，反转 regex 后通过
 
-**估算**：2 人天
+**验证标准达成**：
+
+- ✅ 危险 setState 路径触发 dev 警告（可观测迁移需求）
+- ✅ 6 个新单测 + 1797 全套通过
+- 🟡 `useContentStore` 引用计数仍 ~250（阶段 2 目标 0）
 
 ---
 
