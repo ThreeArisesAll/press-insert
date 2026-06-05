@@ -5,8 +5,20 @@
 //! returns the PNG bytes.
 
 use std::sync::{Arc, Mutex};
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tokio::sync::oneshot;
+
+/// RAII guard that destroys the webview window when dropped,
+/// ensuring cleanup even on early returns or panics.
+struct WebviewGuard(Option<WebviewWindow>);
+
+impl Drop for WebviewGuard {
+    fn drop(&mut self) {
+        if let Some(window) = self.0.take() {
+            let _ = window.destroy();
+        }
+    }
+}
 
 /// Delay after page load before taking the screenshot (milliseconds),
 /// allowing JavaScript to render the page content.
@@ -87,16 +99,32 @@ pub async fn capture_page_screenshot(
         .initialization_script(
             r#"
             (function() {
+                function silenceMedia(el) {
+                    el.muted = true;
+                    el.autoplay = false;
+                    el.removeAttribute('autoplay');
+                    try { el.pause(); } catch(_) {}
+                }
                 document.addEventListener('play', function(e) {
                     if (e.target instanceof HTMLMediaElement) {
-                        e.target.muted = true;
+                        silenceMedia(e.target);
                     }
                 }, true);
                 var _play = HTMLMediaElement.prototype.play;
                 HTMLMediaElement.prototype.play = function() {
-                    this.muted = true;
+                    silenceMedia(this);
                     return _play.apply(this, arguments);
                 };
+                new MutationObserver(function(mutations) {
+                    mutations.forEach(function(m) {
+                        m.addedNodes.forEach(function(node) {
+                            if (node instanceof HTMLMediaElement) silenceMedia(node);
+                            if (node.querySelectorAll) {
+                                node.querySelectorAll('video,audio').forEach(silenceMedia);
+                            }
+                        });
+                    });
+                }).observe(document.documentElement, { childList: true, subtree: true });
                 var _AudioContext = window.AudioContext || window.webkitAudioContext;
                 if (_AudioContext) {
                     window.AudioContext = function() {
@@ -134,6 +162,10 @@ pub async fn capture_page_screenshot(
         .build()
         .map_err(|e| format!("Failed to create screenshot webview: {}", e))?;
 
+    // RAII guard: destroys the webview window when this scope exits,
+    // regardless of success, error, or timeout.
+    let _guard = WebviewGuard(Some(webview_window));
+
     // Wait for the screenshot result with a timeout.
     let result = tokio::time::timeout(std::time::Duration::from_secs(PAGE_LOAD_TIMEOUT_SECS), rx)
         .await
@@ -145,9 +177,6 @@ pub async fn capture_page_screenshot(
         })?
         .map_err(|e| format!("Screenshot channel dropped: {}", e))?
         .map_err(|e| format!("Screenshot failed: {}", e));
-
-    // Always destroy the webview window to free memory, regardless of outcome.
-    let _ = webview_window.destroy();
 
     let png_bytes = result?;
 
