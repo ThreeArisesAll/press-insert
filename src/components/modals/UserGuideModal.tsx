@@ -41,7 +41,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       description: (
         <ul className="flex flex-col gap-1.5 text-sm">
           {shortcutItems.map((item, index) => (
-            <li key={index} className="grid grid-cols-[minmax(8rem,min-content)_1fr] items-baseline gap-x-3">
+            <li key={index} className="grid grid-cols-[auto_1fr] items-baseline gap-x-3">
               <kbd className="px-1.5 py-0.5 bg-surface-variant rounded text-xs text-foreground font-semibold whitespace-nowrap">
                 {item.keys}
               </kbd>
