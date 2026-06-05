@@ -50,13 +50,14 @@ const ZIP_MEMORY_LIMIT_RATIO_NUMERATOR: u64 = 25;
 const ZIP_MEMORY_LIMIT_RATIO_DENOMINATOR: u64 = 100;
 const FALLBACK_ZIP_MEMORY_LIMIT_BYTES: usize = 2 * 1024_usize * 1024 * 1024;
 const ZIP_READ_CHUNK_BYTES: usize = 64 * 1024;
-const ALLOWED_RESTORE_MEDIA_DIR_NAMES: [&str; 7] = [
+const ALLOWED_RESTORE_MEDIA_DIR_NAMES: [&str; 8] = [
     "clipboard_audios",
     "clipboard_images",
     "clipboard_videos",
     "content_audios",
     "content_images",
     "content_videos",
+    "page_thumbnails",
     IMPORTED_MEDIA_DIR_NAME,
 ];
 
@@ -413,6 +414,7 @@ struct NormalizedContent {
     image: Option<NormalizedImage>,
     video: Option<NormalizedImage>,
     audio: Option<NormalizedImage>,
+    thumbnail_path: Option<String>,
     is_starred: bool,
     position: i64,
     created_at: Option<i64>,
@@ -883,6 +885,7 @@ mod tests {
             image: None,
             video: None,
             audio: None,
+            thumbnail_path: None,
             is_starred: false,
             position: 0,
             created_at: Some(1),
@@ -910,6 +913,7 @@ mod tests {
             image: None,
             video: None,
             audio: None,
+            thumbnail_path: None,
             is_starred: false,
             position: 0,
             created_at: Some(1),
@@ -1013,6 +1017,7 @@ mod tests {
                     image: None,
                     video: None,
                     audio: None,
+                    thumbnail_path: None,
                     is_starred: false,
                     position: 0,
                     created_at: Some(1),

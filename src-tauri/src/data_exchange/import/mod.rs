@@ -108,11 +108,22 @@ fn resolve_content_media_paths(
         None
     };
 
+    let thumbnail_path = if content.content_type == ContentType::Url {
+        content.thumbnail_path.as_deref().and_then(|path| {
+            import_image_dir
+                .and_then(|dir| resolve_allowed_restore_path(path, dir))
+                .filter(|resolved| resolved.exists())
+                .map(|resolved| resolved.to_string_lossy().to_string())
+        })
+    } else {
+        None
+    };
+
     Ok(ContentMediaPaths {
         image_path,
         video_path,
         audio_path,
-        thumbnail_path: None,
+        thumbnail_path,
     })
 }
 
@@ -133,12 +144,15 @@ pub(in crate::data_exchange) fn run_import(
     let mut image_path_cache: HashMap<String, String> = HashMap::new();
     let mut file_hash_cache = FileHashCache::default();
     let mut stale_image_candidates: HashSet<String> = HashSet::new();
-    let import_image_dir =
-        if stats.image_count > 0 || stats.video_count > 0 || stats.audio_count > 0 {
-            Some(ensure_import_image_dir(app_handle)?)
-        } else {
-            None
-        };
+    let import_image_dir = if stats.image_count > 0
+        || stats.video_count > 0
+        || stats.audio_count > 0
+        || stats.content_count > 0
+    {
+        Some(ensure_import_image_dir(app_handle)?)
+    } else {
+        None
+    };
 
     let mut libraries = payload.libraries.clone();
     libraries.sort_by_key(|library| library.position);

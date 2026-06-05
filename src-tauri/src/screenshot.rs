@@ -4,10 +4,14 @@
 //! loading, takes a snapshot via the platform's native webview API, and
 //! returns the PNG bytes.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tokio::sync::oneshot;
+
+/// Timeout for the pre-flight HEAD request (seconds), used to quickly
+/// detect unreachable URLs (DNS failure, connection refused, etc.).
+const URL_CHECK_TIMEOUT_SECS: u64 = 5;
 
 /// Monotonically increasing counter for generating unique screenshot webview labels.
 static SCREENSHOT_LABEL_COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -33,7 +37,7 @@ const SCREENSHOT_WIDTH: f64 = 1280.0;
 /// Default viewport height for the screenshot webview.
 const SCREENSHOT_HEIGHT: f64 = 800.0;
 /// Maximum time to wait for the page to load (seconds).
-const PAGE_LOAD_TIMEOUT_SECS: u64 = 30;
+const PAGE_LOAD_TIMEOUT_SECS: u64 = 15;
 
 /// Extra buffer beyond page load + post-load delay to account for
 /// main-thread scheduling latency and screenshot capture time.
@@ -69,8 +73,7 @@ pub async fn capture_page_screenshot(
 
     // Security: restrict to http/https only to prevent SSRF attacks and
     // local file access via file://, data://, javascript://, etc.
-    let is_allowed_scheme =
-        url.starts_with("http://") || url.starts_with("https://");
+    let is_allowed_scheme = url.starts_with("http://") || url.starts_with("https://");
     if !is_allowed_scheme {
         return Err(format!(
             "URL scheme not allowed. Only http:// and https:// are supported, got '{}'",
@@ -85,6 +88,28 @@ pub async fn capture_page_screenshot(
         tauri::Url::parse(&url).map_err(|e| format!("Invalid URL '{}': {}", url, e))?,
     );
 
+    // Pre-flight HEAD request: quickly verify URL reachability before
+    // creating a webview. Catches DNS failures, connection refused, etc.
+    // in URL_CHECK_TIMEOUT_SECS seconds instead of waiting for the full
+    // page load timeout. Non-fatal HTTP errors (4xx/5xx) are ignored
+    // since the server is reachable and the webview should handle them.
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(URL_CHECK_TIMEOUT_SECS))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let head_result = client.head(&url).send().await;
+    if let Err(e) = &head_result {
+        if e.is_connect() || e.is_timeout() {
+            return Err(format!(
+                "Failed to reach URL (checked for {}s): {}",
+                URL_CHECK_TIMEOUT_SECS, e
+            ));
+        }
+        // Other errors (e.g. redirect loop) are non-fatal — let the
+        // webview attempt the request anyway.
+    }
+
     // Generate a unique label for the screenshot webview using a monotonically
     // increasing counter, safe under high concurrency.
     let label = format!(
@@ -97,7 +122,34 @@ pub async fn capture_page_screenshot(
     // can take ownership via Option::take (which is Fn-safe).
     let tx = Arc::new(Mutex::new(Some(tx)));
 
+    // Track whether PageLoadEvent::Finished has been received. This
+    // allows the timeout guard (below) to detect when navigation fails
+    // silently (e.g. WKWebView never fires Finished on DNS errors).
+    let page_load_finished = Arc::new(AtomicBool::new(false));
+
+    // Clone of tx for the timeout guard task, so it can send an error
+    // if the page never signals Finished.
+    let tx_timeout = tx.clone();
+    let page_load_finished_guard = page_load_finished.clone();
+
+    // Timeout guard: if PageLoadEvent::Finished is not received within
+    // PAGE_LOAD_TIMEOUT_SECS, send an error through the channel so the
+    // caller fails fast instead of waiting for the overall timeout (which
+    // includes post-load delay and buffer).
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(PAGE_LOAD_TIMEOUT_SECS)).await;
+        if !page_load_finished_guard.load(Ordering::Relaxed) {
+            if let Some(tx) = tx_timeout.lock().unwrap().take() {
+                let _ = tx.send(Err(format!(
+                    "Page load timed out after {}s",
+                    PAGE_LOAD_TIMEOUT_SECS
+                )));
+            }
+        }
+    });
+
     let label_clone = label.clone();
+    let page_load_finished_cb = page_load_finished.clone();
 
     let webview_window = WebviewWindowBuilder::new(&app_handle, &label, webview_url)
         .inner_size(width, height)
@@ -147,6 +199,14 @@ pub async fn capture_page_screenshot(
             use tauri::webview::PageLoadEvent;
 
             if payload.event() == PageLoadEvent::Finished {
+                // Mark Finished as received so the timeout guard
+                // (spawned above) can proceed without error.
+                page_load_finished_cb.store(true, Ordering::Relaxed);
+
+                // Prevent the timeout guard from racing with the
+                // screenshot path below: if the guard already took
+                // the tx, then Finished arrived too late and the
+                // caller has already been notified of the timeout.
                 let tx_arc = tx.clone();
                 let tx = tx.lock().unwrap().take();
                 if let Some(tx) = tx {
@@ -186,9 +246,7 @@ pub async fn capture_page_screenshot(
 
     // Wait for the screenshot result with a timeout.
     // Total timeout includes: page load time + post-load delay + main-thread scheduling + buffer.
-    let total_timeout_secs = PAGE_LOAD_TIMEOUT_SECS
-        + POST_LOAD_DELAY_MS / 1000
-        + EXTRA_BUFFER_SECS;
+    let total_timeout_secs = PAGE_LOAD_TIMEOUT_SECS + POST_LOAD_DELAY_MS / 1000 + EXTRA_BUFFER_SECS;
     let result = tokio::time::timeout(std::time::Duration::from_secs(total_timeout_secs), rx)
         .await
         .map_err(|_| {
@@ -202,10 +260,7 @@ pub async fn capture_page_screenshot(
 
     let png_bytes = result?;
 
-    Ok(CapturePageScreenshotResult {
-        png_bytes,
-        url,
-    })
+    Ok(CapturePageScreenshotResult { png_bytes, url })
 }
 
 /// Takes a screenshot of the webview identified by `label` using the
