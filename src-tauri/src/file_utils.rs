@@ -513,7 +513,7 @@ pub fn compress_and_resize_image(
     bytes: &[u8],
     max_width: u32,
     max_height: u32,
-    quality: u8,
+    _quality: u8,
 ) -> Result<Vec<u8>, String> {
     let reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
