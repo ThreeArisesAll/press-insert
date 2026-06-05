@@ -188,6 +188,8 @@ pub async fn capture_page_screenshot(
                     window.AudioContext = function() {
                         var ctx = new _AudioContext();
                         ctx.suspend();
+                        // Prevent websites from unsuspending via .resume()
+                        ctx.resume = function() { return Promise.resolve(); };
                         return ctx;
                     };
                     window.AudioContext.prototype = _AudioContext.prototype;
