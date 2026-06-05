@@ -145,6 +145,7 @@ pub async fn capture_page_screenshot(
             use tauri::webview::PageLoadEvent;
 
             if payload.event() == PageLoadEvent::Finished {
+                let tx_arc = tx.clone();
                 let tx = tx.lock().unwrap().take();
                 if let Some(tx) = tx {
                     let label = label_clone.clone();
@@ -156,9 +157,20 @@ pub async fn capture_page_screenshot(
                             .await;
                         let app = app.clone();
                         let app_clone = app.clone();
-                        let _ = app.run_on_main_thread(move || {
+                        if let Err(e) = app.run_on_main_thread(move || {
                             take_screenshot(app_clone, label, tx);
-                        });
+                        }) {
+                            // Main-thread scheduling failed (e.g. app is
+                            // shutting down). Consume the sender so the
+                            // receiver is unblocked immediately instead of
+                            // waiting for the full timeout.
+                            if let Some(tx) = tx_arc.lock().unwrap().take() {
+                                let _ = tx.send(Err(format!(
+                                    "Failed to schedule screenshot on main thread: {}",
+                                    e
+                                )));
+                            }
+                        }
                     });
                 }
             }
