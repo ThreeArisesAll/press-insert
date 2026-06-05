@@ -1009,14 +1009,17 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                         e.stopPropagation();
                         handleThumbnailManualRetry();
                       }}
-                      className="absolute bottom-1 left-1 flex items-center justify-center p-1 rounded-full bg-black/60 text-white hover:bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity"
+                      disabled={isRefreshingThumbnail}
+                      className="absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white hover:bg-primary hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
                     >
                       <span
                         style={
-                          isRefreshingThumbnail ? { animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
+                          isRefreshingThumbnail ?
+                            { display: "block", animation: "pi-thumbnail-spin 1s linear infinite" }
+                          : undefined
                         }
                       >
-                        <Refresh className="h-4 w-4" />
+                        <Refresh className="h-3 w-3" />
                       </span>
                     </button>
                   </ActionButtonTooltip>
@@ -1053,11 +1056,14 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                           e.stopPropagation();
                           handleThumbnailManualRetry();
                         }}
-                        className="absolute bottom-1 left-1 flex items-center justify-center p-1 rounded-full bg-black/60 text-white hover:bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity"
+                        disabled={isRefreshingThumbnail}
+                        className="absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white transition-colors duration-200 hover:bg-primary hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
                       >
                         <span
                           style={
-                            isRefreshingThumbnail ? { animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
+                            isRefreshingThumbnail ?
+                              { display: "block", animation: "pi-thumbnail-spin 1s linear infinite" }
+                            : undefined
                           }
                         >
                           <Refresh className="h-4 w-4" />
