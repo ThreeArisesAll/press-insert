@@ -75,7 +75,14 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
           </Dialog.Close>
 
           <div className="w-full max-w-[90vw] perfect-flat">
-            <audio src={audioSrc} controls autoPlay aria-label={t("previewDialog.audioPlayer")} className="w-full" />
+            <audio
+              src={audioSrc}
+              controls
+              autoPlay
+              aria-label={t("previewDialog.audioPlayer")}
+              className="w-full"
+              onError={() => onOpenChange(false)}
+            />
           </div>
         </Dialog.Content>
       </Dialog.Portal>

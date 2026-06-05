@@ -718,6 +718,7 @@ export function CreateContentModal(): React.JSX.Element {
                 src={imagePreviewUrl}
                 alt={t("createContent.imagePreview")}
                 className="max-h-24 max-w-96 object-contain rounded-[6px]"
+                onError={() => setImagePreviewUrl("")}
               />
             </button>
           )}
@@ -752,6 +753,10 @@ export function CreateContentModal(): React.JSX.Element {
                 playsInline
                 preload="metadata"
                 className="max-h-24 max-w-96 object-contain rounded-[6px]"
+                onError={() => {
+                  setVideoPreviewUrl("");
+                  setSelectedVideoFile(null);
+                }}
               />
               <span
                 data-testid="create-video-thumbnail-play-icon"

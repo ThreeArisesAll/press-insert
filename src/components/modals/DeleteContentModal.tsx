@@ -1,10 +1,11 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentStore } from "../../store";
 import { useI18n } from "../../i18n";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { playSound } from "../../utils/sound";
+import { DefaultThumbnail } from "../DefaultThumbnail";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import ImagePreviewDialog from "./ImagePreviewDialog";
@@ -38,6 +39,14 @@ export const DeleteContentModal: React.FC = () => {
   const [previewVideoSrc, setPreviewVideoSrc] = useState("");
   const [isAudioPreviewOpen, setIsAudioPreviewOpen] = useState(false);
   const [previewAudioSrc, setPreviewAudioSrc] = useState("");
+  const [mediaLoadFailed, setMediaLoadFailed] = useState(false);
+
+  // Reset media load state when modal opens
+  useEffect(() => {
+    if (isDeleteContentModalOpen) {
+      setMediaLoadFailed(false);
+    }
+  }, [isDeleteContentModalOpen]);
 
   // Get content to be deleted
   // Handle confirm deletion
@@ -195,16 +204,21 @@ export const DeleteContentModal: React.FC = () => {
               </p>
             </>
           : <div className="flex items-center gap-3">
-              {imagePreviewSrc ?
+              {imagePreviewSrc && !mediaLoadFailed ?
                 <button
                   type="button"
                   onClick={handleOpenImagePreview}
                   className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] perfect-flat"
                   aria-label={t("contentItem.clickToPreviewImage")}
                 >
-                  <img src={imagePreviewSrc} alt="" className="h-full w-full object-cover" />
+                  <img
+                    src={imagePreviewSrc}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    onError={() => setMediaLoadFailed(true)}
+                  />
                 </button>
-              : videoPreviewSrc ?
+              : videoPreviewSrc && !mediaLoadFailed ?
                 <button
                   type="button"
                   onClick={handleOpenVideoPreview}
@@ -217,9 +231,7 @@ export const DeleteContentModal: React.FC = () => {
                     playsInline
                     preload="metadata"
                     className="h-full w-full object-cover"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLVideoElement).style.display = "none";
-                    }}
+                    onError={() => setMediaLoadFailed(true)}
                   />
                   <span
                     className="pointer-events-none absolute inset-0 flex items-center justify-center"
@@ -232,7 +244,7 @@ export const DeleteContentModal: React.FC = () => {
                     </span>
                   </span>
                 </button>
-              : audioPreviewSrc ?
+              : audioPreviewSrc && !mediaLoadFailed ?
                 <button
                   type="button"
                   onClick={handleOpenAudioPreview}
@@ -267,18 +279,21 @@ export const DeleteContentModal: React.FC = () => {
                     </span>
                   </span>
                 </button>
-              : thumbnailPreviewSrc ?
+              : thumbnailPreviewSrc && !mediaLoadFailed ?
                 <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px]">
-                  <img src={thumbnailPreviewSrc} alt="" className="h-full w-full object-cover" />
+                  <img
+                    src={thumbnailPreviewSrc}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    onError={() => setMediaLoadFailed(true)}
+                  />
                 </div>
-              : primaryDeletingContent.content_type === "url" ?
-                <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] bg-surface-variant flex items-center justify-center text-secondary">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-6 w-6">
-                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                  </svg>
-                </div>
-              : null}
+              : <DefaultThumbnail
+                  contentType={primaryDeletingContent.content_type as "image" | "video" | "audio" | "url"}
+                  className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px]"
+                  iconClassName="h-6 w-6"
+                />
+              }
               <div className="min-w-0 flex-1">
                 {contentPreview ?
                   <p className="truncate text-sm" title={contentPreview}>

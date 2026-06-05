@@ -876,6 +876,7 @@ export function EditContentModal(): React.JSX.Element | null {
                       src={displayImagePreviewSrc}
                       alt={t("editContent.imagePreview")}
                       className="max-h-24 max-w-96 object-contain rounded-[6px]"
+                      onError={() => setImagePreviewUrl("")}
                     />
                   </button>
                 )}
@@ -910,6 +911,7 @@ export function EditContentModal(): React.JSX.Element | null {
                       playsInline
                       preload="metadata"
                       className="max-h-24 max-w-96 object-contain rounded-[6px]"
+                      onError={() => setVideoPreviewUrl("")}
                     />
                     <span
                       data-testid="edit-video-thumbnail-play-icon"
@@ -1032,6 +1034,7 @@ export function EditContentModal(): React.JSX.Element | null {
                           src={resolveImageSrc(thumbnailPath)}
                           alt={t("editContent.thumbnailPreview")}
                           className="max-h-24 max-w-96 object-contain rounded-[6px]"
+                          onError={() => setThumbnailPath("")}
                         />
                       </button>
                     </div>

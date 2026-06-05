@@ -77,7 +77,12 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
             </button>
           </Dialog.Close>
 
-          <img src={imageSrc} alt={alt} className="max-h-[90vh] max-w-[90vw] object-contain rounded-2xl perfect-flat" />
+          <img
+            src={imageSrc}
+            alt={alt}
+            className="max-h-[90vh] max-w-[90vw] object-contain rounded-2xl perfect-flat"
+            onError={() => onOpenChange(false)}
+          />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -18,6 +18,7 @@ import { useI18n } from "../../i18n";
 import { useIsPro, useAppStore } from "../../store/useAppStore";
 import { useNotificationStore } from "../../store";
 import { Star, StarFilled, Edit, Trash, MoveIcon, MapPin } from "../icons";
+import { DefaultThumbnail } from "../DefaultThumbnail";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
 import AudioPreviewDialog from "../modals/AudioPreviewDialog";
@@ -199,6 +200,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     const [displayVideoSrc, setDisplayVideoSrc] = useState<string | null>(videoSrc);
     const [displayAudioSrc, setDisplayAudioSrc] = useState<string | null>(audioSrc);
     const [displayThumbnailSrc, setDisplayThumbnailSrc] = useState<string | null>(thumbnailSrc);
+    const [imageLoadFailed, setImageLoadFailed] = useState(false);
 
     // ============================================================
     // 预览对话框状态
@@ -462,6 +464,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
     useEffect(() => {
       attemptedImageFallbackRef.current = false;
+      setImageLoadFailed(false);
       setDisplayImageSrc(imageSrc);
     }, [imageSrc]);
     useEffect(() => {
@@ -586,6 +589,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
     const handleImageLoadError = useCallback(async () => {
       if (!content.image_path || attemptedImageFallbackRef.current) {
+        setImageLoadFailed(true);
         return;
       }
 
@@ -596,9 +600,12 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
         });
         if (isMountedRef.current && fallbackDataUrl) {
           setDisplayImageSrc(fallbackDataUrl);
+        } else {
+          setImageLoadFailed(true);
         }
       } catch (error) {
         console.error("Failed to load image fallback data URL:", error);
+        setImageLoadFailed(true);
       }
     }, [content.image_path]);
 
@@ -742,7 +749,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
           anchorSelector="[data-content-id]"
         >
           <div className={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? "h-full" : ""}`.trim()}>
-            {content.content_type === "image" && displayImageSrc ?
+            {content.content_type === "image" && displayImageSrc && !imageLoadFailed ?
               <div className="flex items-center gap-3 h-full">
                 <button
                   type="button"
@@ -760,6 +767,21 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                     onError={handleImageLoadError}
                   />
                 </button>
+                <div className="min-w-0 flex-1">
+                  {noteTextPreview && (
+                    <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
+                      {noteTextPreview}
+                    </p>
+                  )}
+                </div>
+              </div>
+            : content.content_type === "image" ?
+              <div className="flex items-center gap-3 h-full">
+                <DefaultThumbnail
+                  contentType="image"
+                  className="h-full aspect-square rounded-md flex-shrink-0"
+                  iconClassName="h-8 w-8"
+                />
                 <div className="min-w-0 flex-1">
                   {noteTextPreview && (
                     <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
@@ -823,12 +845,19 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </div>
               </div>
             : content.content_type === "video" ?
-              <div className="flex items-center gap-3 min-w-0">
-                {noteTextPreview && (
-                  <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
-                    {noteTextPreview}
-                  </p>
-                )}
+              <div className="flex items-center gap-3 h-full">
+                <DefaultThumbnail
+                  contentType="video"
+                  className="h-full aspect-square rounded-md flex-shrink-0"
+                  iconClassName="h-8 w-8"
+                />
+                <div className="min-w-0 flex-1">
+                  {noteTextPreview && (
+                    <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
+                      {noteTextPreview}
+                    </p>
+                  )}
+                </div>
               </div>
             : content.content_type === "audio" && displayAudioSrc ?
               <div className="flex items-center gap-3 h-full">
@@ -877,12 +906,19 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 </div>
               </div>
             : content.content_type === "audio" ?
-              <div className="flex items-center gap-3 min-w-0">
-                {noteTextPreview && (
-                  <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
-                    {noteTextPreview}
-                  </p>
-                )}
+              <div className="flex items-center gap-3 h-full">
+                <DefaultThumbnail
+                  contentType="audio"
+                  className="h-full aspect-square rounded-md flex-shrink-0"
+                  iconClassName="h-8 w-8"
+                />
+                <div className="min-w-0 flex-1">
+                  {noteTextPreview && (
+                    <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
+                      {noteTextPreview}
+                    </p>
+                  )}
+                </div>
               </div>
             : content.content_type === "url" && displayThumbnailSrc ?
               <div className="flex items-center gap-3 h-full">
@@ -922,15 +958,10 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   onClick={handleOpenUrl}
                   onMouseDown={(e) => e.stopPropagation()}
                   onPointerDown={(e) => e.stopPropagation()}
-                  className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 bg-surface-variant perfect-flat"
+                  className="group relative h-full aspect-square rounded-md overflow-hidden flex-shrink-0 perfect-flat"
                   aria-label={t("contentItem.clickToOpenUrl")}
                 >
-                  <div className="url-default-thumbnail flex items-center justify-center h-full w-full text-secondary">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-8 w-8">
-                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                    </svg>
-                  </div>
+                  <DefaultThumbnail contentType="url" className="h-full w-full" iconClassName="h-8 w-8" />
                 </button>
                 <div className="min-w-0 flex-1">
                   {content.url_value && (

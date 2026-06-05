@@ -94,6 +94,7 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
               onPause={() => setShowCoverPlayIcon(true)}
               onEnded={() => setShowCoverPlayIcon(true)}
               onWaiting={() => setShowCoverPlayIcon(true)}
+              onError={() => onOpenChange(false)}
             />
             {showCoverPlayIcon && (
               <span
