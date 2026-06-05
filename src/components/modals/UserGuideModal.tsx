@@ -20,18 +20,37 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
   onCreateLibrary,
   defaultHideOnStartup = false,
 }) => {
-  const { t } = useI18n();
+  const { t, messages } = useI18n();
   const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
   const modKey = isMac ? "Cmd" : "Ctrl";
   const [currentStep, setCurrentStep] = useState(0);
   const [hideOnStartup, setHideOnStartup] = useState(defaultHideOnStartup);
+
+  const shortcutItems = messages.userGuide.step5Items.map((item) => ({
+    keys: item.keys.replace(/\{mod\}/g, modKey),
+    desc: item.desc,
+  }));
 
   const steps = [
     { title: t("userGuide.step1Title"), description: <p>{t("userGuide.step1Desc")}</p> },
     { title: t("userGuide.step2Title"), description: <p>{t("userGuide.step2Desc")}</p> },
     { title: t("userGuide.step3Title"), description: <p>{t("userGuide.step3Desc")}</p> },
     { title: t("userGuide.step4Title"), description: <p>{t("userGuide.step4Desc")}</p> },
-    { title: t("userGuide.step5Title"), description: <p>{t("userGuide.step5Desc").replace(/\{mod\}/g, modKey)}</p> },
+    {
+      title: t("userGuide.step5Title"),
+      description: (
+        <ul className="flex flex-col gap-1.5 text-sm">
+          {shortcutItems.map((item, index) => (
+            <li key={index} className="grid grid-cols-[minmax(8rem,min-content)_1fr] items-baseline gap-x-3">
+              <kbd className="px-1.5 py-0.5 bg-surface-variant rounded text-xs text-foreground font-semibold whitespace-nowrap">
+                {item.keys}
+              </kbd>
+              <span className="text-foreground-variant">{item.desc}</span>
+            </li>
+          ))}
+        </ul>
+      ),
+    },
   ];
 
   const handleNext = () => {
@@ -68,7 +87,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       onConfirmShortcut={handleNext}
       title={steps[currentStep].title}
       titleAlign="center"
-      maxWidth="md"
+      maxWidth="lg"
       className="h-[32rem] max-h-[90vh] overflow-hidden flex flex-col"
       bodyClassName="flex-1 min-h-0 flex flex-col"
       closeAriaLabel={t("modalTemplate.close")}
