@@ -19,7 +19,7 @@
 - ✅ 任务 1：useAppStore 拆分（提交 `de93d6a`）
 - ✅ 任务 2：ContentList.handleGlobalKeyDown 重构（提交 `295f670`）
 - 🟡 任务 3：useContentStore wrapper 阶段 1 deprecation（提交 `3cf2222`）；阶段 2 完整迁移（50 文件 / 251 引用）超出单次会话范围，延后
-- ✅ 任务 4：抽取 EditContentModal + CreateContentModal 共享 Form 组件（待提交）
+- ✅ 任务 4：抽取 EditContentModal + CreateContentModal 共享 Form 组件（提交 `2edf7ef`）
 
 **执行建议**：
 
@@ -169,6 +169,8 @@
 ## 任务 4：抽取 EditContentModal + CreateContentModal 共享 Form 组件（~70% 重复） 🔴 ✅ 已完成
 
 **模块**：`src/components/modals/EditContentModal.tsx` & `src/components/modals/CreateContentModal.tsx`
+
+**提交**：`2edf7ef refactor(modals): extract shared NoteInput, TagsInput, media hook, and thumbnail helper`
 
 **完成时间**：2026-06-05
 
