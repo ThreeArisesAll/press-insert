@@ -3,11 +3,29 @@
 //! Loads a URL in a hidden webview window, waits for the page to finish
 //! loading, takes a snapshot via the platform's native webview API, and
 //! returns the PNG bytes.
+//!
+//! Platform-specific implementations live in `macos_impl` (macOS WKWebView)
+//! and `windows_impl` (Windows WebView2 ICoreWebView2::CapturePreview).
+//!
+//! **Platform Support**:
+//! - ✅ macOS: Uses WKWebView's `takeSnapshotWithConfiguration:completionHandler:`
+//! - ✅ Windows: Uses WebView2's `ICoreWebView2.CapturePreview`
+//! - ❌ Linux: Not supported (returns runtime error)
+//!
+//! Note: Linux support is not planned at this time. If needed in the future,
+//! a `linux_impl` module would need to be implemented using GTK WebKit or
+//! Qt WebEngine.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tokio::sync::oneshot;
+
+#[cfg(target_os = "macos")]
+mod macos_impl;
+
+#[cfg(windows)]
+mod windows_impl;
 
 /// Timeout for the pre-flight HEAD request (seconds), used to quickly
 /// detect unreachable URLs (DNS failure, connection refused, etc.).
@@ -266,7 +284,8 @@ pub async fn capture_page_screenshot(
 }
 
 /// Takes a screenshot of the webview identified by `label` using the
-/// platform's native webview snapshot API.
+/// platform's native webview snapshot API. Dispatches to the macOS or
+/// Windows implementation based on the build target.
 fn take_screenshot(
     app_handle: tauri::AppHandle,
     label: String,
@@ -283,91 +302,19 @@ fn take_screenshot(
     let _ = webview.with_webview(move |platform_webview| {
         #[cfg(target_os = "macos")]
         {
-            macos_take_snapshot(platform_webview, tx);
+            macos_impl::take_snapshot(platform_webview, tx);
         }
 
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(windows)]
+        {
+            windows_impl::take_snapshot(platform_webview, tx);
+        }
+
+        #[cfg(not(any(target_os = "macos", windows)))]
         {
             let _ = tx.send(Err(
-                "Page screenshot is currently only supported on macOS".to_string()
+                "Page screenshot is not supported on this platform".to_string(),
             ));
         }
     });
-}
-
-/// macOS implementation: uses WKWebView's `takeSnapshotWithConfiguration:completionHandler:`
-/// to capture the webview contents as a PNG image.
-///
-/// The completion handler signature is `void (^)(NSImage *, NSError *)`.
-/// We convert NSImage → TIFF → NSBitmapImageRep → PNG NSData → Vec<u8>.
-#[cfg(target_os = "macos")]
-fn macos_take_snapshot(
-    platform_webview: tauri::webview::PlatformWebview,
-    tx: oneshot::Sender<Result<Vec<u8>, String>>,
-) {
-    use cocoa::base::{id, nil};
-    use objc::{class, msg_send, sel, sel_impl};
-
-    // Wrap the sender in Arc<Mutex<Option<>>> so the ObjC block (which must
-    // be Fn) can consume it via Option::take.
-    let tx = Arc::new(Mutex::new(Some(tx)));
-
-    unsafe {
-        let wkwebview: id = platform_webview.inner().cast();
-
-        // Create WKSnapshotConfiguration.
-        let snapshot_config: id = msg_send![class!(WKSnapshotConfiguration), alloc];
-        let snapshot_config: id = msg_send![snapshot_config, init];
-
-        // Build the completion handler block: void (^)(NSImage *, NSError *)
-        let block = block::ConcreteBlock::new(move |image: id, _error: id| {
-            let tx = tx.lock().unwrap().take();
-            if let Some(tx) = tx {
-                if image == nil {
-                    let _ = tx.send(Err("WKWebView.takeSnapshot returned nil image".to_string()));
-                    return;
-                }
-
-                // Get TIFF representation from NSImage.
-                let tiff_data: id = msg_send![image, TIFFRepresentation];
-                if tiff_data == nil {
-                    let _ = tx.send(Err(
-                        "Failed to get TIFF representation from snapshot".to_string()
-                    ));
-                    return;
-                }
-
-                // Convert TIFF to PNG via NSBitmapImageRep.
-                let rep: id = msg_send![class!(NSBitmapImageRep), alloc];
-                let rep: id = msg_send![rep, initWithData: tiff_data];
-                if rep == nil {
-                    let _ = tx.send(Err(
-                        "Failed to create NSBitmapImageRep from TIFF data".to_string()
-                    ));
-                    return;
-                }
-
-                // NSBitmapImageFileTypePNG = 4
-                let png_data: id = msg_send![rep, representationUsingType: 4 properties: nil];
-
-                if png_data == nil {
-                    let _ = tx.send(Err("Failed to convert to PNG data".to_string()));
-                    return;
-                }
-
-                let length: usize = msg_send![png_data, length];
-                let bytes_ptr: *const u8 = msg_send![png_data, bytes];
-
-                let png_bytes = std::slice::from_raw_parts(bytes_ptr, length).to_vec();
-                let _ = tx.send(Ok(png_bytes));
-            }
-        });
-        let block = block.copy();
-
-        let _: () = msg_send![
-            wkwebview,
-            takeSnapshotWithConfiguration: snapshot_config
-            completionHandler: block
-        ];
-    }
 }

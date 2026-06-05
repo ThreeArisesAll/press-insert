@@ -209,6 +209,12 @@
   }
 }
 
+@keyframes pi-thumbnail-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @keyframes content-insert {
   0% {
     opacity: 0;

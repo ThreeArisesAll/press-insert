@@ -679,11 +679,16 @@ export function EditContentModal(): React.JSX.Element | null {
   const isUrlValid = urlValue.trim() && /^https?:\/\/.+/i.test(urlValue.trim());
 
   const handleFetchThumbnail = useCallback(async () => {
-    if (!editingContentId || !isUrlValid || isFetchingThumbnail) {
+    if (!editingContentId || !isUrlValid) {
       return;
     }
 
-    setIsFetchingThumbnail(true);
+    // Use functional update to avoid depending on isFetchingThumbnail in deps array
+    setIsFetchingThumbnail((prev) => {
+      if (prev) return prev; // Already fetching, prevent duplicate requests
+      return true;
+    });
+
     try {
       const result = await invoke<{ png_bytes: number[]; url: string }>("capture_page_screenshot", {
         input: { url: urlValue },
@@ -704,7 +709,7 @@ export function EditContentModal(): React.JSX.Element | null {
     } finally {
       setIsFetchingThumbnail(false);
     }
-  }, [editingContentId, isUrlValid, isFetchingThumbnail, urlValue, t]);
+  }, [editingContentId, isUrlValid, urlValue, t]);
 
   let isSaveDisabled = false;
   switch (contentType) {
@@ -1016,7 +1021,13 @@ export function EditContentModal(): React.JSX.Element | null {
                         className="absolute top-1/2 -translate-y-1/2 right-3 rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
                         aria-label={t("editContent.fetchThumbnail")}
                       >
-                        <Refresh className="h-4 w-4" />
+                        <span
+                          style={
+                            isFetchingThumbnail ? { animation: "pi-thumbnail-spin 1s linear infinite" } : undefined
+                          }
+                        >
+                          <Refresh className="h-4 w-4" />
+                        </span>
                       </button>
                     </Tooltip>
                   </div>

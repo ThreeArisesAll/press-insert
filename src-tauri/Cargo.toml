@@ -42,19 +42,40 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 [dev-dependencies]
 tempfile = "3"
 
-# Clipboard dependencies - platform specific
+# Clipboard and system dependencies - platform specific
 [target.'cfg(windows)'.dependencies]
 clipboard-win = "5"
-windows = { version = "0.58", features = [
+# Windows API bindings (upgraded to 0.61 for WebView2 compatibility)
+# Used by:
+# - clipboard/manager.rs: GetClipboardSequenceNumber
+# - shortcut/*: keyboard simulation, window management, focus handling
+# - pi_trigger/windows_impl.rs: low-level keyboard hooks
+# - data_exchange/zip.rs: memory status queries
+# - machine_id.rs: process creation
+# - screenshot/windows_impl.rs: WebView2 CapturePreview via IStream
+windows = { version = "0.61", features = [
+    # Foundation types (HWND, RECT, HRESULT, etc.)
     "Win32_Foundation",
+    # Graphics/GDI for window rectangle queries
     "Win32_Graphics_Gdi",
+    # Keyboard/mouse input simulation
     "Win32_UI_Input_KeyboardAndMouse",
+    # Window management and message handling
     "Win32_UI_WindowsAndMessaging",
+    # Threading and process control
     "Win32_System_Threading",
+    # Memory management for HGLOBAL/IStream
     "Win32_System_Memory",
+    # System information queries
     "Win32_System_SystemInformation",
+    # Clipboard sequence tracking
     "Win32_System_DataExchange",
+    # COM interfaces for IStream (screenshot module)
+    "Win32_System_Com",
 ] }
+# WebView2 COM bindings for page screenshot capture
+# webview2-com provides high-level wrappers around ICoreWebView2 interfaces
+webview2-com = "0.38"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = { version = "0.2", features = ["exception"] }

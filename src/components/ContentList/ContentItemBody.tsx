@@ -525,17 +525,6 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       };
     }, [clearRowClickSuppressionTimeout]);
 
-    // 注入缩略图旋转关键帧（不依赖 Tailwind JIT 检测）
-    useEffect(() => {
-      if (document.getElementById("pi-thumbnail-spin")) {
-        return;
-      }
-      const style = document.createElement("style");
-      style.id = "pi-thumbnail-spin";
-      style.textContent = `@keyframes pi-thumbnail-spin{to{transform:rotate(360deg)}}`;
-      document.head.appendChild(style);
-    }, []);
-
     useEffect(() => {
       if (!showActionButtons) {
         closeContextMenu();
