@@ -31,6 +31,10 @@ const SCREENSHOT_HEIGHT: f64 = 800.0;
 /// Maximum time to wait for the page to load (seconds).
 const PAGE_LOAD_TIMEOUT_SECS: u64 = 30;
 
+/// Extra buffer beyond page load + post-load delay to account for
+/// main-thread scheduling latency and screenshot capture time.
+const EXTRA_BUFFER_SECS: u64 = 5;
+
 /// Input for the `capture_page_screenshot` command.
 #[derive(Debug, serde::Deserialize)]
 pub struct CapturePageScreenshotInput {
@@ -167,12 +171,16 @@ pub async fn capture_page_screenshot(
     let _guard = WebviewGuard(Some(webview_window));
 
     // Wait for the screenshot result with a timeout.
-    let result = tokio::time::timeout(std::time::Duration::from_secs(PAGE_LOAD_TIMEOUT_SECS), rx)
+    // Total timeout includes: page load time + post-load delay + main-thread scheduling + buffer.
+    let total_timeout_secs = PAGE_LOAD_TIMEOUT_SECS
+        + POST_LOAD_DELAY_MS / 1000
+        + EXTRA_BUFFER_SECS;
+    let result = tokio::time::timeout(std::time::Duration::from_secs(total_timeout_secs), rx)
         .await
         .map_err(|_| {
             format!(
-                "Timed out waiting for page to load after {}s",
-                PAGE_LOAD_TIMEOUT_SECS
+                "Timed out waiting for screenshot after {}s",
+                total_timeout_secs
             )
         })?
         .map_err(|e| format!("Screenshot channel dropped: {}", e))?
