@@ -1010,7 +1010,11 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                         handleThumbnailManualRetry();
                       }}
                       disabled={isRefreshingThumbnail}
-                      className="absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white hover:bg-primary hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                      className={
+                        isRefreshingThumbnail ?
+                          "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white opacity-50 cursor-not-allowed perfect-flat"
+                        : "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white hover:bg-primary hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity perfect-flat"
+                      }
                     >
                       <span
                         style={
@@ -1057,7 +1061,11 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                           handleThumbnailManualRetry();
                         }}
                         disabled={isRefreshingThumbnail}
-                        className="absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white transition-colors duration-200 hover:bg-primary hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
+                        className={
+                          isRefreshingThumbnail ?
+                            "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white opacity-50 cursor-not-allowed perfect-flat"
+                          : "absolute bottom-1 left-1 rounded-sm bg-foreground/80 p-1.5 text-white transition-colors duration-200 hover:bg-primary hover:text-foreground perfect-flat"
+                        }
                       >
                         <span
                           style={
