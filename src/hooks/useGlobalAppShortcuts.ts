@@ -66,6 +66,14 @@ export function useGlobalAppShortcuts({
         return;
       }
 
+      // Cmd/Ctrl + R → reload page
+      // Cmd/Ctrl + Shift + R → hard reload
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "r") {
+        event.preventDefault();
+        window.location.reload();
+        return;
+      }
+
       if (useModalStore.getState().isAnyModalOpen()) return;
 
       const target = event.target as HTMLElement | null;
