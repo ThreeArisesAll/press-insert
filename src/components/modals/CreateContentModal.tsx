@@ -8,16 +8,14 @@ import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
 import { TextareaWithExpandButton } from "./shared/TextareaWithExpandButton";
 import { MediaContentField } from "./shared/ContentMediaFields";
+import { NoteInput } from "./shared/NoteInput";
+import { TagsInput } from "./shared/TagsInput";
+import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnail";
+import { useContentFormMediaState } from "./shared/useContentFormMediaState";
 import type { Content } from "../../types";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
-import { getContents, setContentTags } from "../../api/tauri";
-import {
-  revokeBlobUrl,
-  saveContentAudioFile,
-  saveContentImageFile,
-  saveContentVideoFile,
-} from "../../utils/contentImage";
-import { savePageThumbnail, updateContentThumbnail } from "../../api/tauri";
+import { getContents, setContentTags, updateContentThumbnail } from "../../api/tauri";
+import { saveContentAudioFile, saveContentImageFile, saveContentVideoFile } from "../../utils/contentImage";
 import { playSound } from "../../utils/sound";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
@@ -25,7 +23,6 @@ import { parseTagsInput } from "../../utils/tags";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
 import { useNotificationStore } from "../../store";
-import { validateMediaFile } from "../../utils/contentImage";
 
 type ContentType = Content["content_type"];
 
@@ -52,12 +49,6 @@ const CONTENT_TYPE_TABS: TabConfig[] = [
   { type: "audio" },
   { type: "url" },
 ];
-
-function clearFileInput(ref: React.RefObject<HTMLInputElement>): void {
-  if (ref.current) {
-    ref.current.value = "";
-  }
-}
 
 function buildCreateInput(
   libraryId: number,
@@ -155,11 +146,7 @@ function buildLocalContent(
 
 export async function fetchUrlThumbnail(contentId: number, url: string): Promise<void> {
   try {
-    const result = await invoke<{ png_bytes: number[]; url: string }>("capture_page_screenshot", { input: { url } });
-    const uint8Array = new Uint8Array(result.png_bytes);
-    const blob = new Blob([uint8Array], { type: "image/png" });
-    const file = new File([blob], "page_screenshot.png", { type: "image/png" });
-    const savedPath = await savePageThumbnail(file);
+    const savedPath = await captureAndSavePageThumbnail(url);
     await updateContentThumbnail(contentId, savedPath);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -190,73 +177,52 @@ export function CreateContentModal(): React.JSX.Element {
   const [showTagTruncationWarning, setShowTagTruncationWarning] = useState(false);
   const [showTextTruncationWarning, setShowTextTruncationWarning] = useState(false);
   const [showNoteTruncationWarning, setShowNoteTruncationWarning] = useState(false);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
-  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
-  const [videoPreviewUrl, setVideoPreviewUrl] = useState<string>("");
-  const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
-  const [selectedAudioFile, setSelectedAudioFile] = useState<File | null>(null);
-  const [audioPreviewUrl, setAudioPreviewUrl] = useState<string>("");
-  const [isImagePreviewDialogOpen, setIsImagePreviewDialogOpen] = useState(false);
-  const [previewImageSrc, setPreviewImageSrc] = useState<string>("");
-  const [isVideoPreviewDialogOpen, setIsVideoPreviewDialogOpen] = useState(false);
-  const [previewVideoSrc, setPreviewVideoSrc] = useState<string>("");
-  const [isAudioPreviewDialogOpen, setIsAudioPreviewDialogOpen] = useState(false);
-  const [previewAudioSrc, setPreviewAudioSrc] = useState<string>("");
+  const [urlValue, setUrlValue] = useState("");
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
-  const latestImagePreviewUrlRef = useRef<string>("");
-  const latestVideoPreviewUrlRef = useRef<string>("");
-  const latestAudioPreviewUrlRef = useRef<string>("");
-  const [fileTypeError, setFileTypeError] = useState<string>("");
-  const [urlValue, setUrlValue] = useState("");
 
-  const closeImagePreview = useCallback((): void => {
-    setIsImagePreviewDialogOpen(false);
-    setPreviewImageSrc("");
-  }, []);
-
-  const closeVideoPreview = useCallback((): void => {
-    setIsVideoPreviewDialogOpen(false);
-    setPreviewVideoSrc("");
-  }, []);
-
-  const closeAudioPreview = useCallback((): void => {
-    setIsAudioPreviewDialogOpen(false);
-    setPreviewAudioSrc("");
-  }, []);
-
-  const closeAllPreviewDialogs = useCallback((): void => {
-    closeImagePreview();
-    closeVideoPreview();
-    closeAudioPreview();
-  }, [closeImagePreview, closeVideoPreview, closeAudioPreview]);
-
-  const clearAllFileInputs = useCallback((): void => {
-    clearFileInput(fileInputRef);
-    clearFileInput(videoInputRef);
-    clearFileInput(audioInputRef);
-  }, []);
+  const {
+    imagePreviewUrl,
+    selectedImageFile,
+    videoPreviewUrl,
+    selectedVideoFile,
+    selectedAudioFile,
+    audioPreviewUrl,
+    fileTypeError,
+    isImagePreviewOpen: isImagePreviewDialogOpen,
+    previewImageSrc,
+    isVideoPreviewOpen: isVideoPreviewDialogOpen,
+    previewVideoSrc,
+    isAudioPreviewOpen: isAudioPreviewDialogOpen,
+    previewAudioSrc,
+    selectFile,
+    clearAllFileInputs,
+    closeImagePreview,
+    closeVideoPreview,
+    closeAudioPreview,
+    openImagePreview,
+    openVideoPreview,
+    openAudioPreview,
+    setImagePreviewOpen,
+    setVideoPreviewOpen,
+    setAudioPreviewOpen,
+    setImagePreviewUrl,
+    setVideoPreviewUrl,
+    setSelectedVideoFile,
+    resetMedia,
+  } = useContentFormMediaState();
 
   const resetForm = useCallback(() => {
-    revokeBlobUrl(imagePreviewUrl);
-    revokeBlobUrl(videoPreviewUrl);
-    revokeBlobUrl(audioPreviewUrl);
+    resetMedia();
     setContentType("text");
     setTextContent("");
     setNoteText("");
     setTagsInput("");
-    setImagePreviewUrl("");
-    setSelectedImageFile(null);
-    setVideoPreviewUrl("");
-    setSelectedVideoFile(null);
-    setSelectedAudioFile(null);
-    setAudioPreviewUrl("");
-    closeAllPreviewDialogs();
-    clearAllFileInputs();
-    setFileTypeError("");
+    clearAllFileInputs(fileInputRef, videoInputRef, audioInputRef);
     setUrlValue("");
-  }, [imagePreviewUrl, videoPreviewUrl, audioPreviewUrl, closeAllPreviewDialogs, clearAllFileInputs]);
+  }, [resetMedia, clearAllFileInputs]);
 
   const handleClose = useCallback(() => {
     resetForm();
@@ -264,39 +230,21 @@ export function CreateContentModal(): React.JSX.Element {
   }, [resetForm, closeCreateContentModal]);
 
   const handleFileSelect = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
+    (kind: "image" | "video" | "audio") => (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) {
         return;
       }
-
-      const error = validateMediaFile(file, "image");
+      const error = selectFile(kind, file);
       if (error) {
-        setFileTypeError(error);
         e.target.value = "";
-        return;
       }
-
-      revokeBlobUrl(imagePreviewUrl);
-      setImagePreviewUrl(URL.createObjectURL(file));
-      setFileTypeError("");
-      setSelectedImageFile(file);
-      closeImagePreview();
     },
-    [imagePreviewUrl, closeImagePreview],
+    [selectFile],
   );
-
-  useEffect(() => {
-    latestImagePreviewUrlRef.current = imagePreviewUrl;
-  }, [imagePreviewUrl]);
-
-  useEffect(() => {
-    latestVideoPreviewUrlRef.current = videoPreviewUrl;
-  }, [videoPreviewUrl]);
-
-  useEffect(() => {
-    latestAudioPreviewUrlRef.current = audioPreviewUrl;
-  }, [audioPreviewUrl]);
+  const handleImageFileSelect = handleFileSelect("image");
+  const handleVideoFileSelect = handleFileSelect("video");
+  const handleAudioFileSelect = handleFileSelect("audio");
 
   useEffect(() => {
     if (previewImageSrc && previewImageSrc !== imagePreviewUrl) {
@@ -315,87 +263,6 @@ export function CreateContentModal(): React.JSX.Element {
       closeAudioPreview();
     }
   }, [previewAudioSrc, audioPreviewUrl, closeAudioPreview]);
-
-  const openImagePreview = useCallback((src: string) => {
-    if (!src) {
-      return;
-    }
-
-    setPreviewImageSrc(src);
-    setIsImagePreviewDialogOpen(true);
-  }, []);
-
-  const openVideoPreview = useCallback((src: string) => {
-    if (!src) {
-      return;
-    }
-
-    setPreviewVideoSrc(src);
-    setIsVideoPreviewDialogOpen(true);
-  }, []);
-
-  const openAudioPreview = useCallback((src: string) => {
-    if (!src) {
-      return;
-    }
-
-    setPreviewAudioSrc(src);
-    setIsAudioPreviewDialogOpen(true);
-  }, []);
-
-  const handleVideoSelect = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) {
-        return;
-      }
-
-      const error = validateMediaFile(file, "video");
-      if (error) {
-        setFileTypeError(error);
-        e.target.value = "";
-        return;
-      }
-
-      revokeBlobUrl(videoPreviewUrl);
-      setSelectedVideoFile(file);
-      setVideoPreviewUrl(URL.createObjectURL(file));
-      setFileTypeError("");
-      closeVideoPreview();
-    },
-    [videoPreviewUrl, closeVideoPreview],
-  );
-
-  const handleAudioSelect = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) {
-        return;
-      }
-
-      const error = validateMediaFile(file, "audio");
-      if (error) {
-        setFileTypeError(error);
-        e.target.value = "";
-        return;
-      }
-
-      revokeBlobUrl(audioPreviewUrl);
-      setSelectedAudioFile(file);
-      setAudioPreviewUrl(URL.createObjectURL(file));
-      setFileTypeError("");
-      closeAudioPreview();
-    },
-    [audioPreviewUrl, closeAudioPreview],
-  );
-
-  useEffect(() => {
-    return () => {
-      revokeBlobUrl(latestImagePreviewUrlRef.current);
-      revokeBlobUrl(latestVideoPreviewUrlRef.current);
-      revokeBlobUrl(latestAudioPreviewUrlRef.current);
-    };
-  }, []);
 
   const getHeadInsertionPosition = useCallback((existingContents: Content[], libraryId: number): number => {
     const libraryContents = existingContents.filter((content) => content.library_id === libraryId);
@@ -633,33 +500,14 @@ export function CreateContentModal(): React.JSX.Element {
             {t("createContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
           </p>
         )}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
-            {noteText.trim() ?
-              <button
-                type="button"
-                onClick={() => setNoteText("")}
-                className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary"
-              >
-                {t("contentMedia.remove")}
-              </button>
-            : null}
-          </div>
-          <input
-            type="text"
-            value={noteText}
-            onChange={(e) => setNoteText(e.target.value)}
-            placeholder={t("contentMedia.textNotePlaceholder")}
-            maxLength={MAX_TEXT_LENGTH}
-            className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
-          />
-          {showNoteTruncationWarning && (
-            <p className="text-xs text-red-500">
-              {t("createContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
-            </p>
-          )}
-        </div>
+        <NoteInput
+          value={noteText}
+          onChange={setNoteText}
+          blurOnEnter={false}
+          warning={
+            showNoteTruncationWarning ? t("createContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
+          }
+        />
       </div>
     );
   } else if (contentType === "url") {
@@ -673,33 +521,14 @@ export function CreateContentModal(): React.JSX.Element {
           autoFocus
           className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
         />
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-foreground">{t("contentMedia.textNote")}</p>
-            {noteText.trim() ?
-              <button
-                type="button"
-                onClick={() => setNoteText("")}
-                className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary"
-              >
-                {t("contentMedia.remove")}
-              </button>
-            : null}
-          </div>
-          <input
-            type="text"
-            value={noteText}
-            onChange={(e) => setNoteText(e.target.value)}
-            placeholder={t("contentMedia.textNotePlaceholder")}
-            maxLength={MAX_TEXT_LENGTH}
-            className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
-          />
-          {showNoteTruncationWarning && (
-            <p className="text-xs text-red-500">
-              {t("createContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
-            </p>
-          )}
-        </div>
+        <NoteInput
+          value={noteText}
+          onChange={setNoteText}
+          blurOnEnter={false}
+          warning={
+            showNoteTruncationWarning ? t("createContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH }) : null
+          }
+        />
       </div>
     );
   } else {
@@ -712,7 +541,7 @@ export function CreateContentModal(): React.JSX.Element {
           inputId="image-upload"
           inputRef={fileInputRef}
           accept="image/*"
-          onFileChange={handleFileSelect}
+          onFileChange={handleImageFileSelect}
           hasPreview={Boolean(imagePreviewUrl)}
           renderPreviewTrigger={() => (
             <button
@@ -745,7 +574,7 @@ export function CreateContentModal(): React.JSX.Element {
           inputId="video-upload"
           inputRef={videoInputRef}
           accept="video/*"
-          onFileChange={handleVideoSelect}
+          onFileChange={handleVideoFileSelect}
           hasPreview={Boolean(selectedVideoFile && videoPreviewUrl)}
           renderPreviewTrigger={() => (
             <button
@@ -800,7 +629,7 @@ export function CreateContentModal(): React.JSX.Element {
           inputId="audio-upload"
           inputRef={audioInputRef}
           accept="audio/*"
-          onFileChange={handleAudioSelect}
+          onFileChange={handleAudioFileSelect}
           hasPreview={Boolean(selectedAudioFile)}
           renderPreviewTrigger={() => (
             <button
@@ -892,56 +721,32 @@ export function CreateContentModal(): React.JSX.Element {
 
         <div className="w-full">{contentFields}</div>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-foreground">{t("createContent.tags")}</p>
-            {tagsInput.trim() ?
-              <button
-                type="button"
-                onClick={() => setTagsInput("")}
-                className="text-xs text-foreground-variant transition-colors duration-200 hover:text-primary"
-              >
-                {t("common.remove")}
-              </button>
-            : null}
-          </div>
-          <input
-            type="text"
-            value={tagsInput}
-            onChange={(event) => setTagsInput(event.target.value)}
-            placeholder={t("createContent.tagsPlaceholder")}
-            className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
-          />
-          {showTagTruncationWarning && (
-            <p className="text-xs text-red-500">
-              {t("createContent.tagTruncationWarning", { maxLength: MAX_TAG_LENGTH, maxCount: MAX_TAGS_PER_CONTENT })}
-            </p>
-          )}
-        </div>
+        <TagsInput
+          value={tagsInput}
+          onChange={setTagsInput}
+          label={t("createContent.tags")}
+          placeholder={t("createContent.tagsPlaceholder")}
+          removeLabel={t("common.remove")}
+          warning={
+            showTagTruncationWarning ?
+              t("createContent.tagTruncationWarning", { maxLength: MAX_TAG_LENGTH, maxCount: MAX_TAGS_PER_CONTENT })
+            : null
+          }
+        />
       </ModalTemplate>
       <ImagePreviewDialog
         isOpen={isImagePreviewDialogOpen}
-        onOpenChange={setIsImagePreviewDialogOpen}
+        onOpenChange={setImagePreviewOpen}
         imageSrc={previewImageSrc}
       />
       <VideoPreviewDialog
         isOpen={isVideoPreviewDialogOpen}
-        onOpenChange={(open) => {
-          setIsVideoPreviewDialogOpen(open);
-          if (!open) {
-            setPreviewVideoSrc("");
-          }
-        }}
+        onOpenChange={setVideoPreviewOpen}
         videoSrc={previewVideoSrc}
       />
       <AudioPreviewDialog
         isOpen={isAudioPreviewDialogOpen}
-        onOpenChange={(open) => {
-          setIsAudioPreviewDialogOpen(open);
-          if (!open) {
-            setPreviewAudioSrc("");
-          }
-        }}
+        onOpenChange={setAudioPreviewOpen}
         audioSrc={previewAudioSrc}
       />
     </>
