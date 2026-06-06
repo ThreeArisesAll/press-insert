@@ -238,136 +238,14 @@ impl Database {
             ));
         }
 
-        let now = chrono::Utc::now().timestamp();
-        self.conn
-            .execute_batch("BEGIN IMMEDIATE TRANSACTION")
-            .map_err(|e| e.to_string())?;
-
-        let operation_result: Result<(i64, HashSet<String>), String> = (|| {
-            let mut duplicate_paths = HashSet::new();
-
-            let mut duplicate_stmt = self
-                .conn
-                .prepare(
-                    "SELECT id, image_path, video_path, audio_path, thumbnail_path
-                     FROM contents
-                     WHERE library_id = ?1
-                       AND content_type = ?2
-                       AND text_value = ?3",
-                )
-                .map_err(|e| e.to_string())?;
-
-            let duplicate_rows = duplicate_stmt
-                .query_map(params![library_id, ContentType::Text, text_value], |row| {
-                    Ok((
-                        row.get::<_, i64>(0)?,
-                        row.get::<_, Option<String>>(1)?,
-                        row.get::<_, Option<String>>(2)?,
-                        row.get::<_, Option<String>>(3)?,
-                        row.get::<_, Option<String>>(4)?,
-                    ))
-                })
-                .map_err(|e| e.to_string())?;
-
-            let mut duplicate_ids = Vec::new();
-            for row in duplicate_rows {
-                let (id, image_path, video_path, audio_path, thumbnail_path) =
-                    row.map_err(|e| e.to_string())?;
-                duplicate_ids.push(id);
-                insert_non_empty_path(&mut duplicate_paths, &image_path);
-                insert_non_empty_path(&mut duplicate_paths, &video_path);
-                insert_non_empty_path(&mut duplicate_paths, &audio_path);
-                insert_non_empty_path(&mut duplicate_paths, &thumbnail_path);
-            }
-
-            for duplicate_id in duplicate_ids {
-                self.conn
-                    .execute("DELETE FROM contents WHERE id = ?1", params![duplicate_id])
-                    .map_err(|e| e.to_string())?;
-            }
-
-            let first_non_starred_position: Option<i64> = self
-                .conn
-                .query_row(
-                    "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
-                    params![library_id],
-                    |row| row.get(0),
-                )
-                .map_err(|e| e.to_string())?;
-            let insertion_position: i64 = match first_non_starred_position {
-                Some(position) => position,
-                None => self
-                    .conn
-                    .query_row(
-                        "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
-                        params![library_id],
-                        |row| row.get(0),
-                    )
-                    .map_err(|e| e.to_string())?,
-            };
-
-            self.conn
-                .execute(
-                    "UPDATE contents
-                     SET position = position + 1
-                     WHERE library_id = ?1 AND position >= ?2",
-                    params![library_id, insertion_position],
-                )
-                .map_err(|e| e.to_string())?;
-
-            let next_rapid_id: i64 = self
-                .conn
-                .query_row(
-                    "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
-                    [],
-                    |row| row.get(0),
-                )
-                .map_err(|e| e.to_string())?;
-
-            self.conn
-                .execute(
-                    "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
-                    params![
-                        next_rapid_id,
-                        library_id,
-                        ContentType::Text,
-                        text_value,
-                        Option::<String>::None,
-                        Option::<String>::None,
-                        Option::<String>::None,
-                        Option::<String>::None,
-                        false,
-                        insertion_position,
-                        now,
-                        now,
-                        Option::<String>::None,
-                        Option::<String>::None,
-                    ],
-                )
-                .map_err(|e| e.to_string())?;
-
-            Ok((self.conn.last_insert_rowid(), duplicate_paths))
-        })();
-
-        match operation_result {
-            Ok((content_id, duplicate_paths)) => {
-                self.conn
-                    .execute_batch("COMMIT")
-                    .map_err(|e| e.to_string())?;
-                self.cleanup_candidate_image_paths(
-                    content_id,
-                    "create_text_content_replacing_duplicates",
-                    duplicate_paths,
-                    app_data_dir,
-                );
-                self.get_content(content_id).map_err(|e| e.to_string())
-            }
-            Err(err) => {
-                let _ = self.conn.execute_batch("ROLLBACK");
-                Err(err)
-            }
-        }
+        self.create_content_replacing_duplicates(
+            library_id,
+            ContentType::Text,
+            text_value,
+            None,
+            "create_text_content_replacing_duplicates",
+            app_data_dir,
+        )
     }
 
     pub fn create_url_content_replacing_duplicates(
@@ -390,6 +268,31 @@ impl Database {
             ));
         }
 
+        self.create_content_replacing_duplicates(
+            library_id,
+            ContentType::Url,
+            url_value,
+            Some(url_value),
+            "create_url_content_replacing_duplicates",
+            app_data_dir,
+        )
+    }
+
+    /// Parameterized dedup-and-create logic shared by text and URL content types.
+    ///
+    /// - `content_type`: `Text` or `Url`
+    /// - `value_field`: the value to match against (text_value for Text, url_value for Url)
+    /// - `url_value`: `Some(url)` for URL content, `None` for text content
+    /// - `cleanup_label`: label passed to `cleanup_candidate_image_paths`
+    fn create_content_replacing_duplicates(
+        &self,
+        library_id: i64,
+        content_type: ContentType,
+        value_field: &str,
+        url_value: Option<&str>,
+        cleanup_label: &str,
+        app_data_dir: &Path,
+    ) -> Result<Content, String> {
         let now = chrono::Utc::now().timestamp();
         self.conn
             .execute_batch("BEGIN IMMEDIATE TRANSACTION")
@@ -398,19 +301,24 @@ impl Database {
         let operation_result: Result<(i64, HashSet<String>), String> = (|| {
             let mut duplicate_paths = HashSet::new();
 
-            let mut duplicate_stmt = self
-                .conn
-                .prepare(
-                    "SELECT id, image_path, video_path, audio_path, thumbnail_path
-                     FROM contents
-                     WHERE library_id = ?1
-                       AND content_type = ?2
-                       AND url_value = ?3",
-                )
-                .map_err(|e| e.to_string())?;
+            let where_column = match content_type {
+                ContentType::Text => "text_value",
+                ContentType::Url => "url_value",
+                _ => unreachable!("create_content_replacing_duplicates only supports Text/Url"),
+            };
+            let sql = format!(
+                "SELECT id, image_path, video_path, audio_path, thumbnail_path
+                 FROM contents
+                 WHERE library_id = ?1
+                   AND content_type = ?2
+                   AND {} = ?3",
+                where_column
+            );
+
+            let mut duplicate_stmt = self.conn.prepare(&sql).map_err(|e| e.to_string())?;
 
             let duplicate_rows = duplicate_stmt
-                .query_map(params![library_id, ContentType::Url, url_value], |row| {
+                .query_map(params![library_id, content_type, value_field], |row| {
                     Ok((
                         row.get::<_, i64>(0)?,
                         row.get::<_, Option<String>>(1)?,
@@ -476,6 +384,17 @@ impl Database {
                 )
                 .map_err(|e| e.to_string())?;
 
+            let text_value_for_insert: Option<&str> = match content_type {
+                ContentType::Text => Some(value_field),
+                ContentType::Url => None,
+                _ => unreachable!(),
+            };
+            let url_value_for_insert: Option<&str> = match content_type {
+                ContentType::Url => url_value,
+                ContentType::Text => None,
+                _ => unreachable!(),
+            };
+
             self.conn
                 .execute(
                     "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
@@ -483,8 +402,8 @@ impl Database {
                     params![
                         next_rapid_id,
                         library_id,
-                        ContentType::Url,
-                        Option::<String>::None,
+                        content_type,
+                        text_value_for_insert,
                         Option::<String>::None,
                         Option::<String>::None,
                         Option::<String>::None,
@@ -493,7 +412,7 @@ impl Database {
                         insertion_position,
                         now,
                         now,
-                        url_value,
+                        url_value_for_insert,
                         Option::<String>::None,
                     ],
                 )
@@ -509,7 +428,7 @@ impl Database {
                     .map_err(|e| e.to_string())?;
                 self.cleanup_candidate_image_paths(
                     content_id,
-                    "create_url_content_replacing_duplicates",
+                    cleanup_label,
                     duplicate_paths,
                     app_data_dir,
                 );
