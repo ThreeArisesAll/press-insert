@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
-import { useModalStore } from "../../store/useModalStore";
 import { useTemplateVariablesStore } from "../../store/useTemplateVariablesStore";
 import { useI18n } from "../../i18n";
+import { useExternalDialogRegistration } from "../../hooks/useExternalDialogRegistration";
 
 export const TemplateVariablesModal: React.FC = () => {
   const { t } = useI18n();
@@ -20,19 +20,7 @@ export const TemplateVariablesModal: React.FC = () => {
   // Track refs for all inputs to enable keyboard navigation
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  const registerExternalDialog = useModalStore((state) => state.registerExternalDialog);
-  const unregisterExternalDialog = useModalStore((state) => state.unregisterExternalDialog);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    registerExternalDialog();
-    return () => {
-      unregisterExternalDialog();
-    };
-  }, [isOpen, registerExternalDialog, unregisterExternalDialog]);
+  useExternalDialogRegistration(isOpen);
 
   useEffect(() => {
     if (!isOpen || !firstInputRef.current) {

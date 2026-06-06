@@ -12,14 +12,38 @@ export function resolveOrderedSelectionActionContentIds(
   return orderedSelectedContentIds.includes(contentId) ? orderedSelectedContentIds : [contentId];
 }
 
+/**
+ * Resolve which content IDs a move action should operate on.
+ * Delegates to {@link resolveOrderedSelectionActionContentIds}.
+ *
+ * @param contentId - The ID of the content row that triggered the move.
+ * @param orderedSelectedContentIds - The currently ordered selection of content IDs.
+ * @returns The content IDs that the move action should affect.
+ */
 export function resolveMoveTargetContentIds(contentId: number, orderedSelectedContentIds: number[]): number[] {
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }
 
+/**
+ * Resolve which content IDs an insert action should operate on.
+ * Delegates to {@link resolveOrderedSelectionActionContentIds}.
+ *
+ * @param contentId - The ID of the content row that triggered the insert.
+ * @param orderedSelectedContentIds - The currently ordered selection of content IDs.
+ * @returns The content IDs that the insert action should affect.
+ */
 export function resolveInsertTargetContentIds(contentId: number, orderedSelectedContentIds: number[]): number[] {
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }
 
+/**
+ * Resolve which content IDs a delete action should operate on.
+ * Delegates to {@link resolveOrderedSelectionActionContentIds}.
+ *
+ * @param contentId - The ID of the content row that triggered the delete.
+ * @param orderedSelectedContentIds - The currently ordered selection of content IDs.
+ * @returns The content IDs that the delete action should affect.
+ */
 export function resolveDeleteTargetContentIds(contentId: number, orderedSelectedContentIds: number[]): number[] {
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }

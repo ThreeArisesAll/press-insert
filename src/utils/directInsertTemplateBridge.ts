@@ -1,6 +1,15 @@
 import { resolveDirectInsertTemplateValues, type DirectInsertTemplateValuesRequest } from "../api/tauri";
 import { useTemplateVariablesStore } from "../store";
 
+/**
+ * Handle a direct-insert template values request from the Tauri backend.
+ * Collects variable values from the template variables store, then resolves
+ * the request by sending the values (or an error message) back to the backend.
+ * Silently returns if the request ID is missing or empty.
+ *
+ * @param payload - The request payload containing the request ID and variable definitions.
+ * @returns A promise that resolves when the backend has been notified.
+ */
 export async function handleDirectInsertTemplateValuesRequest(
   payload: DirectInsertTemplateValuesRequest,
 ): Promise<void> {

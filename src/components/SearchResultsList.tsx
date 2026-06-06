@@ -19,6 +19,7 @@ import {
   resolveMoveTargetContentIds,
 } from "../utils/moveSelection";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../hooks/useGlobalKeydown";
+import { useExternalDialogRegistration } from "../hooks/useExternalDialogRegistration";
 import { getContents, updateContentsPositions } from "../api/tauri";
 import {
   useAppStore,
@@ -496,15 +497,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     ],
   );
 
-  const registerExternalDialog = useModalStore((state) => state.registerExternalDialog);
-  const unregisterExternalDialog = useModalStore((state) => state.unregisterExternalDialog);
-
-  React.useEffect(() => {
-    if (swapSourceContentIds.length > 0) {
-      registerExternalDialog();
-      return () => unregisterExternalDialog();
-    }
-  }, [swapSourceContentIds, registerExternalDialog, unregisterExternalDialog]);
+  useExternalDialogRegistration(swapSourceContentIds.length > 0);
 
   // Clear swap state when sort mode changes — if the user switches sort mode
   // while in swap mode, the visual order changes, making swap positions invalid.

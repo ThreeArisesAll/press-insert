@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { safeInvoke } from "../../utils/safeInvoke";
 import { useModalStore, useContentStore, useAppStore, useNotificationStore } from "../../store";
 import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, GlobeIcon, Refresh } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
@@ -427,10 +427,17 @@ export function EditContentModal(): React.JSX.Element | null {
         { urlValue, thumbnailPath },
       );
 
-      const updated =
-        isDesktopApp ?
-          await invoke<Content>("update_content", { input: updateInput })
-        : { ...editingContent, ...updateInput, updated_at: Date.now() };
+      let updated: Content;
+      if (isDesktopApp) {
+        const updateResult = await safeInvoke<Content>("update_content", { input: updateInput });
+        if (updateResult.ok === false) {
+          console.error("Failed to update content:", updateResult.error);
+          return;
+        }
+        updated = updateResult.data;
+      } else {
+        updated = { ...editingContent, ...updateInput, updated_at: Date.now() };
+      }
 
       let updatedWithTags = isDesktopApp ? updated : { ...updated, tags: parsedTags };
       if (isDesktopApp) {
@@ -462,17 +469,11 @@ export function EditContentModal(): React.JSX.Element | null {
           parsedRapidId !== currentRapidId
         ) {
           if (isDesktopApp) {
-            try {
-              const rapidIdResult = await invoke<Content>("update_content_rapid_id", {
-                input: { id: editingContentId, rapid_id: parsedRapidId },
-              });
-              updatedWithRapidId = {
-                ...updatedWithRapidId,
-                rapid_id: rapidIdResult.rapid_id,
-                updated_at: rapidIdResult.updated_at,
-              };
-            } catch (error) {
-              const message = error instanceof Error ? error.message : String(error);
+            const rapidIdResult = await safeInvoke<Content>("update_content_rapid_id", {
+              input: { id: editingContentId, rapid_id: parsedRapidId },
+            });
+            if (rapidIdResult.ok === false) {
+              const message = rapidIdResult.error;
               useNotificationStore
                 .getState()
                 .enqueue({
@@ -483,6 +484,11 @@ export function EditContentModal(): React.JSX.Element | null {
               setRapidIdInput(String(currentRapidId));
               return;
             }
+            updatedWithRapidId = {
+              ...updatedWithRapidId,
+              rapid_id: rapidIdResult.data.rapid_id,
+              updated_at: rapidIdResult.data.updated_at,
+            };
           } else {
             updatedWithRapidId = { ...updatedWithRapidId, rapid_id: parsedRapidId, updated_at: Date.now() };
           }

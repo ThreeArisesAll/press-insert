@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { safeInvoke } from "../../utils/safeInvoke";
 import { useModalStore, useContentStore, useLibraryStore, useAppStore } from "../../store";
 import { setSelectedContentIdInStores } from "../../store/selectedContentSync";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
@@ -370,51 +370,51 @@ export function CreateContentModal(): React.JSX.Element {
     );
 
     if (isDesktopApp) {
-      try {
-        const newContent = await invoke<Content>("create_content", { input: createInput });
-
-        let contentWithTags = newContent;
-        if (parsedTags.length > 0) {
-          try {
-            const result = await setContentTags(newContent.id, parsedTags);
-            contentWithTags = result.content;
-            if (result.truncated_tags.length > 0) {
-              useNotificationStore
-                .getState()
-                .enqueue({
-                  message: `Some tags were truncated due to exceeding ${MAX_TAG_LENGTH} characters: ${result.truncated_tags.join(", ")}`,
-                  type: "info",
-                });
-            }
-          } catch (error) {
-            console.error("Failed to save content tags after creation:", error);
-          }
-        }
-
-        // Auto-fetch thumbnail for URL content
-        if (contentType === "url" && isDesktopApp) {
-          fetchUrlThumbnail(newContent.id, urlValue.trim());
-        }
-
-        try {
-          const refreshedContents = await getContents(selectedLibraryId);
-          const contentStoreState = useContentStore.getState();
-          const appStoreState = useAppStore.getState();
-          contentStoreState.setContents(mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents));
-          appStoreState.setContents(mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents));
-        } catch (refreshError) {
-          console.error("Failed to refresh library after content creation:", refreshError);
-          insertContentToStores(contentWithTags);
-        }
-        setLastAddedContentId(contentWithTags.id);
-        setSelectedContentIdInStores(contentWithTags.id);
-        playSound("/sounds/success-3.mp3");
-        handleClose();
-        return;
-      } catch (error) {
-        console.error("Failed to create content via backend:", error);
+      const createResult = await safeInvoke<Content>("create_content", { input: createInput });
+      if (createResult.ok === false) {
+        console.error("Failed to create content via backend:", createResult.error);
         return;
       }
+      const newContent = createResult.data;
+
+      let contentWithTags = newContent;
+      if (parsedTags.length > 0) {
+        try {
+          const result = await setContentTags(newContent.id, parsedTags);
+          contentWithTags = result.content;
+          if (result.truncated_tags.length > 0) {
+            useNotificationStore
+              .getState()
+              .enqueue({
+                message: `Some tags were truncated due to exceeding ${MAX_TAG_LENGTH} characters: ${result.truncated_tags.join(", ")}`,
+                type: "info",
+              });
+          }
+        } catch (error) {
+          console.error("Failed to save content tags after creation:", error);
+        }
+      }
+
+      // Auto-fetch thumbnail for URL content
+      if (contentType === "url" && isDesktopApp) {
+        fetchUrlThumbnail(newContent.id, urlValue.trim());
+      }
+
+      try {
+        const refreshedContents = await getContents(selectedLibraryId);
+        const contentStoreState = useContentStore.getState();
+        const appStoreState = useAppStore.getState();
+        contentStoreState.setContents(mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents));
+        appStoreState.setContents(mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents));
+      } catch (refreshError) {
+        console.error("Failed to refresh library after content creation:", refreshError);
+        insertContentToStores(contentWithTags);
+      }
+      setLastAddedContentId(contentWithTags.id);
+      setSelectedContentIdInStores(contentWithTags.id);
+      playSound("/sounds/success-3.mp3");
+      handleClose();
+      return;
     }
 
     const localId = Date.now();

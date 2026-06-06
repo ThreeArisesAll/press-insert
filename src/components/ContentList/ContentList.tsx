@@ -43,6 +43,7 @@ import {
 } from "../../store/selectedContentSync";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import { useResolvedElement } from "../../hooks/useResolvedElement";
+import { useExternalDialogRegistration } from "../../hooks/useExternalDialogRegistration";
 import { createContent, getContents, updateContentsPositions as updateContentsPositionsApi } from "../../api/tauri";
 import { sortContentsForDisplay, computeSingleItemSwap } from "../../utils/contentReorder";
 import {
@@ -1186,15 +1187,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     [swapSourceContentIds, contents, libraryId, updateContentsPositionsApi],
   );
 
-  const registerExternalDialog = useModalStore((state) => state.registerExternalDialog);
-  const unregisterExternalDialog = useModalStore((state) => state.unregisterExternalDialog);
-
-  useEffect(() => {
-    if (swapSourceContentIds.length > 0) {
-      registerExternalDialog();
-      return () => unregisterExternalDialog();
-    }
-  }, [swapSourceContentIds, registerExternalDialog, unregisterExternalDialog]);
+  useExternalDialogRegistration(swapSourceContentIds.length > 0);
 
   // Clear swap state when sort mode changes — if the user switches sort mode
   // while in swap mode, the visual order changes, making swap positions invalid.
