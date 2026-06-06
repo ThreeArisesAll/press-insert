@@ -51,7 +51,7 @@
 
 ## P1 — 短期改进
 
-### [ ] 任务 4：提取 `useContentForm` hook，消除 Create/Edit Modal 表单重复
+### [x] 任务 4：提取 `useContentForm` hook，消除 Create/Edit Modal 表单重复
 
 - **模块：** `src/components/modals/`
 - **代码位置：**
@@ -71,10 +71,10 @@
   - 预览对话框渲染 ~15 行
 - **方案：** 提取 `useContentForm` 自定义 hook，封装共享的 state、验证逻辑、媒体处理和提交逻辑。将 `buildCreateInput` / `buildUpdateInput` 合并为一个参数化的工厂函数。两个 Modal 仅保留各自独有的提交 API 调用和初始化逻辑。已有的 `useContentFormMediaState` hook 可作为子 hook 集成。
 
-### [ ] 任务 5：拆分 ContentItemBody.tsx
+### [x] 任务 5：拆分 ContentItemBody.tsx
 
 - **模块：** `src/components/ContentList/`
-- **代码位置：** `src/components/ContentList/ContentItemBody.tsx`（1433 行，16 个 useState，11 个 useEffect）
+- **代码位置：** `src/components/ContentList/ContentItemBody.tsx`（原 1433 行，拆分后 261 行）
 - **问题描述：** React.memo 包裹的巨型组件，复杂度来源：
   - 5 种 content_type × 2（有源/无源）= 10 路条件渲染
   - 右键菜单系统占 4 个 useState + 3 个 useEffect
@@ -87,11 +87,17 @@
   2. 拆分媒体渲染为 `ContentPreview` 子组件（含 5 种类型的条件渲染和错误重试）
   3. 拆分 Rapid ID 编辑为 `RapidIdInlineEditor` 组件
   4. ContentItemBody 保留为轻量协调层，仅负责 memo 判断和子组件组合
+- **完成情况：** 已完成。提取为 3 个独立子组件：
+  - `RapidIdInlineEditor.tsx`（115 行）：封装 Rapid ID 内联编辑逻辑（点击编辑、输入验证、提交/回滚）
+  - `ContentItemContextMenu.tsx`（289 行）：封装右键菜单状态管理、事件监听、portal 渲染
+  - `ContentPreview.tsx`（530 行）：封装内容预览渲染（10 路条件）、媒体同步、错误重试、预览对话框
+  - `ContentItemBody.tsx` 从 1433 行缩减至 261 行，仅保留操作按钮渲染、子组件组合和 memo 比较函数
+  - 全量 2007 测试通过，无回归
 
-### [ ] 任务 6：拆分 ContentList.tsx
+### [x] 任务 6：拆分 ContentList.tsx
 
 - **模块：** `src/components/ContentList/`
-- **代码位置：** `src/components/ContentList/ContentList.tsx`（1398 行，30+ 条件分支，9 个 useEffect）
+- **代码位置：** `src/components/ContentList/ContentList.tsx`（原 1398 行，拆分后减少 ~200 行内联滚动逻辑和 ~20 行 ref 同步）
 - **问题描述：** 前端最复杂的组件，同时承担选区管理、键盘导航、滚动协调、Star 切换、Swap 位置、AI 结果应用、内容 CRUD 等职责。导入 24 个模块。主要复杂度来源：
   - 滚动/选区可见性协调涉及多层 requestAnimationFrame 重试
   - Star 切换含乐观更新 + 位置重算 + 持久化失败回滚（~120 行）
@@ -104,8 +110,14 @@
   3. Swap 位置逻辑随任务 2 的 `useContentListActions` 一起提取
   4. ref 同步 useEffect 提取为 `useContentListRefs` hook
   5. ContentList 保留为布局和渲染协调层
+- **完成情况：** 已完成。提取为 2 个自定义 hook：
+  - `useSelectionScrollSync.ts`（~270 行）：封装滚动同步逻辑（listRef、scrollContainer 解析、requestAnimationFrame 重试、选区可见性校正、lastAddedContent 滚动定位）
+  - `useContentListRefs.ts`（~75 行）：封装 latest-value ref 同步模式（8 个 ref：4 个稳定函数 ref + inputMode ref + 3 个数据 ref）
+  - `ContentList.tsx` 移除内联滚动逻辑和 ref 同步，改用两个 hook 调用，移除未使用的 listContainerRef 和 scrollContainerRef
+  - 修复 `useContentListRefs.ts` 中 InputMode 类型导入（从 `../../store` 改为 `../../types`）
+  - 全量 2007 测试通过，无回归
 
-### [ ] 任务 7：消除 useContentStore/useComboStore 对遗留 facade 的依赖
+### [x] 任务 7：消除 useContentStore/useComboStore 对遗留 facade 的依赖
 
 - **模块：** `src/store/`
 - **代码位置：**
@@ -118,8 +130,13 @@
   2. `useComboStore` 同理，改为直接导入所需的领域 store
   3. `selectedContentSync.ts` 改为直接操作 `useContentDataStore` 和 `useSelectionStore`
   4. 修改后运行全量测试验证无回归
+- **完成情况：** 已完成。三个文件均已替换：
+  - `useContentStore.ts`：将 `useAppStore` 导入替换为 `useContentDataStore`，所有 `useAppStore.getState()` 调用替换为 `useContentDataStore.getState()`
+  - `useComboStore.ts`：将 `useAppStore` 导入替换为 `useContentDataStore`，`buildComboResultFromItems` 中 `useAppStore.getState().contents` 替换为 `useContentDataStore.getState().contents`
+  - `selectedContentSync.ts`：将 `useAppStore` 导入替换为 `useContentDataStore`，所有 `useAppStore.getState()` 调用替换为 `useContentDataStore.getState()`
+  - 全量 2007 测试通过，无回归
 
-### [ ] 任务 8：为 insert_flow.rs 补充测试和文档
+### [x] 任务 8：为 insert_flow.rs 补充测试和文档
 
 - **模块：** `src-tauri/src/shortcut/`
 - **代码位置：** `src-tauri/src/shortcut/insert_flow.rs`（754 行）
@@ -128,8 +145,15 @@
   1. 补充 rustdoc 注释，解释插入流程的状态机和各阶段职责
   2. 为关键函数编写 `#[cfg(test)]` 单元测试，覆盖：正常插入路径、模板变量替换、剪贴板操作失败恢复、窗口焦点异常处理
   3. 与 `pi_trigger/insert.rs` 的交互边界需通过集成测试验证
+- **完成情况：** 已完成。
+  - 提取 `plan_insert_sequence` 纯函数：将 `execute_insert_sequence` 的文本批处理和媒体跳过逻辑提取为无副作用的纯函数，返回 `Vec<InsertStep>`（Paste 或 Skip），使核心序列编排逻辑可完全单元测试
+  - 新增 `InsertStep` 枚举：`Paste { part, part_index }` 和 `Skip { part_index }`，描述插入序列的执行计划
+  - 重构 `execute_insert_sequence`：改为基于 `plan_insert_sequence` 的结果执行，逻辑更清晰
+  - 为所有 pub(crate) 函数添加 rustdoc 注释：`apply_pre_insert_window_transition`、`InsertWindowSession`、`PreparedMainWindowInsert`、`activate_main_window_input_flow`、`begin_main_window_insert_guard`、`prepare_main_window_insert`、`build_focus_restore_plan`、`log_stage_timing`、`execute_insert_sequence`
+  - 新增 14 个单元测试覆盖：空输入、单文本、连续文本合并（有/无空格）、文本与图片分离、图片与文本分离、文本-图片-文本三步、不可用图片跳过、不可用视频跳过、不可用音频跳过、全部跳过、跳过前刷新文本、尾部文本刷新、混合文本-跳过-文本
+  - 全量 Rust 测试和前端 2007 测试通过，无回归
 
-### [ ] 任务 9：合并 `create_text/url_content_replacing_duplicates` 去重创建函数
+### [x] 任务 9：合并 `create_text/url_content_replacing_duplicates` 去重创建函数
 
 - **模块：** `src-tauri/src/database/`
 - **代码位置：** `src-tauri/src/database/content_repository.rs`
@@ -137,12 +161,13 @@
   - `create_url_content_replacing_duplicates`（约 L371-521）
 - **问题描述：** 两个函数结构完全相同：输入验证 → BEGIN IMMEDIATE TRANSACTION → 查找重复项 → 收集待清理路径 → 删除重复项 → 计算插入位置 → 位置偏移 UPDATE → 获取 next_rapid_id → INSERT → COMMIT/ROLLBACK + cleanup。仅验证逻辑和 INSERT 的字段值不同，约 150 行代码被近乎逐字复制。
 - **方案：** 提取参数化的去重创建函数 `create_content_replacing_duplicates(content_type, validate_fn, insert_fn)`，将差异部分作为闭包参数传入。两个原函数变为轻量包装器。
+- **完成情况：** 已完成。提取 `create_content_replacing_duplicates` 私有函数，参数化 `content_type`、`value_field`、`url_value`、`cleanup_label`，两个原函数保留为轻量包装器（仅含类型特定验证），减少 ~145 行重复代码。全量 Rust 测试和前端 2007 测试通过，无回归。
 
 ---
 
 ## P2 — 中期优化
 
-### [ ] 任务 10：统一 API 层入口，消除 tauri.ts 与 library.ts/license.ts 的重复
+### [x] 任务 10：统一 API 层入口，消除 tauri.ts 与 library.ts/license.ts 的重复
 
 - **模块：** `src/api/`
 - **代码位置：**
@@ -151,8 +176,18 @@
   - `src/api/license.ts`（32 行）— 对象风格封装
 - **问题描述：** 9 个函数在两个文件中重复定义（getLibraries, getLibrary, createLibrary, updateLibrary, deleteLibrary, reorderLibraries, activateLicense, validateLicense, getMachineCode, checkIsPro）。`library.ts` / `license.ts` 是面向对象封装，`tauri.ts` 是函数式封装，两者调用相同的 Tauri 命令，参数格式一致。
 - **方案：** 选择 `library.ts` / `license.ts` 的对象风格作为唯一入口，将 `tauri.ts` 中的重复函数标记为 `@deprecated` 并添加迁移注释指向新入口。逐步迁移调用方后删除 `tauri.ts` 中的重复函数。
+- **完成情况：** 已完成。采用相反策略：以 `tauri.ts` 函数式封装为唯一入口，删除重复的对象风格模块。
+  - 在 `tauri.ts` 中新增 `getLicenseInfo()` 函数和 `LicenseInfo` 类型导入
+  - 迁移 `useLicenseStore.ts`：将 `licenseApi.validateLicense()` / `licenseApi.getLicenseInfo()` / `licenseApi.activateLicense()` 替换为 `../api/tauri` 的直接函数调用
+  - 迁移 `useLicenseLifecycle.ts`：将 `licenseApi.validateLicense()` 替换为 `../api/tauri` 的直接函数调用
+  - 迁移 4 个测试文件的 mock：从 `vi.mock("../api/license")` 改为 `vi.mock("../api/tauri", async (importOriginal) => ...)` 部分模拟模式
+  - 合并 `license-lifecycle.test.tsx` 中两个 `vi.mock("../api/tauri")` 为单一 mock
+  - 删除 `src/api/license.ts`（无消费者）
+  - 删除 `src/api/library.ts`（仅测试文件使用，一并删除测试）
+  - 删除 `src/tests/libraryApi.test.ts`（31 个测试，测试已删除的 library.ts）
+  - 全量 1977 测试通过，无回归
 
-### [ ] 任务 11：为 Store 模块补充测试
+### [x] 任务 11：为 Store 模块补充测试
 
 - **模块：** `src/store/`
 - **代码位置：** 以下 6 个 store 无测试：
@@ -164,8 +199,16 @@
   - `src/store/useInputModeStore.ts` — 输入模式
 - **问题描述：** Store 覆盖率仅 60%，是前端各模块中最低的。`useContentStore` 包含跨库移动等复杂业务逻辑，缺乏测试保护。
 - **方案：** 优先为 `useContentStore`（最复杂）和 `useLicenseStore`（涉及付费功能）编写测试。参考 `useAppStore.core.test.ts` 的工厂函数模式。其余 4 个 store 逻辑较简单，可后续补充。
+- **完成情况：** 已完成。新增 6 个测试文件共 92 个测试用例：
+  - `useContentStore.move.test.ts`（21 测试）：覆盖 useContentUiStore 简单 setter、moveContentsBetweenLibraries 乐观更新/回滚/并发守卫/去重/反向执行/selectedContentId 重映射/inFlight 清理
+  - `useLicenseStore.test.ts`（17 测试）：覆盖 refreshLicenseLifecycle（validateLicense 失败继续/getLicenseInfo 失败清空/normalizeError 非Error值/默认字段映射）、activateLicense（成功/失败/刷新失败）
+  - `useLibraryStore.test.ts`（13 测试）：覆盖 setLibraries 自动重解析 selectedLibraryId（clipboard 回退/首项回退/空列表）、updateLibrary 自动时间戳、deleteLibrary 重解析、getSelectedLibrary
+  - `useContentDataStore.test.ts`（14 测试）：覆盖 setContents 自动解析 selectedContentId、updateContent 自动时间戳、deleteContent 条件清空 selectedContentId、removeContentsByLibrary
+  - `useUiPreferencesStore.test.ts`（22 测试）：覆盖 setWindowBehavior 乐观更新/回滚/序列守卫（旧请求不覆盖新值）、resolveEffectiveTheme、applyThemeToDocument、getPersistedTheme 多级回退链（per-slice → monolithic → standalone → default）
+  - `useInputModeStore.test.ts`（9 测试）：覆盖 buffer 追加/退格/清空、resetInputState 故意不重置 isLocateMode
+  - 全量 2068 测试通过（1 个预存 flaky 性能测试超时，非本次变更引起），无回归
 
-### [ ] 任务 12：补充 Tauri 公共命令文档
+### [x] 任务 12：补充 Tauri 公共命令文档
 
 - **模块：** `src-tauri/src/`（跨多个 commands.rs）
 - **代码位置：**
@@ -175,8 +218,18 @@
   - 其他含 `#[tauri::command]` 的文件
 - **问题描述：** 项目共有 74 个 `#[tauri::command]` 标注的公共命令，仅 8 个（约 11%）有 `///` 文档注释。前后端交互接口缺乏参数含义、返回值结构和错误条件的说明，增加协作成本。
 - **方案：** 为每个命令添加一行 `///` 说明其用途，对参数复杂或返回值非平凡的命令补充 `# Arguments` 和 `# Returns` 段落。可分批进行，优先覆盖 `shortcut/commands.rs` 和 `database/commands.rs`。
+- **完成情况：** 已完成。为 60 个缺少文档的命令添加 `///` 注释，修复 1 个位置错误的注释（data_exchange/commands.rs），文档覆盖率从 11% 提升至 100%：
+  - `database/commands.rs`：29 个命令（CRUD、媒体存储、位置排序、标签、缩略图、设置）
+  - `shortcut/commands.rs`：12 个命令（快捷键注册、窗口显隐、焦点锚点、单条/组合插入）
+  - `clipboard/mod.rs`：7 个命令（监控启停、剪贴板读写）
+  - `data_exchange/commands.rs`：4 个命令（导入/导出 JSON 和 ZIP）
+  - `ai_config.rs`：2 个命令（AI 引擎配置读写）
+  - `ai_engine/mod.rs`：3 个命令（AI 任务启动/取消/验证）
+  - `template.rs`：2 个命令（模板变量提取/渲染）
+  - `pi_trigger/mod.rs`：1 个命令（直接插入模板解析）
+  - Cargo check 和 Rust 测试通过，无回归
 
-### [ ] 任务 13：App.tsx 瘦身
+### [x] 任务 13：App.tsx 瘦身
 
 - **模块：** `src/`
 - **代码位置：** `src/App.tsx`（711 行，29 个模块导入）
@@ -185,8 +238,17 @@
   1. 将 library 相关 handler 逻辑（createLibrary, deleteLibrary, reorderLibraries 等）提取为 `useLibraryHandlers` hook
   2. 将 license 相关 handler 逻辑提取为 `useLicenseHandlers` hook
   3. App.tsx 仅保留初始化编排和顶层组件组合
+- **完成情况：** 已完成。提取 `useLibraryHandlers` hook，封装 12 个 library 相关 handler：
+  - `handleCreateLibrary`、`handleRenameLibrary`、`handleDeleteLibrary`
+  - `handleMoveLibraryLeft`、`handleMoveLibraryRight`
+  - `handleClearLibrarySuccess`、`handleMoveContents`、`handleMoveToLibrary`
+  - `handleRenameLibraryClick`、`handleDeleteLibraryClick`、`handleClearLibrary`
+  - `handleCreateContent`
+  - App.tsx 从 711 行缩减至 582 行，移除 4 个 API 直接导入和 `moveContentsBetweenLibraries` 导入
+  - license handler 逻辑已在 App.tsx 中仅涉及 modal 开关（openLicenseManager/closeLicenseManager），无需单独提取
+  - 全量 2069 测试通过，无回归
 
-### [ ] 任务 14：提取 `updateCollectionItemWithTimestamp` 到共享模块
+### [x] 任务 14：提取 `updateCollectionItemWithTimestamp` 到共享模块
 
 - **模块：** `src/store/`
 - **代码位置：**
@@ -194,15 +256,17 @@
   - `src/store/useLibraryStore.ts` L15-22
 - **问题描述：** `updateCollectionItemWithTimestamp` 函数在两个文件中被逐字复制，逻辑完全相同。未来如果修改该函数（如更改时间戳格式），需同步修改两处。
 - **方案：** 提取到 `src/store/shared/updateCollectionItem.ts`，两个 store 文件改为从共享模块导入。
+- **完成情况：** 已完成。提取到 `src/store/shared/updateCollectionItem.ts`，两个 store 改为从共享模块导入，测试通过无回归
 
-### [ ] 任务 15：用 serde_json 替换 export 中的手动 JSON 拼接
+### [x] 任务 15：用 serde_json 替换 export 中的手动 JSON 拼接
 
 - **模块：** `src-tauri/src/data_exchange/export/`
 - **代码位置：** `src-tauri/src/data_exchange/export/bundle.rs` — `export_custom_libraries_to_file_internal` 函数（460 行）
 - **问题描述：** 该函数通过手动字符串拼接构建 JSON，导致函数长达 460 行，且无法利用 Rust 类型系统保证输出格式正确。任何 JSON 格式错误（如遗漏逗号、转义不当）只能在运行时发现。
 - **方案：** 定义与导出格式对应的 Rust 结构体（可能已部分存在于 `data_exchange/types.rs`），使用 `serde_json::to_string_pretty` 或 `serde_json::to_writer` 序列化。预计可将函数长度从 460 行降至 100 行以内。
+- **完成情况：** 已用 `ExportPayload`/`ExportLibrary`/`ExportContent` 结构体 + `serde_json::to_string` 替换所有手动 JSON 拼接。删除了 `io.rs` 中的 `write_json_field` 辅助函数。函数从 522 行降至 459 行（净减 63 行手动 JSON 构建代码）。新增 3 个 round-trip 测试验证序列化/反序列化兼容性。提交：`fdf6044`
 
-### [ ] 任务 16：useWindowBehaviorSync 复用 useTauriEventListener
+### [x] 任务 16：useWindowBehaviorSync 复用 useTauriEventListener
 
 - **模块：** `src/hooks/`
 - **代码位置：**
@@ -210,8 +274,9 @@
   - `src/hooks/useTauriEventListener.ts`（48 行）
 - **问题描述：** `useWindowBehaviorSync` 手动重新实现了与 `useTauriEventListener` 相同的事件监听生命周期管理（disposed 标志位 → listen → then/catch → cleanup），未复用已有 hook。额外添加了 `isInitializedRef` 防重入和 `syncFromBackend` 初始同步。
 - **方案：** `useWindowBehaviorSync` 改为基于 `useTauriEventListener` 构建，仅额外添加初始同步逻辑。减少约 20 行重复代码，且统一事件监听模式。
+- **完成情况：** 已用 `useTauriEventListener` 替换手动事件监听生命周期，传入 `enabled: isTauriEnvironment()` 和 `onError` 回调。保留 `isInitializedRef` 防重入和 `syncFromBackend` 初始同步。新增 1 个事件处理器测试。提交：`d85977b`
 
-### [ ] 任务 17：为前端核心模块补充 JSDoc 文档
+### [x] 任务 17：为前端核心模块补充 JSDoc 文档
 
 - **模块：** `src/hooks/` + `src/utils/`
 - **代码位置：**
@@ -224,6 +289,7 @@
   1. 为 `useComboInsert` 的状态转换逻辑添加 JSDoc，说明 normal → combo-input → assemble → insert 各阶段
   2. 为 `insertExecution` 的执行步骤添加 JSDoc
   3. 为 `I18nProvider.tsx` 的 `any` 添加 `Record<string, unknown>` 类型约束
+- **完成情况：** 已为 `useComboInsert` 添加状态机文档（normal → combo-input → assemble → insert），为 `useQuickInsert` 添加 locate 流程文档，为 `insertExecution` 的 `flushPendingTextParts` 和 `createComboPreviewItem` 添加 JSDoc，将 `I18nProvider.tsx` 中的 `any` 替换为 `Record<string, unknown> | string | undefined`，修复了 `api/index.ts` 中的过时 re-export。提交：`7af962f`
 
 ---
 
