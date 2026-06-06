@@ -21,7 +21,7 @@
 - **问题描述：** Content 结构体的行映射代码（约 20 行）被复制粘贴 7 次，总计约 140 行完全相同的代码。每次新增字段或修改映射逻辑时需同步修改 7 处，极易遗漏导致数据不一致。
 - **方案：** 提取 `fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content>` 辅助函数，将 7 处内联映射替换为该函数调用。需注意 `move_content_to_library` 中的内联查询额外包含 `library_id` 字段，可通过额外参数或二次查询兼容。
 
-### [ ] 任务 2：提取 `useContentListActions` hook，消除 ContentList/SearchResultsList 重复
+### [x] 任务 2：提取 `useContentListActions` hook，消除 ContentList/SearchResultsList 重复
 
 - **模块：** `src/components/ContentList/` + `src/components/`
 - **代码位置：**
