@@ -18,7 +18,7 @@
 
 import { create } from "zustand";
 import { getContentsBulk, moveContentToLibrary } from "../api/tauri";
-import { useAppStore } from "./useAppStore";
+import { useContentDataStore } from "./useContentDataStore";
 import type { Content } from "../types";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
 
@@ -85,7 +85,7 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
     return;
   }
 
-  const appState = useAppStore.getState();
+  const appState = useContentDataStore.getState();
   const contentById = new Map(appState.contents.map((content) => [content.id, content] as const));
   const requestedContents = uniqueContentIds
     .map((contentId) => contentById.get(contentId) ?? null)
@@ -127,7 +127,7 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
     .filter((content) => !movableContentIdSet.has(content.id))
     .concat(movableContents.map((content) => ({ ...content, library_id: toLibraryId })));
 
-  useAppStore.getState().setContents(optimisticContents);
+  useContentDataStore.getState().setContents(optimisticContents);
   useContentUiStore.getState().setMoveState({ isLoading: true, errorMessage: null });
 
   try {
@@ -144,10 +144,10 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
 
     try {
       const refreshedContents = await getContentsBulk(affectedLibraryIds);
-      finalContents = mergeRefreshedLibrariesContents(useAppStore.getState().contents, refreshedContents);
+      finalContents = mergeRefreshedLibrariesContents(useContentDataStore.getState().contents, refreshedContents);
     } catch (refreshError) {
       console.error("Failed to refresh libraries after batch move:", refreshError);
-      finalContents = useAppStore
+      finalContents = useContentDataStore
         .getState()
         .contents.filter((content) => !movableContentIdSet.has(content.id))
         .concat(
@@ -157,12 +157,12 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
         );
     }
 
-    useAppStore.getState().setContents(finalContents);
+    useContentDataStore.getState().setContents(finalContents);
     const nextSelectedContentId =
       originalSelectedContentId === null ? null : (
         (movedContentsByOriginalId.get(originalSelectedContentId)?.id ?? originalSelectedContentId)
       );
-    useAppStore.getState().setSelectedContentId(nextSelectedContentId);
+    useContentDataStore.getState().setSelectedContentId(nextSelectedContentId);
     useContentUiStore.getState().clearMoveState();
   } catch (error) {
     console.error("Failed to move contents between libraries:", error);
@@ -171,8 +171,8 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
     try {
       const refreshedContents = await getContentsBulk(affectedLibraryIds);
       const recoveredContents = mergeRefreshedLibrariesContents(originalContents, refreshedContents);
-      useAppStore.getState().setContents(recoveredContents);
-      useAppStore
+      useContentDataStore.getState().setContents(recoveredContents);
+      useContentDataStore
         .getState()
         .setSelectedContentId(
           (
@@ -184,8 +184,8 @@ export async function moveContentsBetweenLibraries(contentIds: number[], toLibra
         );
     } catch (refreshError) {
       console.error("Failed to recover libraries after batch move error:", refreshError);
-      useAppStore.getState().setContents(originalContents);
-      useAppStore.getState().setSelectedContentId(originalSelectedContentId);
+      useContentDataStore.getState().setContents(originalContents);
+      useContentDataStore.getState().setSelectedContentId(originalSelectedContentId);
     }
 
     useContentUiStore.getState().setMoveState({ isLoading: false, errorMessage });

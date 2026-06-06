@@ -1,4 +1,4 @@
-import { useAppStore } from "./useAppStore";
+import { useContentDataStore } from "./useContentDataStore";
 import { useSelectionStore, type SelectionScope } from "./useSelectionStore";
 
 interface SetSelectedContentOptions {
@@ -9,7 +9,7 @@ interface SetSelectedContentOptions {
  * Read selected content ID from the single source of truth store.
  */
 export function getSelectedContentIdFromStore(): number | null {
-  return useAppStore.getState().selectedContentId;
+  return useContentDataStore.getState().selectedContentId;
 }
 
 /**
@@ -21,7 +21,7 @@ export function setSelectedContentIdInStores(id: number | null, options: SetSele
     useSelectionStore.getState().clearSelection();
   }
 
-  const store = useAppStore.getState();
+  const store = useContentDataStore.getState();
   if (store.selectedContentId === id) {
     return;
   }

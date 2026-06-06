@@ -14,7 +14,7 @@ import { create } from "zustand";
 import type { Content } from "../types";
 import type { ComboInsertPart } from "../api/tauri";
 import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
-import { useAppStore } from "./useAppStore";
+import { useContentDataStore } from "./useContentDataStore";
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
 import { isMediaContent } from "../utils/contentType";
 import {
@@ -75,7 +75,7 @@ type ComboFlowResetPatch = {
 };
 
 function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
-  const { contents } = useAppStore.getState();
+  const { contents } = useContentDataStore.getState();
   const contentIndex = buildContentRapidIdIndex(contents);
   const orderedContents = comboItems
     .map((item) => findContentByRapidIdIndexed(contentIndex, contents, item.id) ?? item.content)
