@@ -1,5 +1,4 @@
-export { libraryApi } from "./library";
-export { licenseApi } from "./license";
+// API modules are consolidated into tauri.ts.
+// Re-export types for backward compatibility.
 
-export type { LicenseInfo, ActivationResult, LicenseValidationResult } from "./license";
-export type { CreateLibraryParams, UpdateLibraryParams } from "./library";
+export type { LicenseInfo } from "./tauri";

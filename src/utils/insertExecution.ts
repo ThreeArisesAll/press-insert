@@ -32,6 +32,7 @@ export interface OrderedSelectionMiddleClickResolution {
   orderedContents: Content[];
 }
 
+/** Flush accumulated text parts into the parts/preview/template arrays, joining with auto-space rules. */
 function flushPendingTextParts(
   pendingTextParts: string[],
   parts: ComboInsertPart[],
@@ -202,6 +203,7 @@ export function resolveOrderedSelectionMiddleClickInsert(
   };
 }
 
+/** Create a combo preview item with a display-friendly preview string for the given content. */
 export function createComboPreviewItem(
   id: number,
   content: Content,

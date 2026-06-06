@@ -70,6 +70,23 @@ function buildPreviewTextFromItems(comboItems: ComboItem[], autoAppendSpace: boo
 // Hook Implementation
 // ============================================================================
 
+/**
+ * Hook for combo insert mode — a state machine that lets users compose
+ * multi-item insert sequences by typing Rapid IDs separated by `+` or `Enter`.
+ *
+ * State machine transitions:
+ *   normal → combo-input  : user presses the combo activation key (`=`)
+ *   combo-input → assemble: user presses `Enter` (flushes pending ID buffer)
+ *   assemble → insert     : user presses `Enter` again (executes the sequence)
+ *   any → normal          : `Escape`, library change, or insert completion
+ *
+ * In `combo-input` state, digit keys build a Rapid ID buffer; `+` or `Enter`
+ * commits the current ID and starts the next one. In `assemble` state, `+`
+ * returns to `combo-input` to add more items.
+ *
+ * @param callbacks - Optional lifecycle callbacks for activation, cancellation, etc.
+ * @returns Current combo state, selected IDs, preview text, and cancel function.
+ */
 export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   const contents = useAppStore((state) => state.contents);
   const selectedLibraryId = useAppStore((state) => state.selectedLibraryId);

@@ -70,11 +70,10 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     (key: string, params?: Record<string, string | number>): string => {
       // Walk the key path: "common.cancel" → messages["common"]["cancel"]
       const parts = key.split(".");
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      let value: any = messages;
+      let value: Record<string, unknown> | string | undefined = messages as Record<string, unknown>;
       for (const part of parts) {
         if (value == null || typeof value !== "object") return key;
-        value = value[part as keyof typeof value];
+        value = value[part] as Record<string, unknown> | string | undefined;
       }
       if (typeof value !== "string") return key;
 

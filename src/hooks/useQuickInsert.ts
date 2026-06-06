@@ -54,6 +54,22 @@ const ENTER_KEY = "Enter";
 // Hook Implementation
 // ============================================================================
 
+/**
+ * Hook for quick-locate insert — lets users find and insert a content item
+ * by typing its Rapid ID digits.
+ *
+ * Flow:
+ *   1. User presses digit keys → enters locate mode, builds ID buffer
+ *   2. After a debounce (1.5s) or `Enter`, resolves the buffer to a content item
+ *   3. If found: highlights the item; on `Enter` executes the insert
+ *   4. If not found: shows not-found state, allows re-typing
+ *   5. `Escape` or `Backspace` on single-char buffer cancels locate mode
+ *
+ * Library changes automatically reset the locate state.
+ *
+ * @param callbacks - Optional lifecycle callbacks for locate, not-found, insert error, etc.
+ * @returns Current locate state, input buffer, matched content, and cancel function.
+ */
 export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsertResult {
   const inputBuffer = useAppStore((state) => state.inputBuffer);
   const contents = useAppStore((state) => state.contents);
