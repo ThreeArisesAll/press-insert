@@ -13,10 +13,10 @@ import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
 import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnail";
 import { useContentForm } from "./shared/useContentForm";
+import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputBuilder";
 import type { Content } from "../../types";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { getContents, setContentTags, updateContentThumbnail } from "../../api/tauri";
-import { saveContentAudioFile, saveContentImageFile, saveContentVideoFile } from "../../utils/contentImage";
 import { playSound } from "../../utils/sound";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
@@ -34,11 +34,24 @@ type CreateContentInput = {
   video_path: string | null;
   audio_path: string | null;
   note_text: string | null;
-  url_value?: string | null;
-  thumbnail_path?: string | null;
+  url_value: string | null;
+  thumbnail_path: string | null;
 };
 
-type PersistedPaths = { imagePath: string | null; videoPath: string | null; audioPath: string | null };
+function buildCreateInput(
+  libraryId: number,
+  contentType: ContentType,
+  textContent: string,
+  noteText: string,
+  persistedPaths: { imagePath: string | null; videoPath: string | null; audioPath: string | null },
+  urlValue: string | null = null,
+): CreateContentInput {
+  const base = buildContentInputBase(contentType, textContent, noteText, persistedPaths, {
+    urlValue,
+    thumbnailPath: null,
+  });
+  return { library_id: libraryId, content_type: contentType, ...base };
+}
 
 type TabConfig = { type: ContentType };
 
@@ -49,72 +62,6 @@ const CONTENT_TYPE_TABS: TabConfig[] = [
   { type: "audio" },
   { type: "url" },
 ];
-
-function buildCreateInput(
-  libraryId: number,
-  contentType: ContentType,
-  textContent: string,
-  noteText: string,
-  persistedPaths: PersistedPaths,
-  urlValue: string | null = null,
-): CreateContentInput {
-  const trimmedNoteText = noteText.trim() || null;
-
-  switch (contentType) {
-    case "text":
-      return {
-        library_id: libraryId,
-        content_type: contentType,
-        text_value: textContent,
-        image_path: null,
-        video_path: null,
-        audio_path: null,
-        note_text: trimmedNoteText,
-      };
-    case "image":
-      return {
-        library_id: libraryId,
-        content_type: contentType,
-        text_value: null,
-        image_path: persistedPaths.imagePath,
-        video_path: null,
-        audio_path: null,
-        note_text: trimmedNoteText,
-      };
-    case "video":
-      return {
-        library_id: libraryId,
-        content_type: contentType,
-        text_value: null,
-        image_path: null,
-        video_path: persistedPaths.videoPath,
-        audio_path: null,
-        note_text: trimmedNoteText,
-      };
-    case "audio":
-      return {
-        library_id: libraryId,
-        content_type: contentType,
-        text_value: null,
-        image_path: null,
-        video_path: null,
-        audio_path: persistedPaths.audioPath,
-        note_text: trimmedNoteText,
-      };
-    case "url":
-      return {
-        library_id: libraryId,
-        content_type: contentType,
-        text_value: null,
-        image_path: null,
-        video_path: null,
-        audio_path: null,
-        note_text: trimmedNoteText,
-        url_value: urlValue,
-        thumbnail_path: null,
-      };
-  }
-}
 
 function buildLocalContent(
   localId: number,
@@ -280,60 +227,15 @@ export function CreateContentModal(): React.JSX.Element {
       return;
     }
 
-    let persistedImagePath: string | null = null;
-    if (contentType === "image") {
-      if (!imagePreviewUrl) {
-        return;
-      }
-
-      try {
-        if (isDesktopApp) {
-          if (!selectedImageFile) {
-            return;
-          }
-
-          persistedImagePath = await saveContentImageFile(selectedImageFile);
-        } else {
-          persistedImagePath = imagePreviewUrl;
-        }
-      } catch (error) {
-        console.error("Failed to persist image file:", error);
-        return;
-      }
-    }
-    let persistedVideoPath: string | null = null;
-    if (contentType === "video") {
-      if (!selectedVideoFile) {
-        return;
-      }
-
-      try {
-        if (isDesktopApp) {
-          persistedVideoPath = await saveContentVideoFile(selectedVideoFile);
-        } else {
-          persistedVideoPath = selectedVideoFile.name || "video";
-        }
-      } catch (error) {
-        console.error("Failed to persist video file:", error);
-        return;
-      }
-    }
-    let persistedAudioPath: string | null = null;
-    if (contentType === "audio") {
-      if (!selectedAudioFile) {
-        return;
-      }
-
-      try {
-        if (isDesktopApp) {
-          persistedAudioPath = await saveContentAudioFile(selectedAudioFile);
-        } else {
-          persistedAudioPath = selectedAudioFile.name || "audio";
-        }
-      } catch (error) {
-        console.error("Failed to persist audio file:", error);
-        return;
-      }
+    const persistedPaths = await persistMediaFiles({
+      contentType,
+      isDesktopApp,
+      mode: "create",
+      selectedFiles: { image: selectedImageFile, video: selectedVideoFile, audio: selectedAudioFile },
+      previewUrls: { image: imagePreviewUrl, video: videoPreviewUrl, audio: audioPreviewUrl },
+    });
+    if (!persistedPaths) {
+      return;
     }
 
     const createInput = buildCreateInput(
@@ -341,7 +243,7 @@ export function CreateContentModal(): React.JSX.Element {
       contentType,
       textContent,
       noteText,
-      { imagePath: persistedImagePath, videoPath: persistedVideoPath, audioPath: persistedAudioPath },
+      persistedPaths,
       contentType === "url" ? urlValue.trim() : null,
     );
 
@@ -403,9 +305,9 @@ export function CreateContentModal(): React.JSX.Element {
 
     if (
       (contentType === "text" && !textContent.trim()) ||
-      (contentType === "image" && !persistedImagePath) ||
-      (contentType === "video" && !persistedVideoPath) ||
-      (contentType === "audio" && !persistedAudioPath) ||
+      (contentType === "image" && !persistedPaths.imagePath) ||
+      (contentType === "video" && !persistedPaths.videoPath) ||
+      (contentType === "audio" && !persistedPaths.audioPath) ||
       (contentType === "url" && !urlValue.trim())
     ) {
       return;
@@ -421,6 +323,8 @@ export function CreateContentModal(): React.JSX.Element {
     textContent,
     noteText,
     imagePreviewUrl,
+    videoPreviewUrl,
+    audioPreviewUrl,
     selectedImageFile,
     selectedVideoFile,
     selectedAudioFile,

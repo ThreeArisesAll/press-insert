@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   validateMediaFile,
+  saveContentMediaFile,
   saveContentImageFile,
   saveContentVideoFile,
   saveContentAudioFile,
@@ -267,6 +268,55 @@ describe("contentImage utils", () => {
       Object.defineProperty(file, "size", { value: 100 });
 
       await expect(saveContentAudioFile(file)).rejects.toThrow("Invalid file type");
+      expect(invoke).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("saveContentMediaFile", () => {
+    it("calls invoke with correct command for image", async () => {
+      const file = new File(["test content"], "test.png", { type: "image/png" });
+      Object.defineProperty(file, "size", { value: 100 });
+
+      const expectedPath = "/path/to/image.png";
+      vi.mocked(invoke).mockResolvedValue(expectedPath);
+
+      const result = await saveContentMediaFile(file, "image");
+
+      expect(invoke).toHaveBeenCalledWith("save_content_image", expect.anything());
+      expect(result).toBe(expectedPath);
+    });
+
+    it("calls invoke with correct command for video", async () => {
+      const file = new File(["test content"], "test.mp4", { type: "video/mp4" });
+      Object.defineProperty(file, "size", { value: 100 });
+
+      const expectedPath = "/path/to/video.mp4";
+      vi.mocked(invoke).mockResolvedValue(expectedPath);
+
+      const result = await saveContentMediaFile(file, "video");
+
+      expect(invoke).toHaveBeenCalledWith("save_content_video", expect.anything());
+      expect(result).toBe(expectedPath);
+    });
+
+    it("calls invoke with correct command for audio", async () => {
+      const file = new File(["test content"], "test.mp3", { type: "audio/mpeg" });
+      Object.defineProperty(file, "size", { value: 100 });
+
+      const expectedPath = "/path/to/audio.mp3";
+      vi.mocked(invoke).mockResolvedValue(expectedPath);
+
+      const result = await saveContentMediaFile(file, "audio");
+
+      expect(invoke).toHaveBeenCalledWith("save_content_audio", expect.anything());
+      expect(result).toBe(expectedPath);
+    });
+
+    it("throws error for invalid file type", async () => {
+      const file = new File(["test content"], "test.mp4", { type: "video/mp4" });
+      Object.defineProperty(file, "size", { value: 100 });
+
+      await expect(saveContentMediaFile(file, "image")).rejects.toThrow("Invalid file type");
       expect(invoke).not.toHaveBeenCalled();
     });
   });

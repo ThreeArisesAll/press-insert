@@ -13,10 +13,11 @@ import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
 import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnail";
 import { useContentForm } from "./shared/useContentForm";
+import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputBuilder";
 import type { Content } from "../../types";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
-import { replaceContentMediaFile, validateMediaFile } from "../../utils/contentImage";
+import { validateMediaFile } from "../../utils/contentImage";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../../api/tauri";
 import { formatTagsInput } from "../../utils/tags";
@@ -108,65 +109,14 @@ function buildUpdateInput(
   persistedPaths: { imagePath: string; videoPath: string; audioPath: string },
   urlFields?: { urlValue: string; thumbnailPath: string },
 ): UpdateContentInput {
-  const trimmedNoteText = noteText.trim() || null;
-
-  switch (content.content_type) {
-    case "text":
-      return {
-        id: contentId,
-        text_value: textContent,
-        image_path: null,
-        video_path: null,
-        audio_path: null,
-        note_text: trimmedNoteText,
-        url_value: null,
-        thumbnail_path: null,
-      };
-    case "image":
-      return {
-        id: contentId,
-        text_value: null,
-        image_path: persistedPaths.imagePath,
-        video_path: null,
-        audio_path: null,
-        note_text: trimmedNoteText,
-        url_value: null,
-        thumbnail_path: null,
-      };
-    case "video":
-      return {
-        id: contentId,
-        text_value: null,
-        image_path: null,
-        video_path: persistedPaths.videoPath,
-        audio_path: null,
-        note_text: trimmedNoteText,
-        url_value: null,
-        thumbnail_path: null,
-      };
-    case "audio":
-      return {
-        id: contentId,
-        text_value: null,
-        image_path: null,
-        video_path: null,
-        audio_path: persistedPaths.audioPath,
-        note_text: trimmedNoteText,
-        url_value: null,
-        thumbnail_path: null,
-      };
-    case "url":
-      return {
-        id: contentId,
-        text_value: null,
-        image_path: null,
-        video_path: null,
-        audio_path: null,
-        note_text: trimmedNoteText,
-        url_value: urlFields?.urlValue || null,
-        thumbnail_path: urlFields?.thumbnailPath || null,
-      };
-  }
+  const base = buildContentInputBase(
+    content.content_type,
+    textContent,
+    noteText,
+    persistedPaths,
+    urlFields ? { urlValue: urlFields.urlValue || null, thumbnailPath: urlFields.thumbnailPath || null } : undefined,
+  );
+  return { id: contentId, ...base };
 }
 
 function getContentTypeMeta(contentType: Content["content_type"]): { icon: typeof Type; label: string } {
@@ -371,37 +321,26 @@ export function EditContentModal(): React.JSX.Element | null {
     }
 
     try {
-      let persistedImagePath = imagePath;
-      if (editingContent.content_type === "image" && selectedImageFile) {
-        if (isDesktopApp) {
-          persistedImagePath = await replaceContentMediaFile(editingContentId, selectedImageFile, "image");
-        } else {
-          persistedImagePath = imagePreviewUrl;
-        }
-      }
-      let persistedVideoPath = videoPath;
-      if (editingContent.content_type === "video" && selectedVideoFile) {
-        if (isDesktopApp) {
-          persistedVideoPath = await replaceContentMediaFile(editingContentId, selectedVideoFile, "video");
-        } else {
-          persistedVideoPath = selectedVideoFile.name || "video";
-        }
-      }
-      let persistedAudioPath = audioPath;
-      if (editingContent.content_type === "audio" && selectedAudioFile) {
-        if (isDesktopApp) {
-          persistedAudioPath = await replaceContentMediaFile(editingContentId, selectedAudioFile, "audio");
-        } else {
-          persistedAudioPath = selectedAudioFile.name || "audio";
-        }
-      }
+      const persistedPaths = await persistMediaFiles({
+        contentType: editingContent.content_type,
+        isDesktopApp,
+        mode: "edit",
+        contentId: editingContentId,
+        existingPaths: { imagePath, videoPath, audioPath },
+        selectedFiles: { image: selectedImageFile, video: selectedVideoFile, audio: selectedAudioFile },
+        previewUrls: { image: imagePreviewUrl, video: videoPreviewUrl, audio: audioPreviewUrl },
+      });
 
       const updateInput = buildUpdateInput(
         editingContent,
         editingContentId,
         textContent,
         noteText,
-        { imagePath: persistedImagePath, videoPath: persistedVideoPath, audioPath: persistedAudioPath },
+        {
+          imagePath: persistedPaths.imagePath ?? "",
+          videoPath: persistedPaths.videoPath ?? "",
+          audioPath: persistedPaths.audioPath ?? "",
+        },
         { urlValue, thumbnailPath },
       );
 
@@ -508,8 +447,10 @@ export function EditContentModal(): React.JSX.Element | null {
     imagePreviewUrl,
     selectedImageFile,
     videoPath,
+    videoPreviewUrl,
     selectedVideoFile,
     audioPath,
+    audioPreviewUrl,
     selectedAudioFile,
     noteText,
     tagsInput,

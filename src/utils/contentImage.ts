@@ -76,43 +76,35 @@ export function validateMediaFile(file: File, mediaType: "image" | "video" | "au
   return null;
 }
 
-export async function saveContentImageFile(file: File): Promise<string> {
-  const error = validateMediaFile(file, "image");
+const SAVE_MEDIA_COMMANDS: Record<string, string> = {
+  image: "save_content_image",
+  video: "save_content_video",
+  audio: "save_content_audio",
+};
+
+export async function saveContentMediaFile(file: File, mediaType: "image" | "video" | "audio"): Promise<string> {
+  const error = validateMediaFile(file, mediaType);
   if (error) {
     throw new Error(error);
   }
   const buffer = await file.arrayBuffer();
   const bytes = Array.from(new Uint8Array(buffer));
 
-  return invoke<string>("save_content_image", {
+  return invoke<string>(SAVE_MEDIA_COMMANDS[mediaType], {
     input: { file_name: file.name || null, bytes } as SaveContentImageInput,
   });
+}
+
+export async function saveContentImageFile(file: File): Promise<string> {
+  return saveContentMediaFile(file, "image");
 }
 
 export async function saveContentVideoFile(file: File): Promise<string> {
-  const error = validateMediaFile(file, "video");
-  if (error) {
-    throw new Error(error);
-  }
-  const buffer = await file.arrayBuffer();
-  const bytes = Array.from(new Uint8Array(buffer));
-
-  return invoke<string>("save_content_video", {
-    input: { file_name: file.name || null, bytes } as SaveContentImageInput,
-  });
+  return saveContentMediaFile(file, "video");
 }
 
 export async function saveContentAudioFile(file: File): Promise<string> {
-  const error = validateMediaFile(file, "audio");
-  if (error) {
-    throw new Error(error);
-  }
-  const buffer = await file.arrayBuffer();
-  const bytes = Array.from(new Uint8Array(buffer));
-
-  return invoke<string>("save_content_audio", {
-    input: { file_name: file.name || null, bytes } as SaveContentImageInput,
-  });
+  return saveContentMediaFile(file, "audio");
 }
 
 /**
