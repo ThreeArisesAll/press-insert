@@ -1,0 +1,263 @@
+# 代码质量深度分析待办清单
+
+> **分析日期**：2026-06-07
+> **基于**：系统性深度分析（覆盖耦合度、复杂度、重复率、技术债务、文档、测试六个维度）
+> **总工作量估算**：~86h
+> **执行原则**：遵循 [AGENTS.md](../../AGENTS.md) 的"外科手术式变更"原则，每项改动 trace 到具体问题，不过度抽象
+
+---
+
+## 总览
+
+| 优先级         | 任务数 | 完成 | 工作量 | 关键影响                                               |
+| -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
+| 🔴 P0 Critical | 5      | 0    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
+| 🟡 P1 High     | 6      | 0    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
+| 🔵 P2 Medium   | 6      | 0    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
+
+---
+
+## P0 — Critical：立即着手
+
+### [ ] 任务 1：提取 Modal 媒体预览触发器组件，消除 Create/EditContentModal ~140 行 UI 重复
+
+- **模块：** `src/components/modals/`
+- **代码位置：**
+  - `src/components/modals/CreateContentModal.tsx` L486-628（MediaContentField 渲染区）
+  - `src/components/modals/EditContentModal.tsx` L689-826（MediaContentField 渲染区）
+- **问题描述：** 两个 Modal 中 image/video/audio 三种 MediaContentField 的 `renderPreviewTrigger` 回调几乎逐行对应。包括：视频预览的 play icon SVG（`<polygon points="6.5,4.5 19.5,12 6.5,19.5" />`）在两个文件中各出现 2 次（共 4 次）；音频预览的唱片样式 CSS（`bg-gradient-to-br from-black via-neutral-500 to-black`，多层 span）在两个文件中各出现 1 次（共 2 次）；`renderPreviewTrigger` 回调结构完全一致。每次新增媒体类型或修改预览 UI 需改两处，极易遗漏。
+- **方案：** 提取 `MediaPreviewTrigger` 组件（或通过 `contentType` 参数化统一组件），接收 `contentType`、`src`、`onOpenPreview` 等 props。两个 Modal 的 MediaContentField 渲染区改为使用该组件。预计消除 ~140 行重复代码。
+
+### [ ] 任务 2：提取 `buildContentInputBase()` + `persistMediaFiles()`，消除 Modal 表单逻辑重复
+
+- **模块：** `src/components/modals/`
+- **代码位置：**
+  - `src/components/modals/CreateContentModal.tsx` L52-116（`buildCreateInput` switch-case）+ L282-336（媒体持久化）
+  - `src/components/modals/EditContentModal.tsx` L102-169（`buildUpdateInput` switch-case）+ L373-396（媒体持久化）
+- **问题描述：** 两个函数结构完全一致——按 `content_type` 做 switch 分支，每个分支构造包含 `text_value`/`image_path`/`video_path`/`audio_path`/`note_text`/`url_value`/`thumbnail_path` 的对象，区别仅在 create 版本多了 `library_id` 和 `content_type` 字段，edit 版本多了 `id` 字段。5 个分支的 null/值赋值逻辑完全镜像（~55 行重复）。媒体文件持久化逻辑同样重复（~40 行），两者都有按 content_type 分别处理 image/video/audio 文件持久化的逻辑，结构相同仅调用 API 不同（`saveContentMediaFile` vs `replaceContentMediaFile`）。
+- **方案：**
+  1. 提取 `buildContentInputBase(contentType, textContent, noteText, persistedPaths, urlFields)` 函数，两个 Modal 各自只负责附加 `id`/`library_id`/`content_type`
+  2. 提取 `persistMediaFiles(contentType, files, mode: "create" | "edit", contentId?)` 函数，内部根据 mode 选择调用 `saveContentMediaFile` 或 `replaceContentMediaFile`
+  3. 预计消除 ~95 行重复代码
+
+### [ ] 任务 3：拆分 `useContentListActions` 为独立 hooks
+
+- **模块：** `src/hooks/`
+- **代码位置：** `src/hooks/useContentListActions.ts`（851 行）
+- **问题描述：** 该 Hook 同时依赖 6 个 Store（useAppStore, useContentDataStore, useContentUiStore, useModalStore, useSelectionStore, useContentSortMode）+ 2 个同步函数，包含 3 个 Critical 级高复杂度函数：
+  - `handleSwapExecute`（L370-541，~170 行）：3 种逻辑路径合一（单条交换/单库多条移动/跨库多条移动），5 层嵌套，圈复杂度 15+
+  - `handleToggleStar`（L199-331，~130 行）：乐观更新+回滚+嵌套闭包，圈复杂度 12+
+  - `handleGlobalKeyDown`（L628-788，~160 行）：两个几乎完全重复的 switch 块（ContentList 模式 vs SearchResultsList 模式），圈复杂度 18+
+  - 乐观更新+回滚模式在 `handleToggleStar`、`handleSwapExecute` 中各自独立实现，无共享抽象
+- **方案：**
+  1. 提取 `useStarActions` hook：封装 star toggle 逻辑（乐观更新+位置重算+持久化+回滚）
+  2. 提取 `useSwapActions` hook：封装 swap 激活/执行逻辑（单条交换+多条分组移动）
+  3. 提取 `useKeyboardNavigation` hook：封装键盘导航逻辑，参数化导航回调以消除 ContentList/SearchResultsList 重复的 switch 块
+  4. 提取 `useMiddleClickInsert` hook：封装中键插入逻辑
+  5. 提取共享的乐观更新工具函数 `withOptimisticUpdate(state, optimisticMutations, asyncAction, rollbackMutations)`
+  6. 原 hook 保留为轻量组合层
+
+### [ ] 任务 4：为 `mutations.rs` 补充测试和文档
+
+- **模块：** `src-tauri/src/database/content_repository/`
+- **代码位置：** `src-tauri/src/database/content_repository/mutations.rs`（939 行，9 个 pub fn）
+- **问题描述：** 这是数据库写入层的核心模块，包含 `create_content`、`update_content`、`create_content_replacing_duplicates`、`update_content_with_image_cleanup`、`ensure_content_rapid_ids`、`repair_out_of_range_and_duplicate_rapid_ids` 等 9 个公共函数，但零测试零 rustdoc。`create_content`（L11-162，~150 行）圈复杂度 12+，5 种 ContentType 分支各自验证+事务+rapid_id 分配；`update_content`（L383-488，~105 行）5 种 ContentType 7 元组构造；`create_content_replacing_duplicates`（L226-381，~155 行）与 `create_content` 大量重复。任何回归都可能导致数据损坏。
+- **方案：**
+  1. 为所有 9 个 pub fn 添加 `///` rustdoc 注释，说明参数、返回值和错误条件
+  2. 编写 `#[cfg(test)]` 单元测试，优先覆盖：
+     - `create_content`：5 种 ContentType 的正常创建路径、验证失败路径、rapid_id 溢出回退
+     - `update_content`：5 种 ContentType 的正常更新路径、验证失败路径
+     - `create_content_replacing_duplicates`：去重检测+替换路径、无重复时的正常创建路径
+     - `ensure_content_rapid_ids`：空库、部分缺失、全部缺失
+     - `repair_out_of_range_and_duplicate_rapid_ids`：越界修复、重复修复
+  3. 测试需使用内存 SQLite 数据库（参考 `database/tests.rs` 的 `setup_test_db` 模式）
+
+### [ ] 任务 5：提取 Rust Rapid ID 分配逻辑和插入位置计算为独立函数
+
+- **模块：** `src-tauri/src/database/content_repository/`
+- **代码位置：** `src-tauri/src/database/content_repository/mutations.rs`
+  - `MAX_RAPID_ID` 常量定义了 3 次（L96、L582、L714、L745）
+  - 插入位置计算 SQL 重复 2 次（L75-94 `create_content` 中 + L288-315 `create_content_replacing_duplicates` 中）
+  - Rapid ID 分配逻辑重复 4 次（L96-126 `create_content` + L317-324 `create_content_replacing_duplicates` + L683-740 `ensure_content_rapid_ids` + L742-801 `repair_out_of_range_and_duplicate_rapid_ids`）
+  - INSERT 语句重复 2 次（L128-147 + L337-358）
+- **问题描述：** `MAX_RAPID_ID = 9_007_199_254_740_991` 在文件中定义了 3 次。插入位置计算逻辑（查找首个非置顶位置 → 若无则取 MAX+1 → 位移后续记录）在 2 处近乎逐字重复（~25 行）。Rapid ID 分配逻辑（查找 MAX+1，若溢出则线性扫描空位）在 4 处重复（~60 行）。INSERT 语句在 2 处重复（~20 行）。每次修改需同步多处，极易遗漏。
+- **方案：**
+  1. 提取 `const MAX_RAPID_ID: i64 = 9_007_199_254_740_991;` 为模块级常量
+  2. 提取 `fn compute_insertion_position(&self, library_id: i64) -> Result<i64, rusqlite::Error>` 方法
+  3. 提取 `fn allocate_next_rapid_id(&self, library_id: i64) -> Result<i64, rusqlite::Error>` 方法
+  4. 提取 `fn insert_content_record(&self, params: ContentInsertParams) -> SqliteResult<i64>` 方法
+  5. 预计消除 ~105 行重复代码
+
+---
+
+## P1 — High：短期改进
+
+### [ ] 任务 6：迁移 `useAppStore` 门面消费者，逐步废弃 God Store
+
+- **模块：** `src/store/` + `src/`
+- **代码位置：**
+  - `src/store/useAppStore.ts`（469 行，已标记 `@deprecated`）
+  - 消费者：`src/App.tsx`（7 个 Store 直接访问，~38 个 selector）、`src/hooks/useContentListActions.ts`、`src/hooks/useDataLoader.ts`、`src/hooks/useGlobalAppShortcuts.ts`、`src/hooks/useQuickInsertKeyHandler.ts`、`src/hooks/useEscKeyInterceptor.ts`、`src/hooks/useLibraryHandlers.ts`、`src/hooks/useWindowBehaviorSync.ts`、`src/hooks/useLicenseLifecycle.ts`、`src/hooks/useDesktopSettings.ts`、`src/hooks/useLibraryRefresh.ts`、`src/hooks/useAppInitialization.ts`
+- **问题描述：** `useAppStore` 虽已标记 `@deprecated`，但仍聚合 5 个子 Store（useLibraryStore, useContentDataStore, useUiPreferencesStore, useInputModeStore, useLicenseStore），通过 `readMergedState()` 合并 ~30 个字段，通过 `routeFieldsToSlice` 将写入路由回 5 个子 Store，并重新导出所有子 Store 的 selector hooks。它是整个代码库中耦合度最高的模块。只要它存在，新代码就有可能继续依赖它而非直接使用子 Store。
+- **方案：**
+  1. 逐个将消费者改为直接导入子 Store 的 selector hooks（如 `useAppStore(s => s.contents)` → `useContents()`）
+  2. 每迁移一个消费者，运行全量测试验证无回归
+  3. 所有消费者迁移完成后，删除 `useAppStore.ts`
+  4. 预计分 3-4 个 PR 完成，每个 PR 迁移 3-4 个消费者
+
+### [ ] 任务 7：App.tsx 状态提取下沉，消除 God Component
+
+- **模块：** `src/`
+- **代码位置：** `src/App.tsx`（7 个 Store 直接访问，~38 个 selector 调用）
+- **问题描述：** App.tsx 直接访问 7 个 Store（useAppStore, useContentDataStore, useSelectionStore, useModalStore, useContentUiStore, useNotificationStore, useTemplateVariablesStore），将几乎所有 Store 状态提取后通过 ~80 个 props 传递给 AppShell。AppShell 的 props 接口极其庞大，App.tsx 承担了过多的状态提取和传递职责。对比 AppShell.tsx 通过纯 props 接收数据是良好范例。
+- **方案：**
+  1. 将 Store 访问下沉到 AppShell 的子组件中，App.tsx 仅做顶层编排
+  2. AppShell 改为直接使用 Store hooks，而非通过 props 接收 ~80 个属性
+  3. App.tsx 仅保留初始化逻辑和全局事件监听
+  4. 需与任务 6 协调，避免在迁移 useAppStore 的同时重构 App.tsx
+
+### [ ] 任务 8：拆分 `mutations.rs` 为子模块
+
+- **模块：** `src-tauri/src/database/content_repository/`
+- **代码位置：** `src-tauri/src/database/content_repository/mutations.rs`（939 行）
+- **问题描述：** 该文件包含 9 个 pub fn，涵盖创建、更新、删除、Rapid ID 修复等完全不同的职责域。`create_content` 和 `create_content_replacing_duplicates` 有大量重复代码（位置计算、rapid_id 分配、INSERT 语句），但因在同一文件中反而降低了提取共享函数的动力。文件过长导致导航困难，PR review 成本高。
+- **方案：**
+  1. 拆分为 `create.rs`（create_content + create_content_replacing_duplicates）
+  2. 拆分为 `update.rs`（update_content + update_content_with_image_cleanup）
+  3. 拆分为 `delete.rs`（delete_content + delete_contents_by_library）
+  4. 拆分为 `rapid_id.rs`（ensure_content_rapid_ids + repair_out_of_range_and_duplicate_rapid_ids + MAX_RAPID_ID 常量 + allocate_next_rapid_id）
+  5. `mod.rs` 保留 re-exports
+  6. 需在任务 5（提取共享函数）之后执行，确保拆分时共享逻辑已抽象
+
+### [ ] 任务 9：拆分 `manager.rs` 按平台隔离
+
+- **模块：** `src-tauri/src/clipboard/`
+- **代码位置：** `src-tauri/src/clipboard/manager.rs`（1148 行）
+- **问题描述：** 文件中 `#[cfg(target_os = "windows")]` 和 `#[cfg(target_os = "macos")]` 块散布在同一个函数中（如 `read_clipboard_content` L183-246 圈复杂度 10+，3 个平台条件编译块交织），阅读时需同时理解多平台逻辑。macOS 版 `start_platform_monitoring`（L643-715，~72 行）与 Windows 版结构相似但细节不同，增加跨平台理解负担。
+- **方案：**
+  1. 提取 `manager_core.rs`：跨平台共享逻辑（公共类型、状态管理、事件发射）
+  2. 提取 `manager_macos.rs`：macOS 特定的剪贴板读取、监控、pasteboard 操作
+  3. 提取 `manager_windows.rs`：Windows 特定的剪贴板读取、监控
+  4. `mod.rs` 保留跨平台接口和条件编译的 re-exports
+
+### [ ] 任务 10：合并 `contentImage.ts` 三个 save 函数
+
+- **模块：** `src/utils/`
+- **代码位置：** `src/utils/contentImage.ts` L79-116
+- **问题描述：** `saveContentImageFile`、`saveContentVideoFile`、`saveContentAudioFile` 三个函数结构完全相同：调用 `validateMediaFile(file, mediaType)` → `file.arrayBuffer()` → `Array.from(new Uint8Array(buffer))` → `invoke<string>(commandName, { input: { file_name, bytes } })`。唯一区别是 invoke 的命令名（`save_content_image`/`save_content_video`/`save_content_audio`）和 mediaType 参数。`replaceContentMediaFile` 已经采用了参数化模式，三个 save 函数应保持一致。
+- **方案：** 提取 `saveContentMediaFile(file: File, mediaType: "image" | "video" | "audio"): Promise<string>`，内部根据 mediaType 映射到 Tauri 命令名。三个原函数保留为轻量包装器或直接替换调用方。预计消除 ~35 行重复代码。
+
+### [ ] 任务 11：提取 `useQuickInsert` / `useComboInsert` 共享逻辑
+
+- **模块：** `src/hooks/`
+- **代码位置：**
+  - `src/hooks/useQuickInsert.ts` L73-377
+  - `src/hooks/useComboInsert.ts` L90-333
+- **问题描述：** 两个 hook 共享 ~60 行重复模式：
+  - Rapid ID 缓冲区管理（~15 行重复）：两者都创建 `createRapidIdBufferController`，维护 `currentIdBuffer`/`currentIdBufferRef`
+  - 键盘事件守卫（~10 行重复）：`isAnyModalOpen()` + `shouldIgnoreKeyboardTarget(e.target)` + `inputMode` 读取
+  - Library 切换重置（~15 行重复）：两者都有 `lastLibraryIdRef`，在 `selectedLibraryId` 变化时重置状态/缓冲区/输入模式
+  - 内容索引构建（~5 行重复）：两者都用 `useMemo(() => buildContentRapidIdIndex(contents), [contents])`
+  - `useGlobalKeydown` 注册：两者都注册全局键盘监听
+- **方案：**
+  1. 提取 `useRapidIdBuffer()` hook：封装缓冲区管理
+  2. 提取 `useKeyboardInputGuard()` hook：封装 modal/target/inputMode 守卫
+  3. 提取 `useLibraryChangeReset(callback)` hook：封装 library 切换重置逻辑
+  4. 提取 `useContentRapidIdIndex()` hook：封装索引构建
+  5. 预计消除 ~60 行重复代码
+
+---
+
+## P2 — Medium：中期优化
+
+### [ ] 任务 12：统一测试工厂函数
+
+- **模块：** `src/tests/`
+- **代码位置：** 30 个测试文件各自定义 `createContent`/`makeContent` 工厂函数 + 11 个测试文件各自定义 `createLibrary`/`makeLibrary` 工厂函数
+- **问题描述：** 30 个测试文件各自定义了结构几乎相同的 `createContent` 工厂函数（每个约 5 行），11 个文件各自定义了 `createLibrary` 工厂函数。总计约 205 行重复代码。每次 Content/Library 类型变更需同步修改 30+ 个文件，极易遗漏。
+- **方案：** 在 `src/tests/helpers/` 下创建 `contentFactory.ts`，导出 `createContent(overrides?: Partial<Content>): Content` 和 `createLibrary(overrides?: Partial<Library>): Library`。逐个迁移测试文件使用共享工厂。预计消除 ~205 行重复代码。
+
+### [ ] 任务 13：提取 Rust SELECT 列列表常量
+
+- **模块：** `src-tauri/src/database/content_repository/`
+- **代码位置：** `src-tauri/src/database/content_repository/queries.rs`（6 处重复，L35、L80、L102、L125、L139、L148）
+- **问题描述：** `SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path` 这个完整的列列表在 6 个查询方法中逐字重复（~6 行 × 6 = 36 行）。已有 `row_to_content` 函数来统一行映射，但列列表本身未提取为常量。每次新增字段需同步修改 6 处。
+- **方案：** 提取 `const CONTENT_SELECT_COLUMNS: &str = "id, rapid_id, ...";` 常量，6 个查询方法改为使用该常量拼接 SQL。
+
+### [ ] 任务 14：提取导出媒体跳过逻辑
+
+- **模块：** `src-tauri/src/data_exchange/export/`
+- **代码位置：** `src-tauri/src/data_exchange/export/bundle.rs` L233-286
+- **问题描述：** `resolved_image`/`resolved_video`/`resolved_audio` 三个变量的 Skip 处理逻辑完全相同（~50 行重复 3 次）：`if let Some(ExportMediaAssetResolution::Skip(warning)) = resolved_xxx.as_ref() { skipped_xxx_count += 1; push_export_warning(&mut warnings, warning.clone()); processed_contents += 1; emit_progress(...); continue; }`。每次修改 Skip 处理逻辑需同步修改 3 处。
+- **方案：** 提取 `fn handle_skip_or_include(resolution: Option<ExportMediaAssetResolution>, ...) -> Result<Option<ExportMediaAsset>, SkipResult>` 函数，3 处重复代码替换为该函数调用。预计消除 ~50 行重复代码。
+
+### [ ] 任务 15：为关键 Rust 模块补充测试
+
+- **模块：** `src-tauri/src/`
+- **代码位置：**
+  - `src-tauri/src/database/commands.rs`（30 个 pub fn，0 测试）— Tauri 命令入口层
+  - `src-tauri/src/database/library_repository.rs`（6 个 pub fn，0 测试）
+  - `src-tauri/src/database/media_store.rs`（5 个 pub fn，0 测试）
+  - `src-tauri/src/ai_engine/provider.rs`（7 个 pub fn，0 测试）
+  - `src-tauri/src/shortcut/paste.rs`（4 个 pub fn，0 测试）
+  - `src-tauri/src/clipboard/persistence.rs`（3 个 pub fn，0 测试）
+  - `src-tauri/src/clipboard/content.rs`（5 个 pub fn，0 测试）
+- **问题描述：** Rust 整体测试覆盖率约 25%（80 个 .rs 文件中仅 20 个有 `#[cfg(test)]`）。以上 7 个模块包含核心业务逻辑但零测试覆盖。`commands.rs` 是 Tauri 命令入口层，任何回归都可能导致前端功能失效。`library_repository.rs` 和 `media_store.rs` 是数据持久化的关键路径。
+- **方案：**
+  1. 优先为 `commands.rs` 和 `library_repository.rs` 编写集成测试（使用 `database/tests.rs` 的 `setup_test_db` 模式）
+  2. 为 `provider.rs` 编写 mock-based 单元测试
+  3. 为 `paste.rs` 和 `clipboard/` 模块编写平台条件编译测试
+  4. 分 3-4 个 PR 完成
+
+### [ ] 任务 16：为前端关键 hooks 补充测试
+
+- **模块：** `src/hooks/`
+- **代码位置：**
+  - `src/hooks/useContentListActions.ts`（0 测试，核心 CRUD 操作）
+  - `src/hooks/useLibraryHandlers.ts`（0 测试，Library 操作）
+  - `src/hooks/useAppInitialization.ts`（0 测试，应用启动入口）
+  - `src/utils/safeInvoke.ts`（0 测试，所有 Tauri API 调用的底层通道）
+- **问题描述：** 这 4 个模块是前端核心业务逻辑，但零测试覆盖。`useContentListActions` 包含 star toggle、swap、keyboard navigation 等关键操作；`safeInvoke.ts` 是所有 Tauri API 调用的底层通道，错误处理逻辑需验证。
+- **方案：**
+  1. `useContentListActions`：在任务 3 拆分后，为各子 hook 分别编写测试
+  2. `useLibraryHandlers`：mock API 调用，验证 CRUD 操作和错误处理
+  3. `useAppInitialization`：验证初始化流程和错误恢复
+  4. `safeInvoke.ts`：验证错误包装、重试逻辑和 Tauri 环境检测
+
+### [ ] 任务 17：补充 Rust 模块级文档和前端 JSDoc
+
+- **模块：** `src-tauri/src/` + `src/hooks/`
+- **代码位置：**
+  - `src-tauri/src/shortcut/`（7 个文件，0 个 `//!` 模块文档）
+  - `src-tauri/src/pi_trigger/`（7 个文件，0 个 `//!` 模块文档）
+  - `src-tauri/src/ai_engine/`（5 个文件，0 个 `//!` 模块文档）
+  - `src/hooks/useContentListActions.ts`（0 JSDoc）
+  - `src/hooks/useLibraryHandlers.ts`（0 JSDoc）
+  - `src/hooks/useAppInitialization.ts`（0 JSDoc）
+  - `src/hooks/useGlobalAppShortcuts.ts`（0 JSDoc）
+  - `src/hooks/useEscKeyInterceptor.ts`（0 JSDoc）
+  - `src/utils/safeInvoke.ts`（0 JSDoc）
+- **问题描述：** Rust 模块级文档覆盖率仅 25%（80 个文件中仅 20 个有 `//!`）。`shortcut/`、`pi_trigger/`、`ai_engine/` 三个关键目录全目录缺失模块文档。前端 hooks JSDoc 覆盖率 50%，12 个文件缺少文档。`useContentListActions` 是最复杂的 hook 但零文档。
+- **方案：**
+  1. 为 `shortcut/`、`pi_trigger/`、`ai_engine/` 的每个文件添加 `//!` 模块级文档，说明模块职责和与其他模块的关系
+  2. 为前端 6 个关键 hooks 添加 JSDoc，优先覆盖 `useContentListActions` 和 `useLibraryHandlers`
+  3. 为 `safeInvoke.ts` 添加 JSDoc，说明错误处理策略
+
+---
+
+## 附录：分析数据摘要
+
+| 维度                    | 关键指标                                         |
+| ----------------------- | ------------------------------------------------ |
+| 前端源文件数            | ~142 个                                          |
+| Rust 源文件数           | ~80 个                                           |
+| 估计重复代码总量        | ~786 行                                          |
+| Critical 级高复杂度函数 | 7 个（圈复杂度 10+）                             |
+| 大文件（>500 行）       | 前端 7 个 + Rust 5 个                            |
+| 前端测试覆盖率          | ~90%（hooks 层缺口最大）                         |
+| Rust 测试覆盖率         | ~25%（20/80 文件有 `#[cfg(test)]`）              |
+| 前端 JSDoc 覆盖率       | store 93% / hooks 50% / utils 81%                |
+| Rust rustdoc 覆盖率     | 59%（16/39 含 pub fn 的文件缺文档）              |
+| Rust 模块文档覆盖率     | 25%（20/80 文件有 `//!`）                        |
+| 循环依赖                | 0 处                                             |
+| God Object/Module       | 2 个（useAppStore 门面 + App.tsx God Component） |
