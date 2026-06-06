@@ -23,6 +23,7 @@ const AI_STREAM_EVENT: &str = "ai://stream";
 const AI_COMPLETED_EVENT: &str = "ai://completed";
 const AI_FAILED_EVENT: &str = "ai://failed";
 
+/// Start an AI task. Spawns an async worker that streams events back to the frontend.
 #[tauri::command]
 pub async fn ai_start_task(
     app_handle: AppHandle,
@@ -79,6 +80,7 @@ pub async fn ai_start_task(
     Ok(AiStartTaskResult { task_id })
 }
 
+/// Cancel a running AI task by ID.
 #[tauri::command]
 pub async fn ai_cancel_task(
     state: State<'_, AiEngineState>,
@@ -88,6 +90,7 @@ pub async fn ai_cancel_task(
     Ok(())
 }
 
+/// Validate an AI provider configuration by sending a probe request.
 #[tauri::command]
 pub async fn ai_validate_provider(
     input: AiTaskProviderConfig,

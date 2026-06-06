@@ -297,11 +297,13 @@ fn set_ai_engine_config_with_store<S: SecretStore>(
     })
 }
 
+/// Get the AI engine configuration from secure storage.
 #[tauri::command]
 pub async fn get_ai_engine_config(app_handle: AppHandle) -> Result<Option<String>, String> {
     get_ai_engine_config_with_store(&app_handle, &KeyringSecretStore)
 }
 
+/// Save the AI engine configuration to secure storage.
 #[tauri::command]
 pub async fn set_ai_engine_config(
     app_handle: AppHandle,

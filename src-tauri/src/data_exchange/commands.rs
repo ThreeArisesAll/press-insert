@@ -8,9 +8,9 @@ use super::events::{emit_progress, emit_completed, emit_failed};
 use super::import::{detect_and_normalize_import_input, validate_payload, run_import};
 use super::export::{validate_export_path, ensure_zip_output_path, export_custom_libraries_to_file_internal, build_export_payload};
 
-#[tauri::command]
-/// Internal debug/migration command.
+/// Internal debug/migration command to export custom libraries as JSON.
 /// Production UI flows should call `export_custom_libraries_to_file`.
+#[tauri::command]
 pub async fn export_custom_libraries_json(
     app_handle: AppHandle,
     input: Option<ExportCustomLibrariesJsonInput>,
@@ -46,6 +46,7 @@ pub async fn export_custom_libraries_json(
     }
 }
 
+/// Export custom libraries to a ZIP file at the specified path.
 #[tauri::command]
 pub async fn export_custom_libraries_to_file(
     app_handle: AppHandle,
@@ -113,6 +114,7 @@ pub async fn export_custom_libraries_to_file(
     }
 }
 
+/// Detect and validate the format of an import JSON payload.
 #[tauri::command]
 pub async fn detect_import_json_format(
     app_handle: AppHandle,
@@ -156,6 +158,7 @@ pub async fn detect_import_json_format(
     })
 }
 
+/// Import custom libraries from a JSON payload with add/update/skip conflict modes.
 #[tauri::command]
 pub async fn import_custom_libraries_json(
     app_handle: AppHandle,

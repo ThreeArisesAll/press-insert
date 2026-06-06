@@ -104,11 +104,13 @@ pub struct RenderTemplateTextInput {
     pub values: HashMap<String, String>,
 }
 
+/// Extract template variables (e.g. `{{name}}`) from text.
 #[tauri::command]
 pub async fn extract_template_variables(text: String) -> Result<Vec<String>, String> {
     Ok(extract_variables(&text))
 }
 
+/// Render a template text by substituting variable values.
 #[tauri::command]
 pub async fn render_template_text(input: RenderTemplateTextInput) -> Result<String, String> {
     render_text(&input.text, &input.values).map_err(|error| error.to_string())

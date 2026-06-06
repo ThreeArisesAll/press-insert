@@ -48,29 +48,34 @@ pub fn get_clipboard_manager() -> Result<&'static ClipboardManager, String> {
 // Tauri Commands
 // ============================================================================
 
+/// Start the clipboard monitoring service.
 #[tauri::command]
 pub async fn start_clipboard_monitoring(_app_handle: AppHandle) -> Result<(), String> {
     let manager = get_clipboard_manager()?;
     manager.start()
 }
 
+/// Stop the clipboard monitoring service.
 #[tauri::command]
 pub async fn stop_clipboard_monitoring() -> Result<(), String> {
     let manager = get_clipboard_manager()?;
     manager.stop()
 }
 
+/// Check if clipboard monitoring is currently running.
 #[tauri::command]
 pub async fn is_clipboard_monitoring_enabled() -> Result<bool, String> {
     let manager = get_clipboard_manager()?;
     Ok(manager.is_running())
 }
 
+/// Get the maximum number of clipboard history items.
 #[tauri::command]
 pub async fn get_clipboard_max_items() -> Result<usize, String> {
     Ok(crate::database::MAX_LIBRARY_CONTENT_ITEMS)
 }
 
+/// Read the current text content from the system clipboard.
 #[tauri::command]
 pub async fn get_clipboard_text() -> Result<String, String> {
     #[cfg(target_os = "windows")]
@@ -114,6 +119,7 @@ pub async fn get_clipboard_text() -> Result<String, String> {
     }
 }
 
+/// Write text to the system clipboard.
 #[tauri::command]
 pub async fn set_clipboard_text(text: String) -> Result<(), String> {
     #[cfg(target_os = "windows")]
@@ -148,6 +154,7 @@ pub async fn set_clipboard_text(text: String) -> Result<(), String> {
     }
 }
 
+/// Read image from the system clipboard. Currently returns None (not fully implemented).
 #[tauri::command]
 pub async fn get_clipboard_image(_app_handle: AppHandle) -> Result<Option<String>, String> {
     // For now, image clipboard support is not fully implemented

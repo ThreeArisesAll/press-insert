@@ -56,6 +56,7 @@ fn run_trigger_worker_loop<T, F>(
     }
 }
 
+/// Resolve a pending direct-insert template request with values or error.
 #[tauri::command]
 pub async fn resolve_pi_direct_insert_template_values(
     input: ResolveDirectInsertTemplateValuesInput,

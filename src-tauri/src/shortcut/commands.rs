@@ -37,6 +37,7 @@ fn insert_key_shortcut() -> Shortcut {
     Shortcut::new(None, tauri_plugin_global_shortcut::Code::Insert)
 }
 
+/// Register the Insert key and Ctrl+Alt+I global shortcuts.
 #[tauri::command]
 pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, String> {
     let shortcut_manager = app_handle.global_shortcut();
@@ -78,6 +79,7 @@ pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, Str
     Ok(true)
 }
 
+/// Unregister the Insert key and Ctrl+Alt+I global shortcuts.
 #[tauri::command]
 pub async fn unregister_insert_shortcut(app_handle: AppHandle) -> Result<bool, String> {
     let shortcut_manager = app_handle.global_shortcut();
@@ -98,6 +100,7 @@ pub async fn unregister_insert_shortcut(app_handle: AppHandle) -> Result<bool, S
     Ok(true)
 }
 
+/// Show the main insert window and capture foreground window info for later paste targeting.
 #[tauri::command]
 pub async fn show_insert_window(
     app_handle: AppHandle,
@@ -157,6 +160,7 @@ pub async fn show_insert_window(
     Ok(foreground_info)
 }
 
+/// Hide the insert window according to the current behavior mode (minimize/hide/always-on-top).
 #[tauri::command]
 pub async fn hide_insert_window(
     app_handle: AppHandle,
@@ -215,11 +219,13 @@ pub async fn hide_insert_window(
     Ok(true)
 }
 
+/// Get information about the current foreground window (title, handle, focus).
 #[tauri::command]
 pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, String> {
     Ok(get_foreground_window_info_internal())
 }
 
+/// Get the focus anchor rectangle from the previously focused window (for positioning popups).
 #[tauri::command]
 pub async fn get_previous_focus_anchor_rect(
     state: State<'_, ShortcutGlobalState>,
@@ -272,6 +278,7 @@ pub async fn get_previous_focus_anchor_rect(
     }
 }
 
+/// Get the focus anchor context (rect + monitor work area) from the previously focused window.
 #[tauri::command]
 pub async fn get_previous_focus_anchor_context(
     state: State<'_, ShortcutGlobalState>,
@@ -370,6 +377,10 @@ pub async fn get_previous_focus_anchor_context(
     }
 }
 
+/// Copy content to clipboard and simulate a paste into the previous foreground window.
+///
+/// Handles the full single-insert flow: clipboard write, focus restore, paste simulation,
+/// and post-paste window behavior restore. Returns success or a manual-paste fallback message.
 #[tauri::command]
 pub async fn copy_and_paste_content(
     app_handle: AppHandle,
@@ -579,16 +590,19 @@ pub async fn copy_and_paste_content(
     }
 }
 
+/// Write text to the system clipboard (combo insert step).
 #[tauri::command]
 pub async fn combo_write_clipboard(text: String) -> Result<(), String> {
     copy_to_clipboard_internal(&text)
 }
 
+/// Simulate a paste keystroke in the foreground application (combo insert step).
 #[tauri::command]
 pub async fn combo_simulate_paste(app_handle: AppHandle) -> Result<(), String> {
     simulate_paste_for_app(&app_handle)
 }
 
+/// Return info about the previous foreground window (combo insert step).
 #[tauri::command]
 pub async fn combo_return_to_previous_window(
     state: State<'_, ShortcutGlobalState>,
@@ -603,6 +617,10 @@ pub async fn combo_return_to_previous_window(
     }
 }
 
+/// Perform a full combo insert: write multiple parts to clipboard and paste them sequentially.
+///
+/// Handles the full multi-part insert flow with template variable substitution,
+/// clipboard write/paste sequencing, and post-paste window behavior restore.
 #[tauri::command]
 pub async fn combo_perform_insert(
     text: Option<String>,
