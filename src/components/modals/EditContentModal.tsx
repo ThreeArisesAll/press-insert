@@ -11,14 +11,14 @@ import { MediaContentField } from "./shared/ContentMediaFields";
 import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
 import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnail";
-import { useContentFormMediaState } from "./shared/useContentFormMediaState";
+import { useContentForm } from "./shared/useContentForm";
 import type { Content } from "../../types";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
-import { revokeBlobUrl, replaceContentMediaFile, validateMediaFile } from "../../utils/contentImage";
+import { replaceContentMediaFile, validateMediaFile } from "../../utils/contentImage";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../../api/tauri";
-import { formatTagsInput, parseTagsInput } from "../../utils/tags";
+import { formatTagsInput } from "../../utils/tags";
 import { useI18n } from "../../i18n";
 import { Tooltip } from "../Tooltip";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
@@ -207,23 +207,40 @@ export function EditContentModal(): React.JSX.Element | null {
     url: t("createContent.tabUrl"),
   };
 
-  const [textContent, setTextContent] = useState("");
-  const [noteText, setNoteText] = useState("");
-  const [tagsInput, setTagsInput] = useState("");
-  const [showTagTruncationWarning, setShowTagTruncationWarning] = useState(false);
-  const [showTextTruncationWarning, setShowTextTruncationWarning] = useState(false);
-  const [showNoteTruncationWarning, setShowNoteTruncationWarning] = useState(false);
   const [rapidIdInput, setRapidIdInput] = useState<string>("");
-  const [urlValue, setUrlValue] = useState<string>("");
   const [thumbnailPath, setThumbnailPath] = useState<string>("");
   const [isFetchingThumbnail, setIsFetchingThumbnail] = useState(false);
   const MAX_RAPID_ID = 9007199254740991;
   const isPro = useAppStore((state) => state.isPro);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
-  const audioInputRef = useRef<HTMLInputElement>(null);
   const rapidIdInputRef = useRef<HTMLInputElement>(null);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
+
+  const editingContent = contents.find((c) => c.id === editingContentId);
+  const contentType = editingContent?.content_type ?? "text";
+
+  const {
+    textContent,
+    setTextContent,
+    noteText,
+    setNoteText,
+    tagsInput,
+    setTagsInput,
+    urlValue,
+    setUrlValue,
+    showTagTruncationWarning,
+    showTextTruncationWarning,
+    showNoteTruncationWarning,
+    fileInputRef,
+    videoInputRef,
+    audioInputRef,
+    media,
+    handleImageFileSelect,
+    handleVideoFileSelect,
+    handleAudioFileSelect,
+    validate,
+    isSubmitDisabled,
+    resetForm: resetFormBase,
+  } = useContentForm({ mode: "edit", contentType });
 
   const {
     imagePath,
@@ -242,8 +259,6 @@ export function EditContentModal(): React.JSX.Element | null {
     previewVideoSrc,
     isAudioPreviewOpen: isAudioPreviewDialogOpen,
     previewAudioSrc,
-    selectFile,
-    clearAllFileInputs,
     clearSelectedFiles,
     closeAllPreviewDialogs,
     setFileTypeError,
@@ -258,15 +273,10 @@ export function EditContentModal(): React.JSX.Element | null {
     setAudioPreviewOpen: setIsAudioPreviewDialogOpen,
     setImagePreviewUrl,
     setVideoPreviewUrl,
-    setAudioPreviewUrl,
     setImagePath: setImagePathFromHook,
     setVideoPath: setVideoPathFromHook,
     setAudioPath: setAudioPathFromHook,
-    resetMedia,
-  } = useContentFormMediaState();
-
-  const editingContent = contents.find((c) => c.id === editingContentId);
-  const contentType = editingContent?.content_type;
+  } = media;
 
   const handleRapidIdBlur = useCallback(() => {
     const parsed = parseInt(rapidIdInput.trim(), 10);
@@ -303,37 +313,16 @@ export function EditContentModal(): React.JSX.Element | null {
   }, [editingContent, applyFormState, clearSelectedFiles, closeAllPreviewDialogs]);
 
   const resetForm = useCallback(() => {
-    resetMedia();
-    setTextContent("");
-    setNoteText("");
-    setTagsInput("");
+    resetFormBase();
     setRapidIdInput("");
-    setUrlValue("");
     setThumbnailPath("");
     setFileTypeError("");
-  }, [resetMedia]);
+  }, [resetFormBase, setFileTypeError]);
 
   const handleClose = useCallback(() => {
     resetForm();
     closeEditContentModal();
   }, [resetForm, closeEditContentModal]);
-
-  const handleFileSelect = useCallback(
-    (kind: "image" | "video" | "audio") => (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) {
-        return;
-      }
-      const error = selectFile(kind, file);
-      if (error) {
-        e.target.value = "";
-      }
-    },
-    [selectFile],
-  );
-  const handleImageFileSelect = handleFileSelect("image");
-  const handleVideoFileSelect = handleFileSelect("video");
-  const handleAudioFileSelect = handleFileSelect("audio");
 
   const handleThumbnailSelect = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -375,20 +364,8 @@ export function EditContentModal(): React.JSX.Element | null {
       return;
     }
 
-    const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);
-
-    if (editingContent.content_type === "text" && textContent.length > MAX_TEXT_LENGTH) {
-      setShowTextTruncationWarning(true);
-      return;
-    }
-
-    if (noteText.length > MAX_TEXT_LENGTH) {
-      setShowNoteTruncationWarning(true);
-      return;
-    }
-
-    if (hasInvalidTag || parsedTags.length > MAX_TAGS_PER_CONTENT) {
-      setShowTagTruncationWarning(true);
+    const { parsedTags, isValid } = validate();
+    if (!isValid) {
       return;
     }
 
@@ -543,6 +520,7 @@ export function EditContentModal(): React.JSX.Element | null {
     isDesktopApp,
     rapidIdInput,
     isPro,
+    validate,
   ]);
 
   const displayImagePreviewSrc = resolvePreviewSource(imagePreviewUrl);
@@ -602,32 +580,13 @@ export function EditContentModal(): React.JSX.Element | null {
     }
   }, [editingContentId, isUrlValid, urlValue, t]);
 
-  let isSaveDisabled = false;
-  switch (contentType) {
-    case "text":
-      isSaveDisabled = !textContent.trim();
-      break;
-    case "image":
-      isSaveDisabled = !imagePreviewUrl;
-      break;
-    case "video":
-      isSaveDisabled = !videoPath;
-      break;
-    case "audio":
-      isSaveDisabled = !audioPath;
-      break;
-    case "url":
-      isSaveDisabled = !urlValue.trim();
-      break;
-  }
-
   return (
     <>
       <ModalTemplate
         isOpen={isEditContentModalOpen}
         onClose={handleClose}
         onConfirmShortcut={handleSave}
-        isConfirmShortcutDisabled={isSaveDisabled}
+        isConfirmShortcutDisabled={isSubmitDisabled}
         onEscapeKeyDown={(event) => {
           if (event.target === rapidIdInputRef.current) {
             event.preventDefault();
@@ -640,7 +599,7 @@ export function EditContentModal(): React.JSX.Element | null {
             <ModalButton variant="surface" onClick={handleClose}>
               {t("editContent.cancel")}
             </ModalButton>
-            <ModalButton variant="secondary" onClick={handleSave} disabled={isSaveDisabled}>
+            <ModalButton variant="secondary" onClick={handleSave} disabled={isSubmitDisabled}>
               <span>{t("editContent.save")}</span>
             </ModalButton>
           </ModalActions>

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { safeInvoke } from "../../utils/safeInvoke";
 import { useModalStore, useAppStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
 import { setSelectedContentIdInStores } from "../../store/selectedContentSync";
@@ -11,7 +11,7 @@ import { MediaContentField } from "./shared/ContentMediaFields";
 import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
 import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnail";
-import { useContentFormMediaState } from "./shared/useContentFormMediaState";
+import { useContentForm } from "./shared/useContentForm";
 import type { Content } from "../../types";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { getContents, setContentTags, updateContentThumbnail } from "../../api/tauri";
@@ -19,7 +19,6 @@ import { saveContentAudioFile, saveContentImageFile, saveContentVideoFile } from
 import { playSound } from "../../utils/sound";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
-import { parseTagsInput } from "../../utils/tags";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
 import { useNotificationStore } from "../../store";
@@ -171,17 +170,30 @@ export function CreateContentModal(): React.JSX.Element {
   };
 
   const [contentType, setContentType] = useState<"text" | "image" | "video" | "audio" | "url">("text");
-  const [textContent, setTextContent] = useState("");
-  const [noteText, setNoteText] = useState("");
-  const [tagsInput, setTagsInput] = useState("");
-  const [showTagTruncationWarning, setShowTagTruncationWarning] = useState(false);
-  const [showTextTruncationWarning, setShowTextTruncationWarning] = useState(false);
-  const [showNoteTruncationWarning, setShowNoteTruncationWarning] = useState(false);
-  const [urlValue, setUrlValue] = useState("");
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
-  const audioInputRef = useRef<HTMLInputElement>(null);
+  const {
+    textContent,
+    setTextContent,
+    noteText,
+    setNoteText,
+    tagsInput,
+    setTagsInput,
+    urlValue,
+    setUrlValue,
+    showTagTruncationWarning,
+    showTextTruncationWarning,
+    showNoteTruncationWarning,
+    fileInputRef,
+    videoInputRef,
+    audioInputRef,
+    media,
+    handleImageFileSelect,
+    handleVideoFileSelect,
+    handleAudioFileSelect,
+    validate,
+    isSubmitDisabled,
+    resetForm: resetFormBase,
+  } = useContentForm({ mode: "create", contentType });
 
   const {
     imagePreviewUrl,
@@ -197,8 +209,6 @@ export function CreateContentModal(): React.JSX.Element {
     previewVideoSrc,
     isAudioPreviewOpen: isAudioPreviewDialogOpen,
     previewAudioSrc,
-    selectFile,
-    clearAllFileInputs,
     closeImagePreview,
     closeVideoPreview,
     closeAudioPreview,
@@ -211,40 +221,17 @@ export function CreateContentModal(): React.JSX.Element {
     setImagePreviewUrl,
     setVideoPreviewUrl,
     setSelectedVideoFile,
-    resetMedia,
-  } = useContentFormMediaState();
+  } = media;
 
   const resetForm = useCallback(() => {
-    resetMedia();
+    resetFormBase();
     setContentType("text");
-    setTextContent("");
-    setNoteText("");
-    setTagsInput("");
-    clearAllFileInputs(fileInputRef, videoInputRef, audioInputRef);
-    setUrlValue("");
-  }, [resetMedia, clearAllFileInputs]);
+  }, [resetFormBase]);
 
   const handleClose = useCallback(() => {
     resetForm();
     closeCreateContentModal();
   }, [resetForm, closeCreateContentModal]);
-
-  const handleFileSelect = useCallback(
-    (kind: "image" | "video" | "audio") => (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) {
-        return;
-      }
-      const error = selectFile(kind, file);
-      if (error) {
-        e.target.value = "";
-      }
-    },
-    [selectFile],
-  );
-  const handleImageFileSelect = handleFileSelect("image");
-  const handleVideoFileSelect = handleFileSelect("video");
-  const handleAudioFileSelect = handleFileSelect("audio");
 
   useEffect(() => {
     if (previewImageSrc && previewImageSrc !== imagePreviewUrl) {
@@ -287,20 +274,8 @@ export function CreateContentModal(): React.JSX.Element {
       return;
     }
 
-    const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);
-
-    if (contentType === "text" && textContent.length > MAX_TEXT_LENGTH) {
-      setShowTextTruncationWarning(true);
-      return;
-    }
-
-    if (noteText.length > MAX_TEXT_LENGTH) {
-      setShowNoteTruncationWarning(true);
-      return;
-    }
-
-    if (hasInvalidTag || parsedTags.length > MAX_TAGS_PER_CONTENT) {
-      setShowTagTruncationWarning(true);
+    const { parsedTags, isValid } = validate();
+    if (!isValid) {
       return;
     }
 
@@ -444,12 +419,12 @@ export function CreateContentModal(): React.JSX.Element {
     contentType,
     textContent,
     noteText,
-    tagsInput,
     imagePreviewUrl,
     selectedImageFile,
     selectedVideoFile,
     selectedAudioFile,
     selectedLibraryId,
+    validate,
     getHeadInsertionPosition,
     insertContentToStores,
     setLastAddedContentId,
@@ -457,32 +432,6 @@ export function CreateContentModal(): React.JSX.Element {
     isDesktopApp,
     urlValue,
   ]);
-
-  let isSubmitDisabled = false;
-  switch (contentType) {
-    case "text":
-      isSubmitDisabled = !textContent.trim();
-      break;
-    case "image":
-      isSubmitDisabled = !imagePreviewUrl;
-      break;
-    case "video":
-      isSubmitDisabled = !selectedVideoFile;
-      break;
-    case "audio":
-      isSubmitDisabled = !selectedAudioFile;
-      break;
-    case "url": {
-      const trimmedUrl = urlValue.trim();
-      try {
-        const parsed = new URL(trimmedUrl);
-        isSubmitDisabled = parsed.protocol !== "http:" && parsed.protocol !== "https:";
-      } catch {
-        isSubmitDisabled = true;
-      }
-      break;
-    }
-  }
 
   let contentFields: React.JSX.Element;
   if (contentType === "text") {
