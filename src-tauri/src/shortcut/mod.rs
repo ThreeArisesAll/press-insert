@@ -35,7 +35,7 @@ mod tests {
     use super::foreground::update_previous_window_from_observed;
     #[cfg(not(windows))]
     use super::foreground::{has_previous_window_focus, is_focus_confirmation_supported};
-    use super::insert_flow::{activate_main_window_input_flow, build_focus_restore_plan};
+    use super::insert_flow::{activate_main_window_input_flow, build_focus_restore_plan, plan_insert_sequence, InsertStep};
     use super::types::{
         build_insert_capability_diagnostics, detect_skippable_media_payload_error,
         format_insert_sequence_part_error, get_insert_flow_thresholds,
@@ -1393,5 +1393,233 @@ mod tests {
             Ok(())
         })
         .expect("verify file-list write clears stale unicode text format");
+    }
+
+    // -----------------------------------------------------------------------
+    // plan_insert_sequence tests
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn plan_insert_sequence_empty_input() {
+        let steps = plan_insert_sequence(&[], false);
+        assert!(steps.is_empty());
+    }
+
+    #[test]
+    fn plan_insert_sequence_single_text() {
+        let parts = [InsertPart::Text("hello".to_string())];
+        let steps = plan_insert_sequence(&parts, false);
+        assert_eq!(steps.len(), 1);
+        assert_eq!(
+            steps[0],
+            InsertStep::Paste {
+                part: InsertPart::Text("hello".to_string()),
+                part_index: 1,
+            }
+        );
+    }
+
+    #[test]
+    fn plan_insert_sequence_consecutive_text_parts_are_merged() {
+        let parts = [
+            InsertPart::Text("hello".to_string()),
+            InsertPart::Text("world".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, false);
+        assert_eq!(steps.len(), 1);
+        match &steps[0] {
+            InsertStep::Paste { part, part_index } => {
+                assert_eq!(*part_index, 1);
+                match part {
+                    InsertPart::Text(merged) => assert_eq!(merged, "helloworld"),
+                    _ => panic!("expected Text part"),
+                }
+            }
+            InsertStep::Skip { .. } => panic!("expected Paste step"),
+        }
+    }
+
+    #[test]
+    fn plan_insert_sequence_consecutive_text_parts_merged_with_space() {
+        let parts = [
+            InsertPart::Text("hello".to_string()),
+            InsertPart::Text("world".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, true);
+        assert_eq!(steps.len(), 1);
+        match &steps[0] {
+            InsertStep::Paste { part, part_index } => {
+                assert_eq!(*part_index, 1);
+                match part {
+                    InsertPart::Text(merged) => assert_eq!(merged, "hello world"),
+                    _ => panic!("expected Text part"),
+                }
+            }
+            InsertStep::Skip { .. } => panic!("expected Paste step"),
+        }
+    }
+
+    #[test]
+    fn plan_insert_sequence_text_then_image_separates_steps() {
+        // Use /dev/null which exists on macOS/Linux — it won't be skipped
+        let parts = [
+            InsertPart::Text("hello".to_string()),
+            InsertPart::ImagePath("/dev/null".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, false);
+        assert_eq!(steps.len(), 2);
+        // First step: merged text
+        match &steps[0] {
+            InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 1),
+            InsertStep::Skip { .. } => panic!("expected Paste"),
+        }
+        // Second step: image
+        match &steps[1] {
+            InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 2),
+            InsertStep::Skip { .. } => panic!("expected Paste"),
+        }
+    }
+
+    #[test]
+    fn plan_insert_sequence_image_then_text_separates_steps() {
+        let parts = [
+            InsertPart::ImagePath("/dev/null".to_string()),
+            InsertPart::Text("hello".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, false);
+        assert_eq!(steps.len(), 2);
+        match &steps[0] {
+            InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 1),
+            InsertStep::Skip { .. } => panic!("expected Paste"),
+        }
+        match &steps[1] {
+            InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 2),
+            InsertStep::Skip { .. } => panic!("expected Paste"),
+        }
+    }
+
+    #[test]
+    fn plan_insert_sequence_text_image_text_produces_three_steps() {
+        let parts = [
+            InsertPart::Text("a".to_string()),
+            InsertPart::ImagePath("/dev/null".to_string()),
+            InsertPart::Text("b".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, false);
+        assert_eq!(steps.len(), 3);
+    }
+
+    #[test]
+    fn plan_insert_sequence_skips_unavailable_image() {
+        let parts = [
+            InsertPart::Text("before".to_string()),
+            InsertPart::ImagePath("/nonexistent/image.png".to_string()),
+            InsertPart::Text("after".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, false);
+        // The image path doesn't exist on disk, so detect_skippable_media_payload_error
+        // should flag it and should_skip_insert_part_copy_error should return true.
+        // Expected: [Paste(text="before"), Skip(image), Paste(text="after")]
+        assert!(steps.len() >= 2, "expected at least 2 steps, got {:?}", steps);
+        let skip_steps: Vec<&InsertStep> = steps.iter().filter(|s| matches!(s, InsertStep::Skip { .. })).collect();
+        assert!(!skip_steps.is_empty(), "expected at least one Skip step, got {:?}", steps);
+    }
+
+    #[test]
+    fn plan_insert_sequence_skips_unavailable_video() {
+        let parts = [InsertPart::VideoPath("/nonexistent/video.mp4".to_string())];
+        let steps = plan_insert_sequence(&parts, false);
+        // Video path doesn't exist on disk — should be skipped
+        assert_eq!(steps.len(), 1, "expected 1 step, got {:?}", steps);
+        match &steps[0] {
+            InsertStep::Skip { part_index } => assert_eq!(*part_index, 1),
+            InsertStep::Paste { .. } => panic!("expected Skip for unavailable video"),
+        }
+    }
+
+    #[test]
+    fn plan_insert_sequence_skips_unavailable_audio() {
+        let parts = [InsertPart::AudioPath("/nonexistent/audio.mp3".to_string())];
+        let steps = plan_insert_sequence(&parts, false);
+        assert_eq!(steps.len(), 1, "expected 1 step, got {:?}", steps);
+        match &steps[0] {
+            InsertStep::Skip { part_index } => assert_eq!(*part_index, 1),
+            InsertStep::Paste { .. } => panic!("expected Skip for unavailable audio"),
+        }
+    }
+
+    #[test]
+    fn plan_insert_sequence_all_skipped_media() {
+        let parts = [
+            InsertPart::ImagePath("/nonexistent/a.png".to_string()),
+            InsertPart::VideoPath("/nonexistent/b.mp4".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, false);
+        assert_eq!(steps.len(), 2);
+        assert!(steps.iter().all(|s| matches!(s, InsertStep::Skip { .. })));
+    }
+
+    #[test]
+    fn plan_insert_sequence_flushes_pending_text_before_skip() {
+        // Text → unavailable image: text should be flushed as a Paste step before the Skip
+        let parts = [
+            InsertPart::Text("hello".to_string()),
+            InsertPart::ImagePath("/nonexistent/img.png".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, false);
+        assert_eq!(steps.len(), 2);
+        match &steps[0] {
+            InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 1),
+            InsertStep::Skip { .. } => panic!("expected Paste for text"),
+        }
+        match &steps[1] {
+            InsertStep::Skip { part_index } => assert_eq!(*part_index, 2),
+            InsertStep::Paste { .. } => panic!("expected Skip for unavailable image"),
+        }
+    }
+
+    #[test]
+    fn plan_insert_sequence_trailing_text_is_flushed() {
+        let parts = [
+            InsertPart::ImagePath("/dev/null".to_string()),
+            InsertPart::Text("trailing".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, false);
+        assert_eq!(steps.len(), 2);
+        match &steps[1] {
+            InsertStep::Paste { part_index, part } => {
+                assert_eq!(*part_index, 2);
+                match part {
+                    InsertPart::Text(t) => assert_eq!(t, "trailing"),
+                    _ => panic!("expected Text part"),
+                }
+            }
+            InsertStep::Skip { .. } => panic!("expected Paste for trailing text"),
+        }
+    }
+
+    #[test]
+    fn plan_insert_sequence_mixed_text_image_text_with_skip() {
+        let parts = [
+            InsertPart::Text("a".to_string()),
+            InsertPart::Text("b".to_string()),
+            InsertPart::ImagePath("/nonexistent/img.png".to_string()),
+            InsertPart::Text("c".to_string()),
+        ];
+        let steps = plan_insert_sequence(&parts, false);
+        // Expected: [Paste("ab"), Skip(3), Paste("c")]
+        assert_eq!(steps.len(), 3);
+        match &steps[0] {
+            InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 1),
+            InsertStep::Skip { .. } => panic!("expected Paste"),
+        }
+        match &steps[1] {
+            InsertStep::Skip { part_index } => assert_eq!(*part_index, 3),
+            InsertStep::Paste { .. } => panic!("expected Skip"),
+        }
+        match &steps[2] {
+            InsertStep::Paste { part_index, .. } => assert_eq!(*part_index, 4),
+            InsertStep::Skip { .. } => panic!("expected Paste"),
+        }
     }
 }

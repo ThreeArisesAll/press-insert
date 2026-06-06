@@ -18,6 +18,125 @@ use crate::shortcut::types::{
 };
 use tauri::{AppHandle, Manager};
 
+// ---------------------------------------------------------------------------
+// Insert sequence planning (pure logic, no IO)
+// ---------------------------------------------------------------------------
+
+/// A single step in the planned insert sequence.
+///
+/// The planner batches consecutive text parts into a single [`InsertStep::Paste`]
+/// and replaces media parts whose payloads are unavailable with
+/// [`InsertStep::Skip`]. The executor iterates over these steps, applying
+/// inter-part delays between consecutive [`InsertStep::Paste`] steps.
+#[derive(Debug, PartialEq)]
+pub(crate) enum InsertStep {
+    /// Paste this part (may be a merged-text part or a media part).
+    Paste {
+        part: InsertPart,
+        /// 1-based index of the first original part this step covers.
+        part_index: usize,
+    },
+    /// Skip this part because its media payload is unavailable.
+    Skip {
+        /// 1-based index of the skipped part.
+        part_index: usize,
+    },
+}
+
+/// Pure-function planner for [`execute_insert_sequence`].
+///
+/// Walks `sequence_parts` and produces an ordered list of [`InsertStep`]
+/// values that describe what the executor should do:
+///
+/// - Consecutive `InsertPart::Text` parts are merged into a single
+///   `InsertStep::Paste` whose `part` is the joined text (via
+///   [`crate::pi_trigger::join_combo_text_parts`]).
+/// - Media parts whose payloads are unavailable (as determined by
+///   [`detect_skippable_media_payload_error`] and
+///   [`should_skip_insert_part_copy_error`]) become `InsertStep::Skip`.
+/// - All other parts become `InsertStep::Paste`.
+///
+/// This function has no side effects and is fully unit-testable.
+pub(crate) fn plan_insert_sequence(
+    sequence_parts: &[InsertPart],
+    auto_append_space: bool,
+) -> Vec<InsertStep> {
+    let mut steps: Vec<InsertStep> = Vec::new();
+    let mut pending_text_parts: Vec<String> = Vec::new();
+    let mut pending_text_start_index: Option<usize> = None;
+
+    let flush_pending_text = |steps: &mut Vec<InsertStep>,
+                              pending_text_parts: &mut Vec<String>,
+                              pending_text_start_index: &mut Option<usize>,
+                              auto_append_space: bool| {
+        if pending_text_parts.is_empty() {
+            return;
+        }
+        let flush_index = pending_text_start_index.unwrap_or(0);
+        let merged = crate::pi_trigger::join_combo_text_parts(pending_text_parts, auto_append_space);
+        steps.push(InsertStep::Paste {
+            part: InsertPart::Text(merged),
+            part_index: flush_index,
+        });
+        pending_text_parts.clear();
+        *pending_text_start_index = None;
+    };
+
+    for (index, part) in sequence_parts.iter().enumerate() {
+        let part_index = index + 1;
+
+        if let InsertPart::Text(text) = part {
+            if pending_text_start_index.is_none() {
+                pending_text_start_index = Some(part_index);
+            }
+            pending_text_parts.push(text.clone());
+            continue;
+        }
+
+        if let Some(error) = detect_skippable_media_payload_error(part) {
+            if should_skip_insert_part_copy_error(part, &error) {
+                flush_pending_text(
+                    &mut steps,
+                    &mut pending_text_parts,
+                    &mut pending_text_start_index,
+                    auto_append_space,
+                );
+                steps.push(InsertStep::Skip { part_index });
+                continue;
+            }
+        }
+
+        flush_pending_text(
+            &mut steps,
+            &mut pending_text_parts,
+            &mut pending_text_start_index,
+            auto_append_space,
+        );
+        steps.push(InsertStep::Paste {
+            part: part.clone(),
+            part_index,
+        });
+    }
+
+    flush_pending_text(
+        &mut steps,
+        &mut pending_text_parts,
+        &mut pending_text_start_index,
+        auto_append_space,
+    );
+
+    steps
+}
+
+// ---------------------------------------------------------------------------
+// Window transition helpers
+// ---------------------------------------------------------------------------
+
+/// Transition the main window out of the way before an insert operation.
+///
+/// Disables always-on-top, then hides or minimizes the window depending on
+/// the current [`WindowBehaviorMode`]. Also marks the window as invisible in
+/// the global state via [`set_main_window_visibility`].
 pub(crate) fn apply_pre_insert_window_transition(
     window: &tauri::WebviewWindow,
     behavior_mode: &crate::window::WindowBehaviorMode,
@@ -59,6 +178,12 @@ pub(crate) fn apply_pre_insert_window_transition(
     set_main_window_visibility(state, false)
 }
 
+/// RAII wrapper around the window transition performed at the start of an insert.
+///
+/// On [`InsertWindowSession::begin`] the main window is hidden/minimized
+/// according to the current behavior mode. On
+/// [`InsertWindowSession::restore_if_needed`] the window is restored to its
+/// previous state (only for always-on-top mode).
 pub(crate) struct InsertWindowSession {
     behavior_mode: crate::window::WindowBehaviorMode,
     window: tauri::WebviewWindow,
@@ -108,6 +233,9 @@ impl InsertWindowSession {
     }
 }
 
+/// Result of [`prepare_main_window_insert`]: holds the window session, focus
+/// confirmation status, and timing instrumentation for the window-action and
+/// focus-restore stages.
 pub(crate) struct PreparedMainWindowInsert {
     pub window_session: InsertWindowSession,
     pub focus_confirm_supported: bool,
@@ -115,6 +243,11 @@ pub(crate) struct PreparedMainWindowInsert {
     pub focus_restore_started_at: std::time::Instant,
 }
 
+/// Activate the main-window insert flow.
+///
+/// Ensures an insert session is available, begins the session, calls
+/// `activate_window`, and marks the window as visible. If either the window
+/// activation or visibility update fails, the insert session is rolled back.
 pub(crate) fn activate_main_window_input_flow<F>(
     state: &ShortcutGlobalState,
     target: Option<crate::insert_session::InsertTargetIdentity>,
@@ -139,6 +272,10 @@ where
     Ok(())
 }
 
+/// Create an [`InsertSessionGuard`] for the main-window insert flow.
+///
+/// Derives the focus target from the previous window info (if any) and
+/// delegates to [`InsertSessionGuard::new`].
 pub(crate) fn begin_main_window_insert_guard<'a>(
     state: &'a ShortcutGlobalState,
     previous_window: &Option<ForegroundWindowInfo>,
@@ -150,6 +287,11 @@ pub(crate) fn begin_main_window_insert_guard<'a>(
     )
 }
 
+/// Full preparation for a main-window insert: hide/minimize the window, then
+/// prepare focus on the previous application window.
+///
+/// Returns a [`PreparedMainWindowInsert`] containing the window session,
+/// focus-confirmation status, and timing data.
 pub(crate) async fn prepare_main_window_insert(
     app_handle: &AppHandle,
     state: &ShortcutGlobalState,
@@ -278,6 +420,15 @@ fn resolve_insert_window_context(
     Ok((behavior_mode, window))
 }
 
+/// Determine the focus-restore plan based on insert flow kind, window behavior
+/// mode, and whether the payload includes a file.
+///
+/// - **Single insert**: no transition wait, no focus restore after transition,
+///   but optionally restores focus for file payloads.
+/// - **Combo + AlwaysOnTop**: waits after hiding, restores focus, waits for
+///   stabilization, then optionally restores focus for file payloads.
+/// - **Combo + other modes**: waits after transition without immediate focus
+///   restore, optionally restores focus for file payloads.
 pub(crate) fn build_focus_restore_plan(
     flow_kind: InsertFlowKind,
     behavior_mode: &crate::window::WindowBehaviorMode,
@@ -341,6 +492,7 @@ async fn wait_for_focus_stability(
     false
 }
 
+/// Log the elapsed time of an insert-flow stage to stderr.
 pub(crate) fn log_stage_timing(log_prefix: &str, stage_name: &str, started_at: std::time::Instant) {
     eprintln!(
         "{} Stage timing: {}_ms={}",
@@ -539,6 +691,15 @@ async fn maybe_wait_for_focus_stability_for_part(
     }
 }
 
+/// Execute an insert sequence by iterating over the planned steps.
+///
+/// Uses [`plan_insert_sequence`] to determine which parts to paste and which
+/// to skip, then performs the actual clipboard copy and paste simulation for
+/// each paste step. Consecutive text parts are batched into a single clipboard
+/// write. Inter-part delays are applied between paste steps.
+///
+/// Returns `None` on success, or `Some(error_message)` if a clipboard or paste
+/// operation fails.
 pub async fn execute_insert_sequence(
     sequence_parts: &[InsertPart],
     app_handle: &AppHandle,
@@ -548,104 +709,46 @@ pub async fn execute_insert_sequence(
     focus_confirm_supported: bool,
     auto_append_space: bool,
 ) -> Option<String> {
+    let steps = plan_insert_sequence(sequence_parts, auto_append_space);
     let mut pasted_parts = 0usize;
     let mut skipped_parts = 0usize;
-    let mut pending_text_parts: Vec<String> = Vec::new();
-    let mut pending_text_start_index: Option<usize> = None;
 
-    for (index, part) in sequence_parts.iter().enumerate() {
-        let part_index = index + 1;
-
-        if let InsertPart::Text(text) = part {
-            if pending_text_start_index.is_none() {
-                pending_text_start_index = Some(part_index);
-            }
-            pending_text_parts.push(text.clone());
-            continue;
-        }
-
-        if let Some(error) = detect_skippable_media_payload_error(part) {
-            if should_skip_insert_part_copy_error(part, &error) {
+    for (step_index, step) in steps.iter().enumerate() {
+        match step {
+            InsertStep::Skip { part_index } => {
                 skipped_parts += 1;
                 eprintln!(
-                    "{} Skipping {} {} due to unavailable media payload: {}",
-                    log_prefix, error_part_label, part_index, error
+                    "{} Skipping {} {} due to unavailable media payload",
+                    log_prefix, error_part_label, part_index
                 );
-                continue;
+            }
+            InsertStep::Paste { part, part_index } => {
+                if let Err(error) = paste_sequence_part(
+                    part,
+                    app_handle,
+                    state,
+                    log_prefix,
+                    error_part_label,
+                    *part_index,
+                    focus_confirm_supported,
+                )
+                .await
+                {
+                    return Some(error);
+                }
+                pasted_parts += 1;
+
+                if step_index + 1 < steps.len() {
+                    let inter_part_delay_ms = if part.is_file() {
+                        INTER_PART_FILE_DELAY_MS
+                    } else {
+                        INTER_PART_TEXT_DELAY_MS
+                    };
+                    tokio::time::sleep(tokio::time::Duration::from_millis(inter_part_delay_ms))
+                        .await;
+                }
             }
         }
-
-        if !pending_text_parts.is_empty() {
-            let flush_index = pending_text_start_index.unwrap_or(part_index);
-            let pending_text_part = InsertPart::Text(crate::pi_trigger::join_combo_text_parts(
-                &pending_text_parts,
-                auto_append_space,
-            ));
-            if let Err(error) = paste_sequence_part(
-                &pending_text_part,
-                app_handle,
-                state,
-                log_prefix,
-                error_part_label,
-                flush_index,
-                focus_confirm_supported,
-            )
-            .await
-            {
-                return Some(error);
-            }
-            pasted_parts += 1;
-            pending_text_parts.clear();
-            pending_text_start_index = None;
-
-            tokio::time::sleep(tokio::time::Duration::from_millis(INTER_PART_TEXT_DELAY_MS)).await;
-        }
-
-        if let Err(error) = paste_sequence_part(
-            part,
-            app_handle,
-            state,
-            log_prefix,
-            error_part_label,
-            part_index,
-            focus_confirm_supported,
-        )
-        .await
-        {
-            return Some(error);
-        }
-        pasted_parts += 1;
-
-        if part_index < sequence_parts.len() {
-            let inter_part_delay_ms = if part.is_file() {
-                INTER_PART_FILE_DELAY_MS
-            } else {
-                INTER_PART_TEXT_DELAY_MS
-            };
-            tokio::time::sleep(tokio::time::Duration::from_millis(inter_part_delay_ms)).await;
-        }
-    }
-
-    if !pending_text_parts.is_empty() {
-        let flush_index = pending_text_start_index.unwrap_or(sequence_parts.len());
-        let pending_text_part = InsertPart::Text(crate::pi_trigger::join_combo_text_parts(
-            &pending_text_parts,
-            auto_append_space,
-        ));
-        if let Err(error) = paste_sequence_part(
-            &pending_text_part,
-            app_handle,
-            state,
-            log_prefix,
-            error_part_label,
-            flush_index,
-            focus_confirm_supported,
-        )
-        .await
-        {
-            return Some(error);
-        }
-        pasted_parts += 1;
     }
 
     if pasted_parts == 0 && skipped_parts > 0 {
