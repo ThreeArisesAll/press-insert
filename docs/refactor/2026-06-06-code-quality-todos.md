@@ -36,7 +36,7 @@
   - handleMiddleClickInsert ~30 行
 - **方案：** 提取 `useContentListActions` 自定义 hook，封装 star toggle、swap、keyboard navigation、middle click 等共享逻辑。hook 接收内容列表数据和回调作为参数，返回处理函数和 swap 状态。两个组件分别调用该 hook，仅保留各自独有的渲染和布局逻辑。
 
-### [ ] 任务 3：修复生产代码中的 `unwrap()` 调用
+### [x] 任务 3：修复生产代码中的 `unwrap()` 调用
 
 - **模块：** `src-tauri/src/clipboard/` + `src-tauri/src/`
 - **代码位置：**

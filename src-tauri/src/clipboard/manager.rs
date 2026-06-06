@@ -187,15 +187,13 @@ impl ClipboardManager {
         }
 
         let text_candidate = ctx.get_text().ok();
-        if text_candidate
-            .as_ref()
-            .is_some_and(|t| !t.trim().is_empty())
-        {
-            let text = text_candidate.unwrap();
-            if is_url_text(&text) {
-                return Some(ClipboardContent::Url(text));
+        if let Some(ref text) = text_candidate {
+            if !text.trim().is_empty() {
+                if is_url_text(text) {
+                    return Some(ClipboardContent::Url(text.clone()));
+                }
+                return Some(ClipboardContent::Text(text.clone()));
             }
-            return Some(ClipboardContent::Text(text));
         }
 
         let arboard_image_candidate = ctx

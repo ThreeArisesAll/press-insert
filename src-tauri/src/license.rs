@@ -805,11 +805,13 @@ pub async fn validate_license_command(
         Err(_) => {
             // Network or transport failure: update failure counter then fallback offline.
             record_validation_failure(&mut state);
-            crate::database::with_database(&app_handle, |db| {
-                db.record_license_validation_failure(state.last_failure_at.unwrap())
-                    .map(|_| ())
-                    .map_err(|error| error.to_string())
-            })?;
+            if let Some(failure_at) = state.last_failure_at {
+                crate::database::with_database(&app_handle, |db| {
+                    db.record_license_validation_failure(failure_at)
+                        .map(|_| ())
+                        .map_err(|error| error.to_string())
+                })?;
+            }
 
             match validate_license_offline(stored_machine_code.as_deref(), &machine_code, &state) {
                 Ok(result) => Ok(result),
