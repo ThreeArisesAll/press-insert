@@ -1,0 +1,25 @@
+pub(crate) const FREE_CUSTOM_LIBRARY_LIMIT: i64 = 1;
+pub(crate) const CONTENT_IMAGE_DIR_NAME: &str = "content_images";
+pub(crate) const CONTENT_VIDEO_DIR_NAME: &str = "content_videos";
+pub(crate) const CONTENT_AUDIO_DIR_NAME: &str = "content_audios";
+pub(crate) const PAGE_THUMBNAILS_DIR_NAME: &str = "page_thumbnails";
+pub(crate) const DEFAULT_CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
+pub(crate) const DEFAULT_CLIPBOARD_LIBRARY_TYPE: &str = "clipboard";
+pub(crate) const LIBRARY_TYPE_CUSTOM: &str = "custom";
+pub(crate) const MAX_LIBRARY_CONTENT_ITEMS: usize = 1000;
+pub(crate) static CONTENT_IMAGE_FILE_COUNTER: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+pub(crate) const SQLITE_BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+pub(crate) const CURRENT_SCHEMA_VERSION: i64 = 10;
+pub(crate) const SCHEMA_META_KEY_VERSION: &str = "schema_version";
+pub(crate) const MAX_IMAGE_DATA_URL_FILE_BYTES: u64 = 64 * 1024 * 1024;
+pub(crate) const MAX_THUMBNAIL_FILE_BYTES: u64 = 4 * 1024 * 1024; // 4MB max for thumbnails
+pub(crate) const THUMBNAIL_MAX_WIDTH: u32 = 640;
+pub(crate) const THUMBNAIL_MAX_HEIGHT: u32 = 400;
+pub(crate) const THUMBNAIL_JPEG_QUALITY: u8 = 80;
+pub(crate) const MAX_VIDEO_FILE_BYTES: u64 = 1024 * 1024 * 1024;
+pub(crate) const MAX_AUDIO_FILE_BYTES: u64 = 256 * 1024 * 1024;
+pub(crate) const MAX_LIBRARY_NAME: usize = 100;
+pub(crate) const MAX_TEXT_LENGTH: usize = 256 * 1024;
+pub(crate) const MAX_TAGS_PER_CONTENT: usize = 24;
+pub(crate) const MAX_TAG_LENGTH: usize = 1024;

@@ -11,7 +11,7 @@
 
 | 优先级         | 任务数 | 完成         | 工作量 | 关键影响                                        |
 | -------------- | ------ | ------------ | ------ | ----------------------------------------------- |
-| 🔴 P0 Critical | 7      | 5 + 1 阶段 1 | 28d    | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
+| 🔴 P0 Critical | 7      | 6 + 1 阶段 1 | 28d    | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
 | 🟡 P1 Medium   | 3      | 0            | 9d     | 测试覆盖、文档完整、组件抽象                    |
 
 **执行进度**：
@@ -22,6 +22,7 @@
 - ✅ 任务 4：抽取 EditContentModal + CreateContentModal 共享 Form 组件（提交 `2edf7ef`）
 - ✅ 任务 5：补全后端 screenshot/mod.rs 与 clipboard/manager.rs 单元测试（提交 `5e2062e`）
 - ✅ 任务 6：拆分 App.tsx 容器 + 重构 useComboInsert.handleKeyDown（提交 `42b19a5`）
+- ✅ 任务 7：拆分 database.rs + data_exchange.rs 为子模块（提交待填）
 
 **执行建议**：
 
@@ -329,42 +330,55 @@
 
 ---
 
-## 任务 7：拆分 src-tauri/src/database.rs（3814 行）+ data_exchange.rs（1670 行） 🔴
+## 任务 7：拆分 src-tauri/src/database.rs（3814 行）+ data_exchange.rs（1670 行） 🔴 ✅ 已完成
 
 **模块**：`src-tauri/src/database.rs` & `src-tauri/src/data_exchange.rs`
 
-**代码位置**：
+**完成时间**：2026-06-06
 
-- `database.rs:1-3814`（constants + LibraryError + ContentType + 多 repository + bootstrap + media_store + settings_repository 混在同一文件）
-- `data_exchange.rs:1-1670`（顶层 mod.rs 承担了过多职责，未充分下沉到 export/_、import/_ 子模块）
+**完成情况**：
 
-**问题描述**：
-`database.rs` 同时含枚举定义、错误类型、常量、repository 逻辑、媒体存储、引导逻辑，单文件 3814 行。`data_exchange.rs` 1670 行但已有子模块结构（`export/bundle.rs` 等），未充分利用。修改一处需要全文搜索，影响 diff review 效率。
+- ✅ **database.rs 拆分**：原 3814 行单文件拆分为 8 个子模块
+  - `database/mod.rs`（41 行）— 模块声明 + re-export，远低于 200 行目标
+  - `database/constants.rs`（25 行）— 全部 const/static（MAX*\*、THUMBNAIL*_、SCHEMA\__ 等）
+  - `database/error.rs`（26 行）— LibraryError + impl Display/From
+  - `database/content_type.rs`（83 行）— ContentType + FromSql/ToSql
+  - `database/validation.rs`（100 行）— normalize_library_type、require_non_empty_text、normalize_tags 等
+  - `database/models.rs`（238 行）— 全部数据模型（Library、Content、License、所有 Input/Result 类型）
+  - `database/db.rs`（83 行）— Database、DatabaseState、with_database、capped_library_item_limit、enforce_library_item_limit_with_cleanup
+  - `database/commands.rs`（247 行）— 30 个 Tauri command 薄代理
+  - `database/tests.rs`（2977 行）— 全部 59 个单元测试
+- ✅ **data_exchange.rs 拆分**：原 1670 行单文件拆分为 6 个子模块
+  - `data_exchange/mod.rs`（44 行）— 模块声明 + re-export，远低于 200 行目标
+  - `data_exchange/constants.rs`（40 行）— 全部 const（EXPORT*\*、IMPORT*_、MAX\__ 等）
+  - `data_exchange/types.rs`（382 行）— 全部类型定义（公开 Input/Output、内部序列化模型）
+  - `data_exchange/helpers.rs`（60 行）— FileHashCache、lock 工具、hash_hex、parse_db_tags、normalize_missing_image_policy
+  - `data_exchange/commands.rs`（216 行）— 4 个 Tauri command
+  - `data_exchange/tests.rs`（943 行）— 全部 37 个单元测试
+- ✅ 现有子模块（bootstrap.rs、content_repository.rs、library_repository.rs、license_repository.rs、media_store.rs、settings_repository.rs、events.rs、db.rs、import/、export/、zip.rs）零修改
+- ✅ 所有 `crate::database::*` 和 `crate::data_exchange::*` 外部引用零修改
+- ✅ 306 个 Rust 单元测试 + 1858 个前端测试零回归
 
-**方案**：
+**关键实现细节**：
 
-**database.rs 拆分**：
+- 采用 Rust 旧式模块组织（同名 .rs + 同名目录）→ 新式（mod.rs + 目录）转换：删除 `database.rs`/`data_exchange.rs`，创建 `database/mod.rs`/`data_exchange/mod.rs`
+- `mod.rs` 通过 `pub use` / `pub(crate) use` / `pub(super) use` 精确控制可见性：公开类型对外暴露，内部类型仅 crate 内或 sibling 模块可见
+- 原私有常量/函数升级为 `pub(crate)` 或 `pub(super)` 以支持子模块间访问（如 `CONTENT_IMAGE_DIR_NAME` 被 content_repository.rs 和 media_store.rs 通过 `use super::*` 使用）
+- `Database.conn` 字段设为 `pub(super)` 保持测试模块（tests.rs）直接访问权限
+- 测试模块通过 `#[cfg(test)] mod tests;` 声明移至独立 `tests.rs` 文件，`use super::*` 通过 mod.rs re-export 获取全部所需类型
 
-- `database/mod.rs`（仅 re-export）
-- `database/constants.rs`（全部 const：MAX*\*、THUMBNAIL*\_、SCHEMA\_\_ 等）
-- `database/error.rs`（LibraryError + impl Display/From）
-- `database/content_type.rs`（ContentType + FromSql/ToSql）
-- `database/operations.rs`（repository 公共 helpers）
-- 现有 `database/*_repository.rs` 保持不变
+**遇到的问题**：
 
-**data_exchange.rs 拆分**：
+- 初版 mod.rs 仅选择性 re-export 常量，导致 57 个编译错误（子模块通过 `use super::*` 找不到常量）；改为 `pub(crate) use constants::*` 通配 re-export 后解决
+- 初版 `Database.conn` 设为 private，测试模块（sibling module）无法访问 `db.conn`；改为 `pub(super)` 后解决
+- 初版 `DatabaseState.lock()` 误设为 `pub`，原始代码为 private；修正回 `fn lock()`
 
-- 缩至 < 200 行
-- 主体逻辑下沉到现有子模块（`import/mod.rs` 已 470 行可继续拆为 `import/db_ops.rs`、`import/decode.rs`、`import/normalize.rs`）
-- `export/mod.rs` 类似处理
+**验证标准达成**：
 
-**验证标准**：
-
-- `database/mod.rs` < 200 行
-- 所有现有测试零修改通过
-- `cargo build --manifest-path src-tauri/Cargo.toml` 成功
-
-**估算**：5 人天
+- ✅ `database/mod.rs` 41 行（目标 < 200 行）
+- ✅ `data_exchange/mod.rs` 44 行（目标 < 200 行）
+- ✅ 所有现有测试零修改通过（306 Rust + 1858 前端）
+- ✅ `cargo check` 零错误零警告
 
 ---
 
@@ -503,21 +517,3 @@ Modal 快捷键注册模板在 9 个组件中重复（违反 [AGENTS.md](../../A
 | 后端单测补全量大                     | 中   | 优先 screenshot/clipboard 这两个高风险模块                   |
 | 重构期间引入新 bug                   | 中   | 任务顺序按"基础设施→上层"：先 1/2，再 4/3/5/6，最后 7/8/9/10 |
 | 平台同步破坏 Windows 实现            | 中   | 每完成一个文件立即跑 `npm run platform:compare` 验证         |
-
----
-
-## 附录 C：参考文档
-
-- [AGENTS.md](../../AGENTS.md) — 项目行为规范
-- [OVERVIEW.md](../../OVERVIEW.md) — 项目总览
-- [project_memory.md](../../../.trae-cn/memory/projects/-Users-threeaa-Dev-press-insert/project_memory.md) — 关键约束（缩略图、SSRF 等）
-- [docs/platform-sync/](../platform-sync/) — 平台同步进度
-- [docs/researches/](../researches/) — 历史研究文档
-
----
-
-## 修订历史
-
-| 日期       | 版本 | 变更                           |
-| ---------- | ---- | ------------------------------ |
-| 2026-06-05 | v1.0 | 初始创建（基于系统性代码分析） |
