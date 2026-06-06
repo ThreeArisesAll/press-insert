@@ -4,6 +4,30 @@ use rusqlite::OptionalExtension;
 use std::fs;
 use std::path::PathBuf;
 
+fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
+    Ok(Content {
+        id: row.get(0)?,
+        rapid_id: row.get(1)?,
+        library_id: row.get(2)?,
+        content_type: row.get(3)?,
+        text_value: row.get(4)?,
+        image_path: row.get(5)?,
+        video_path: row.get(6)?,
+        audio_path: row.get(7)?,
+        note_text: row.get(8)?,
+        tags: parse_tags_json(
+            &row.get::<_, Option<String>>(9)?
+                .unwrap_or_else(|| "[]".to_string()),
+        ),
+        is_starred: row.get::<_, i32>(10)? == 1,
+        position: row.get(11)?,
+        created_at: row.get(12)?,
+        updated_at: row.get(13)?,
+        url_value: row.get(14)?,
+        thumbnail_path: row.get(15)?,
+    })
+}
+
 impl Database {
     pub fn create_content(&self, input: CreateContentInput) -> SqliteResult<Content> {
         let normalized_content_type = ContentType::from_str(&input.content_type)
@@ -166,29 +190,7 @@ impl Database {
              ORDER BY position ASC, id ASC",
         )?;
 
-        let contents = stmt.query_map(params![library_id], |row| {
-            Ok(Content {
-                id: row.get(0)?,
-                rapid_id: row.get(1)?,
-                library_id: row.get(2)?,
-                content_type: row.get(3)?,
-                text_value: row.get(4)?,
-                image_path: row.get(5)?,
-                video_path: row.get(6)?,
-                audio_path: row.get(7)?,
-                note_text: row.get(8)?,
-                tags: parse_tags_json(
-                    &row.get::<_, Option<String>>(9)?
-                        .unwrap_or_else(|| "[]".to_string()),
-                ),
-                is_starred: row.get::<_, i32>(10)? == 1,
-                position: row.get(11)?,
-                created_at: row.get(12)?,
-                updated_at: row.get(13)?,
-                url_value: row.get(14)?,
-                thumbnail_path: row.get(15)?,
-            })
-        })?;
+        let contents = stmt.query_map(params![library_id], |row| row_to_content(row))?;
 
         contents.collect()
     }
@@ -534,29 +536,7 @@ impl Database {
             placeholders
         );
         let mut stmt = self.conn.prepare(&sql)?;
-        let contents = stmt.query_map(params_from_iter(library_ids.iter().copied()), |row| {
-            Ok(Content {
-                id: row.get(0)?,
-                rapid_id: row.get(1)?,
-                library_id: row.get(2)?,
-                content_type: row.get(3)?,
-                text_value: row.get(4)?,
-                image_path: row.get(5)?,
-                video_path: row.get(6)?,
-                audio_path: row.get(7)?,
-                note_text: row.get(8)?,
-                tags: parse_tags_json(
-                    &row.get::<_, Option<String>>(9)?
-                        .unwrap_or_else(|| "[]".to_string()),
-                ),
-                is_starred: row.get::<_, i32>(10)? == 1,
-                position: row.get(11)?,
-                created_at: row.get(12)?,
-                updated_at: row.get(13)?,
-                url_value: row.get(14)?,
-                thumbnail_path: row.get(15)?,
-            })
-        })?;
+        let contents = stmt.query_map(params_from_iter(library_ids.iter().copied()), |row| row_to_content(row))?;
 
         contents.collect()
     }
@@ -575,29 +555,7 @@ impl Database {
             placeholders
         );
         let mut stmt = self.conn.prepare(&sql)?;
-        let contents = stmt.query_map(params_from_iter(rapid_ids.iter().copied()), |row| {
-            Ok(Content {
-                id: row.get(0)?,
-                rapid_id: row.get(1)?,
-                library_id: row.get(2)?,
-                content_type: row.get(3)?,
-                text_value: row.get(4)?,
-                image_path: row.get(5)?,
-                video_path: row.get(6)?,
-                audio_path: row.get(7)?,
-                note_text: row.get(8)?,
-                tags: parse_tags_json(
-                    &row.get::<_, Option<String>>(9)?
-                        .unwrap_or_else(|| "[]".to_string()),
-                ),
-                is_starred: row.get::<_, i32>(10)? == 1,
-                position: row.get(11)?,
-                created_at: row.get(12)?,
-                updated_at: row.get(13)?,
-                url_value: row.get(14)?,
-                thumbnail_path: row.get(15)?,
-            })
-        })?;
+        let contents = stmt.query_map(params_from_iter(rapid_ids.iter().copied()), |row| row_to_content(row))?;
 
         contents.collect()
     }
@@ -613,27 +571,7 @@ impl Database {
         )?;
         let mut rows = stmt.query(params![library_id, ContentType::Url, url_value])?;
         match rows.next()? {
-            Some(row) => Ok(Some(Content {
-                id: row.get(0)?,
-                rapid_id: row.get(1)?,
-                library_id: row.get(2)?,
-                content_type: row.get(3)?,
-                text_value: row.get(4)?,
-                image_path: row.get(5)?,
-                video_path: row.get(6)?,
-                audio_path: row.get(7)?,
-                note_text: row.get(8)?,
-                tags: parse_tags_json(
-                    &row.get::<_, Option<String>>(9)?
-                        .unwrap_or_else(|| "[]".to_string()),
-                ),
-                is_starred: row.get::<_, i32>(10)? == 1,
-                position: row.get(11)?,
-                created_at: row.get(12)?,
-                updated_at: row.get(13)?,
-                url_value: row.get(14)?,
-                thumbnail_path: row.get(15)?,
-            })),
+            Some(row) => Ok(Some(row_to_content(row)?)),
             None => Ok(None),
         }
     }
@@ -643,29 +581,7 @@ impl Database {
             "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
              FROM contents WHERE id = ?1",
             params![id],
-            |row| {
-                Ok(Content {
-                    id: row.get(0)?,
-                    rapid_id: row.get(1)?,
-                    library_id: row.get(2)?,
-                    content_type: row.get(3)?,
-                    text_value: row.get(4)?,
-                    image_path: row.get(5)?,
-                    video_path: row.get(6)?,
-                    audio_path: row.get(7)?,
-                    note_text: row.get(8)?,
-                    tags: parse_tags_json(
-                        &row.get::<_, Option<String>>(9)?
-                            .unwrap_or_else(|| "[]".to_string()),
-                    ),
-                    is_starred: row.get::<_, i32>(10)? == 1,
-                    position: row.get(11)?,
-                    created_at: row.get(12)?,
-                    updated_at: row.get(13)?,
-                    url_value: row.get(14)?,
-                    thumbnail_path: row.get(15)?,
-                })
-            },
+            |row| row_to_content(row),
         )
     }
 
@@ -916,29 +832,7 @@ impl Database {
              ORDER BY position",
         )?;
 
-        let contents = stmt.query_map(params![library_id], |row| {
-            Ok(Content {
-                id: row.get(0)?,
-                rapid_id: row.get(1)?,
-                library_id: row.get(2)?,
-                content_type: row.get(3)?,
-                text_value: row.get(4)?,
-                image_path: row.get(5)?,
-                video_path: row.get(6)?,
-                audio_path: row.get(7)?,
-                note_text: row.get(8)?,
-                tags: parse_tags_json(
-                    &row.get::<_, Option<String>>(9)?
-                        .unwrap_or_else(|| "[]".to_string()),
-                ),
-                is_starred: row.get::<_, i32>(10)? == 1,
-                position: row.get(11)?,
-                created_at: row.get(12)?,
-                updated_at: row.get(13)?,
-                url_value: row.get(14)?,
-                thumbnail_path: row.get(15)?,
-            })
-        })?;
+        let contents = stmt.query_map(params![library_id], |row| row_to_content(row))?;
 
         contents.collect()
     }
@@ -1490,29 +1384,7 @@ impl Database {
                 "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
                  FROM contents WHERE id = ?1",
                 params![new_content_id],
-                |row| {
-                    Ok(Content {
-                        id: row.get(0)?,
-                        rapid_id: row.get(1)?,
-                        library_id: row.get(2)?,
-                        content_type: row.get(3)?,
-                        text_value: row.get(4)?,
-                        image_path: row.get(5)?,
-                        video_path: row.get(6)?,
-                        audio_path: row.get(7)?,
-                        note_text: row.get(8)?,
-                        tags: parse_tags_json(
-                            &row.get::<_, Option<String>>(9)?
-                                .unwrap_or_else(|| "[]".to_string()),
-                        ),
-                        is_starred: row.get::<_, i32>(10)? == 1,
-                        position: row.get(11)?,
-                        created_at: row.get(12)?,
-                        updated_at: row.get(13)?,
-                        url_value: row.get(14)?,
-                        thumbnail_path: row.get(15)?,
-                    })
-                },
+                |row| row_to_content(row),
             )?;
 
             tx.commit()?;

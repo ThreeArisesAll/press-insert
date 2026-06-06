@@ -7,7 +7,7 @@
 
 ## P0 — 立即着手
 
-### [ ] 任务 1：提取 Content 行映射辅助函数 `row_to_content()`
+### [x] 任务 1：提取 Content 行映射辅助函数 `row_to_content()`
 
 - **模块：** `src-tauri/src/database/`
 - **代码位置：** `src-tauri/src/database/content_repository.rs`，以下 7 处函数中存在完全相同的 16 字段手动 `row.get(N)?` + `parse_tags_json` + `is_starred` 转换逻辑：
