@@ -3,32 +3,42 @@ import { fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { MoveContentModal } from "../components/modals/MoveContentModal";
 import type { Content, Library } from "../types";
 
-const closeMoveContentModal = vi.fn();
-
-const mockModalState = {
-  isMoveContentModalOpen: true,
-  closeMoveContentModal,
-  movingContentId: 1,
-  movingContentIds: [1],
-};
-
-const mockContentState: { contents: Content[] } = { contents: [] };
-
-const mockAppState: { libraries: Library[] } = { libraries: [] };
-
-const mockLibraryState: { libraries: Library[] } = { libraries: [] };
+const { closeMoveContentModal, mockModalState, mockContentState, mockAppState, mockLibraryState } = vi.hoisted(() => {
+  const closeMoveContentModal = vi.fn();
+  return {
+    closeMoveContentModal,
+    mockModalState: {
+      isMoveContentModalOpen: true as boolean,
+      closeMoveContentModal,
+      movingContentId: 1 as number | null,
+      movingContentIds: [1] as number[],
+    },
+    mockContentState: { contents: [] as Content[] },
+    mockAppState: { libraries: [] as Library[] },
+    mockLibraryState: { libraries: [] as Library[] },
+  };
+});
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
-  useContentStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) => {
-    return selector ? selector(mockContentState) : mockContentState;
-  }),
-  useAppStore: vi.fn((selector?: (state: typeof mockAppState) => unknown) => {
-    return selector ? selector(mockAppState) : mockAppState;
-  }),
-  useLibraryStore: vi.fn((selector?: (state: typeof mockLibraryState) => unknown) => {
-    return selector ? selector(mockLibraryState) : mockLibraryState;
-  }),
+  useContentDataStore: Object.assign(
+    vi.fn((selector?: (state: typeof mockContentState) => unknown) => {
+      return selector ? selector(mockContentState) : mockContentState;
+    }),
+    { getState: () => mockContentState, subscribe: vi.fn() },
+  ),
+  useAppStore: Object.assign(
+    vi.fn((selector?: (state: typeof mockAppState) => unknown) => {
+      return selector ? selector(mockAppState) : mockAppState;
+    }),
+    { getState: () => mockAppState, subscribe: vi.fn() },
+  ),
+  useLibraryStore: Object.assign(
+    vi.fn((selector?: (state: typeof mockLibraryState) => unknown) => {
+      return selector ? selector(mockLibraryState) : mockLibraryState;
+    }),
+    { getState: () => mockLibraryState, subscribe: vi.fn() },
+  ),
 }));
 
 vi.mock("../utils/imageSrc", () => ({ resolveImageSrc: (path: string) => `resolved:${path}` }));

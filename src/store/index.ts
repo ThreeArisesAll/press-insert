@@ -1,5 +1,3 @@
-export { useContentStore } from "./useContentStore";
-export { useLibraryStore } from "./useContentStore";
 export { moveContentBetweenLibraries } from "./useContentStore";
 export { moveContentsBetweenLibraries } from "./useContentStore";
 export type { MoveState } from "./useContentStore";
@@ -12,14 +10,8 @@ export { useTemplateVariablesStore } from "./useTemplateVariablesStore";
 export { useSelectionStore } from "./useSelectionStore";
 export type { SelectionScope } from "./useSelectionStore";
 
-// Domain-specific stores (split out of the legacy useAppStore). New code
-// should import these directly instead of going through the facade.
-//
-// NOTE: `useLibraryStore` is intentionally NOT re-exported from `./useLibraryStore`
-// here because `useContentStore` already exports a compatibility wrapper with
-// the same name. Import the new store via the deep path
-// (`../store/useLibraryStore`) until the compat layer is removed in task 3.
-export { useLibraries, useLibraryActions } from "./useLibraryStore";
+// Domain-specific stores (split out of the legacy useAppStore).
+export { useLibraryStore, useLibraries, useLibraryActions } from "./useLibraryStore";
 export type { LibraryStoreState } from "./useLibraryStore";
 export { useContentDataStore, useContents, useContentActions } from "./useContentDataStore";
 export type { ContentDataStoreState } from "./useContentDataStore";

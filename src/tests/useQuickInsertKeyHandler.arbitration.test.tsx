@@ -19,7 +19,7 @@ import { useComboInsert } from "../hooks/useComboInsert";
 import { useQuickInsert } from "../hooks/useQuickInsert";
 import { useAppStore } from "../store/useAppStore";
 import { useComboStore } from "../store/useComboStore";
-import { useContentStore } from "../store/useContentStore";
+import { useContentDataStore } from "../store/useContentDataStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import type { Content } from "../types";
 
@@ -58,7 +58,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
       useAppStore
         .getState()
         .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
-      useContentStore.getState().setSelectedContentId(1);
+      useContentDataStore.getState().setSelectedContentId(1);
       useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
     });
@@ -81,7 +81,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     renderHook(() => useQuickInsertKeyHandler());
 
     act(() => {
-      useContentStore.getState().setSelectedContentId(null);
+      useContentDataStore.getState().setSelectedContentId(null);
     });
 
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
@@ -268,7 +268,7 @@ describe("quick insert vs combo insert priority", () => {
       useAppStore
         .getState()
         .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
-      useContentStore.getState().setSelectedContentId(null);
+      useContentDataStore.getState().setSelectedContentId(null);
       useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
     });
@@ -321,7 +321,7 @@ describe("defaultPrevented handoff", () => {
       useAppStore
         .getState()
         .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
-      useContentStore.getState().setSelectedContentId(1);
+      useContentDataStore.getState().setSelectedContentId(1);
       useSelectionStore.getState().clearSelection();
     });
   });

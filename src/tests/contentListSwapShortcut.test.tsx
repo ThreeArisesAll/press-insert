@@ -16,7 +16,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ContentList } from "../components/ContentList";
 import { SearchResultsList } from "../components/SearchResultsList";
 import { useAppStore } from "../store/useAppStore";
-import { useContentStore, useContentUiStore } from "../store/useContentStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
@@ -116,7 +117,7 @@ function createContent(overrides: Partial<Content> = {}): Content {
 
 function seedStores(contents: Content[]) {
   useAppStore.setState({ contents, selectedContentId: null, inputMode: "normal" });
-  useContentStore.setState({ contents, selectedContentId: null });
+  useContentDataStore.setState({ contents, selectedContentId: null });
   useSelectionStore.getState().clearSelection();
   useContentUiStore.getState().clearSharedSwapContentIds();
   useModalStore.getState().closeAllModals();

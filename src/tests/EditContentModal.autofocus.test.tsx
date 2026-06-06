@@ -37,7 +37,7 @@ vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false })
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
-  useContentStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
+  useContentDataStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
     selector ? selector(contentStoreState) : contentStoreState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>

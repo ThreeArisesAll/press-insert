@@ -13,12 +13,8 @@ const mockModalState = { isCreateContentModalOpen: true, closeCreateContentModal
 
 const mockLibraryState = { selectedLibraryId: 1 };
 
-const mockContentState = {
-  contents: [],
-  createContent: addToContentStore,
-  setLastAddedContentId,
-  setSelectedContentId,
-};
+const mockContentDataState = { contents: [], createContent: addToContentStore, setSelectedContentId };
+const mockContentUiState = { setLastAddedContentId };
 
 const mockAppState = { createContent: addToAppStore };
 
@@ -26,14 +22,17 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
-  useLibraryStore: vi.fn((selector?: (state: typeof mockLibraryState) => unknown) =>
-    selector ? selector(mockLibraryState) : mockLibraryState,
+  useContentDataStore: vi.fn((selector?: (state: typeof mockContentDataState) => unknown) =>
+    selector ? selector(mockContentDataState) : mockContentDataState,
   ),
-  useContentStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
-    selector ? selector(mockContentState) : mockContentState,
+  useContentUiStore: vi.fn((selector?: (state: typeof mockContentUiState) => unknown) =>
+    selector ? selector(mockContentUiState) : mockContentUiState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof mockAppState) => unknown) =>
     selector ? selector(mockAppState) : mockAppState,
+  ),
+  useLibraryStore: vi.fn((selector?: (state: typeof mockLibraryState) => unknown) =>
+    selector ? selector(mockLibraryState) : mockLibraryState,
   ),
 }));
 
@@ -42,7 +41,7 @@ describe("CreateContentModal image preview switching", () => {
     vi.clearAllMocks();
     mockModalState.isCreateContentModalOpen = true;
     mockLibraryState.selectedLibraryId = 1;
-    mockContentState.contents = [];
+    mockContentDataState.contents = [];
 
     vi.spyOn(URL, "createObjectURL").mockImplementation((file: File | Blob) => {
       return `blob:${(file as File).name ?? "preview"}`;

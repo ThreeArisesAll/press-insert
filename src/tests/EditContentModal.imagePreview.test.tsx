@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { EditContentModal } from "../components/modals/EditContentModal";
@@ -63,7 +63,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path:
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
-  useContentStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
+  useContentDataStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
     selector ? selector(mockContentState) : mockContentState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof mockAppState) => unknown) =>

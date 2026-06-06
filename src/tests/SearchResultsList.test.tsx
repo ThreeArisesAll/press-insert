@@ -10,7 +10,7 @@ import type { Content } from "../types";
 import { createTestContent as createContent } from "./helpers/searchTestData";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
 import { filterContentsForSearch } from "../utils/contentSearch";
-import { useAppStore, useContentStore, useModalStore } from "../store";
+import { useAppStore, useContentDataStore, useModalStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { selectSingleContentInStores, toggleCtrlSelectedContentInStores } from "../store/selectedContentSync";
 import { t } from "./i18n-test-utils";
@@ -44,7 +44,7 @@ describe("SearchResultsList", () => {
     });
     useModalStore.getState().closeAllModals();
     useAppStore.setState({ contents: [], inputMode: "normal" });
-    useContentStore.setState({ selectedContentId: null, contents: [] });
+    useContentDataStore.setState({ selectedContentId: null, contents: [] });
     useSelectionStore.getState().clearSelection();
   });
 
@@ -913,7 +913,7 @@ describe("SearchResultsList", () => {
     };
 
     const Harness: React.FC = () => {
-      const selectedId = useContentStore((state) => state.selectedContentId);
+      const selectedId = useContentDataStore((state) => state.selectedContentId);
 
       return (
         <>
@@ -935,7 +935,7 @@ describe("SearchResultsList", () => {
     act(() => {
       toggleCtrlSelectedContentInStores(34, "search-results");
       toggleCtrlSelectedContentInStores(35, "search-results");
-      useContentStore.getState().setSelectedContentId(35);
+      useContentDataStore.getState().setSelectedContentId(35);
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
     });
 
@@ -945,7 +945,7 @@ describe("SearchResultsList", () => {
 
     act(() => {
       toggleCtrlSelectedContentInStores(35, "search-results");
-      useContentStore.getState().setSelectedContentId(35);
+      useContentDataStore.getState().setSelectedContentId(35);
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
     });
 
@@ -969,7 +969,7 @@ describe("SearchResultsList", () => {
     };
 
     const Harness: React.FC = () => {
-      const selectedId = useContentStore((state) => state.selectedContentId);
+      const selectedId = useContentDataStore((state) => state.selectedContentId);
 
       return (
         <>
@@ -1033,7 +1033,7 @@ describe("SearchResultsList", () => {
     };
 
     const Harness: React.FC = () => {
-      const selectedId = useContentStore((state) => state.selectedContentId);
+      const selectedId = useContentDataStore((state) => state.selectedContentId);
 
       return (
         <>
@@ -1053,7 +1053,7 @@ describe("SearchResultsList", () => {
     act(() => {
       toggleCtrlSelectedContentInStores(202, "search-results");
       toggleCtrlSelectedContentInStores(203, "search-results");
-      useContentStore.getState().setSelectedContentId(203);
+      useContentDataStore.getState().setSelectedContentId(203);
     });
 
     render(<Harness />);
@@ -1125,7 +1125,7 @@ describe("SearchResultsList", () => {
     act(() => {
       useSelectionStore.getState().toggleWithCtrl(71, "search-results");
       useSelectionStore.getState().toggleWithCtrl(72, "search-results");
-      useContentStore.setState({ selectedContentId: 72 });
+      useContentDataStore.setState({ selectedContentId: 72 });
     });
 
     const { container } = render(
@@ -1157,7 +1157,7 @@ describe("SearchResultsList", () => {
     act(() => {
       useSelectionStore.getState().toggleWithCtrl(81, "search-results");
       useSelectionStore.getState().toggleWithCtrl(82, "search-results");
-      useContentStore.setState({ selectedContentId: 82 });
+      useContentDataStore.setState({ selectedContentId: 82 });
     });
 
     const { container } = render(
@@ -1237,7 +1237,7 @@ describe("SearchResultsList", () => {
 
     act(() => {
       useAppStore.getState().setContents(contents);
-      useContentStore.getState().setSelectedContentId(null);
+      useContentDataStore.getState().setSelectedContentId(null);
       useSelectionStore.getState().clearSelection();
     });
 
@@ -1255,7 +1255,7 @@ describe("SearchResultsList", () => {
     };
 
     const SearchResultsHarness = () => {
-      const selectedContentId = useContentStore((state) => state.selectedContentId);
+      const selectedContentId = useContentDataStore((state) => state.selectedContentId);
 
       return (
         <SearchResultsList
@@ -1374,7 +1374,7 @@ describe("SearchResultsList", () => {
     const content = createContent({ id: 61, rapid_id: 61, text_value: "Selected row" });
 
     act(() => {
-      useContentStore.setState({ selectedContentId: 61 });
+      useContentDataStore.setState({ selectedContentId: 61 });
     });
 
     const { container } = render(
@@ -1392,6 +1392,6 @@ describe("SearchResultsList", () => {
     expect(scrollContainer).not.toBeNull();
 
     fireEvent.mouseDown(scrollContainer as HTMLElement);
-    expect(useContentStore.getState().selectedContentId).toBeNull();
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
   });
 });

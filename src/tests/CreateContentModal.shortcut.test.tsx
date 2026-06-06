@@ -13,15 +13,19 @@ const mocked = vi.hoisted(() => {
 
   const libraryState = { selectedLibraryId: 1 };
 
-  const contentStoreState = { contents: [] as unknown[], setLastAddedContentId, setContents: setContentStoreContents };
+  const contentDataStoreState = { contents: [] as unknown[], setContents: setContentStoreContents };
+  const contentUiStoreState = { setLastAddedContentId };
 
   const appStoreState = { contents: [] as unknown[], setContents: setAppStoreContents };
 
-  const useContentStore = Object.assign(
-    vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
-      selector ? selector(contentStoreState) : contentStoreState,
+  const useContentDataStore = Object.assign(
+    vi.fn((selector?: (state: typeof contentDataStoreState) => unknown) =>
+      selector ? selector(contentDataStoreState) : contentDataStoreState,
     ),
-    { getState: () => contentStoreState },
+    { getState: () => contentDataStoreState },
+  );
+  const useContentUiStore = vi.fn((selector?: (state: typeof contentUiStoreState) => unknown) =>
+    selector ? selector(contentUiStoreState) : contentUiStoreState,
   );
   const useAppStore = Object.assign(
     vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
@@ -30,14 +34,22 @@ const mocked = vi.hoisted(() => {
     { getState: () => appStoreState },
   );
 
+  const useLibraryStore = Object.assign(
+    vi.fn((selector?: (state: typeof libraryState) => unknown) => (selector ? selector(libraryState) : libraryState)),
+    { getState: () => libraryState, subscribe: vi.fn() },
+  );
+
   return {
     closeCreateContentModal,
     setLastAddedContentId,
     modalState,
     libraryState,
-    contentStoreState,
+    contentDataStoreState,
+    contentUiStoreState,
     appStoreState,
-    useContentStore,
+    useContentDataStore,
+    useContentUiStore,
+    useLibraryStore,
     useAppStore,
   };
 });
@@ -50,11 +62,10 @@ vi.mock("../store/selectedContentSync", () => ({ setSelectedContentIdInStores: v
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mocked.modalState),
-  useLibraryStore: vi.fn((selector?: (state: typeof mocked.libraryState) => unknown) =>
-    selector ? selector(mocked.libraryState) : mocked.libraryState,
-  ),
-  useContentStore: mocked.useContentStore,
+  useContentDataStore: mocked.useContentDataStore,
+  useContentUiStore: mocked.useContentUiStore,
   useAppStore: mocked.useAppStore,
+  useLibraryStore: mocked.useLibraryStore,
 }));
 
 describe("CreateContentModal shortcuts", () => {
@@ -62,7 +73,7 @@ describe("CreateContentModal shortcuts", () => {
     vi.clearAllMocks();
     mocked.modalState.isCreateContentModalOpen = true;
     mocked.libraryState.selectedLibraryId = 1;
-    mocked.contentStoreState.contents = [];
+    mocked.contentDataStoreState.contents = [];
     mocked.appStoreState.contents = [];
   });
 

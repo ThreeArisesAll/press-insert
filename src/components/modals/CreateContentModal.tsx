@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { safeInvoke } from "../../utils/safeInvoke";
-import { useModalStore, useContentStore, useLibraryStore, useAppStore } from "../../store";
+import { useModalStore, useAppStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
 import { setSelectedContentIdInStores } from "../../store/selectedContentSync";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
@@ -159,7 +159,7 @@ export function CreateContentModal(): React.JSX.Element {
   const { t } = useI18n();
   const { isCreateContentModalOpen, closeCreateContentModal } = useModalStore();
   const selectedLibraryId = useLibraryStore((s) => s.selectedLibraryId);
-  const setLastAddedContentId = useContentStore((s) => s.setLastAddedContentId);
+  const setLastAddedContentId = useContentUiStore((s) => s.setLastAddedContentId);
   const isDesktopApp = isTauriEnvironment();
 
   const contentTypeLabels: Record<string, string> = {
@@ -275,10 +275,10 @@ export function CreateContentModal(): React.JSX.Element {
   }, []);
 
   const insertContentToStores = useCallback((newContent: Content) => {
-    const contentStoreState = useContentStore.getState();
+    const contentDataState = useContentDataStore.getState();
     const appStoreState = useAppStore.getState();
 
-    contentStoreState.setContents(insertContentWithPositionShift(contentStoreState.contents, newContent));
+    contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, newContent));
     appStoreState.setContents(insertContentWithPositionShift(appStoreState.contents, newContent));
   }, []);
 
@@ -402,9 +402,9 @@ export function CreateContentModal(): React.JSX.Element {
 
       try {
         const refreshedContents = await getContents(selectedLibraryId);
-        const contentStoreState = useContentStore.getState();
+        const contentDataState = useContentDataStore.getState();
         const appStoreState = useAppStore.getState();
-        contentStoreState.setContents(mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents));
+        contentDataState.setContents(mergeRefreshedLibrariesContents(contentDataState.contents, refreshedContents));
         appStoreState.setContents(mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents));
       } catch (refreshError) {
         console.error("Failed to refresh library after content creation:", refreshError);
@@ -419,7 +419,7 @@ export function CreateContentModal(): React.JSX.Element {
 
     const localId = Date.now();
     const timestamp = Math.floor(localId / 1000);
-    const existingContents = useContentStore.getState().contents;
+    const existingContents = useContentDataStore.getState().contents;
     const nextRapidId =
       existingContents.reduce((maxId, content) => Math.max(maxId, content.rapid_id ?? content.id), 0) + 1;
     const insertionPosition = getHeadInsertionPosition(existingContents, selectedLibraryId);

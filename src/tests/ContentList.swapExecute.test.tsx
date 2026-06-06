@@ -16,7 +16,8 @@ import { act, render } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ContentList } from "../components/ContentList";
 import { useAppStore } from "../store/useAppStore";
-import { useContentStore, useContentUiStore } from "../store/useContentStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import type { Content } from "../types";
@@ -121,7 +122,7 @@ function createContent(overrides: Partial<Content> = {}): Content {
 
 function seedStores(contents: Content[], selectedContentId: number | null = null) {
   useAppStore.setState({ contents, selectedContentId, inputMode: "normal" });
-  useContentStore.setState({ contents, selectedContentId });
+  useContentDataStore.setState({ contents, selectedContentId });
   useSelectionStore.getState().clearSelection();
   useContentUiStore.getState().clearSharedSwapContentIds();
   useContentUiStore.getState().clearMoveState();

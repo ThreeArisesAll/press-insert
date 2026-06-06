@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, waitFor } from "./testUtils";
 import { ContentList } from "../components/ContentList";
@@ -11,9 +11,9 @@ const mockState = vi.hoisted(() => {
     mockState.scrollTop = top;
   });
 
-  const contentStoreState = {
-    selectedContentId: null as number | null,
-    updateContent: vi.fn(),
+  const contentDataStoreState = { selectedContentId: null as number | null, updateContent: vi.fn() };
+
+  const contentUiStoreState = {
     lastAddedContentId: null as number | null,
     clearLastAddedContentId: vi.fn(),
     setLastAddedContentId: vi.fn(),
@@ -50,7 +50,8 @@ const mockState = vi.hoisted(() => {
           setRenderRange: React.Dispatch<React.SetStateAction<{ start: number; stop: number }>>;
         }) => void)
       | null,
-    contentStoreState,
+    contentDataStoreState,
+    contentUiStoreState,
     appStoreState,
     modalStoreState,
     selectionStoreState,
@@ -64,8 +65,8 @@ vi.mock("../hooks/useGlobalKeydown", () => ({ stopGlobalKeydownDispatch: vi.fn()
 vi.mock("../api/tauri", () => ({ createContent: vi.fn(), getContents: vi.fn(), updateContentsPositions: vi.fn() }));
 
 vi.mock("../store", () => ({
-  useContentStore: vi.fn((selector?: (state: typeof mockState.contentStoreState) => unknown) =>
-    selector ? selector(mockState.contentStoreState) : mockState.contentStoreState,
+  useContentDataStore: vi.fn((selector?: (state: typeof mockState.contentDataStoreState) => unknown) =>
+    selector ? selector(mockState.contentDataStoreState) : mockState.contentDataStoreState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof mockState.appStoreState) => unknown) =>
     selector ? selector(mockState.appStoreState) : mockState.appStoreState,
@@ -79,7 +80,23 @@ vi.mock("../store", () => ({
   useSelectionStore: vi.fn((selector?: (state: typeof mockState.selectionStoreState) => unknown) =>
     selector ? selector(mockState.selectionStoreState) : mockState.selectionStoreState,
   ),
-  useContentUiStore: vi.fn(() => ({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null })),
+  useContentUiStore: vi.fn(
+    (
+      selector?: (
+        state: typeof mockState.contentUiStoreState & {
+          sharedSwapContentIds: number[];
+          sharedSwapSourceLibraryId: number | null;
+        },
+      ) => unknown,
+    ) => {
+      const state = {
+        ...mockState.contentUiStoreState,
+        sharedSwapContentIds: [] as number[],
+        sharedSwapSourceLibraryId: null as number | null,
+      };
+      return selector ? selector(state) : state;
+    },
+  ),
 }));
 
 vi.mock("../components/ScrollEdgeIndicators", () => ({
@@ -269,14 +286,14 @@ describe("ContentList selected-row auto scroll", () => {
     mockState.rowRects.clear();
     mockState.initialRenderRange = null;
     mockState.onScrollToRow = null;
-    mockState.contentStoreState.selectedContentId = null;
-    mockState.contentStoreState.lastAddedContentId = null;
+    mockState.contentDataStoreState.selectedContentId = null;
+    mockState.contentUiStoreState.lastAddedContentId = null;
     mockState.selectionStoreState.selectedContentIds = [];
     mockState.selectionStoreState.selectionScope = null;
   });
 
   it("skips scrolling when the selected row is already fully visible, including after data refresh", () => {
-    mockState.contentStoreState.selectedContentId = 2;
+    mockState.contentDataStoreState.selectedContentId = 2;
     mockState.clientHeight = TEXT_ROW_HEIGHT * 3;
 
     const contents = [
@@ -301,7 +318,7 @@ describe("ContentList selected-row auto scroll", () => {
   });
 
   it("scrolls smoothly when a selected row moves out of view after list data reorders", () => {
-    mockState.contentStoreState.selectedContentId = 2;
+    mockState.contentDataStoreState.selectedContentId = 2;
     mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
 
     const initialContents = [
@@ -332,7 +349,7 @@ describe("ContentList selected-row auto scroll", () => {
   });
 
   it("anchors oversized selected rows from the start edge when they cannot fully fit", () => {
-    mockState.contentStoreState.selectedContentId = 3;
+    mockState.contentDataStoreState.selectedContentId = 3;
     mockState.clientHeight = TEXT_ROW_HEIGHT;
 
     render(
@@ -351,7 +368,7 @@ describe("ContentList selected-row auto scroll", () => {
   });
 
   it("uses rendered DOM measurements to correct clipped selected rows without redundant row scrolling", async () => {
-    mockState.contentStoreState.selectedContentId = 2;
+    mockState.contentDataStoreState.selectedContentId = 2;
     mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
     mockState.scrollHeight = TEXT_ROW_HEIGHT * 5;
     mockState.containerRect = createDomRect(0, mockState.clientHeight);
@@ -382,7 +399,7 @@ describe("ContentList selected-row auto scroll", () => {
       createContent({ id: index + 1, position: index }),
     );
 
-    mockState.contentStoreState.selectedContentId = 11;
+    mockState.contentDataStoreState.selectedContentId = 11;
     mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
     mockState.scrollHeight = totalItems * TEXT_ROW_HEIGHT;
     mockState.scrollTop = TEXT_ROW_HEIGHT * 9;
@@ -406,7 +423,7 @@ describe("ContentList selected-row auto scroll", () => {
       createContent({ id: index + 1, position: index }),
     );
 
-    mockState.contentStoreState.selectedContentId = 10;
+    mockState.contentDataStoreState.selectedContentId = 10;
     mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
     mockState.scrollHeight = totalItems * TEXT_ROW_HEIGHT;
     mockState.scrollTop = TEXT_ROW_HEIGHT * 9;
@@ -430,7 +447,7 @@ describe("ContentList selected-row auto scroll", () => {
       createContent({ id: index + 1, position: index }),
     );
 
-    mockState.contentStoreState.selectedContentId = 11;
+    mockState.contentDataStoreState.selectedContentId = 11;
     mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
     mockState.scrollHeight = totalItems * TEXT_ROW_HEIGHT;
     mockState.scrollTop = TEXT_ROW_HEIGHT * 9;
@@ -465,7 +482,7 @@ describe("ContentList selected-row auto scroll", () => {
     const lastContentId = totalItems;
     const totalHeight = totalItems * TEXT_ROW_HEIGHT;
 
-    mockState.contentStoreState.selectedContentId = lastContentId;
+    mockState.contentDataStoreState.selectedContentId = lastContentId;
     mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
     mockState.scrollHeight = totalHeight;
     mockState.containerRect = createDomRect(0, mockState.clientHeight);
@@ -504,7 +521,7 @@ describe("ContentList selected-row auto scroll", () => {
     const pageDownTargetContentId = 20;
     const totalHeight = totalItems * TEXT_ROW_HEIGHT;
 
-    mockState.contentStoreState.selectedContentId = pageDownTargetContentId;
+    mockState.contentDataStoreState.selectedContentId = pageDownTargetContentId;
     mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
     mockState.scrollHeight = totalHeight;
     mockState.containerRect = createDomRect(0, mockState.clientHeight);
@@ -541,7 +558,7 @@ describe("ContentList selected-row auto scroll", () => {
     const lastContentId = totalItems;
     const totalHeight = totalItems * TEXT_ROW_HEIGHT;
 
-    mockState.contentStoreState.selectedContentId = lastContentId;
+    mockState.contentDataStoreState.selectedContentId = lastContentId;
     mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
     mockState.scrollHeight = totalHeight;
     mockState.containerRect = createDomRect(0, mockState.clientHeight);

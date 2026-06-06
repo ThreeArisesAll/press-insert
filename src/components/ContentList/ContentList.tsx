@@ -23,7 +23,7 @@ import { useI18n } from "../../i18n";
 import { Content } from "../../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../../types/ai";
 import {
-  useContentStore,
+  useContentDataStore,
   useContentUiStore,
   useModalStore,
   useAppStore,
@@ -103,13 +103,13 @@ export const ContentList: React.FC<ContentListProps> = ({
   // Store 状态
   // ============================================================
 
-  const selectedContentId = useContentStore((state) => state.selectedContentId);
+  const selectedContentId = useContentDataStore((state) => state.selectedContentId);
   const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
   const selectionScope = useSelectionStore((state) => state.selectionScope);
-  const updateContent = useContentStore((state) => state.updateContent);
-  const lastAddedContentId = useContentStore((state) => state.lastAddedContentId);
-  const clearLastAddedContentId = useContentStore((state) => state.clearLastAddedContentId);
-  const setLastAddedContentId = useContentStore((state) => state.setLastAddedContentId);
+  const updateContent = useContentDataStore((state) => state.updateContent);
+  const lastAddedContentId = useContentUiStore((state) => state.lastAddedContentId);
+  const clearLastAddedContentId = useContentUiStore((state) => state.clearLastAddedContentId);
+  const setLastAddedContentId = useContentUiStore((state) => state.setLastAddedContentId);
   const inputMode = useAppStore((state) => state.inputMode);
   const updateAppContent = useAppStore((state) => state.updateContent);
   const openEditContentModal = useModalStore((state) => state.openEditContentModal);
@@ -218,7 +218,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       const plan = planSelectionAction({
         direction,
         shift,
-        currentSelectedContentId: useContentStore.getState().selectedContentId,
+        currentSelectedContentId: useContentDataStore.getState().selectedContentId,
         currentFocusContentId: useAppStore.getState().focusContentId,
         contentIdToSortedIndex,
         sortedContents,
@@ -262,7 +262,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         return;
       }
 
-      const currentSelectedContentId = useContentStore.getState().selectedContentId;
+      const currentSelectedContentId = useContentDataStore.getState().selectedContentId;
 
       switch (event.key) {
         case "ArrowUp":
@@ -1011,17 +1011,17 @@ export const ContentList: React.FC<ContentListProps> = ({
 
       try {
         const refreshedContents = await getContents(targetLibraryId);
-        const contentStoreState = useContentStore.getState();
+        const contentDataState = useContentDataStore.getState();
         const appStoreState = useAppStore.getState();
 
-        contentStoreState.setContents(mergeRefreshedLibrariesContents(contentStoreState.contents, refreshedContents));
+        contentDataState.setContents(mergeRefreshedLibrariesContents(contentDataState.contents, refreshedContents));
         appStoreState.setContents(mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents));
       } catch (refreshError) {
         console.error("Failed to refresh library after save as new content:", refreshError);
-        const contentStoreState = useContentStore.getState();
+        const contentDataState = useContentDataStore.getState();
         const appStoreState = useAppStore.getState();
 
-        contentStoreState.setContents(insertContentWithPositionShift(contentStoreState.contents, newContent));
+        contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, newContent));
         appStoreState.setContents(insertContentWithPositionShift(appStoreState.contents, newContent));
       }
       setLastAddedContentId(newContent.id);

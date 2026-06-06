@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
-import { useAppStore, useModalStore, useContentStore } from "../store";
+import { useAppStore, useModalStore, useContentDataStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { clearContentSelectionInStores, selectAllContentInStores } from "../store/selectedContentSync";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
@@ -48,7 +48,7 @@ export function useGlobalAppShortcuts({
       return false;
     }
 
-    const currentSelectedContentId = useContentStore.getState().selectedContentId;
+    const currentSelectedContentId = useContentDataStore.getState().selectedContentId;
     if (currentSelectedContentId !== null) {
       clearContentSelectionInStores();
       return true;

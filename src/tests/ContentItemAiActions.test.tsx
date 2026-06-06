@@ -60,16 +60,21 @@ vi.mock("../utils/tauriEnvironment", () => ({
   isTauriEnvironment: () => false,
 }));
 
-vi.mock("../store/useContentStore", () => ({
-  useLibraryStore: vi.fn((selector?: (state: { libraries: Array<{ id: number; name: string }> }) => unknown) => {
-    const mockLibraries = [
-      { id: 1, name: "Library 1" },
-      { id: 2, name: "Library 2" },
-    ];
-    const state = { libraries: mockLibraries };
-    return selector ? selector(state) : state;
-  }),
-}));
+vi.mock("../store/useLibraryStore", () => {
+  const mockLibraries = [
+    { id: 1, name: "Library 1" },
+    { id: 2, name: "Library 2" },
+  ];
+  const state = { libraries: mockLibraries };
+  return {
+    useLibraryStore: Object.assign(
+      vi.fn((selector?: (state: { libraries: Array<{ id: number; name: string }> }) => unknown) => {
+        return selector ? selector(state) : state;
+      }),
+      { getState: () => state, subscribe: vi.fn() },
+    ),
+  };
+});
 
 async function emitAiCompleted(taskId: string, resultText: string) {
   await act(async () => {

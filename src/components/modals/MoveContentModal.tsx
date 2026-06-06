@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useAppStore, useContentStore, useLibraryStore, useModalStore } from "../../store";
+import { useAppStore, useModalStore, useContentDataStore, useLibraryStore } from "../../store";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { playSound } from "../../utils/sound";
@@ -19,7 +19,7 @@ export interface MoveContentModalProps {
 export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveContent }) => {
   const { t } = useI18n();
   const { isMoveContentModalOpen, closeMoveContentModal, movingContentId, movingContentIds } = useModalStore();
-  const contents = useContentStore((state) => state.contents);
+  const contents = useContentDataStore((state) => state.contents);
   const appLibraries = useAppStore((state) => state.libraries);
   const libraryStoreLibraries = useLibraryStore((state) => state.libraries);
   const [targetLibraryId, setTargetLibraryId] = useState<number | null>(null);

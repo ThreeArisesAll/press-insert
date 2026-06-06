@@ -15,7 +15,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { SearchResultsList } from "../components/SearchResultsList";
 import { useAppStore } from "../store/useAppStore";
-import { useContentStore } from "../store/useContentStore";
+import { useContentDataStore } from "../store/useContentDataStore";
 import { useModalStore } from "../store/useModalStore";
 import { useContentUiStore } from "../store/useContentStore";
 import { useNotificationStore } from "../store";
@@ -64,7 +64,7 @@ function createContent(overrides: Partial<Content> = {}): Content {
 
 function seedStores(contents: Content[], selectedContentId: number | null = null) {
   useAppStore.setState({ contents, selectedContentId, inputMode: "normal" });
-  useContentStore.setState({ contents, selectedContentId });
+  useContentDataStore.setState({ contents, selectedContentId });
   useSelectionStore.getState().clearSelection();
   useContentUiStore.getState().clearSharedSwapContentIds();
   useModalStore.getState().closeAllModals();

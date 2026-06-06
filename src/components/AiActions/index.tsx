@@ -9,7 +9,7 @@ import type { AiCompletedEvent, AiFailedEvent, AiStreamEvent } from "../../types
 import { hasTauriEventBridge } from "../../utils/tauriEnvironment";
 import { blurAllFocusableElements } from "../../utils/domFocus";
 import { useNotificationStore } from "../../store/useNotificationStore";
-import { useLibraryStore } from "../../store/useContentStore";
+import { useLibraryStore } from "../../store";
 import { useTauriEventListener } from "../../hooks/useTauriEventListener";
 import { Sparkles } from "../icons";
 import {

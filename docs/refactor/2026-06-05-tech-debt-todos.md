@@ -9,16 +9,16 @@
 
 ## 总览
 
-| 优先级         | 任务数 | 完成         | 工作量 | 关键影响                                        |
-| -------------- | ------ | ------------ | ------ | ----------------------------------------------- |
-| 🔴 P0 Critical | 7      | 6 + 1 阶段 1 | 28d    | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
-| 🟡 P1 Medium   | 3      | 3            | 9d     | 测试覆盖、文档完整、组件抽象                    |
+| 优先级         | 任务数 | 完成 | 工作量 | 关键影响                                        |
+| -------------- | ------ | ---- | ------ | ----------------------------------------------- |
+| 🔴 P0 Critical | 7      | 7    | 28d    | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
+| 🟡 P1 Medium   | 3      | 3    | 9d     | 测试覆盖、文档完整、组件抽象                    |
 
 **执行进度**：
 
 - ✅ 任务 1：useAppStore 拆分（提交 `de93d6a`）
 - ✅ 任务 2：ContentList.handleGlobalKeyDown 重构（提交 `295f670`）
-- 🟡 任务 3：useContentStore wrapper 阶段 1 deprecation（提交 `3cf2222`）；阶段 2 完整迁移（50 文件 / 251 引用）超出单次会话范围，延后
+- ✅ 任务 3：useContentStore wrapper 完整迁移（阶段 1 提交 `3cf2222`，阶段 2 提交待定）
 - ✅ 任务 4：抽取 EditContentModal + CreateContentModal 共享 Form 组件（提交 `2edf7ef`）
 - ✅ 任务 5：补全后端 screenshot/mod.rs 与 clipboard/manager.rs 单元测试（提交 `5e2062e`）
 - ✅ 任务 6：拆分 App.tsx 容器 + 重构 useComboInsert.handleKeyDown（提交 `42b19a5`）
@@ -132,7 +132,7 @@
 
 ---
 
-## 任务 3：废弃 useContentStore 兼容性 wrapper（419 行三重同步机制） 🔴 🚧 阶段 1 完成 / 阶段 2 待办
+## 任务 3：废弃 useContentStore 兼容性 wrapper（419 行三重同步机制） 🔴 ✅ 已完成
 
 **模块**：`src/store/useContentStore.ts`
 
@@ -158,6 +158,34 @@
 - 从 [src/store/index.ts](../../src/store/index.ts) 移除 `useContentStore` / `useLibraryStore` 导出
 - 由于规模（~20 个源文件 + 30+ 个测试文件）超出单次会话可完成范围，**显式延后到阶段 2**
 
+**阶段 2 完成时间**：2026-06-06
+
+**完成情况（阶段 2）**：
+
+- ✅ **源文件迁移**（10 个非测试文件）：所有消费者从 `useContentStore` / `useLibraryStore`（compat wrapper）切换到 `useContentDataStore` + `useLibraryStore`（新）+ `useContentUiStore`
+  - [CreateContentModal.tsx](../../src/components/modals/CreateContentModal.tsx)：`useContentStore` → `useContentDataStore` + `useContentUiStore`，`useLibraryStore` → barrel import
+  - [EditContentModal.tsx](../../src/components/modals/EditContentModal.tsx)：`useContentStore` → `useContentDataStore`
+  - [SearchResultsList.tsx](../../src/components/SearchResultsList.tsx)：`useContentStore` → `useContentDataStore`
+  - [ContentList.tsx](../../src/components/ContentList/ContentList.tsx)：`useContentStore` → `useContentDataStore`（data 字段）+ `useContentUiStore`（UI 字段）
+  - [MoveContentModal.tsx](../../src/components/modals/MoveContentModal.tsx)：`useContentStore` → `useContentDataStore`，`useLibraryStore` → barrel import
+  - [DeleteContentModal.tsx](../../src/components/modals/DeleteContentModal.tsx)：`useContentStore` → `useContentDataStore`
+  - [AiActions/index.tsx](../../src/components/AiActions/index.tsx)：`useLibraryStore` import 路径从 `useContentStore` 改为 barrel
+  - [useGlobalAppShortcuts.ts](../../src/hooks/useGlobalAppShortcuts.ts)：`useContentStore` → `useContentDataStore`
+  - [useDataLoader.ts](../../src/hooks/useDataLoader.ts)：`useContentStore` → `useContentUiStore`
+  - [useQuickInsertKeyHandler.ts](../../src/hooks/useQuickInsertKeyHandler.ts)：`useContentStore` → `useContentDataStore`
+- ✅ **测试文件迁移**（27 个测试文件）：
+  - 7 个 EditContentModal 测试：mock 中 `useContentStore` → `useContentDataStore`
+  - 1 个 DeleteContentModal 测试：mock 中 `useContentStore` → `useContentDataStore`
+  - 3 个 CreateContentModal 测试：mock 拆分为 `useContentDataStore` + `useContentUiStore`，`useLibraryStore` 移入 barrel mock
+  - 1 个 MoveContentModal 测试：mock 拆分同上
+  - 1 个 ContentItemAiActions 测试：mock 路径从 `useContentStore` 改为 `useLibraryStore`
+  - 2 个 ContentList 测试：mock 拆分 `useContentDataStore` + `useContentUiStore`
+  - 12 个直接使用 store 的测试：`useContentStore.setState()` / `.getState()` 拆分到 `useContentDataStore` / `useContentUiStore`
+- ✅ **删除 compat wrapper 代码**：从 [useContentStore.ts](../../src/store/useContentStore.ts) 移除 ~260 行（`ContentStoreShape` / `LibraryStoreShape` / `contentStoreActions` / `libraryStoreActions` / `applyContentStorePartial` / `applyLibraryStorePartial` / 订阅同步 / `setState` override / deprecation 警告 / `useContentStoreBase` / `useLibraryStoreBase`）
+- ✅ **更新 [src/store/index.ts](../../src/store/index.ts)**：移除 `useContentStore` / `useLibraryStore`（compat）导出，新增 `useLibraryStore` 从 `./useLibraryStore` 的 barrel re-export
+- ✅ **删除 3 个旧测试文件**：`useContentStore.deprecation.test.ts` / `useContentStore.test.ts` / `useLibraryStore.test.ts`
+- ✅ 完整 1959 测试套件通过，TS 零新增错误，i18n 键同步
+
 **遇到的问题**：
 
 - 范围过大：原计划"一次性迁移 ~20 个文件"，实际 `useContentStore\b|useLibraryStore\b` 在 50 个文件 / 251 处出现，含 22 处 `useContentStore.setState`（含 5 个测试文件 16+ 处）。单次会话完成不现实
@@ -166,9 +194,11 @@
 
 **验证标准达成**：
 
-- ✅ 危险 setState 路径触发 dev 警告（可观测迁移需求）
-- ✅ 6 个新单测 + 1797 全套通过
-- 🟡 `useContentStore` 引用计数仍 ~250（阶段 2 目标 0）
+- ✅ 危险 setState 路径触发 dev 警告（可观测迁移需求）— 阶段 1
+- ✅ 6 个新单测 + 1797 全套通过 — 阶段 1
+- ✅ `useContentStore` 引用计数 0（阶段 2 目标 0）— 所有消费者已迁移到 `useContentDataStore` / `useLibraryStore` / `useContentUiStore`
+- ✅ compat wrapper 代码完全删除（~260 行）
+- ✅ 1959 测试套件通过，TS 零新增错误，i18n 键同步
 
 ---
 

@@ -4,7 +4,7 @@ import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
 import { useComboInsert } from "../hooks/useComboInsert";
 import { useAppStore } from "../store/useAppStore";
 import { useComboStore } from "../store/useComboStore";
-import { useContentStore } from "../store/useContentStore";
+import { useContentDataStore } from "../store/useContentDataStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import type { Content } from "../types";
 
@@ -38,7 +38,7 @@ describe("useQuickInsertKeyHandler", () => {
           createContent({ id: 1, content_type: "image", text_value: null, image_path: "/tmp/mock-image.png" }),
           createContent({ id: 2, content_type: "text", text_value: "Second item" }),
         ]);
-      useContentStore.getState().setSelectedContentId(1);
+      useContentDataStore.getState().setSelectedContentId(1);
       useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
     });
@@ -134,7 +134,7 @@ describe("useQuickInsertKeyHandler", () => {
     act(() => {
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
       useSelectionStore.getState().toggleWithCtrl(1, "content-list");
-      useContentStore.getState().setSelectedContentId(1);
+      useContentDataStore.getState().setSelectedContentId(1);
     });
 
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));

@@ -18,12 +18,9 @@ type DataLoaderModules = {
       setSelectedLibraryId: (id: number | null) => void;
     };
   };
-  useContentStore: {
-    getState: () => {
-      contents: Array<{ id: number; library_id: number }>;
-      lastAddedContentId: number | null;
-      selectedContentId: number | null;
-    };
+  useContentUiStore: { getState: () => { lastAddedContentId: number | null } };
+  useContentDataStore: {
+    getState: () => { contents: Array<{ id: number; library_id: number }>; selectedContentId: number | null };
   };
   useLibraryStore: {
     getState: () => {
@@ -34,14 +31,16 @@ type DataLoaderModules = {
 };
 
 async function loadFreshModules(): Promise<DataLoaderModules> {
-  const [{ useDataLoader }, { useAppStore }, { useContentStore }, { useLibraryStore }] = await Promise.all([
-    import("../hooks/useDataLoader"),
-    import("../store/useAppStore"),
-    import("../store/useContentStore"),
-    import("../store/useContentStore"),
-  ]);
+  const [{ useDataLoader }, { useAppStore }, { useContentUiStore }, { useContentDataStore }, { useLibraryStore }] =
+    await Promise.all([
+      import("../hooks/useDataLoader"),
+      import("../store/useAppStore"),
+      import("../store/useContentStore"),
+      import("../store/useContentDataStore"),
+      import("../store/useLibraryStore"),
+    ]);
 
-  return { useDataLoader, useAppStore, useContentStore, useLibraryStore };
+  return { useDataLoader, useAppStore, useContentUiStore, useContentDataStore, useLibraryStore };
 }
 
 describe("useDataLoader", () => {
@@ -122,7 +121,7 @@ describe("useDataLoader", () => {
     });
     mockListen.mockResolvedValue(() => {});
 
-    const { useDataLoader, useAppStore, useContentStore, useLibraryStore } = await loadFreshModules();
+    const { useDataLoader, useAppStore, useContentDataStore, useLibraryStore } = await loadFreshModules();
     const { result } = renderHook(() => useDataLoader());
 
     await waitFor(() => {
@@ -130,14 +129,14 @@ describe("useDataLoader", () => {
     });
 
     const appState = useAppStore.getState();
-    const contentState = useContentStore.getState();
+    const contentDataState = useContentDataStore.getState();
     const libraryState = useLibraryStore.getState();
 
     expect(appState.libraries.map((library) => library.id)).toEqual([10, 20]);
     expect(appState.contents.map((content) => content.id)).toEqual([1, 2]);
     expect(appState.selectedLibraryId).toBe(10);
 
-    expect(contentState.contents.map((content) => content.id)).toEqual([1, 2]);
+    expect(contentDataState.contents.map((content) => content.id)).toEqual([1, 2]);
     expect(libraryState.libraries.map((library) => library.id)).toEqual([10, 20]);
     expect(libraryState.selectedLibraryId).toBe(10);
     expect(mockListen).toHaveBeenCalledWith("clipboard://new", expect.any(Function));
@@ -238,7 +237,7 @@ describe("useDataLoader", () => {
       return () => {};
     });
 
-    const { useDataLoader, useContentStore } = await loadFreshModules();
+    const { useDataLoader, useContentUiStore, useContentDataStore } = await loadFreshModules();
     renderHook(() => useDataLoader());
 
     await waitFor(() => {
@@ -250,8 +249,8 @@ describe("useDataLoader", () => {
     });
 
     await waitFor(() => {
-      expect(useContentStore.getState().lastAddedContentId).toBe(2);
-      expect(useContentStore.getState().selectedContentId).toBe(2);
+      expect(useContentUiStore.getState().lastAddedContentId).toBe(2);
+      expect(useContentDataStore.getState().selectedContentId).toBe(2);
     });
   });
 
@@ -335,7 +334,7 @@ describe("useDataLoader", () => {
       return () => {};
     });
 
-    const { useDataLoader, useAppStore, useContentStore } = await loadFreshModules();
+    const { useDataLoader, useAppStore, useContentUiStore } = await loadFreshModules();
     renderHook(() => useDataLoader());
 
     await waitFor(() => {
@@ -359,7 +358,7 @@ describe("useDataLoader", () => {
     });
 
     expect(useAppStore.getState().selectedLibraryId).toBe(20);
-    expect(useContentStore.getState().lastAddedContentId).toBeNull();
+    expect(useContentUiStore.getState().lastAddedContentId).toBeNull();
   });
 
   it("syncs clipboard library on window focus when clipboard event was missed", async () => {

@@ -35,7 +35,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path:
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
-  useContentStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
+  useContentDataStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
     selector ? selector(contentStoreState) : contentStoreState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>

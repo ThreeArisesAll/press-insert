@@ -3,7 +3,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useQuickInsert } from "../hooks/useQuickInsert";
 import { useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { useAppStore } from "../store/useAppStore";
-import { useContentStore } from "../store/useContentStore";
+import { useContentDataStore } from "../store/useContentDataStore";
 import { useNotificationStore } from "../store/useNotificationStore";
 import type { Content } from "../types";
 
@@ -42,7 +42,7 @@ describe("useQuickInsert debounce locate", () => {
       store.setSelectedLibraryId(1);
       store.setInputMode("normal");
       store.setInputBuffer("");
-      useContentStore.getState().setSelectedContentId(null);
+      useContentDataStore.getState().setSelectedContentId(null);
       useNotificationStore.getState().clear();
     });
   });
@@ -158,7 +158,7 @@ describe("useQuickInsert debounce locate", () => {
     await Promise.resolve();
 
     expect(mockInvoke).not.toHaveBeenCalled();
-    expect(useContentStore.getState().selectedContentId).toBeNull();
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
     expect(useAppStore.getState().inputBuffer).toBe("9");
     expect(useAppStore.getState().inputMode).toBe("locate");
     expect(result.current.state).toBe("not-found");
@@ -208,7 +208,7 @@ describe("useQuickInsert debounce locate", () => {
       store.setSelectedLibraryId(1);
       store.setInputMode("normal");
       store.setInputBuffer("");
-      useContentStore.getState().setSelectedContentId(null);
+      useContentDataStore.getState().setSelectedContentId(null);
     });
 
     renderHook(() => useQuickInsert());

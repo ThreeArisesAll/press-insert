@@ -24,7 +24,7 @@ import { getContents, updateContentsPositions } from "../api/tauri";
 import {
   useAppStore,
   useContentSortMode,
-  useContentStore,
+  useContentDataStore,
   useContentUiStore,
   useModalStore,
   useNotificationStore,
@@ -74,7 +74,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const { t } = useI18n();
   const contentSortMode = useContentSortMode();
   const inputMode = useAppStore((state) => state.inputMode);
-  const updateContent = useContentStore((state) => state.updateContent);
+  const updateContent = useContentDataStore((state) => state.updateContent);
   const updateAppContent = useAppStore((state) => state.updateContent);
   const isAnyModalOpen = useModalStore((state) => state.isAnyModalOpen);
   const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);

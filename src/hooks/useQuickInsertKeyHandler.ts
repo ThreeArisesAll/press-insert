@@ -11,7 +11,7 @@
  */
 
 import { useCallback } from "react";
-import { useContentStore, useAppStore } from "../store";
+import { useContentDataStore, useAppStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import type { CopyPasteResult } from "../api/tauri";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
@@ -73,7 +73,7 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
       }
 
       // Don't handle if no content selected
-      const currentSelectedContentId = useContentStore.getState().selectedContentId;
+      const currentSelectedContentId = useContentDataStore.getState().selectedContentId;
       if (currentSelectedContentId === null) {
         return;
       }

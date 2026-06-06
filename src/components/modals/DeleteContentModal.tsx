@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { useModalStore, useContentStore } from "../../store";
+import { useModalStore, useContentDataStore } from "../../store";
 import { useI18n } from "../../i18n";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
@@ -20,8 +20,8 @@ import { clearContentSelectionInStores } from "../../store/selectedContentSync";
  */
 export const DeleteContentModal: React.FC = () => {
   const { isDeleteContentModalOpen, closeDeleteContentModal, deletingContentId, deletingContentIds } = useModalStore();
-  const contents = useContentStore((s) => s.contents);
-  const setContents = useContentStore((s) => s.setContents);
+  const contents = useContentDataStore((s) => s.contents);
+  const setContents = useContentDataStore((s) => s.setContents);
   const { t } = useI18n();
 
   const resolvedDeletingContentIds =

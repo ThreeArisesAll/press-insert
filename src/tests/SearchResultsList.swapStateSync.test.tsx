@@ -15,7 +15,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { SearchResultsList } from "../components/SearchResultsList";
-import { useAppStore, useContentStore, useModalStore, useContentUiStore } from "../store";
+import { useAppStore, useContentDataStore, useModalStore, useContentUiStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
@@ -29,7 +29,7 @@ describe("SearchResultsList swap state sync", () => {
     vi.mocked(invoke).mockResolvedValue(undefined);
     useModalStore.getState().closeAllModals();
     useAppStore.setState({ contents: [], inputMode: "normal" });
-    useContentStore.setState({ selectedContentId: null, contents: [] });
+    useContentDataStore.setState({ selectedContentId: null, contents: [] });
     useSelectionStore.getState().clearSelection();
     useContentUiStore.setState({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null });
   });

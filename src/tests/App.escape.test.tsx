@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as tauriApi from "../api/tauri";
 import { useAppStore } from "../store/useAppStore";
-import { useContentStore } from "../store/useContentStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
 import { useComboStore } from "../store/useComboStore";
 import { useSelectionStore } from "../store/useSelectionStore";
@@ -344,9 +345,8 @@ describe("App Escape handling", () => {
         license: null,
       });
       useComboStore.setState({ selectedIds: [] });
-      useContentStore.setState({
-        contents: [],
-        selectedContentId: null,
+      useContentDataStore.setState({ contents: [], selectedContentId: null });
+      useContentUiStore.setState({
         hoveredContentId: null,
         moveState: { isLoading: false, errorMessage: null },
         lastAddedContentId: null,
@@ -425,7 +425,7 @@ describe("App Escape handling", () => {
         libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2"), createLibrary(3, "Library 3")],
         selectedLibraryId: 1,
       });
-      useContentStore.setState({ selectedContentId: 42 });
+      useContentDataStore.setState({ selectedContentId: 42 });
     });
 
     render(<App />);
@@ -441,7 +441,7 @@ describe("App Escape handling", () => {
     });
     expect(rightEvent.defaultPrevented).toBe(true);
     expect(useAppStore.getState().selectedLibraryId).toBe(2);
-    expect(useContentStore.getState().selectedContentId).toBeNull();
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
 
     const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
     act(() => {
@@ -498,7 +498,7 @@ describe("App Escape handling", () => {
         ],
         selectedLibraryId: 1,
       });
-      useContentStore.setState({ selectedContentId: 99 });
+      useContentDataStore.setState({ selectedContentId: 99 });
     });
 
     render(<App />);
@@ -514,7 +514,7 @@ describe("App Escape handling", () => {
     });
 
     expect(useAppStore.getState().selectedLibraryId).toBe(2);
-    expect(useContentStore.getState().selectedContentId).toBeNull();
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
 
     act(() => {
       useAppStore.setState({ selectedLibraryId: 1 });
@@ -589,7 +589,7 @@ describe("App Escape handling", () => {
         selectedLibraryId: 1,
         selectedContentId: null,
       });
-      useContentStore.setState({ selectedContentId: null });
+      useContentDataStore.setState({ selectedContentId: null });
     });
 
     render(<App />);
@@ -647,7 +647,7 @@ describe("App Escape handling", () => {
         selectedLibraryId: 1,
         selectedContentId: null,
       });
-      useContentStore.setState({ selectedContentId: null });
+      useContentDataStore.setState({ selectedContentId: null });
     });
 
     render(<App />);
@@ -703,7 +703,7 @@ describe("App Escape handling", () => {
         selectedLibraryId: 1,
         selectedContentId: null,
       });
-      useContentStore.setState({ selectedContentId: null });
+      useContentDataStore.setState({ selectedContentId: null });
     });
 
     render(<App />);
@@ -777,7 +777,7 @@ describe("App Escape handling", () => {
         contentSortMode: "rapid-id",
         contentSortDirection: "asc",
       });
-      useContentStore.setState({ selectedContentId: null });
+      useContentDataStore.setState({ selectedContentId: null });
     });
 
     render(<App />);
@@ -828,7 +828,7 @@ describe("App Escape handling", () => {
 
   it("clears selected content on Escape when no modal is open", () => {
     act(() => {
-      useContentStore.setState({ selectedContentId: 42 });
+      useContentDataStore.setState({ selectedContentId: 42 });
     });
 
     render(<App />);
@@ -845,13 +845,13 @@ describe("App Escape handling", () => {
     });
 
     expect(escEvent.defaultPrevented).toBe(true);
-    expect(useContentStore.getState().selectedContentId).toBeNull();
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
   });
 
   it("does not clear selected content on Escape when another modal is open", () => {
     act(() => {
       useModalStore.setState({ externalDialogOpenCount: 1 });
-      useContentStore.setState({ selectedContentId: 42 });
+      useContentDataStore.setState({ selectedContentId: 42 });
     });
 
     render(<App />);
@@ -868,7 +868,7 @@ describe("App Escape handling", () => {
     });
 
     expect(escEvent.defaultPrevented).toBe(false);
-    expect(useContentStore.getState().selectedContentId).toBe(42);
+    expect(useContentDataStore.getState().selectedContentId).toBe(42);
   });
 
   it("does nothing on Escape when no modal is open and no content is selected", () => {
@@ -886,7 +886,7 @@ describe("App Escape handling", () => {
     });
 
     expect(escEvent.defaultPrevented).toBe(false);
-    expect(useContentStore.getState().selectedContentId).toBeNull();
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
   });
 
   it("keeps latest launch-at-startup intent when toggle requests resolve out of order", async () => {

@@ -5,7 +5,6 @@ import { DeleteContentModal } from "../components/modals/DeleteContentModal";
 import type { Content } from "../types";
 
 const closeDeleteContentModal = vi.fn();
-const removeContent = vi.fn();
 
 const mockModalState = {
   isDeleteContentModalOpen: true,
@@ -16,8 +15,7 @@ const mockModalState = {
 
 const setContents = vi.fn();
 
-const mockContentState: { contents: Content[]; removeContent: typeof removeContent; setContents: typeof setContents } =
-  { contents: [], removeContent, setContents };
+const mockContentState: { contents: Content[]; setContents: typeof setContents } = { contents: [], setContents };
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -42,7 +40,7 @@ vi.mock("../components/modals/AudioPreviewDialog", () => ({
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
-  useContentStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
+  useContentDataStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
     selector ? selector(mockContentState) : mockContentState,
   ),
 }));

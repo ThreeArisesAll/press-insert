@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { safeInvoke } from "../../utils/safeInvoke";
-import { useModalStore, useContentStore, useAppStore, useNotificationStore } from "../../store";
+import { useModalStore, useAppStore, useNotificationStore, useContentDataStore } from "../../store";
 import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, GlobeIcon, Refresh } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
@@ -194,8 +194,8 @@ function resolvePreviewSource(path: string): string {
 export function EditContentModal(): React.JSX.Element | null {
   const { t } = useI18n();
   const { isEditContentModalOpen, closeEditContentModal, editingContentId } = useModalStore();
-  const contents = useContentStore((s) => s.contents);
-  const updateContent = useContentStore((s) => s.updateContent);
+  const contents = useContentDataStore((s) => s.contents);
+  const updateContent = useContentDataStore((s) => s.updateContent);
   const updateAppContent = useAppStore((state) => state.updateContent);
   const isDesktopApp = isTauriEnvironment();
 

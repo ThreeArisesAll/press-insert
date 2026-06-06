@@ -22,9 +22,9 @@ let mockSharedSwapContentIds: number[] = [];
 const mockState = vi.hoisted(() => {
   const scrollToRowMock = vi.fn();
 
-  const contentStoreState = {
-    selectedContentId: null as number | null,
-    updateContent: vi.fn(),
+  const contentDataStoreState = { selectedContentId: null as number | null, updateContent: vi.fn() };
+
+  const contentUiStoreState = {
     lastAddedContentId: null as number | null,
     clearLastAddedContentId: vi.fn(),
     setLastAddedContentId: vi.fn(),
@@ -48,7 +48,8 @@ const mockState = vi.hoisted(() => {
 
   return {
     scrollToRowMock,
-    contentStoreState,
+    contentDataStoreState,
+    contentUiStoreState,
     appStoreState,
     modalStoreState,
     selectionStoreState,
@@ -66,8 +67,8 @@ vi.mock("../hooks/useGlobalKeydown", () => ({
 vi.mock("../api/tauri", () => ({ createContent: vi.fn(), getContents: vi.fn(), updateContentsPositions: vi.fn() }));
 
 vi.mock("../store", () => ({
-  useContentStore: vi.fn((selector?: (state: typeof mockState.contentStoreState) => unknown) =>
-    selector ? selector(mockState.contentStoreState) : mockState.contentStoreState,
+  useContentDataStore: vi.fn((selector?: (state: typeof mockState.contentDataStoreState) => unknown) =>
+    selector ? selector(mockState.contentDataStoreState) : mockState.contentDataStoreState,
   ),
   useAppStore: vi.fn((selector?: (state: typeof mockState.appStoreState) => unknown) =>
     selector ? selector(mockState.appStoreState) : mockState.appStoreState,
@@ -81,10 +82,12 @@ vi.mock("../store", () => ({
   useSelectionStore: vi.fn((selector?: (state: typeof mockState.selectionStoreState) => unknown) =>
     selector ? selector(mockState.selectionStoreState) : mockState.selectionStoreState,
   ),
-  useContentUiStore: vi.fn((selector?: (state: { sharedSwapContentIds: number[] }) => unknown) => {
-    const state = { sharedSwapContentIds: mockSharedSwapContentIds };
-    return selector ? selector(state) : state;
-  }),
+  useContentUiStore: vi.fn(
+    (selector?: (state: typeof mockState.contentUiStoreState & { sharedSwapContentIds: number[] }) => unknown) => {
+      const state = { ...mockState.contentUiStoreState, sharedSwapContentIds: mockSharedSwapContentIds };
+      return selector ? selector(state) : state;
+    },
+  ),
 }));
 
 vi.mock("../components/ScrollEdgeIndicators", () => ({
@@ -176,8 +179,8 @@ describe("ContentList swap state sync", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSharedSwapContentIds = [];
-    mockState.contentStoreState.selectedContentId = null;
-    mockState.contentStoreState.lastAddedContentId = null;
+    mockState.contentDataStoreState.selectedContentId = null;
+    mockState.contentUiStoreState.lastAddedContentId = null;
     mockState.selectionStoreState.selectedContentIds = [];
     mockState.selectionStoreState.selectionScope = null;
   });

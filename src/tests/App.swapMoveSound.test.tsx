@@ -11,12 +11,11 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAppStore } from "../store/useAppStore";
-import { useContentStore } from "../store/useContentStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useContentUiStore, moveContentsBetweenLibraries } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
 import { useComboStore } from "../store/useComboStore";
-import { useContentUiStore } from "../store/useContentStore";
 import { useSelectionStore } from "../store/useSelectionStore";
-import { moveContentsBetweenLibraries } from "../store/useContentStore";
 import App from "../App";
 
 let globalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
@@ -259,9 +258,8 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
         license: null,
       });
       useComboStore.setState({ selectedIds: [] });
-      useContentStore.setState({
-        contents: [],
-        selectedContentId: null,
+      useContentDataStore.setState({ contents: [], selectedContentId: null });
+      useContentUiStore.setState({
         hoveredContentId: null,
         moveState: { isLoading: false, errorMessage: null },
         lastAddedContentId: null,

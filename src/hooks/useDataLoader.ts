@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { Content } from "../types";
-import { useAppStore, useContentStore, useModalStore } from "../store";
+import { useAppStore, useModalStore, useContentUiStore } from "../store";
 import { setSelectedContentIdInStores } from "../store/selectedContentSync";
 import { getLibraries, getContents, getContentsBulk, type TauriEvent } from "../api/tauri";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
@@ -196,8 +196,7 @@ export function useDataLoader(): UseDataLoaderReturn {
         if (trackNewClipboardContent && latestState.selectedLibraryId === libraryId) {
           const newContent = contents.find((content) => !oldContentIds.has(content.id));
           if (newContent) {
-            const contentStore = useContentStore.getState();
-            contentStore.setLastAddedContentId(newContent.id);
+            useContentUiStore.getState().setLastAddedContentId(newContent.id);
             setSelectedContentIdInStores(newContent.id);
           }
         }
