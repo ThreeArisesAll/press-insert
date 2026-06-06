@@ -1,4 +1,4 @@
-﻿use crate::database::SetSettingInput;
+use crate::database::SetSettingInput;
 use crate::secure_storage::{KeyringSecretStore, SecretStore};
 use serde::Deserialize;
 use serde_json::Value;
@@ -457,5 +457,158 @@ mod tests {
                 .expect("second secret read should succeed"),
             Some("second".to_string())
         );
+    }
+
+    #[test]
+    fn provider_secret_account_formats_correctly() {
+        assert_eq!(super::provider_secret_account("openai"), "provider:openai");
+    }
+
+    #[test]
+    fn provider_secret_account_handles_empty_string() {
+        assert_eq!(super::provider_secret_account(""), "provider:");
+    }
+
+    #[test]
+    fn provider_secret_account_handles_special_characters() {
+        assert_eq!(
+            super::provider_secret_account("my-provider_v2.0"),
+            "provider:my-provider_v2.0"
+        );
+    }
+
+    #[test]
+    fn extract_provider_ids_returns_ids_from_normal_providers() {
+        let config = json!({
+            "providers": [
+                { "id": "openai" },
+                { "id": "anthropic" },
+            ]
+        });
+        let ids = super::extract_provider_ids(&config);
+        assert_eq!(ids, vec!["openai", "anthropic"]);
+    }
+
+    #[test]
+    fn extract_provider_ids_returns_empty_for_empty_providers() {
+        let config = json!({ "providers": [] });
+        let ids = super::extract_provider_ids(&config);
+        assert!(ids.is_empty());
+    }
+
+    #[test]
+    fn extract_provider_ids_returns_empty_when_providers_key_missing() {
+        let config = json!({ "version": 1 });
+        let ids = super::extract_provider_ids(&config);
+        assert!(ids.is_empty());
+    }
+
+    #[test]
+    fn extract_provider_ids_skips_provider_without_id() {
+        let config = json!({
+            "providers": [
+                { "name": "no-id" },
+                { "id": "openai" },
+            ]
+        });
+        let ids = super::extract_provider_ids(&config);
+        assert_eq!(ids, vec!["openai"]);
+    }
+
+    #[test]
+    fn extract_provider_ids_skips_empty_and_whitespace_ids() {
+        let config = json!({
+            "providers": [
+                { "id": "" },
+                { "id": "   " },
+                { "id": "openai" },
+            ]
+        });
+        let ids = super::extract_provider_ids(&config);
+        assert_eq!(ids, vec!["openai"]);
+    }
+
+    #[test]
+    fn extract_provider_ids_trims_whitespace_from_ids() {
+        let config = json!({
+            "providers": [
+                { "id": "  openai  " },
+            ]
+        });
+        let ids = super::extract_provider_ids(&config);
+        assert_eq!(ids, vec!["openai"]);
+    }
+
+    #[test]
+    fn clone_provider_maps_clones_all_providers() {
+        let config = json!({
+            "providers": [
+                { "id": "openai", "name": "OpenAI" },
+                { "id": "anthropic", "name": "Anthropic" },
+            ]
+        });
+        let maps = super::clone_provider_maps(&config);
+        assert_eq!(maps.len(), 2);
+        assert_eq!(maps[0].get("id").unwrap(), &json!("openai"));
+        assert_eq!(maps[1].get("id").unwrap(), &json!("anthropic"));
+    }
+
+    #[test]
+    fn clone_provider_maps_returns_empty_for_empty_providers() {
+        let config = json!({ "providers": [] });
+        let maps = super::clone_provider_maps(&config);
+        assert!(maps.is_empty());
+    }
+
+    #[test]
+    fn clone_provider_maps_returns_empty_when_providers_key_missing() {
+        let config = json!({ "version": 1 });
+        let maps = super::clone_provider_maps(&config);
+        assert!(maps.is_empty());
+    }
+
+    #[test]
+    fn clone_provider_maps_preserves_all_fields() {
+        let config = json!({
+            "providers": [
+                { "id": "openai", "api_key": "secret", "extra": 42 },
+            ]
+        });
+        let maps = super::clone_provider_maps(&config);
+        assert_eq!(maps.len(), 1);
+        assert_eq!(maps[0].get("id").unwrap(), &json!("openai"));
+        assert_eq!(maps[0].get("api_key").unwrap(), &json!("secret"));
+        assert_eq!(maps[0].get("extra").unwrap(), &json!(42));
+    }
+
+    #[test]
+    fn set_provider_maps_replaces_providers_in_config() {
+        let mut config = json!({
+            "version": 1,
+            "providers": [{ "id": "old" }],
+        });
+        let mut new_map = HashMap::new();
+        new_map.insert("id".to_string(), json!("new"));
+        super::set_provider_maps(&mut config, vec![new_map]);
+        assert_eq!(config["providers"][0]["id"], json!("new"));
+        assert_eq!(config["version"], json!(1));
+    }
+
+    #[test]
+    fn set_provider_maps_with_empty_maps_clears_providers() {
+        let mut config = json!({
+            "providers": [{ "id": "old" }],
+        });
+        super::set_provider_maps(&mut config, vec![]);
+        assert_eq!(config["providers"], json!([]));
+    }
+
+    #[test]
+    fn set_provider_maps_is_noop_when_config_is_not_object() {
+        let mut config = json!("not an object");
+        let mut new_map = HashMap::new();
+        new_map.insert("id".to_string(), json!("test"));
+        super::set_provider_maps(&mut config, vec![new_map]);
+        assert_eq!(config, json!("not an object"));
     }
 }

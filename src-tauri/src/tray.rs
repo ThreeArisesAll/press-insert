@@ -222,3 +222,38 @@ fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent, _app_handle
         _ => {}
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::window::WindowBehaviorMode;
+
+    #[test]
+    fn tooltip_normal_mode() {
+        let tooltip = super::build_tooltip(&WindowBehaviorMode::Normal);
+        assert!(tooltip.contains("Press Insert"));
+        assert!(tooltip.contains("Normal"));
+        assert!(tooltip.contains('\u{00B7}'));
+    }
+
+    #[test]
+    fn tooltip_minimize_mode() {
+        let tooltip = super::build_tooltip(&WindowBehaviorMode::Minimize);
+        assert!(tooltip.contains("Press Insert"));
+        assert!(tooltip.contains("Minimize to Tray"));
+        assert!(tooltip.contains('\u{00B7}'));
+    }
+
+    #[test]
+    fn tooltip_always_on_top_mode() {
+        let tooltip = super::build_tooltip(&WindowBehaviorMode::AlwaysOnTop);
+        assert!(tooltip.contains("Press Insert"));
+        assert!(tooltip.contains("Always on Top"));
+        assert!(tooltip.contains('\u{00B7}'));
+    }
+
+    #[test]
+    fn tooltip_format_with_middle_dot_separator() {
+        let tooltip = super::build_tooltip(&WindowBehaviorMode::Normal);
+        assert_eq!(tooltip, "Press Insert · Normal");
+    }
+}

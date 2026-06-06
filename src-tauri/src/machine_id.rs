@@ -208,3 +208,77 @@ pub fn get_machine_code() -> Result<String> {
 pub async fn get_machine_code_command() -> std::result::Result<String, String> {
     get_machine_code().map_err(|e| e.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_identifier_normal_string() {
+        assert_eq!(normalize_identifier("abc123"), Some("abc123".to_string()));
+    }
+
+    #[test]
+    fn normalize_identifier_trims_whitespace() {
+        assert_eq!(normalize_identifier("  hello  "), Some("hello".to_string()));
+    }
+
+    #[test]
+    fn normalize_identifier_empty_string() {
+        assert_eq!(normalize_identifier(""), None);
+    }
+
+    #[test]
+    fn normalize_identifier_whitespace_only() {
+        assert_eq!(normalize_identifier("   "), None);
+    }
+
+    #[test]
+    fn collect_identifier_ok_value_gets_added() {
+        let mut parts = Vec::new();
+        collect_identifier(&mut parts, Ok("uuid-123".to_string()));
+        assert_eq!(parts, vec!["uuid-123"]);
+    }
+
+    #[test]
+    fn collect_identifier_err_value_gets_skipped() {
+        let mut parts = Vec::new();
+        collect_identifier(&mut parts, Err(MachineIdError::UnsupportedPlatform));
+        assert!(parts.is_empty());
+    }
+
+    #[test]
+    fn collect_identifier_ok_but_empty_after_normalize_gets_skipped() {
+        let mut parts = Vec::new();
+        collect_identifier(&mut parts, Ok("   ".to_string()));
+        assert!(parts.is_empty());
+    }
+
+    #[test]
+    fn build_machine_code_from_parts_single_part() {
+        assert_eq!(
+            build_machine_code_from_parts(vec!["abc".to_string()]).unwrap(),
+            "abc"
+        );
+    }
+
+    #[test]
+    fn build_machine_code_from_parts_multiple_parts_joined() {
+        assert_eq!(
+            build_machine_code_from_parts(vec!["abc".to_string(), "def".to_string(), "ghi".to_string()]).unwrap(),
+            "abc-def-ghi"
+        );
+    }
+
+    #[test]
+    fn build_machine_code_from_parts_empty_returns_not_found() {
+        let result = build_machine_code_from_parts(Vec::new());
+        assert!(result.is_err());
+        match result {
+            Err(MachineIdError::IoError(e)) => {
+                assert_eq!(e.kind(), std::io::ErrorKind::NotFound);
+            }
+            _ => panic!("Expected IoError with NotFound kind"),
+        }
+    }
+}

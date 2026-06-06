@@ -490,6 +490,122 @@ mod tests {
         assert_eq!(ext_from_mime(Some("application/unknown")), "bin");
         assert_eq!(ext_from_mime(None), "bin");
     }
+
+    // Helper for creating test image bytes
+    fn create_test_png_bytes(width: u32, height: u32) -> Vec<u8> {
+        let img = image::RgbaImage::from_pixel(width, height, image::Rgba([255, 0, 0, 255]));
+        let mut bytes = Vec::new();
+        img.write_to(
+            &mut std::io::Cursor::new(&mut bytes),
+            image::ImageFormat::Png,
+        )
+        .unwrap();
+        bytes
+    }
+
+    // compress_and_resize_image tests
+    #[test]
+    fn compress_and_resize_image_within_bounds_produces_valid_jpeg() {
+        let png_bytes = create_test_png_bytes(50, 50);
+        let result = compress_and_resize_image(&png_bytes, 100, 100, 80);
+        assert!(result.is_ok(), "Expected Ok, got Err: {:?}", result);
+
+        let jpeg_bytes = result.unwrap();
+        // Verify output is a valid JPEG by decoding it
+        let reader = ImageReader::new(Cursor::new(&jpeg_bytes))
+            .with_guessed_format()
+            .unwrap();
+        let img = reader.decode().unwrap();
+        assert_eq!(img.dimensions(), (50, 50), "Image within bounds should not be resized");
+    }
+
+    #[test]
+    fn compress_and_resize_image_exceeding_max_gets_resized() {
+        let png_bytes = create_test_png_bytes(200, 300);
+        let result = compress_and_resize_image(&png_bytes, 100, 100, 80);
+        assert!(result.is_ok(), "Expected Ok, got Err: {:?}", result);
+
+        let jpeg_bytes = result.unwrap();
+        let reader = ImageReader::new(Cursor::new(&jpeg_bytes))
+            .with_guessed_format()
+            .unwrap();
+        let img = reader.decode().unwrap();
+        let (w, h) = img.dimensions();
+        assert!(w <= 100, "Width {} should be <= 100", w);
+        assert!(h <= 100, "Height {} should be <= 100", h);
+    }
+
+    #[test]
+    fn compress_and_resize_image_invalid_bytes_returns_error() {
+        let result = compress_and_resize_image(b"not an image", 100, 100, 80);
+        assert!(result.is_err(), "Expected Err for invalid bytes");
+    }
+
+    #[test]
+    fn compress_and_resize_image_quality_affects_output_size() {
+        let png_bytes = create_test_png_bytes(100, 100);
+        let high_quality = compress_and_resize_image(&png_bytes, 200, 200, 95).unwrap();
+        let low_quality = compress_and_resize_image(&png_bytes, 200, 200, 10).unwrap();
+        assert!(
+            high_quality.len() > low_quality.len(),
+            "Higher quality ({}) should produce larger output than lower quality ({})",
+            high_quality.len(),
+            low_quality.len()
+        );
+    }
+
+    // compress_png tests
+    #[test]
+    fn compress_png_valid_input_produces_valid_png() {
+        let png_bytes = create_test_png_bytes(64, 64);
+        let result = compress_png(&png_bytes, 50);
+        assert!(result.is_ok(), "Expected Ok, got Err: {:?}", result);
+
+        let output = result.unwrap();
+        // Verify output is a valid PNG by decoding it
+        let reader = ImageReader::new(Cursor::new(&output))
+            .with_guessed_format()
+            .unwrap();
+        let img = reader.decode().unwrap();
+        assert_eq!(img.dimensions(), (64, 64));
+    }
+
+    #[test]
+    fn compress_png_invalid_bytes_returns_error() {
+        let result = compress_png(b"not an image", 50);
+        assert!(result.is_err(), "Expected Err for invalid bytes");
+    }
+
+    // normalize_path_key tests
+    #[test]
+    fn normalize_path_key_existing_file_returns_canonicalized_path() {
+        let temp_dir = std::env::temp_dir();
+        let temp_file_path = temp_dir.join("file_utils_test_normalize.txt");
+        // Create a temp file so canonicalize succeeds
+        fs::write(&temp_file_path, "test").unwrap();
+
+        let key = normalize_path_key(&temp_file_path);
+        let expected = fs::canonicalize(&temp_file_path)
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
+
+        // Clean up
+        let _ = fs::remove_file(&temp_file_path);
+
+        assert_eq!(key, expected, "Should return canonicalized path for existing file");
+    }
+
+    #[test]
+    fn normalize_path_key_nonexistent_path_falls_back_to_path_as_is() {
+        let nonexistent = Path::new("/this/path/does/not/exist/file.txt");
+        let key = normalize_path_key(nonexistent);
+        assert_eq!(
+            key,
+            nonexistent.to_string_lossy().to_string(),
+            "Should fall back to path as-is when canonicalize fails"
+        );
+    }
 }
 
 // ============================================================================
