@@ -10,7 +10,7 @@ mod bootstrap;
 pub(crate) mod content_repository;
 mod library_repository;
 mod license_repository;
-mod media_store;
+pub(crate) mod media_store;
 mod settings_repository;
 
 #[cfg(test)]
