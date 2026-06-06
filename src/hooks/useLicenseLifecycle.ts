@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { licenseApi } from "../api/license";
+import { validateLicense } from "../api/tauri";
 import { useAppStore } from "../store";
 import type { LicenseInfo } from "../types";
 
@@ -107,7 +107,7 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
 
   const validateLicense = useCallback(async () => {
     try {
-      const result = await licenseApi.validateLicense();
+      const result = await validateLicense();
       return result.valid;
     } catch (err) {
       return false;

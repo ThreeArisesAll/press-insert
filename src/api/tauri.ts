@@ -4,6 +4,7 @@ import type {
   Content,
   ActivationResult,
   LicenseValidationResult,
+  LicenseInfo,
   AiEngineConfig,
   AiTaskInput,
   AiStartTaskResult,
@@ -458,6 +459,10 @@ export async function getMachineCode(): Promise<string> {
 
 export async function checkIsPro(): Promise<boolean> {
   return invoke<boolean>("check_is_premium_command");
+}
+
+export async function getLicenseInfo(): Promise<LicenseInfo> {
+  return invoke<LicenseInfo>("get_license_info_command");
 }
 
 // ============================================================================

@@ -1,21 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildAppLibraryViewData, getContentsByLibraryId, useAppStore } from "../store/useAppStore";
-import { licenseApi, type LicenseInfo } from "../api/license";
-import type { Content, Library, License } from "../types";
+import { activateLicense, validateLicense, getLicenseInfo } from "../api/tauri";
+import type { Content, Library, License, LicenseInfo } from "../types";
 
 const mockInvoke = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-vi.mock("../api/license", () => ({
-  licenseApi: {
-    validateLicense: vi.fn(),
-    getLicenseInfo: vi.fn(),
-    activateLicense: vi.fn(),
-    getMachineCode: vi.fn(),
-    checkIsPro: vi.fn(),
-  },
-}));
+vi.mock("../api/tauri", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api/tauri")>();
+  return { ...actual, activateLicense: vi.fn(), validateLicense: vi.fn(), getLicenseInfo: vi.fn() };
+});
 
 function createLibrary(overrides?: Partial<Library>): Library {
   return {
@@ -257,13 +252,13 @@ describe("useAppStore core state transitions", () => {
 
   it("activateLicense resolves even when post-refresh fails", async () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(licenseApi.activateLicense).mockResolvedValue({
+    vi.mocked(activateLicense).mockResolvedValue({
       success: true,
       message: "activated",
       requires_migration: false,
       license_info: null,
     });
-    vi.mocked(licenseApi.validateLicense).mockResolvedValue({
+    vi.mocked(validateLicense).mockResolvedValue({
       valid: true,
       error: null,
       license_key: null,
@@ -272,7 +267,7 @@ describe("useAppStore core state transitions", () => {
       instance_count: null,
       instance_id: null,
     });
-    vi.mocked(licenseApi.getLicenseInfo).mockRejectedValue(new Error("db unavailable"));
+    vi.mocked(getLicenseInfo).mockRejectedValue(new Error("db unavailable"));
     useAppStore.setState({ license: createLicense(), isPro: true });
 
     const result = await useAppStore.getState().activateLicense("ABCD1234EFGH5678IJKL9012");

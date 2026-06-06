@@ -1,18 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAppStore } from "../store/useAppStore";
-import { licenseApi, type LicenseInfo } from "../api/license";
-import type { License } from "../types";
+import { validateLicense, getLicenseInfo } from "../api/tauri";
+import type { License, LicenseInfo } from "../types";
 
-vi.mock("../api/license", () => {
-  return {
-    licenseApi: {
-      validateLicense: vi.fn(),
-      getLicenseInfo: vi.fn(),
-      activateLicense: vi.fn(),
-      getMachineCode: vi.fn(),
-      checkIsPro: vi.fn(),
-    },
-  };
+vi.mock("../api/tauri", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api/tauri")>();
+  return { ...actual, validateLicense: vi.fn(), getLicenseInfo: vi.fn() };
 });
 
 function createLicense(overrides?: Partial<License>): License {
@@ -60,7 +53,7 @@ describe("useAppStore refreshLicenseLifecycle", () => {
 
   it("fails closed when getLicenseInfo fails", async () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(licenseApi.validateLicense).mockResolvedValue({
+    vi.mocked(validateLicense).mockResolvedValue({
       valid: true,
       error: null,
       license_key: null,
@@ -69,7 +62,7 @@ describe("useAppStore refreshLicenseLifecycle", () => {
       instance_count: null,
       instance_id: null,
     });
-    vi.mocked(licenseApi.getLicenseInfo).mockRejectedValue(new Error("db unavailable"));
+    vi.mocked(getLicenseInfo).mockRejectedValue(new Error("db unavailable"));
 
     await expect(useAppStore.getState().refreshLicenseLifecycle()).rejects.toThrow("db unavailable");
 
@@ -82,8 +75,8 @@ describe("useAppStore refreshLicenseLifecycle", () => {
 
   it("updates state from license info even when online validation fails", async () => {
     const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.mocked(licenseApi.validateLicense).mockRejectedValue(new Error("validation timeout"));
-    vi.mocked(licenseApi.getLicenseInfo).mockResolvedValue(
+    vi.mocked(validateLicense).mockRejectedValue(new Error("validation timeout"));
+    vi.mocked(getLicenseInfo).mockResolvedValue(
       createLicenseInfo({
         validation_status: "pending_deactivation_sync",
         deactivation_pending_sync: true,

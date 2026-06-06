@@ -7,7 +7,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { licenseApi } from "../api/license";
+import { validateLicense, getLicenseInfo, activateLicense } from "../api/tauri";
 import type { ActivationResult, License, LicenseInfo } from "../types";
 
 function mapLicenseInfoToStoreLicense(info: LicenseInfo): License {
@@ -58,13 +58,13 @@ export const useLicenseStore = create<LicenseStoreState>()(
 
       refreshLicenseLifecycle: async () => {
         try {
-          await licenseApi.validateLicense();
+          await validateLicense();
         } catch (error) {
           console.warn("[useLicenseStore] Failed to validate license during refresh:", error);
         }
 
         try {
-          const info = await licenseApi.getLicenseInfo();
+          const info = await getLicenseInfo();
           set({ license: mapLicenseInfoToStoreLicense(info), isPro: info.is_premium });
         } catch (error) {
           const normalizedError = normalizeError(error, "Failed to refresh license info");
@@ -76,7 +76,7 @@ export const useLicenseStore = create<LicenseStoreState>()(
 
       activateLicense: async (licenseKey: string) => {
         try {
-          const result = await licenseApi.activateLicense(licenseKey);
+          const result = await activateLicense(licenseKey);
           try {
             await get().refreshLicenseLifecycle();
           } catch (refreshError) {

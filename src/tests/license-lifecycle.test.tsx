@@ -16,9 +16,14 @@ const mockRefreshLicenseLifecycle = vi.fn<() => Promise<void>>();
 let mockLicense: License | null = null;
 let mockIsPro = false;
 
-vi.mock("../api/license", () => ({ licenseApi: { getMachineCode: () => mockGetMachineCode() } }));
-
-vi.mock("../api/tauri", () => ({ getClipboardMaxItems: () => mockGetClipboardMaxItems() }));
+vi.mock("../api/tauri", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api/tauri")>();
+  return {
+    ...actual,
+    getMachineCode: () => mockGetMachineCode(),
+    getClipboardMaxItems: () => mockGetClipboardMaxItems(),
+  };
+});
 
 vi.mock("../store", () => ({
   useAppStore: (

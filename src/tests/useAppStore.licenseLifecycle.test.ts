@@ -18,13 +18,15 @@ const mockValidateLicense = vi.fn();
 const mockGetLicenseInfo = vi.fn();
 const mockActivateLicense = vi.fn();
 
-vi.mock("../api/license", () => ({
-  licenseApi: {
+vi.mock("../api/tauri", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api/tauri")>();
+  return {
+    ...actual,
     validateLicense: (...args: unknown[]) => mockValidateLicense(...args),
     getLicenseInfo: (...args: unknown[]) => mockGetLicenseInfo(...args),
     activateLicense: (...args: unknown[]) => mockActivateLicense(...args),
-  },
-}));
+  };
+});
 
 function createLicense(overrides?: Partial<License>): License {
   return {
