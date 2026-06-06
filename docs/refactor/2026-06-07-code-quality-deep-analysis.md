@@ -11,7 +11,7 @@
 
 | 优先级         | 任务数 | 完成 | 工作量 | 关键影响                                               |
 | -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
-| 🔴 P0 Critical | 5      | 0    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
+| 🔴 P0 Critical | 5      | 1    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
 | 🟡 P1 High     | 6      | 0    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
 | 🔵 P2 Medium   | 6      | 0    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
 
@@ -19,7 +19,7 @@
 
 ## P0 — Critical：立即着手
 
-### [ ] 任务 1：提取 Modal 媒体预览触发器组件，消除 Create/EditContentModal ~140 行 UI 重复
+### [x] 任务 1：提取 Modal 媒体预览触发器组件，消除 Create/EditContentModal ~140 行 UI 重复
 
 - **模块：** `src/components/modals/`
 - **代码位置：**

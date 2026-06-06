@@ -8,6 +8,7 @@ import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
 import { TextareaWithExpandButton } from "./shared/TextareaWithExpandButton";
 import { MediaContentField } from "./shared/ContentMediaFields";
+import { MediaPreviewTrigger } from "./shared/MediaPreviewTrigger";
 import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
 import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnail";
@@ -695,19 +696,13 @@ export function EditContentModal(): React.JSX.Element | null {
                 onFileChange={handleImageFileSelect}
                 hasPreview={Boolean(imagePreviewUrl)}
                 renderPreviewTrigger={() => (
-                  <button
-                    type="button"
-                    onClick={() => openImagePreview(displayImagePreviewSrc)}
-                    aria-label={t("editContent.imagePreview")}
-                    className="perfect-flat"
-                  >
-                    <img
-                      src={displayImagePreviewSrc}
-                      alt={t("editContent.imagePreview")}
-                      className="max-h-24 max-w-96 object-contain rounded-[6px]"
-                      onError={() => setImagePreviewUrl("")}
-                    />
-                  </button>
+                  <MediaPreviewTrigger
+                    contentType="image"
+                    src={displayImagePreviewSrc}
+                    onOpenPreview={() => openImagePreview(displayImagePreviewSrc)}
+                    ariaLabel={t("editContent.imagePreview")}
+                    onMediaError={() => setImagePreviewUrl("")}
+                  />
                 )}
                 onOpenFilePicker={() => fileInputRef.current?.click()}
                 uploadLabel={t("editContent.uploadImage")}
@@ -728,37 +723,14 @@ export function EditContentModal(): React.JSX.Element | null {
                 onFileChange={handleVideoFileSelect}
                 hasPreview={Boolean(displayVideoPreviewSrc)}
                 renderPreviewTrigger={() => (
-                  <button
-                    type="button"
-                    onClick={() => openVideoPreview(displayVideoPreviewSrc)}
-                    aria-label={t("editContent.imagePreview")}
-                    className="group relative rounded-[6px] perfect-flat"
-                  >
-                    <video
-                      src={displayVideoPreviewSrc}
-                      muted
-                      playsInline
-                      preload="metadata"
-                      className="max-h-24 max-w-96 object-contain rounded-[6px]"
-                      onError={() => setVideoPreviewUrl("")}
-                    />
-                    <span
-                      data-testid="edit-video-thumbnail-play-icon"
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                    >
-                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                          className="h-6 w-6 translate-x-px"
-                        >
-                          <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                        </svg>
-                      </span>
-                    </span>
-                  </button>
+                  <MediaPreviewTrigger
+                    contentType="video"
+                    src={displayVideoPreviewSrc}
+                    onOpenPreview={() => openVideoPreview(displayVideoPreviewSrc)}
+                    ariaLabel={t("editContent.imagePreview")}
+                    onMediaError={() => setVideoPreviewUrl("")}
+                    testId="edit-video-thumbnail-play-icon"
+                  />
                 )}
                 onOpenFilePicker={() => videoInputRef.current?.click()}
                 uploadLabel={t("editContent.uploadVideo")}
@@ -780,40 +752,13 @@ export function EditContentModal(): React.JSX.Element | null {
                 onFileChange={handleAudioFileSelect}
                 hasPreview={Boolean(audioPath)}
                 renderPreviewTrigger={() => (
-                  <button
-                    type="button"
-                    onClick={() => openAudioPreview(displayAudioPreviewSrc)}
-                    aria-label={t("editContent.imagePreview")}
-                    className="group relative h-24 w-24 rounded-[6px] overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-[10%] rounded-full border border-white/10 bg-[radial-gradient(circle,_rgba(255,255,255,0.25)_0%,_rgba(255,255,255,0.05)_15%,_rgba(0,0,0,0.85)_70%,_rgba(0,0,0,0.95)_100%)]"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-500/50 to-zinc-700/10"
-                    />
-                    <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-                      <span className="h-3 w-3 rounded-full bg-zinc-100/90 ring-2 ring-zinc-900/90" />
-                    </span>
-                    <span
-                      data-testid="create-audio-thumbnail-play-icon"
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                    >
-                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/80 text-white transition-transform duration-200 group-hover:scale-105">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                          className="h-6 w-6 translate-x-px"
-                        >
-                          <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                        </svg>
-                      </span>
-                    </span>
-                  </button>
+                  <MediaPreviewTrigger
+                    contentType="audio"
+                    src={displayAudioPreviewSrc}
+                    onOpenPreview={() => openAudioPreview(displayAudioPreviewSrc)}
+                    ariaLabel={t("editContent.imagePreview")}
+                    testId="edit-audio-thumbnail-play-icon"
+                  />
                 )}
                 onOpenFilePicker={() => audioInputRef.current?.click()}
                 uploadLabel={t("editContent.uploadAudio")}
