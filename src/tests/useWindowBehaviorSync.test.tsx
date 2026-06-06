@@ -8,6 +8,8 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockLi
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
+
 describe("useWindowBehaviorSync", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -56,5 +58,29 @@ describe("useWindowBehaviorSync", () => {
     });
 
     expect(lateUnlisten).toHaveBeenCalledTimes(1);
+  });
+
+  it("updates store when window-behavior-changed event fires", async () => {
+    let listener: ((event: { payload: string }) => void) | null = null;
+    mockListen.mockImplementation(async (_eventName: string, callback: (event: { payload: string }) => void) => {
+      listener = callback;
+      return vi.fn();
+    });
+    mockInvoke.mockResolvedValue("normal");
+
+    const { useWindowBehaviorSync } = await import("../hooks/useWindowBehaviorSync");
+    const { useAppStore } = await import("../store/useAppStore");
+
+    renderHook(() => useWindowBehaviorSync());
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    act(() => {
+      listener?.({ payload: "always-on-top" });
+    });
+
+    expect(useAppStore.getState().windowBehavior).toBe("always-on-top");
   });
 });

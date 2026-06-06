@@ -9,10 +9,10 @@
  */
 
 import { useEffect, useRef } from "react";
-import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "../store";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
+import { useTauriEventListener } from "./useTauriEventListener";
 import type { WindowBehavior } from "../types";
 
 // Constants
@@ -59,7 +59,19 @@ async function syncFromBackend(): Promise<void> {
  */
 export function useWindowBehaviorSync(): void {
   const isInitializedRef = useRef(false);
-  const unlistenRef = useRef<(() => void) | null>(null);
+
+  useTauriEventListener<WindowBehavior>(
+    WINDOW_BEHAVIOR_EVENT,
+    (event) => {
+      updateWindowBehavior(event.payload);
+    },
+    {
+      enabled: isTauriEnvironment(),
+      onError: (error) => {
+        console.error("[useWindowBehaviorSync] Failed to setup listener:", error);
+      },
+    },
+  );
 
   useEffect(() => {
     if (!isTauriEnvironment()) {
@@ -72,32 +84,7 @@ export function useWindowBehaviorSync(): void {
     }
     isInitializedRef.current = true;
 
-    let disposed = false;
-
     // Initial sync
     void syncFromBackend();
-
-    // Setup event listener for backend changes
-    listen<WindowBehavior>(WINDOW_BEHAVIOR_EVENT, (event) => {
-      updateWindowBehavior(event.payload);
-    })
-      .then((unlisten) => {
-        if (disposed) {
-          unlisten();
-          return;
-        }
-        unlistenRef.current = unlisten;
-      })
-      .catch((error) => {
-        console.error("[useWindowBehaviorSync] Failed to setup listener:", error);
-      });
-
-    // Cleanup
-    return () => {
-      disposed = true;
-      unlistenRef.current?.();
-      // Reset to null to prevent memory leaks
-      unlistenRef.current = null;
-    };
   }, []);
 }
