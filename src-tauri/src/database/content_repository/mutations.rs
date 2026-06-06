@@ -3,12 +3,9 @@
 //! This module contains all database methods that create, update, or delete
 //! content records, including deduplication logic and position management.
 
+use super::media::{collect_content_image_paths, validate_content_media_paths};
 use crate::database::*;
 use rusqlite::OptionalExtension;
-use super::media::{
-    collect_content_image_paths, validate_content_media_paths,
-    remove_content_image_file_if_unreferenced,
-};
 
 impl Database {
     pub fn create_content(&self, input: CreateContentInput) -> SqliteResult<Content> {
@@ -742,7 +739,9 @@ impl Database {
         Ok(())
     }
 
-    pub(in crate::database) fn repair_out_of_range_and_duplicate_rapid_ids(&self) -> SqliteResult<()> {
+    pub(in crate::database) fn repair_out_of_range_and_duplicate_rapid_ids(
+        &self,
+    ) -> SqliteResult<()> {
         const MAX_RAPID_ID: i64 = 9_007_199_254_740_991;
 
         let mut row_stmt = self.conn.prepare(

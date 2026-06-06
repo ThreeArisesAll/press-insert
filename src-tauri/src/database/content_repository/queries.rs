@@ -4,7 +4,6 @@
 //! without modifying any records.
 
 use crate::database::*;
-use rusqlite::OptionalExtension;
 
 fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
     Ok(Content {
@@ -85,7 +84,10 @@ impl Database {
             placeholders
         );
         let mut stmt = self.conn.prepare(&sql)?;
-        let contents = stmt.query_map(rusqlite::params_from_iter(library_ids.iter().copied()), |row| row_to_content(row))?;
+        let contents = stmt.query_map(
+            rusqlite::params_from_iter(library_ids.iter().copied()),
+            |row| row_to_content(row),
+        )?;
 
         contents.collect()
     }
@@ -104,14 +106,21 @@ impl Database {
             placeholders
         );
         let mut stmt = self.conn.prepare(&sql)?;
-        let contents = stmt.query_map(rusqlite::params_from_iter(rapid_ids.iter().copied()), |row| row_to_content(row))?;
+        let contents = stmt.query_map(
+            rusqlite::params_from_iter(rapid_ids.iter().copied()),
+            |row| row_to_content(row),
+        )?;
 
         contents.collect()
     }
 
     /// Find a URL content by its url_value, returning the latest matching content.
     /// Returns None if no matching content exists.
-    pub fn find_url_content(&self, library_id: i64, url_value: &str) -> SqliteResult<Option<Content>> {
+    pub fn find_url_content(
+        &self,
+        library_id: i64,
+        url_value: &str,
+    ) -> SqliteResult<Option<Content>> {
         let mut stmt = self.conn.prepare(
             "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
              FROM contents
@@ -172,7 +181,11 @@ pub async fn get_contents_bulk(
 /// Find a URL content by its url_value in a specific library, returning the
 /// latest matching content. Used to resolve stale content_ids in fire-and-forget
 /// clipboard thumbnail tasks after content deduplication.
-pub fn find_url_content(app_handle: &AppHandle, library_id: i64, url_value: &str) -> Result<Option<Content>, String> {
+pub fn find_url_content(
+    app_handle: &AppHandle,
+    library_id: i64,
+    url_value: &str,
+) -> Result<Option<Content>, String> {
     crate::database::with_database(app_handle, |db| {
         db.find_url_content(library_id, url_value)
             .map_err(|e| format!("Failed to find URL content: {}", e))

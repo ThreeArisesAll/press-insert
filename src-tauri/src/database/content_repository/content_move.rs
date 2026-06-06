@@ -3,12 +3,10 @@
 //! This module handles moving content between libraries (with media file
 //! relocation) and updating content thumbnails.
 
-use crate::database::*;
 use super::media::{
-    collect_content_image_paths, insert_non_empty_path, MediaKind,
-    MediaRelocationRollbackAction, media_dir_name_for_library_type,
-    relocate_moved_content_media_path, rollback_media_relocation,
+    insert_non_empty_path, relocate_moved_content_media_path, rollback_media_relocation, MediaKind,
 };
+use crate::database::*;
 
 impl Database {
     pub fn move_content_to_library(
