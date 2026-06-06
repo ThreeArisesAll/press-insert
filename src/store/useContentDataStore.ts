@@ -12,6 +12,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
+import { updateCollectionItemWithTimestamp } from "./shared/updateCollectionItem";
 import type { Content } from "../types";
 
 function resolveSelectedContentId(contents: Content[], selectedContentId: number | null): number | null {
@@ -19,15 +20,6 @@ function resolveSelectedContentId(contents: Content[], selectedContentId: number
     return null;
   }
   return contents.some((content) => content.id === selectedContentId) ? selectedContentId : null;
-}
-
-function updateCollectionItemWithTimestamp<T extends { id: number; updated_at: number }>(
-  items: T[],
-  id: number,
-  updates: Partial<Omit<T, "id" | "created_at">>,
-): T[] {
-  const updatedAt = Date.now();
-  return items.map((item) => (item.id === id ? { ...item, ...updates, updated_at: updatedAt } : item));
 }
 
 export interface ContentDataStoreState {

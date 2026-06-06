@@ -10,16 +10,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { getValidSelectedLibraryId } from "./librarySelectionUtils";
+import { updateCollectionItemWithTimestamp } from "./shared/updateCollectionItem";
 import type { Library } from "../types";
-
-function updateCollectionItemWithTimestamp<T extends { id: number; updated_at: number }>(
-  items: T[],
-  id: number,
-  updates: Partial<Omit<T, "id" | "created_at">>,
-): T[] {
-  const updatedAt = Date.now();
-  return items.map((item) => (item.id === id ? { ...item, ...updates, updated_at: updatedAt } : item));
-}
 
 export interface LibraryStoreState {
   libraries: Library[];
