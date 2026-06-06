@@ -24,6 +24,7 @@ import { useDataLoader } from "./hooks/useDataLoader";
 import { useContentSearch } from "./hooks/useContentSearch";
 import { useInsertTimingLog } from "./hooks/useInsertTimingLog";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
+import { useLibraryHandlers } from "./hooks/useLibraryHandlers";
 import {
   useAppStore,
   useAppLibraryViewData,
@@ -34,7 +35,6 @@ import {
   useContentUiStore,
   useModalStore,
   useTemplateVariablesStore,
-  moveContentsBetweenLibraries,
   applyThemeToDocument,
 } from "./store";
 import { useContentDataStore } from "./store/useContentDataStore";
@@ -46,12 +46,6 @@ import {
   toggleCtrlSelectedContentInStores,
   toggleSingleContentInStores,
 } from "./store/selectedContentSync";
-import {
-  createLibrary as createLibraryApi,
-  updateLibrary as updateLibraryApi,
-  deleteLibrary as deleteLibraryApi,
-  reorderLibraries as reorderLibrariesApi,
-} from "./api/tauri";
 import { sortContentsForDisplay } from "./utils/contentReorder";
 import { hasTauriEventBridge, isTauriEnvironment } from "./utils/tauriEnvironment";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
@@ -355,7 +349,34 @@ const App = () => {
   });
 
   // ========================================================================
-  // Library/Content Handlers
+  // Library Handlers (extracted to useLibraryHandlers hook)
+  // ========================================================================
+
+  const {
+    handleCreateLibrary,
+    handleRenameLibrary,
+    handleDeleteLibrary,
+    handleClearLibrarySuccess,
+    handleMoveContents,
+    handleMoveToLibrary,
+    handleMoveLibraryLeft,
+    handleMoveLibraryRight,
+    handleRenameLibraryClick,
+    handleDeleteLibraryClick,
+    handleClearLibrary,
+    handleCreateContent,
+  } = useLibraryHandlers({
+    showAppNotice,
+    libraryById,
+    selectedLibraryId,
+    openRenameLibraryModal,
+    openDeleteLibraryModal,
+    openClearLibraryModal,
+    openCreateContentModal,
+  });
+
+  // ========================================================================
+  // Remaining inline handlers
   // ========================================================================
 
   const renamingLibraryInfo = renamingLibraryId ? (libraryById.get(renamingLibraryId) ?? null) : null;
@@ -407,166 +428,16 @@ const App = () => {
     [setWindowBehavior],
   );
 
-  const handleCreateLibrary = useCallback(
-    async (name: string) => {
-      try {
-        const createdLibrary = await createLibraryApi(name, "custom");
-        useAppStore.getState().createLibrary(createdLibrary);
-        setSelectedLibraryId(createdLibrary.id);
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        console.error("Failed to create library:", errorMessage);
-        throw new Error(errorMessage);
-      }
-    },
-    [setSelectedLibraryId],
-  );
-
-  const handleRenameLibrary = useCallback(
-    async (id: number, name: string) => {
-      try {
-        const updatedLibrary = await updateLibraryApi(id, name);
-        useAppStore.getState().updateLibrary(id, { name: updatedLibrary.name, updated_at: updatedLibrary.updated_at });
-      } catch (error) {
-        console.error("Failed to rename library:", error);
-        const message = error instanceof Error ? error.message : String(error);
-        showAppNotice(`Failed to rename library: ${message}`, "error");
-      }
-    },
-    [showAppNotice],
-  );
-
-  const handleDeleteLibrary = useCallback(
-    async (id: number) => {
-      try {
-        await deleteLibraryApi(id);
-        useAppStore.getState().deleteLibrary(id);
-      } catch (error) {
-        console.error("Failed to delete library:", error);
-        const message = error instanceof Error ? error.message : String(error);
-        showAppNotice(`Failed to delete library: ${message}`, "error");
-      }
-    },
-    [showAppNotice],
-  );
-
   const handleLibraryContextMenu = useCallback((_libraryId: string, event: React.MouseEvent) => {
     event.preventDefault();
     // Reserved for custom context menu integration.
   }, []);
-
-  const handleCreateContent = useCallback(() => {
-    openCreateContentModal();
-  }, [openCreateContentModal]);
 
   const handleGoHome = useCallback(() => {
     setSelectedLibraryId(null);
     setSearchQuery("");
     clearContentSelectionInStores();
   }, [setSelectedLibraryId, setSearchQuery]);
-
-  const handleRenameLibraryClick = useCallback(
-    (libraryId: string) => openRenameLibraryModal(parseInt(libraryId, 10)),
-    [openRenameLibraryModal],
-  );
-
-  const handleDeleteLibraryClick = useCallback(
-    (libraryId: string) => openDeleteLibraryModal(parseInt(libraryId, 10)),
-    [openDeleteLibraryModal],
-  );
-
-  const handleClearLibrary = useCallback(() => {
-    openClearLibraryModal();
-  }, [openClearLibraryModal]);
-
-  const handleClearLibrarySuccess = useCallback(() => {
-    if (selectedLibraryId === null) return;
-    const appState = useAppStore.getState();
-    const remainingContents = appState.contents.filter((content) => content.library_id !== selectedLibraryId);
-    appState.setContents(remainingContents);
-  }, [selectedLibraryId]);
-
-  const handleMoveContents = useCallback(async (contentIds: number[], toLibraryId: number) => {
-    await moveContentsBetweenLibraries(contentIds, toLibraryId);
-    clearContentSelectionInStores();
-  }, []);
-
-  const handleMoveToLibrary = useCallback((libraryId: string) => {
-    const { sharedSwapContentIds } = useContentUiStore.getState();
-    if (sharedSwapContentIds.length === 0) return;
-
-    const targetLibraryId = parseInt(libraryId, 10);
-    void moveContentsBetweenLibraries(sharedSwapContentIds, targetLibraryId).then(() => {
-      useContentUiStore.getState().clearSharedSwapContentIds();
-      playSound("/sounds/success-3.mp3");
-    });
-  }, []);
-
-  const handleMoveLibraryLeft = useCallback(
-    async (libraryId: string) => {
-      const libraryIdNum = parseInt(libraryId, 10);
-      const appState = useAppStore.getState();
-      const librariesSnapshot = appState.libraries;
-
-      const customLibraries = librariesSnapshot
-        .filter((lib) => lib.library_type !== "clipboard")
-        .sort((a, b) => a.position - b.position);
-
-      const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
-      if (currentIndex <= 0) return;
-
-      const reordered = [...customLibraries];
-      [reordered[currentIndex - 1], reordered[currentIndex]] = [reordered[currentIndex], reordered[currentIndex - 1]];
-
-      try {
-        await reorderLibrariesApi(reordered.map((lib) => lib.id));
-        const updatedLibraries = librariesSnapshot.map((lib) => {
-          if (lib.library_type === "clipboard") return lib;
-          const newIndex = reordered.findIndex((r) => r.id === lib.id);
-          return { ...lib, position: newIndex };
-        });
-        appState.setLibraries(updatedLibraries);
-      } catch (error) {
-        console.error("Failed to reorder libraries:", error);
-        const message = error instanceof Error ? error.message : String(error);
-        showAppNotice(`Failed to reorder library: ${message}`, "error");
-      }
-    },
-    [showAppNotice],
-  );
-
-  const handleMoveLibraryRight = useCallback(
-    async (libraryId: string) => {
-      const libraryIdNum = parseInt(libraryId, 10);
-      const appState = useAppStore.getState();
-      const librariesSnapshot = appState.libraries;
-
-      const customLibraries = librariesSnapshot
-        .filter((lib) => lib.library_type !== "clipboard")
-        .sort((a, b) => a.position - b.position);
-
-      const currentIndex = customLibraries.findIndex((lib) => lib.id === libraryIdNum);
-      if (currentIndex < 0 || currentIndex >= customLibraries.length - 1) return;
-
-      const reordered = [...customLibraries];
-      [reordered[currentIndex], reordered[currentIndex + 1]] = [reordered[currentIndex + 1], reordered[currentIndex]];
-
-      try {
-        await reorderLibrariesApi(reordered.map((lib) => lib.id));
-        const updatedLibraries = librariesSnapshot.map((lib) => {
-          if (lib.library_type === "clipboard") return lib;
-          const newIndex = reordered.findIndex((r) => r.id === lib.id);
-          return { ...lib, position: newIndex };
-        });
-        appState.setLibraries(updatedLibraries);
-      } catch (error) {
-        console.error("Failed to reorder libraries:", error);
-        const message = error instanceof Error ? error.message : String(error);
-        showAppNotice(`Failed to reorder library: ${message}`, "error");
-      }
-    },
-    [showAppNotice],
-  );
 
   // ========================================================================
   // Render
