@@ -12,13 +12,13 @@ use crate::file_utils::ext_from_mime;
 
 use super::super::{
     db::open_db_connection, events::emit_progress, parse_db_tags,
-    ExportCustomLibrariesToFileResult, ExportImage, ExportMediaAsset, ExportMediaAssetResolution,
+    ExportAppInfo, ExportContent, ExportCustomLibrariesToFileResult, ExportImage,
+    ExportLibrary, ExportMediaAsset, ExportMediaAssetResolution, ExportPayload,
     MissingImagePolicy, EXPORT_BUNDLE_MANIFEST_FILE, EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT,
     EXPORT_VERSION, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES,
 };
 use super::io::{
     build_temp_export_path, ensure_export_parent_dir, resolve_export_output_file_name,
-    write_json_field,
 };
 use super::media::{push_export_warning, resolve_export_media_asset};
 
@@ -138,57 +138,12 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
         let mut exported_content_count = 0usize;
         let mut warnings: Vec<String> = Vec::new();
         let mut processed_contents = 0usize;
-        let exported_at = Utc::now().timestamp();
         let mut media_entry_cache: HashMap<String, String> = HashMap::new();
-        let mut manifest = Vec::<u8>::new();
+        let mut libraries = Vec::with_capacity(library_rows.len());
 
-        manifest
-            .write_all(b"{")
-            .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-        let mut root_first = true;
-        write_json_field(&mut manifest, &mut root_first, "format", &EXPORT_FORMAT)?;
-        write_json_field(&mut manifest, &mut root_first, "version", &EXPORT_VERSION)?;
-        write_json_field(&mut manifest, &mut root_first, "exported_at", &exported_at)?;
-
-        manifest
-            .write_all(b",\"app\":{")
-            .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-        let mut app_first = true;
-        let app_name = "Press Insert";
-        let app_version = env!("CARGO_PKG_VERSION");
-        write_json_field(&mut manifest, &mut app_first, "name", &app_name)?;
-        write_json_field(&mut manifest, &mut app_first, "version", &app_version)?;
-        manifest
-            .write_all(b"}")
-            .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-
-        manifest
-            .write_all(b",\"libraries\":[")
-            .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-
-        for (library_index, (library_id, library_name, position, created_at, updated_at)) in
-            library_rows.iter().enumerate()
+        for (library_id, library_name, position, created_at, updated_at) in
+            library_rows.iter()
         {
-            if library_index > 0 {
-                manifest
-                    .write_all(b",")
-                    .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-            }
-
-            manifest
-                .write_all(b"{")
-                .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-            let mut library_first = true;
-            write_json_field(&mut manifest, &mut library_first, "name", library_name)?;
-            write_json_field(&mut manifest, &mut library_first, "library_type", &"custom")?;
-            write_json_field(&mut manifest, &mut library_first, "position", position)?;
-            write_json_field(&mut manifest, &mut library_first, "created_at", created_at)?;
-            write_json_field(&mut manifest, &mut library_first, "updated_at", updated_at)?;
-
-            manifest
-                .write_all(b",\"contents\":[")
-                .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-
             let mut content_stmt = conn
                 .prepare(
                     "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
@@ -217,7 +172,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
                 })
                 .map_err(|e| format!("Failed to query contents for '{}': {}", library_name, e))?;
 
-            let mut content_index = 0usize;
+            let mut contents = Vec::new();
             for row in rows {
                 let (
                     rapid_id,
@@ -329,90 +284,57 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
                     );
                     continue;
                 }
-                if content_index > 0 {
-                    manifest
-                        .write_all(b",")
-                        .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-                }
-                content_index += 1;
 
-                manifest
-                    .write_all(b"{")
-                    .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-                let mut content_first = true;
-                write_json_field(&mut manifest, &mut content_first, "rapid_id", &rapid_id)?;
-                write_json_field(
-                    &mut manifest,
-                    &mut content_first,
-                    "content_type",
-                    &content_type,
-                )?;
-                if !tags.is_empty() {
-                    write_json_field(&mut manifest, &mut content_first, "tags", &tags)?;
-                }
+                let image = match resolved_image {
+                    Some(ExportMediaAssetResolution::Include(asset)) => {
+                        image_count += 1;
+                        Some(write_export_media_asset_to_zip(
+                            &mut zip_writer,
+                            &asset,
+                            &mut media_entry_cache,
+                        )?)
+                    }
+                    _ => None,
+                };
+                let video = match resolved_video {
+                    Some(ExportMediaAssetResolution::Include(asset)) => {
+                        video_count += 1;
+                        Some(write_export_media_asset_to_zip(
+                            &mut zip_writer,
+                            &asset,
+                            &mut media_entry_cache,
+                        )?)
+                    }
+                    _ => None,
+                };
+                let audio = match resolved_audio {
+                    Some(ExportMediaAssetResolution::Include(asset)) => {
+                        audio_count += 1;
+                        Some(write_export_media_asset_to_zip(
+                            &mut zip_writer,
+                            &asset,
+                            &mut media_entry_cache,
+                        )?)
+                    }
+                    _ => None,
+                };
 
-                if content_type == "text" {
-                    write_json_field(&mut manifest, &mut content_first, "text_value", &text_value)?;
-                    if let Some(value) = note_text.as_ref() {
-                        write_json_field(&mut manifest, &mut content_first, "note_text", value)?;
-                    }
-                } else if let Some(ExportMediaAssetResolution::Include(image)) = resolved_image {
-                    image_count += 1;
-                    let exported = write_export_media_asset_to_zip(
-                        &mut zip_writer,
-                        &image,
-                        &mut media_entry_cache,
-                    )?;
-                    write_json_field(&mut manifest, &mut content_first, "image", &exported)?;
-                    if let Some(value) = note_text.as_ref() {
-                        write_json_field(&mut manifest, &mut content_first, "note_text", value)?;
-                    }
-                } else if let Some(ExportMediaAssetResolution::Include(video)) = resolved_video {
-                    video_count += 1;
-                    let exported = write_export_media_asset_to_zip(
-                        &mut zip_writer,
-                        &video,
-                        &mut media_entry_cache,
-                    )?;
-                    write_json_field(&mut manifest, &mut content_first, "video", &exported)?;
-                    if let Some(value) = note_text.as_ref() {
-                        write_json_field(&mut manifest, &mut content_first, "note_text", value)?;
-                    }
-                } else if let Some(ExportMediaAssetResolution::Include(audio)) = resolved_audio {
-                    audio_count += 1;
-                    let exported = write_export_media_asset_to_zip(
-                        &mut zip_writer,
-                        &audio,
-                        &mut media_entry_cache,
-                    )?;
-                    write_json_field(&mut manifest, &mut content_first, "audio", &exported)?;
-                    if let Some(value) = note_text.as_ref() {
-                        write_json_field(&mut manifest, &mut content_first, "note_text", value)?;
-                    }
-                }
-
-                write_json_field(&mut manifest, &mut content_first, "is_starred", &is_starred)?;
-                write_json_field(
-                    &mut manifest,
-                    &mut content_first,
-                    "position",
-                    &content_position,
-                )?;
-                write_json_field(
-                    &mut manifest,
-                    &mut content_first,
-                    "created_at",
-                    &content_created,
-                )?;
-                write_json_field(
-                    &mut manifest,
-                    &mut content_first,
-                    "updated_at",
-                    &content_updated,
-                )?;
-                manifest
-                    .write_all(b"}")
-                    .map_err(|e| format!("Failed to write export JSON: {}", e))?;
+                contents.push(ExportContent {
+                    rapid_id,
+                    content_type,
+                    text_value,
+                    note_text,
+                    image,
+                    video,
+                    audio,
+                    tags,
+                    is_starred,
+                    position: content_position,
+                    created_at: content_created,
+                    updated_at: content_updated,
+                    url_value: None,
+                    thumbnail_path: None,
+                });
 
                 exported_content_count += 1;
                 processed_contents += 1;
@@ -430,20 +352,35 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
                 );
             }
 
-            manifest
-                .write_all(b"]}")
-                .map_err(|e| format!("Failed to write export JSON: {}", e))?;
+            libraries.push(ExportLibrary {
+                name: library_name.clone(),
+                library_type: "custom".to_string(),
+                position: *position,
+                created_at: *created_at,
+                updated_at: *updated_at,
+                contents,
+            });
         }
 
-        manifest
-            .write_all(b"]}")
-            .map_err(|e| format!("Failed to write export JSON: {}", e))?;
+        let payload = ExportPayload {
+            format: EXPORT_FORMAT.to_string(),
+            version: EXPORT_VERSION,
+            exported_at: Utc::now().timestamp(),
+            app: ExportAppInfo {
+                name: "Press Insert".to_string(),
+                version: env!("CARGO_PKG_VERSION").to_string(),
+            },
+            libraries,
+        };
+
+        let manifest = serde_json::to_string(&payload)
+            .map_err(|e| format!("Failed to serialize export JSON: {}", e))?;
 
         zip_writer
             .start_file(EXPORT_BUNDLE_MANIFEST_FILE, zip_file_options())
             .map_err(|e| format!("Failed to create ZIP manifest entry: {}", e))?;
         zip_writer
-            .write_all(&manifest)
+            .write_all(manifest.as_bytes())
             .map_err(|e| format!("Failed to write ZIP manifest entry: {}", e))?;
 
         let mut writer = zip_writer

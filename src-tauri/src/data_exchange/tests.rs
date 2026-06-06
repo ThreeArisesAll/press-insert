@@ -813,6 +813,195 @@ fn should_reuse_existing_path_for_import_media_respects_restore_path() {
     );
 }
 
+mod export_payload_serialization_tests {
+    use super::*;
+
+    #[test]
+    fn export_payload_serializes_valid_json_parseable_by_import() {
+        let payload = ExportPayload {
+            format: EXPORT_FORMAT.to_string(),
+            version: EXPORT_VERSION,
+            exported_at: 1700000000,
+            app: ExportAppInfo {
+                name: "Press Insert".to_string(),
+                version: "0.2.29".to_string(),
+            },
+            libraries: vec![ExportLibrary {
+                name: "Test Library".to_string(),
+                library_type: "custom".to_string(),
+                position: 0,
+                created_at: 1700000000,
+                updated_at: 1700000000,
+                contents: vec![
+                    ExportContent {
+                        rapid_id: 1,
+                        content_type: "text".to_string(),
+                        text_value: Some("hello".to_string()),
+                        note_text: Some("a note".to_string()),
+                        image: None,
+                        video: None,
+                        audio: None,
+                        tags: vec!["work".to_string()],
+                        is_starred: false,
+                        position: 0,
+                        created_at: 1700000000,
+                        updated_at: 1700000000,
+                        url_value: None,
+                        thumbnail_path: None,
+                    },
+                    ExportContent {
+                        rapid_id: 2,
+                        content_type: "image".to_string(),
+                        text_value: None,
+                        note_text: None,
+                        image: Some(ExportImage {
+                            base64: Some(BASE64_ENGINE.encode(b"image-data")),
+                            file: None,
+                            mime: Some("image/jpeg".to_string()),
+                            sha256: Some(hash_hex(b"image-data")),
+                            original_path: Some("/path/to/image.jpg".to_string()),
+                        }),
+                        video: None,
+                        audio: None,
+                        tags: vec![],
+                        is_starred: true,
+                        position: 1,
+                        created_at: 1700000001,
+                        updated_at: 1700000001,
+                        url_value: None,
+                        thumbnail_path: None,
+                    },
+                ],
+            }],
+        };
+
+        let json = serde_json::to_string(&payload).expect("serialization should succeed");
+        let normalized =
+            detect_and_normalize_payload(&json).expect("serialized JSON should be importable");
+        assert_eq!(normalized.detected_format, EXPORT_FORMAT);
+        assert_eq!(normalized.version, Some(EXPORT_VERSION));
+        assert_eq!(normalized.libraries.len(), 1);
+        assert_eq!(normalized.libraries[0].name, "Test Library");
+        assert_eq!(normalized.libraries[0].contents.len(), 2);
+
+        let text_content = &normalized.libraries[0].contents[0];
+        assert_eq!(text_content.text_value.as_deref(), Some("hello"));
+        assert_eq!(text_content.note_text.as_deref(), Some("a note"));
+        assert_eq!(text_content.tags, vec!["work".to_string()]);
+
+        let image_content = &normalized.libraries[0].contents[1];
+        assert!(image_content.image.is_some());
+        assert!(image_content.is_starred);
+    }
+
+    #[test]
+    fn export_payload_skips_none_fields_and_empty_tags() {
+        let payload = ExportPayload {
+            format: EXPORT_FORMAT.to_string(),
+            version: EXPORT_VERSION,
+            exported_at: 1700000000,
+            app: ExportAppInfo {
+                name: "Press Insert".to_string(),
+                version: "0.2.29".to_string(),
+            },
+            libraries: vec![ExportLibrary {
+                name: "Minimal".to_string(),
+                library_type: "custom".to_string(),
+                position: 0,
+                created_at: 1700000000,
+                updated_at: 1700000000,
+                contents: vec![ExportContent {
+                    rapid_id: 1,
+                    content_type: "text".to_string(),
+                    text_value: Some("hello".to_string()),
+                    note_text: None,
+                    image: None,
+                    video: None,
+                    audio: None,
+                    tags: vec![],
+                    is_starred: false,
+                    position: 0,
+                    created_at: 1700000000,
+                    updated_at: 1700000000,
+                    url_value: None,
+                    thumbnail_path: None,
+                }],
+            }],
+        };
+
+        let json = serde_json::to_string(&payload).expect("serialization should succeed");
+        assert!(!json.contains("note_text"), "None note_text should be skipped");
+        assert!(!json.contains("image"), "None image should be skipped");
+        assert!(!json.contains("tags"), "empty tags should be skipped");
+        assert!(!json.contains("url_value"), "None url_value should be skipped");
+        assert!(
+            !json.contains("thumbnail_path"),
+            "None thumbnail_path should be skipped"
+        );
+    }
+
+    #[test]
+    fn export_payload_bundle_format_round_trips_through_zip() {
+        let image_bytes = b"test-image-data".to_vec();
+        let image_sha = hash_hex(&image_bytes);
+        let payload = ExportPayload {
+            format: EXPORT_FORMAT.to_string(),
+            version: EXPORT_VERSION,
+            exported_at: 1700000000,
+            app: ExportAppInfo {
+                name: "Press Insert".to_string(),
+                version: "0.2.29".to_string(),
+            },
+            libraries: vec![ExportLibrary {
+                name: "Bundle".to_string(),
+                library_type: "custom".to_string(),
+                position: 0,
+                created_at: 1700000000,
+                updated_at: 1700000000,
+                contents: vec![ExportContent {
+                    rapid_id: 1,
+                    content_type: "image".to_string(),
+                    text_value: None,
+                    note_text: None,
+                    image: Some(ExportImage {
+                        base64: None,
+                        file: Some("media/test.jpg".to_string()),
+                        mime: Some("image/jpeg".to_string()),
+                        sha256: Some(image_sha.clone()),
+                        original_path: Some("/path/to/test.jpg".to_string()),
+                    }),
+                    video: None,
+                    audio: None,
+                    tags: vec![],
+                    is_starred: false,
+                    position: 0,
+                    created_at: 1700000000,
+                    updated_at: 1700000000,
+                    url_value: None,
+                    thumbnail_path: None,
+                }],
+            }],
+        };
+
+        let manifest = serde_json::to_string(&payload).expect("serialization should succeed");
+        let zip_bytes =
+            build_test_zip_bundle(&manifest, &[("media/test.jpg", &image_bytes)]);
+        let encoded = BASE64_ENGINE.encode(zip_bytes);
+
+        let normalized =
+            detect_and_normalize_import_input(None, Some("bundle.zip"), Some(&encoded))
+                .expect("ZIP bundle should be importable");
+
+        assert_eq!(normalized.libraries.len(), 1);
+        let image = normalized.libraries[0].contents[0]
+            .image
+            .as_ref()
+            .expect("image should exist");
+        assert_eq!(image.bytes, image_bytes);
+        assert_eq!(image.sha256, image_sha);
+    }
+}
+
 mod validate_export_path_tests {
     use super::export::validate_export_path;
     use std::path::Path;

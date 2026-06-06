@@ -1,30 +1,6 @@
 use chrono::Utc;
-use serde::Serialize;
 use std::fs;
-use std::io::Write;
 use std::path::{Component, Path, PathBuf};
-
-pub(in crate::data_exchange) fn write_json_field<W: Write, T: Serialize>(
-    writer: &mut W,
-    first_field: &mut bool,
-    key: &str,
-    value: &T,
-) -> Result<(), String> {
-    if !*first_field {
-        writer
-            .write_all(b",")
-            .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-    }
-    *first_field = false;
-    serde_json::to_writer(&mut *writer, key)
-        .map_err(|e| format!("Failed to serialize export JSON key: {}", e))?;
-    writer
-        .write_all(b":")
-        .map_err(|e| format!("Failed to write export JSON: {}", e))?;
-    serde_json::to_writer(&mut *writer, value)
-        .map_err(|e| format!("Failed to serialize export JSON value: {}", e))?;
-    Ok(())
-}
 
 pub(in crate::data_exchange) fn ensure_export_parent_dir(path: &Path) -> Result<(), String> {
     if let Some(parent) = path.parent() {
