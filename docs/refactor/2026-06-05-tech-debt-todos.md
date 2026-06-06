@@ -22,7 +22,7 @@
 - ✅ 任务 4：抽取 EditContentModal + CreateContentModal 共享 Form 组件（提交 `2edf7ef`）
 - ✅ 任务 5：补全后端 screenshot/mod.rs 与 clipboard/manager.rs 单元测试（提交 `5e2062e`）
 - ✅ 任务 6：拆分 App.tsx 容器 + 重构 useComboInsert.handleKeyDown（提交 `42b19a5`）
-- ✅ 任务 7：拆分 database.rs + data_exchange.rs 为子模块（提交待填）
+- ✅ 任务 7：拆分 database.rs + data_exchange.rs 为子模块（提交 `60267f1`）
 
 **执行建议**：
 
@@ -340,7 +340,7 @@
 
 - ✅ **database.rs 拆分**：原 3814 行单文件拆分为 8 个子模块
   - `database/mod.rs`（41 行）— 模块声明 + re-export，远低于 200 行目标
-  - `database/constants.rs`（25 行）— 全部 const/static（MAX*\*、THUMBNAIL*_、SCHEMA\__ 等）
+  - `database/constants.rs`（25 行）— 全部 const/static（MAX*\*、THUMBNAIL*\_、SCHEMA\_\_ 等）
   - `database/error.rs`（26 行）— LibraryError + impl Display/From
   - `database/content_type.rs`（83 行）— ContentType + FromSql/ToSql
   - `database/validation.rs`（100 行）— normalize_library_type、require_non_empty_text、normalize_tags 等
@@ -350,7 +350,7 @@
   - `database/tests.rs`（2977 行）— 全部 59 个单元测试
 - ✅ **data_exchange.rs 拆分**：原 1670 行单文件拆分为 6 个子模块
   - `data_exchange/mod.rs`（44 行）— 模块声明 + re-export，远低于 200 行目标
-  - `data_exchange/constants.rs`（40 行）— 全部 const（EXPORT*\*、IMPORT*_、MAX\__ 等）
+  - `data_exchange/constants.rs`（40 行）— 全部 const（EXPORT*\*、IMPORT*\_、MAX\_\_ 等）
   - `data_exchange/types.rs`（382 行）— 全部类型定义（公开 Input/Output、内部序列化模型）
   - `data_exchange/helpers.rs`（60 行）— FileHashCache、lock 工具、hash_hex、parse_db_tags、normalize_missing_image_policy
   - `data_exchange/commands.rs`（216 行）— 4 个 Tauri command
