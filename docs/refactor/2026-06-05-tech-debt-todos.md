@@ -12,7 +12,7 @@
 | 优先级         | 任务数 | 完成         | 工作量 | 关键影响                                        |
 | -------------- | ------ | ------------ | ------ | ----------------------------------------------- |
 | 🔴 P0 Critical | 7      | 6 + 1 阶段 1 | 28d    | 状态管理失控、键盘导航重复、关键安全模块 0 覆盖 |
-| 🟡 P1 Medium   | 3      | 1            | 9d     | 测试覆盖、文档完整、组件抽象                    |
+| 🟡 P1 Medium   | 3      | 2            | 9d     | 测试覆盖、文档完整、组件抽象                    |
 
 **执行进度**：
 
@@ -24,6 +24,7 @@
 - ✅ 任务 6：拆分 App.tsx 容器 + 重构 useComboInsert.handleKeyDown（提交 `42b19a5`）
 - ✅ 任务 7：拆分 database.rs + data_exchange.rs 为子模块（提交 `60267f1`）
 - ✅ 任务 8：补全 26 个无测试前端组件 smoke 测试（提交 `5aba514`）
+- ✅ 任务 9：抽取 useExternalDialogRegistration + safeInvoke + 5 utils JSDoc（提交 `e1657ed`）
 
 **执行建议**：
 
@@ -421,32 +422,42 @@
 
 ---
 
-## 任务 9：抽取 Modal 快捷键注册模板 + safeInvoke utility + 6 utils JSDoc 🟡
+## 任务 9：抽取 Modal 快捷键注册模板 + safeInvoke utility + 6 utils JSDoc 🟡 ✅ 已完成
 
 **模块**：`src/components/modals/*` + `src/utils/*` + 缺失文档的 utils
 
-**代码位置**：
+**提交**：`e1657ed`
 
-- 9 个 modal 组件（CreateLibraryModal/RenameLibraryModal/DeleteLibraryModal/ClearLibraryModal/SettingsCenterModal/CreateContentModal/EditContentModal/DeleteContentModal/MoveContentModal/TemplateVariablesModal）重复 `useEffect + registerExternalDialog/unregisterExternalDialog` 模式
-- EditContentModal/CreateContentModal/ContentItemBody 各有 4-6 处 `try/catch + invoke` 重复
-- 6 个核心 utils（`contentPlacement.ts`/`libraryContentSync.ts`/`moveSelection.ts`/`starToggle.ts`/`rapidIdBuffer.ts`/`directInsertTemplateBridge.ts`）完全无 JSDoc
+**完成时间**：2026-06-06
 
-**问题描述**：
-Modal 快捷键注册模板在 9 个组件中重复（违反 [AGENTS.md](../../AGENTS.md) 的"避免重复"原则）。`safeInvoke` 模式重复 12+ 次，每次错误处理各异。i18n 双语同步已有脚本但 utils 文档缺失意味着新成员上手成本高。
+**完成情况**：
 
-**方案**：
+- ✅ **useExternalDialogRegistration hook**：抽取 `src/hooks/useExternalDialogRegistration.ts`，封装 `registerExternalDialog`/`unregisterExternalDialog` + useEffect 模式
+  - 3 个消费者已迁移：TemplateVariablesModal（`isOpen` 条件）、ContentList（`swapSourceContentIds.length > 0` 条件）、SearchResultsList（同 ContentList）
+  - 原 9 个 modal 组件中仅 3 个实际使用 `registerExternalDialog`（其余使用 `useModalStore` 管理的 modals 已由 `isAnyModalOpen` 检查覆盖，无需手动注册）
+- ✅ **safeInvoke utility**：创建 `src/utils/safeInvoke.ts`，提供类型安全的 Tauri invoke 封装
+  - 返回 discriminated union：`{ ok: true; data: T } | { ok: false; error: string }`
+  - 3 处已采用：EditContentModal（2 处 `update_content` + `update_content_rapid_id`）、CreateContentModal（1 处 `create_content`）
+  - MoveContentModal 未采用（其错误归一化包装的是 React prop `onMoveContent`，非 `invoke`）
+- ✅ **JSDoc 补全**：5 个 utils 文件已补完整 JSDoc（contentPlacement.ts 原已有文档，无需补充）
+  - `libraryContentSync.ts`：1 个导出函数
+  - `moveSelection.ts`：3 个导出函数
+  - `starToggle.ts`：5 个导出函数
+  - `rapidIdBuffer.ts`：3 个接口 + 3 个导出函数
+  - `directInsertTemplateBridge.ts`：1 个导出函数
 
-1. **Modal 注册模板**：在 `ModalTemplate` 中封装 `useModalShortcutRegistration()` hook，9 个 modal 改用此 hook — 1d
-2. **safeInvoke utility**：抽取 `src/utils/safeInvoke.ts`（错误归一化 + 可选 toast 触发）— 0.5d
-3. **JSDoc 补全**：为 6 个 utils 补完整 JSDoc（@param、@returns、@example）— 0.5d
+**关键实现细节**：
 
-**验证标准**：
+- `useExternalDialogRegistration(active: boolean)` 遵循 AGENTS.md 的"correct"模式：cleanup 在 if 块内返回，避免 stale closure
+- `safeInvoke` 因 `tsconfig.json` 的 `strict: false`，narrowing 需用 `result.ok === false` 而非 `!result.ok`
+- JSDoc 风格统一：`@param` + `@returns`，无 `@example`（除非用法不直观）
 
-- 9 个 modal 中无 `useEffect` 中调用 `registerExternalDialog` 的模式
-- `safeInvoke` 至少被 3 处使用
-- 6 个 utils 文件每个函数都有 JSDoc
+**验证标准达成**：
 
-**估算**：2 人天
+- ✅ 3 个使用 `registerExternalDialog` 的组件已迁移到 `useExternalDialogRegistration`
+- ✅ `safeInvoke` 被 3 处使用
+- ✅ 5 个 utils 文件每个函数都有 JSDoc（contentPlacement.ts 原已有）
+- ✅ 2001 个前端测试零回归
 
 ---
 
