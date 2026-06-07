@@ -6,6 +6,7 @@
 use super::media::{
     insert_non_empty_path, relocate_moved_content_media_path, rollback_media_relocation, MediaKind,
 };
+use super::CONTENT_SELECT_COLUMNS;
 use crate::database::*;
 
 impl Database {
@@ -155,8 +156,7 @@ impl Database {
 
             let new_content_id = tx.last_insert_rowid();
             let new_content = tx.query_row(
-                "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
-                 FROM contents WHERE id = ?1",
+                &format!("SELECT {CONTENT_SELECT_COLUMNS} FROM contents WHERE id = ?1"),
                 params![new_content_id],
                 |row| row_to_content(row),
             )?;
