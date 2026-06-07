@@ -384,7 +384,7 @@ macro_rules! db_command {
 
 ---
 
-### [ ] 任务 13：拆分 AppShell.tsx 的初始化逻辑
+### [x] 任务 13：拆分 AppShell.tsx 的初始化逻辑
 
 **模块**：`src/`
 
@@ -401,6 +401,17 @@ macro_rules! db_command {
 4. `AppShell.tsx` 仅保留布局结构
 
 **工作量**：中 (1-2 天)
+
+**完成情况**（2026-06-07）：
+
+- 新增 `AppInitializer.tsx` 组件，封装初始化副作用：`useWindowBehaviorSync()`、`useInsertTimingLog()`、selection scope 同步 effect、3 个 Tauri 事件监听器（pi://lookup_failed、pi://template_values_requested、pi://insert_success），接收 `isSearchActive` prop 用于 selection scope 同步，内部定义 `showAppNotice` 回调
+- 新增 `ShortcutLayer.tsx` 组件，封装键盘快捷键：`useEscKeyInterceptor()`、`useGlobalAppShortcuts({...})`、`useQuickInsertKeyHandler({...})`，从 useModalStore 直接读取 modal 状态，接收 `isSearchActive`/`sortedSearchResults`/`currentLibraryContentIds`/`onMoveLibraryLeft`/`onMoveLibraryRight` props，内部定义 `showAppNotice` 回调和 `onInserted`/`onError` 回调
+- 新增 `ModalManager.tsx` 组件，封装 lazy modal 渲染：包含 14 个 lazy modal 定义（13 个原有 + UserGuideModal），从 useModalStore/useAppLibraryViewData/useLibraryStore/useContentDataStore/useTemplateVariablesStore 直接读取 modal 状态和域数据，内部调用 `useDesktopSettings({ showAppNotice })` 和 `useLibraryRefresh()` hooks（其输出仅被 modal 消费），接收 12 个 handler props（handleCreateLibrary/handleRenameLibrary/handleDeleteLibrary/handleClearLibrarySuccess/handleMoveContents/aiEngineConfig/handleAiEngineConfigChange/handleValidateAiProvider/handleUserGuideModalClose/hideUserGuideOnStartup/isUserGuideModalOpen/handleOpenUserGuide），内部定义 UI preference toggle 回调和 theme/behavior change 回调
+- `AppShell.tsx` 从 722 行精简为 459 行，仅保留：域数据读取、UI preference 读取、useContentSearch/useLibraryHandlers/useQuickInsert/useComboInsert/useAiEngineConfig/useUserGuidePreference hook 调用、content list height observer、inline handlers、布局 JSX（NavBar + LibraryList + SearchPanel + ContentList + ModalManager + indicators），通过 `<AppInitializer>` → `<ShortcutLayer>` → `<ErrorBoundary>` 嵌套结构组织
+- 方案偏差说明：原计划将 `useDataLoader` 和 `useLicenseLifecycle` 封装进 AppInitializer，但这两个 hook 分别在 App.tsx 和 useLicenseCheck.ts 中调用，不在 AppShell 中，故 AppInitializer 实际封装的是 AppShell 内的初始化副作用；原计划命名为 `ShortcutProvider`，实际命名为 `ShortcutLayer` 更准确反映其无状态透传特性；`useDesktopSettings` 和 `useLibraryRefresh` 移入 ModalManager 内部调用（其输出仅被 SettingsCenterModal 和 ImportExportWizard 消费），减少了 AppShell 的 hook 调用量
+- 新增 29 个单元测试覆盖：AppInitializer（7 个，含 children 渲染、hook 委托、Tauri 事件注册、selection scope 同步 3 个场景），ShortcutLayer（6 个，含 children 渲染、hook 委托、props 传递、modal store 读取），ModalManager（16 个，含 hook 调用、modal 关闭时无渲染、14 个 modal 打开时渲染验证）
+- 全部 2327 个前端测试通过（新增 29 个），零回归
+- TypeScript 编译零新增错误
 
 ---
 
