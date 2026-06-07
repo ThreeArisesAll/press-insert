@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
@@ -10,7 +11,7 @@ const mockInvoke = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-const baseContent = createContent({ id: 7, text_value: "hello", position: 7, tags: ["old"] });
+const baseContent = createContent({ id: asContentId(7), text_value: "hello", position: 7, tags: ["old"] });
 
 const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
 

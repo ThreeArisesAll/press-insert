@@ -11,6 +11,7 @@
  * is not directly observable, so verification is via side effects.
  */
 
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { act, render } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -181,9 +182,9 @@ describe("ContentList swap state sync", () => {
   it("renders normally with no swap state active", () => {
     mockSharedSwapContentIds = [];
 
-    const contents = [createContent({ id: 1 })];
+    const contents = [createContent({ id: asContentId(1) })];
 
-    const { container } = render(<ContentList contents={contents} libraryId={1} height={200} />);
+    const { container } = render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
     expect(container.querySelector('[data-content-id="1"]')).toBeInTheDocument();
   });
@@ -192,14 +193,14 @@ describe("ContentList swap state sync", () => {
     // Start with shared swap data
     mockSharedSwapContentIds = [1, 2];
 
-    const contents = [createContent({ id: 1 })];
+    const contents = [createContent({ id: asContentId(1) })];
 
-    const { container, rerender } = render(<ContentList contents={contents} libraryId={1} height={200} />);
+    const { container, rerender } = render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
     // Change sharedSwapContentIds
     mockSharedSwapContentIds = [3, 4];
 
-    rerender(<ContentList contents={contents} libraryId={1} height={200} />);
+    rerender(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
     // Verify rendering is stable
     expect(container.querySelector('[data-content-id="1"]')).toBeInTheDocument();
@@ -207,9 +208,9 @@ describe("ContentList swap state sync", () => {
 
   it("handles Escape keydown without swap mode without crashing", () => {
     mockSharedSwapContentIds = [];
-    const contents = [createContent({ id: 1 })];
+    const contents = [createContent({ id: asContentId(1) })];
 
-    const { container } = render(<ContentList contents={contents} libraryId={1} height={200} />);
+    const { container } = render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
     const escEvent = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
     act(() => {
@@ -225,14 +226,14 @@ describe("ContentList swap state sync", () => {
     // Simulate the scenario where external cross-library move clears shared state
     mockSharedSwapContentIds = [1, 2];
 
-    const contents = [createContent({ id: 1 })];
+    const contents = [createContent({ id: asContentId(1) })];
 
-    const { container, rerender } = render(<ContentList contents={contents} libraryId={1} height={200} />);
+    const { container, rerender } = render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
     // Now clear shared state (as would happen after ExternalList move)
     mockSharedSwapContentIds = [];
 
-    rerender(<ContentList contents={contents} libraryId={1} height={200} />);
+    rerender(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
     // The component should still render fine
     expect(container.querySelector('[data-content-id="1"]')).toBeInTheDocument();

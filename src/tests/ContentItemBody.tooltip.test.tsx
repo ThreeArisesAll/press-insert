@@ -17,6 +17,7 @@ import { BaseContentItemBody } from "../components/ContentList/ContentItemBody";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import { createContent } from "./helpers/contentFactory";
 import type { Content } from "../types";
+import { asContentId } from "../types";
 
 // ============================================================================
 // Mocks
@@ -69,7 +70,7 @@ function commonBodyProps() {
     showContentItemTooltip: true,
     aiEngineConfig: DEFAULT_AI_ENGINE_CONFIG,
     showActionButtons: true,
-    starActionTargetContentIds: [1],
+    starActionTargetContentIds: [asContentId(1)],
     resolveStarActionLabel: () => "Star",
     contentSortMode: "manual" as const,
     swapSourceContentIds: [],

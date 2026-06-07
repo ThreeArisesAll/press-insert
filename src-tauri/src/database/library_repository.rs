@@ -1,4 +1,14 @@
 use super::*;
+use super::types::LibraryId;
+
+/// Inlined license constants to avoid circular dependency (database <-> license).
+const LICENSE_MAX_CONSECUTIVE_FAILURES: i32 = 30;
+const LICENSE_OFFLINE_GRACE_DAYS: i64 = 7;
+
+#[cfg(debug_assertions)]
+fn is_dev_super_license_key(license_key: &str) -> bool {
+    license_key.trim().eq_ignore_ascii_case("super-license")
+}
 
 impl Database {
     fn has_premium_entitlement(license: &License) -> bool {
@@ -6,7 +16,7 @@ impl Database {
         if license
             .license_key
             .as_deref()
-            .map(crate::license::is_dev_super_license_key)
+            .map(is_dev_super_license_key)
             .unwrap_or(false)
         {
             return license.is_active;
@@ -35,7 +45,7 @@ impl Database {
             return false;
         }
 
-        if license.consecutive_failures >= crate::license::LICENSE_MAX_CONSECUTIVE_FAILURES {
+        if license.consecutive_failures >= LICENSE_MAX_CONSECUTIVE_FAILURES {
             return false;
         }
 
@@ -46,7 +56,7 @@ impl Database {
 
         let now = chrono::Utc::now().timestamp();
         let days_since = (now - last_validated) / 86_400;
-        days_since <= crate::license::LICENSE_OFFLINE_GRACE_DAYS
+        days_since <= LICENSE_OFFLINE_GRACE_DAYS
     }
 
     /// Create a new library
@@ -262,7 +272,7 @@ pub async fn get_libraries(app_handle: AppHandle) -> Result<Vec<Library>, String
     })
 }
 
-pub async fn get_library(app_handle: AppHandle, id: i64) -> Result<Library, String> {
+pub async fn get_library(app_handle: AppHandle, id: LibraryId) -> Result<Library, String> {
     crate::database::with_database(&app_handle, |db| {
         db.get_library(id)
             .map_err(|error| format!("Failed to get library {}: {}", id, error))
@@ -289,7 +299,7 @@ pub async fn update_library_position(
     })
 }
 
-pub async fn delete_library(app_handle: AppHandle, id: i64) -> Result<(), String> {
+pub async fn delete_library(app_handle: AppHandle, id: LibraryId) -> Result<(), String> {
     let app_data_dir = app_handle
         .path()
         .app_data_dir()

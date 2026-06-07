@@ -24,29 +24,17 @@ pub mod persistence;
 pub use content::ClipboardContent;
 pub use manager::ClipboardManager;
 
-use std::sync::OnceLock;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager, State};
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 use crate::ErrorContext;
 
-// Global clipboard manager instance
-static CLIPBOARD_MANAGER: OnceLock<ClipboardManager> = OnceLock::new();
-
-/// Initialize the global clipboard manager.
+/// Initialize the clipboard manager as Tauri managed state.
 pub fn init_clipboard_manager(app_handle: &AppHandle) {
-    if CLIPBOARD_MANAGER
-        .set(ClipboardManager::new(app_handle.clone()))
-        .is_err()
-    {
+    if app_handle.try_state::<ClipboardManager>().is_some() {
         eprintln!("[Clipboard] Clipboard manager is already initialized");
+        return;
     }
-}
-
-/// Get the global clipboard manager.
-pub fn get_clipboard_manager() -> Result<&'static ClipboardManager, String> {
-    CLIPBOARD_MANAGER
-        .get()
-        .ok_or_else(|| "Clipboard manager not initialized".to_string())
+    app_handle.manage(ClipboardManager::new(app_handle.clone()));
 }
 
 // ============================================================================
@@ -55,22 +43,19 @@ pub fn get_clipboard_manager() -> Result<&'static ClipboardManager, String> {
 
 /// Start the clipboard monitoring service.
 #[tauri::command]
-pub async fn start_clipboard_monitoring(_app_handle: AppHandle) -> Result<(), String> {
-    let manager = get_clipboard_manager()?;
+pub async fn start_clipboard_monitoring(manager: State<'_, ClipboardManager>) -> Result<(), String> {
     manager.start()
 }
 
 /// Stop the clipboard monitoring service.
 #[tauri::command]
-pub async fn stop_clipboard_monitoring() -> Result<(), String> {
-    let manager = get_clipboard_manager()?;
+pub async fn stop_clipboard_monitoring(manager: State<'_, ClipboardManager>) -> Result<(), String> {
     manager.stop()
 }
 
 /// Check if clipboard monitoring is currently running.
 #[tauri::command]
-pub async fn is_clipboard_monitoring_enabled() -> Result<bool, String> {
-    let manager = get_clipboard_manager()?;
+pub async fn is_clipboard_monitoring_enabled(manager: State<'_, ClipboardManager>) -> Result<bool, String> {
     Ok(manager.is_running())
 }
 
@@ -573,7 +558,8 @@ mod tests {
         let filename = persistence::build_clipboard_filename("png");
         assert!(filename.starts_with("clipboard_"));
         assert!(filename.ends_with(".png"));
-        assert_eq!(filename.matches('_').count(), 2);
+        // Single underscore: "clipboard_{nanos}.png" (nanos replaces old timestamp+suffix)
+        assert_eq!(filename.matches('_').count(), 1);
     }
 
     #[test]

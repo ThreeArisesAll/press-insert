@@ -10,6 +10,7 @@
  * Uses real stores (not mocked) so that state changes propagate reactively.
  */
 
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,7 +37,7 @@ describe("SearchResultsList swap state sync", () => {
   });
 
   it("renders normally when no swap state is active", () => {
-    const content = createContent({ id: 1, rapid_id: 1, text_value: "Normal item" });
+    const content = createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "Normal item" });
 
     render(
       <SearchResultsList
@@ -55,10 +56,10 @@ describe("SearchResultsList swap state sync", () => {
   it("clears local swap state via useEffect when sharedSwapContentIds becomes empty externally", () => {
     // Step 1: Set up shared store with swap data (simulating swap mode activation)
     act(() => {
-      useContentUiStore.setState({ sharedSwapContentIds: [1, 2], sharedSwapSourceLibraryId: 5 });
+      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1), asContentId(2)], sharedSwapSourceLibraryId: asLibraryId(5) });
     });
 
-    const content = createContent({ id: 1, rapid_id: 1, text_value: "Swap item" });
+    const content = createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "Swap item" });
 
     const { rerender } = render(
       <SearchResultsList
@@ -94,10 +95,10 @@ describe("SearchResultsList swap state sync", () => {
 
   it("does not clear local swap state when sharedSwapContentIds remains non-empty", () => {
     act(() => {
-      useContentUiStore.setState({ sharedSwapContentIds: [1, 2], sharedSwapSourceLibraryId: 5 });
+      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1), asContentId(2)], sharedSwapSourceLibraryId: asLibraryId(5) });
     });
 
-    const content = createContent({ id: 1, rapid_id: 1, text_value: "Stable swap" });
+    const content = createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "Stable swap" });
 
     const { rerender } = render(
       <SearchResultsList
@@ -112,7 +113,7 @@ describe("SearchResultsList swap state sync", () => {
 
     // Update sharedSwapContentIds but keep it non-empty
     act(() => {
-      useContentUiStore.setState({ sharedSwapContentIds: [3, 4], sharedSwapSourceLibraryId: 5 });
+      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(3), asContentId(4)], sharedSwapSourceLibraryId: asLibraryId(5) });
     });
 
     rerender(
@@ -135,7 +136,7 @@ describe("SearchResultsList swap state sync", () => {
   // component's global keydown handler. Directly testing the internal
   // swapSourceContentIds state requires observing external side effects.
   it("handles Escape keydown without swap mode without crash", () => {
-    const content = createContent({ id: 1, rapid_id: 1, text_value: "Esc test" });
+    const content = createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "Esc test" });
 
     const { container } = render(
       <SearchResultsList
@@ -161,19 +162,19 @@ describe("SearchResultsList swap state sync", () => {
   it("restores normal selection behavior after shared swap state is cleared", () => {
     // Set up swap state
     act(() => {
-      useContentUiStore.setState({ sharedSwapContentIds: [2], sharedSwapSourceLibraryId: 1 });
+      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(2)], sharedSwapSourceLibraryId: asLibraryId(1) });
     });
 
     const onSelectResult = vi.fn();
     const contents = [
-      createContent({ id: 2, rapid_id: 2, text_value: "Swap source" }),
-      createContent({ id: 3, rapid_id: 3, text_value: "Third item" }),
+      createContent({ id: asContentId(2), rapid_id: asContentId(2), text_value: "Swap source" }),
+      createContent({ id: asContentId(3), rapid_id: asContentId(3), text_value: "Third item" }),
     ];
 
     const { container, rerender } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={2}
+        selectedContentId={asContentId(2)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -189,7 +190,7 @@ describe("SearchResultsList swap state sync", () => {
     rerender(
       <SearchResultsList
         results={contents}
-        selectedContentId={2}
+        selectedContentId={asContentId(2)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -210,10 +211,10 @@ describe("SearchResultsList swap state sync", () => {
   it("renders content items without swap mode interference after store reset", () => {
     // First, activate and then clear swap state
     act(() => {
-      useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 1 });
+      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(1) });
     });
 
-    const content = createContent({ id: 5, rapid_id: 5, text_value: "Post-swap item" });
+    const content = createContent({ id: asContentId(5), rapid_id: asContentId(5), text_value: "Post-swap item" });
 
     const { rerender } = render(
       <SearchResultsList

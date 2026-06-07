@@ -11,15 +11,15 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { getValidSelectedLibraryId } from "./librarySelectionUtils";
 import { updateCollectionItemWithTimestamp } from "./shared/updateCollectionItem";
-import type { Library } from "../types";
+import type { Library, LibraryId } from "../types";
 
 export interface LibraryStoreState {
   libraries: Library[];
-  selectedLibraryId: number | null;
+  selectedLibraryId: LibraryId | null;
 
   setLibraries: (libraries: Library[]) => void;
   createLibrary: (library: Library) => void;
-  updateLibrary: (id: number, updates: Partial<Omit<Library, "id" | "created_at">>) => void;
+  updateLibrary: (id: LibraryId, updates: Partial<Omit<Library, "id" | "created_at">>) => void;
   /**
    * Remove a library and re-resolve the selected library ID. Does NOT touch
    * the contents list — callers that need cascading content removal must
@@ -27,8 +27,8 @@ export interface LibraryStoreState {
    * useAppStore facade exposes a cross-cutting `deleteLibrary` that wires
    * both calls together.
    */
-  deleteLibrary: (id: number) => void;
-  setSelectedLibraryId: (id: number | null) => void;
+  deleteLibrary: (id: LibraryId) => void;
+  setSelectedLibraryId: (id: LibraryId | null) => void;
   getSelectedLibrary: () => Library | undefined;
 }
 

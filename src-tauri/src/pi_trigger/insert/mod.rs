@@ -305,7 +305,7 @@ where
         &template_values,
     )?;
 
-    let _clipboard_guard = crate::shortcut::ClipboardMonitoringPauseGuard::pause("[pi_trigger]");
+    let _clipboard_guard = crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
 
     // On macOS, the template values popup may have shifted focus away from
     // the target application. Before simulating backspace (which needs to

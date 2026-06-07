@@ -8,6 +8,7 @@
  * - onMoveToLibrary optional (backward compatibility)
  */
 
+import { asContentId, asLibraryId } from "../types";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { act, fireEvent, render, screen } from "./testUtils";
 import { LibraryList, type Library as LibraryListItem } from "../components/LibraryList";
@@ -51,7 +52,7 @@ describe("LibraryList swap mode", () => {
   describe("library disabled state", () => {
     it("disables the source library when swap mode is active", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       render(<LibraryList libraries={baseLibraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} />);
@@ -64,7 +65,7 @@ describe("LibraryList swap mode", () => {
 
     it("does not disable non-source libraries when swap mode is active", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       render(<LibraryList libraries={baseLibraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} />);
@@ -88,7 +89,7 @@ describe("LibraryList swap mode", () => {
 
     it("disables clipboard history as source library", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([5, 6], 1);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(5), asContentId(6)], asLibraryId(1));
       });
 
       render(<LibraryList libraries={baseLibraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} />);
@@ -100,7 +101,7 @@ describe("LibraryList swap mode", () => {
 
     it("enables clipboard history when it is NOT the source library", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       render(<LibraryList libraries={baseLibraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} />);
@@ -121,7 +122,7 @@ describe("LibraryList swap mode", () => {
       const onSelectLibrary = vi.fn();
 
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       render(
@@ -146,7 +147,7 @@ describe("LibraryList swap mode", () => {
       const onSelectLibrary = vi.fn();
 
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       render(
@@ -171,7 +172,7 @@ describe("LibraryList swap mode", () => {
       const onSelectLibrary = vi.fn();
 
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       render(
@@ -235,7 +236,7 @@ describe("LibraryList swap mode", () => {
       const onSelectLibrary = vi.fn();
 
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       render(
@@ -258,7 +259,7 @@ describe("LibraryList swap mode", () => {
 
     it("renders without crashing when swap mode is active and onMoveToLibrary is not provided", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       const { container } = render(
@@ -279,7 +280,7 @@ describe("LibraryList swap mode", () => {
 
       // Activate swap mode
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       // Deactivate swap mode
@@ -304,7 +305,7 @@ describe("LibraryList swap mode", () => {
   describe("visual state in swap mode", () => {
     it("disabled library shows cursor-not-allowed class", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       render(<LibraryList libraries={baseLibraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} />);
@@ -315,7 +316,7 @@ describe("LibraryList swap mode", () => {
 
     it("non-disabled library shows cursor-pointer class in swap mode", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       render(<LibraryList libraries={baseLibraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} />);
@@ -327,7 +328,7 @@ describe("LibraryList swap mode", () => {
 
     it("disabled library shows opacity-40 class", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(2));
       });
 
       render(<LibraryList libraries={baseLibraries} selectedLibraryId="1" onSelectLibrary={vi.fn()} />);
@@ -359,7 +360,7 @@ describe("LibraryList swap mode", () => {
 
     it("handles single library in swap mode without crash", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1], 2);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1)], asLibraryId(2));
       });
 
       const singleLibrary: LibraryListItem[] = [{ id: "1", name: "Only Library", contentCount: 5 }];
@@ -373,7 +374,7 @@ describe("LibraryList swap mode", () => {
 
     it("correctly computes isDisabled for each library independently", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([10, 20], 4);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(10), asContentId(20)], asLibraryId(4));
       });
 
       const manyLibraries: LibraryListItem[] = [

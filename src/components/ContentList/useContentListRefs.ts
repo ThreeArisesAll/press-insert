@@ -5,12 +5,12 @@ import {
   toggleCtrlSelectedContentInStores,
   toggleSingleContentInStores,
 } from "../../store/selectedContentSync";
-import type { Content, InputMode } from "../../types";
+import type { Content, ContentId, InputMode, LibraryId } from "../../types";
 
 interface UseContentListRefsParams {
-  contentById: Map<number, Content>;
-  orderedSelectedContentIds: number[];
-  sortedContentIds: number[];
+  contentById: Map<ContentId, Content>;
+  orderedSelectedContentIds: ContentId[];
+  sortedContentIds: ContentId[];
   inputMode: InputMode;
 }
 
@@ -20,9 +20,9 @@ interface UseContentListRefsReturn {
   selectRangeContentInStoresRef: React.MutableRefObject<typeof selectRangeContentInStores>;
   extendRangeContentInStoresRef: React.MutableRefObject<typeof extendRangeContentInStores>;
   inputModeRef: React.MutableRefObject<InputMode>;
-  contentByIdRef: React.MutableRefObject<Map<number, Content>>;
-  orderedSelectedContentIdsRef: React.MutableRefObject<number[]>;
-  sortedContentIdsRef: React.MutableRefObject<number[]>;
+  contentByIdRef: React.MutableRefObject<Map<ContentId, Content>>;
+  orderedSelectedContentIdsRef: React.MutableRefObject<ContentId[]>;
+  sortedContentIdsRef: React.MutableRefObject<ContentId[]>;
 }
 
 /**

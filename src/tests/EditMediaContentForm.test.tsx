@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "./testUtils";
@@ -13,7 +14,7 @@ describe("EditMediaContentForm", () => {
     render(
       <EditMediaContentForm
         kind="image"
-        contentId={1}
+        contentId={asContentId(1)}
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={false}
@@ -36,7 +37,7 @@ describe("EditMediaContentForm", () => {
     render(
       <EditMediaContentForm
         kind="image"
-        contentId={1}
+        contentId={asContentId(1)}
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={true}
@@ -60,7 +61,7 @@ describe("EditMediaContentForm", () => {
     render(
       <EditMediaContentForm
         kind="video"
-        contentId={2}
+        contentId={asContentId(2)}
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={true}
@@ -84,7 +85,7 @@ describe("EditMediaContentForm", () => {
     render(
       <EditMediaContentForm
         kind="audio"
-        contentId={3}
+        contentId={asContentId(3)}
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={true}
@@ -108,7 +109,7 @@ describe("EditMediaContentForm", () => {
     render(
       <EditMediaContentForm
         kind="image"
-        contentId={1}
+        contentId={asContentId(1)}
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={false}
@@ -131,7 +132,7 @@ describe("EditMediaContentForm", () => {
     render(
       <EditMediaContentForm
         kind="image"
-        contentId={1}
+        contentId={asContentId(1)}
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={false}
@@ -155,7 +156,7 @@ describe("EditMediaContentForm", () => {
     render(
       <EditMediaContentForm
         kind="video"
-        contentId={2}
+        contentId={asContentId(2)}
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={true}
@@ -180,7 +181,7 @@ describe("EditMediaContentForm", () => {
     render(
       <EditMediaContentForm
         kind="image"
-        contentId={1}
+        contentId={asContentId(1)}
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={false}
@@ -203,7 +204,7 @@ describe("EditMediaContentForm", () => {
     render(
       <EditMediaContentForm
         kind="video"
-        contentId={2}
+        contentId={asContentId(2)}
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={false}
@@ -226,7 +227,7 @@ describe("EditMediaContentForm", () => {
     render(
       <EditMediaContentForm
         kind="audio"
-        contentId={3}
+        contentId={asContentId(3)}
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={false}

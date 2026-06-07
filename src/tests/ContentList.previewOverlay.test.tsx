@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { ContentList } from "../components/ContentList";
 import { createContent } from "./helpers/contentFactory";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+import type { Content } from "../types";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useLibraryStore } from "../store/useLibraryStore";
@@ -52,17 +54,17 @@ describe("ContentList preview overlay close preserves selection", () => {
     useSelectionStore.getState().clearSelection();
     useModalStore.getState().closeAllModals();
     useContentDataStore.setState({ contents: [], selectedContentId: null });
-    useLibraryStore.setState({ selectedLibraryId: 1 });
+    useLibraryStore.setState({ selectedLibraryId: asLibraryId(1) });
     useInputModeStore.setState({ inputMode: "normal" });
   });
 
   function renderContentList(customContents: Content[]) {
     useContentDataStore.setState({ contents: customContents, selectedContentId: null });
-    useLibraryStore.setState({ selectedLibraryId: 1 });
+    useLibraryStore.setState({ selectedLibraryId: asLibraryId(1) });
     useInputModeStore.setState({ inputMode: "normal" });
 
     return render(
-      <ContentList contents={customContents} libraryId={1} height={360} aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG} />,
+      <ContentList contents={customContents} libraryId={asLibraryId(1)} height={360} aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG} />,
     );
   }
 
@@ -87,26 +89,26 @@ describe("ContentList preview overlay close preserves selection", () => {
   it.each([
     {
       label: "image",
-      content: createContent({ id: 10, rapid_id: 10, content_type: "image", image_path: "C:/tmp/preview-img.png" }),
+      content: createContent({ id: asContentId(10), rapid_id: asContentId(10), content_type: "image", image_path: "C:/tmp/preview-img.png" }),
       buttonName: "Click to preview image",
       dialogName: "Image Preview",
     },
     {
       label: "video",
-      content: createContent({ id: 11, rapid_id: 11, content_type: "video", video_path: "C:/tmp/preview-vid.mp4" }),
+      content: createContent({ id: asContentId(11), rapid_id: asContentId(11), content_type: "video", video_path: "C:/tmp/preview-vid.mp4" }),
       buttonName: "Click to preview video",
       dialogName: "Video Preview",
     },
     {
       label: "audio",
-      content: createContent({ id: 12, rapid_id: 12, content_type: "audio", audio_path: "C:/tmp/preview-aud.mp3" }),
+      content: createContent({ id: asContentId(12), rapid_id: asContentId(12), content_type: "audio", audio_path: "C:/tmp/preview-aud.mp3" }),
       buttonName: "Click to preview audio",
       dialogName: "Audio Preview",
     },
   ])(
     "preserves single selection when closing $label preview via overlay click",
     async ({ content, buttonName, dialogName }) => {
-      const peer = createContent({ id: 20, rapid_id: 20, content_type: "text", text_value: "Peer item" });
+      const peer = createContent({ id: asContentId(20), rapid_id: asContentId(20), content_type: "text", text_value: "Peer item" });
       const { container } = renderContentList([content, peer]);
 
       useSelectionStore.getState().selectSingle(content.id, "content-list");
@@ -129,27 +131,27 @@ describe("ContentList preview overlay close preserves selection", () => {
   it.each([
     {
       label: "image",
-      content: createContent({ id: 10, rapid_id: 10, content_type: "image", image_path: "C:/tmp/preview-img.png" }),
+      content: createContent({ id: asContentId(10), rapid_id: asContentId(10), content_type: "image", image_path: "C:/tmp/preview-img.png" }),
       buttonName: "Click to preview image",
       dialogName: "Image Preview",
     },
     {
       label: "video",
-      content: createContent({ id: 11, rapid_id: 11, content_type: "video", video_path: "C:/tmp/preview-vid.mp4" }),
+      content: createContent({ id: asContentId(11), rapid_id: asContentId(11), content_type: "video", video_path: "C:/tmp/preview-vid.mp4" }),
       buttonName: "Click to preview video",
       dialogName: "Video Preview",
     },
     {
       label: "audio",
-      content: createContent({ id: 12, rapid_id: 12, content_type: "audio", audio_path: "C:/tmp/preview-aud.mp3" }),
+      content: createContent({ id: asContentId(12), rapid_id: asContentId(12), content_type: "audio", audio_path: "C:/tmp/preview-aud.mp3" }),
       buttonName: "Click to preview audio",
       dialogName: "Audio Preview",
     },
   ])(
     "preserves multi-selection when closing $label preview via overlay click",
     async ({ content, buttonName, dialogName }) => {
-      const peer1 = createContent({ id: 20, rapid_id: 20, content_type: "text", text_value: "Peer 1" });
-      const peer2 = createContent({ id: 30, rapid_id: 30, content_type: "text", text_value: "Peer 2" });
+      const peer1 = createContent({ id: asContentId(20), rapid_id: asContentId(20), content_type: "text", text_value: "Peer 1" });
+      const peer2 = createContent({ id: asContentId(30), rapid_id: asContentId(30), content_type: "text", text_value: "Peer 2" });
       const { container } = renderContentList([content, peer1, peer2]);
 
       useSelectionStore.getState().selectSingle(content.id, "content-list");
@@ -172,8 +174,8 @@ describe("ContentList preview overlay close preserves selection", () => {
   );
 
   it("preserves selection when closing image preview via overlay with no prior selection", async () => {
-    const content = createContent({ id: 10, rapid_id: 10, content_type: "image", image_path: "C:/tmp/preview.png" });
-    const peer = createContent({ id: 20, rapid_id: 20, content_type: "text", text_value: "Peer" });
+    const content = createContent({ id: asContentId(10), rapid_id: asContentId(10), content_type: "image", image_path: "C:/tmp/preview.png" });
+    const peer = createContent({ id: asContentId(20), rapid_id: asContentId(20), content_type: "text", text_value: "Peer" });
     const { container } = renderContentList([content, peer]);
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
@@ -188,10 +190,10 @@ describe("ContentList preview overlay close preserves selection", () => {
   });
 
   it("preserves multi-selection when closing video preview via overlay with mixed content types", async () => {
-    const imageContent = createContent({ id: 10, rapid_id: 10, content_type: "image", image_path: "C:/tmp/img.png" });
-    const videoContent = createContent({ id: 11, rapid_id: 11, content_type: "video", video_path: "C:/tmp/vid.mp4" });
-    const audioContent = createContent({ id: 12, rapid_id: 12, content_type: "audio", audio_path: "C:/tmp/aud.mp3" });
-    const textContent = createContent({ id: 13, rapid_id: 13, content_type: "text", text_value: "Text item" });
+    const imageContent = createContent({ id: asContentId(10), rapid_id: asContentId(10), content_type: "image", image_path: "C:/tmp/img.png" });
+    const videoContent = createContent({ id: asContentId(11), rapid_id: asContentId(11), content_type: "video", video_path: "C:/tmp/vid.mp4" });
+    const audioContent = createContent({ id: asContentId(12), rapid_id: asContentId(12), content_type: "audio", audio_path: "C:/tmp/aud.mp3" });
+    const textContent = createContent({ id: asContentId(13), rapid_id: asContentId(13), content_type: "text", text_value: "Text item" });
     const { container } = renderContentList([imageContent, videoContent, audioContent, textContent]);
 
     useSelectionStore.getState().selectSingle(imageContent.id, "content-list");
@@ -211,8 +213,8 @@ describe("ContentList preview overlay close preserves selection", () => {
   });
 
   it("preserves selection when closing preview via close button", async () => {
-    const content = createContent({ id: 10, rapid_id: 10, content_type: "image", image_path: "C:/tmp/preview.png" });
-    const peer = createContent({ id: 20, rapid_id: 20, content_type: "text", text_value: "Peer" });
+    const content = createContent({ id: asContentId(10), rapid_id: asContentId(10), content_type: "image", image_path: "C:/tmp/preview.png" });
+    const peer = createContent({ id: asContentId(20), rapid_id: asContentId(20), content_type: "text", text_value: "Peer" });
     renderContentList([content, peer]);
 
     useSelectionStore.getState().selectSingle(content.id, "content-list");
@@ -239,8 +241,8 @@ describe("ContentList preview overlay close preserves selection", () => {
   });
 
   it("still clears selection when clicking blank area of the list container", () => {
-    const content1 = createContent({ id: 1, rapid_id: 1, content_type: "text", text_value: "Item 1" });
-    const content2 = createContent({ id: 2, rapid_id: 2, content_type: "text", text_value: "Item 2" });
+    const content1 = createContent({ id: asContentId(1), rapid_id: asContentId(1), content_type: "text", text_value: "Item 1" });
+    const content2 = createContent({ id: asContentId(2), rapid_id: asContentId(2), content_type: "text", text_value: "Item 2" });
     const { container } = renderContentList([content1, content2]);
 
     useSelectionStore.getState().selectSingle(content1.id, "content-list");

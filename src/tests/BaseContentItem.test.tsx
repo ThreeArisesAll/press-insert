@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "./testUtils";
 import { BaseContentItem } from "../components/ContentList/BaseContentItem";
@@ -16,7 +17,7 @@ vi.mock("../components/ContentList/ContentItemBody", () => ({
 }));
 
 const mockContent = createContent({
-  library_id: 10,
+  library_id: asLibraryId(10),
   text_value: "Hello world",
   created_at: Date.now(),
   updated_at: Date.now(),

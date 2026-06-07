@@ -10,6 +10,7 @@
  * - Ignores Shift-modified variants (reserved for future use)
  */
 
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, renderHook } from "./testUtils";
 import { useGlobalAppShortcuts } from "../hooks/useGlobalAppShortcuts";
@@ -18,7 +19,7 @@ import { useInputModeStore } from "../store/useInputModeStore";
 import { useModalStore } from "../store/useModalStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { createContent as makeContent } from "./helpers/contentFactory";
-import type { Content } from "../types";
+import type { Content, ContentId } from "../types";
 
 let globalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
 let capturedEventDetail: { source?: string } | null = null;
@@ -48,15 +49,15 @@ const createMockKeyEvent = (overrides: Partial<KeyboardEvent> = {}): KeyboardEve
 interface RenderShortcutOptions {
   isSearchActive?: boolean;
   contents?: Content[];
-  currentLibraryContentIds?: number[];
+  currentLibraryContentIds?: ContentId[];
   sortedSearchResults?: Content[];
-  selectedIds?: number[];
+  selectedIds?: ContentId[];
   selectionScope?: "content-list" | "search-results";
 }
 
 function renderShortcut(options: RenderShortcutOptions = {}) {
   const isSearchActive = options.isSearchActive ?? false;
-  const contents = options.contents ?? [makeContent({ id: 1 }), makeContent({ id: 2 })];
+  const contents = options.contents ?? [makeContent({ id: asContentId(1) }), makeContent({ id: asContentId(2) })];
   const currentLibraryContentIds = options.currentLibraryContentIds ?? contents.map((c) => c.id);
   const sortedSearchResults = options.sortedSearchResults ?? contents;
 
@@ -73,7 +74,7 @@ function renderShortcut(options: RenderShortcutOptions = {}) {
   );
 
   if (options.selectedIds !== undefined) {
-    useSelectionStore.getState().selectAll(options.selectedIds, options.selectionScope ?? "content-list");
+    useSelectionStore.getState().setSelectedContentIds(options.selectedIds ?? [], options.selectionScope ?? "content-list");
   }
 }
 
@@ -99,8 +100,8 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + S activates swap", () => {
   }
 
   it("dispatches the swap-activate event with content-list scope when items are selected in the library view", () => {
-    const contents = [makeContent({ id: 1 }), makeContent({ id: 2 })];
-    renderShortcut({ contents, currentLibraryContentIds: [1, 2], selectedIds: [1] });
+    const contents = [makeContent({ id: asContentId(1) }), makeContent({ id: asContentId(2) })];
+    renderShortcut({ contents, currentLibraryContentIds: [1, 2], selectedIds: [asContentId(1)] });
 
     act(() => {
       globalKeydownHandler!(createMockKeyEvent({ key: "s", metaKey: true }));
@@ -110,12 +111,12 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + S activates swap", () => {
   });
 
   it("dispatches the swap-activate event with search-results scope when in search view", () => {
-    const contents = [makeContent({ id: 1 }), makeContent({ id: 2 })];
+    const contents = [makeContent({ id: asContentId(1) }), makeContent({ id: asContentId(2) })];
     renderShortcut({
       isSearchActive: true,
       contents,
       sortedSearchResults: contents,
-      selectedIds: [1],
+      selectedIds: [asContentId(1)],
       selectionScope: "search-results",
     });
 
@@ -127,8 +128,8 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + S activates swap", () => {
   });
 
   it("also responds to Ctrl + S on non-macOS platforms", () => {
-    const contents = [makeContent({ id: 1 })];
-    renderShortcut({ contents, currentLibraryContentIds: [1], selectedIds: [1] });
+    const contents = [makeContent({ id: asContentId(1) })];
+    renderShortcut({ contents, currentLibraryContentIds: [1], selectedIds: [asContentId(1)] });
 
     act(() => {
       globalKeydownHandler!(createMockKeyEvent({ key: "s", ctrlKey: true }));
@@ -138,7 +139,7 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + S activates swap", () => {
   });
 
   it("does nothing when the current view has no selection", () => {
-    const contents = [makeContent({ id: 1 })];
+    const contents = [makeContent({ id: asContentId(1) })];
     renderShortcut({ contents, currentLibraryContentIds: [1] });
 
     act(() => {
@@ -149,12 +150,12 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + S activates swap", () => {
   });
 
   it("does nothing when the selection belongs to a different scope", () => {
-    const contents = [makeContent({ id: 1 })];
+    const contents = [makeContent({ id: asContentId(1) })];
     renderShortcut({
       isSearchActive: false,
       contents,
       currentLibraryContentIds: [1],
-      selectedIds: [1],
+      selectedIds: [asContentId(1)],
       selectionScope: "search-results",
     });
 
@@ -166,9 +167,9 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + S activates swap", () => {
   });
 
   it("does nothing when a modal is open", () => {
-    const contents = [makeContent({ id: 1 })];
+    const contents = [makeContent({ id: asContentId(1) })];
     useModalStore.getState().openCreateContentModal();
-    renderShortcut({ contents, currentLibraryContentIds: [1], selectedIds: [1] });
+    renderShortcut({ contents, currentLibraryContentIds: [1], selectedIds: [asContentId(1)] });
 
     act(() => {
       globalKeydownHandler!(createMockKeyEvent({ key: "s", metaKey: true }));
@@ -179,8 +180,8 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + S activates swap", () => {
   });
 
   it("ignores Shift + Cmd/Ctrl + S (reserved variant)", () => {
-    const contents = [makeContent({ id: 1 })];
-    renderShortcut({ contents, currentLibraryContentIds: [1], selectedIds: [1] });
+    const contents = [makeContent({ id: asContentId(1) })];
+    renderShortcut({ contents, currentLibraryContentIds: [1], selectedIds: [asContentId(1)] });
 
     act(() => {
       globalKeydownHandler!(createMockKeyEvent({ key: "S", metaKey: true, shiftKey: true }));
@@ -190,8 +191,8 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + S activates swap", () => {
   });
 
   it("does nothing on plain 's' keypress (no modifier)", () => {
-    const contents = [makeContent({ id: 1 })];
-    renderShortcut({ contents, currentLibraryContentIds: [1], selectedIds: [1] });
+    const contents = [makeContent({ id: asContentId(1) })];
+    renderShortcut({ contents, currentLibraryContentIds: [1], selectedIds: [asContentId(1)] });
 
     act(() => {
       globalKeydownHandler!(createMockKeyEvent({ key: "s" }));

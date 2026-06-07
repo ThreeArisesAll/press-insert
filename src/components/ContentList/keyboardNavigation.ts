@@ -15,7 +15,7 @@
  *   and switch, with no risk of forgetting the range/single branch
  */
 
-import type { Content } from "../../types";
+import type { Content, ContentId } from "../../types";
 
 /**
  * Direction the user is asking the selection to move.
@@ -90,7 +90,7 @@ export interface PlanSelectionInput {
 
 export interface PlanSelectionOutput {
   /** ID of the row the selection should land on. */
-  targetId: number;
+  targetId: ContentId;
   /** Whether to apply a single-selection or shift-range selection update. */
   mode: SelectionMode;
 }

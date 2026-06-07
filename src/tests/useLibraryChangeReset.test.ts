@@ -9,6 +9,7 @@
  * - Handles null selectedLibraryId
  */
 
+import { asLibraryId } from "../types";
 import { describe, it, expect, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useLibraryChangeReset } from "../hooks/useLibraryChangeReset";
@@ -25,10 +26,10 @@ describe("useLibraryChangeReset", () => {
     const onLibraryChange = vi.fn();
 
     const { rerender } = renderHook(({ libraryId }) => useLibraryChangeReset(libraryId, onLibraryChange), {
-      initialProps: { libraryId: 1 },
+      initialProps: { libraryId: asLibraryId(1) },
     });
 
-    rerender({ libraryId: 2 });
+    rerender({ libraryId: asLibraryId(2) });
     expect(onLibraryChange).toHaveBeenCalledTimes(1);
   });
 
@@ -36,10 +37,10 @@ describe("useLibraryChangeReset", () => {
     const onLibraryChange = vi.fn();
 
     const { rerender } = renderHook(({ libraryId }) => useLibraryChangeReset(libraryId, onLibraryChange), {
-      initialProps: { libraryId: 1 },
+      initialProps: { libraryId: asLibraryId(1) },
     });
 
-    rerender({ libraryId: 1 });
+    rerender({ libraryId: asLibraryId(1) });
     expect(onLibraryChange).not.toHaveBeenCalled();
   });
 
@@ -47,12 +48,12 @@ describe("useLibraryChangeReset", () => {
     const onLibraryChange = vi.fn();
 
     const { rerender } = renderHook(({ libraryId }) => useLibraryChangeReset(libraryId, onLibraryChange), {
-      initialProps: { libraryId: 1 },
+      initialProps: { libraryId: asLibraryId(1) },
     });
 
-    rerender({ libraryId: 2 });
-    rerender({ libraryId: 3 });
-    rerender({ libraryId: 1 });
+    rerender({ libraryId: asLibraryId(2) });
+    rerender({ libraryId: asLibraryId(3) });
+    rerender({ libraryId: asLibraryId(1) });
 
     expect(onLibraryChange).toHaveBeenCalledTimes(3);
   });
@@ -64,7 +65,7 @@ describe("useLibraryChangeReset", () => {
       initialProps: { libraryId: null as number | null },
     });
 
-    rerender({ libraryId: 1 });
+    rerender({ libraryId: asLibraryId(1) });
     expect(onLibraryChange).toHaveBeenCalledTimes(1);
   });
 
@@ -84,16 +85,16 @@ describe("useLibraryChangeReset", () => {
     const secondCallback = vi.fn();
 
     const { rerender } = renderHook(({ libraryId, callback }) => useLibraryChangeReset(libraryId, callback), {
-      initialProps: { libraryId: 1, callback: firstCallback },
+      initialProps: { libraryId: asLibraryId(1), callback: firstCallback },
     });
 
-    rerender({ libraryId: 1, callback: secondCallback });
+    rerender({ libraryId: asLibraryId(1), callback: secondCallback });
     // No library change, so neither should be called
     expect(firstCallback).not.toHaveBeenCalled();
     expect(secondCallback).not.toHaveBeenCalled();
 
     // Now change library — should call the latest callback
-    rerender({ libraryId: 2, callback: secondCallback });
+    rerender({ libraryId: asLibraryId(2), callback: secondCallback });
     expect(firstCallback).not.toHaveBeenCalled();
     expect(secondCallback).toHaveBeenCalledTimes(1);
   });

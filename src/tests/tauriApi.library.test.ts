@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getLibraries, getLibrary, createLibrary, updateLibrary, deleteLibrary, reorderLibraries } from "../api";
 import { createTestLibrary } from "./helpers/searchTestData";
@@ -13,7 +14,7 @@ describe("tauri API library operations", () => {
 
   describe("getLibraries", () => {
     it("returns all libraries", async () => {
-      const libraries = [createTestLibrary({ id: 1, name: "Work" }), createTestLibrary({ id: 2, name: "Personal" })];
+      const libraries = [createTestLibrary({ id: asLibraryId(1), name: "Work" }), createTestLibrary({ id: asLibraryId(2), name: "Personal" })];
       mockInvoke.mockResolvedValueOnce(libraries);
 
       const result = await getLibraries();
@@ -32,12 +33,12 @@ describe("tauri API library operations", () => {
 
   describe("getLibrary", () => {
     it("returns a library by ID", async () => {
-      const library = createTestLibrary({ id: 5, name: "Favorites" });
+      const library = createTestLibrary({ id: asLibraryId(5), name: "Favorites" });
       mockInvoke.mockResolvedValueOnce(library);
 
       const result = await getLibrary(5);
 
-      expect(mockInvoke).toHaveBeenCalledWith("get_library", { id: 5 });
+      expect(mockInvoke).toHaveBeenCalledWith("get_library", { id: asContentId(5) });
       expect(result).toEqual(library);
     });
 
@@ -58,7 +59,7 @@ describe("tauri API library operations", () => {
 
   describe("createLibrary", () => {
     it("creates a custom library", async () => {
-      const library = createTestLibrary({ id: 10, name: "New Lib", library_type: "custom" });
+      const library = createTestLibrary({ id: asLibraryId(10), name: "New Lib", library_type: "custom" });
       mockInvoke.mockResolvedValueOnce(library);
 
       const result = await createLibrary("New Lib", "custom");
@@ -68,7 +69,7 @@ describe("tauri API library operations", () => {
     });
 
     it("creates a clipboard library", async () => {
-      const library = createTestLibrary({ id: 11, name: "Clipboard", library_type: "clipboard" });
+      const library = createTestLibrary({ id: asLibraryId(11), name: "Clipboard", library_type: "clipboard" });
       mockInvoke.mockResolvedValueOnce(library);
 
       const result = await createLibrary("Clipboard", "clipboard");
@@ -88,12 +89,12 @@ describe("tauri API library operations", () => {
 
   describe("updateLibrary", () => {
     it("updates library name", async () => {
-      const updated = createTestLibrary({ id: 1, name: "Renamed" });
+      const updated = createTestLibrary({ id: asLibraryId(1), name: "Renamed" });
       mockInvoke.mockResolvedValueOnce(updated);
 
       const result = await updateLibrary(1, "Renamed");
 
-      expect(mockInvoke).toHaveBeenCalledWith("update_library", { input: { id: 1, name: "Renamed" } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_library", { input: { id: asContentId(1), name: "Renamed" } });
       expect(result.name).toBe("Renamed");
     });
 
@@ -108,15 +109,15 @@ describe("tauri API library operations", () => {
     it("deletes a library", async () => {
       mockInvoke.mockResolvedValueOnce(undefined);
 
-      await deleteLibrary(3);
+      await deleteLibrary(asLibraryId(3));
 
-      expect(mockInvoke).toHaveBeenCalledWith("delete_library", { id: 3 });
+      expect(mockInvoke).toHaveBeenCalledWith("delete_library", { id: asContentId(3) });
     });
 
     it("throws when delete fails", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Library not empty"));
 
-      await expect(deleteLibrary(1)).rejects.toThrow("Library not empty");
+      await expect(deleteLibrary(asLibraryId(1))).rejects.toThrow("Library not empty");
     });
   });
 
@@ -127,9 +128,9 @@ describe("tauri API library operations", () => {
       await reorderLibraries([10, 20, 30]);
 
       expect(mockInvoke).toHaveBeenCalledTimes(3);
-      expect(mockInvoke).toHaveBeenNthCalledWith(1, "update_library_position", { input: { id: 10, position: 0 } });
-      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library_position", { input: { id: 20, position: 1 } });
-      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_library_position", { input: { id: 30, position: 2 } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(1, "update_library_position", { input: { id: asContentId(10), position: 0 } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_library_position", { input: { id: asContentId(20), position: 1 } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_library_position", { input: { id: asContentId(30), position: 2 } });
     });
 
     it("handles empty ID list without invoking backend", async () => {

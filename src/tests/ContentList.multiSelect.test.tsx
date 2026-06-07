@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,9 +28,9 @@ vi.mock("../utils/insertExecution", async () => {
 
 describe("ContentList multi-select", () => {
   const contents = [
-    createContent({ id: 1, rapid_id: 11, text_value: "First item" }),
-    createContent({ id: 2, rapid_id: 12, text_value: "Second item" }),
-    createContent({ id: 3, rapid_id: 13, text_value: "Third item" }),
+    createContent({ id: asContentId(1), rapid_id: asContentId(11), text_value: "First item" }),
+    createContent({ id: asContentId(2), rapid_id: asContentId(12), text_value: "Second item" }),
+    createContent({ id: asContentId(3), rapid_id: asContentId(13), text_value: "Third item" }),
   ];
 
   beforeEach(() => {
@@ -47,17 +48,17 @@ describe("ContentList multi-select", () => {
     useSelectionStore.getState().clearSelection();
     useModalStore.getState().closeAllModals();
     useContentDataStore.setState({ contents, selectedContentId: null });
-    useLibraryStore.setState({ selectedLibraryId: 1 });
+    useLibraryStore.setState({ selectedLibraryId: asLibraryId(1) });
     useInputModeStore.setState({ inputMode: "normal" });
   });
 
   function renderContentList(customContents = contents) {
     useContentDataStore.setState({ contents: customContents, selectedContentId: null });
-    useLibraryStore.setState({ selectedLibraryId: 1 });
+    useLibraryStore.setState({ selectedLibraryId: asLibraryId(1) });
     useInputModeStore.setState({ inputMode: "normal" });
 
     return render(
-      <ContentList contents={customContents} libraryId={1} height={360} aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG} />,
+      <ContentList contents={customContents} libraryId={asLibraryId(1)} height={360} aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG} />,
     );
   }
 
@@ -183,9 +184,9 @@ describe("ContentList multi-select", () => {
     renderContentList();
 
     act(() => {
-      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
-      useContentDataStore.getState().setSelectedContentId(2);
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
+      useContentDataStore.getState().setSelectedContentId(asContentId(2));
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     });
 
@@ -197,9 +198,9 @@ describe("ContentList multi-select", () => {
     renderContentList();
 
     act(() => {
-      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
-      useContentDataStore.getState().setSelectedContentId(2);
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
+      useContentDataStore.getState().setSelectedContentId(asContentId(2));
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
     });
 
@@ -207,8 +208,8 @@ describe("ContentList multi-select", () => {
     expect(useContentDataStore.getState().selectedContentId).toBe(1);
 
     act(() => {
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
-      useContentDataStore.getState().setSelectedContentId(2);
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
+      useContentDataStore.getState().setSelectedContentId(asContentId(2));
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
     });
 
@@ -260,9 +261,9 @@ describe("ContentList multi-select", () => {
     renderContentList(longContents);
 
     act(() => {
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(3, "content-list");
-      useContentDataStore.getState().setSelectedContentId(3);
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(3), "content-list");
+      useContentDataStore.getState().setSelectedContentId(asContentId(3));
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true }));
     });
 
@@ -293,9 +294,9 @@ describe("ContentList multi-select", () => {
 
   it("keeps the current list order when starring a reverse-selected block", async () => {
     const customContents = [
-      createContent({ id: 1, rapid_id: 11, text_value: "First item", position: 0 }),
-      createContent({ id: 2, rapid_id: 12, text_value: "Second item", position: 1 }),
-      createContent({ id: 3, rapid_id: 13, text_value: "Third item", position: 2 }),
+      createContent({ id: asContentId(1), rapid_id: asContentId(11), text_value: "First item", position: 0 }),
+      createContent({ id: asContentId(2), rapid_id: asContentId(12), text_value: "Second item", position: 1 }),
+      createContent({ id: asContentId(3), rapid_id: asContentId(13), text_value: "Third item", position: 2 }),
     ];
     const { container } = renderContentList(customContents);
     const firstRow = container.querySelector('[data-content-id="1"]');
@@ -310,17 +311,17 @@ describe("ContentList multi-select", () => {
 
     await waitFor(() => {
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
-        input: { id: 1, is_starred: true },
+        input: { id: asContentId(1), is_starred: true },
       });
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(2, "update_content_starred", {
-        input: { id: 2, is_starred: true },
+        input: { id: asContentId(2), is_starred: true },
       });
     });
 
     expect(useContentDataStore.getState().contents).toEqual([
-      expect.objectContaining({ id: 1, is_starred: true, position: 0 }),
-      expect.objectContaining({ id: 2, is_starred: true, position: 1 }),
-      expect.objectContaining({ id: 3, is_starred: false, position: 2 }),
+      expect.objectContaining({ id: asContentId(1), is_starred: true, position: 0 }),
+      expect.objectContaining({ id: asContentId(2), is_starred: true, position: 1 }),
+      expect.objectContaining({ id: asContentId(3), is_starred: false, position: 2 }),
     ]);
   });
 
@@ -395,9 +396,9 @@ describe("ContentList multi-select", () => {
 
   it("uses neutral star wording in the context menu for mixed selection state", async () => {
     const mixedContents = [
-      createContent({ id: 1, rapid_id: 11, text_value: "First item", is_starred: true, position: 0 }),
-      createContent({ id: 2, rapid_id: 12, text_value: "Second item", is_starred: false, position: 1 }),
-      createContent({ id: 3, rapid_id: 13, text_value: "Third item", is_starred: false, position: 2 }),
+      createContent({ id: asContentId(1), rapid_id: asContentId(11), text_value: "First item", is_starred: true, position: 0 }),
+      createContent({ id: asContentId(2), rapid_id: asContentId(12), text_value: "Second item", is_starred: false, position: 1 }),
+      createContent({ id: asContentId(3), rapid_id: asContentId(13), text_value: "Third item", is_starred: false, position: 2 }),
     ];
     const { container } = renderContentList(mixedContents);
     const firstRow = container.querySelector('[data-content-id="1"]');
@@ -471,10 +472,10 @@ describe("ContentList multi-select", () => {
     renderContentList();
 
     act(() => {
-      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(3, "content-list");
-      useContentDataStore.getState().setSelectedContentId(2);
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(3), "content-list");
+      useContentDataStore.getState().setSelectedContentId(asContentId(2));
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
     });
 

@@ -15,6 +15,7 @@
  * - Coexistence with other passthrough modes (locate, combo)
  */
 
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act } from "./testUtils";
 import { useEscKeyInterceptor } from "../hooks/useEscKeyInterceptor";
@@ -67,7 +68,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   // ============================================================
 
   it("does not stop dispatch when swap mode is active with single content id", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -82,7 +83,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   });
 
   it("does not stop dispatch when swap mode is active with multiple content ids", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1, 2, 3], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1), asContentId(2), asContentId(3)], sharedSwapSourceLibraryId: asLibraryId(5) });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -97,7 +98,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   });
 
   it("does not stop dispatch when swap mode is active with null source library id", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: null });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: null });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -127,7 +128,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   });
 
   it("stops dispatch when sharedSwapContentIds is explicitly set to empty array", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
     useContentUiStore.setState({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null });
 
     renderHook(() => useEscKeyInterceptor());
@@ -146,7 +147,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   // ============================================================
 
   it("calls onEscIntercepted callback in swap mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
     const onEscIntercepted = vi.fn();
 
     renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
@@ -182,7 +183,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   // ============================================================
 
   it("does not prevent default nor stop dispatch when text input is focused in swap mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
 
     const input = document.createElement("input");
     document.body.appendChild(input);
@@ -203,7 +204,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   });
 
   it("does not prevent default nor stop dispatch when textarea is focused in swap mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
 
     const textarea = document.createElement("textarea");
     document.body.appendChild(textarea);
@@ -224,7 +225,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   });
 
   it("does not prevent default nor stop dispatch when contenteditable element is focused in swap mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
 
     const div = document.createElement("div");
     div.contentEditable = "true";
@@ -246,7 +247,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   });
 
   it("does not prevent default nor stop dispatch when inside dropdown in swap mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
 
     const dialog = document.createElement("div");
     dialog.setAttribute("role", "dialog");
@@ -275,7 +276,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   // ============================================================
 
   it("does not intercept when disabled even in swap mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
     const onEscIntercepted = vi.fn();
 
     renderHook(() => useEscKeyInterceptor({ enabled: false, onEscIntercepted }));
@@ -296,7 +297,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   // ============================================================
 
   it("throttles rapid Escape presses in swap mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
     const onEscIntercepted = vi.fn();
 
     renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
@@ -324,7 +325,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   // ============================================================
 
   it("transitions correctly from swap mode to normal mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -365,7 +366,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
 
     vi.advanceTimersByTime(101);
 
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
 
     const mockEvent2 = createMockEscapeEvent();
 
@@ -390,7 +391,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
     vi.advanceTimersByTime(101);
 
     // Swap mode → passthrough
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
     const event2 = createMockEscapeEvent();
     act(() => {
       globalKeydownHandler!(event2);
@@ -410,7 +411,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
     vi.advanceTimersByTime(101);
 
     // Swap mode again → passthrough
-    useContentUiStore.setState({ sharedSwapContentIds: [42], sharedSwapSourceLibraryId: 7 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(42)], sharedSwapSourceLibraryId: asLibraryId(7) });
     const event4 = createMockEscapeEvent();
     act(() => {
       globalKeydownHandler!(event4);
@@ -423,7 +424,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   // ============================================================
 
   it("does not stop dispatch when both swap mode and locate mode are active", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
     useInputModeStore.setState({ isLocateMode: true });
 
     renderHook(() => useEscKeyInterceptor());
@@ -439,7 +440,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   });
 
   it("does not stop dispatch when both swap mode and combo mode are active", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
     useComboStore.getState().activateComboMode();
 
     renderHook(() => useEscKeyInterceptor());
@@ -455,7 +456,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   });
 
   it("does not stop dispatch when all three passthrough modes are active", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
     useInputModeStore.setState({ isLocateMode: true });
     useComboStore.getState().activateComboMode();
 
@@ -476,7 +477,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   // ============================================================
 
   it("does not intercept non-Escape keys even in swap mode", () => {
-    useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
+    useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(5) });
     const onEscIntercepted = vi.fn();
 
     renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));

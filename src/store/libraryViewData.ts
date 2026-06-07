@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { Content, Library } from "../types";
+import type { Content, ContentId, Library, LibraryId } from "../types";
 import { useLibraryStore } from "./useLibraryStore";
 import { useContentDataStore } from "./useContentDataStore";
 
@@ -15,14 +15,14 @@ export interface LibraryListDataItem {
 }
 
 export interface AppLibraryViewData {
-  contentCountByLibrary: Map<number, number>;
+  contentCountByLibrary: Map<LibraryId, number>;
   currentContents: Content[];
   customLibraryCount: number;
-  libraryById: Map<number, Library>;
+  libraryById: Map<LibraryId, Library>;
   libraryListData: LibraryListDataItem[];
 }
 
-export function getContentsByLibraryId(contents: Content[], libraryId: number | null): Content[] {
+export function getContentsByLibraryId(contents: Content[], libraryId: LibraryId | null): Content[] {
   if (libraryId === null) {
     return [];
   }
@@ -40,7 +40,7 @@ export function buildAppLibraryViewData(
   contents: Content[],
   selectedLibraryId: number | null,
 ): AppLibraryViewData {
-  const contentCountByLibrary = new Map<number, number>();
+  const contentCountByLibrary = new Map<LibraryId, number>();
   const currentContents: Content[] = [];
 
   for (const content of contents) {
@@ -50,7 +50,7 @@ export function buildAppLibraryViewData(
     }
   }
 
-  const libraryById = new Map<number, Library>();
+  const libraryById = new Map<LibraryId, Library>();
   const libraryListData: LibraryListDataItem[] = [];
   let customLibraryCount = 0;
 

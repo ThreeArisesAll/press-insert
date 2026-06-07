@@ -18,6 +18,7 @@
  * attribute structure and the conditional rendering (disabled/className).
  */
 
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render } from "./testUtils";
@@ -125,7 +126,7 @@ describe("ContentItemBody swap button", () => {
 
   it("applies visual disabled style when swap is pending and target is from different star group", () => {
     const { container } = renderSwapBody({
-      content: createContent({ id: 2, is_starred: false }),
+      content: createContent({ id: asContentId(2), is_starred: false }),
       swapSourceContentIds: [1],
       isSwapSourceStarred: true, // source is starred, target is not
     });
@@ -139,7 +140,7 @@ describe("ContentItemBody swap button", () => {
   // ============================================================
 
   it("applies swap-source visual style when content is in swapSourceContentIds", () => {
-    const { container } = renderSwapBody({ content: createContent({ id: 1 }), swapSourceContentIds: [1] });
+    const { container } = renderSwapBody({ content: createContent({ id: asContentId(1) }), swapSourceContentIds: [1] });
 
     const swapBtn = getSwapButton(container);
     expect(swapBtn).toBeInTheDocument();
@@ -148,7 +149,7 @@ describe("ContentItemBody swap button", () => {
   });
 
   it("does not apply swap-source visual style for non-source card", () => {
-    const { container } = renderSwapBody({ content: createContent({ id: 2 }), swapSourceContentIds: [1] });
+    const { container } = renderSwapBody({ content: createContent({ id: asContentId(2) }), swapSourceContentIds: [1] });
 
     const swapBtn = getSwapButton(container);
     expect(swapBtn).toBeInTheDocument();
@@ -183,7 +184,7 @@ describe("ContentItemBody swap button", () => {
   it("renders with isSwapPending=true (non-source) so onSwapExecute would be called on click", () => {
     const onSwapExecute = vi.fn();
     const { container } = renderSwapBody({
-      content: createContent({ id: 2 }),
+      content: createContent({ id: asContentId(2) }),
       swapSourceContentIds: [1],
       onSwapExecute,
     });
@@ -202,7 +203,7 @@ describe("ContentItemBody swap button", () => {
   it("renders with isSwapSource=true so onSwapActivate is called on click of already-source card", () => {
     const onSwapActivate = vi.fn();
     const { container } = renderSwapBody({
-      content: createContent({ id: 1 }),
+      content: createContent({ id: asContentId(1) }),
       swapSourceContentIds: [1],
       onSwapActivate,
     });
@@ -222,7 +223,7 @@ describe("ContentItemBody swap button", () => {
     const onSwapActivate = vi.fn();
     const onSwapExecute = vi.fn();
     const { container } = renderSwapBody({
-      content: createContent({ id: 2, is_starred: false }),
+      content: createContent({ id: asContentId(2), is_starred: false }),
       swapSourceContentIds: [1],
       isSwapSourceStarred: true,
       onSwapActivate,

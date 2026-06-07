@@ -8,8 +8,23 @@
 //! The public entry point is [`simulate_paste_for_app`], which reads the
 //! user's preferred paste mode from settings.
 
-use crate::shortcut::types::{load_paste_hotkey_mode_from_db, PasteHotkeyMode};
+use crate::shortcut::types::{PasteHotkeyMode, PASTE_HOTKEY_MODE_SETTING_KEY};
 use tauri::AppHandle;
+
+/// Load the user's preferred paste-hotkey mode from the database.
+///
+/// Returns [`PasteHotkeyMode::Standard`] (Ctrl+V) when the setting is absent,
+/// empty, or unrecognised.
+pub(crate) fn load_paste_hotkey_mode_from_db(app_handle: &AppHandle) -> PasteHotkeyMode {
+    let raw_value = crate::database::with_database(app_handle, |db| {
+        db.get_setting(PASTE_HOTKEY_MODE_SETTING_KEY)
+            .map_err(|error| error.to_string())
+    })
+    .ok()
+    .flatten();
+
+    PasteHotkeyMode::from_setting_value(raw_value.as_deref())
+}
 
 pub fn simulate_paste_for_app(app_handle: &AppHandle) -> Result<(), String> {
     simulate_paste_internal(load_paste_hotkey_mode_from_db(app_handle))

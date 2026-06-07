@@ -1,4 +1,3 @@
-use crate::database::SetSettingInput;
 use crate::secure_storage::{KeyringSecretStore, SecretStore};
 use serde::Deserialize;
 use serde_json::Value;
@@ -240,10 +239,7 @@ fn get_ai_engine_config_with_store<S: SecretStore>(
     app_handle: &AppHandle,
     secret_store: &S,
 ) -> Result<Option<String>, String> {
-    let Some(raw_json) = crate::database::with_database(app_handle, |db| {
-        db.get_setting(AI_ENGINE_CONFIG_KEY)
-            .map_err(|error| error.to_string())
-    })?
+    let Some(raw_json) = crate::services::get_setting(app_handle, AI_ENGINE_CONFIG_KEY)?
     else {
         return Ok(None);
     };
@@ -257,13 +253,7 @@ fn get_ai_engine_config_with_store<S: SecretStore>(
         materialize_runtime_provider_secrets(&parsed_config, secret_store)?;
 
     if let Some(next_sanitized_json) = sanitized_json {
-        crate::database::with_database(app_handle, |db| {
-            db.set_setting(SetSettingInput {
-                key: AI_ENGINE_CONFIG_KEY.to_string(),
-                value: next_sanitized_json,
-            })
-            .map_err(|error| error.to_string())
-        })?;
+        crate::services::set_setting(app_handle, AI_ENGINE_CONFIG_KEY, &next_sanitized_json)?;
     }
 
     let runtime_json = serde_json::to_string(&runtime_config).map_err(|error| error.to_string())?;
@@ -275,11 +265,8 @@ fn set_ai_engine_config_with_store<S: SecretStore>(
     input: SetAiEngineConfigInput,
     secret_store: &S,
 ) -> Result<(), String> {
-    let previous_provider_ids = crate::database::with_database(app_handle, |db| {
-        db.get_setting(AI_ENGINE_CONFIG_KEY)
-            .map_err(|error| error.to_string())
-    })?
-    .and_then(|raw_json| serde_json::from_str::<Value>(&raw_json).ok())
+    let previous_provider_ids = crate::services::get_setting(app_handle, AI_ENGINE_CONFIG_KEY)?
+        .and_then(|raw_json| serde_json::from_str::<Value>(&raw_json).ok())
     .map(|config| extract_provider_ids(&config))
     .unwrap_or_default();
 
@@ -288,13 +275,7 @@ fn set_ai_engine_config_with_store<S: SecretStore>(
 
     delete_removed_provider_secrets(&previous_provider_ids, &next_provider_ids, secret_store)?;
 
-    crate::database::with_database(app_handle, |db| {
-        db.set_setting(SetSettingInput {
-            key: AI_ENGINE_CONFIG_KEY.to_string(),
-            value: sanitized_json,
-        })
-        .map_err(|error| error.to_string())
-    })
+    crate::services::set_setting(app_handle, AI_ENGINE_CONFIG_KEY, &sanitized_json)
 }
 
 /// Get the AI engine configuration from secure storage.

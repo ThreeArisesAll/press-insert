@@ -1,3 +1,5 @@
+import type { ContentId } from "../types";
+
 /**
  * Resolve which content IDs an ordered-selection action should operate on.
  *
@@ -6,9 +8,9 @@
  * Otherwise, preserve legacy single-item behavior.
  */
 export function resolveOrderedSelectionActionContentIds(
-  contentId: number,
-  orderedSelectedContentIds: number[],
-): number[] {
+  contentId: ContentId,
+  orderedSelectedContentIds: ContentId[],
+): ContentId[] {
   return orderedSelectedContentIds.includes(contentId) ? orderedSelectedContentIds : [contentId];
 }
 
@@ -20,7 +22,7 @@ export function resolveOrderedSelectionActionContentIds(
  * @param orderedSelectedContentIds - The currently ordered selection of content IDs.
  * @returns The content IDs that the move action should affect.
  */
-export function resolveMoveTargetContentIds(contentId: number, orderedSelectedContentIds: number[]): number[] {
+export function resolveMoveTargetContentIds(contentId: ContentId, orderedSelectedContentIds: ContentId[]): ContentId[] {
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }
 
@@ -32,7 +34,7 @@ export function resolveMoveTargetContentIds(contentId: number, orderedSelectedCo
  * @param orderedSelectedContentIds - The currently ordered selection of content IDs.
  * @returns The content IDs that the insert action should affect.
  */
-export function resolveInsertTargetContentIds(contentId: number, orderedSelectedContentIds: number[]): number[] {
+export function resolveInsertTargetContentIds(contentId: ContentId, orderedSelectedContentIds: ContentId[]): ContentId[] {
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }
 
@@ -44,6 +46,6 @@ export function resolveInsertTargetContentIds(contentId: number, orderedSelected
  * @param orderedSelectedContentIds - The currently ordered selection of content IDs.
  * @returns The content IDs that the delete action should affect.
  */
-export function resolveDeleteTargetContentIds(contentId: number, orderedSelectedContentIds: number[]): number[] {
+export function resolveDeleteTargetContentIds(contentId: ContentId, orderedSelectedContentIds: ContentId[]): ContentId[] {
   return resolveOrderedSelectionActionContentIds(contentId, orderedSelectedContentIds);
 }

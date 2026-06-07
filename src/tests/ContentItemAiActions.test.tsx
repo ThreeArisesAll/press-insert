@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -63,8 +64,8 @@ vi.mock("../utils/tauriEnvironment", () => ({
 
 vi.mock("../store/useLibraryStore", () => {
   const mockLibraries = [
-    { id: 1, name: "Library 1" },
-    { id: 2, name: "Library 2" },
+    { id: asContentId(1), name: "Library 1" },
+    { id: asContentId(2), name: "Library 2" },
   ];
   const state = { libraries: mockLibraries };
   return {

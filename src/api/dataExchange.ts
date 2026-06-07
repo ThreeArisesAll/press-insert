@@ -37,6 +37,7 @@ export interface ExportCustomLibrariesToFileResult {
   audio_count: number;
   skipped_image_count: number;
   skipped_video_count: number;
+  skipped_audio_count: number;
   warnings: string[];
 }
 

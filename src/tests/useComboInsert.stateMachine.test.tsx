@@ -15,6 +15,7 @@
  * - Modal blocking
  */
 
+import {asContentId, asLibraryId, Content} from "../types";
 import { act, renderHook } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useComboInsert } from "../hooks/useComboInsert";
@@ -58,9 +59,9 @@ describe("useComboInsert complete state machine", () => {
       useContentDataStore
         .getState()
         .setContents([
-          createContent({ id: 1, rapid_id: 1, text_value: "Alpha" }),
-          createContent({ id: 2, rapid_id: 2, text_value: "Beta" }),
-          createContent({ id: 3, rapid_id: 3, text_value: "Gamma" }),
+          createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "Alpha" }),
+          createContent({ id: asContentId(2), rapid_id: asContentId(2), text_value: "Beta" }),
+          createContent({ id: asContentId(3), rapid_id: asContentId(3), text_value: "Gamma" }),
         ]);
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
@@ -112,7 +113,7 @@ describe("useComboInsert complete state machine", () => {
       act(() => {
         useComboStore.getState().activateComboMode();
         useInputModeStore.getState().setInputMode("combo");
-        useComboStore.getState().addSelectedId(1, createContent({ id: 1 }));
+        useComboStore.getState().addSelectedId(1, createContent({ id: asContentId(1) }));
         useComboStore
           .getState()
           .enterAssembleState({ text: "A", templateText: "A", contentIds: [1], parts: [{ kind: "text", text: "A" }] });
@@ -736,7 +737,7 @@ describe("useComboInsert complete state machine", () => {
 
       // Change library
       act(() => {
-        useLibraryStore.getState().setSelectedLibraryId(2);
+        useLibraryStore.getState().setSelectedLibraryId(asLibraryId(2));
       });
 
       rerender();
@@ -949,8 +950,8 @@ describe("useComboInsert complete state machine", () => {
           .getState()
           .setContents([
             createContent({
-              id: 1,
-              rapid_id: 1,
+              id: asContentId(1),
+              rapid_id: asContentId(1),
               content_type: "image",
               text_value: null,
               image_path: "/tmp/only-image.png",
@@ -982,7 +983,7 @@ describe("useComboInsert complete state machine", () => {
         useContentDataStore
           .getState()
           .setContents([
-            createContent({ id: 1, rapid_id: 1, content_type: "image", text_value: null, image_path: "   " }),
+            createContent({ id: asContentId(1), rapid_id: asContentId(1), content_type: "image", text_value: null, image_path: "   " }),
           ]);
       });
 
@@ -1011,8 +1012,8 @@ describe("useComboInsert complete state machine", () => {
       mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
 
       const staleImage = createContent({
-        id: 1,
-        rapid_id: 1,
+        id: asContentId(1),
+        rapid_id: asContentId(1),
         content_type: "image",
         text_value: null,
         image_path: "   ",
@@ -1045,7 +1046,7 @@ describe("useComboInsert complete state machine", () => {
     });
 
     it("drops a selected text item when latest content turns into unavailable media", async () => {
-      const staleText = createContent({ id: 1, rapid_id: 1, content_type: "text", text_value: "Old text" });
+      const staleText = createContent({ id: asContentId(1), rapid_id: asContentId(1), content_type: "text", text_value: "Old text" });
 
       act(() => {
         useContentDataStore.getState().setContents([staleText]);
@@ -1081,10 +1082,10 @@ describe("useComboInsert complete state machine", () => {
         useContentDataStore
           .getState()
           .setContents([
-            createContent({ id: 1, rapid_id: 1, content_type: "text", text_value: "A" }),
+            createContent({ id: asContentId(1), rapid_id: asContentId(1), content_type: "text", text_value: "A" }),
             createContent({
-              id: 2,
-              rapid_id: 2,
+              id: asContentId(2),
+              rapid_id: asContentId(2),
               content_type: "image",
               text_value: null,
               image_path: "/tmp/image.png",

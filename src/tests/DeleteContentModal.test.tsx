@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { invoke } from "@tauri-apps/api/core";
@@ -52,7 +53,7 @@ describe("DeleteContentModal", () => {
     mockModalState.isDeleteContentModalOpen = true;
     mockModalState.deletingContentId = 1;
     mockModalState.deletingContentIds = [1];
-    mockContentState.contents = [createContent({ rapid_id: 10 })];
+    mockContentState.contents = [createContent({ rapid_id: asContentId(10) })];
     vi.mocked(invoke).mockResolvedValue(undefined);
   });
 
@@ -73,7 +74,7 @@ describe("DeleteContentModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith("delete_content", { id: 1 });
+      expect(invoke).toHaveBeenCalledWith("delete_content", { id: asContentId(1) });
     });
     expect(setContents).toHaveBeenCalledWith([]);
     expect(closeDeleteContentModal).toHaveBeenCalledTimes(1);
@@ -85,7 +86,7 @@ describe("DeleteContentModal", () => {
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Delete Content" }), { key: "Enter", ctrlKey: true });
 
     await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith("delete_content", { id: 1 });
+      expect(invoke).toHaveBeenCalledWith("delete_content", { id: asContentId(1) });
     });
     expect(setContents).toHaveBeenCalledWith([]);
     expect(closeDeleteContentModal).toHaveBeenCalledTimes(1);
@@ -107,9 +108,9 @@ describe("DeleteContentModal", () => {
     mockModalState.deletingContentId = 2;
     mockModalState.deletingContentIds = [2, 1];
     mockContentState.contents = [
-      createContent({ id: 1, rapid_id: 11, text_value: "First" }),
-      createContent({ id: 2, rapid_id: 22, text_value: "Second" }),
-      createContent({ id: 3, rapid_id: 33, text_value: "Third" }),
+      createContent({ id: asContentId(1), rapid_id: asContentId(11), text_value: "First" }),
+      createContent({ id: asContentId(2), rapid_id: asContentId(22), text_value: "Second" }),
+      createContent({ id: asContentId(3), rapid_id: asContentId(33), text_value: "Third" }),
     ];
 
     render(<DeleteContentModal />);
@@ -123,8 +124,8 @@ describe("DeleteContentModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => {
-      expect(invoke).toHaveBeenNthCalledWith(1, "delete_content", { id: 2 });
-      expect(invoke).toHaveBeenNthCalledWith(2, "delete_content", { id: 1 });
+      expect(invoke).toHaveBeenNthCalledWith(1, "delete_content", { id: asContentId(2) });
+      expect(invoke).toHaveBeenNthCalledWith(2, "delete_content", { id: asContentId(1) });
     });
     expect(setContents).toHaveBeenCalledWith([mockContentState.contents[2]]);
   });
@@ -143,7 +144,7 @@ describe("DeleteContentModal", () => {
 
   it("renders an image preview button for image content and opens the dialog on click", () => {
     mockContentState.contents = [
-      createContent({ id: 1, content_type: "image", image_path: "/img/cat.png", text_value: "A cat" }),
+      createContent({ id: asContentId(1), content_type: "image", image_path: "/img/cat.png", text_value: "A cat" }),
     ];
 
     render(<DeleteContentModal />);
@@ -157,7 +158,7 @@ describe("DeleteContentModal", () => {
   });
 
   it("renders a video preview button for video content and opens the dialog on click", () => {
-    mockContentState.contents = [createContent({ id: 1, content_type: "video", video_path: "/vid/demo.mp4" })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "video", video_path: "/vid/demo.mp4" })];
 
     render(<DeleteContentModal />);
 
@@ -170,7 +171,7 @@ describe("DeleteContentModal", () => {
   });
 
   it("renders an audio preview button for audio content and opens the dialog on click", () => {
-    mockContentState.contents = [createContent({ id: 1, content_type: "audio", audio_path: "/audio/sample.mp3" })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "audio", audio_path: "/audio/sample.mp3" })];
 
     render(<DeleteContentModal />);
 
@@ -183,7 +184,7 @@ describe("DeleteContentModal", () => {
   });
 
   it("shows text preview instead of media buttons for text content", () => {
-    mockContentState.contents = [createContent({ id: 1, content_type: "text", text_value: "Hello world" })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "text", text_value: "Hello world" })];
 
     render(<DeleteContentModal />);
 
@@ -197,8 +198,8 @@ describe("DeleteContentModal", () => {
     mockModalState.deletingContentId = 1;
     mockModalState.deletingContentIds = [1, 2];
     mockContentState.contents = [
-      createContent({ id: 1, content_type: "image", image_path: "/img/a.png" }),
-      createContent({ id: 2, content_type: "video", video_path: "/vid/b.mp4" }),
+      createContent({ id: asContentId(1), content_type: "image", image_path: "/img/a.png" }),
+      createContent({ id: asContentId(2), content_type: "video", video_path: "/vid/b.mp4" }),
     ];
 
     render(<DeleteContentModal />);
@@ -209,7 +210,7 @@ describe("DeleteContentModal", () => {
   });
 
   it("does not render a preview button when content_type is image but image_path is null", () => {
-    mockContentState.contents = [createContent({ id: 1, content_type: "image", image_path: null })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "image", image_path: null })];
 
     render(<DeleteContentModal />);
 
@@ -218,7 +219,7 @@ describe("DeleteContentModal", () => {
   });
 
   it("does not render a preview button when content_type is video but video_path is null", () => {
-    mockContentState.contents = [createContent({ id: 1, content_type: "video", video_path: null })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "video", video_path: null })];
 
     render(<DeleteContentModal />);
 
@@ -242,7 +243,7 @@ describe("DeleteContentModal", () => {
   });
 
   it("does not crash when content becomes empty after deletion", () => {
-    mockContentState.contents = [createContent({ id: 1, text_value: "Delete me" })];
+    mockContentState.contents = [createContent({ id: asContentId(1), text_value: "Delete me" })];
 
     const { rerender } = render(<DeleteContentModal />);
 
@@ -260,7 +261,7 @@ describe("DeleteContentModal", () => {
   });
 
   it("does not crash when deletingContentIds transitions to empty array while modal is open", () => {
-    mockContentState.contents = [createContent({ id: 1 })];
+    mockContentState.contents = [createContent({ id: asContentId(1) })];
 
     const { rerender } = render(<DeleteContentModal />);
 

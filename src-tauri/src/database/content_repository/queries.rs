@@ -5,7 +5,7 @@
 
 use crate::database::*;
 use super::CONTENT_SELECT_COLUMNS;
-use crate::ErrorContext;
+use crate::database::types::{ContentId, LibraryId};
 
 fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
     Ok(Content {
@@ -159,7 +159,7 @@ impl Database {
     }
 }
 
-pub async fn get_contents(app_handle: AppHandle, library_id: i64) -> Result<Vec<Content>, String> {
+pub async fn get_contents(app_handle: AppHandle, library_id: LibraryId) -> Result<Vec<Content>, String> {
     crate::database::with_database(&app_handle, |db| {
         db.get_contents(library_id).map_err(|error| {
             format!(
@@ -180,21 +180,7 @@ pub async fn get_contents_bulk(
     })
 }
 
-/// Find a URL content by its url_value in a specific library, returning the
-/// latest matching content. Used to resolve stale content_ids in fire-and-forget
-/// clipboard thumbnail tasks after content deduplication.
-pub fn find_url_content(
-    app_handle: &AppHandle,
-    library_id: i64,
-    url_value: &str,
-) -> Result<Option<Content>, String> {
-    crate::database::with_database(app_handle, |db| {
-        db.find_url_content(library_id, url_value)
-            .context("Failed to find URL content")
-    })
-}
-
-pub async fn get_content(app_handle: AppHandle, id: i64) -> Result<Content, String> {
+pub async fn get_content(app_handle: AppHandle, id: ContentId) -> Result<Content, String> {
     crate::database::with_database(&app_handle, |db| {
         db.get_content(id)
             .map_err(|error| format!("Failed to get content {}: {}", id, error))

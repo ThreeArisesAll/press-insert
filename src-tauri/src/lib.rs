@@ -93,6 +93,7 @@ pub mod clipboard;
 pub mod constants;
 pub mod data_exchange;
 pub mod database;
+pub mod services;
 pub mod file_utils;
 pub mod insert_session;
 pub mod license;

@@ -10,6 +10,7 @@
  * @see src/components/ContentList/TooltipComponents.tsx - ActionButtonTooltip
  */
 
+import { asContentId, asLibraryId } from "../types";
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
@@ -17,7 +18,7 @@ import { BaseContentItemBody } from "../components/ContentList/ContentItemBody";
 import { useI18n } from "../i18n";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import { createContent } from "./helpers/contentFactory";
-import type { Content } from "../types";
+import type { Content, ContentId } from "../types";
 import type { ContentItemActions } from "../components/ContentList/types";
 
 vi.mock("../components/AiActions", async () => {
@@ -56,8 +57,8 @@ function createActions(): ContentItemActions {
 }
 
 function createCommonBodyProps(overrides?: {
-  resolveStarActionLabel?: (contentIds: number[]) => string;
-  starActionTargetContentIds?: number[];
+  resolveStarActionLabel?: (contentIds: ContentId[]) => string;
+  starActionTargetContentIds?: ContentId[];
 }) {
   return {
     isSelected: false,
@@ -67,7 +68,7 @@ function createCommonBodyProps(overrides?: {
     showContentItemTooltip: true,
     aiEngineConfig: DEFAULT_AI_ENGINE_CONFIG,
     showActionButtons: true,
-    starActionTargetContentIds: overrides?.starActionTargetContentIds ?? [1],
+    starActionTargetContentIds: overrides?.starActionTargetContentIds ?? [asContentId(1)],
     resolveStarActionLabel: overrides?.resolveStarActionLabel ?? (() => "Star"),
     contentSortMode: "manual" as const,
     swapSourceContentIds: [],
@@ -97,7 +98,7 @@ describe("BaseContentItemBody star button tooltip language switching", () => {
 
   describe("resolveStarActionLabel change detection", () => {
     it("re-renders when resolveStarActionLabel function reference changes", async () => {
-      const content = createContent({ id: 1, is_starred: false });
+      const content = createContent({ id: asContentId(1), is_starred: false });
       const resolveStarZh = () => "星标";
       const resolveStarEn = () => "Star";
 
@@ -139,7 +140,7 @@ describe("BaseContentItemBody star button tooltip language switching", () => {
     });
 
     it("displays correct tooltip for unstarred content in Chinese", async () => {
-      const content = createContent({ id: 1, is_starred: false });
+      const content = createContent({ id: asContentId(1), is_starred: false });
       const { container } = renderBodyWithLocaleSwitch(
         { ...createCommonBodyProps(), resolveStarActionLabel: () => "星标" },
         content,
@@ -157,7 +158,7 @@ describe("BaseContentItemBody star button tooltip language switching", () => {
     });
 
     it("displays correct tooltip for starred content in Chinese", async () => {
-      const content = createContent({ id: 1, is_starred: true });
+      const content = createContent({ id: asContentId(1), is_starred: true });
       const { container } = renderBodyWithLocaleSwitch(
         { ...createCommonBodyProps(), resolveStarActionLabel: () => "取消星标" },
         content,
@@ -175,7 +176,7 @@ describe("BaseContentItemBody star button tooltip language switching", () => {
     });
 
     it("displays correct tooltip for unstarred content in English", async () => {
-      const content = createContent({ id: 1, is_starred: false });
+      const content = createContent({ id: asContentId(1), is_starred: false });
       const { container } = renderBodyWithLocaleSwitch(
         { ...createCommonBodyProps(), resolveStarActionLabel: () => "Star" },
         content,
@@ -193,7 +194,7 @@ describe("BaseContentItemBody star button tooltip language switching", () => {
     });
 
     it("displays correct tooltip for starred content in English", async () => {
-      const content = createContent({ id: 1, is_starred: true });
+      const content = createContent({ id: asContentId(1), is_starred: true });
       const { container } = renderBodyWithLocaleSwitch(
         { ...createCommonBodyProps(), resolveStarActionLabel: () => "Unstar" },
         content,
@@ -211,7 +212,7 @@ describe("BaseContentItemBody star button tooltip language switching", () => {
     });
 
     it("displays Toggle Star Status tooltip for mixed star states", async () => {
-      const content = createContent({ id: 1, is_starred: false });
+      const content = createContent({ id: asContentId(1), is_starred: false });
       const { container } = renderBodyWithLocaleSwitch(
         { ...createCommonBodyProps(), resolveStarActionLabel: () => "Toggle Star Status" },
         content,
@@ -231,10 +232,10 @@ describe("BaseContentItemBody star button tooltip language switching", () => {
 
   describe("starActionTargetContentIds changes", () => {
     it("does not re-render when starActionTargetContentIds is same length and values", () => {
-      const content = createContent({ id: 1, is_starred: false });
+      const content = createContent({ id: asContentId(1), is_starred: false });
       const resolveStar = vi.fn(() => "Star");
-      const props1 = createCommonBodyProps({ resolveStarActionLabel: resolveStar, starActionTargetContentIds: [1] });
-      const props2 = createCommonBodyProps({ resolveStarActionLabel: resolveStar, starActionTargetContentIds: [1] });
+      const props1 = createCommonBodyProps({ resolveStarActionLabel: resolveStar, starActionTargetContentIds: [asContentId(1)] });
+      const props2 = createCommonBodyProps({ resolveStarActionLabel: resolveStar, starActionTargetContentIds: [asContentId(1)] });
 
       const { rerender } = render(
         <div data-content-id={content.id}>
@@ -254,7 +255,7 @@ describe("BaseContentItemBody star button tooltip language switching", () => {
 
   describe("memo comparison stability", () => {
     it("does not re-compute defaultStarActionLabel when resolveStarActionLabel stays same", () => {
-      const content = createContent({ id: 1, is_starred: false });
+      const content = createContent({ id: asContentId(1), is_starred: false });
       const resolveStar = vi.fn(() => "Star");
       const props = createCommonBodyProps({ resolveStarActionLabel: resolveStar });
 
@@ -276,7 +277,7 @@ describe("BaseContentItemBody star button tooltip language switching", () => {
     });
 
     it("re-computes defaultStarActionLabel when resolveStarActionLabel changes reference", () => {
-      const content = createContent({ id: 1, is_starred: false });
+      const content = createContent({ id: asContentId(1), is_starred: false });
       const resolveStarZh = vi.fn(() => "星标");
       const resolveStarEn = vi.fn(() => "Star");
       const propsZh = createCommonBodyProps({ resolveStarActionLabel: resolveStarZh });
@@ -331,7 +332,7 @@ describe("Integration: star button tooltip with I18nProvider locale switching", 
   }
 
   it("updates star button tooltip when locale changes via I18nProvider", async () => {
-    const content = createContent({ id: 1, is_starred: false });
+    const content = createContent({ id: asContentId(1), is_starred: false });
     const { container, rerender } = render(
       <LocaleSwitcher resolveStarActionLabel={(ids) => "Star"} content={content} />,
     );
@@ -368,7 +369,7 @@ describe("Integration: star button tooltip with I18nProvider locale switching", 
   });
 
   it("handles rapid locale switching without race conditions", async () => {
-    const content = createContent({ id: 1, is_starred: false });
+    const content = createContent({ id: asContentId(1), is_starred: false });
     const { container, rerender } = render(
       <LocaleSwitcher resolveStarActionLabel={(ids) => "Star"} content={content} />,
     );

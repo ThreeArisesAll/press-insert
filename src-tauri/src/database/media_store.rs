@@ -2,7 +2,6 @@ use super::*;
 use crate::file_utils;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine as _;
-use std::sync::atomic::Ordering;
 use crate::ErrorContext;
 
 pub(super) fn is_allowed_content_image_path(canonical_path: &Path, app_data_dir: &Path) -> bool {
@@ -22,10 +21,15 @@ pub(super) fn is_allowed_content_image_path(canonical_path: &Path, app_data_dir:
         .any(|allowed_dir| canonical_path.starts_with(allowed_dir))
 }
 
+/// Build a unique filename for content media files using nanosecond-precision
+/// timestamps. No atomic counter needed since we only create one file at a time
+/// within a single synchronous code path (monotonic SystemTime is sufficient).
 pub(super) fn build_content_media_filename(kind: &str, extension: &str) -> String {
-    let timestamp = chrono::Utc::now().timestamp_millis();
-    let suffix = CONTENT_IMAGE_FILE_COUNTER.fetch_add(1, Ordering::Relaxed);
-    format!("{}{}_{}.{}", kind, timestamp, suffix, extension)
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    format!("{}{}.{}", kind, nanos, extension)
 }
 
 fn infer_image_mime_type(path: &Path) -> String {

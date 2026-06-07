@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
@@ -16,7 +17,7 @@ vi.mock("../utils/sound", () => ({ playSound: mockPlaySound, getLastPlayedSoundP
 const closeEditContentModal = vi.fn();
 const updateContent = vi.fn();
 
-const baseContent = createContent({ id: 7, text_value: "hello", position: 7 });
+const baseContent = createContent({ id: asContentId(7), text_value: "hello", position: 7 });
 
 const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
 
@@ -87,7 +88,7 @@ describe("EditContentModal focus restoration after Enter/Escape", () => {
       fireEvent.keyDown(dialog, { key: "Enter", ctrlKey: true });
 
       await waitFor(() => {
-        expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 42 } });
+        expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(7), rapid_id: asContentId(42) } });
       });
     });
 

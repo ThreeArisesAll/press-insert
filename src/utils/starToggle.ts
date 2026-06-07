@@ -1,4 +1,4 @@
-import type { Content } from "../types";
+import type { Content, ContentId } from "../types";
 import type { SearchResultsSortMode } from "./contentSearch";
 import { repositionContentsAfterStarToggle } from "./contentPlacement";
 
@@ -11,7 +11,7 @@ import { repositionContentsAfterStarToggle } from "./contentPlacement";
  * @param orderedSelectedContentIds - The currently ordered selection of content IDs.
  * @returns The content IDs that the star-toggle action should affect.
  */
-export function resolveStarToggleTargetContentIds(contentId: number, orderedSelectedContentIds: number[]): number[] {
+export function resolveStarToggleTargetContentIds(contentId: ContentId, orderedSelectedContentIds: ContentId[]): ContentId[] {
   if (orderedSelectedContentIds.includes(contentId)) {
     return [...orderedSelectedContentIds];
   }
@@ -30,9 +30,9 @@ export function resolveStarToggleTargetContentIds(contentId: number, orderedSele
  * @returns Target content IDs sorted by visible position.
  */
 export function orderStarToggleTargetContentIds(
-  targetContentIds: number[],
-  orderedVisibleContentIds: number[],
-): number[] {
+  targetContentIds: ContentId[],
+  orderedVisibleContentIds: ContentId[],
+): ContentId[] {
   if (targetContentIds.length <= 1) {
     return [...targetContentIds];
   }
@@ -122,7 +122,7 @@ export function getStarToggleActionLabel(targetContents: Content[], t?: (key: st
 export function repositionContentsAfterStarToggles(
   contents: Content[],
   updatedContents: Content[],
-  targetContentIdsInOrder: number[],
+  targetContentIdsInOrder: ContentId[],
 ): Content[] {
   const updatedContentById = new Map(updatedContents.map((content) => [content.id, content]));
   const orderedUpdatedContents = targetContentIdsInOrder

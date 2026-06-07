@@ -1,5 +1,4 @@
-export { moveContentBetweenLibraries } from "./useContentStore";
-export { moveContentsBetweenLibraries } from "./useContentStore";
+export { moveContentBetweenLibraries, moveContentsBetweenLibraries } from "./useContentDataStore";
 export type { MoveState } from "./useContentStore";
 export { useContentUiStore, useHoveredContentId, useMoveState, useLastAddedContentId } from "./useContentStore";
 export { useModalStore } from "./useModalStore";

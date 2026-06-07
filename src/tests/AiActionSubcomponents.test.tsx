@@ -1,3 +1,4 @@
+import {asContentId, asLibraryId, Content} from "../types";
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -271,8 +272,8 @@ describe("AiResultPanel", () => {
 
   it("shows library selector when showLibrarySelector is true", () => {
     const libraries = [
-      { id: 1, name: "Library 1" },
-      { id: 2, name: "Library 2" },
+      { id: asContentId(1), name: "Library 1" },
+      { id: asContentId(2), name: "Library 2" },
     ];
 
     render(
@@ -294,7 +295,7 @@ describe("AiResultPanel", () => {
 
   it("calls onLibrarySelect when library selection changes", () => {
     const handleLibrarySelect = vi.fn();
-    const libraries = [{ id: 5, name: "Test Library" }];
+    const libraries = [{ id: asContentId(5), name: "Test Library" }];
 
     render(
       <AiResultPanel
@@ -341,7 +342,7 @@ describe("AiResultPanel", () => {
       <AiResultPanel
         {...defaultProps}
         showLibrarySelector={true}
-        libraries={[{ id: 1, name: "Lib" }]}
+        libraries={[{ id: asContentId(1), name: "Lib" }]}
         selectedSaveLibraryId={1}
         isSelectedLibraryValid={true}
         onCancelLibrarySelector={handleCancelSelector}
@@ -357,7 +358,7 @@ describe("AiResultPanel", () => {
       <AiResultPanel
         {...defaultProps}
         showLibrarySelector={true}
-        libraries={[{ id: 1, name: "Lib" }]}
+        libraries={[{ id: asContentId(1), name: "Lib" }]}
         selectedSaveLibraryId={2}
         isSelectedLibraryValid={false}
       />,

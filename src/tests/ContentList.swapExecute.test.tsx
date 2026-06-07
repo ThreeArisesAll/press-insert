@@ -11,6 +11,7 @@
  * Uses real stores so that handleSwapExecute can read/write useContentDataStore.getState().
  */
 
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { act, render } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -124,36 +125,36 @@ describe("ContentList swap execute", () => {
   describe("single-item swap", () => {
     it("swaps positions and persists via API on success", async () => {
       const contents = [
-        createContent({ id: 1, position: 0 }),
-        createContent({ id: 2, position: 1 }),
-        createContent({ id: 3, position: 2 }),
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+        createContent({ id: asContentId(3), position: 2 }),
       ];
       seedStores(contents, 1);
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
       expect(capturedRowProps).not.toBeNull();
 
       // Activate swap on item 1
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
 
       // Execute swap targeting item 3
       await act(async () => {
-        await capturedRowProps!.onSwapExecute(3);
+        await capturedRowProps!.onSwapExecute(asContentId(3));
       });
 
       // Positions should be swapped in the store
       const updatedContents = useContentDataStore.getState().contents;
-      const item1 = updatedContents.find((c) => c.id === 1);
-      const item3 = updatedContents.find((c) => c.id === 3);
+      const item1 = updatedContents.find((c) => c.id === asContentId(1));
+      const item3 = updatedContents.find((c) => c.id === asContentId(3));
       expect(item1?.position).toBe(2);
       expect(item3?.position).toBe(0);
 
       // API should have been called
       expect(mockUpdateContentsPositions).toHaveBeenCalledWith(1, [
-        { id: 1, position: 2 },
-        { id: 3, position: 0 },
+        { id: asContentId(1), position: 2 },
+        { id: asContentId(3), position: 0 },
       ]);
 
       // Success sound should have been played
@@ -164,24 +165,24 @@ describe("ContentList swap execute", () => {
     });
 
     it("rolls back store contents when API call fails", async () => {
-      const contents = [createContent({ id: 1, position: 0 }), createContent({ id: 2, position: 1 })];
+      const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
       seedStores(contents, 1);
       mockUpdateContentsPositions.mockRejectedValue(new Error("API failure"));
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
 
       await act(async () => {
-        await capturedRowProps!.onSwapExecute(2);
+        await capturedRowProps!.onSwapExecute(asContentId(2));
       });
 
       // Store should be rolled back to original positions
       const finalContents = useContentDataStore.getState().contents;
-      const item1 = finalContents.find((c) => c.id === 1);
-      const item2 = finalContents.find((c) => c.id === 2);
+      const item1 = finalContents.find((c) => c.id === asContentId(1));
+      const item2 = finalContents.find((c) => c.id === asContentId(2));
       expect(item1?.position).toBe(0);
       expect(item2?.position).toBe(1);
 
@@ -190,23 +191,23 @@ describe("ContentList swap execute", () => {
     });
 
     it("does nothing when target content is in source group", async () => {
-      const contents = [createContent({ id: 1, position: 0 }), createContent({ id: 2, position: 1 })];
+      const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
       seedStores(contents, 1);
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
 
       // Try to swap with the source item itself
       await act(async () => {
-        await capturedRowProps!.onSwapExecute(1);
+        await capturedRowProps!.onSwapExecute(asContentId(1));
       });
 
       // Nothing should change
       const finalContents = useContentDataStore.getState().contents;
-      expect(finalContents.find((c) => c.id === 1)?.position).toBe(0);
+      expect(finalContents.find((c) => c.id === asContentId(1))?.position).toBe(0);
       expect(mockUpdateContentsPositions).not.toHaveBeenCalled();
     });
   });
@@ -214,23 +215,23 @@ describe("ContentList swap execute", () => {
   describe("multi-item group move", () => {
     it("places all source items after the target in correct order", async () => {
       const contents = [
-        createContent({ id: 1, position: 0 }),
-        createContent({ id: 2, position: 1 }),
-        createContent({ id: 3, position: 2 }),
-        createContent({ id: 4, position: 3 }),
-        createContent({ id: 5, position: 4 }),
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+        createContent({ id: asContentId(3), position: 2 }),
+        createContent({ id: asContentId(4), position: 3 }),
+        createContent({ id: asContentId(5), position: 4 }),
       ];
       seedStores(contents, 1);
 
       // Select items 1 and 2 as multi-selection
-      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       // Activate swap with item 1 (which is part of multi-selection)
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
 
       // Verify swap source IDs contain the multi-selection
@@ -238,7 +239,7 @@ describe("ContentList swap execute", () => {
 
       // Execute group move targeting item 4
       await act(async () => {
-        await capturedRowProps!.onSwapExecute(4);
+        await capturedRowProps!.onSwapExecute(asContentId(4));
       });
 
       // After group move: 3 should be first, then 4, then 1 and 2, then 5
@@ -252,31 +253,31 @@ describe("ContentList swap execute", () => {
 
     it("rolls back on API failure", async () => {
       const contents = [
-        createContent({ id: 1, position: 0 }),
-        createContent({ id: 2, position: 1 }),
-        createContent({ id: 3, position: 2 }),
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+        createContent({ id: asContentId(3), position: 2 }),
       ];
       seedStores(contents, 1);
       mockUpdateContentsPositions.mockRejectedValue(new Error("Persist failed"));
 
-      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
 
       await act(async () => {
-        await capturedRowProps!.onSwapExecute(3);
+        await capturedRowProps!.onSwapExecute(asContentId(3));
       });
 
       // Positions should be rolled back
       const finalContents = useContentDataStore.getState().contents;
-      const item1 = finalContents.find((c) => c.id === 1);
-      const item2 = finalContents.find((c) => c.id === 2);
-      const item3 = finalContents.find((c) => c.id === 3);
+      const item1 = finalContents.find((c) => c.id === asContentId(1));
+      const item2 = finalContents.find((c) => c.id === asContentId(2));
+      const item3 = finalContents.find((c) => c.id === asContentId(3));
       expect(item1?.position).toBe(0);
       expect(item2?.position).toBe(1);
       expect(item3?.position).toBe(2);
@@ -284,43 +285,43 @@ describe("ContentList swap execute", () => {
 
     it("preserves contents from other libraries", async () => {
       const contents = [
-        createContent({ id: 1, library_id: 1, position: 0 }),
-        createContent({ id: 2, library_id: 1, position: 1 }),
-        createContent({ id: 3, library_id: 1, position: 2 }),
-        createContent({ id: 10, library_id: 2, position: 0 }),
-        createContent({ id: 11, library_id: 2, position: 1 }),
+        createContent({ id: asContentId(1), library_id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), library_id: asContentId(1), position: 1 }),
+        createContent({ id: asContentId(3), library_id: asContentId(1), position: 2 }),
+        createContent({ id: asContentId(10), library_id: asContentId(2), position: 0 }),
+        createContent({ id: asContentId(11), library_id: asContentId(2), position: 1 }),
       ];
       seedStores(contents, 1);
 
-      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
 
-      render(<ContentList contents={contents.filter((c) => c.library_id === 1)} libraryId={1} height={200} />);
+      render(<ContentList contents={contents.filter((c) => c.library_id === 1)} libraryId={asLibraryId(1)} height={200} />);
 
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
 
       await act(async () => {
-        await capturedRowProps!.onSwapExecute(3);
+        await capturedRowProps!.onSwapExecute(asContentId(3));
       });
 
       // Library 2 contents should be untouched
       const finalContents = useContentDataStore.getState().contents;
       const lib2Contents = finalContents.filter((c) => c.library_id === 2);
-      expect(lib2Contents.find((c) => c.id === 10)?.position).toBe(0);
-      expect(lib2Contents.find((c) => c.id === 11)?.position).toBe(1);
+      expect(lib2Contents.find((c) => c.id === asContentId(10))?.position).toBe(0);
+      expect(lib2Contents.find((c) => c.id === asContentId(11))?.position).toBe(1);
     });
   });
 
   describe("handleSwapActivate", () => {
     it("sets single item as swap source", () => {
-      const contents = [createContent({ id: 1, position: 0 }), createContent({ id: 2, position: 1 })];
+      const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
       seedStores(contents, 1);
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
 
       expect(capturedRowProps!.swapSourceContentIds).toEqual([1]);
@@ -329,20 +330,20 @@ describe("ContentList swap execute", () => {
     });
 
     it("toggles off when activating the same single item again", () => {
-      const contents = [createContent({ id: 1, position: 0 }), createContent({ id: 2, position: 1 })];
+      const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
       seedStores(contents, 1);
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       // First activation: set swap source
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
       expect(capturedRowProps!.swapSourceContentIds).toEqual([1]);
 
       // Second activation on same item: toggle off
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
       expect(capturedRowProps!.swapSourceContentIds).toEqual([]);
       expect(useContentUiStore.getState().sharedSwapContentIds).toEqual([]);
@@ -350,21 +351,21 @@ describe("ContentList swap execute", () => {
 
     it("uses entire multi-selection as swap source when clicked card is in selection", () => {
       const contents = [
-        createContent({ id: 1, position: 0 }),
-        createContent({ id: 2, position: 1 }),
-        createContent({ id: 3, position: 2 }),
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+        createContent({ id: asContentId(3), position: 2 }),
       ];
       seedStores(contents, 1);
 
       // Select items 1 and 2
-      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       // Click on item 1 which is part of the multi-selection
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
 
       // Should use the entire selection as swap source
@@ -373,46 +374,46 @@ describe("ContentList swap execute", () => {
 
     it("toggles off multi-selection swap when clicking again with same selection", () => {
       const contents = [
-        createContent({ id: 1, position: 0 }),
-        createContent({ id: 2, position: 1 }),
-        createContent({ id: 3, position: 2 }),
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+        createContent({ id: asContentId(3), position: 2 }),
       ];
       seedStores(contents, 1);
 
-      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       // First activation
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
       expect(capturedRowProps!.swapSourceContentIds).toEqual([1, 2]);
 
       // Second activation: should toggle off since selection matches
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
       expect(capturedRowProps!.swapSourceContentIds).toEqual([]);
     });
 
     it("falls back to single item when clicked card is NOT in multi-selection", () => {
       const contents = [
-        createContent({ id: 1, position: 0 }),
-        createContent({ id: 2, position: 1 }),
-        createContent({ id: 3, position: 2 }),
+        createContent({ id: asContentId(1), position: 0 }),
+        createContent({ id: asContentId(2), position: 1 }),
+        createContent({ id: asContentId(3), position: 2 }),
       ];
       seedStores(contents, 1);
 
-      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       // Click on item 3 which is NOT in the multi-selection
       act(() => {
-        capturedRowProps!.onSwapActivate(3);
+        capturedRowProps!.onSwapActivate(asContentId(3));
       });
 
       // Should use only item 3 as swap source (single item)
@@ -422,14 +423,14 @@ describe("ContentList swap execute", () => {
 
   describe("Escape key clears swap mode", () => {
     it("clears swap state and shared store when Escape is pressed during swap mode", () => {
-      const contents = [createContent({ id: 1, position: 0 }), createContent({ id: 2, position: 1 })];
+      const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
       seedStores(contents, 1);
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       // Activate swap mode
       act(() => {
-        capturedRowProps!.onSwapActivate(1);
+        capturedRowProps!.onSwapActivate(asContentId(1));
       });
       expect(capturedRowProps!.swapSourceContentIds).toEqual([1]);
 
@@ -444,10 +445,10 @@ describe("ContentList swap execute", () => {
     });
 
     it("does not process Escape when swap mode is not active", () => {
-      const contents = [createContent({ id: 1, position: 0 })];
+      const contents = [createContent({ id: asContentId(1), position: 0 })];
       seedStores(contents, 1);
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       const escEvent = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
       act(() => {

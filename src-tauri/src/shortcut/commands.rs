@@ -23,10 +23,10 @@ use crate::shortcut::insert_flow::{
     activate_main_window_input_flow, begin_main_window_insert_guard, execute_insert_sequence,
     log_stage_timing, prepare_main_window_insert,
 };
-use crate::shortcut::paste::simulate_paste_for_app;
+use crate::shortcut::paste::{load_paste_hotkey_mode_from_db, simulate_paste_for_app};
 use crate::shortcut::types::{
     build_insert_success_result, build_manual_paste_result, detect_insert_runtime_context,
-    get_insert_flow_thresholds, load_paste_hotkey_mode_from_db, prepare_combo_insert_parts,
+    get_insert_flow_thresholds, prepare_combo_insert_parts,
     prepare_insert_part_from_content, should_skip_insert_part_copy_error,
     should_skip_media_prepare_error, ClipboardWriteMode, CopyPasteResult, FocusAnchorContext,
     FocusAnchorRect, FocusPreparationOptions, InsertFlowKind, InsertPartInput,
@@ -414,7 +414,7 @@ pub async fn copy_and_paste_content(
         false,
     );
     timing.op_started_at = op_started_at;
-    let _clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause("[copy_and_paste_content]");
+    let _clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause(&app_handle, "[copy_and_paste_content]");
 
     let previous_window_snapshot = previous_window_snapshot(&state)?;
     if let Some(previous_window) = previous_window_snapshot.as_ref() {

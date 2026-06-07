@@ -4,6 +4,7 @@ import { useModalStore } from "../store/useModalStore";
 
 function resetModalStore() {
   useModalStore.setState({
+    openModals: [],
     externalDialogOpenCount: 0,
     isSettingsCenterOpen: false,
     isUserGuideModalOpen: false,

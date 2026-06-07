@@ -8,46 +8,35 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
 use tokio::sync::Semaphore;
 
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::clipboard::content::{
-    ClipboardContent, CLIPBOARD_AUDIOS_DIR, CLIPBOARD_IMAGES_DIR, CLIPBOARD_LIBRARY_NAME,
-    CLIPBOARD_VIDEOS_DIR,
-};
-use crate::database::{
-    ContentType, CreateContentInput, Database, LibraryType, SavePageThumbnailInput,
-    UpdateContentThumbnailInput,
-};
-use crate::screenshot::{self, CapturePageScreenshotInput};
-use crate::ErrorContext;
-
-/// Maximum length of a single text entry. Uses the shared constant from database layer.
-const MAX_TEXT_LENGTH: usize = crate::database::MAX_TEXT_LENGTH;
-
-/// Atomic counter for generating unique clipboard filenames.
-static CLIPBOARD_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
-
-/// Cached clipboard library ID to avoid iterating all libraries on every save.
-static CLIPBOARD_LIBRARY_ID: OnceLock<i64> = OnceLock::new();
-
-/// Semaphore limiting concurrent clipboard screenshot tasks to prevent
-/// excessive webview instances when URLs are copied rapidly.
-static SCREENSHOT_SEMAPHORE: OnceLock<Semaphore> = OnceLock::new();
+/// Maximum concurrent clipboard URL thumbnail screenshots.
+/// Prevents excessive webview instances when URLs are copied rapidly.
 const MAX_CONCURRENT_SCREENSHOTS: usize = 3;
 
 fn get_screenshot_semaphore() -> &'static Semaphore {
+    static SCREENSHOT_SEMAPHORE: OnceLock<Semaphore> = OnceLock::new();
     SCREENSHOT_SEMAPHORE.get_or_init(|| Semaphore::new(MAX_CONCURRENT_SCREENSHOTS))
 }
 
+use crate::clipboard::content::{
+    ClipboardContent, CLIPBOARD_AUDIOS_DIR, CLIPBOARD_IMAGES_DIR, CLIPBOARD_VIDEOS_DIR,
+};
+use crate::database::{ContentType, CreateContentInput, SavePageThumbnailInput, UpdateContentThumbnailInput};
+use crate::screenshot::{self, CapturePageScreenshotInput};
+use crate::ErrorContext;
+
 /// Generate a unique filename for a clipboard item with the given extension.
+/// Uses nanosecond-precision timestamps for uniqueness instead of a global counter.
 pub fn build_clipboard_filename(extension: &str) -> String {
-    let timestamp = chrono::Utc::now().timestamp_millis();
-    let suffix = CLIPBOARD_FILE_COUNTER.fetch_add(1, Ordering::Relaxed);
-    format!("clipboard_{}_{}.{}", timestamp, suffix, extension)
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    format!("clipboard_{}.{}", nanos, extension)
 }
 
 /// Ensure that a media directory exists under app_data, creating it if necessary.
@@ -56,48 +45,6 @@ pub fn ensure_media_dir(app_data_dir: &Path, sub_dir: &str) -> Result<PathBuf, S
     fs::create_dir_all(&dir)
         .context(format!("Failed to create media directory {}", sub_dir))?;
     Ok(dir)
-}
-
-/// Helper to get clipboard library ID.
-///
-/// Uses a cached OnceLock for fast path, falling back to iterating all
-/// libraries and creating the clipboard library if it does not exist.
-fn get_clipboard_library_id(db: &Database) -> Result<i64, String> {
-    // Fast path: return cached ID
-    if let Some(&id) = CLIPBOARD_LIBRARY_ID.get() {
-        return Ok(id);
-    }
-
-    let libraries = db
-        .get_libraries()
-        .context("Failed to get libraries")?;
-
-    if let Some(lib) = libraries
-        .iter()
-        .find(|l| l.library_type.is_clipboard())
-    {
-        let _ = CLIPBOARD_LIBRARY_ID.set(lib.id);
-        return Ok(lib.id);
-    }
-
-    // Create if does not exist
-    let input = crate::database::CreateLibraryInput {
-        name: CLIPBOARD_LIBRARY_NAME.to_string(),
-        library_type: LibraryType::Clipboard,
-    };
-
-    let library = db
-        .create_library(input)
-        .context("Failed to create clipboard library")?;
-
-    db.update_library_position(crate::database::UpdateLibraryPositionInput {
-        id: library.id,
-        position: 0,
-    })
-    .context("Failed to update library position")?;
-
-    let _ = CLIPBOARD_LIBRARY_ID.set(library.id);
-    Ok(library.id)
 }
 
 /// Persist clipboard content to disk and database.
@@ -115,41 +62,21 @@ pub fn save_content_static(
         .path()
         .app_data_dir()
         .context("Failed to get app data directory")?;
-    let saved_library_id = crate::database::with_database(app_handle, |db| {
-        let lib_id = get_clipboard_library_id(db)?;
 
-        let (content_type, text_value, image_path, video_path, audio_path) = match content {
-            ClipboardContent::Text(ref text) => {
-                if text.trim().is_empty() {
-                    return Ok(None);
-                }
-                let text = crate::database::truncate_at_char_boundary(text, MAX_TEXT_LENGTH);
-                db.create_text_content_replacing_duplicates(lib_id, &text, &app_data_dir)
-                    .context("Failed to save deduplicated clipboard text")?;
-                crate::database::enforce_library_item_limit_with_cleanup(
-                    db,
-                    lib_id,
-                    &app_data_dir,
-                )?;
+    let saved_library_id = match content {
+        ClipboardContent::Text(ref text) => {
+            crate::services::create_clipboard_text_content(app_handle, &app_data_dir, text)?
+        }
+        ClipboardContent::Url(ref url) => {
+            let url = crate::database::truncate_at_char_boundary(url, crate::database::MAX_TEXT_LENGTH);
+            let lib_id =
+                crate::services::create_clipboard_url_content(app_handle, &app_data_dir, &url)?;
 
-                return Ok(Some(lib_id));
-            }
-            ClipboardContent::Url(ref url) => {
-                let url = crate::database::truncate_at_char_boundary(url, MAX_TEXT_LENGTH);
-                let _content = db
-                    .create_url_content_replacing_duplicates(lib_id, &url, &app_data_dir)
-                    .context("Failed to save deduplicated clipboard URL")?;
-                crate::database::enforce_library_item_limit_with_cleanup(
-                    db,
-                    lib_id,
-                    &app_data_dir,
-                )?;
-
-                // Fire-and-forget: fetch page thumbnail in the background
-                // with concurrency control to limit hidden webview instances.
+            // Fire-and-forget: fetch page thumbnail in the background
+            // with concurrency control to limit hidden webview instances.
+            if let Some(library_id) = lib_id {
                 let app_handle = app_handle.clone();
                 let url_string = url.to_string();
-                let library_id = lib_id;
                 tauri::async_runtime::spawn(async move {
                     if let Err(e) =
                         fetch_clipboard_url_thumbnail(app_handle, url_string, library_id).await
@@ -157,97 +84,117 @@ pub fn save_content_static(
                         eprintln!("[Clipboard] Failed to fetch URL thumbnail: {}", e);
                     }
                 });
-
-                return Ok(Some(lib_id));
             }
-            ClipboardContent::Image(ref data) => {
-                let images_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_IMAGES_DIR)?;
-                let filename = build_clipboard_filename("png");
-                let file_path = images_dir.join(&filename);
 
-                fs::write(&file_path, data).context("Failed to write image")?;
-
-                (
-                    ContentType::Image.to_string(),
-                    None,
-                    Some(file_path.to_string_lossy().to_string()),
-                    None,
-                    None,
-                )
-            }
-            ClipboardContent::VideoFile {
-                ref data,
-                ref extension,
-            } => {
-                let videos_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_VIDEOS_DIR)?;
-                let filename = build_clipboard_filename(extension);
-                let file_path = videos_dir.join(&filename);
-
-                fs::write(&file_path, data).context("Failed to write video")?;
-
-                (
-                    ContentType::Video.to_string(),
-                    None,
-                    None,
-                    Some(file_path.to_string_lossy().to_string()),
-                    None,
-                )
-            }
-            ClipboardContent::AudioFile {
-                ref data,
-                ref extension,
-            } => {
-                let audios_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_AUDIOS_DIR)?;
-                let filename = build_clipboard_filename(extension);
-                let file_path = audios_dir.join(&filename);
-
-                fs::write(&file_path, data).context("Failed to write audio")?;
-
-                (
-                    ContentType::Audio.to_string(),
-                    None,
-                    None,
-                    None,
-                    Some(file_path.to_string_lossy().to_string()),
-                )
-            }
-            ClipboardContent::AnimatedGif(ref data) => {
-                let images_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_IMAGES_DIR)?;
-                let filename = build_clipboard_filename("gif");
-                let file_path = images_dir.join(&filename);
-
-                fs::write(&file_path, data).context("Failed to write GIF")?;
-
-                (
-                    ContentType::Image.to_string(),
-                    None,
-                    Some(file_path.to_string_lossy().to_string()),
-                    None,
-                    None,
-                )
-            }
-        };
-
-        let input = CreateContentInput {
-            library_id: lib_id,
-            content_type,
-            text_value,
-            image_path,
-            video_path,
-            audio_path,
-            note_text: None,
-            url_value: None,
-            thumbnail_path: None,
-            file_path: None,
-        };
-
-        if db.create_content(input).is_ok() {
-            crate::database::enforce_library_item_limit_with_cleanup(db, lib_id, &app_data_dir)?;
-            Ok(Some(lib_id))
-        } else {
-            Ok(None)
+            lib_id
         }
-    })?;
+        ClipboardContent::Image(ref data) => {
+            let images_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_IMAGES_DIR)?;
+            let filename = build_clipboard_filename("png");
+            let file_path = images_dir.join(&filename);
+
+            fs::write(&file_path, data).context("Failed to write image")?;
+
+            let lib_id = crate::services::find_or_create_clipboard_library(app_handle)?;
+            crate::services::create_content_with_limit(
+                app_handle,
+                &app_data_dir,
+                CreateContentInput {
+                    library_id: lib_id,
+                    content_type: ContentType::Image.to_string(),
+                    text_value: None,
+                    image_path: Some(file_path.to_string_lossy().to_string()),
+                    video_path: None,
+                    audio_path: None,
+                    note_text: None,
+                    url_value: None,
+                    thumbnail_path: None,
+                    file_path: None,
+                },
+            )?
+        }
+        ClipboardContent::VideoFile {
+            ref data,
+            ref extension,
+        } => {
+            let videos_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_VIDEOS_DIR)?;
+            let filename = build_clipboard_filename(extension);
+            let file_path = videos_dir.join(&filename);
+
+            fs::write(&file_path, data).context("Failed to write video")?;
+
+            let lib_id = crate::services::find_or_create_clipboard_library(app_handle)?;
+            crate::services::create_content_with_limit(
+                app_handle,
+                &app_data_dir,
+                CreateContentInput {
+                    library_id: lib_id,
+                    content_type: ContentType::Video.to_string(),
+                    text_value: None,
+                    image_path: None,
+                    video_path: Some(file_path.to_string_lossy().to_string()),
+                    audio_path: None,
+                    note_text: None,
+                    url_value: None,
+                    thumbnail_path: None,
+                    file_path: None,
+                },
+            )?
+        }
+        ClipboardContent::AudioFile {
+            ref data,
+            ref extension,
+        } => {
+            let audios_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_AUDIOS_DIR)?;
+            let filename = build_clipboard_filename(extension);
+            let file_path = audios_dir.join(&filename);
+
+            fs::write(&file_path, data).context("Failed to write audio")?;
+
+            let lib_id = crate::services::find_or_create_clipboard_library(app_handle)?;
+            crate::services::create_content_with_limit(
+                app_handle,
+                &app_data_dir,
+                CreateContentInput {
+                    library_id: lib_id,
+                    content_type: ContentType::Audio.to_string(),
+                    text_value: None,
+                    image_path: None,
+                    video_path: None,
+                    audio_path: Some(file_path.to_string_lossy().to_string()),
+                    note_text: None,
+                    url_value: None,
+                    thumbnail_path: None,
+                    file_path: None,
+                },
+            )?
+        }
+        ClipboardContent::AnimatedGif(ref data) => {
+            let images_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_IMAGES_DIR)?;
+            let filename = build_clipboard_filename("gif");
+            let file_path = images_dir.join(&filename);
+
+            fs::write(&file_path, data).context("Failed to write GIF")?;
+
+            let lib_id = crate::services::find_or_create_clipboard_library(app_handle)?;
+            crate::services::create_content_with_limit(
+                app_handle,
+                &app_data_dir,
+                CreateContentInput {
+                    library_id: lib_id,
+                    content_type: ContentType::Image.to_string(),
+                    text_value: None,
+                    image_path: Some(file_path.to_string_lossy().to_string()),
+                    video_path: None,
+                    audio_path: None,
+                    note_text: None,
+                    url_value: None,
+                    thumbnail_path: None,
+                    file_path: None,
+                },
+            )?
+        }
+    };
 
     if let Some(_lib_id) = saved_library_id {
         let _ = app_handle.emit("clipboard://new", ());
@@ -273,7 +220,7 @@ async fn fetch_clipboard_url_thumbnail(
     // content_id may be stale if create_url_content_replacing_duplicates
     // replaced the content while we were waiting for the semaphore.
     let content =
-        crate::database::content_repository::find_url_content(&app_handle, library_id, &url)?
+        crate::services::find_url_content(&app_handle, library_id, &url)?
             .ok_or_else(|| format!("URL content not found for: {}", url))?;
 
     // Only hold the semaphore during the actual screenshot capture,

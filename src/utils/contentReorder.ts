@@ -1,4 +1,4 @@
-import type { Content } from "../types";
+import type { Content, ContentId, LibraryId } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 
 // ============================================================
@@ -109,10 +109,10 @@ export const sortContentsForDisplay = (
  * Does NOT persist to the store or API — only computes the new state.
  */
 export const computeSingleItemSwap = (
-  sourceId: number,
-  targetId: number,
+  sourceId: ContentId,
+  targetId: ContentId,
   contents: Content[],
-): { updated: Content[]; positions: { id: number; position: number }[] } | null => {
+): { updated: Content[]; positions: { id: ContentId; position: number }[] } | null => {
   const source = contents.find((c) => c.id === sourceId);
   const target = contents.find((c) => c.id === targetId);
   if (!source || !target) return null;

@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { act, renderHook, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,6 +19,7 @@ type DataLoaderModules = {
     getState: () => {
       libraries: Array<{ id: number; library_type: "clipboard" | "custom" }>;
       selectedLibraryId: number | null;
+      setSelectedLibraryId: (id: number | null) => void;
     };
   };
 };
@@ -64,19 +66,19 @@ describe("useDataLoader", () => {
 
     const libraries = [
       {
-        id: 10,
+        id: asContentId(10),
         name: "Clipboard History",
         library_type: "clipboard" as const,
         position: 0,
         created_at: 1,
         updated_at: 1,
       },
-      { id: 20, name: "Custom", library_type: "custom" as const, position: 1, created_at: 1, updated_at: 1 },
+      { id: asContentId(20), name: "Custom", library_type: "custom" as const, position: 1, created_at: 1, updated_at: 1 },
     ];
     const clipboardContents = [
       {
-        id: 1,
-        library_id: 10,
+        id: asContentId(1),
+        library_id: asLibraryId(10),
         content_type: "text" as const,
         text_value: "a",
         image_path: null,
@@ -88,8 +90,8 @@ describe("useDataLoader", () => {
     ];
     const customContents = [
       {
-        id: 2,
-        library_id: 20,
+        id: asContentId(2),
+        library_id: asLibraryId(20),
         content_type: "text" as const,
         text_value: "b",
         image_path: null,
@@ -162,7 +164,7 @@ describe("useDataLoader", () => {
 
     const libraries = [
       {
-        id: 10,
+        id: asContentId(10),
         name: "Clipboard History",
         library_type: "clipboard" as const,
         position: 0,
@@ -178,8 +180,8 @@ describe("useDataLoader", () => {
       if (command === "get_contents_bulk") {
         return Promise.resolve([
           {
-            id: 1,
-            library_id: 10,
+            id: asContentId(1),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "old",
             image_path: null,
@@ -193,8 +195,8 @@ describe("useDataLoader", () => {
       if (command === "get_contents" && args?.libraryId === 10) {
         return Promise.resolve([
           {
-            id: 1,
-            library_id: 10,
+            id: asContentId(1),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "old",
             image_path: null,
@@ -204,8 +206,8 @@ describe("useDataLoader", () => {
             updated_at: 1,
           },
           {
-            id: 2,
-            library_id: 10,
+            id: asContentId(2),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "new",
             image_path: null,
@@ -247,14 +249,14 @@ describe("useDataLoader", () => {
 
     const libraries = [
       {
-        id: 10,
+        id: asContentId(10),
         name: "Clipboard History",
         library_type: "clipboard" as const,
         position: 0,
         created_at: 1,
         updated_at: 1,
       },
-      { id: 20, name: "Custom", library_type: "custom" as const, position: 1, created_at: 1, updated_at: 1 },
+      { id: asContentId(20), name: "Custom", library_type: "custom" as const, position: 1, created_at: 1, updated_at: 1 },
     ];
 
     mockInvoke.mockImplementation((command: string, args?: { libraryId?: number }) => {
@@ -264,8 +266,8 @@ describe("useDataLoader", () => {
       if (command === "get_contents_bulk") {
         return Promise.resolve([
           {
-            id: 1,
-            library_id: 10,
+            id: asContentId(1),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "old-clip",
             image_path: null,
@@ -275,8 +277,8 @@ describe("useDataLoader", () => {
             updated_at: 1,
           },
           {
-            id: 100,
-            library_id: 20,
+            id: asContentId(100),
+            library_id: asLibraryId(20),
             content_type: "text",
             text_value: "custom",
             image_path: null,
@@ -290,8 +292,8 @@ describe("useDataLoader", () => {
       if (command === "get_contents" && args?.libraryId === 10) {
         return Promise.resolve([
           {
-            id: 1,
-            library_id: 10,
+            id: asContentId(1),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "old-clip",
             image_path: null,
@@ -301,8 +303,8 @@ describe("useDataLoader", () => {
             updated_at: 1,
           },
           {
-            id: 2,
-            library_id: 10,
+            id: asContentId(2),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "new-clip",
             image_path: null,
@@ -330,7 +332,7 @@ describe("useDataLoader", () => {
     });
 
     act(() => {
-      useLibraryStore.getState().setSelectedLibraryId(20);
+      useLibraryStore.getState().setSelectedLibraryId(asLibraryId(20));
     });
 
     await act(async () => {
@@ -354,7 +356,7 @@ describe("useDataLoader", () => {
 
     const libraries = [
       {
-        id: 10,
+        id: asContentId(10),
         name: "Clipboard History",
         library_type: "clipboard" as const,
         position: 0,
@@ -370,8 +372,8 @@ describe("useDataLoader", () => {
       if (command === "get_contents_bulk") {
         return Promise.resolve([
           {
-            id: 1,
-            library_id: 10,
+            id: asContentId(1),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "old",
             image_path: null,
@@ -385,8 +387,8 @@ describe("useDataLoader", () => {
       if (command === "get_contents" && args?.libraryId === 10) {
         return Promise.resolve([
           {
-            id: 1,
-            library_id: 10,
+            id: asContentId(1),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "old",
             image_path: null,
@@ -396,8 +398,8 @@ describe("useDataLoader", () => {
             updated_at: 1,
           },
           {
-            id: 2,
-            library_id: 10,
+            id: asContentId(2),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "from-missed-event",
             image_path: null,
@@ -439,7 +441,7 @@ describe("useDataLoader", () => {
 
     const libraries = [
       {
-        id: 10,
+        id: asContentId(10),
         name: "Clipboard History",
         library_type: "clipboard" as const,
         position: 0,
@@ -456,8 +458,8 @@ describe("useDataLoader", () => {
       if (command === "get_contents_bulk") {
         return Promise.resolve([
           {
-            id: 1,
-            library_id: 10,
+            id: asContentId(1),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "old",
             image_path: null,
@@ -473,8 +475,8 @@ describe("useDataLoader", () => {
         if (clipboardReloadCalls === 1) {
           return Promise.resolve([
             {
-              id: 1,
-              library_id: 10,
+              id: asContentId(1),
+              library_id: asLibraryId(10),
               content_type: "text",
               text_value: "old",
               image_path: null,
@@ -484,8 +486,8 @@ describe("useDataLoader", () => {
               updated_at: 1,
             },
             {
-              id: 2,
-              library_id: 10,
+              id: asContentId(2),
+              library_id: asLibraryId(10),
               content_type: "text",
               text_value: "new-1",
               image_path: null,
@@ -498,8 +500,8 @@ describe("useDataLoader", () => {
         }
         return Promise.resolve([
           {
-            id: 1,
-            library_id: 10,
+            id: asContentId(1),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "old",
             image_path: null,
@@ -509,8 +511,8 @@ describe("useDataLoader", () => {
             updated_at: 1,
           },
           {
-            id: 2,
-            library_id: 10,
+            id: asContentId(2),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "new-1",
             image_path: null,
@@ -520,8 +522,8 @@ describe("useDataLoader", () => {
             updated_at: 1,
           },
           {
-            id: 3,
-            library_id: 10,
+            id: asContentId(3),
+            library_id: asLibraryId(10),
             content_type: "text",
             text_value: "new-2",
             image_path: null,
@@ -577,7 +579,7 @@ describe("useDataLoader", () => {
 
     const libraries = [
       {
-        id: 10,
+        id: asContentId(10),
         name: "Clipboard History",
         library_type: "clipboard" as const,
         position: 0,

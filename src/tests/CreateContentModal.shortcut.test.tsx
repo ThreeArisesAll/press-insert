@@ -10,7 +10,7 @@ const mocked = vi.hoisted(() => {
 
   const modalState = { isCreateContentModalOpen: true, closeCreateContentModal };
 
-  const libraryState = { selectedLibraryId: 1 };
+  const libraryState = { selectedLibraryId: 1 as any };
 
   const contentDataStoreState = { contents: [] as unknown[], setContents: setContentStoreContents };
   const contentUiStoreState = { setLastAddedContentId };

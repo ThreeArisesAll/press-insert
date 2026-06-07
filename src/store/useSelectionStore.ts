@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { ContentId } from "../types";
 
 export type SelectionScope = "content-list" | "search-results";
 
@@ -6,7 +7,7 @@ export type SelectionScope = "content-list" | "search-results";
  * Compute the range of IDs between anchorId and targetId in the ordered list.
  * Returns the IDs in list order (from the earlier index to the later index).
  */
-function computeIdRange(orderedIds: number[], anchorId: number, targetId: number): number[] {
+function computeIdRange(orderedIds: ContentId[], anchorId: ContentId, targetId: ContentId): ContentId[] {
   const anchorIndex = orderedIds.indexOf(anchorId);
   const targetIndex = orderedIds.indexOf(targetId);
   if (anchorIndex === -1 || targetIndex === -1) {
@@ -17,44 +18,73 @@ function computeIdRange(orderedIds: number[], anchorId: number, targetId: number
   return orderedIds.slice(start, end + 1);
 }
 
-interface SelectionState {
-  selectedContentIds: number[];
-  selectionScope: SelectionScope | null;
-  selectSingle: (id: number, scope: SelectionScope) => number[];
-  toggleWithCtrl: (id: number, scope: SelectionScope) => number[];
-  clearSelection: () => void;
-  pruneSelection: (validIds: number[], scope: SelectionScope) => number[];
-  isSelected: (id: number, scope?: SelectionScope) => boolean;
-  /** Select a range from anchor to target, replacing current selection. */
-  selectRange: (anchorId: number, targetId: number, orderedIds: number[], scope: SelectionScope) => number[];
-  /** Extend selection by adding a range from anchor to target, keeping existing selection. */
-  extendRange: (anchorId: number, targetId: number, orderedIds: number[], scope: SelectionScope) => number[];
-  /** Select all content IDs, replacing current selection. */
-  selectAll: (allIds: number[], scope: SelectionScope) => number[];
+/**
+ * Remove duplicate IDs while preserving order.
+ */
+function uniqueIds(ids: ContentId[]): ContentId[] {
+  return [...new Set(ids)];
 }
 
-export const useSelectionStore = create<SelectionState>((set, get) => ({
+export interface SelectionStore {
+  /** Ordered list of the currently selected content IDs */
+  selectedContentIds: ContentId[];
+
+  /** The scope that established the current selection */
+  selectionScope: SelectionScope | null;
+
+  /** Select a single content, replacing any existing selection. */
+  selectSingle: (contentId: ContentId, scope: SelectionScope) => ContentId[];
+
+  /** Toggle a single content in the ordered selection (Ctrl+click behavior). */
+  toggleWithCtrl: (contentId: ContentId, scope: SelectionScope) => ContentId[];
+
+  /** Clear selection */
+  clearSelection: () => void;
+
+  /**
+   * Select a range of content IDs from anchorId to targetId in the given ordered list.
+   * Also handles tracking last target for Shift+click extension.
+   */
+  selectRange: (anchorId: ContentId, targetId: ContentId, orderedIds: ContentId[], scope: SelectionScope) => ContentId[];
+
+  /**
+   * Extend the existing selection by adding a range from the last target to the new target.
+   */
+  extendRange: (anchorId: ContentId, targetId: ContentId, orderedIds: ContentId[], scope: SelectionScope) => ContentId[];
+
+  /** Check if a content ID is currently selected, with optional scope check. */
+  isSelected: (contentId: ContentId, scope?: SelectionScope) => boolean;
+
+  /** Select all given content IDs for the specified scope. */
+  selectAll: (ids: ContentId[], scope: SelectionScope) => ContentId[];
+
+  /** Prune selected IDs that are no longer in the visible list for the given scope. */
+  pruneSelection: (visibleIds: ContentId[], scope: SelectionScope) => ContentId[];
+
+  /** Get the current selected content IDs. */
+  getSelectedContentIds: () => ContentId[];
+
+  /** Set selected content IDs for a scope (without clear/range logic). */
+  setSelectedContentIds: (ids: ContentId[], scope: SelectionScope | null) => void;
+}
+
+export const useSelectionStore = create<SelectionStore>()((set, get) => ({
   selectedContentIds: [],
   selectionScope: null,
 
-  selectSingle: (id, scope) => {
-    const nextSelectedContentIds = [id];
-    set({ selectedContentIds: nextSelectedContentIds, selectionScope: scope });
-    return nextSelectedContentIds;
+  selectSingle: (contentId, scope) => {
+    set({ selectedContentIds: [contentId], selectionScope: scope });
+    return [contentId];
   },
 
-  toggleWithCtrl: (id, scope) => {
+  toggleWithCtrl: (contentId, scope) => {
     const { selectedContentIds, selectionScope } = get();
     const nextSelectedContentIds =
-      selectionScope !== scope ? [id]
-      : selectedContentIds.includes(id) ? selectedContentIds.filter((selectedId) => selectedId !== id)
-      : [...selectedContentIds, id];
-
-    set({
-      selectedContentIds: nextSelectedContentIds,
-      selectionScope: nextSelectedContentIds.length > 0 ? scope : null,
-    });
-
+      selectionScope === scope ?
+        selectedContentIds.includes(contentId) ? selectedContentIds.filter((selectedId) => selectedId !== contentId)
+        : [...selectedContentIds, contentId]
+      : [contentId];
+    set({ selectedContentIds: nextSelectedContentIds, selectionScope: nextSelectedContentIds.length === 0 ? null : scope });
     return nextSelectedContentIds;
   },
 
@@ -62,74 +92,51 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
     set({ selectedContentIds: [], selectionScope: null });
   },
 
-  pruneSelection: (validIds, scope) => {
-    const { selectedContentIds, selectionScope } = get();
-    if (selectionScope !== scope) {
-      return selectedContentIds;
-    }
-
-    const validIdSet = new Set(validIds);
-    const nextSelectedContentIds = selectedContentIds.filter((id) => validIdSet.has(id));
-
-    if (
-      nextSelectedContentIds.length === selectedContentIds.length &&
-      nextSelectedContentIds.every((id, index) => id === selectedContentIds[index])
-    ) {
-      return nextSelectedContentIds;
-    }
-
-    set((state) => {
-      if (state.selectionScope !== scope) {
-        return state;
-      }
-
-      return {
-        selectedContentIds: nextSelectedContentIds,
-        selectionScope: nextSelectedContentIds.length > 0 ? scope : null,
-      };
-    });
-
-    return nextSelectedContentIds;
-  },
-
-  isSelected: (id, scope) => {
-    const state = get();
-    if (scope && state.selectionScope !== scope) {
-      return false;
-    }
-
-    return state.selectedContentIds.includes(id);
-  },
-
   selectRange: (anchorId, targetId, orderedIds, scope) => {
-    const rangeIds = computeIdRange(orderedIds, anchorId, targetId);
-    set({ selectedContentIds: rangeIds, selectionScope: scope });
-    return rangeIds;
+    const range = computeIdRange(orderedIds, anchorId, targetId);
+    set({ selectedContentIds: range, selectionScope: scope });
+    return range;
   },
 
   extendRange: (anchorId, targetId, orderedIds, scope) => {
     const { selectedContentIds, selectionScope } = get();
-    const rangeIds = computeIdRange(orderedIds, anchorId, targetId);
-    // If scope changed, just use the range (same as selectRange)
-    if (selectionScope !== scope) {
-      set({ selectedContentIds: rangeIds, selectionScope: scope });
-      return rangeIds;
-    }
-    // Merge range into existing selection preserving order and uniqueness
-    const existingSet = new Set(selectedContentIds);
-    const mergedIds = [...selectedContentIds];
-    for (const id of rangeIds) {
-      if (!existingSet.has(id)) {
-        existingSet.add(id);
-        mergedIds.push(id);
-      }
-    }
-    set({ selectedContentIds: mergedIds, selectionScope });
-    return mergedIds;
+    const range = computeIdRange(orderedIds, anchorId, targetId);
+    const merged =
+      selectionScope === scope ? uniqueIds([...selectedContentIds, ...range]) : range;
+    set({ selectedContentIds: merged, selectionScope: scope });
+    return merged;
   },
 
-  selectAll: (allIds, scope) => {
-    set({ selectedContentIds: allIds, selectionScope: scope });
-    return allIds;
+  isSelected: (contentId, scope) => {
+    const { selectedContentIds, selectionScope } = get();
+    if (scope !== undefined && selectionScope !== scope) {
+      return false;
+    }
+    return selectedContentIds.includes(contentId);
+  },
+
+  selectAll: (ids, scope) => {
+    set({ selectedContentIds: ids, selectionScope: scope });
+    return ids;
+  },
+
+  pruneSelection: (visibleIds, scope) => {
+    const { selectedContentIds, selectionScope } = get();
+    if (selectionScope !== scope) {
+      return selectedContentIds;
+    }
+    const visibleSet = new Set(visibleIds);
+    const pruned = selectedContentIds.filter((id) => visibleSet.has(id));
+    set({ selectedContentIds: pruned });
+    return pruned;
+  },
+
+  getSelectedContentIds: () => {
+    const { selectedContentIds } = get();
+    return selectedContentIds;
+  },
+
+  setSelectedContentIds: (ids, scope) => {
+    set({ selectedContentIds: ids, selectionScope: scope });
   },
 }));

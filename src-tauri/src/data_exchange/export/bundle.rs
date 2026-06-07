@@ -11,7 +11,7 @@ use tauri::Manager;
 use crate::file_utils::ext_from_mime;
 
 use super::super::{
-    db::open_db_connection, events::emit_progress, parse_db_tags, ExportAppInfo, ExportContent,
+    events::emit_progress, parse_db_tags, ExportAppInfo, ExportContent,
     ExportCustomLibrariesToFileResult, ExportImage, ExportLibrary, ExportMediaAsset,
     ExportMediaAssetResolution, ExportPayload, MissingImagePolicy, EXPORT_BUNDLE_MANIFEST_FILE,
     EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT, EXPORT_VERSION, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES,
@@ -435,69 +435,75 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
         .path()
         .app_data_dir()
         .context("Failed to get app data directory")?;
-    let conn = open_db_connection(app_handle)?;
-
-    let library_count: usize = conn
-        .query_row(
-            "SELECT COUNT(*) FROM libraries WHERE library_type = 'custom'",
-            [],
-            |row| row.get(0),
-        )
-        .context("Failed to count custom libraries")?;
-
-    let total_content_count: usize = conn
-        .query_row(
-            "SELECT COUNT(*)
-             FROM contents c
-             JOIN libraries l ON c.library_id = l.id
-             WHERE l.library_type = 'custom'",
-            [],
-            |row| row.get(0),
-        )
-        .context("Failed to count custom contents")?;
-
-    let mut library_stmt = conn
-        .prepare(
-            "SELECT id, name, position, created_at, updated_at
-             FROM libraries
-             WHERE library_type = 'custom'
-             ORDER BY position ASC, id ASC",
-        )
-        .context("Failed to prepare custom library query")?;
-
-    let library_rows = library_stmt
-        .query_map([], |row| {
-            Ok((
-                row.get::<_, i64>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, i64>(2)?,
-                row.get::<_, i64>(3)?,
-                row.get::<_, i64>(4)?,
-            ))
-        })
-        .context("Failed to query custom libraries")?
-        .collect::<Result<Vec<_>, _>>()
-        .context("Failed to load custom libraries")?;
 
     ensure_export_parent_dir(output_path)?;
     let temp_path = build_temp_export_path(output_path);
     let export_file_name = resolve_export_output_file_name(output_path);
 
-    // Phase 1: collect export data (DB queries + media resolution)
-    let collection = match collect_export_items(
-        &conn,
-        &library_rows,
-        missing_image_policy,
-        &app_data_dir,
+    // Phase 1: collect export data via the shared database connection
+    let (library_count, collection) = crate::database::with_database(
         app_handle,
-        total_content_count,
-    ) {
-        Ok(c) => c,
-        Err(error) => {
-            let _ = fs::remove_file(&temp_path);
-            return Err(error);
-        }
-    };
+        |db| {
+            let conn = db.conn();
+
+            let library_count: usize = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM libraries WHERE library_type = 'custom'",
+                    [],
+                    |row| row.get(0),
+                )
+                .context("Failed to count custom libraries")?;
+
+            let total_content_count: usize = conn
+                .query_row(
+                    "SELECT COUNT(*)
+                     FROM contents c
+                     JOIN libraries l ON c.library_id = l.id
+                     WHERE l.library_type = 'custom'",
+                    [],
+                    |row| row.get(0),
+                )
+                .context("Failed to count custom contents")?;
+
+            let mut library_stmt = conn
+                .prepare(
+                    "SELECT id, name, position, created_at, updated_at
+                     FROM libraries
+                     WHERE library_type = 'custom'
+                     ORDER BY position ASC, id ASC",
+                )
+                .context("Failed to prepare custom library query")?;
+
+            let library_rows = library_stmt
+                .query_map([], |row| {
+                    Ok((
+                        row.get::<_, i64>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, i64>(2)?,
+                        row.get::<_, i64>(3)?,
+                        row.get::<_, i64>(4)?,
+                    ))
+                })
+                .context("Failed to query custom libraries")?
+                .collect::<Result<Vec<_>, _>>()
+                .context("Failed to load custom libraries")?;
+
+            let collection = collect_export_items(
+                conn,
+                &library_rows,
+                missing_image_policy,
+                &app_data_dir,
+                app_handle,
+                total_content_count,
+            )
+            .map_err(|error| {
+                let _ = fs::remove_file(&temp_path);
+                error
+            })?;
+
+            Ok((library_count, collection))
+        },
+    )?;
 
     // Phase 2: write ZIP archive
     if let Err(error) = write_zip_archive(&collection.media_map, &collection.payload, &temp_path) {

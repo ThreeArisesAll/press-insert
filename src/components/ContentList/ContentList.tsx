@@ -22,7 +22,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { List } from "react-window";
 import { useI18n } from "../../i18n";
-import { Content } from "../../types";
+import { Content, ContentId, LibraryId, asContentId, asLibraryId } from "../../types";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../../types/ai";
 import {
@@ -105,7 +105,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   // 本地状态
   // ============================================================
 
-  const [aiOverlayOpenContentId, setAiOverlayOpenContentId] = useState<number | null>(null);
+  const [aiOverlayOpenContentId, setAiOverlayOpenContentId] = useState<ContentId | null>(null);
   const orderedSelectedContentIds = useMemo(
     () => (selectionScope === "content-list" ? selectedContentIds : []),
     [selectedContentIds, selectionScope],
@@ -115,7 +115,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   // AI Overlay 可见性处理
   // ============================================================
 
-  const handleAiOverlayVisibilityChange = useCallback((contentId: number, open: boolean) => {
+  const handleAiOverlayVisibilityChange = useCallback((contentId: ContentId, open: boolean) => {
     setAiOverlayOpenContentId((previous) => {
       if (open) {
         return contentId;
@@ -149,7 +149,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   }, [rowHeights]);
 
   const contentIdToSortedIndex = useMemo(() => {
-    const map = new Map<number, number>();
+    const map = new Map<ContentId, number>();
     sortedContents.forEach((content, index) => {
       map.set(content.id, index);
     });
@@ -161,7 +161,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   // ============================================================
 
   const contentById = useMemo(() => {
-    const map = new Map<number, Content>();
+    const map = new Map<ContentId, Content>();
     for (const content of contents) {
       map.set(content.id, content);
     }
@@ -243,7 +243,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   // ============================================================
 
   const handleSelect = useCallback(
-    (contentId: number, event: React.MouseEvent<HTMLDivElement>) => {
+    (contentId: ContentId, event: React.MouseEvent<HTMLDivElement>) => {
       const rowElement = event.currentTarget;
       if (rowElement.getAttribute("data-suppress-next-row-click") === "true") {
         rowElement.removeAttribute("data-suppress-next-row-click");
@@ -317,15 +317,15 @@ export const ContentList: React.FC<ContentListProps> = ({
     inputModeRef,
     libraryId,
     resolveSwapSourceLibraryId: useCallback(
-      (_newIds: number[], _contentById: Map<number, Content>) => libraryId,
+      (_newIds: ContentId[], _contentById: Map<ContentId, Content>) => libraryId,
       [libraryId],
     ),
     persistPositions: useCallback(
-      (libraryId: number, positions: Array<{ id: number; position: number }>) =>
+      (libraryId: LibraryId, positions: Array<{ id: ContentId; position: number }>) =>
         updateContentsPositionsApi(libraryId, positions),
       [],
     ),
-    persistPositionsByLibrary: useCallback(async (changes: Map<number, Array<{ id: number; position: number }>>) => {
+    persistPositionsByLibrary: useCallback(async (changes: Map<LibraryId, Array<{ id: ContentId; position: number }>>) => {
       await Promise.all(
         [...changes.entries()].map(([affectedLibraryId, changedPositions]) =>
           updateContentsPositionsApi(affectedLibraryId, changedPositions),
@@ -346,14 +346,14 @@ export const ContentList: React.FC<ContentListProps> = ({
   // ============================================================
 
   const handleEdit = useCallback(
-    (contentId: number) => {
+    (contentId: ContentId) => {
       openEditContentModal(contentId);
     },
     [openEditContentModal],
   );
 
   const handleInsert = useCallback(
-    async (contentId: number, contentIds?: number[]) => {
+    async (contentId: ContentId, contentIds?: ContentId[]) => {
       const targetContentIds =
         contentIds ?? resolveInsertTargetContentIds(contentId, orderedSelectedContentIdsRef.current);
       const orderedContents = targetContentIds.map((id) => contentByIdRef.current.get(id) ?? null);
@@ -371,7 +371,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   const handleDelete = useCallback(
-    (contentId: number, contentIds?: number[]) => {
+    (contentId: ContentId, contentIds?: ContentId[]) => {
       openDeleteContentModal(
         contentId,
         contentIds ?? resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
@@ -381,7 +381,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   const handleMove = useCallback(
-    (contentId: number, contentIds?: number[]) => {
+    (contentId: ContentId, contentIds?: ContentId[]) => {
       openMoveContentModal(
         contentId,
         contentIds ?? resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
@@ -391,7 +391,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   );
 
   const handleContextMenuOpen = useCallback(
-    (contentId: number) => {
+    (contentId: ContentId) => {
       if (orderedSelectedContentIdsRef.current.includes(contentId)) {
         return [...orderedSelectedContentIdsRef.current];
       }
@@ -408,7 +408,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   // ============================================================
 
   const handleApplyAiResult = useCallback(
-    async (contentId: number, nextValue: string) => {
+    async (contentId: ContentId, nextValue: string) => {
       const target = contentById.get(contentId);
       if (!target) {
         throw new Error(t("searchResults.contentNotFound"));
@@ -445,7 +445,7 @@ export const ContentList: React.FC<ContentListProps> = ({
   // ============================================================
 
   const handleSaveAsNewContent = useCallback(
-    async (text: string, targetLibraryId: number) => {
+    async (text: string, targetLibraryId: LibraryId) => {
       const newContent = await createContent(
         targetLibraryId,
         CONTENT_TYPE.TEXT,

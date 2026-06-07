@@ -10,7 +10,8 @@
  */
 
 import React, { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Content, ThemeMode, WindowBehavior } from "./types";
+import type { Content, LibraryId, ThemeMode, WindowBehavior } from "./types";
+import { asLibraryId } from "./types";
 import {
   useTheme,
   useWindowBehavior,
@@ -251,7 +252,7 @@ export function AppShell() {
   const handleSelectLibrary = useCallback(
     (libraryId: string) => {
       const id = parseInt(libraryId, 10);
-      setSelectedLibraryId(id);
+      setSelectedLibraryId(asLibraryId(id));
       clearContentSelectionInStores();
     },
     [setSelectedLibraryId],
@@ -415,7 +416,7 @@ export function AppShell() {
                   <EmptyState type="no-contents" />
                 : <ContentList
                     contents={currentContents}
-                    libraryId={selectedLibraryId || 0}
+                    libraryId={asLibraryId(selectedLibraryId ?? 0)}
                     aiEngineConfig={aiEngineConfig}
                     height={contentListHeight}
                     isLoading={moveState.isLoading}

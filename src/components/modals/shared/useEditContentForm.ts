@@ -12,7 +12,7 @@ import { useI18n } from "../../../i18n";
 import { MAX_TAG_LENGTH } from "../../../constants/limits";
 import { CONTENT_TYPE } from "../../../constants/contentType";
 import { playSound } from "../../../utils/sound";
-import type { Content } from "../../../types";
+import type { Content, ContentId } from "../../../types";
 import type { UseContentFormReturn } from "./useContentForm";
 
 type EditFormState = {
@@ -31,7 +31,7 @@ type EditFormState = {
 };
 
 export type UpdateContentInput = {
-  id: number;
+  id: ContentId;
   text_value: string | null;
   image_path: string | null;
   video_path: string | null;
@@ -94,7 +94,7 @@ export function buildFormState(content: Content): EditFormState {
 
 export function buildUpdateInput(
   content: Content,
-  contentId: number,
+  contentId: ContentId,
   textContent: string,
   noteText: string,
   persistedPaths: { imagePath: string; videoPath: string; audioPath: string },
@@ -113,9 +113,9 @@ export function buildUpdateInput(
 export type UseEditContentFormConfig = {
   contentForm: UseContentFormReturn;
   editingContent: Content | undefined;
-  editingContentId: number | null;
+  editingContentId: ContentId | null;
   closeEditContentModal: () => void;
-  updateContent: (id: number, updates: Partial<Content>) => void;
+  updateContent: (id: ContentId, updates: Partial<Content>) => void;
   isPro: boolean;
 };
 

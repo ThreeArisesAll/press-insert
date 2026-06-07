@@ -7,11 +7,13 @@
  * - Early return when no shared swap content ids exist
  */
 
+import { asContentId, asLibraryId } from "../types";
 import React, { useCallback, useMemo } from "react";
 import { act, render } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useContentDataStore } from "../store/useContentDataStore";
-import { useContentUiStore, moveContentsBetweenLibraries } from "../store/useContentStore";
+import { useContentUiStore } from "../store/useContentStore";
+import { moveContentsBetweenLibraries } from "../store/useContentDataStore";
 import { useModalStore } from "../store/useModalStore";
 import { useComboStore } from "../store/useComboStore";
 import { useSelectionStore } from "../store/useSelectionStore";
@@ -242,7 +244,8 @@ function MockAppShell() {
     return [...clipboardLibs, ...customLibs].map((l: any) => ({
       id: l.id.toString(),
       name: l.name,
-      libraryType: l.library_type,
+      contentCount: 0,
+      isClipboardHistory: l.library_type === "clipboard",
     }));
   }, [libraries]);
 
@@ -304,6 +307,7 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
 
     act(() => {
       useModalStore.setState({
+        openModals: [],
         externalDialogOpenCount: 0,
         isSettingsCenterOpen: false,
         isUserGuideModalOpen: false,
@@ -348,7 +352,7 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
 
   it("plays success sound after cross-library content move", async () => {
     act(() => {
-      useContentUiStore.setState({ sharedSwapContentIds: [1, 2], sharedSwapSourceLibraryId: 5 });
+      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1), asContentId(2)], sharedSwapSourceLibraryId: asLibraryId(5) });
     });
 
     render(<App />);
@@ -403,7 +407,7 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
 
   it("clears shared swap state after move completes even when moveContentsBetweenLibraries resolves", async () => {
     act(() => {
-      useContentUiStore.setState({ sharedSwapContentIds: [1, 2], sharedSwapSourceLibraryId: 5 });
+      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1), asContentId(2)], sharedSwapSourceLibraryId: asLibraryId(5) });
     });
 
     render(<App />);

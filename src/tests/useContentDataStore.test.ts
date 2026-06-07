@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { createContent } from "./helpers/contentFactory";
@@ -11,9 +12,9 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 describe("useContentDataStore — setContents", () => {
   it("sets contents and keeps selectedContentId if valid", () => {
-    const c1 = createContent({ id: 1 });
-    const c2 = createContent({ id: 2 });
-    useContentDataStore.getState().setSelectedContentId(1);
+    const c1 = createContent({ id: asContentId(1) });
+    const c2 = createContent({ id: asContentId(2) });
+    useContentDataStore.getState().setSelectedContentId(asContentId(1));
     useContentDataStore.getState().setContents([c1, c2]);
 
     expect(useContentDataStore.getState().contents).toEqual([c1, c2]);
@@ -21,18 +22,18 @@ describe("useContentDataStore — setContents", () => {
   });
 
   it("nulls selectedContentId when it no longer exists in contents", () => {
-    const c1 = createContent({ id: 1 });
+    const c1 = createContent({ id: asContentId(1) });
     useContentDataStore.getState().setContents([c1]);
-    useContentDataStore.getState().setSelectedContentId(1);
+    useContentDataStore.getState().setSelectedContentId(asContentId(1));
 
-    const c2 = createContent({ id: 2 });
+    const c2 = createContent({ id: asContentId(2) });
     useContentDataStore.getState().setContents([c2]);
 
     expect(useContentDataStore.getState().selectedContentId).toBeNull();
   });
 
   it("keeps selectedContentId as null when it was already null", () => {
-    const c1 = createContent({ id: 1 });
+    const c1 = createContent({ id: asContentId(1) });
     useContentDataStore.getState().setContents([c1]);
 
     expect(useContentDataStore.getState().selectedContentId).toBeNull();
@@ -44,8 +45,8 @@ describe("useContentDataStore — setContents", () => {
 // ---------------------------------------------------------------------------
 describe("useContentDataStore — createContent", () => {
   it("appends content to list", () => {
-    const c1 = createContent({ id: 1 });
-    const c2 = createContent({ id: 2 });
+    const c1 = createContent({ id: asContentId(1) });
+    const c2 = createContent({ id: asContentId(2) });
 
     useContentDataStore.getState().createContent(c1);
     useContentDataStore.getState().createContent(c2);
@@ -60,7 +61,7 @@ describe("useContentDataStore — createContent", () => {
 describe("useContentDataStore — updateContent", () => {
   it("updates content fields and auto-sets updated_at", () => {
     const beforeUpdate = Date.now() - 1000;
-    const c = createContent({ id: 1, text_value: "Old", updated_at: beforeUpdate });
+    const c = createContent({ id: asContentId(1), text_value: "Old", updated_at: beforeUpdate });
     useContentDataStore.getState().setContents([c]);
 
     useContentDataStore.getState().updateContent(1, { text_value: "New" });
@@ -71,8 +72,8 @@ describe("useContentDataStore — updateContent", () => {
   });
 
   it("does not modify other contents", () => {
-    const c1 = createContent({ id: 1, text_value: "First" });
-    const c2 = createContent({ id: 2, text_value: "Second" });
+    const c1 = createContent({ id: asContentId(1), text_value: "First" });
+    const c2 = createContent({ id: asContentId(2), text_value: "Second" });
     useContentDataStore.getState().setContents([c1, c2]);
 
     useContentDataStore.getState().updateContent(1, { text_value: "Updated" });
@@ -86,8 +87,8 @@ describe("useContentDataStore — updateContent", () => {
 // ---------------------------------------------------------------------------
 describe("useContentDataStore — deleteContent", () => {
   it("removes content from list", () => {
-    const c1 = createContent({ id: 1 });
-    const c2 = createContent({ id: 2 });
+    const c1 = createContent({ id: asContentId(1) });
+    const c2 = createContent({ id: asContentId(2) });
     useContentDataStore.getState().setContents([c1, c2]);
 
     useContentDataStore.getState().deleteContent(1);
@@ -96,10 +97,10 @@ describe("useContentDataStore — deleteContent", () => {
   });
 
   it("clears selectedContentId when deleted content was selected", () => {
-    const c1 = createContent({ id: 1 });
-    const c2 = createContent({ id: 2 });
+    const c1 = createContent({ id: asContentId(1) });
+    const c2 = createContent({ id: asContentId(2) });
     useContentDataStore.getState().setContents([c1, c2]);
-    useContentDataStore.getState().setSelectedContentId(1);
+    useContentDataStore.getState().setSelectedContentId(asContentId(1));
 
     useContentDataStore.getState().deleteContent(1);
 
@@ -107,10 +108,10 @@ describe("useContentDataStore — deleteContent", () => {
   });
 
   it("keeps selectedContentId when a different content is deleted", () => {
-    const c1 = createContent({ id: 1 });
-    const c2 = createContent({ id: 2 });
+    const c1 = createContent({ id: asContentId(1) });
+    const c2 = createContent({ id: asContentId(2) });
     useContentDataStore.getState().setContents([c1, c2]);
-    useContentDataStore.getState().setSelectedContentId(1);
+    useContentDataStore.getState().setSelectedContentId(asContentId(1));
 
     useContentDataStore.getState().deleteContent(2);
 
@@ -123,21 +124,21 @@ describe("useContentDataStore — deleteContent", () => {
 // ---------------------------------------------------------------------------
 describe("useContentDataStore — removeContentsByLibrary", () => {
   it("removes all contents from the specified library", () => {
-    const c1 = createContent({ id: 1, library_id: 10 });
-    const c2 = createContent({ id: 2, library_id: 20 });
-    const c3 = createContent({ id: 3, library_id: 10 });
+    const c1 = createContent({ id: asContentId(1), library_id: asLibraryId(10) });
+    const c2 = createContent({ id: asContentId(2), library_id: asLibraryId(20) });
+    const c3 = createContent({ id: asContentId(3), library_id: asLibraryId(10) });
     useContentDataStore.getState().setContents([c1, c2, c3]);
 
-    useContentDataStore.getState().removeContentsByLibrary(10);
+    useContentDataStore.getState().removeContentsByLibrary(asLibraryId(10));
 
     expect(useContentDataStore.getState().contents).toEqual([c2]);
   });
 
   it("does nothing when no contents match the library", () => {
-    const c1 = createContent({ id: 1, library_id: 10 });
+    const c1 = createContent({ id: asContentId(1), library_id: asLibraryId(10) });
     useContentDataStore.getState().setContents([c1]);
 
-    useContentDataStore.getState().removeContentsByLibrary(999);
+    useContentDataStore.getState().removeContentsByLibrary(asLibraryId(999));
 
     expect(useContentDataStore.getState().contents).toEqual([c1]);
   });
@@ -148,7 +149,7 @@ describe("useContentDataStore — removeContentsByLibrary", () => {
 // ---------------------------------------------------------------------------
 describe("useContentDataStore — focusContentId", () => {
   it("sets and clears focus content ID", () => {
-    useContentDataStore.getState().setFocusContentId(42);
+    useContentDataStore.getState().setFocusContentId(asContentId(42));
     expect(useContentDataStore.getState().focusContentId).toBe(42);
     useContentDataStore.getState().setFocusContentId(null);
     expect(useContentDataStore.getState().focusContentId).toBeNull();

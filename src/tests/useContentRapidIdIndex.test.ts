@@ -9,6 +9,7 @@
  * - Falls back to id when rapid_id is undefined
  */
 
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useContentRapidIdIndex } from "../hooks/useContentRapidIdIndex";
@@ -17,8 +18,8 @@ import { createContent } from "./helpers/contentFactory";
 describe("useContentRapidIdIndex", () => {
   it("returns a Map indexing content by rapid_id", () => {
     const contents = [
-      createContent({ id: 10, rapid_id: 1, text_value: "Alpha" }),
-      createContent({ id: 20, rapid_id: 2, text_value: "Beta" }),
+      createContent({ id: asContentId(10), rapid_id: asContentId(1), text_value: "Alpha" }),
+      createContent({ id: asContentId(20), rapid_id: asContentId(2), text_value: "Beta" }),
     ];
 
     const { result } = renderHook(() => useContentRapidIdIndex(contents));
@@ -34,7 +35,7 @@ describe("useContentRapidIdIndex", () => {
   });
 
   it("memoizes the result for the same contents reference", () => {
-    const contents = [createContent({ id: 1, rapid_id: 1 })];
+    const contents = [createContent({ id: asContentId(1), rapid_id: asContentId(1) })];
 
     const { result, rerender } = renderHook(() => useContentRapidIdIndex(contents));
 
@@ -44,8 +45,8 @@ describe("useContentRapidIdIndex", () => {
   });
 
   it("rebuilds when contents change", () => {
-    const contents1 = [createContent({ id: 1, rapid_id: 1, text_value: "Old" })];
-    const contents2 = [createContent({ id: 1, rapid_id: 1, text_value: "New" })];
+    const contents1 = [createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "Old" })];
+    const contents2 = [createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "New" })];
 
     const { result, rerender } = renderHook(({ contents }) => useContentRapidIdIndex(contents), {
       initialProps: { contents: contents1 },

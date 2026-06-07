@@ -1,13 +1,44 @@
 import { create } from "zustand";
+import type { ModalId } from "../constants/modalRegistry";
+import type { ContentId, LibraryId } from "../types";
 
 // Check if we're in development mode
 const isDevelopment = import.meta.env?.DEV ?? process.env?.NODE_ENV === "development";
 
 const STORE_NAME = "ModalStore" as const;
 
-// Define initial modal state once to reuse in both initialization and closeAllModals
+// ========================================================================
+// ModalId → boolean field name mapping
+// Used to keep individual booleans in sync with the centralized openModals.
+// ========================================================================
+
+type ModalStoreFields = Record<string, any>;
+
+// Modals managed by useModalStore have a corresponding boolean field.
+// Modals managed by other stores (e.g. templateVariables) are omitted.
+const MODAL_ID_TO_BOOLEAN: Partial<Record<ModalId, keyof ModalStoreFields>> = {
+  settingsCenter: "isSettingsCenterOpen",
+  userGuide: "isUserGuideModalOpen",
+  licenseManager: "isLicenseManagerOpen",
+  createContent: "isCreateContentModalOpen",
+  editContent: "isEditContentModalOpen",
+  deleteContent: "isDeleteContentModalOpen",
+  moveContent: "isMoveContentModalOpen",
+  createLibrary: "isCreateLibraryModalOpen",
+  renameLibrary: "isRenameLibraryModalOpen",
+  deleteLibrary: "isDeleteLibraryModalOpen",
+  clearLibrary: "isClearLibraryModalOpen",
+  importExportWizard: "isImportExportWizardOpen",
+  fullTextEditor: "isFullTextEditorModalOpen",
+};
+
+// ========================================================================
+// Initial state — used by closeAllModals to reset everything cleanly.
+// ========================================================================
+
 const INITIAL_MODAL_STATE = {
   externalDialogOpenCount: 0,
+  openModals: [] as ModalId[],
   isSettingsCenterOpen: false,
   isUserGuideModalOpen: false,
   isLicenseManagerOpen: false,
@@ -17,9 +48,9 @@ const INITIAL_MODAL_STATE = {
   isMoveContentModalOpen: false,
   editingContentId: null,
   deletingContentId: null,
-  deletingContentIds: [] as number[],
+  deletingContentIds: [] as ContentId[],
   movingContentId: null,
-  movingContentIds: [] as number[],
+  movingContentIds: [] as ContentId[],
   isCreateLibraryModalOpen: false,
   isRenameLibraryModalOpen: false,
   isDeleteLibraryModalOpen: false,
@@ -31,13 +62,18 @@ const INITIAL_MODAL_STATE = {
   longTextEditValue: "",
   longTextEditSource: null as "create" | "edit" | null,
   longTextEditPlaceholder: "Enter text content...",
-} as const;
+};
 
 export type LongTextEditSource = "create" | "edit";
 
 export interface ModalStore {
   // External dialog state (for dialogs not managed by this store)
   externalDialogOpenCount: number;
+
+  // ── Centralized modal state ──
+  openModals: ModalId[];
+
+  // ── Individual boolean fields (backward compat) ──
   isSettingsCenterOpen: boolean;
   isUserGuideModalOpen: boolean;
   isLicenseManagerOpen: boolean;
@@ -47,11 +83,11 @@ export interface ModalStore {
   isEditContentModalOpen: boolean;
   isDeleteContentModalOpen: boolean;
   isMoveContentModalOpen: boolean;
-  editingContentId: number | null;
-  deletingContentId: number | null;
-  deletingContentIds: number[];
-  movingContentId: number | null;
-  movingContentIds: number[];
+  editingContentId: ContentId | null;
+  deletingContentId: ContentId | null;
+  deletingContentIds: ContentId[];
+  movingContentId: ContentId | null;
+  movingContentIds: ContentId[];
 
   // Library modal state
   isCreateLibraryModalOpen: boolean;
@@ -59,8 +95,8 @@ export interface ModalStore {
   isDeleteLibraryModalOpen: boolean;
   isClearLibraryModalOpen: boolean;
   isImportExportWizardOpen: boolean;
-  renamingLibraryId: number | null;
-  deletingLibraryId: number | null;
+  renamingLibraryId: LibraryId | null;
+  deletingLibraryId: LibraryId | null;
 
   // Long text editor modal state
   isFullTextEditorModalOpen: boolean;
@@ -68,22 +104,27 @@ export interface ModalStore {
   longTextEditSource: LongTextEditSource | null;
   longTextEditPlaceholder: string;
 
+  // ── Generic modal methods ──
+  openModal: (id: ModalId, params?: Record<string, any>) => void;
+  closeModal: (id: ModalId) => void;
+  isModalOpen: (id: ModalId) => boolean;
+
   // Content modal operations
   openCreateContentModal: () => void;
   closeCreateContentModal: () => void;
-  openEditContentModal: (contentId: number) => void;
+  openEditContentModal: (contentId: ContentId) => void;
   closeEditContentModal: () => void;
-  openDeleteContentModal: (contentId: number, contentIds?: number[]) => void;
+  openDeleteContentModal: (contentId: ContentId, contentIds?: ContentId[]) => void;
   closeDeleteContentModal: () => void;
-  openMoveContentModal: (contentId: number, contentIds?: number[]) => void;
+  openMoveContentModal: (contentId: ContentId, contentIds?: ContentId[]) => void;
   closeMoveContentModal: () => void;
 
   // Library modal operations
   openCreateLibraryModal: () => void;
   closeCreateLibraryModal: () => void;
-  openRenameLibraryModal: (libraryId: number) => void;
+  openRenameLibraryModal: (libraryId: LibraryId) => void;
   closeRenameLibraryModal: () => void;
-  openDeleteLibraryModal: (libraryId: number) => void;
+  openDeleteLibraryModal: (libraryId: LibraryId) => void;
   closeDeleteLibraryModal: () => void;
   openImportExportWizard: () => void;
   closeImportExportWizard: () => void;
@@ -112,89 +153,136 @@ export interface ModalStore {
   unregisterExternalDialog: () => void;
 }
 
+/**
+ * Helper to build a partial state update that keeps both the individual
+ * boolean field and the centralized openModals array in sync.
+ */
+function setModal(
+  modalId: ModalId,
+  open: boolean,
+  extraFields?: Record<string, any>,
+): (state: ModalStore) => Partial<ModalStore> {
+  return (state) => {
+    const boolKey = MODAL_ID_TO_BOOLEAN[modalId];
+    const openModals = open
+      ? state.openModals.includes(modalId)
+        ? state.openModals
+        : [...state.openModals, modalId]
+      : state.openModals.filter((id) => id !== modalId);
+
+    const result: Record<string, any> = {
+      openModals,
+      ...(extraFields || {}),
+    };
+    if (boolKey !== undefined) {
+      result[boolKey] = open;
+    }
+    return result as Partial<ModalStore>;
+  };
+}
+
 export const useModalStore = create<ModalStore>((set, get) => ({
   ...INITIAL_MODAL_STATE,
+
+  // ========================================================================
+  // Generic Modal Methods
+  // ========================================================================
+
+  openModal: (id, params) => set(setModal(id, true, params)),
+
+  closeModal: (id) => set(setModal(id, false)),
+
+  isModalOpen: (id) => get().openModals.includes(id),
 
   // ========================================================================
   // Content Modal Operations
   // ========================================================================
 
-  openCreateContentModal: () => set({ isCreateContentModalOpen: true }),
-  closeCreateContentModal: () => set({ isCreateContentModalOpen: false }),
+  openCreateContentModal: () => set(setModal("createContent", true)),
+  closeCreateContentModal: () => set(setModal("createContent", false)),
 
-  openEditContentModal: (contentId) => set({ isEditContentModalOpen: true, editingContentId: contentId }),
-  closeEditContentModal: () => set({ isEditContentModalOpen: false, editingContentId: null }),
+  openEditContentModal: (contentId) =>
+    set(setModal("editContent", true, { editingContentId: contentId })),
+  closeEditContentModal: () =>
+    set(setModal("editContent", false, { editingContentId: null })),
 
   openDeleteContentModal: (contentId, contentIds) =>
-    set({
-      isDeleteContentModalOpen: true,
-      deletingContentId: contentId,
-      // Keep the anchor content ID for compatibility while storing the actual
-      // batch delete payload in click order for ordered multi-select deletion.
-      deletingContentIds: contentIds && contentIds.length > 0 ? Array.from(new Set(contentIds)) : [contentId],
-    }),
+    set(
+      setModal("deleteContent", true, {
+        deletingContentId: contentId,
+        deletingContentIds:
+          contentIds && contentIds.length > 0 ? Array.from(new Set(contentIds)) : [contentId],
+      }),
+    ),
   closeDeleteContentModal: () =>
-    set({ isDeleteContentModalOpen: false, deletingContentId: null, deletingContentIds: [] }),
+    set(setModal("deleteContent", false, { deletingContentId: null, deletingContentIds: [] })),
 
   openMoveContentModal: (contentId, contentIds) =>
-    set({
-      isMoveContentModalOpen: true,
-      movingContentId: contentId,
-      // Keep the anchor content ID for compatibility while storing the actual
-      // batch move payload in click order for bulk cross-library moves.
-      movingContentIds: contentIds && contentIds.length > 0 ? Array.from(new Set(contentIds)) : [contentId],
-    }),
-  closeMoveContentModal: () => set({ isMoveContentModalOpen: false, movingContentId: null, movingContentIds: [] }),
+    set(
+      setModal("moveContent", true, {
+        movingContentId: contentId,
+        movingContentIds:
+          contentIds && contentIds.length > 0 ? Array.from(new Set(contentIds)) : [contentId],
+      }),
+    ),
+  closeMoveContentModal: () =>
+    set(setModal("moveContent", false, { movingContentId: null, movingContentIds: [] })),
 
   // ========================================================================
   // Library Modal Operations
   // ========================================================================
 
-  openCreateLibraryModal: () => set({ isCreateLibraryModalOpen: true }),
-  closeCreateLibraryModal: () => set({ isCreateLibraryModalOpen: false }),
+  openCreateLibraryModal: () => set(setModal("createLibrary", true)),
+  closeCreateLibraryModal: () => set(setModal("createLibrary", false)),
 
-  openRenameLibraryModal: (libraryId) => set({ isRenameLibraryModalOpen: true, renamingLibraryId: libraryId }),
-  closeRenameLibraryModal: () => set({ isRenameLibraryModalOpen: false, renamingLibraryId: null }),
+  openRenameLibraryModal: (libraryId) =>
+    set(setModal("renameLibrary", true, { renamingLibraryId: libraryId })),
+  closeRenameLibraryModal: () =>
+    set(setModal("renameLibrary", false, { renamingLibraryId: null })),
 
-  openDeleteLibraryModal: (libraryId) => set({ isDeleteLibraryModalOpen: true, deletingLibraryId: libraryId }),
-  closeDeleteLibraryModal: () => set({ isDeleteLibraryModalOpen: false, deletingLibraryId: null }),
+  openDeleteLibraryModal: (libraryId) =>
+    set(setModal("deleteLibrary", true, { deletingLibraryId: libraryId })),
+  closeDeleteLibraryModal: () =>
+    set(setModal("deleteLibrary", false, { deletingLibraryId: null })),
 
-  openImportExportWizard: () => set({ isImportExportWizardOpen: true }),
-  closeImportExportWizard: () => set({ isImportExportWizardOpen: false }),
-  openClearLibraryModal: () => set({ isClearLibraryModalOpen: true }),
-  closeClearLibraryModal: () => set({ isClearLibraryModalOpen: false }),
-  openSettingsCenter: () => set({ isSettingsCenterOpen: true }),
-  closeSettingsCenter: () => set({ isSettingsCenterOpen: false }),
-  openUserGuideModal: () => set({ isUserGuideModalOpen: true }),
-  closeUserGuideModal: () => set({ isUserGuideModalOpen: false }),
-  openLicenseManager: () => set({ isLicenseManagerOpen: true }),
-  closeLicenseManager: () => set({ isLicenseManagerOpen: false }),
+  openImportExportWizard: () => set(setModal("importExportWizard", true)),
+  closeImportExportWizard: () => set(setModal("importExportWizard", false)),
+  openClearLibraryModal: () => set(setModal("clearLibrary", true)),
+  closeClearLibraryModal: () => set(setModal("clearLibrary", false)),
+  openSettingsCenter: () => set(setModal("settingsCenter", true)),
+  closeSettingsCenter: () => set(setModal("settingsCenter", false)),
+  openUserGuideModal: () => set(setModal("userGuide", true)),
+  closeUserGuideModal: () => set(setModal("userGuide", false)),
+  openLicenseManager: () => set(setModal("licenseManager", true)),
+  closeLicenseManager: () => set(setModal("licenseManager", false)),
 
   // ========================================================================
   // Long Text Editor Modal Operations
   // ========================================================================
 
   openFullTextEditorModal: (value, source, placeholder) =>
-    set({
-      isFullTextEditorModalOpen: true,
-      longTextEditValue: value,
-      longTextEditSource: source,
-      longTextEditPlaceholder: placeholder ?? "Enter text content...",
-    }),
+    set(
+      setModal("fullTextEditor", true, {
+        longTextEditValue: value,
+        longTextEditSource: source,
+        longTextEditPlaceholder: placeholder ?? "Enter text content...",
+      }),
+    ),
   closeFullTextEditorModal: () =>
-    set({
-      isFullTextEditorModalOpen: false,
-      longTextEditSource: null,
-      longTextEditPlaceholder: "Enter text content...",
-      // Keep longTextEditValue so parent can read it after modal closes
-    }),
+    set(
+      setModal("fullTextEditor", false, {
+        longTextEditSource: null,
+        longTextEditPlaceholder: "Enter text content...",
+        // Keep longTextEditValue so parent can read it after modal closes
+      }),
+    ),
   updateLongTextEditValue: (value) => set({ longTextEditValue: value }),
 
   // ========================================================================
   // Close All Modals
   // ========================================================================
 
-  closeAllModals: () => set(INITIAL_MODAL_STATE),
+  closeAllModals: () => set({ ...INITIAL_MODAL_STATE, openModals: [] }),
 
   // ========================================================================
   // Helper: Check if any modal is open
@@ -202,29 +290,15 @@ export const useModalStore = create<ModalStore>((set, get) => ({
 
   isAnyModalOpen: () => {
     const state = get();
-    return (
-      state.externalDialogOpenCount > 0 ||
-      state.isSettingsCenterOpen ||
-      state.isUserGuideModalOpen ||
-      state.isLicenseManagerOpen ||
-      state.isCreateContentModalOpen ||
-      state.isEditContentModalOpen ||
-      state.isDeleteContentModalOpen ||
-      state.isMoveContentModalOpen ||
-      state.isCreateLibraryModalOpen ||
-      state.isRenameLibraryModalOpen ||
-      state.isDeleteLibraryModalOpen ||
-      state.isClearLibraryModalOpen ||
-      state.isImportExportWizardOpen ||
-      state.isFullTextEditorModalOpen
-    );
+    return state.openModals.length > 0 || state.externalDialogOpenCount > 0;
   },
 
   // ========================================================================
   // External Dialog Registration
   // ========================================================================
 
-  registerExternalDialog: () => set((state) => ({ externalDialogOpenCount: state.externalDialogOpenCount + 1 })),
+  registerExternalDialog: () =>
+    set((state) => ({ externalDialogOpenCount: state.externalDialogOpenCount + 1 })),
 
   unregisterExternalDialog: () =>
     set((state) => {

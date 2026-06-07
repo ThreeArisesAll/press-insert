@@ -13,6 +13,12 @@ pub struct DatabaseState {
     database: Mutex<Database>,
 }
 
+impl Database {
+    pub(crate) fn conn(&self) -> &Connection {
+        &self.conn
+    }
+}
+
 impl DatabaseState {
     pub fn new(app_handle: &AppHandle) -> Result<Self, String> {
         let database = Database::init(app_handle).map_err(|error| error.to_string())?;

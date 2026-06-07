@@ -4,11 +4,12 @@ import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import { clearLibraryContents } from "../../api";
+import type { LibraryId } from "../../types";
 
 export interface ClearLibraryModalProps {
   isOpen: boolean;
   onClose: () => void;
-  libraryId: number;
+  libraryId: LibraryId;
   libraryName: string;
   contentCount: number;
   onSuccess?: () => void;

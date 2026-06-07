@@ -6,6 +6,7 @@
  * with the partial mock of ../store/useContentStore.
  */
 
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "./testUtils";
 import { useLibraryStore } from "../store/useLibraryStore";
@@ -36,6 +37,10 @@ vi.mock("../store/selectedContentSync", () => ({
 vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 vi.mock("../store/useContentStore", async (importOriginal) => {
   const mod = await importOriginal<typeof import("../store/useContentStore")>();
+  return mod;
+});
+vi.mock("../store/useContentDataStore", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("../store/useContentDataStore")>();
   return {
     ...mod,
     moveContentsBetweenLibraries: (...args: unknown[]) => mockMoveContentsBetweenLibraries(...args),
@@ -62,7 +67,7 @@ async function renderHandlers(overrides?: Record<string, unknown>) {
   const props = {
     showAppNotice: vi.fn(),
     libraryById: new Map<number, import("../types").Library>(),
-    selectedLibraryId: 1,
+    selectedLibraryId: asLibraryId(1),
     openRenameLibraryModal: vi.fn(),
     openDeleteLibraryModal: vi.fn(),
     openClearLibraryModal: vi.fn(),
@@ -76,8 +81,8 @@ describe("useLibraryHandlers", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     setupStores();
-    mockCreateLibraryApi.mockResolvedValue(createLibrary({ id: 10, name: "New Lib", position: 1 }));
-    mockUpdateLibraryApi.mockResolvedValue(createLibrary({ id: 1, name: "Updated" }));
+    mockCreateLibraryApi.mockResolvedValue(createLibrary({ id: asLibraryId(10), name: "New Lib", position: 1 }));
+    mockUpdateLibraryApi.mockResolvedValue(createLibrary({ id: asLibraryId(1), name: "Updated" }));
     mockDeleteLibraryApi.mockResolvedValue(undefined);
     mockReorderLibrariesApi.mockResolvedValue(undefined);
     mockMoveContentsBetweenLibraries.mockResolvedValue(undefined);
@@ -105,7 +110,7 @@ describe("useLibraryHandlers", () => {
 
   describe("handleRenameLibrary", () => {
     it("renames library via API and updates store", async () => {
-      useLibraryStore.setState({ libraries: [createLibrary({ id: 1, name: "Old Name" })], selectedLibraryId: 1 });
+      useLibraryStore.setState({ libraries: [createLibrary({ id: asLibraryId(1), name: "Old Name" })], selectedLibraryId: asLibraryId(1) });
       const { result } = await renderHandlers();
       await act(async () => {
         await result.current.handleRenameLibrary(1, "Updated Name");
@@ -116,7 +121,7 @@ describe("useLibraryHandlers", () => {
 
     it("shows app notice when API call fails", async () => {
       mockUpdateLibraryApi.mockRejectedValue(new Error("rename failed"));
-      useLibraryStore.setState({ libraries: [createLibrary({ id: 1, name: "Old" })], selectedLibraryId: 1 });
+      useLibraryStore.setState({ libraries: [createLibrary({ id: asLibraryId(1), name: "Old" })], selectedLibraryId: asLibraryId(1) });
       const { result, props } = await renderHandlers();
       await act(async () => {
         await result.current.handleRenameLibrary(1, "Fail");
@@ -127,7 +132,7 @@ describe("useLibraryHandlers", () => {
 
   describe("handleDeleteLibrary", () => {
     it("deletes library via API and removes from store", async () => {
-      useLibraryStore.setState({ libraries: [createLibrary({ id: 1, name: "To Delete" })], selectedLibraryId: 1 });
+      useLibraryStore.setState({ libraries: [createLibrary({ id: asLibraryId(1), name: "To Delete" })], selectedLibraryId: asLibraryId(1) });
       const { result } = await renderHandlers();
       await act(async () => {
         await result.current.handleDeleteLibrary(1);
@@ -148,15 +153,15 @@ describe("useLibraryHandlers", () => {
 
   describe("handleClearLibrarySuccess", () => {
     it("filters out contents for selected library", async () => {
-      useLibraryStore.setState({ selectedLibraryId: 1 });
+      useLibraryStore.setState({ selectedLibraryId: asLibraryId(1) });
       useContentDataStore.setState({
         contents: [
-          createContent({ id: 1, library_id: 1 }),
-          createContent({ id: 2, library_id: 1 }),
-          createContent({ id: 3, library_id: 2 }),
+          createContent({ id: asContentId(1), library_id: asLibraryId(1) }),
+          createContent({ id: asContentId(2), library_id: asLibraryId(1) }),
+          createContent({ id: asContentId(3), library_id: asLibraryId(2) }),
         ],
       });
-      const { result } = await renderHandlers({ selectedLibraryId: 1 });
+      const { result } = await renderHandlers({ selectedLibraryId: asLibraryId(1) });
       act(() => {
         result.current.handleClearLibrarySuccess();
       });
@@ -168,7 +173,7 @@ describe("useLibraryHandlers", () => {
     it("does nothing when selectedLibraryId is null", async () => {
       useLibraryStore.setState({ selectedLibraryId: null });
       useContentDataStore.setState({
-        contents: [createContent({ id: 1, library_id: 1 }), createContent({ id: 3, library_id: 2 })],
+        contents: [createContent({ id: asContentId(1), library_id: asLibraryId(1) }), createContent({ id: asContentId(3), library_id: asLibraryId(2) })],
       });
       const { result } = await renderHandlers({ selectedLibraryId: null });
       act(() => {
@@ -191,7 +196,7 @@ describe("useLibraryHandlers", () => {
 
   describe("handleMoveToLibrary", () => {
     it("moves swap contents to library, clears swap, plays sound", async () => {
-      useContentUiStore.setState({ sharedSwapContentIds: [1, 2], sharedSwapSourceLibraryId: 3 });
+      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1), asContentId(2)], sharedSwapSourceLibraryId: asLibraryId(3) });
       const { result } = await renderHandlers();
       act(() => {
         result.current.handleMoveToLibrary("5");
@@ -218,11 +223,11 @@ describe("useLibraryHandlers", () => {
     it("swaps position left via API and updates store", async () => {
       useLibraryStore.setState({
         libraries: [
-          createLibrary({ id: 1, name: "A", position: 0 }),
-          createLibrary({ id: 2, name: "B", position: 1 }),
-          createLibrary({ id: 3, name: "C", position: 2 }),
+          createLibrary({ id: asLibraryId(1), name: "A", position: 0 }),
+          createLibrary({ id: asLibraryId(2), name: "B", position: 1 }),
+          createLibrary({ id: asLibraryId(3), name: "C", position: 2 }),
         ],
-        selectedLibraryId: 1,
+        selectedLibraryId: asLibraryId(1),
       });
       const { result } = await renderHandlers();
       await act(async () => {
@@ -230,14 +235,14 @@ describe("useLibraryHandlers", () => {
       });
       expect(mockReorderLibrariesApi).toHaveBeenCalledWith([2, 1, 3]);
       const libs = useLibraryStore.getState().libraries;
-      expect(libs.find((l) => l.id === 2)?.position).toBe(0);
-      expect(libs.find((l) => l.id === 1)?.position).toBe(1);
+      expect(libs.find((l) => l.id === asContentId(2))?.position).toBe(0);
+      expect(libs.find((l) => l.id === asContentId(1))?.position).toBe(1);
     });
 
     it("returns early at leftmost position", async () => {
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: 1, name: "A", position: 0 }), createLibrary({ id: 2, name: "B", position: 1 })],
-        selectedLibraryId: 1,
+        libraries: [createLibrary({ id: asLibraryId(1), name: "A", position: 0 }), createLibrary({ id: asLibraryId(2), name: "B", position: 1 })],
+        selectedLibraryId: asLibraryId(1),
       });
       const { result } = await renderHandlers();
       await act(async () => {
@@ -249,11 +254,11 @@ describe("useLibraryHandlers", () => {
     it("skips clipboard library in reorder list", async () => {
       useLibraryStore.setState({
         libraries: [
-          createLibrary({ id: 1, name: "Clipboard", library_type: "clipboard", position: 0 }),
-          createLibrary({ id: 2, name: "Custom A", position: 1 }),
-          createLibrary({ id: 3, name: "Custom B", position: 2 }),
+          createLibrary({ id: asLibraryId(1), name: "Clipboard", library_type: "clipboard", position: 0 }),
+          createLibrary({ id: asLibraryId(2), name: "Custom A", position: 1 }),
+          createLibrary({ id: asLibraryId(3), name: "Custom B", position: 2 }),
         ],
-        selectedLibraryId: 1,
+        selectedLibraryId: asLibraryId(1),
       });
       const { result } = await renderHandlers();
       await act(async () => {
@@ -265,8 +270,8 @@ describe("useLibraryHandlers", () => {
     it("shows app notice when API call fails", async () => {
       mockReorderLibrariesApi.mockRejectedValue(new Error("reorder failed"));
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: 1, name: "A", position: 0 }), createLibrary({ id: 2, name: "B", position: 1 })],
-        selectedLibraryId: 1,
+        libraries: [createLibrary({ id: asLibraryId(1), name: "A", position: 0 }), createLibrary({ id: asLibraryId(2), name: "B", position: 1 })],
+        selectedLibraryId: asLibraryId(1),
       });
       const { result, props } = await renderHandlers();
       await act(async () => {
@@ -280,11 +285,11 @@ describe("useLibraryHandlers", () => {
     it("swaps position right via API and updates store", async () => {
       useLibraryStore.setState({
         libraries: [
-          createLibrary({ id: 1, name: "A", position: 0 }),
-          createLibrary({ id: 2, name: "B", position: 1 }),
-          createLibrary({ id: 3, name: "C", position: 2 }),
+          createLibrary({ id: asLibraryId(1), name: "A", position: 0 }),
+          createLibrary({ id: asLibraryId(2), name: "B", position: 1 }),
+          createLibrary({ id: asLibraryId(3), name: "C", position: 2 }),
         ],
-        selectedLibraryId: 1,
+        selectedLibraryId: asLibraryId(1),
       });
       const { result } = await renderHandlers();
       await act(async () => {
@@ -292,14 +297,14 @@ describe("useLibraryHandlers", () => {
       });
       expect(mockReorderLibrariesApi).toHaveBeenCalledWith([2, 1, 3]);
       const libs = useLibraryStore.getState().libraries;
-      expect(libs.find((l) => l.id === 2)?.position).toBe(0);
-      expect(libs.find((l) => l.id === 1)?.position).toBe(1);
+      expect(libs.find((l) => l.id === asContentId(2))?.position).toBe(0);
+      expect(libs.find((l) => l.id === asContentId(1))?.position).toBe(1);
     });
 
     it("returns early at rightmost position", async () => {
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: 1, name: "A", position: 0 }), createLibrary({ id: 2, name: "B", position: 1 })],
-        selectedLibraryId: 1,
+        libraries: [createLibrary({ id: asLibraryId(1), name: "A", position: 0 }), createLibrary({ id: asLibraryId(2), name: "B", position: 1 })],
+        selectedLibraryId: asLibraryId(1),
       });
       const { result } = await renderHandlers();
       await act(async () => {

@@ -12,6 +12,7 @@
 import { useI18n } from "../../i18n";
 import { useNotificationStore } from "../../store";
 import { RowComponentProps } from "react-window";
+import type { ContentId, LibraryId } from "../../types";
 import type { VirtualizedRowProps } from "./types";
 import { BaseContentItem } from "./BaseContentItem";
 import { ROW_GAP } from "./constants";
@@ -80,15 +81,15 @@ export const VirtualizedContentRow = ({
   };
 
   const actions = {
-    onToggleStar: (cid: number, e: React.MouseEvent, contentIds?: number[]) => onToggleStar(cid, e, contentIds),
-    onEdit: (cid: number) => onEdit(cid),
-    onInsert: (cid: number, contentIds?: number[]) => onInsert(cid, contentIds),
-    onMove: (cid: number, contentIds?: number[]) => onMove(cid, contentIds),
-    onDelete: (cid: number, contentIds?: number[]) => onDelete(cid, contentIds),
-    onApplyAiResult: (cid: number, nextValue: string) => onApplyAiResult(cid, nextValue),
-    onSaveAsNewContent: onSaveAsNewContent ? (text: string, lid: number) => onSaveAsNewContent!(text, lid) : undefined,
-    onSwapActivate: (cid: number) => onSwapActivate(cid),
-    onSwapExecute: (targetCid: number) => onSwapExecute(targetCid),
+    onToggleStar: (cid: ContentId, e: React.MouseEvent, contentIds?: ContentId[]) => onToggleStar(cid, e, contentIds),
+    onEdit: (cid: ContentId) => onEdit(cid),
+    onInsert: (cid: ContentId, contentIds?: ContentId[]) => onInsert(cid, contentIds),
+    onMove: (cid: ContentId, contentIds?: ContentId[]) => onMove(cid, contentIds),
+    onDelete: (cid: ContentId, contentIds?: ContentId[]) => onDelete(cid, contentIds),
+    onApplyAiResult: (cid: ContentId, nextValue: string) => onApplyAiResult(cid, nextValue),
+    onSaveAsNewContent: onSaveAsNewContent ? (text: string, lid: LibraryId) => onSaveAsNewContent!(text, lid) : undefined,
+    onSwapActivate: (cid: ContentId) => onSwapActivate(cid),
+    onSwapExecute: (targetCid: ContentId) => onSwapExecute(targetCid),
   };
 
   return (

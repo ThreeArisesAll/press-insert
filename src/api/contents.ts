@@ -3,7 +3,8 @@
  */
 
 import { invoke } from "@tauri-apps/api/core";
-import type { Content, SetContentTagsResult } from "../types";
+import type { Content, SetContentTagsResult, ContentId, LibraryId } from "../types";
+import { asContentId } from "../types";
 import { filterContentsForSearch, getSearchResultsSortMode } from "../utils/contentSearch";
 import { getLibraries } from "./libraries";
 import type { ContentPositionUpdateItem } from "./types";
@@ -35,10 +36,10 @@ function hasEditableContentUpdates(updates: ContentUpdateFields): boolean {
 }
 
 function buildContentUpdateInput(
-  id: number,
+  id: ContentId,
   latest: Content,
   updates: ContentUpdateFields,
-): { id: number } & ContentEditableFields {
+): { id: ContentId } & ContentEditableFields {
   return {
     id,
     text_value: updates.text_value ?? latest.text_value,
@@ -51,7 +52,7 @@ function buildContentUpdateInput(
   };
 }
 
-async function getRequiredContent(id: number): Promise<Content> {
+async function getRequiredContent(id: ContentId): Promise<Content> {
   const content = await getContent(id);
   if (!content) {
     throw new Error(`Content ${id} not found`);
@@ -59,18 +60,18 @@ async function getRequiredContent(id: number): Promise<Content> {
   return content;
 }
 
-export async function getContents(libraryId: number): Promise<Content[]> {
+export async function getContents(libraryId: LibraryId): Promise<Content[]> {
   return invoke<Content[]>("get_contents", { libraryId });
 }
 
-export async function getContentsBulk(libraryIds: number[]): Promise<Content[]> {
+export async function getContentsBulk(libraryIds: LibraryId[]): Promise<Content[]> {
   if (libraryIds.length === 0) {
     return [];
   }
   return invoke<Content[]>("get_contents_bulk", { input: { library_ids: libraryIds } });
 }
 
-export async function getContent(id: number): Promise<Content | null> {
+export async function getContent(id: ContentId): Promise<Content | null> {
   try {
     return await invoke<Content>("get_content", { id });
   } catch (error) {
@@ -83,7 +84,7 @@ export async function getContent(id: number): Promise<Content | null> {
 }
 
 export async function createContent(
-  libraryId: number,
+  libraryId: LibraryId,
   contentType: Content["content_type"],
   textValue: string | null,
   imagePath: string | null,
@@ -108,7 +109,7 @@ export async function createContent(
   });
 }
 
-export async function updateContent(id: number, updates: ContentUpdateFields): Promise<Content> {
+export async function updateContent(id: ContentId, updates: ContentUpdateFields): Promise<Content> {
   let latest = await getRequiredContent(id);
 
   if (hasEditableContentUpdates(updates)) {
@@ -131,40 +132,40 @@ export async function updateContent(id: number, updates: ContentUpdateFields): P
   return latest;
 }
 
-export async function updateContentRapidId(id: number, rapidId: number): Promise<Content> {
+export async function updateContentRapidId(id: ContentId, rapidId: number): Promise<Content> {
   return invoke<Content>("update_content_rapid_id", { input: { id, rapid_id: rapidId } });
 }
 
-export async function setContentTags(id: number, tags: string[]): Promise<SetContentTagsResult> {
+export async function setContentTags(id: ContentId, tags: string[]): Promise<SetContentTagsResult> {
   return invoke<SetContentTagsResult>("set_content_tags", { input: { id, tags } });
 }
 
-export async function deleteContent(id: number): Promise<void> {
+export async function deleteContent(id: ContentId): Promise<void> {
   return invoke<void>("delete_content", { id });
 }
 
-export async function clearLibraryContents(libraryId: number): Promise<void> {
+export async function clearLibraryContents(libraryId: LibraryId): Promise<void> {
   return invoke<void>("clear_library_contents", { libraryId });
 }
 
-export async function moveContentToLibrary(contentId: number, newLibraryId: number): Promise<Content> {
+export async function moveContentToLibrary(contentId: ContentId, newLibraryId: LibraryId): Promise<Content> {
   return invoke<Content>("move_content_to_library", { input: { content_id: contentId, new_library_id: newLibraryId } });
 }
 
-export async function reorderContents(contentIds: number[]): Promise<void> {
+export async function reorderContents(contentIds: ContentId[]): Promise<void> {
   await Promise.all(
     contentIds.map((id, index) => invoke<void>("update_content_position", { input: { id, position: index } })),
   );
 }
 
 export async function updateContentsPositions(
-  libraryId: number,
+  libraryId: LibraryId,
   positions: ContentPositionUpdateItem[],
 ): Promise<void> {
   return invoke<void>("update_contents_positions", { input: { library_id: libraryId, positions } });
 }
 
-export async function toggleContentStar(id: number): Promise<Content> {
+export async function toggleContentStar(id: ContentId): Promise<Content> {
   const content = await getRequiredContent(id);
 
   return invoke<Content>("update_content_starred", { input: { id, is_starred: !content.is_starred } });
@@ -177,14 +178,14 @@ export async function savePageThumbnail(file: File): Promise<string> {
   return invoke<string>("save_page_thumbnail", { input: { file_name: file.name || null, bytes } });
 }
 
-export async function updateContentThumbnail(id: number, thumbnailPath: string | null): Promise<Content> {
+export async function updateContentThumbnail(id: ContentId, thumbnailPath: string | null): Promise<Content> {
   return invoke<Content>("update_content_thumbnail", { input: { id, thumbnail_path: thumbnailPath } });
 }
 
 /**
  * Search content
  */
-export async function searchContents(query: string, libraryId?: number): Promise<Content[]> {
+export async function searchContents(query: string, libraryId?: LibraryId): Promise<Content[]> {
   const normalizedQuery = query.trim();
   if (!normalizedQuery) {
     return [];

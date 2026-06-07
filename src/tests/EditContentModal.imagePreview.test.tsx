@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
@@ -10,7 +11,7 @@ const updateContent = vi.fn();
 const mockModalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
 
 const mockImageContent = createContent({
-  id: 7,
+  id: asContentId(7),
   content_type: "image",
   text_value: null,
   image_path: "C:/tmp/dog.png",
@@ -18,10 +19,10 @@ const mockImageContent = createContent({
   position: 7,
 });
 
-const mockTextContent = createContent({ id: 8, text_value: "hello", position: 8 });
+const mockTextContent = createContent({ id: asContentId(8), text_value: "hello", position: 8 });
 
 const mockVideoContent = createContent({
-  id: 9,
+  id: asContentId(9),
   content_type: "video",
   text_value: null,
   video_path: "C:/tmp/video-edit-preview.mp4",

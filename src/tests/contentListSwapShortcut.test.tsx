@@ -10,6 +10,7 @@
  *   swap source group (matches the existing button-driven flow)
  */
 
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { act, fireEvent, render, screen } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -120,15 +121,15 @@ describe("Cmd/Ctrl + S activates swap position mode", () => {
   describe("ContentList", () => {
     it("activates swap for a single selected item when the event scope matches", () => {
       const contents = [
-        createContent({ id: 1, position: 0, text_value: "content-1" }),
-        createContent({ id: 2, position: 1, text_value: "content-2" }),
+        createContent({ id: asContentId(1), position: 0, text_value: "content-1" }),
+        createContent({ id: asContentId(2), position: 1, text_value: "content-2" }),
       ];
       seedStores(contents);
 
       // Select item 1
-      useSelectionStore.getState().selectSingle(1, "content-list");
+      useSelectionStore.getState().selectSingle(asContentId(1), "content-list");
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       expect(screen.getByText("content-1").getAttribute("data-swap-source")).toBe("false");
 
@@ -141,16 +142,16 @@ describe("Cmd/Ctrl + S activates swap position mode", () => {
 
     it("uses the entire multi-selection as the swap source group", () => {
       const contents = [
-        createContent({ id: 1, position: 0, text_value: "content-1" }),
-        createContent({ id: 2, position: 1, text_value: "content-2" }),
-        createContent({ id: 3, position: 2, text_value: "content-3" }),
+        createContent({ id: asContentId(1), position: 0, text_value: "content-1" }),
+        createContent({ id: asContentId(2), position: 1, text_value: "content-2" }),
+        createContent({ id: asContentId(3), position: 2, text_value: "content-3" }),
       ];
       seedStores(contents);
 
-      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       dispatchActivateSwapEvent("content-list");
 
@@ -162,14 +163,14 @@ describe("Cmd/Ctrl + S activates swap position mode", () => {
 
     it("ignores events whose scope does not match the current view", () => {
       const contents = [
-        createContent({ id: 1, position: 0, text_value: "content-1" }),
-        createContent({ id: 2, position: 1, text_value: "content-2" }),
+        createContent({ id: asContentId(1), position: 0, text_value: "content-1" }),
+        createContent({ id: asContentId(2), position: 1, text_value: "content-2" }),
       ];
       seedStores(contents);
 
-      useSelectionStore.getState().selectSingle(1, "content-list");
+      useSelectionStore.getState().selectSingle(asContentId(1), "content-list");
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       dispatchActivateSwapEvent("search-results");
 
@@ -179,14 +180,14 @@ describe("Cmd/Ctrl + S activates swap position mode", () => {
 
     it("toggles swap mode off when invoked twice with the same selection", () => {
       const contents = [
-        createContent({ id: 1, position: 0, text_value: "content-1" }),
-        createContent({ id: 2, position: 1, text_value: "content-2" }),
+        createContent({ id: asContentId(1), position: 0, text_value: "content-1" }),
+        createContent({ id: asContentId(2), position: 1, text_value: "content-2" }),
       ];
       seedStores(contents);
 
-      useSelectionStore.getState().selectSingle(1, "content-list");
+      useSelectionStore.getState().selectSingle(asContentId(1), "content-list");
 
-      render(<ContentList contents={contents} libraryId={1} height={200} />);
+      render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={200} />);
 
       dispatchActivateSwapEvent("content-list");
       expect(useContentUiStore.getState().sharedSwapContentIds).toEqual([1]);
@@ -213,12 +214,12 @@ describe("Cmd/Ctrl + S activates swap position mode", () => {
 
     it("activates swap for a single selected result", () => {
       const contents = [
-        createContent({ id: 1, library_id: 1, position: 0, text_value: "result-one" }),
-        createContent({ id: 2, library_id: 1, position: 1, text_value: "result-two" }),
+        createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0, text_value: "result-one" }),
+        createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1, text_value: "result-two" }),
       ];
       seedStores(contents);
 
-      useSelectionStore.getState().selectSingle(1, "search-results");
+      useSelectionStore.getState().selectSingle(asContentId(1), "search-results");
 
       renderSearchResults(contents);
 
@@ -231,14 +232,14 @@ describe("Cmd/Ctrl + S activates swap position mode", () => {
 
     it("uses the entire multi-selection as the swap source group", () => {
       const contents = [
-        createContent({ id: 1, library_id: 1, position: 0, text_value: "result-one" }),
-        createContent({ id: 2, library_id: 1, position: 1, text_value: "result-two" }),
-        createContent({ id: 3, library_id: 1, position: 2, text_value: "result-three" }),
+        createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0, text_value: "result-one" }),
+        createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1, text_value: "result-two" }),
+        createContent({ id: asContentId(3), library_id: asLibraryId(1), position: 2, text_value: "result-three" }),
       ];
       seedStores(contents);
 
-      useSelectionStore.getState().toggleWithCtrl(1, "search-results");
-      useSelectionStore.getState().toggleWithCtrl(2, "search-results");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "search-results");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "search-results");
 
       renderSearchResults(contents);
 
@@ -248,10 +249,10 @@ describe("Cmd/Ctrl + S activates swap position mode", () => {
     });
 
     it("ignores events whose scope does not match the current view", () => {
-      const contents = [createContent({ id: 1, library_id: 1, position: 0, text_value: "result-one" })];
+      const contents = [createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0, text_value: "result-one" })];
       seedStores(contents);
 
-      useSelectionStore.getState().selectSingle(1, "search-results");
+      useSelectionStore.getState().selectSingle(asContentId(1), "search-results");
 
       renderSearchResults(contents);
 

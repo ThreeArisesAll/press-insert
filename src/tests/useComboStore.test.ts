@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { act } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createContent } from "./helpers/contentFactory";
@@ -39,7 +40,7 @@ describe("useComboStore", () => {
       act(() => {
         const store = useComboStore.getState();
         store.activateComboMode();
-        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
+        store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "A" }));
       });
 
       act(() => {
@@ -59,8 +60,8 @@ describe("useComboStore", () => {
 
       act(() => {
         const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: 1, text_value: "Alpha" }));
-        store.addSelectedId(2, createContent({ id: 2, text_value: "Beta" }));
+        store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "Alpha" }));
+        store.addSelectedId(2, createContent({ id: asContentId(2), text_value: "Beta" }));
         store.enterAssembleState(comboResult);
       });
 
@@ -112,7 +113,7 @@ describe("useComboStore", () => {
 
       act(() => {
         const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
+        store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "A" }));
         store.enterAssembleState(comboResult);
       });
 
@@ -134,7 +135,7 @@ describe("useComboStore", () => {
   describe("ID management", () => {
     it("adds selected ID with content", () => {
       act(() => {
-        useComboStore.getState().addSelectedId(1, createContent({ id: 1, text_value: "Hello" }));
+        useComboStore.getState().addSelectedId(1, createContent({ id: asContentId(1), text_value: "Hello" }));
       });
 
       const state = useComboStore.getState();
@@ -165,7 +166,7 @@ describe("useComboStore", () => {
           .getState()
           .addSelectedId(
             1,
-            createContent({ id: 1, content_type: "image", text_value: null, image_path: "/tmp/img.png" }),
+            createContent({ id: asContentId(1), content_type: "image", text_value: null, image_path: "/tmp/img.png" }),
           );
       });
 
@@ -176,8 +177,8 @@ describe("useComboStore", () => {
     it("removes last selected ID", () => {
       act(() => {
         const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
-        store.addSelectedId(2, createContent({ id: 2, text_value: "B" }));
+        store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "A" }));
+        store.addSelectedId(2, createContent({ id: asContentId(2), text_value: "B" }));
       });
 
       act(() => {
@@ -193,9 +194,9 @@ describe("useComboStore", () => {
     it("removes specified ID by value", () => {
       act(() => {
         const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
-        store.addSelectedId(2, createContent({ id: 2, text_value: "B" }));
-        store.addSelectedId(3, createContent({ id: 3, text_value: "C" }));
+        store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "A" }));
+        store.addSelectedId(2, createContent({ id: asContentId(2), text_value: "B" }));
+        store.addSelectedId(3, createContent({ id: asContentId(3), text_value: "C" }));
       });
 
       act(() => {
@@ -211,7 +212,7 @@ describe("useComboStore", () => {
     it("returns to normal state when the last selected id is removed", () => {
       act(() => {
         const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: 1 }));
+        store.addSelectedId(1, createContent({ id: asContentId(1) }));
         store.removeSelectedId(1);
       });
 
@@ -224,8 +225,8 @@ describe("useComboStore", () => {
     it("clears all selected IDs", () => {
       act(() => {
         const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
-        store.addSelectedId(2, createContent({ id: 2, text_value: "B" }));
+        store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "A" }));
+        store.addSelectedId(2, createContent({ id: asContentId(2), text_value: "B" }));
       });
 
       act(() => {
@@ -242,7 +243,7 @@ describe("useComboStore", () => {
 
     it("checks if ID is selected", () => {
       act(() => {
-        useComboStore.getState().addSelectedId(1, createContent({ id: 1 }));
+        useComboStore.getState().addSelectedId(1, createContent({ id: asContentId(1) }));
       });
 
       expect(useComboStore.getState().isIdSelected(1)).toBe(true);
@@ -252,8 +253,8 @@ describe("useComboStore", () => {
     it("gets last selected ID", () => {
       act(() => {
         const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: 1 }));
-        store.addSelectedId(2, createContent({ id: 2 }));
+        store.addSelectedId(1, createContent({ id: asContentId(1) }));
+        store.addSelectedId(2, createContent({ id: asContentId(2) }));
       });
 
       expect(useComboStore.getState().getLastSelectedId()).toBe(2);
@@ -273,7 +274,7 @@ describe("useComboStore", () => {
       act(() => {
         const store = useComboStore.getState();
         store.activateComboMode();
-        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
+        store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "A" }));
         store.enterAssembleState(makeComboResult());
       });
 
@@ -308,12 +309,12 @@ describe("useComboStore", () => {
     it("counts combo items by type", () => {
       act(() => {
         const store = useComboStore.getState();
-        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
+        store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "A" }));
         store.addSelectedId(
           2,
-          createContent({ id: 2, content_type: "image", text_value: null, image_path: "/tmp/img.png" }),
+          createContent({ id: asContentId(2), content_type: "image", text_value: null, image_path: "/tmp/img.png" }),
         );
-        store.addSelectedId(3, createContent({ id: 3, text_value: "B" }));
+        store.addSelectedId(3, createContent({ id: asContentId(3), text_value: "B" }));
       });
 
       expect(useComboStore.getState().getComboItemCount()).toBe(3);

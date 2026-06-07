@@ -2,11 +2,12 @@ use serde::{Deserialize, Serialize};
 
 use super::content_type::ContentType;
 use super::library_type::LibraryType;
+use super::types::{ContentId, LibraryId};
 
 /// Library represents a collection of content items
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Library {
-    pub id: i64,
+    pub id: LibraryId,
     pub name: String,
     pub library_type: LibraryType,
     pub position: i64,
@@ -17,9 +18,9 @@ pub struct Library {
 /// Content represents a single content item within a library
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Content {
-    pub id: i64,
+    pub id: ContentId,
     pub rapid_id: i64,
-    pub library_id: i64,
+    pub library_id: LibraryId,
     pub content_type: ContentType,
     pub text_value: Option<String>,
     pub image_path: Option<String>,
@@ -40,7 +41,7 @@ pub struct Content {
 /// Used internally by get_oldest_content_ids for query mapping.
 #[derive(Debug, Clone)]
 pub(crate) struct ContentIdOnly {
-    pub id: i64,
+    pub id: ContentId,
 }
 
 /// License represents application license information
@@ -72,21 +73,21 @@ pub struct CreateLibraryInput {
 /// Input type for updating a library
 #[derive(Debug, Deserialize)]
 pub struct UpdateLibraryInput {
-    pub id: i64,
+    pub id: LibraryId,
     pub name: String,
 }
 
 /// Input type for updating library position
 #[derive(Debug, Deserialize)]
 pub struct UpdateLibraryPositionInput {
-    pub id: i64,
+    pub id: LibraryId,
     pub position: i64,
 }
 
 /// Input type for creating new content
 #[derive(Debug, Deserialize)]
 pub struct CreateContentInput {
-    pub library_id: i64,
+    pub library_id: LibraryId,
     pub content_type: String, // Accept string for API compatibility, validated internally
     pub text_value: Option<String>,
     pub image_path: Option<String>,
@@ -101,7 +102,7 @@ pub struct CreateContentInput {
 /// Input type for updating content
 #[derive(Debug, Deserialize)]
 pub struct UpdateContentInput {
-    pub id: i64,
+    pub id: ContentId,
     pub text_value: Option<String>,
     pub image_path: Option<String>,
     pub video_path: Option<String>,
@@ -115,7 +116,7 @@ pub struct UpdateContentInput {
 /// Input type for updating content tags
 #[derive(Debug, Deserialize)]
 pub struct UpdateContentTagsInput {
-    pub id: i64,
+    pub id: ContentId,
     pub tags: Vec<String>,
 }
 
@@ -155,55 +156,55 @@ pub struct ReadContentImageDataUrlInput {
 /// Input type for updating content position
 #[derive(Debug, Deserialize)]
 pub struct UpdateContentPositionInput {
-    pub id: i64,
+    pub id: ContentId,
     pub position: i64,
 }
 
 /// Item type for batch content position updates
 #[derive(Debug, Deserialize)]
 pub struct ContentPositionUpdateItem {
-    pub id: i64,
+    pub id: ContentId,
     pub position: i64,
 }
 
 /// Input type for batch updating content positions in one library
 #[derive(Debug, Deserialize)]
 pub struct UpdateContentPositionsInput {
-    pub library_id: i64,
+    pub library_id: LibraryId,
     pub positions: Vec<ContentPositionUpdateItem>,
 }
 
 /// Input type for updating content starred status
 #[derive(Debug, Deserialize)]
 pub struct UpdateContentStarredInput {
-    pub id: i64,
+    pub id: ContentId,
     pub is_starred: bool,
 }
 
 /// Input type for updating content Rapid ID
 #[derive(Debug, Deserialize)]
 pub struct UpdateContentRapidIdInput {
-    pub id: i64,
+    pub id: ContentId,
     pub rapid_id: i64,
 }
 
 /// Input type for moving content to another library
 #[derive(Debug, Deserialize)]
 pub struct MoveContentInput {
-    pub content_id: i64,
-    pub new_library_id: i64,
+    pub content_id: ContentId,
+    pub new_library_id: LibraryId,
 }
 
 /// Input type for fetching contents across multiple libraries
 #[derive(Debug, Deserialize)]
 pub struct GetContentsBulkInput {
-    pub library_ids: Vec<i64>,
+    pub library_ids: Vec<LibraryId>,
 }
 
 /// Input type for atomically replacing content media
 #[derive(Debug, Deserialize)]
 pub struct ReplaceContentMediaInput {
-    pub content_id: i64,
+    pub content_id: ContentId,
     pub file_data: Vec<u8>,
     pub file_name: Option<String>,
     pub media_type: String, // "image" | "video" | "audio" | "thumbnail"
@@ -219,7 +220,7 @@ pub struct SavePageThumbnailInput {
 /// Input type for updating URL content thumbnail
 #[derive(Debug, Deserialize)]
 pub struct UpdateContentThumbnailInput {
-    pub id: i64,
+    pub id: ContentId,
     pub thumbnail_path: Option<String>,
 }
 

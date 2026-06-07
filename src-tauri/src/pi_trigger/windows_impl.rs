@@ -66,26 +66,29 @@ struct HookLoopState {
     shutdown_requested: AtomicBool,
 }
 
-static PI_RUNTIME: OnceLock<PiTriggerRuntime> = OnceLock::new();
-static ALLOW_INJECTED_DIRECT_INSERT: OnceLock<bool> = OnceLock::new();
-static HOOK_LOOP_STATE: OnceLock<HookLoopState> = OnceLock::new();
-
-fn hook_loop_state() -> &'static HookLoopState {
-    HOOK_LOOP_STATE.get_or_init(|| HookLoopState {
-        thread_id: AtomicU32::new(0),
-        shutdown_requested: AtomicBool::new(false),
-    })
+/// Bundled state for the Windows PI trigger listener.
+///
+/// Contains the PiTriggerRuntime (channel, buffer, last hwnd) and the
+/// HookLoopState (thread id, shutdown flag). These cannot be separate
+/// statics because the low-level keyboard hook callback runs on the
+/// hook message-pump thread and requires static-lifetime access to the
+/// runtime and hook state.
+struct WindowsPiTriggerState {
+    runtime: PiTriggerRuntime,
+    hook_loop: HookLoopState,
 }
 
+static WINDOWS_PI_STATE: OnceLock<WindowsPiTriggerState> = OnceLock::new();
+
+/// Read the PI_ALLOW_INJECTED_DIRECT_INSERT env var. No caching needed since
+/// this is only called from the low-level keyboard hook callback.
 fn allow_injected_direct_insert() -> bool {
-    *ALLOW_INJECTED_DIRECT_INSERT.get_or_init(|| {
-        parse_bool_setting(std::env::var("PI_ALLOW_INJECTED_DIRECT_INSERT").ok(), false)
-    })
+    parse_bool_setting(std::env::var("PI_ALLOW_INJECTED_DIRECT_INSERT").ok(), false)
 }
 
 pub(super) fn listener_status() -> DirectInsertListenerStatus {
     DirectInsertListenerStatus {
-        ready: PI_RUNTIME.get().is_some(),
+        ready: WINDOWS_PI_STATE.get().is_some(),
         mode: "native-hook".to_string(),
         detail: Some(
             "Windows uses the native low-level keyboard hook for Direct Insert triggers."
@@ -95,10 +98,13 @@ pub(super) fn listener_status() -> DirectInsertListenerStatus {
 }
 
 pub(super) fn shutdown() {
-    let state = hook_loop_state();
-    state.shutdown_requested.store(true, Ordering::SeqCst);
+    let state = match WINDOWS_PI_STATE.get() {
+        Some(s) => s,
+        None => return,
+    };
+    state.hook_loop.shutdown_requested.store(true, Ordering::SeqCst);
 
-    let thread_id = state.thread_id.load(Ordering::SeqCst);
+    let thread_id = state.hook_loop.thread_id.load(Ordering::SeqCst);
     if thread_id == 0 {
         eprintln!("[pi_trigger] Shutdown requested before keyboard hook loop became ready");
         return;
@@ -119,17 +125,23 @@ pub(super) fn shutdown() {
 }
 
 pub(super) fn init(app_handle: &AppHandle) {
-    if PI_RUNTIME.get().is_some() {
+    if WINDOWS_PI_STATE.get().is_some() {
         return;
     }
 
     let (sender, receiver) = mpsc::channel::<TriggerJob>();
 
-    if PI_RUNTIME
-        .set(PiTriggerRuntime {
-            sender,
-            input_buffer: Mutex::new(String::new()),
-            last_foreground_hwnd: Mutex::new(0),
+    if WINDOWS_PI_STATE
+        .set(WindowsPiTriggerState {
+            runtime: PiTriggerRuntime {
+                sender,
+                input_buffer: Mutex::new(String::new()),
+                last_foreground_hwnd: Mutex::new(0),
+            },
+            hook_loop: HookLoopState {
+                thread_id: AtomicU32::new(0),
+                shutdown_requested: AtomicBool::new(false),
+            },
         })
         .is_err()
     {
@@ -219,7 +231,14 @@ fn simulate_backspace(count: usize) -> Result<(), String> {
 }
 
 fn install_keyboard_hook_loop() {
-    let state = hook_loop_state();
+    let bundle = match WINDOWS_PI_STATE.get() {
+        Some(b) => b,
+        None => {
+            eprintln!("[pi_trigger] State not initialized, cannot install keyboard hook");
+            return;
+        }
+    };
+    let state = &bundle.hook_loop;
     state
         .thread_id
         .store(unsafe { GetCurrentThreadId() }, Ordering::SeqCst);
@@ -291,8 +310,8 @@ unsafe extern "system" fn low_level_keyboard_proc(
         return CallNextHookEx(None, n_code, w_param, l_param);
     }
 
-    let runtime = match PI_RUNTIME.get() {
-        Some(runtime) => runtime,
+    let runtime = match WINDOWS_PI_STATE.get() {
+        Some(bundle) => &bundle.runtime,
         None => return CallNextHookEx(None, n_code, w_param, l_param),
     };
 

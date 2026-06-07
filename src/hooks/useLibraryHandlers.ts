@@ -31,6 +31,8 @@
  * @returns An object containing all library management handlers.
  */
 import { useCallback } from "react";
+import type { ContentId, Library } from "../types";
+import { asLibraryId, type LibraryId } from "../types";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
@@ -42,14 +44,14 @@ import {
 } from "../api";
 import { clearContentSelectionInStores } from "../store/selectedContentSync";
 import { playSound } from "../utils/sound";
-import { moveContentsBetweenLibraries } from "../store/useContentStore";
+import { moveContentsBetweenLibraries } from "../store/useContentDataStore";
 
 interface UseLibraryHandlersOptions {
   showAppNotice: (message: string, type: "info" | "error") => void;
-  libraryById: Map<number, import("../types").Library>;
-  selectedLibraryId: number | null;
-  openRenameLibraryModal: (id: number) => void;
-  openDeleteLibraryModal: (id: number) => void;
+  libraryById: Map<LibraryId, Library>;
+  selectedLibraryId: LibraryId | null;
+  openRenameLibraryModal: (id: LibraryId) => void;
+  openDeleteLibraryModal: (id: LibraryId) => void;
   openClearLibraryModal: () => void;
   openCreateContentModal: () => void;
 }
@@ -81,7 +83,7 @@ export function useLibraryHandlers({
   );
 
   const handleRenameLibrary = useCallback(
-    async (id: number, name: string) => {
+    async (id: LibraryId, name: string) => {
       try {
         const updatedLibrary = await updateLibraryApi(id, name);
         useLibraryStore
@@ -97,7 +99,7 @@ export function useLibraryHandlers({
   );
 
   const handleDeleteLibrary = useCallback(
-    async (id: number) => {
+    async (id: LibraryId) => {
       try {
         await deleteLibraryApi(id);
         useLibraryStore.getState().deleteLibrary(id);
@@ -117,7 +119,7 @@ export function useLibraryHandlers({
     contentState.setContents(remainingContents);
   }, [selectedLibraryId]);
 
-  const handleMoveContents = useCallback(async (contentIds: number[], toLibraryId: number) => {
+  const handleMoveContents = useCallback(async (contentIds: ContentId[], toLibraryId: LibraryId) => {
     await moveContentsBetweenLibraries(contentIds, toLibraryId);
     clearContentSelectionInStores();
   }, []);
@@ -127,7 +129,7 @@ export function useLibraryHandlers({
     if (sharedSwapContentIds.length === 0) return;
 
     const targetLibraryId = parseInt(libraryId, 10);
-    void moveContentsBetweenLibraries(sharedSwapContentIds, targetLibraryId).then(() => {
+    void moveContentsBetweenLibraries(sharedSwapContentIds, asLibraryId(targetLibraryId)).then(() => {
       useContentUiStore.getState().clearSharedSwapContentIds();
       playSound("/sounds/success-3.mp3");
     });
@@ -200,12 +202,12 @@ export function useLibraryHandlers({
   );
 
   const handleRenameLibraryClick = useCallback(
-    (libraryId: string) => openRenameLibraryModal(parseInt(libraryId, 10)),
+    (libraryId: string) => openRenameLibraryModal(asLibraryId(parseInt(libraryId, 10))),
     [openRenameLibraryModal],
   );
 
   const handleDeleteLibraryClick = useCallback(
-    (libraryId: string) => openDeleteLibraryModal(parseInt(libraryId, 10)),
+    (libraryId: string) => openDeleteLibraryModal(asLibraryId(parseInt(libraryId, 10))),
     [openDeleteLibraryModal],
   );
 

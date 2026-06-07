@@ -8,6 +8,8 @@
  * - useMiddleClickInsert: middle click insert guard logic
  */
 
+import { asContentId, asLibraryId } from "../types";
+import type { Content, ContentId } from "../types";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook } from "./testUtils";
 import { handleNavigationKey, KEY_TO_DIRECTION } from "../hooks/useContentListActions/useKeyboardNavigation";
@@ -166,8 +168,8 @@ describe("KEY_TO_DIRECTION", () => {
 describe("useStarActions", () => {
   const mockPersistPositionsByLibrary = vi.fn();
 
-  const content1 = createContent({ id: 1, is_starred: false, position: 0 });
-  const content2 = createContent({ id: 2, is_starred: true, position: 1 });
+  const content1 = createContent({ id: asContentId(1), is_starred: false, position: 0 });
+  const content2 = createContent({ id: asContentId(2), is_starred: true, position: 1 });
   const contentById = new Map([
     [1, content1],
     [2, content2],
@@ -178,7 +180,7 @@ describe("useStarActions", () => {
     mockPersistPositionsByLibrary.mockResolvedValue(undefined);
     mockInvoke.mockImplementation((cmd: string) => {
       if (cmd === "update_content_starred")
-        return Promise.resolve(createContent({ id: 1, is_starred: true, position: 0 }));
+        return Promise.resolve(createContent({ id: asContentId(1), is_starred: true, position: 0 }));
       return Promise.resolve({});
     });
   });
@@ -190,8 +192,8 @@ describe("useStarActions", () => {
         useStarActions({
           scope: "content-list",
           contentById,
-          orderedSelectedContentIdsRef: { current: [] } as React.RefObject<number[]>,
-          orderedVisibleContentIdsRef: { current: [1, 2] } as React.RefObject<number[]>,
+          orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
+          orderedVisibleContentIdsRef: { current: [asContentId(1), asContentId(2)] } as React.RefObject<ContentId[]>,
           persistPositionsByLibrary: mockPersistPositionsByLibrary,
         }),
       { wrapper },
@@ -208,8 +210,8 @@ describe("useStarActions", () => {
         useStarActions({
           scope: "content-list",
           contentById,
-          orderedSelectedContentIdsRef: { current: [] } as React.RefObject<number[]>,
-          orderedVisibleContentIdsRef: { current: [1, 2] } as React.RefObject<number[]>,
+          orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
+          orderedVisibleContentIdsRef: { current: [asContentId(1), asContentId(2)] } as React.RefObject<ContentId[]>,
           persistPositionsByLibrary: mockPersistPositionsByLibrary,
         }),
       { wrapper },
@@ -226,8 +228,8 @@ describe("useStarActions", () => {
         useStarActions({
           scope: "content-list",
           contentById,
-          orderedSelectedContentIdsRef: { current: [] } as React.RefObject<number[]>,
-          orderedVisibleContentIdsRef: { current: [1, 2] } as React.RefObject<number[]>,
+          orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
+          orderedVisibleContentIdsRef: { current: [asContentId(1), asContentId(2)] } as React.RefObject<ContentId[]>,
           persistPositionsByLibrary: mockPersistPositionsByLibrary,
         }),
       { wrapper },
@@ -245,8 +247,8 @@ describe("useSwapActions", () => {
   const mockPersistPositions = vi.fn();
   const mockPersistPositionsByLibrary = vi.fn();
 
-  const content1 = createContent({ id: 1, position: 0 });
-  const content2 = createContent({ id: 2, position: 1 });
+  const content1 = createContent({ id: asContentId(1), position: 0 });
+  const content2 = createContent({ id: asContentId(2), position: 1 });
   const contentById = new Map([
     [1, content1],
     [2, content2],
@@ -264,7 +266,7 @@ describe("useSwapActions", () => {
       useSwapActions({
         scope: "content-list",
         contentById,
-        libraryId: 1,
+        libraryId: asLibraryId(1),
         orderedSelectedContentIds: [],
         resolveSwapSourceLibraryId: () => 1,
         persistPositions: mockPersistPositions,
@@ -281,7 +283,7 @@ describe("useSwapActions", () => {
       useSwapActions({
         scope: "content-list",
         contentById,
-        libraryId: 1,
+        libraryId: asLibraryId(1),
         orderedSelectedContentIds: [],
         resolveSwapSourceLibraryId: () => 1,
         persistPositions: mockPersistPositions,
@@ -302,7 +304,7 @@ describe("useSwapActions", () => {
       useSwapActions({
         scope: "content-list",
         contentById,
-        libraryId: 1,
+        libraryId: asLibraryId(1),
         orderedSelectedContentIds: [],
         resolveSwapSourceLibraryId: () => 1,
         persistPositions: mockPersistPositions,
@@ -327,7 +329,7 @@ describe("useSwapActions", () => {
       useSwapActions({
         scope: "content-list",
         contentById,
-        libraryId: 1,
+        libraryId: asLibraryId(1),
         orderedSelectedContentIds: [1, 2],
         resolveSwapSourceLibraryId: () => 1,
         persistPositions: mockPersistPositions,
@@ -348,7 +350,7 @@ describe("useSwapActions", () => {
 // ============================================================
 
 describe("useMiddleClickInsert", () => {
-  const content1 = createContent({ id: 1 });
+  const content1 = createContent({ id: asContentId(1) });
   const contentById = new Map([[1, content1]]);
 
   beforeEach(() => {
@@ -361,11 +363,11 @@ describe("useMiddleClickInsert", () => {
       useMiddleClickInsert({
         scope: "content-list",
         contentById,
-        contentByIdRef: { current: contentById } as React.RefObject<Map<number, Content>>,
+        contentByIdRef: { current: contentById } as React.RefObject<Map<ContentId, Content>>,
         inputMode: "normal",
         inputModeRef: { current: "normal" } as React.RefObject<string>,
         orderedSelectedContentIds: [],
-        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<number[]>,
+        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
         filterInteractiveMiddleClick: false,
       }),
     );
@@ -386,11 +388,11 @@ describe("useMiddleClickInsert", () => {
       useMiddleClickInsert({
         scope: "content-list",
         contentById,
-        contentByIdRef: { current: contentById } as React.RefObject<Map<number, Content>>,
+        contentByIdRef: { current: contentById } as React.RefObject<Map<ContentId, Content>>,
         inputMode: "insert",
         inputModeRef: { current: "insert" } as React.RefObject<string>,
         orderedSelectedContentIds: [],
-        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<number[]>,
+        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
         filterInteractiveMiddleClick: false,
       }),
     );
@@ -411,11 +413,11 @@ describe("useMiddleClickInsert", () => {
       useMiddleClickInsert({
         scope: "content-list",
         contentById,
-        contentByIdRef: { current: contentById } as React.RefObject<Map<number, Content>>,
+        contentByIdRef: { current: contentById } as React.RefObject<Map<ContentId, Content>>,
         inputMode: "normal",
         inputModeRef: { current: "normal" } as React.RefObject<string>,
         orderedSelectedContentIds: [],
-        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<number[]>,
+        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
         filterInteractiveMiddleClick: false,
       }),
     );
@@ -436,11 +438,11 @@ describe("useMiddleClickInsert", () => {
       useMiddleClickInsert({
         scope: "content-list",
         contentById,
-        contentByIdRef: { current: contentById } as React.RefObject<Map<number, Content>>,
+        contentByIdRef: { current: contentById } as React.RefObject<Map<ContentId, Content>>,
         inputMode: "normal",
         inputModeRef: { current: "normal" } as React.RefObject<string>,
         orderedSelectedContentIds: [],
-        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<number[]>,
+        orderedSelectedContentIdsRef: { current: [] } as React.RefObject<ContentId[]>,
         filterInteractiveMiddleClick: true,
       }),
     );

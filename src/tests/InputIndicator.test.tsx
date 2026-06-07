@@ -1,3 +1,4 @@
+import {asContentId, asLibraryId, Content} from "../types";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "./testUtils";
 import { InputIndicator } from "../components/InputIndicator";
@@ -44,7 +45,7 @@ describe("InputIndicator", () => {
 
   it("renders content preview with the same titled surface layout as combo preview", () => {
     const matchedContent = createContent({
-      rapid_id: 12,
+      rapid_id: asContentId(12),
       text_value: "Alpha preview text",
       created_at: 0,
       updated_at: 0,

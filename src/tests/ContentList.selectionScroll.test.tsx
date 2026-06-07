@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, waitFor } from "./testUtils";
@@ -290,19 +291,19 @@ describe("ContentList selected-row auto scroll", () => {
     mockState.clientHeight = TEXT_ROW_HEIGHT * 3;
 
     const contents = [
-      createContent({ id: 1, position: 0 }),
-      createContent({ id: 2, position: 1 }),
-      createContent({ id: 3, position: 2 }),
+      createContent({ id: asContentId(1), position: 0 }),
+      createContent({ id: asContentId(2), position: 1 }),
+      createContent({ id: asContentId(3), position: 2 }),
     ];
 
-    const { rerender } = render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
+    const { rerender } = render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={mockState.clientHeight} />);
 
     expect(mockState.scrollToRowMock).not.toHaveBeenCalled();
 
     rerender(
       <ContentList
         contents={contents.map((content) => ({ ...content, updated_at: content.updated_at + 1 }))}
-        libraryId={1}
+        libraryId={asLibraryId(1)}
         height={mockState.clientHeight}
       />,
     );
@@ -315,13 +316,13 @@ describe("ContentList selected-row auto scroll", () => {
     mockState.clientHeight = TEXT_ROW_HEIGHT * 2;
 
     const initialContents = [
-      createContent({ id: 1, position: 0 }),
-      createContent({ id: 2, position: 1 }),
-      createContent({ id: 3, position: 2 }),
+      createContent({ id: asContentId(1), position: 0 }),
+      createContent({ id: asContentId(2), position: 1 }),
+      createContent({ id: asContentId(3), position: 2 }),
     ];
 
     const { rerender } = render(
-      <ContentList contents={initialContents} libraryId={1} height={mockState.clientHeight} />,
+      <ContentList contents={initialContents} libraryId={asLibraryId(1)} height={mockState.clientHeight} />,
     );
 
     expect(mockState.scrollToRowMock).not.toHaveBeenCalled();
@@ -329,11 +330,11 @@ describe("ContentList selected-row auto scroll", () => {
     rerender(
       <ContentList
         contents={[
-          createContent({ id: 1, position: 0 }),
-          createContent({ id: 3, position: 1 }),
-          createContent({ id: 2, position: 2 }),
+          createContent({ id: asContentId(1), position: 0 }),
+          createContent({ id: asContentId(3), position: 1 }),
+          createContent({ id: asContentId(2), position: 2 }),
         ]}
-        libraryId={1}
+        libraryId={asLibraryId(1)}
         height={mockState.clientHeight}
       />,
     );
@@ -348,11 +349,11 @@ describe("ContentList selected-row auto scroll", () => {
     render(
       <ContentList
         contents={[
-          createContent({ id: 1, position: 0 }),
-          createContent({ id: 2, position: 1 }),
-          createContent({ id: 3, position: 2, content_type: "image", image_path: "preview.png", text_value: null }),
+          createContent({ id: asContentId(1), position: 0 }),
+          createContent({ id: asContentId(2), position: 1 }),
+          createContent({ id: asContentId(3), position: 2, content_type: "image", image_path: "preview.png", text_value: null }),
         ]}
-        libraryId={1}
+        libraryId={asLibraryId(1)}
         height={mockState.clientHeight}
       />,
     );
@@ -370,11 +371,11 @@ describe("ContentList selected-row auto scroll", () => {
     render(
       <ContentList
         contents={[
-          createContent({ id: 1, position: 0 }),
-          createContent({ id: 2, position: 1 }),
-          createContent({ id: 3, position: 2 }),
+          createContent({ id: asContentId(1), position: 0 }),
+          createContent({ id: asContentId(2), position: 1 }),
+          createContent({ id: asContentId(3), position: 2 }),
         ]}
-        libraryId={1}
+        libraryId={asLibraryId(1)}
         height={mockState.clientHeight}
       />,
     );
@@ -403,7 +404,7 @@ describe("ContentList selected-row auto scroll", () => {
       setRenderRange({ start, stop });
     };
 
-    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
+    render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={mockState.clientHeight} />);
 
     await waitFor(() => {
       expect(mockState.scrollToRowMock).toHaveBeenCalledWith({ index: 10, align: "end", behavior: "auto" });
@@ -427,7 +428,7 @@ describe("ContentList selected-row auto scroll", () => {
       setRenderRange({ start, stop });
     };
 
-    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
+    render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={mockState.clientHeight} />);
 
     await waitFor(() => {
       expect(mockState.scrollToRowMock).toHaveBeenCalledWith({ index: 9, align: "start", behavior: "auto" });
@@ -457,7 +458,7 @@ describe("ContentList selected-row auto scroll", () => {
       setRenderRange({ start: 9, stop: 11 });
     };
 
-    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
+    render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={mockState.clientHeight} />);
 
     await waitFor(() => {
       expect(mockState.scrollToRowMock).toHaveBeenCalledTimes(2);
@@ -488,7 +489,7 @@ describe("ContentList selected-row auto scroll", () => {
       setRenderRange({ start, stop });
     };
 
-    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
+    render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={mockState.clientHeight} />);
 
     await waitFor(() => {
       expect(mockState.scrollToRowMock).toHaveBeenCalledWith({
@@ -526,7 +527,7 @@ describe("ContentList selected-row auto scroll", () => {
       setRenderRange({ start, stop });
     };
 
-    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
+    render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={mockState.clientHeight} />);
 
     mockState.rowRects.set(pageDownTargetContentId, createDomRect(TEXT_ROW_HEIGHT, TEXT_ROW_HEIGHT + 28));
 
@@ -557,7 +558,7 @@ describe("ContentList selected-row auto scroll", () => {
     mockState.containerRect = createDomRect(0, mockState.clientHeight);
     mockState.initialRenderRange = { start: totalItems - 3, stop: totalItems - 1 };
 
-    render(<ContentList contents={contents} libraryId={1} height={mockState.clientHeight} />);
+    render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={mockState.clientHeight} />);
 
     expect(mockState.scrollToRowMock).toHaveBeenCalledWith({ index: totalItems - 1, align: "auto", behavior: "auto" });
 

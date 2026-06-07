@@ -21,7 +21,7 @@
 import { useCallback, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
-import { Content } from "../../types";
+import { Content, ContentId, LibraryId } from "../../types";
 import { useContentDataStore } from "../../store/useContentDataStore";
 import { playSound } from "../../utils/sound";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
@@ -35,8 +35,8 @@ import {
 export interface UseStarActionsInput {
   scope: "content-list" | "search-results";
   contentById: Map<number, Content>;
-  orderedSelectedContentIdsRef: React.RefObject<number[]>;
-  orderedVisibleContentIdsRef: React.RefObject<number[]>;
+  orderedSelectedContentIdsRef: React.RefObject<ContentId[]>;
+  orderedVisibleContentIdsRef: React.RefObject<ContentId[]>;
   orderStarToggleUpdates?: (contents: Content[]) => Content[];
   persistPositionsByLibrary: (changes: Map<number, Array<{ id: number; position: number }>>) => Promise<void>;
 }
@@ -44,7 +44,7 @@ export interface UseStarActionsInput {
 export interface UseStarActionsReturn {
   handleToggleStar: (contentId: number, e: React.MouseEvent, contentIds?: number[]) => Promise<void>;
   resolveStarActionLabel: (contentIds: number[]) => string;
-  updatingStarIds: Set<number>;
+  updatingStarIds: Set<ContentId>;
 }
 
 export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn {
@@ -57,7 +57,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
     persistPositionsByLibrary,
   } = input;
   const { t } = useI18n();
-  const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
+  const [updatingStarIds, setUpdatingStarIds] = useState<Set<ContentId>>(new Set());
 
   const resolveStarActionLabel = useCallback(
     (contentIds: number[]) => {
@@ -71,7 +71,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
   );
 
   const handleToggleStar = useCallback(
-    async (contentId: number, e: React.MouseEvent, contentIds?: number[]) => {
+    async (contentId: ContentId, e: React.MouseEvent, contentIds?: ContentId[]) => {
       e.stopPropagation();
 
       const targetContentIds = orderStarToggleTargetContentIds(
@@ -114,7 +114,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         return;
       }
 
-      const refreshAffectedLibraries = async (libraryIds: number[]) => {
+      const refreshAffectedLibraries = async (libraryIds: LibraryId[]) => {
         if (libraryIds.length === 0) {
           return false;
         }
@@ -150,7 +150,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
           targetContents.map((content) => content.id),
         );
         const affectedLibraryIds = [...new Set(updatedContents.map((content) => content.library_id))];
-        const changedPositionsByLibrary = new Map<number, Array<{ id: number; position: number }>>();
+        const changedPositionsByLibrary = new Map<LibraryId, Array<{ id: ContentId; position: number }>>();
 
         for (const affectedLibraryId of affectedLibraryIds) {
           const currentLibraryContents = currentContents.filter((item) => item.library_id === affectedLibraryId);

@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
@@ -8,7 +9,7 @@ import { createContent } from "./helpers/contentFactory";
 const closeEditContentModal = vi.fn();
 const updateContent = vi.fn();
 
-const baseContent = createContent({ id: 7, text_value: "hello", position: 7 });
+const baseContent = createContent({ id: asContentId(7), text_value: "hello", position: 7 });
 
 const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
 
@@ -88,7 +89,7 @@ describe("EditContentModal Rapid ID field", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 99 } });
+      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(7), rapid_id: asContentId(99) } });
     });
   });
 
@@ -246,7 +247,7 @@ describe("EditContentModal Rapid ID field", () => {
 
     expect(invoke).not.toHaveBeenCalledWith(
       "update_content_rapid_id",
-      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 9007199254740992 }) }),
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: asContentId(9007199254740992) }) }),
     );
   });
 
@@ -272,7 +273,7 @@ describe("EditContentModal Rapid ID field", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 9007199254740991 } });
+      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(7), rapid_id: asContentId(9007199254740991) } });
     });
   });
 
@@ -283,7 +284,7 @@ describe("EditContentModal Rapid ID field", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 1 } });
+      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(7), rapid_id: asContentId(1) } });
     });
   });
 
@@ -346,7 +347,7 @@ describe("EditContentModal Rapid ID field", () => {
 
     expect(invoke).not.toHaveBeenCalledWith(
       "update_content_rapid_id",
-      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 9007199254740992 }) }),
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: asContentId(9007199254740992) }) }),
     );
   });
 
@@ -365,7 +366,7 @@ describe("EditContentModal Rapid ID field", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 7, rapid_id: 9007199254740991 } });
+      expect(invoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(7), rapid_id: asContentId(9007199254740991) } });
     });
   });
 
@@ -595,7 +596,7 @@ describe("EditContentModal Rapid ID field", () => {
         expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
       });
 
-      expect(updateContent).toHaveBeenCalledWith(7, expect.objectContaining({ rapid_id: 99 }));
+      expect(updateContent).toHaveBeenCalledWith(7, expect.objectContaining({ rapid_id: asContentId(99) }));
     });
 
     it("does not call update_content_rapid_id on save when non-premium in browser mode", async () => {

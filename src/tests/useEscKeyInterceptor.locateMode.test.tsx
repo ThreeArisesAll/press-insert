@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act } from "./testUtils";
 import { useEscKeyInterceptor } from "../hooks/useEscKeyInterceptor";
@@ -330,9 +331,9 @@ describe("useEscKeyInterceptor combo mode passthrough", () => {
     useComboStore
       .getState()
       .addSelectedId(1, {
-        id: 1,
-        rapid_id: 1,
-        library_id: 1,
+        id: asContentId(1),
+        rapid_id: asContentId(1),
+        library_id: asLibraryId(1),
         content_type: "text",
         text_value: "Test",
         image_path: null,
@@ -371,9 +372,9 @@ describe("useEscKeyInterceptor combo mode passthrough", () => {
     useComboStore
       .getState()
       .addSelectedId(1, {
-        id: 1,
-        rapid_id: 1,
-        library_id: 1,
+        id: asContentId(1),
+        rapid_id: asContentId(1),
+        library_id: asLibraryId(1),
         content_type: "text",
         text_value: "Test",
         image_path: null,

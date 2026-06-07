@@ -1,0 +1,299 @@
+//! Windows foreground-window tracking (Win32 HWND).
+#![cfg(windows)]
+
+use crate::insert_session::ForegroundWindowInfo;
+use crate::shortcut::types::FocusAnchorRect;
+
+fn parse_window_handle_to_hwnd(
+    window_handle: &str,
+) -> Result<windows::Win32::Foundation::HWND, String> {
+    let hwnd_value = usize::from_str_radix(window_handle.trim_start_matches("0x"), 16)
+        .map_err(|e| format!("Failed to parse window handle: {}", e))?;
+    Ok(windows::Win32::Foundation::HWND(hwnd_value as *mut _))
+}
+
+pub(crate) fn get_focus_anchor_rect_from_handle(window_handle: &str) -> Option<FocusAnchorRect> {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+
+    let hwnd = parse_window_handle_to_hwnd(window_handle).ok()?;
+    if hwnd.is_invalid() {
+        return None;
+    }
+
+    let mut rect = RECT::default();
+    unsafe {
+        if GetWindowRect(hwnd, &mut rect).is_err() {
+            return None;
+        }
+    }
+
+    let width = rect.right - rect.left;
+    let height = rect.bottom - rect.top;
+    if width <= 0 || height <= 0 {
+        return None;
+    }
+
+    Some(FocusAnchorRect {
+        x: rect.left,
+        y: rect.top,
+        width,
+        height,
+    })
+}
+
+pub(crate) fn get_monitor_work_area_from_handle(window_handle: &str) -> Option<FocusAnchorRect> {
+    use windows::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
+
+    let hwnd = parse_window_handle_to_hwnd(window_handle).ok()?;
+    if hwnd.is_invalid() {
+        return None;
+    }
+
+    unsafe {
+        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if monitor.is_invalid() {
+            return None;
+        }
+
+        let mut monitor_info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+
+        if !GetMonitorInfoW(monitor, &mut monitor_info as *mut MONITORINFO).as_bool() {
+            return None;
+        }
+
+        let width = monitor_info.rcWork.right - monitor_info.rcWork.left;
+        let height = monitor_info.rcWork.bottom - monitor_info.rcWork.top;
+        if width <= 0 || height <= 0 {
+            return None;
+        }
+
+        Some(FocusAnchorRect {
+            x: monitor_info.rcWork.left,
+            y: monitor_info.rcWork.top,
+            width,
+            height,
+        })
+    }
+}
+
+fn get_gui_thread_focus_handle(thread_id: u32) -> Option<String> {
+    use windows::Win32::UI::WindowsAndMessaging::{GetGUIThreadInfo, GUITHREADINFO};
+
+    if thread_id == 0 {
+        return None;
+    }
+
+    let mut gui_info = GUITHREADINFO {
+        cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
+        ..Default::default()
+    };
+
+    unsafe {
+        if GetGUIThreadInfo(thread_id, &mut gui_info).is_err() {
+            return None;
+        }
+
+        if gui_info.hwndFocus.is_invalid() {
+            None
+        } else {
+            Some(format!("{:p}", gui_info.hwndFocus.0))
+        }
+    }
+}
+
+pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
+    };
+
+    unsafe {
+        let hwnd = GetForegroundWindow();
+
+        if hwnd.is_invalid() {
+            return ForegroundWindowInfo {
+                window_title: None,
+                process_name: None,
+                window_handle: None,
+                focus_handle: None,
+            };
+        }
+
+        let mut title_buffer: [u16; 512] = [0; 512];
+        let len = GetWindowTextW(hwnd, &mut title_buffer);
+        let window_title = if len > 0 {
+            let title_string = OsString::from_wide(&title_buffer[..len as usize]);
+            Some(title_string.to_string_lossy().to_string())
+        } else {
+            None
+        };
+
+        let mut process_id: u32 = 0;
+        let thread_id = GetWindowThreadProcessId(hwnd, Some(&mut process_id as *mut u32));
+        let focus_handle = get_gui_thread_focus_handle(thread_id);
+
+        ForegroundWindowInfo {
+            window_title,
+            process_name: Some(format!("PID: {}", process_id)),
+            window_handle: Some(format!("{:p}", hwnd.0)),
+            focus_handle,
+        }
+    }
+}
+
+pub fn restore_focus_to_previous_window(
+    window_handle: &str,
+    focus_handle: Option<&str>,
+) -> Result<(), String> {
+    use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+    use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, SetForegroundWindow,
+        ShowWindow, SW_SHOW,
+    };
+
+    let target_hwnd = parse_window_handle_to_hwnd(window_handle)?;
+    let target_focus_hwnd = focus_handle
+        .and_then(|handle| parse_window_handle_to_hwnd(handle).ok())
+        .filter(|handle| !handle.is_invalid());
+
+    unsafe {
+        let current_hwnd = GetForegroundWindow();
+        let foreground_thread = GetWindowThreadProcessId(current_hwnd, None);
+        let target_thread = GetWindowThreadProcessId(target_hwnd, None);
+        let caller_thread = GetCurrentThreadId();
+
+        eprintln!(
+            "[restore_focus] Caller thread: {}, Foreground thread: {}, Target thread: {}",
+            caller_thread, foreground_thread, target_thread
+        );
+
+        let mut attached_pairs: Vec<(u32, u32)> = Vec::with_capacity(2);
+        let mut attach_pair = |a: u32, b: u32| {
+            if a == b {
+                return;
+            }
+            if attached_pairs.iter().any(|(x, y)| *x == a && *y == b) {
+                return;
+            }
+
+            let attach_result = AttachThreadInput(a, b, true);
+            eprintln!(
+                "[restore_focus] AttachThreadInput({}, {}, true) result: {:?}",
+                a, b, attach_result
+            );
+            attached_pairs.push((a, b));
+        };
+
+        attach_pair(caller_thread, foreground_thread);
+        attach_pair(caller_thread, target_thread);
+
+        if let Some(focus_hwnd) = target_focus_hwnd {
+            let previous_focus = SetFocus(focus_hwnd);
+            eprintln!(
+                "[restore_focus] Pre-foreground SetFocus target={:?}, previous={:?}",
+                focus_hwnd, previous_focus
+            );
+        }
+
+        let _ = BringWindowToTop(target_hwnd);
+        let _ = ShowWindow(target_hwnd, SW_SHOW);
+        let result = SetForegroundWindow(target_hwnd);
+        eprintln!("[restore_focus] SetForegroundWindow result: {:?}", result);
+
+        if let Some(focus_hwnd) = target_focus_hwnd {
+            let previous_focus = SetFocus(focus_hwnd);
+            eprintln!(
+                "[restore_focus] Post-foreground SetFocus target={:?}, previous={:?}",
+                focus_hwnd, previous_focus
+            );
+        }
+
+        for (a, b) in attached_pairs.into_iter().rev() {
+            let detach_result = AttachThreadInput(a, b, false);
+            eprintln!(
+                "[restore_focus] AttachThreadInput({}, {}, false) result: {:?}",
+                a, b, detach_result
+            );
+        }
+
+        if !result.as_bool() {
+            eprintln!(
+                "[restore_focus] Warning: SetForegroundWindow returned false, but continuing anyway"
+            );
+        }
+
+        eprintln!(
+            "[restore_focus] Attempted to restore focus to window: {}",
+            window_handle
+        );
+        Ok(())
+    }
+}
+
+pub(crate) fn has_previous_window_focus(state: &crate::insert_session::ShortcutGlobalState) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+
+    let previous_window = match state.previous_window.lock() {
+        Ok(guard) => guard.clone(),
+        Err(e) => {
+            eprintln!("Failed to lock previous_window: {}", e);
+            return false;
+        }
+    };
+    let Some(previous_handle) = previous_window
+        .and_then(|window| window.window_handle)
+        .and_then(|window_handle| parse_window_handle_to_hwnd(&window_handle).ok())
+    else {
+        return false;
+    };
+
+    unsafe { GetForegroundWindow() == previous_handle }
+}
+
+pub(crate) fn is_focus_confirmation_supported(
+    state: &crate::insert_session::ShortcutGlobalState,
+) -> bool {
+    crate::insert_session::previous_window_has_strong_target(state).unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
+
+    #[test]
+    fn app_window_detected_by_matching_pid() {
+        let info = ForegroundWindowInfo {
+            window_title: Some("Some Other Title".to_string()),
+            process_name: Some(format!("PID: {}", std::process::id())),
+            window_handle: None,
+            focus_handle: None,
+        };
+        assert!(
+            crate::shortcut::foreground::is_foreground_window_owned_by_app(&info),
+            "matching PID should detect app window even without title match"
+        );
+    }
+
+    #[test]
+    fn different_pid_not_detected_as_app() {
+        let info = ForegroundWindowInfo {
+            window_title: Some("Some Other Title".to_string()),
+            process_name: Some("PID: 99999999".to_string()),
+            window_handle: None,
+            focus_handle: None,
+        };
+        assert!(
+            !crate::shortcut::foreground::is_foreground_window_owned_by_app(&info),
+            "different PID without title match should not be detected as app"
+        );
+    }
+}

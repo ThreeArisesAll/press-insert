@@ -1,3 +1,4 @@
+import { asContentId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   // Clipboard
@@ -225,7 +226,7 @@ describe("tauri API shortcut and insert operations", () => {
 
       const result = await copyAndPasteContent(42);
 
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 42 });
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(42) });
       expect(result.success).toBe(true);
     });
 
@@ -235,7 +236,7 @@ describe("tauri API shortcut and insert operations", () => {
       await copyAndPasteContent(42, { name: "Alice", date: "2024-01-01" });
 
       expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", {
-        contentId: 42,
+        contentId: asContentId(42),
         templateValues: { name: "Alice", date: "2024-01-01" },
       });
     });
@@ -246,7 +247,7 @@ describe("tauri API shortcut and insert operations", () => {
       await copyAndPasteContent(42, {});
 
       // Empty object — no keys, so should call without templateValues
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 42 });
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(42) });
     });
 
     it("throws on failure", async () => {

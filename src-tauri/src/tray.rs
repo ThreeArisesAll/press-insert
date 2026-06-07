@@ -200,7 +200,7 @@ fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent, _app_handle
             }
         }
         MENU_ITEM_QUIT => {
-            crate::window::set_quitting();
+            crate::window::set_quitting(app);
             #[cfg(target_os = "macos")]
             {
                 // Defer NSApp.terminate() to the next run-loop iteration to avoid

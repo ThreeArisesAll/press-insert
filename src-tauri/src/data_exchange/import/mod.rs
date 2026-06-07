@@ -7,7 +7,7 @@ use tauri::AppHandle;
 use crate::database::ContentType;
 
 use super::{
-    db::open_db_connection, events::emit_progress, export::build_content_fingerprint,
+    events::emit_progress, export::build_content_fingerprint,
     ContentMediaPaths, ExistingFingerprintRecord, FileHashCache, ImportCounters, ImportMode,
     InsertContentRowMeta, NormalizedContent, NormalizedImage, NormalizedPayload, PayloadStats,
     IMPORT_IMAGE_FULL_SWEEP_THRESHOLD,
@@ -137,7 +137,8 @@ pub(in crate::data_exchange) fn run_import(
     mode: ImportMode,
     stats: &PayloadStats,
 ) -> Result<ImportCounters, String> {
-    let conn = open_db_connection(app_handle)?;
+    crate::database::with_database(app_handle, |db| {
+        let conn = db.conn();
     let tx = conn
         .unchecked_transaction()
         .context("Failed to start import transaction")?;
@@ -457,9 +458,9 @@ pub(in crate::data_exchange) fn run_import(
     let should_full_sweep = matches!(mode, ImportMode::Overwrite)
         || stale_image_candidates.len() > IMPORT_IMAGE_FULL_SWEEP_THRESHOLD;
     let cleanup_result = if should_full_sweep {
-        cleanup_unreferenced_imported_images(app_handle, &conn)
+        cleanup_unreferenced_imported_images(app_handle, conn)
     } else {
-        cleanup_candidate_imported_images(app_handle, &conn, &stale_image_candidates)
+        cleanup_candidate_imported_images(app_handle, conn, &stale_image_candidates)
     };
     if let Err(error) = cleanup_result {
         eprintln!(
@@ -469,4 +470,5 @@ pub(in crate::data_exchange) fn run_import(
     }
 
     Ok(counters)
+    })
 }

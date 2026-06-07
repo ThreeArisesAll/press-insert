@@ -18,7 +18,7 @@
  * @returns {@link UseKeyboardNavigationReturn}
  */
 import { useCallback } from "react";
-import { Content } from "../../types";
+import { Content, ContentId, LibraryId } from "../../types";
 import { useModalStore } from "../../store/useModalStore";
 import { useContentDataStore } from "../../store/useContentDataStore";
 import { useContentUiStore } from "../../store/useContentStore";
@@ -78,12 +78,12 @@ function handleNavigationKey(event: KeyboardEvent, navigate: NavigateCallback, d
 export interface UseKeyboardNavigationInput {
   contents: Content[];
   scope: "content-list" | "search-results";
-  swapSourceContentIds: number[];
-  setSwapSourceContentIds: React.Dispatch<React.SetStateAction<number[]>>;
+  swapSourceContentIds: ContentId[];
+  setSwapSourceContentIds: React.Dispatch<React.SetStateAction<ContentId[]>>;
   navigateSelection?: (direction: NavigationDirection, shiftKey: boolean) => void;
   onSelectResult?: (content: Content, modifiers: { ctrlKey: boolean; shiftKey: boolean }) => void;
-  contentIdToIndex?: Map<number, number>;
-  selectedContentId?: number | null;
+  contentIdToIndex?: Map<ContentId, number>;
+  selectedContentId?: ContentId | null;
 }
 
 export interface UseKeyboardNavigationReturn {

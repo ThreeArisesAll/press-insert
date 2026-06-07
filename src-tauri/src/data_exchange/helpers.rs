@@ -3,11 +3,12 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
-use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::sync::{Mutex, MutexGuard};
 
 use super::types::MissingImagePolicy;
 
-static DATA_TRANSFER_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+/// Global mutex to serialize data transfer operations.
+static DATA_TRANSFER_LOCK: Mutex<()> = Mutex::new(());
 
 /// Cache for file hashes to avoid repeated disk reads and hash computations.
 ///
@@ -33,7 +34,7 @@ impl FileHashCache {
 }
 
 pub(super) fn data_transfer_lock() -> &'static Mutex<()> {
-    DATA_TRANSFER_LOCK.get_or_init(|| Mutex::new(()))
+    &DATA_TRANSFER_LOCK
 }
 
 pub(super) fn acquire_data_transfer_lock() -> Result<MutexGuard<'static, ()>, String> {

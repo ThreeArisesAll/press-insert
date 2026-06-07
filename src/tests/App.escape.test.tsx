@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo } from "react";
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as tauriApi from "../api";
+import {asLibraryId, asContentId, Content} from "../types";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
@@ -22,6 +23,27 @@ import { SettingsCenterModal } from "../components/modals";
 import { CreateContentButton } from "../components/CreateContentButton";
 import { createLibrary } from "./helpers/contentFactory";
 import App from "../App";
+import type { AiEngineConfig } from "../types/ai";
+
+const aiEngineConfig: AiEngineConfig = {
+  version: 1,
+  providers: [],
+  bindings: {
+    translation: { instance_id: null },
+    writing_improve: { instance_id: null },
+    prompt_optimize: { instance_id: null },
+    tiktok_script: { instance_id: null },
+    x_post: { instance_id: null },
+  },
+  function_params: {
+    translation: { target_languages_priority: ["en", "zh-CN", "ja"], system_prompt_override: null },
+    writing_improve: { tone: "friendly", system_prompt_override: null },
+    prompt_optimize: { output_format: "structured", system_prompt_override: null },
+    tiktok_script: { duration: "30s", tone: "engaging", system_prompt_override: null },
+    x_post: { tone: "engaging", max_length: "280", system_prompt_override: null },
+  },
+  custom_functions: [],
+};
 
 let globalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
 let capturedLibraryListProps: Record<string, unknown> | null = null;
@@ -382,7 +404,7 @@ function MockAppShell() {
           : (currentIndex - 1 + stateLibraries.length) % stateLibraries.length;
 
         const nextLibraryId = stateLibraries[newIndex].id;
-        libraryState.setSelectedLibraryId(nextLibraryId);
+        libraryState.setSelectedLibraryId(asLibraryId(nextLibraryId));
         clearContentSelectionInStores();
       }
     },
@@ -400,20 +422,35 @@ function MockAppShell() {
     return [...clipboardLibs, ...customLibs].map((l: any) => ({
       id: l.id.toString(),
       name: l.name,
-      libraryType: l.library_type,
+      contentCount: 0,
+      isClipboardHistory: l.library_type === "clipboard",
     }));
   }, [libraries]);
 
   const handleSelectLibrary = (libraryId: string) => {
-    setSelectedLibraryId(parseInt(libraryId, 10));
+    setSelectedLibraryId(asLibraryId(parseInt(libraryId, 10)));
   };
 
   return (
     <div>
-      <NavBar onOpenSettings={openSettingsCenter} onLicenseClick={openLicenseManager} />
+      <NavBar
+        theme="light"
+        windowBehavior="normal"
+        autoAppendComboSpace={false}
+        contentItemTooltipEnabled={false}
+        soundEnabled={true}
+        isPro={false}
+        onThemeChange={() => {}}
+        onWindowBehaviorChange={() => {}}
+        onToggleAutoAppendComboSpace={() => {}}
+        onToggleContentItemTooltip={() => {}}
+        onToggleSoundEnabled={() => {}}
+        onUserGuideClick={() => {}}
+        onLicenseClick={openLicenseManager}
+        onOpenSettings={openSettingsCenter} />
       <LibraryList
         libraries={libraryListData}
-        selectedLibraryId={selectedLibraryId?.toString() || ""}
+        selectedLibraryId={selectedLibraryId?.toString() ?? ""}
         onSelectLibrary={handleSelectLibrary}
         onCreateLibrary={openCreateLibraryModal}
         onLibraryContextMenu={() => {}}
@@ -426,7 +463,14 @@ function MockAppShell() {
       />
       <div data-testid="content-list-area" className="z-0">
         {isSearchActive && (
-          <SearchResultsList results={sortedSearchResults} sortMode={searchResultsSortMode} onSelectResult={() => {}} />
+          <SearchResultsList
+            results={sortedSearchResults}
+            selectedContentId={null}
+            height={400}
+            showContentItemTooltip={false}
+            aiEngineConfig={aiEngineConfig}
+            sortMode={searchResultsSortMode}
+            onSelectResult={() => {}} />
         )}
       </div>
       <CreateContentButton isVisible={selectedLibraryId !== null} onCreateContent={openCreateContentModal} />
@@ -434,10 +478,28 @@ function MockAppShell() {
         <SettingsCenterModal
           isOpen={true}
           onClose={closeSettingsCenter}
-          onOpenLicenseManager={openLicenseManager}
-          onToggleLaunchAtStartup={() => {}}
+          autoAppendComboSpace={false}
+          onToggleAutoAppendComboSpace={() => {}}
           launchAtStartupEnabled={false}
-        />
+          isLaunchAtStartupAvailable={false}
+          onToggleLaunchAtStartup={() => {}}
+          windowBehavior="normal"
+          onWindowBehaviorChange={() => {}}
+          pasteHotkeyMode="ctrl-v"
+          onPasteHotkeyModeChange={() => {}}
+          contentItemTooltipEnabled={false}
+          onToggleContentItemTooltip={() => {}}
+          soundEnabled={true}
+          onToggleSoundEnabled={() => {}}
+          theme="light"
+          onThemeChange={() => {}}
+          onOpenImportExportWizard={() => {}}
+          onOpenUserGuide={() => {}}
+          onOpenLicenseManager={openLicenseManager}
+          isPro={false}
+          aiEngineConfig={aiEngineConfig}
+          onAiEngineConfigChange={() => {}}
+          onValidateAiProvider={() => Promise.resolve({ ok: true, latency_ms: null, error: null })} />
       )}
       {isLicenseManagerOpen && <LicenseManager onClose={closeLicenseManager} />}
     </div>
@@ -497,6 +559,7 @@ describe("App Escape handling", () => {
 
     act(() => {
       useModalStore.setState({
+        openModals: [],
         externalDialogOpenCount: 0,
         isSettingsCenterOpen: false,
         isUserGuideModalOpen: false,
@@ -520,7 +583,7 @@ describe("App Escape handling", () => {
       useUiPreferencesStore.setState({ theme: "light", windowBehavior: "always-on-top", autoAppendComboSpace: true });
       useLibraryStore.setState({ libraries: [], selectedLibraryId: null });
       useInputModeStore.setState({ inputMode: "normal", inputBuffer: "" });
-      useLicenseStore.setState({ isPro: false, license: null });
+      useLicenseStore.setState({ license: null });
       useComboStore.setState({ selectedIds: [] });
       useContentDataStore.setState({ contents: [], selectedContentId: null });
       useContentUiStore.setState({
@@ -600,13 +663,13 @@ describe("App Escape handling", () => {
     act(() => {
       useLibraryStore.setState({
         libraries: [
-          createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
-          createLibrary({ id: 2, name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
-          createLibrary({ id: 3, name: "Library 3", position: 2, created_at: 3, updated_at: 3 }),
+          createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
+          createLibrary({ id: asLibraryId(2), name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
+          createLibrary({ id: asLibraryId(3), name: "Library 3", position: 2, created_at: 3, updated_at: 3 }),
         ],
-        selectedLibraryId: 1,
+        selectedLibraryId: asLibraryId(1),
       });
-      useContentDataStore.setState({ selectedContentId: 42 });
+      useContentDataStore.setState({ selectedContentId: asContentId(42) });
     });
 
     render(<App />);
@@ -641,8 +704,8 @@ describe("App Escape handling", () => {
     act(() => {
       useLibraryStore.setState({
         libraries: [
-          createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
-          createLibrary({ id: 2, name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
+          createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
+          createLibrary({ id: asLibraryId(2), name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
         ],
         selectedLibraryId: null,
       });
@@ -676,20 +739,20 @@ describe("App Escape handling", () => {
     act(() => {
       useLibraryStore.setState({
         libraries: [
-          createLibrary({ id: 2, name: "Work", position: 1, created_at: 2, updated_at: 2 }),
+          createLibrary({ id: asLibraryId(2), name: "Work", position: 1, created_at: 2, updated_at: 2 }),
           createLibrary({
-            id: 1,
+            id: asLibraryId(1),
             name: "Clipboard History",
             library_type: "clipboard",
             position: 0,
             created_at: 1,
             updated_at: 1,
           }),
-          createLibrary({ id: 3, name: "Personal", position: 2, created_at: 3, updated_at: 3 }),
+          createLibrary({ id: asLibraryId(3), name: "Personal", position: 2, created_at: 3, updated_at: 3 }),
         ],
-        selectedLibraryId: 1,
+        selectedLibraryId: asLibraryId(1),
       });
-      useContentDataStore.setState({ selectedContentId: 99 });
+      useContentDataStore.setState({ selectedContentId: asContentId(99) });
     });
 
     render(<App />);
@@ -708,7 +771,7 @@ describe("App Escape handling", () => {
     expect(useContentDataStore.getState().selectedContentId).toBeNull();
 
     act(() => {
-      useLibraryStore.setState({ selectedLibraryId: 1 });
+      useLibraryStore.setState({ selectedLibraryId: asLibraryId(1) });
     });
 
     const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
@@ -722,8 +785,8 @@ describe("App Escape handling", () => {
   it("keeps floating Create Content button above content-list overlays via isolated stacking context", () => {
     act(() => {
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
-        selectedLibraryId: 1,
+        libraries: [createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
+        selectedLibraryId: asLibraryId(1),
       });
     });
 
@@ -743,9 +806,9 @@ describe("App Escape handling", () => {
 
   it("passes search results and selection callback into SearchResultsList", async () => {
     const searchResult = {
-      id: 77,
-      rapid_id: 77,
-      library_id: 2,
+      id: asContentId(77),
+      rapid_id: asContentId(77),
+      library_id: asLibraryId(2),
       content_type: "text",
       text_value: "Search hit",
       image_path: null,
@@ -780,10 +843,10 @@ describe("App Escape handling", () => {
     act(() => {
       useLibraryStore.setState({
         libraries: [
-          createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
-          createLibrary({ id: 2, name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
+          createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
+          createLibrary({ id: asLibraryId(2), name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
         ],
-        selectedLibraryId: 1,
+        selectedLibraryId: asLibraryId(1),
       });
       useContentDataStore.setState({ selectedContentId: null });
     });
@@ -803,9 +866,9 @@ describe("App Escape handling", () => {
 
   it("passes current-library-manual sort mode to SearchResultsList for current-scope searches", () => {
     const searchResult = {
-      id: 91,
-      rapid_id: 91,
-      library_id: 1,
+      id: asContentId(91),
+      rapid_id: asContentId(91),
+      library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Current search result",
       image_path: null,
@@ -839,8 +902,8 @@ describe("App Escape handling", () => {
 
     act(() => {
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
-        selectedLibraryId: 1,
+        libraries: [createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
+        selectedLibraryId: asLibraryId(1),
       });
       useContentDataStore.setState({ selectedContentId: null });
     });
@@ -858,9 +921,9 @@ describe("App Escape handling", () => {
 
   it("passes global-search-recent sort mode to SearchResultsList for global searches", () => {
     const searchResult = {
-      id: 92,
-      rapid_id: 92,
-      library_id: 2,
+      id: asContentId(92),
+      rapid_id: asContentId(92),
+      library_id: asLibraryId(2),
       content_type: "text",
       text_value: "Global search result",
       image_path: null,
@@ -895,10 +958,10 @@ describe("App Escape handling", () => {
     act(() => {
       useLibraryStore.setState({
         libraries: [
-          createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
-          createLibrary({ id: 2, name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
+          createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
+          createLibrary({ id: asLibraryId(2), name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
         ],
-        selectedLibraryId: 1,
+        selectedLibraryId: asLibraryId(1),
       });
       useContentDataStore.setState({ selectedContentId: null });
     });
@@ -916,9 +979,9 @@ describe("App Escape handling", () => {
 
   it("sorts search results by the active content sort mode and direction", () => {
     const resultA = {
-      id: 101,
-      rapid_id: 5,
-      library_id: 1,
+      id: asContentId(101),
+      rapid_id: asContentId(5),
+      library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Result A",
       image_path: null,
@@ -932,9 +995,9 @@ describe("App Escape handling", () => {
       updated_at: 10,
     };
     const resultB = {
-      id: 102,
-      rapid_id: 3,
-      library_id: 1,
+      id: asContentId(102),
+      rapid_id: asContentId(3),
+      library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Result B",
       image_path: null,
@@ -968,8 +1031,8 @@ describe("App Escape handling", () => {
 
     act(() => {
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
-        selectedLibraryId: 1,
+        libraries: [createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
+        selectedLibraryId: asLibraryId(1),
       });
       useUiPreferencesStore.setState({ contentSortMode: "rapid-id", contentSortDirection: "asc" });
       useContentDataStore.setState({ selectedContentId: null });
@@ -988,8 +1051,8 @@ describe("App Escape handling", () => {
 
   it("clears search multi-selection when switching back to the main list", () => {
     act(() => {
-      useSelectionStore.getState().toggleWithCtrl(77, "search-results");
-      useSelectionStore.getState().toggleWithCtrl(88, "search-results");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(77), "search-results");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(88), "search-results");
     });
 
     mockUseContentSearch.mockReturnValue({
@@ -1023,7 +1086,7 @@ describe("App Escape handling", () => {
 
   it("clears selected content on Escape when no modal is open", () => {
     act(() => {
-      useContentDataStore.setState({ selectedContentId: 42 });
+      useContentDataStore.setState({ selectedContentId: asContentId(42) });
     });
 
     render(<App />);
@@ -1046,7 +1109,7 @@ describe("App Escape handling", () => {
   it("does not clear selected content on Escape when another modal is open", () => {
     act(() => {
       useModalStore.setState({ externalDialogOpenCount: 1 });
-      useContentDataStore.setState({ selectedContentId: 42 });
+      useContentDataStore.setState({ selectedContentId: asContentId(42) });
     });
 
     render(<App />);

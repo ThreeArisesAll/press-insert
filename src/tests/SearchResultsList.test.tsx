@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,7 +67,7 @@ describe("SearchResultsList", () => {
 
   it("renders original content item style with action buttons and keeps select behavior", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({ id: 11, rapid_id: 23, content_type: "text", text_value: "Raw snippet text" });
+    const content = createContent({ id: asContentId(11), rapid_id: asContentId(23), content_type: "text", text_value: "Raw snippet text" });
 
     const { container } = render(
       <SearchResultsList
@@ -91,12 +92,12 @@ describe("SearchResultsList", () => {
   });
 
   it("uses background-colored text and buttons for selected rows", () => {
-    const content = createContent({ id: 14, rapid_id: 14, content_type: "text", text_value: "Selected snippet" });
+    const content = createContent({ id: asContentId(14), rapid_id: asContentId(14), content_type: "text", text_value: "Selected snippet" });
 
     render(
       <SearchResultsList
         results={[content]}
-        selectedContentId={14}
+        selectedContentId={asContentId(14)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -110,12 +111,12 @@ describe("SearchResultsList", () => {
   });
 
   it("uses background-colored note text for selected media rows", () => {
-    const content = createContent({ id: 15, rapid_id: 15, content_type: "video", note_text: "Selected note" });
+    const content = createContent({ id: asContentId(15), rapid_id: asContentId(15), content_type: "video", note_text: "Selected note" });
 
     render(
       <SearchResultsList
         results={[content]}
-        selectedContentId={15}
+        selectedContentId={asContentId(15)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -129,19 +130,19 @@ describe("SearchResultsList", () => {
   it.each([
     {
       label: "image",
-      content: createContent({ id: 16, rapid_id: 16, content_type: "image", image_path: "C:/tmp/search-preview.png" }),
+      content: createContent({ id: asContentId(16), rapid_id: asContentId(16), content_type: "image", image_path: "C:/tmp/search-preview.png" }),
       buttonName: "Click to preview image",
       dialogName: "Image Preview",
     },
     {
       label: "video",
-      content: createContent({ id: 17, rapid_id: 17, content_type: "video", video_path: "C:/tmp/search-preview.mp4" }),
+      content: createContent({ id: asContentId(17), rapid_id: asContentId(17), content_type: "video", video_path: "C:/tmp/search-preview.mp4" }),
       buttonName: "Click to preview video",
       dialogName: "Video Preview",
     },
     {
       label: "audio",
-      content: createContent({ id: 18, rapid_id: 18, content_type: "audio", audio_path: "C:/tmp/search-preview.mp3" }),
+      content: createContent({ id: asContentId(18), rapid_id: asContentId(18), content_type: "audio", audio_path: "C:/tmp/search-preview.mp3" }),
       buttonName: "Click to preview audio",
       dialogName: "Audio Preview",
     },
@@ -151,15 +152,15 @@ describe("SearchResultsList", () => {
       const onSelectResult = vi.fn();
       const selectedContentIds = [content.id, 102];
       useSelectionStore.getState().selectSingle(selectedContentIds[0], "search-results");
-      useSelectionStore.getState().toggleWithCtrl(102, "search-results");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(102), "search-results");
 
       render(
         <SearchResultsList
           results={[
             content,
-            createContent({ id: 102, rapid_id: 102, content_type: "text", text_value: "Selected peer" }),
+            createContent({ id: asContentId(102), rapid_id: asContentId(102), content_type: "text", text_value: "Selected peer" }),
           ]}
-          selectedContentId={102}
+          selectedContentId={asContentId(102)}
           height={320}
           showContentItemTooltip={true}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -188,7 +189,7 @@ describe("SearchResultsList", () => {
   );
 
   it("opens edit modal when clicking action button in search result row", () => {
-    const content = createContent({ id: 21, rapid_id: 21, content_type: "text", text_value: "Editable row" });
+    const content = createContent({ id: asContentId(21), rapid_id: asContentId(21), content_type: "text", text_value: "Editable row" });
 
     render(
       <SearchResultsList
@@ -209,21 +210,21 @@ describe("SearchResultsList", () => {
 
   it("opens move modal with the full ordered search selection when clicking Move on a selected row", () => {
     const contents = [
-      createContent({ id: 31, rapid_id: 31, text_value: "First" }),
-      createContent({ id: 32, rapid_id: 32, text_value: "Second" }),
-      createContent({ id: 33, rapid_id: 33, text_value: "Third" }),
+      createContent({ id: asContentId(31), rapid_id: asContentId(31), text_value: "First" }),
+      createContent({ id: asContentId(32), rapid_id: asContentId(32), text_value: "Second" }),
+      createContent({ id: asContentId(33), rapid_id: asContentId(33), text_value: "Third" }),
     ];
 
     act(() => {
-      selectSingleContentInStores(31, "search-results");
-      toggleCtrlSelectedContentInStores(32, "search-results");
-      toggleCtrlSelectedContentInStores(33, "search-results");
+      selectSingleContentInStores(asContentId(31), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(32), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(33), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={33}
+        selectedContentId={asContentId(33)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -244,21 +245,21 @@ describe("SearchResultsList", () => {
 
   it("opens delete modal with the full ordered search selection when clicking Delete on a selected row", () => {
     const contents = [
-      createContent({ id: 41, rapid_id: 41, text_value: "First" }),
-      createContent({ id: 42, rapid_id: 42, text_value: "Second" }),
-      createContent({ id: 43, rapid_id: 43, text_value: "Third" }),
+      createContent({ id: asContentId(41), rapid_id: asContentId(41), text_value: "First" }),
+      createContent({ id: asContentId(42), rapid_id: asContentId(42), text_value: "Second" }),
+      createContent({ id: asContentId(43), rapid_id: asContentId(43), text_value: "Third" }),
     ];
 
     act(() => {
-      selectSingleContentInStores(41, "search-results");
-      toggleCtrlSelectedContentInStores(42, "search-results");
-      toggleCtrlSelectedContentInStores(43, "search-results");
+      selectSingleContentInStores(asContentId(41), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(42), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(43), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={43}
+        selectedContentId={asContentId(43)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -279,22 +280,22 @@ describe("SearchResultsList", () => {
 
   it("keeps the current search-result order when starring a reverse-selected block", async () => {
     const contents = [
-      createContent({ id: 51, rapid_id: 51, text_value: "First", position: 0 }),
-      createContent({ id: 52, rapid_id: 52, text_value: "Second", position: 1 }),
-      createContent({ id: 53, rapid_id: 53, text_value: "Third", position: 2 }),
+      createContent({ id: asContentId(51), rapid_id: asContentId(51), text_value: "First", position: 0 }),
+      createContent({ id: asContentId(52), rapid_id: asContentId(52), text_value: "Second", position: 1 }),
+      createContent({ id: asContentId(53), rapid_id: asContentId(53), text_value: "Third", position: 2 }),
     ];
 
     act(() => {
       useContentDataStore.setState({ contents });
       useInputModeStore.setState({ inputMode: "normal" });
-      selectSingleContentInStores(52, "search-results");
-      toggleCtrlSelectedContentInStores(51, "search-results");
+      selectSingleContentInStores(asContentId(52), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(51), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={52}
+        selectedContentId={asContentId(52)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -325,23 +326,23 @@ describe("SearchResultsList", () => {
 
     await waitFor(() => {
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
-        input: { id: 52, is_starred: true },
+        input: { id: asContentId(52), is_starred: true },
       });
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(2, "update_content_starred", {
-        input: { id: 51, is_starred: true },
+        input: { id: asContentId(51), is_starred: true },
       });
     });
 
     expect(useContentDataStore.getState().contents).toEqual([
-      expect.objectContaining({ id: 51, is_starred: true, position: 0 }),
-      expect.objectContaining({ id: 52, is_starred: true, position: 1 }),
-      expect.objectContaining({ id: 53, is_starred: false, position: 2 }),
+      expect.objectContaining({ id: asContentId(51), is_starred: true, position: 0 }),
+      expect.objectContaining({ id: asContentId(52), is_starred: true, position: 1 }),
+      expect.objectContaining({ id: asContentId(53), is_starred: false, position: 2 }),
     ]);
 
     expect(
       filterContentsForSearch(
         useContentDataStore.getState().contents,
-        { query: "", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
+        { query: "", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: asLibraryId(1) },
         new Map([[1, "Library 1"]]),
       ).map((content) => content.id),
     ).toEqual([51, 52, 53]);
@@ -349,22 +350,22 @@ describe("SearchResultsList", () => {
 
   it("keeps current-scope manual ordering without reversing star updates", async () => {
     const contents = [
-      createContent({ id: 61, rapid_id: 61, text_value: "First", position: 0, updated_at: 10 }),
-      createContent({ id: 62, rapid_id: 62, text_value: "Second", position: 1, updated_at: 20 }),
-      createContent({ id: 63, rapid_id: 63, text_value: "Third", position: 2, updated_at: 30 }),
+      createContent({ id: asContentId(61), rapid_id: asContentId(61), text_value: "First", position: 0, updated_at: 10 }),
+      createContent({ id: asContentId(62), rapid_id: asContentId(62), text_value: "Second", position: 1, updated_at: 20 }),
+      createContent({ id: asContentId(63), rapid_id: asContentId(63), text_value: "Third", position: 2, updated_at: 30 }),
     ];
 
     act(() => {
       useContentDataStore.setState({ contents });
       useInputModeStore.setState({ inputMode: "normal" });
-      selectSingleContentInStores(62, "search-results");
-      toggleCtrlSelectedContentInStores(61, "search-results");
+      selectSingleContentInStores(asContentId(62), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(61), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={62}
+        selectedContentId={asContentId(62)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -396,17 +397,17 @@ describe("SearchResultsList", () => {
 
     await waitFor(() => {
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
-        input: { id: 61, is_starred: true },
+        input: { id: asContentId(61), is_starred: true },
       });
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(2, "update_content_starred", {
-        input: { id: 62, is_starred: true },
+        input: { id: asContentId(62), is_starred: true },
       });
     });
 
     expect(
       filterContentsForSearch(
         useContentDataStore.getState().contents,
-        { query: "", scope: "current", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
+        { query: "", scope: "current", contentTypes: [], selectedTags: [], selectedLibraryId: asLibraryId(1) },
         new Map([[1, "Library 1"]]),
       ).map((content) => content.id),
     ).toEqual([61, 62, 63]);
@@ -414,22 +415,22 @@ describe("SearchResultsList", () => {
 
   it("uses explicit global-search-recent mode to reverse batch star updates", async () => {
     const contents = [
-      createContent({ id: 71, rapid_id: 71, text_value: "First", position: 0 }),
-      createContent({ id: 72, rapid_id: 72, text_value: "Second", position: 1 }),
-      createContent({ id: 73, rapid_id: 73, text_value: "Third", position: 2 }),
+      createContent({ id: asContentId(71), rapid_id: asContentId(71), text_value: "First", position: 0 }),
+      createContent({ id: asContentId(72), rapid_id: asContentId(72), text_value: "Second", position: 1 }),
+      createContent({ id: asContentId(73), rapid_id: asContentId(73), text_value: "Third", position: 2 }),
     ];
 
     act(() => {
       useContentDataStore.setState({ contents });
       useInputModeStore.setState({ inputMode: "normal" });
-      selectSingleContentInStores(72, "search-results");
-      toggleCtrlSelectedContentInStores(71, "search-results");
+      selectSingleContentInStores(asContentId(72), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(71), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={72}
+        selectedContentId={asContentId(72)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -461,18 +462,18 @@ describe("SearchResultsList", () => {
 
     await waitFor(() => {
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(1, "update_content_starred", {
-        input: { id: 72, is_starred: true },
+        input: { id: asContentId(72), is_starred: true },
       });
       expect(vi.mocked(invoke)).toHaveBeenNthCalledWith(2, "update_content_starred", {
-        input: { id: 71, is_starred: true },
+        input: { id: asContentId(71), is_starred: true },
       });
     });
   });
 
   it("renders rows in the provided results order without re-sorting by sortMode", () => {
     const globalOrderedResults = [
-      createContent({ id: 82, rapid_id: 82, text_value: "Newer global result", position: 5, updated_at: 20 }),
-      createContent({ id: 81, rapid_id: 81, text_value: "Older global result", position: 0, updated_at: 10 }),
+      createContent({ id: asContentId(82), rapid_id: asContentId(82), text_value: "Newer global result", position: 5, updated_at: 20 }),
+      createContent({ id: asContentId(81), rapid_id: asContentId(81), text_value: "Older global result", position: 0, updated_at: 10 }),
     ];
 
     const { container, rerender } = render(
@@ -492,8 +493,8 @@ describe("SearchResultsList", () => {
     ).toEqual(["82", "81"]);
 
     const currentOrderedResults = [
-      createContent({ id: 81, rapid_id: 81, text_value: "Manual first result", position: 0, updated_at: 10 }),
-      createContent({ id: 82, rapid_id: 82, text_value: "Manual second result", position: 5, updated_at: 20 }),
+      createContent({ id: asContentId(81), rapid_id: asContentId(81), text_value: "Manual first result", position: 0, updated_at: 10 }),
+      createContent({ id: asContentId(82), rapid_id: asContentId(82), text_value: "Manual second result", position: 5, updated_at: 20 }),
     ];
 
     rerender(
@@ -515,22 +516,22 @@ describe("SearchResultsList", () => {
 
   it("uses neutral star wording for mixed search-result selection", async () => {
     const contents = [
-      createContent({ id: 61, rapid_id: 61, text_value: "First", is_starred: true }),
-      createContent({ id: 62, rapid_id: 62, text_value: "Second", is_starred: false }),
-      createContent({ id: 63, rapid_id: 63, text_value: "Third", is_starred: false }),
+      createContent({ id: asContentId(61), rapid_id: asContentId(61), text_value: "First", is_starred: true }),
+      createContent({ id: asContentId(62), rapid_id: asContentId(62), text_value: "Second", is_starred: false }),
+      createContent({ id: asContentId(63), rapid_id: asContentId(63), text_value: "Third", is_starred: false }),
     ];
 
     act(() => {
       useContentDataStore.setState({ contents });
       useInputModeStore.setState({ inputMode: "normal" });
-      selectSingleContentInStores(61, "search-results");
-      toggleCtrlSelectedContentInStores(62, "search-results");
+      selectSingleContentInStores(asContentId(61), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(62), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={62}
+        selectedContentId={asContentId(62)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -549,21 +550,21 @@ describe("SearchResultsList", () => {
 
   it("opens move modal with the full ordered search selection from the context menu", async () => {
     const contents = [
-      createContent({ id: 81, rapid_id: 81, text_value: "First" }),
-      createContent({ id: 82, rapid_id: 82, text_value: "Second" }),
-      createContent({ id: 83, rapid_id: 83, text_value: "Third" }),
+      createContent({ id: asContentId(81), rapid_id: asContentId(81), text_value: "First" }),
+      createContent({ id: asContentId(82), rapid_id: asContentId(82), text_value: "Second" }),
+      createContent({ id: asContentId(83), rapid_id: asContentId(83), text_value: "Third" }),
     ];
 
     act(() => {
-      selectSingleContentInStores(81, "search-results");
-      toggleCtrlSelectedContentInStores(82, "search-results");
-      toggleCtrlSelectedContentInStores(83, "search-results");
+      selectSingleContentInStores(asContentId(81), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(82), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(83), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={83}
+        selectedContentId={asContentId(83)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -577,7 +578,7 @@ describe("SearchResultsList", () => {
     fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
     const menu = await screen.findByTestId("content-item-context-menu");
     act(() => {
-      selectSingleContentInStores(82, "search-results");
+      selectSingleContentInStores(asContentId(82), "search-results");
     });
     await waitFor(() => {
       expect(useSelectionStore.getState().selectedContentIds).toEqual([82]);
@@ -592,21 +593,21 @@ describe("SearchResultsList", () => {
   });
 
   it("inserts the full ordered search selection from the context menu", async () => {
-    const first = createContent({ id: 84, rapid_id: 84, text_value: "First" });
-    const second = createContent({ id: 85, rapid_id: 85, text_value: "Second" });
-    const third = createContent({ id: 86, rapid_id: 86, text_value: "Third" });
+    const first = createContent({ id: asContentId(84), rapid_id: asContentId(84), text_value: "First" });
+    const second = createContent({ id: asContentId(85), rapid_id: asContentId(85), text_value: "Second" });
+    const third = createContent({ id: asContentId(86), rapid_id: asContentId(86), text_value: "Third" });
     const contents = [first, second, third];
 
     act(() => {
-      selectSingleContentInStores(84, "search-results");
-      toggleCtrlSelectedContentInStores(85, "search-results");
-      toggleCtrlSelectedContentInStores(86, "search-results");
+      selectSingleContentInStores(asContentId(84), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(85), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(86), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={86}
+        selectedContentId={asContentId(86)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -620,7 +621,7 @@ describe("SearchResultsList", () => {
     fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
     const menu = await screen.findByTestId("content-item-context-menu");
     act(() => {
-      selectSingleContentInStores(85, "search-results");
+      selectSingleContentInStores(asContentId(85), "search-results");
     });
     await waitFor(() => {
       expect(useSelectionStore.getState().selectedContentIds).toEqual([85]);
@@ -636,21 +637,21 @@ describe("SearchResultsList", () => {
 
   it("opens delete modal with the full ordered search selection from the context menu", async () => {
     const contents = [
-      createContent({ id: 91, rapid_id: 91, text_value: "First" }),
-      createContent({ id: 92, rapid_id: 92, text_value: "Second" }),
-      createContent({ id: 93, rapid_id: 93, text_value: "Third" }),
+      createContent({ id: asContentId(91), rapid_id: asContentId(91), text_value: "First" }),
+      createContent({ id: asContentId(92), rapid_id: asContentId(92), text_value: "Second" }),
+      createContent({ id: asContentId(93), rapid_id: asContentId(93), text_value: "Third" }),
     ];
 
     act(() => {
-      selectSingleContentInStores(91, "search-results");
-      toggleCtrlSelectedContentInStores(92, "search-results");
-      toggleCtrlSelectedContentInStores(93, "search-results");
+      selectSingleContentInStores(asContentId(91), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(92), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(93), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={93}
+        selectedContentId={asContentId(93)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -664,7 +665,7 @@ describe("SearchResultsList", () => {
     fireEvent.contextMenu(secondRow as Element, { clientX: 160, clientY: 120 });
     const menu = await screen.findByTestId("content-item-context-menu");
     act(() => {
-      selectSingleContentInStores(92, "search-results");
+      selectSingleContentInStores(asContentId(92), "search-results");
     });
     await waitFor(() => {
       expect(useSelectionStore.getState().selectedContentIds).toEqual([92]);
@@ -680,21 +681,21 @@ describe("SearchResultsList", () => {
 
   it("keeps search selection during context menu action mouse down", async () => {
     const contents = [
-      createContent({ id: 94, rapid_id: 94, text_value: "First" }),
-      createContent({ id: 95, rapid_id: 95, text_value: "Second" }),
-      createContent({ id: 96, rapid_id: 96, text_value: "Third" }),
+      createContent({ id: asContentId(94), rapid_id: asContentId(94), text_value: "First" }),
+      createContent({ id: asContentId(95), rapid_id: asContentId(95), text_value: "Second" }),
+      createContent({ id: asContentId(96), rapid_id: asContentId(96), text_value: "Third" }),
     ];
 
     act(() => {
-      selectSingleContentInStores(94, "search-results");
-      toggleCtrlSelectedContentInStores(95, "search-results");
-      toggleCtrlSelectedContentInStores(96, "search-results");
+      selectSingleContentInStores(asContentId(94), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(95), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(96), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={96}
+        selectedContentId={asContentId(96)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -721,9 +722,9 @@ describe("SearchResultsList", () => {
 
   it("keeps search multi-selection when a selected row context menu is followed by a row click", async () => {
     const contents = [
-      createContent({ id: 101, rapid_id: 101, text_value: "First" }),
-      createContent({ id: 102, rapid_id: 102, text_value: "Second" }),
-      createContent({ id: 103, rapid_id: 103, text_value: "Third" }),
+      createContent({ id: asContentId(101), rapid_id: asContentId(101), text_value: "First" }),
+      createContent({ id: asContentId(102), rapid_id: asContentId(102), text_value: "Second" }),
+      createContent({ id: asContentId(103), rapid_id: asContentId(103), text_value: "Third" }),
     ];
     const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
       if (options?.ctrlKey) {
@@ -735,15 +736,15 @@ describe("SearchResultsList", () => {
     };
 
     act(() => {
-      selectSingleContentInStores(101, "search-results");
-      toggleCtrlSelectedContentInStores(102, "search-results");
-      toggleCtrlSelectedContentInStores(103, "search-results");
+      selectSingleContentInStores(asContentId(101), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(102), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(103), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={103}
+        selectedContentId={asContentId(103)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -766,9 +767,9 @@ describe("SearchResultsList", () => {
 
   it("switches an unselected search row context menu to single selection without toggling it off", async () => {
     const contents = [
-      createContent({ id: 111, rapid_id: 111, text_value: "First" }),
-      createContent({ id: 112, rapid_id: 112, text_value: "Second" }),
-      createContent({ id: 113, rapid_id: 113, text_value: "Third" }),
+      createContent({ id: asContentId(111), rapid_id: asContentId(111), text_value: "First" }),
+      createContent({ id: asContentId(112), rapid_id: asContentId(112), text_value: "Second" }),
+      createContent({ id: asContentId(113), rapid_id: asContentId(113), text_value: "Third" }),
     ];
     const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
       if (options?.ctrlKey) {
@@ -780,14 +781,14 @@ describe("SearchResultsList", () => {
     };
 
     act(() => {
-      selectSingleContentInStores(111, "search-results");
-      toggleCtrlSelectedContentInStores(112, "search-results");
+      selectSingleContentInStores(asContentId(111), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(112), "search-results");
     });
 
     const { container } = render(
       <SearchResultsList
         results={contents}
-        selectedContentId={112}
+        selectedContentId={asContentId(112)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -810,7 +811,7 @@ describe("SearchResultsList", () => {
 
   it("does not trigger row selection when activating action button with keyboard", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({ id: 22, rapid_id: 22, content_type: "text", text_value: "Keyboard action row" });
+    const content = createContent({ id: asContentId(22), rapid_id: asContentId(22), content_type: "text", text_value: "Keyboard action row" });
 
     render(
       <SearchResultsList
@@ -831,12 +832,12 @@ describe("SearchResultsList", () => {
 
   it("passes Ctrl-click intent through row selection", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({ id: 23, rapid_id: 23, content_type: "text", text_value: "Ctrl target" });
+    const content = createContent({ id: asContentId(23), rapid_id: asContentId(23), content_type: "text", text_value: "Ctrl target" });
 
     const { container } = render(
       <SearchResultsList
         results={[content]}
-        selectedContentId={23}
+        selectedContentId={asContentId(23)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -852,9 +853,9 @@ describe("SearchResultsList", () => {
   });
 
   it("supports global ArrowDown and ArrowUp navigation with wrap-around", () => {
-    const first = createContent({ id: 31, rapid_id: 31, text_value: "First row" });
-    const second = createContent({ id: 32, rapid_id: 32, text_value: "Second row" });
-    const third = createContent({ id: 33, rapid_id: 33, text_value: "Third row" });
+    const first = createContent({ id: asContentId(31), rapid_id: asContentId(31), text_value: "First row" });
+    const second = createContent({ id: asContentId(32), rapid_id: asContentId(32), text_value: "Second row" });
+    const third = createContent({ id: asContentId(33), rapid_id: asContentId(33), text_value: "Third row" });
 
     const Harness: React.FC = () => {
       const [selectedId, setSelectedId] = React.useState<number | null>(null);
@@ -903,9 +904,9 @@ describe("SearchResultsList", () => {
   });
 
   it("supports Home and End navigation in search results and collapses multi-selection", () => {
-    const first = createContent({ id: 34, rapid_id: 34, text_value: "First row" });
-    const second = createContent({ id: 35, rapid_id: 35, text_value: "Second row" });
-    const third = createContent({ id: 36, rapid_id: 36, text_value: "Third row" });
+    const first = createContent({ id: asContentId(34), rapid_id: asContentId(34), text_value: "First row" });
+    const second = createContent({ id: asContentId(35), rapid_id: asContentId(35), text_value: "Second row" });
+    const third = createContent({ id: asContentId(36), rapid_id: asContentId(36), text_value: "Third row" });
     const results = [first, second, third];
 
     const handleSelectResult = (content: Content, options?: { ctrlKey?: boolean }) => {
@@ -938,9 +939,9 @@ describe("SearchResultsList", () => {
     render(<Harness />);
 
     act(() => {
-      toggleCtrlSelectedContentInStores(34, "search-results");
-      toggleCtrlSelectedContentInStores(35, "search-results");
-      useContentDataStore.getState().setSelectedContentId(35);
+      toggleCtrlSelectedContentInStores(asContentId(34), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(35), "search-results");
+      useContentDataStore.getState().setSelectedContentId(asContentId(35));
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
     });
 
@@ -949,8 +950,8 @@ describe("SearchResultsList", () => {
     expect(useSelectionStore.getState().selectionScope).toBe("search-results");
 
     act(() => {
-      toggleCtrlSelectedContentInStores(35, "search-results");
-      useContentDataStore.getState().setSelectedContentId(35);
+      toggleCtrlSelectedContentInStores(asContentId(35), "search-results");
+      useContentDataStore.getState().setSelectedContentId(asContentId(35));
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
     });
 
@@ -1056,9 +1057,9 @@ describe("SearchResultsList", () => {
     };
 
     act(() => {
-      toggleCtrlSelectedContentInStores(202, "search-results");
-      toggleCtrlSelectedContentInStores(203, "search-results");
-      useContentDataStore.getState().setSelectedContentId(203);
+      toggleCtrlSelectedContentInStores(asContentId(202), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(203), "search-results");
+      useContentDataStore.getState().setSelectedContentId(asContentId(203));
     });
 
     render(<Harness />);
@@ -1074,8 +1075,8 @@ describe("SearchResultsList", () => {
 
   it("triggers quick insert on middle-click for search result rows in normal mode", async () => {
     const content = createContent({
-      id: 41,
-      rapid_id: 41,
+      id: asContentId(41),
+      rapid_id: asContentId(41),
       content_type: "text",
       text_value: "Middle click insert row",
     });
@@ -1103,7 +1104,7 @@ describe("SearchResultsList", () => {
 
   it("does not trigger quick insert on middle-click when input mode is not normal", () => {
     useInputModeStore.setState({ inputMode: "locate" });
-    const content = createContent({ id: 42, rapid_id: 42, content_type: "text", text_value: "Non-normal mode row" });
+    const content = createContent({ id: asContentId(42), rapid_id: asContentId(42), content_type: "text", text_value: "Non-normal mode row" });
 
     const { container } = render(
       <SearchResultsList
@@ -1124,19 +1125,19 @@ describe("SearchResultsList", () => {
   });
 
   it("uses ordered insert when middle-clicking a selected row in a multi-selection", async () => {
-    const first = createContent({ id: 71, rapid_id: 71, text_value: "First" });
-    const second = createContent({ id: 72, rapid_id: 72, text_value: "Second" });
+    const first = createContent({ id: asContentId(71), rapid_id: asContentId(71), text_value: "First" });
+    const second = createContent({ id: asContentId(72), rapid_id: asContentId(72), text_value: "Second" });
 
     act(() => {
-      useSelectionStore.getState().toggleWithCtrl(71, "search-results");
-      useSelectionStore.getState().toggleWithCtrl(72, "search-results");
-      useContentDataStore.setState({ selectedContentId: 72 });
+      useSelectionStore.getState().toggleWithCtrl(asContentId(71), "search-results");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(72), "search-results");
+      useContentDataStore.setState({ selectedContentId: asContentId(72) });
     });
 
     const { container } = render(
       <SearchResultsList
         results={[first, second]}
-        selectedContentId={72}
+        selectedContentId={asContentId(72)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -1156,19 +1157,19 @@ describe("SearchResultsList", () => {
   });
 
   it("uses ordered insert when middle-clicking an earlier selected search result", async () => {
-    const first = createContent({ id: 81, rapid_id: 81, text_value: "First" });
-    const second = createContent({ id: 82, rapid_id: 82, text_value: "Second" });
+    const first = createContent({ id: asContentId(81), rapid_id: asContentId(81), text_value: "First" });
+    const second = createContent({ id: asContentId(82), rapid_id: asContentId(82), text_value: "Second" });
 
     act(() => {
-      useSelectionStore.getState().toggleWithCtrl(81, "search-results");
-      useSelectionStore.getState().toggleWithCtrl(82, "search-results");
-      useContentDataStore.setState({ selectedContentId: 82 });
+      useSelectionStore.getState().toggleWithCtrl(asContentId(81), "search-results");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(82), "search-results");
+      useContentDataStore.setState({ selectedContentId: asContentId(82) });
     });
 
     const { container } = render(
       <SearchResultsList
         results={[first, second]}
-        selectedContentId={82}
+        selectedContentId={asContentId(82)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -1188,7 +1189,7 @@ describe("SearchResultsList", () => {
   });
 
   it("uses media row height when search result has media preview", () => {
-    const imageContent = createContent({ id: 12, content_type: "image", note_text: "Screenshot" });
+    const imageContent = createContent({ id: asContentId(12), content_type: "image", note_text: "Screenshot" });
 
     const { container } = render(
       <SearchResultsList
@@ -1211,7 +1212,7 @@ describe("SearchResultsList", () => {
 
   it("supports keyboard selection on focused search result rows with Space", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({ id: 13, rapid_id: 77, content_type: "text", text_value: "Keyboard target" });
+    const content = createContent({ id: asContentId(13), rapid_id: asContentId(77), content_type: "text", text_value: "Keyboard target" });
 
     const { container } = render(
       <SearchResultsList
@@ -1235,9 +1236,9 @@ describe("SearchResultsList", () => {
 
   it("keeps ordered search-result multi-selection intact when Enter is pressed on a selected row", async () => {
     const contents = [
-      createContent({ id: 1, rapid_id: 1, text_value: "First result" }),
-      createContent({ id: 2, rapid_id: 2, text_value: "Second result" }),
-      createContent({ id: 3, rapid_id: 3, text_value: "Third result" }),
+      createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "First result" }),
+      createContent({ id: asContentId(2), rapid_id: asContentId(2), text_value: "Second result" }),
+      createContent({ id: asContentId(3), rapid_id: asContentId(3), text_value: "Third result" }),
     ];
 
     act(() => {
@@ -1303,22 +1304,22 @@ describe("SearchResultsList", () => {
 
   it("pressing Delete in search results opens batch delete for the ordered selection", () => {
     const contents = [
-      createContent({ id: 71, rapid_id: 71, text_value: "First" }),
-      createContent({ id: 72, rapid_id: 72, text_value: "Second" }),
-      createContent({ id: 73, rapid_id: 73, text_value: "Third" }),
+      createContent({ id: asContentId(71), rapid_id: asContentId(71), text_value: "First" }),
+      createContent({ id: asContentId(72), rapid_id: asContentId(72), text_value: "Second" }),
+      createContent({ id: asContentId(73), rapid_id: asContentId(73), text_value: "Third" }),
     ];
 
     act(() => {
       useContentDataStore.getState().setContents(contents);
-      selectSingleContentInStores(71, "search-results");
-      toggleCtrlSelectedContentInStores(72, "search-results");
-      toggleCtrlSelectedContentInStores(73, "search-results");
+      selectSingleContentInStores(asContentId(71), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(72), "search-results");
+      toggleCtrlSelectedContentInStores(asContentId(73), "search-results");
     });
 
     render(
       <SearchResultsList
         results={contents}
-        selectedContentId={73}
+        selectedContentId={asContentId(73)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -1337,8 +1338,8 @@ describe("SearchResultsList", () => {
   });
 
   it("auto-scrolls selected search result into view when selection changes", () => {
-    const first = createContent({ id: 51, rapid_id: 51, text_value: "Scroll first" });
-    const second = createContent({ id: 52, rapid_id: 52, text_value: "Scroll second" });
+    const first = createContent({ id: asContentId(51), rapid_id: asContentId(51), text_value: "Scroll first" });
+    const second = createContent({ id: asContentId(52), rapid_id: asContentId(52), text_value: "Scroll second" });
 
     const { container, rerender } = render(
       <SearchResultsList
@@ -1364,7 +1365,7 @@ describe("SearchResultsList", () => {
     rerender(
       <SearchResultsList
         results={[first, second]}
-        selectedContentId={52}
+        selectedContentId={asContentId(52)}
         height={120}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
@@ -1376,16 +1377,16 @@ describe("SearchResultsList", () => {
   });
 
   it("clears selected content when clicking blank area in search results", () => {
-    const content = createContent({ id: 61, rapid_id: 61, text_value: "Selected row" });
+    const content = createContent({ id: asContentId(61), rapid_id: asContentId(61), text_value: "Selected row" });
 
     act(() => {
-      useContentDataStore.setState({ selectedContentId: 61 });
+      useContentDataStore.setState({ selectedContentId: asContentId(61) });
     });
 
     const { container } = render(
       <SearchResultsList
         results={[content]}
-        selectedContentId={61}
+        selectedContentId={asContentId(61)}
         height={320}
         showContentItemTooltip={true}
         aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}

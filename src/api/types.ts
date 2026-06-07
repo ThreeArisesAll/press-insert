@@ -2,8 +2,10 @@
  * Shared types used across API domain modules.
  */
 
+import type { ContentId } from "../types";
+
 export interface ContentPositionUpdateItem {
-  id: number;
+  id: ContentId;
   position: number;
 }
 

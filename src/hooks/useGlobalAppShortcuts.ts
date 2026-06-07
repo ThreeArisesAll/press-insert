@@ -29,7 +29,7 @@ import { useModalStore, useContentDataStore, useLibraryStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { clearContentSelectionInStores, selectAllContentInStores } from "../store/selectedContentSync";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
-import type { Content, Library } from "../types";
+import type { Content, ContentId, Library } from "../types";
 
 function orderLibrariesForDisplay(libraries: Library[]): Library[] {
   const clipboardLibraries = libraries.filter((library) => library.library_type === "clipboard");
@@ -46,7 +46,7 @@ interface UseGlobalAppShortcutsOptions {
   closeLicenseManager: () => void;
   isSearchActive: boolean;
   sortedSearchResults: Content[];
-  currentLibraryContentIds: number[];
+  currentLibraryContentIds: ContentId[];
   onMoveLibraryLeft?: (libraryId: string) => void;
   onMoveLibraryRight?: (libraryId: string) => void;
 }

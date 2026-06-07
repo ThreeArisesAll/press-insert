@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
@@ -8,7 +9,7 @@ import { createContent } from "./helpers/contentFactory";
 const closeEditContentModal = vi.fn();
 const updateContent = vi.fn();
 
-const baseContent = createContent({ id: 9, text_value: "initial text", position: 9, tags: ["old"] });
+const baseContent = createContent({ id: asContentId(9), text_value: "initial text", position: 9, tags: ["old"] });
 
 const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 9 };
 

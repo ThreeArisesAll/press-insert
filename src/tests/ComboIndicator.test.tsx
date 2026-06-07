@@ -1,3 +1,4 @@
+import {asContentId, asLibraryId, Content} from "../types";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "./testUtils";
 import type { ComponentProps } from "react";
@@ -7,7 +8,7 @@ const buildProps = (
   overrides: Partial<ComponentProps<typeof ComboIndicator>> = {},
 ): ComponentProps<typeof ComboIndicator> => ({
   comboState: "combo-input",
-  selectedIds: [1],
+  selectedIds: [asContentId(1)],
   previewText: "",
   error: null,
   isInserting: false,
@@ -57,7 +58,7 @@ describe("ComboIndicator", () => {
 
   it("keeps the current invalid buffer in the expression when confirmed items already exist", () => {
     render(
-      <ComboIndicator {...buildProps({ selectedIds: [20], currentIdBuffer: "888", error: "Content not found" })} />,
+      <ComboIndicator {...buildProps({ selectedIds: [asContentId(20)], currentIdBuffer: "888", error: "Content not found" })} />,
     );
 
     expect(screen.getByText("20 + 888")).toBeInTheDocument();

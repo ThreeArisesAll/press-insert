@@ -1,3 +1,4 @@
+import { asLibraryId } from "../types";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
@@ -10,7 +11,7 @@ const setSelectedContentId = vi.fn();
 
 const mockModalState = { isCreateContentModalOpen: true, closeCreateContentModal };
 
-const mockLibraryState = { selectedLibraryId: 1 };
+const mockLibraryState = { selectedLibraryId: asLibraryId(1) };
 
 const mockContentDataState = { contents: [], createContent: addToContentStore, setSelectedContentId };
 const mockContentUiState = { setLastAddedContentId };

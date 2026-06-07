@@ -6,7 +6,7 @@
  */
 
 import { useCallback } from "react";
-import type { Content } from "./types";
+import type { Content, ContentId } from "./types";
 import { useEscKeyInterceptor } from "./hooks/useEscKeyInterceptor";
 import { useGlobalAppShortcuts } from "./hooks/useGlobalAppShortcuts";
 import { useQuickInsertKeyHandler } from "./hooks/useQuickInsertKeyHandler";
@@ -16,7 +16,7 @@ interface ShortcutLayerProps {
   children: React.ReactNode;
   isSearchActive: boolean;
   sortedSearchResults: Content[];
-  currentLibraryContentIds: number[];
+  currentLibraryContentIds: ContentId[];
   onMoveLibraryLeft: (libraryId: string) => void;
   onMoveLibraryRight: (libraryId: string) => void;
 }

@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
@@ -51,7 +52,7 @@ function commonBodyProps() {
     showContentItemTooltip: false,
     aiEngineConfig: DEFAULT_AI_ENGINE_CONFIG,
     showActionButtons: true,
-    starActionTargetContentIds: [1],
+    starActionTargetContentIds: [asContentId(1)],
     resolveStarActionLabel: () => "Star",
     contentSortMode: "manual" as const,
     swapSourceContentIds: [],
@@ -64,7 +65,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     vi.clearAllMocks();
     useLicenseStore.setState({
       license: {
-        id: 1,
+        id: asContentId(1),
         license_key: "test",
         is_premium: true,
         is_active: true,
@@ -82,7 +83,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("shows cursor-pointer on Rapid ID span for premium users", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -94,7 +95,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("enters edit mode when Rapid ID is clicked by premium user", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -112,7 +113,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -128,10 +129,10 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("submits new Rapid ID on Enter key", async () => {
     const onEdit = vi.fn();
     mockInvoke.mockResolvedValueOnce({
-      id: 1,
-      rapid_id: 99,
+      id: asContentId(1),
+      rapid_id: asContentId(99),
       updated_at: 12345,
-      library_id: 1,
+      library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Hello world",
       image_path: null,
@@ -146,7 +147,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     const { container } = render(
       <div data-content-id="1">
         <BaseContentItemBody
-          content={createContent({ rapid_id: 42 })}
+          content={createContent({ rapid_id: asContentId(42) })}
           {...commonBodyProps()}
           actions={{ ...commonBodyProps().actions, onEdit }}
         />
@@ -161,14 +162,14 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 1, rapid_id: 99 } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(1), rapid_id: asContentId(99) } });
     });
   });
 
   it("cancels edit on Escape key", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -186,7 +187,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("filters non-numeric input", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -203,7 +204,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -225,7 +226,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("shows error notification for invalid (zero) Rapid ID", async () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -246,7 +247,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("resets input to current value and exits edit mode on invalid (zero) Rapid ID", async () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -270,7 +271,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -294,7 +295,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -318,7 +319,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -340,7 +341,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("resets input to current value and exits edit mode on empty Rapid ID submit", async () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -362,7 +363,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("blocks input clearly exceeding MAX_RAPID_ID", async () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -375,16 +376,16 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     expect(mockInvoke).not.toHaveBeenCalledWith(
       "update_content_rapid_id",
-      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 9007199254740992 }) }),
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: asContentId(9007199254740992) }) }),
     );
   });
 
   it("accepts Rapid ID at exactly MAX_RAPID_ID boundary (9007199254740991)", async () => {
     mockInvoke.mockResolvedValueOnce({
-      id: 1,
-      rapid_id: 9007199254740991,
+      id: asContentId(1),
+      rapid_id: asContentId(9007199254740991),
       updated_at: 12345,
-      library_id: 1,
+      library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Hello world",
       image_path: null,
@@ -398,7 +399,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -413,17 +414,17 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     await waitFor(() => {
       expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", {
-        input: { id: 1, rapid_id: 9007199254740991 },
+        input: { id: asContentId(1), rapid_id: asContentId(9007199254740991) },
       });
     });
   });
 
   it("accepts Rapid ID at minimum valid value (1)", async () => {
     mockInvoke.mockResolvedValueOnce({
-      id: 1,
-      rapid_id: 1,
+      id: asContentId(1),
+      rapid_id: asContentId(1),
       updated_at: 12345,
-      library_id: 1,
+      library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Hello world",
       image_path: null,
@@ -437,7 +438,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -449,14 +450,14 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 1, rapid_id: 1 } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(1), rapid_id: asContentId(1) } });
     });
   });
 
   it("does not call API when Rapid ID unchanged", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -471,10 +472,10 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
   it("submits Rapid ID on blur event", async () => {
     mockInvoke.mockResolvedValueOnce({
-      id: 1,
-      rapid_id: 55,
+      id: asContentId(1),
+      rapid_id: asContentId(55),
       updated_at: 12345,
-      library_id: 1,
+      library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Hello world",
       image_path: null,
@@ -488,7 +489,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -500,7 +501,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.blur(input);
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: 1, rapid_id: 55 } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(1), rapid_id: asContentId(55) } });
     });
   });
 
@@ -509,7 +510,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -531,7 +532,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("does not call API for input clearly exceeding MAX_RAPID_ID after valid input", async () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -545,7 +546,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     expect(mockInvoke).not.toHaveBeenCalledWith(
       "update_content_rapid_id",
-      expect.objectContaining({ input: expect.objectContaining({ rapid_id: 9007199254740992 }) }),
+      expect.objectContaining({ input: expect.objectContaining({ rapid_id: asContentId(9007199254740992) }) }),
     );
   });
 
@@ -554,7 +555,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -567,7 +568,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("blocks input of more than 16 zeros", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -582,7 +583,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("normalizes leading zeros in Rapid ID input", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -597,7 +598,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("preserves zero as intermediate input for blur reset", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -612,7 +613,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("applies field-sizing:content and dynamic size attribute based on input length", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -633,7 +634,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("applies minimum 4ch width via CSS class for single digit Rapid ID", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 1 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(1) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -647,7 +648,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("expands size attribute for long Rapid ID input", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -662,7 +663,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("does not submit Rapid ID on Ctrl+Enter (allows event to bubble)", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -679,7 +680,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   it("does not submit Rapid ID on Meta+Enter (allows event to bubble)", () => {
     const { container } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42) })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -695,10 +696,10 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
   it("re-renders with new Rapid ID when content prop updates with changed rapid_id and updated_at", async () => {
     mockInvoke.mockResolvedValueOnce({
-      id: 1,
-      rapid_id: 99,
+      id: asContentId(1),
+      rapid_id: asContentId(99),
       updated_at: 12345,
-      library_id: 1,
+      library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Hello world",
       image_path: null,
@@ -712,7 +713,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container, rerender } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 42, updated_at: 100 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42), updated_at: 100 })} {...commonBodyProps()} />
       </div>,
     );
 
@@ -720,7 +721,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     rerender(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: 99, updated_at: 12345 })} {...commonBodyProps()} />
+        <BaseContentItemBody content={createContent({ rapid_id: asContentId(99), updated_at: 12345 })} {...commonBodyProps()} />
       </div>,
     );
 

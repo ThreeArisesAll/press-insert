@@ -1,3 +1,4 @@
+import type { ContentId } from "../types";
 import { useContentDataStore } from "./useContentDataStore";
 import { useSelectionStore, type SelectionScope } from "./useSelectionStore";
 
@@ -8,7 +9,7 @@ interface SetSelectedContentOptions {
 /**
  * Read selected content ID from the single source of truth store.
  */
-export function getSelectedContentIdFromStore(): number | null {
+export function getSelectedContentIdFromStore(): ContentId | null {
   return useContentDataStore.getState().selectedContentId;
 }
 
@@ -16,7 +17,7 @@ export function getSelectedContentIdFromStore(): number | null {
  * Set selected content ID on the single source of truth store.
  * Uses a no-op guard to avoid redundant store writes.
  */
-export function setSelectedContentIdInStores(id: number | null, options: SetSelectedContentOptions = {}): void {
+export function setSelectedContentIdInStores(id: ContentId | null, options: SetSelectedContentOptions = {}): void {
   if (!options.preserveOrderedSelection) {
     useSelectionStore.getState().clearSelection();
   }
@@ -46,7 +47,7 @@ export function clearContentSelectionInStores(): void {
 /**
  * Select a single content item and sync ordered selection for the given scope.
  */
-export function selectSingleContentInStores(contentId: number, scope: SelectionScope): number[] {
+export function selectSingleContentInStores(contentId: ContentId, scope: SelectionScope): ContentId[] {
   setSelectedContentIdInStores(contentId, { preserveOrderedSelection: true });
   return useSelectionStore.getState().selectSingle(contentId, scope);
 }
@@ -55,7 +56,7 @@ export function selectSingleContentInStores(contentId: number, scope: SelectionS
  * Toggle a single content item for plain pointer selection.
  * Multi-selection still collapses to the clicked item instead of clearing the block.
  */
-export function toggleSingleContentInStores(contentId: number, scope: SelectionScope): number[] {
+export function toggleSingleContentInStores(contentId: ContentId, scope: SelectionScope): ContentId[] {
   const activeContentId = getSelectedContentIdFromStore();
   const { selectedContentIds, selectionScope } = useSelectionStore.getState();
   const isOnlySelectedInScope =
@@ -73,7 +74,7 @@ export function toggleSingleContentInStores(contentId: number, scope: SelectionS
 /**
  * Toggle ordered selection with Ctrl and keep the active item aligned.
  */
-export function toggleCtrlSelectedContentInStores(contentId: number, scope: SelectionScope): number[] {
+export function toggleCtrlSelectedContentInStores(contentId: ContentId, scope: SelectionScope): ContentId[] {
   const nextSelectedContentIds = useSelectionStore.getState().toggleWithCtrl(contentId, scope);
   const nextActiveContentId =
     nextSelectedContentIds.includes(contentId) ? contentId : (
@@ -87,7 +88,7 @@ export function toggleCtrlSelectedContentInStores(contentId: number, scope: Sele
 /**
  * Prune ordered selection against the current view contents for the given scope.
  */
-export function pruneSelectedContentIdsInStores(validContentIds: number[], scope: SelectionScope): number[] {
+export function pruneSelectedContentIdsInStores(validContentIds: ContentId[], scope: SelectionScope): ContentId[] {
   const nextSelectedContentIds = useSelectionStore.getState().pruneSelection(validContentIds, scope);
   const activeContentId = getSelectedContentIdFromStore();
 
@@ -104,7 +105,7 @@ export function pruneSelectedContentIdsInStores(validContentIds: number[], scope
  * Toggle selected content ID.
  * Returns the next selected ID after toggling.
  */
-export function toggleSelectedContentIdInStores(contentId: number): number | null {
+export function toggleSelectedContentIdInStores(contentId: ContentId): ContentId | null {
   const currentSelectedContentId = getSelectedContentIdFromStore();
   const nextSelectedContentId = currentSelectedContentId === contentId ? null : contentId;
 
@@ -118,10 +119,10 @@ export function toggleSelectedContentIdInStores(contentId: number): number | nul
  * If there is no anchor, behaves like selectSingle.
  */
 export function selectRangeContentInStores(
-  targetContentId: number,
-  orderedIds: number[],
+  targetContentId: ContentId,
+  orderedIds: ContentId[],
   scope: SelectionScope,
-): number[] {
+): ContentId[] {
   const anchorContentId = getSelectedContentIdFromStore();
   if (anchorContentId === null) {
     return selectSingleContentInStores(targetContentId, scope);
@@ -136,10 +137,10 @@ export function selectRangeContentInStores(
  * If there is no anchor, behaves like selectSingle.
  */
 export function extendRangeContentInStores(
-  targetContentId: number,
-  orderedIds: number[],
+  targetContentId: ContentId,
+  orderedIds: ContentId[],
   scope: SelectionScope,
-): number[] {
+): ContentId[] {
   const anchorContentId = getSelectedContentIdFromStore();
   if (anchorContentId === null) {
     return selectSingleContentInStores(targetContentId, scope);
@@ -154,7 +155,7 @@ export function extendRangeContentInStores(
  * Otherwise, selects all content in the view.
  * Sets the first content as the active (focused) content when selecting.
  */
-export function selectAllContentInStores(allContentIds: number[], scope: SelectionScope): number[] {
+export function selectAllContentInStores(allContentIds: ContentId[], scope: SelectionScope): ContentId[] {
   if (allContentIds.length === 0) {
     clearContentSelectionInStores();
     return [];
@@ -174,5 +175,6 @@ export function selectAllContentInStores(allContentIds: number[], scope: Selecti
 
   const firstContentId = allContentIds[0];
   setSelectedContentIdInStores(firstContentId, { preserveOrderedSelection: true });
-  return useSelectionStore.getState().selectAll(allContentIds, scope);
+  useSelectionStore.getState().setSelectedContentIds(allContentIds, scope);
+  return allContentIds;
 }

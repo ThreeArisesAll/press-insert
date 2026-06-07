@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { searchContents } from "../api";
 import type { Content, Library } from "../types";
@@ -26,20 +27,20 @@ describe("tauri API searchContents", () => {
 
   it("matches by Rapid ID when searching within one library", async () => {
     mockInvoke.mockResolvedValueOnce([
-      createContent({ id: 1, rapid_id: 42, library_id: 10, text_value: "Alpha" }),
-      createContent({ id: 2, rapid_id: 99, library_id: 10, text_value: "Beta" }),
+      createContent({ id: asContentId(1), rapid_id: asContentId(42), library_id: asLibraryId(10), text_value: "Alpha" }),
+      createContent({ id: asContentId(2), rapid_id: asContentId(99), library_id: asLibraryId(10), text_value: "Beta" }),
     ] as Content[]);
 
     const result = await searchContents("42", 10);
 
-    expect(mockInvoke).toHaveBeenCalledWith("get_contents", { libraryId: 10 });
+    expect(mockInvoke).toHaveBeenCalledWith("get_contents", { libraryId: asLibraryId(10) });
     expect(result.map((content) => content.id)).toEqual([1]);
   });
 
   it("passes current-library-manual sort mode to single-library search", async () => {
     const filterSpy = vi.spyOn(contentSearchUtils, "filterContentsForSearch");
     mockInvoke.mockResolvedValueOnce([
-      createContent({ id: 1, rapid_id: 42, library_id: 10, text_value: "Alpha" }),
+      createContent({ id: asContentId(1), rapid_id: asContentId(42), library_id: asLibraryId(10), text_value: "Alpha" }),
     ] as Content[]);
 
     await searchContents("42", 10);
@@ -55,17 +56,17 @@ describe("tauri API searchContents", () => {
   it("keeps single-library search results in manual order even when updated_at is newer below", async () => {
     mockInvoke.mockResolvedValueOnce([
       createContent({
-        id: 1,
-        rapid_id: 101,
-        library_id: 10,
+        id: asContentId(1),
+        rapid_id: asContentId(101),
+        library_id: asLibraryId(10),
         text_value: "shared keyword first",
         position: 0,
         updated_at: 10,
       }),
       createContent({
-        id: 2,
-        rapid_id: 102,
-        library_id: 10,
+        id: asContentId(2),
+        rapid_id: asContentId(102),
+        library_id: asLibraryId(10),
         text_value: "shared keyword second",
         position: 1,
         updated_at: 999,
@@ -78,7 +79,7 @@ describe("tauri API searchContents", () => {
   });
 
   it("matches by fallback ID when rapid_id is missing", async () => {
-    const legacyItem = createContent({ id: 7, library_id: 3, text_value: "Legacy content" });
+    const legacyItem = createContent({ id: asContentId(7), library_id: asLibraryId(3), text_value: "Legacy content" });
     delete legacyItem.rapid_id;
     mockInvoke.mockResolvedValueOnce([legacyItem] as Content[]);
 
@@ -89,31 +90,31 @@ describe("tauri API searchContents", () => {
 
   it("searches across all libraries when no library ID is provided", async () => {
     mockInvoke
-      .mockResolvedValueOnce([createLibrary({ id: 1, name: "A" }), createLibrary({ id: 2, name: "B" })] as Library[])
-      .mockResolvedValueOnce([createContent({ id: 11, rapid_id: 11, library_id: 1, text_value: "Nope" })] as Content[])
+      .mockResolvedValueOnce([createLibrary({ id: asLibraryId(1), name: "A" }), createLibrary({ id: asLibraryId(2), name: "B" })] as Library[])
+      .mockResolvedValueOnce([createContent({ id: asContentId(11), rapid_id: asContentId(11), library_id: asLibraryId(1), text_value: "Nope" })] as Content[])
       .mockResolvedValueOnce([
-        createContent({ id: 21, rapid_id: 256, library_id: 2, text_value: "Also nope" }),
+        createContent({ id: asContentId(21), rapid_id: asContentId(256), library_id: asLibraryId(2), text_value: "Also nope" }),
       ] as Content[]);
 
     const result = await searchContents("256");
 
     expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_libraries");
-    expect(mockInvoke).toHaveBeenNthCalledWith(2, "get_contents", { libraryId: 1 });
-    expect(mockInvoke).toHaveBeenNthCalledWith(3, "get_contents", { libraryId: 2 });
+    expect(mockInvoke).toHaveBeenNthCalledWith(2, "get_contents", { libraryId: asLibraryId(1) });
+    expect(mockInvoke).toHaveBeenNthCalledWith(3, "get_contents", { libraryId: asLibraryId(2) });
     expect(result.map((content) => content.id)).toEqual([21]);
   });
 
   it("matches by library name when searching globally", async () => {
     mockInvoke
       .mockResolvedValueOnce([
-        createLibrary({ id: 1, name: "Work" }),
-        createLibrary({ id: 2, name: "Assets" }),
+        createLibrary({ id: asLibraryId(1), name: "Work" }),
+        createLibrary({ id: asLibraryId(2), name: "Assets" }),
       ] as Library[])
       .mockResolvedValueOnce([
-        createContent({ id: 11, rapid_id: 11, library_id: 1, text_value: "No match text" }),
+        createContent({ id: asContentId(11), rapid_id: asContentId(11), library_id: asLibraryId(1), text_value: "No match text" }),
       ] as Content[])
       .mockResolvedValueOnce([
-        createContent({ id: 21, rapid_id: 21, library_id: 2, text_value: "No match text" }),
+        createContent({ id: asContentId(21), rapid_id: asContentId(21), library_id: asLibraryId(2), text_value: "No match text" }),
       ] as Content[]);
 
     const result = await searchContents("assets");
@@ -125,14 +126,14 @@ describe("tauri API searchContents", () => {
     const filterSpy = vi.spyOn(contentSearchUtils, "filterContentsForSearch");
     mockInvoke
       .mockResolvedValueOnce([
-        createLibrary({ id: 1, name: "Work", position: 5 }),
-        createLibrary({ id: 2, name: "Assets", position: 2 }),
+        createLibrary({ id: asLibraryId(1), name: "Work", position: 5 }),
+        createLibrary({ id: asLibraryId(2), name: "Assets", position: 2 }),
       ] as Library[])
       .mockResolvedValueOnce([
-        createContent({ id: 11, rapid_id: 11, library_id: 1, text_value: "No match text" }),
+        createContent({ id: asContentId(11), rapid_id: asContentId(11), library_id: asLibraryId(1), text_value: "No match text" }),
       ] as Content[])
       .mockResolvedValueOnce([
-        createContent({ id: 21, rapid_id: 21, library_id: 2, text_value: "assets" }),
+        createContent({ id: asContentId(21), rapid_id: asContentId(21), library_id: asLibraryId(2), text_value: "assets" }),
       ] as Content[]);
 
     await searchContents("assets");
@@ -143,8 +144,8 @@ describe("tauri API searchContents", () => {
       expect.any(Map),
       {
         libraryOrderById: createLibraryOrderById([
-          createLibrary({ id: 1, position: 5 }),
-          createLibrary({ id: 2, position: 2 }),
+          createLibrary({ id: asLibraryId(1), position: 5 }),
+          createLibrary({ id: asLibraryId(2), position: 2 }),
         ]),
         mode: "global-search-recent",
       },
@@ -154,14 +155,14 @@ describe("tauri API searchContents", () => {
   it("returns global search results in updated_at-desc order across libraries", async () => {
     mockInvoke
       .mockResolvedValueOnce([
-        createLibrary({ id: 1, name: "Work", position: 0 }),
-        createLibrary({ id: 2, name: "Assets", position: 1 }),
+        createLibrary({ id: asLibraryId(1), name: "Work", position: 0 }),
+        createLibrary({ id: asLibraryId(2), name: "Assets", position: 1 }),
       ] as Library[])
       .mockResolvedValueOnce([
         createContent({
-          id: 11,
-          rapid_id: 11,
-          library_id: 1,
+          id: asContentId(11),
+          rapid_id: asContentId(11),
+          library_id: asLibraryId(1),
           text_value: "shared keyword work",
           position: 0,
           updated_at: 10,
@@ -169,9 +170,9 @@ describe("tauri API searchContents", () => {
       ] as Content[])
       .mockResolvedValueOnce([
         createContent({
-          id: 21,
-          rapid_id: 21,
-          library_id: 2,
+          id: asContentId(21),
+          rapid_id: asContentId(21),
+          library_id: asLibraryId(2),
           text_value: "shared keyword assets",
           position: 0,
           updated_at: 20,
@@ -186,14 +187,14 @@ describe("tauri API searchContents", () => {
   it("uses library position to break equal updated_at ties in global search results", async () => {
     mockInvoke
       .mockResolvedValueOnce([
-        createLibrary({ id: 1, name: "Work", position: 5 }),
-        createLibrary({ id: 2, name: "Assets", position: 1 }),
+        createLibrary({ id: asLibraryId(1), name: "Work", position: 5 }),
+        createLibrary({ id: asLibraryId(2), name: "Assets", position: 1 }),
       ] as Library[])
       .mockResolvedValueOnce([
         createContent({
-          id: 11,
-          rapid_id: 11,
-          library_id: 1,
+          id: asContentId(11),
+          rapid_id: asContentId(11),
+          library_id: asLibraryId(1),
           text_value: "shared keyword work",
           position: 0,
           updated_at: 100,
@@ -201,9 +202,9 @@ describe("tauri API searchContents", () => {
       ] as Content[])
       .mockResolvedValueOnce([
         createContent({
-          id: 21,
-          rapid_id: 21,
-          library_id: 2,
+          id: asContentId(21),
+          rapid_id: asContentId(21),
+          library_id: asLibraryId(2),
           text_value: "shared keyword assets",
           position: 5,
           updated_at: 100,
@@ -218,14 +219,14 @@ describe("tauri API searchContents", () => {
   it("uses library id to break equal updated_at and equal library-position ties", async () => {
     mockInvoke
       .mockResolvedValueOnce([
-        createLibrary({ id: 2, name: "Work", position: 0 }),
-        createLibrary({ id: 1, name: "Assets", position: 0 }),
+        createLibrary({ id: asLibraryId(2), name: "Work", position: 0 }),
+        createLibrary({ id: asLibraryId(1), name: "Assets", position: 0 }),
       ] as Library[])
       .mockResolvedValueOnce([
         createContent({
-          id: 21,
-          rapid_id: 21,
-          library_id: 2,
+          id: asContentId(21),
+          rapid_id: asContentId(21),
+          library_id: asLibraryId(2),
           text_value: "shared keyword work",
           position: 0,
           updated_at: 100,
@@ -233,9 +234,9 @@ describe("tauri API searchContents", () => {
       ] as Content[])
       .mockResolvedValueOnce([
         createContent({
-          id: 11,
-          rapid_id: 11,
-          library_id: 1,
+          id: asContentId(11),
+          rapid_id: asContentId(11),
+          library_id: asLibraryId(1),
           text_value: "shared keyword assets",
           position: 5,
           updated_at: 100,

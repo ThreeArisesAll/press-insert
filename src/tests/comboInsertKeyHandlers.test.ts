@@ -7,6 +7,7 @@
  * the integrated dispatcher behavior.
  */
 
+import { asContentId, asLibraryId } from "../types";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { MutableRefObject } from "react";
 import {
@@ -165,7 +166,7 @@ describe("handleBackspaceKey", () => {
   });
 
   it("removes the last selected id when buffer is empty", () => {
-    useComboStore.setState({ selectedIds: [1, 2, 3], comboItems: [], comboResult: null });
+    useComboStore.setState({ selectedIds: [asContentId(1), asContentId(2), asContentId(3)], comboItems: [], comboResult: null });
     const ctx = makeContext();
     const e = makeEvent();
 
@@ -258,7 +259,7 @@ describe("handleDigitKey", () => {
 
 describe("handleEnterKey - combo-input branch", () => {
   it("flushes pending buffer, enters assemble, and runs insert", async () => {
-    useComboStore.setState({ selectedIds: [1], comboItems: [], comboResult: null });
+    useComboStore.setState({ selectedIds: [asContentId(1)], comboItems: [], comboResult: null });
     const ctx = makeContext({ idBuffer: makeBuffer("1"), flushIdBuffer: vi.fn().mockReturnValue(true) });
     const e = makeEvent({ key: "Enter" });
 
@@ -295,7 +296,7 @@ describe("handleEnterKey - combo-input branch", () => {
   });
 
   it("triggers onAssemble callback when transitioning to assemble", () => {
-    useComboStore.setState({ selectedIds: [1], comboItems: [], comboResult: null });
+    useComboStore.setState({ selectedIds: [asContentId(1)], comboItems: [], comboResult: null });
     const onAssemble = vi.fn();
     const ctx = makeContext({ idBuffer: makeBuffer(""), callbacksRef: { current: { onAssemble } } });
     handleEnterKey(makeEvent({ key: "Enter" }), "combo-input", ctx);
@@ -305,7 +306,7 @@ describe("handleEnterKey - combo-input branch", () => {
 
 describe("handleEnterKey - assemble branch", () => {
   it("re-runs insert and resets input mode when state returns to normal", async () => {
-    useComboStore.setState({ selectedIds: [1], comboItems: [], comboResult: null });
+    useComboStore.setState({ selectedIds: [asContentId(1)], comboItems: [], comboResult: null });
     const ctx = makeContext();
     const e = makeEvent({ key: "Enter" });
 
@@ -320,7 +321,7 @@ describe("handleEnterKey - assemble branch", () => {
   });
 
   it("captures insert errors into combo error state", async () => {
-    useComboStore.setState({ selectedIds: [1], comboItems: [], comboResult: null });
+    useComboStore.setState({ selectedIds: [asContentId(1)], comboItems: [], comboResult: null });
     const ctx = makeContext({ performInsert: vi.fn().mockRejectedValue(new Error("Insert failed")) });
     handleEnterKey(makeEvent({ key: "Enter" }), "assemble", ctx);
     await vi.waitFor(() => expect(useComboStore.getState().error).toBe("Insert failed"));

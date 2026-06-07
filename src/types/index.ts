@@ -1,10 +1,15 @@
+import type { LibraryId, ContentId } from "./brands";
+import { asLibraryId, asContentId } from "./brands";
+export type { LibraryId, ContentId };
+export { asLibraryId, asContentId };
+
 /**
  * Library type definition
  * Represents a content library, which can be a clipboard history library or a custom library
  */
 export interface Library {
   /** Unique identifier for the library */
-  id: number;
+  id: LibraryId;
   /** Library name */
   name: string;
   /** Library type: clipboard history library or custom library */
@@ -25,11 +30,11 @@ import { CONTENT_TYPE } from "../constants/contentType";
  */
 export interface Content {
   /** Unique identifier for the content */
-  id: number;
+  id: ContentId;
   /** User-visible ID (global incremental ID across libraries) */
   rapid_id?: number;
   /** ID of the library this content belongs to */
-  library_id: number;
+  library_id: LibraryId;
   /** Content type: text, image, video, audio, url, or pdf */
   content_type: (typeof CONTENT_TYPE)[keyof typeof CONTENT_TYPE];
   /** Text content (used when content_type is 'text') */
@@ -166,7 +171,7 @@ export type InputMode = "normal" | "locate" | "combo";
 export interface AppState {
   // Library state
   libraries: Library[];
-  selectedLibraryId: number | null;
+  selectedLibraryId: LibraryId | null;
 
   // Content state
   contents: Content[];
@@ -179,7 +184,7 @@ export interface AppState {
   // Input state
   inputMode: InputMode;
   inputBuffer: string;
-  selectedIds: number[];
+  selectedIds: ContentId[];
 
   // License state
   license: License | null;

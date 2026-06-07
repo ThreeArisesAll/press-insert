@@ -1,7 +1,7 @@
 use tauri::AppHandle;
 
-use super::content_type::ContentType;
 use super::models::*;
+use super::types::{ContentId, LibraryId};
 
 /// Macro to eliminate boilerplate for Tauri command functions that simply
 /// forward their arguments to a repository function.
@@ -23,7 +23,7 @@ use super::models::*;
 /// 3. **Named arg** – `app_handle` + `$name: $type`:
 ///    ```ignore
 ///    db_command!(/// Doc comment
-///        get_library(id: i64) -> Library => super::library_repository::get_library);
+///        get_library(id: ContentId) -> Library => super::library_repository::get_library);
 ///    ```
 macro_rules! db_command {
     // No extra args (only app_handle)
@@ -74,7 +74,7 @@ db_command!(
 
 db_command!(
     /// Get a single library by ID.
-    get_library(id: i64) -> Library => super::library_repository::get_library
+    get_library(id: LibraryId) -> Library => super::library_repository::get_library
 );
 
 db_command!(
@@ -89,7 +89,7 @@ db_command!(
 
 db_command!(
     /// Delete a library by ID.
-    delete_library(id: i64) -> () => super::library_repository::delete_library
+    delete_library(id: LibraryId) -> () => super::library_repository::delete_library
 );
 
 // ── Media store commands ──────────────────────────────────────────────────
@@ -123,7 +123,7 @@ db_command!(
 
 db_command!(
     /// Get all content items in a library.
-    get_contents(library_id: i64) -> Vec<Content> => super::content_repository::get_contents
+    get_contents(library_id: LibraryId) -> Vec<Content> => super::content_repository::get_contents
 );
 
 db_command!(
@@ -133,7 +133,7 @@ db_command!(
 
 db_command!(
     /// Get a single content item by ID.
-    get_content(id: i64) -> Content => super::content_repository::get_content
+    get_content(id: ContentId) -> Content => super::content_repository::get_content
 );
 
 db_command!(
@@ -168,12 +168,12 @@ db_command!(
 
 db_command!(
     /// Delete a content item by ID.
-    delete_content(id: i64) -> () => super::content_repository::delete_content
+    delete_content(id: ContentId) -> () => super::content_repository::delete_content
 );
 
 db_command!(
     /// Remove all content items from a library.
-    clear_library_contents(library_id: i64) -> () => super::content_repository::clear_library_contents
+    clear_library_contents(library_id: LibraryId) -> () => super::content_repository::clear_library_contents
 );
 
 db_command!(
@@ -195,54 +195,6 @@ db_command!(
     /// Update the thumbnail path of a content item.
     update_content_thumbnail(UpdateContentThumbnailInput) -> Content => super::content_repository::update_content_thumbnail
 );
-
-// ── Commands with custom logic ────────────────────────────────────────────
-
-/// Re-captures a screenshot for a URL content and updates its thumbnail.
-/// Used by the "refresh thumbnail" action in the content list. Returns the
-/// updated Content so the frontend can sync the store in one round-trip.
-#[tauri::command]
-pub async fn refresh_url_thumbnail(
-    app_handle: AppHandle,
-    content_id: i64,
-) -> Result<Content, String> {
-    let content = super::content_repository::get_content(app_handle.clone(), content_id).await?;
-    if content.content_type != ContentType::Url {
-        return Err("Refresh thumbnail is only supported for URL content".to_string());
-    }
-    let url = content
-        .url_value
-        .clone()
-        .ok_or_else(|| "URL content has no url_value".to_string())?;
-
-    let screenshot = crate::screenshot::capture_page_screenshot(
-        app_handle.clone(),
-        crate::screenshot::CapturePageScreenshotInput {
-            url,
-            width: None,
-            height: None,
-        },
-    )
-    .await?;
-
-    let thumbnail_path = super::media_store::save_page_thumbnail(
-        app_handle.clone(),
-        SavePageThumbnailInput {
-            file_name: Some(format!("url_thumb_{}.png", content_id)),
-            bytes: screenshot.png_bytes,
-        },
-    )
-    .await?;
-
-    super::content_repository::update_content_thumbnail(
-        app_handle,
-        UpdateContentThumbnailInput {
-            id: content_id,
-            thumbnail_path: Some(thumbnail_path),
-        },
-    )
-    .await
-}
 
 // ── Settings commands ─────────────────────────────────────────────────────
 

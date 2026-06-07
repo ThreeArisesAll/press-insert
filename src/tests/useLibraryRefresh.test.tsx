@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { act, renderHook, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLibraryStore } from "../store/useLibraryStore";
@@ -48,13 +49,13 @@ describe("useLibraryRefresh", () => {
     it("replaces contents for specified libraries while preserving others", async () => {
       useContentDataStore.setState({
         contents: [
-          createContent({ id: 1, library_id: 10 }),
-          createContent({ id: 2, library_id: 10 }),
-          createContent({ id: 3, library_id: 20 }),
+          createContent({ id: asContentId(1), library_id: asLibraryId(10) }),
+          createContent({ id: asContentId(2), library_id: asLibraryId(10) }),
+          createContent({ id: asContentId(3), library_id: asLibraryId(20) }),
         ],
       });
 
-      const refreshedContent = createContent({ id: 100, library_id: 10 });
+      const refreshedContent = createContent({ id: asContentId(100), library_id: asLibraryId(10) });
       mockGetContentsBulk.mockResolvedValue([refreshedContent]);
 
       const { result } = renderHook(() => useLibraryRefresh());
@@ -64,10 +65,10 @@ describe("useLibraryRefresh", () => {
       });
 
       const contents = useContentDataStore.getState().contents;
-      expect(contents.find((c) => c.id === 3)).toBeDefined();
-      expect(contents.find((c) => c.id === 100)).toBeDefined();
-      expect(contents.find((c) => c.id === 1)).toBeUndefined();
-      expect(contents.find((c) => c.id === 2)).toBeUndefined();
+      expect(contents.find((c) => c.id === asContentId(3))).toBeDefined();
+      expect(contents.find((c) => c.id === asContentId(100))).toBeDefined();
+      expect(contents.find((c) => c.id === asContentId(1))).toBeUndefined();
+      expect(contents.find((c) => c.id === asContentId(2))).toBeUndefined();
     });
 
     it("handles API errors gracefully", async () => {
@@ -92,13 +93,13 @@ describe("useLibraryRefresh", () => {
     it("replaces all contents for a specific library", async () => {
       useContentDataStore.setState({
         contents: [
-          createContent({ id: 1, library_id: 10 }),
-          createContent({ id: 2, library_id: 10 }),
-          createContent({ id: 3, library_id: 20 }),
+          createContent({ id: asContentId(1), library_id: asLibraryId(10) }),
+          createContent({ id: asContentId(2), library_id: asLibraryId(10) }),
+          createContent({ id: asContentId(3), library_id: asLibraryId(20) }),
         ],
       });
 
-      const newContents = [createContent({ id: 100, library_id: 10 }), createContent({ id: 101, library_id: 10 })];
+      const newContents = [createContent({ id: asContentId(100), library_id: asLibraryId(10) }), createContent({ id: asContentId(101), library_id: asLibraryId(10) })];
       const { result } = renderHook(() => useLibraryRefresh());
 
       act(() => {
@@ -111,9 +112,9 @@ describe("useLibraryRefresh", () => {
     });
 
     it("handles replacing contents for a library with no existing contents", async () => {
-      useContentDataStore.setState({ contents: [createContent({ id: 1, library_id: 20 })] });
+      useContentDataStore.setState({ contents: [createContent({ id: asContentId(1), library_id: asLibraryId(20) })] });
 
-      const newContents = [createContent({ id: 100, library_id: 10 })];
+      const newContents = [createContent({ id: asContentId(100), library_id: asLibraryId(10) })];
       const { result } = renderHook(() => useLibraryRefresh());
 
       act(() => {
@@ -128,10 +129,10 @@ describe("useLibraryRefresh", () => {
   describe("reloadAllDataAfterImport", () => {
     it("reloads libraries, contents, and updates selected library ID", async () => {
       const libraries = [
-        createLibrary({ id: 10, library_type: LIBRARY_TYPE_CLIPBOARD }),
-        createLibrary({ id: 20, library_type: "custom" }),
+        createLibrary({ id: asLibraryId(10), library_type: LIBRARY_TYPE_CLIPBOARD }),
+        createLibrary({ id: asLibraryId(20), library_type: "custom" }),
       ];
-      const contents = [createContent({ id: 1, library_id: 10 }), createContent({ id: 2, library_id: 20 })];
+      const contents = [createContent({ id: asContentId(1), library_id: asLibraryId(10) }), createContent({ id: asContentId(2), library_id: asLibraryId(20) })];
 
       mockInvoke.mockImplementation((command: string) => {
         if (command === "get_libraries") return Promise.resolve(libraries);
@@ -151,11 +152,11 @@ describe("useLibraryRefresh", () => {
     });
 
     it("preserves selected library ID when it still exists after reload", async () => {
-      useLibraryStore.setState({ selectedLibraryId: 20 });
+      useLibraryStore.setState({ selectedLibraryId: asLibraryId(20) });
 
       const libraries = [
-        createLibrary({ id: 10, library_type: LIBRARY_TYPE_CLIPBOARD }),
-        createLibrary({ id: 20, library_type: "custom" }),
+        createLibrary({ id: asLibraryId(10), library_type: LIBRARY_TYPE_CLIPBOARD }),
+        createLibrary({ id: asLibraryId(20), library_type: "custom" }),
       ];
       mockInvoke.mockImplementation((command: string) => {
         if (command === "get_libraries") return Promise.resolve(libraries);
@@ -173,11 +174,11 @@ describe("useLibraryRefresh", () => {
     });
 
     it("falls back to clipboard library when selected library no longer exists", async () => {
-      useLibraryStore.setState({ selectedLibraryId: 999 });
+      useLibraryStore.setState({ selectedLibraryId: asLibraryId(999) });
 
       const libraries = [
-        createLibrary({ id: 10, library_type: LIBRARY_TYPE_CLIPBOARD }),
-        createLibrary({ id: 20, library_type: "custom" }),
+        createLibrary({ id: asLibraryId(10), library_type: LIBRARY_TYPE_CLIPBOARD }),
+        createLibrary({ id: asLibraryId(20), library_type: "custom" }),
       ];
       mockInvoke.mockImplementation((command: string) => {
         if (command === "get_libraries") return Promise.resolve(libraries);

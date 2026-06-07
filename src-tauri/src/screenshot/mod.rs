@@ -17,7 +17,7 @@
 //! Qt WebEngine.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tokio::sync::{oneshot, Semaphore};
@@ -29,12 +29,11 @@ mod macos_impl;
 #[cfg(windows)]
 mod windows_impl;
 
+pub mod commands;
+
 /// Timeout for the pre-flight HEAD request (seconds), used to quickly
 /// detect unreachable URLs (DNS failure, connection refused, etc.).
 const URL_CHECK_TIMEOUT_SECS: u64 = 5;
-
-/// Monotonically increasing counter for generating unique screenshot webview labels.
-static SCREENSHOT_LABEL_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// RAII guard that destroys the webview window when dropped,
 /// ensuring cleanup even on early returns or panics.
@@ -269,11 +268,15 @@ pub async fn capture_page_screenshot(
         }
     }
 
-    // Generate a unique label for the screenshot webview using a monotonically
-    // increasing counter, safe under high concurrency.
+    // Generate a unique label for the screenshot webview using a nanosecond
+    // timestamp. This avoids a global atomic counter while being effectively
+    // unique since two calls within the same nanosecond are impossible in practice.
     let label = format!(
         "screenshot-{}",
-        SCREENSHOT_LABEL_COUNTER.fetch_add(1, Ordering::Relaxed)
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos()
     );
 
     let (tx, rx) = oneshot::channel::<Result<Vec<u8>, String>>();

@@ -1,3 +1,4 @@
+import { asContentId } from "../types";
 import { describe, it, expect, beforeEach } from "vitest";
 import { act, renderHook } from "./testUtils";
 import { useSelectionStore } from "../store/useSelectionStore";
@@ -17,7 +18,7 @@ describe("useSelectionStore", () => {
     const { result } = renderHook(() => useSelectionStore());
 
     act(() => {
-      result.current.selectSingle(3, "content-list");
+      result.current.selectSingle(asContentId(3), "content-list");
     });
 
     expect(result.current.selectedContentIds).toEqual([3]);
@@ -28,11 +29,11 @@ describe("useSelectionStore", () => {
     const { result } = renderHook(() => useSelectionStore());
 
     act(() => {
-      result.current.toggleWithCtrl(1, "content-list");
-      result.current.toggleWithCtrl(2, "content-list");
-      result.current.toggleWithCtrl(3, "content-list");
-      result.current.toggleWithCtrl(2, "content-list");
-      result.current.toggleWithCtrl(2, "content-list");
+      result.current.toggleWithCtrl(asContentId(1), "content-list");
+      result.current.toggleWithCtrl(asContentId(2), "content-list");
+      result.current.toggleWithCtrl(asContentId(3), "content-list");
+      result.current.toggleWithCtrl(asContentId(2), "content-list");
+      result.current.toggleWithCtrl(asContentId(2), "content-list");
     });
 
     expect(result.current.selectedContentIds).toEqual([1, 3, 2]);
@@ -43,9 +44,9 @@ describe("useSelectionStore", () => {
     const { result } = renderHook(() => useSelectionStore());
 
     act(() => {
-      result.current.toggleWithCtrl(1, "content-list");
-      result.current.toggleWithCtrl(2, "content-list");
-      result.current.toggleWithCtrl(9, "search-results");
+      result.current.toggleWithCtrl(asContentId(1), "content-list");
+      result.current.toggleWithCtrl(asContentId(2), "content-list");
+      result.current.toggleWithCtrl(asContentId(9), "search-results");
     });
 
     expect(result.current.selectedContentIds).toEqual([9]);
@@ -56,8 +57,8 @@ describe("useSelectionStore", () => {
     const { result } = renderHook(() => useSelectionStore());
 
     act(() => {
-      result.current.toggleWithCtrl(1, "search-results");
-      result.current.toggleWithCtrl(1, "search-results");
+      result.current.toggleWithCtrl(asContentId(1), "search-results");
+      result.current.toggleWithCtrl(asContentId(1), "search-results");
     });
 
     expect(result.current.selectedContentIds).toEqual([]);
@@ -68,9 +69,9 @@ describe("useSelectionStore", () => {
     const { result } = renderHook(() => useSelectionStore());
 
     act(() => {
-      result.current.toggleWithCtrl(1, "content-list");
-      result.current.toggleWithCtrl(2, "content-list");
-      result.current.toggleWithCtrl(3, "content-list");
+      result.current.toggleWithCtrl(asContentId(1), "content-list");
+      result.current.toggleWithCtrl(asContentId(2), "content-list");
+      result.current.toggleWithCtrl(asContentId(3), "content-list");
       result.current.pruneSelection([3, 1], "content-list");
     });
 
@@ -82,8 +83,8 @@ describe("useSelectionStore", () => {
     const { result } = renderHook(() => useSelectionStore());
 
     act(() => {
-      result.current.toggleWithCtrl(1, "search-results");
-      result.current.toggleWithCtrl(2, "search-results");
+      result.current.toggleWithCtrl(asContentId(1), "search-results");
+      result.current.toggleWithCtrl(asContentId(2), "search-results");
       result.current.pruneSelection([1], "content-list");
     });
 
@@ -95,7 +96,7 @@ describe("useSelectionStore", () => {
     const { result } = renderHook(() => useSelectionStore());
 
     act(() => {
-      result.current.toggleWithCtrl(5, "content-list");
+      result.current.toggleWithCtrl(asContentId(5), "content-list");
     });
 
     expect(result.current.isSelected(5)).toBe(true);
@@ -110,7 +111,7 @@ describe("useSelectionStore", () => {
       const orderedIds = [10, 20, 30, 40, 50];
 
       act(() => {
-        result.current.selectRange(20, 40, orderedIds, "content-list");
+        result.current.selectRange(asContentId(20), asContentId(40), orderedIds, "content-list");
       });
 
       expect(result.current.selectedContentIds).toEqual([20, 30, 40]);
@@ -122,7 +123,7 @@ describe("useSelectionStore", () => {
       const orderedIds = [10, 20, 30, 40, 50];
 
       act(() => {
-        result.current.selectRange(40, 20, orderedIds, "content-list");
+        result.current.selectRange(asContentId(40), asContentId(20), orderedIds, "content-list");
       });
 
       expect(result.current.selectedContentIds).toEqual([20, 30, 40]);
@@ -133,7 +134,7 @@ describe("useSelectionStore", () => {
       const orderedIds = [10, 20, 30];
 
       act(() => {
-        result.current.selectRange(20, 20, orderedIds, "content-list");
+        result.current.selectRange(asContentId(20), asContentId(20), orderedIds, "content-list");
       });
 
       expect(result.current.selectedContentIds).toEqual([20]);
@@ -144,7 +145,7 @@ describe("useSelectionStore", () => {
       const orderedIds = [10, 20, 30];
 
       act(() => {
-        result.current.selectRange(99, 20, orderedIds, "content-list");
+        result.current.selectRange(asContentId(99), asContentId(20), orderedIds, "content-list");
       });
 
       expect(result.current.selectedContentIds).toEqual([20]);
@@ -155,7 +156,7 @@ describe("useSelectionStore", () => {
       const orderedIds = [10, 20, 30];
 
       act(() => {
-        result.current.selectRange(20, 99, orderedIds, "content-list");
+        result.current.selectRange(asContentId(20), asContentId(99), orderedIds, "content-list");
       });
 
       expect(result.current.selectedContentIds).toEqual([99]);
@@ -166,8 +167,8 @@ describe("useSelectionStore", () => {
       const orderedIds = [10, 20, 30, 40, 50];
 
       act(() => {
-        result.current.selectSingle(10, "content-list");
-        result.current.selectRange(20, 40, orderedIds, "content-list");
+        result.current.selectSingle(asContentId(10), "content-list");
+        result.current.selectRange(asContentId(20), asContentId(40), orderedIds, "content-list");
       });
 
       expect(result.current.selectedContentIds).toEqual([20, 30, 40]);
@@ -180,7 +181,7 @@ describe("useSelectionStore", () => {
       const orderedIds = [10, 20, 30, 40, 50];
 
       act(() => {
-        result.current.selectSingle(10, "content-list");
+        result.current.selectSingle(asContentId(10), "content-list");
         result.current.extendRange(30, 50, orderedIds, "content-list");
       });
 
@@ -194,7 +195,7 @@ describe("useSelectionStore", () => {
       const orderedIds = [10, 20, 30, 40, 50];
 
       act(() => {
-        result.current.selectSingle(30, "content-list");
+        result.current.selectSingle(asContentId(30), "content-list");
         result.current.extendRange(30, 50, orderedIds, "content-list");
       });
 
@@ -206,7 +207,7 @@ describe("useSelectionStore", () => {
       const orderedIds = [10, 20, 30];
 
       act(() => {
-        result.current.selectSingle(10, "content-list");
+        result.current.selectSingle(asContentId(10), "content-list");
         result.current.extendRange(20, 30, orderedIds, "search-results");
       });
 
@@ -219,7 +220,7 @@ describe("useSelectionStore", () => {
       const orderedIds = [10, 20, 30, 40, 50];
 
       act(() => {
-        result.current.selectSingle(50, "content-list");
+        result.current.selectSingle(asContentId(50), "content-list");
         result.current.extendRange(50, 20, orderedIds, "content-list");
       });
 
@@ -244,8 +245,8 @@ describe("useSelectionStore", () => {
       const { result } = renderHook(() => useSelectionStore());
 
       act(() => {
-        result.current.selectSingle(10, "content-list");
-        result.current.toggleWithCtrl(20, "content-list");
+        result.current.selectSingle(asContentId(10), "content-list");
+        result.current.toggleWithCtrl(asContentId(20), "content-list");
         result.current.selectAll([1, 2, 3], "content-list");
       });
 
@@ -269,7 +270,7 @@ describe("useSelectionStore", () => {
       const { result } = renderHook(() => useSelectionStore());
 
       act(() => {
-        result.current.selectSingle(99, "content-list");
+        result.current.selectSingle(asContentId(99), "content-list");
         result.current.selectAll([], "content-list");
       });
 

@@ -11,35 +11,42 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { getContentsBulk, moveContentToLibrary } from "../api";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import { updateCollectionItemWithTimestamp } from "./shared/updateCollectionItem";
-import type { Content } from "../types";
+import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
+import { useContentUiStore } from "./useContentStore";
+import type { Content, ContentId, LibraryId } from "../types";
 
-function resolveSelectedContentId(contents: Content[], selectedContentId: number | null): number | null {
+function resolveSelectedContentId(contents: Content[], selectedContentId: ContentId | null): ContentId | null {
   if (selectedContentId === null) {
     return null;
   }
   return contents.some((content) => content.id === selectedContentId) ? selectedContentId : null;
 }
 
+const inFlightMoveContentIds = new Set<ContentId>();
+
 export interface ContentDataStoreState {
   contents: Content[];
-  selectedContentId: number | null;
+  selectedContentId: ContentId | null;
   /** Keyboard focus ID used for Shift+Arrow range extension. Falls back to selectedContentId when null. */
-  focusContentId: number | null;
+  focusContentId: ContentId | null;
 
   setContents: (contents: Content[]) => void;
   createContent: (content: Content) => void;
-  updateContent: (id: number, updates: Partial<Omit<Content, "id" | "created_at">>) => void;
-  deleteContent: (id: number) => void;
-  setSelectedContentId: (id: number | null) => void;
-  setFocusContentId: (id: number | null) => void;
-  removeContentsByLibrary: (libraryId: number) => void;
+  updateContent: (id: ContentId, updates: Partial<Omit<Content, "id" | "created_at">>) => void;
+  deleteContent: (id: ContentId) => void;
+  setSelectedContentId: (id: ContentId | null) => void;
+  setFocusContentId: (id: ContentId | null) => void;
+  removeContentsByLibrary: (libraryId: LibraryId) => void;
+  moveContentBetweenLibraries: (contentId: ContentId, toLibraryId: LibraryId) => Promise<void>;
+  moveContentsBetweenLibraries: (contentIds: ContentId[], toLibraryId: LibraryId) => Promise<void>;
 }
 
 export const useContentDataStore = create<ContentDataStoreState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       contents: [],
       selectedContentId: null,
       focusContentId: null,
@@ -58,6 +65,126 @@ export const useContentDataStore = create<ContentDataStoreState>()(
       setFocusContentId: (focusContentId) => set({ focusContentId }),
       removeContentsByLibrary: (libraryId) =>
         set((state) => ({ contents: state.contents.filter((content) => content.library_id !== libraryId) })),
+
+      moveContentsBetweenLibraries: async (contentIds, toLibraryId) => {
+        const uniqueContentIds = Array.from(new Set(contentIds));
+        if (uniqueContentIds.length === 0) {
+          return;
+        }
+
+        if (uniqueContentIds.some((contentId) => inFlightMoveContentIds.has(contentId))) {
+          useContentUiStore
+            .getState()
+            .setMoveState({ isLoading: false, errorMessage: "Move operation is already in progress" });
+          return;
+        }
+
+        const currentState = get();
+        const contentById = new Map(currentState.contents.map((content) => [content.id, content] as const));
+        const requestedContents = uniqueContentIds
+          .map((contentId) => contentById.get(contentId) ?? null)
+          .filter((content): content is Content => content !== null);
+
+        if (requestedContents.length !== uniqueContentIds.length) {
+          useContentUiStore
+            .getState()
+            .setMoveState({ isLoading: false, errorMessage: "Cannot find content to move" });
+          return;
+        }
+
+        const movableContents = requestedContents.filter((content) => content.library_id !== toLibraryId);
+
+        if (movableContents.length === 0) {
+          useContentUiStore.getState().setMoveState({
+            isLoading: false,
+            errorMessage:
+              uniqueContentIds.length === 1
+                ? "Cannot move content within the same library"
+                : "Selected content is already in the target library",
+          });
+          return;
+        }
+
+        const originalContents = currentState.contents.map((content) => ({ ...content }));
+        const originalSelectedContentId = currentState.selectedContentId;
+        const movableContentIds = movableContents.map((content) => content.id);
+        const movableContentIdSet = new Set(movableContentIds);
+        const affectedLibraryIds = Array.from(
+          new Set([...movableContents.map((content) => content.library_id), toLibraryId]),
+        );
+
+        for (const contentId of movableContentIds) {
+          inFlightMoveContentIds.add(contentId);
+        }
+
+        const optimisticContents = currentState.contents
+          .filter((content) => !movableContentIdSet.has(content.id))
+          .concat(movableContents.map((content) => ({ ...content, library_id: toLibraryId })));
+
+        get().setContents(optimisticContents);
+        useContentUiStore.getState().setMoveState({ isLoading: true, errorMessage: null });
+
+        try {
+          const movedContentsByOriginalId = new Map<ContentId, Content>();
+          for (const content of [...movableContents].reverse()) {
+            const movedContent = await moveContentToLibrary(content.id, toLibraryId);
+            movedContentsByOriginalId.set(content.id, movedContent);
+          }
+
+          let finalContents: Content[];
+
+          try {
+            const refreshedContents = await getContentsBulk(affectedLibraryIds);
+            finalContents = mergeRefreshedLibrariesContents(get().contents, refreshedContents);
+          } catch (refreshError) {
+            console.error("Failed to refresh libraries after batch move:", refreshError);
+            finalContents = get()
+              .contents.filter((content) => !movableContentIdSet.has(content.id))
+              .concat(
+                movableContents
+                  .map((content) => movedContentsByOriginalId.get(content.id) ?? null)
+                  .filter((content): content is Content => content !== null),
+              );
+          }
+
+          get().setContents(finalContents);
+          const nextSelectedContentId =
+            originalSelectedContentId === null
+              ? null
+              : (movedContentsByOriginalId.get(originalSelectedContentId)?.id ?? originalSelectedContentId);
+          get().setSelectedContentId(nextSelectedContentId);
+          useContentUiStore.getState().clearMoveState();
+        } catch (error) {
+          console.error("Failed to move contents between libraries:", error);
+          const errorMessage = error instanceof Error ? error.message : "Failed to move content";
+
+          try {
+            const refreshedContents = await getContentsBulk(affectedLibraryIds);
+            const recoveredContents = mergeRefreshedLibrariesContents(originalContents, refreshedContents);
+            get().setContents(recoveredContents);
+            get().setSelectedContentId(
+              originalSelectedContentId !== null &&
+                recoveredContents.some((content) => content.id === originalSelectedContentId)
+                ? originalSelectedContentId
+                : null,
+            );
+          } catch (refreshError) {
+            console.error("Failed to recover libraries after batch move error:", refreshError);
+            get().setContents(originalContents);
+            get().setSelectedContentId(originalSelectedContentId);
+          }
+
+          useContentUiStore.getState().setMoveState({ isLoading: false, errorMessage });
+        } finally {
+          for (const contentId of movableContentIds) {
+            inFlightMoveContentIds.delete(contentId);
+          }
+        }
+      },
+
+      moveContentBetweenLibraries: async (contentId, toLibraryId) => {
+        return get().moveContentsBetweenLibraries([contentId], toLibraryId);
+      },
     }),
     {
       name: "press-insert-content-storage",
@@ -82,3 +209,20 @@ export const useContentActions = () =>
     setSelectedContentId: state.setSelectedContentId,
     setFocusContentId: state.setFocusContentId,
   }));
+
+/**
+ * Move a single piece of content to another library.
+ * Wraps the store method so it can be imported as a named export.
+ */
+export async function moveContentBetweenLibraries(contentId: ContentId, toLibraryId: LibraryId): Promise<void> {
+  return useContentDataStore.getState().moveContentBetweenLibraries(contentId, toLibraryId);
+}
+
+/**
+ * Move multiple pieces of content to another library, with optimistic updates
+ * and rollback on failure.
+ * Wraps the store method so it can be imported as a named export.
+ */
+export async function moveContentsBetweenLibraries(contentIds: ContentId[], toLibraryId: LibraryId): Promise<void> {
+  return useContentDataStore.getState().moveContentsBetweenLibraries(contentIds, toLibraryId);
+}

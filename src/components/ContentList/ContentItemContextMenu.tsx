@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useI18n } from "../../i18n";
 import { resolveAiMenuOptions, type AiActionsHandle } from "../AiActions";
 import type { ContentItemActions } from "./types";
-import type { AiEngineConfig, Content } from "../../types";
+import type { AiEngineConfig, Content, ContentId } from "../../types";
 
 const CONTEXT_MENU_VIEWPORT_MARGIN_PX = 8;
 const CONTEXT_MENU_WIDTH_PX = 176;
@@ -13,10 +13,10 @@ interface ContentItemContextMenuProps {
   content: Content;
   contextMenuAnchorRef: React.RefObject<HTMLDivElement>;
   showActionButtons: boolean;
-  onContextMenuOpen?: (contentId: number) => number[];
+  onContextMenuOpen?: (contentId: ContentId) => ContentId[];
   actions: Pick<ContentItemActions, "onToggleStar" | "onEdit" | "onInsert" | "onMove" | "onDelete">;
-  starActionTargetContentIds: number[];
-  resolveStarActionLabel: (contentIds: number[]) => string;
+  starActionTargetContentIds: ContentId[];
+  resolveStarActionLabel: (contentIds: ContentId[]) => string;
   aiEngineConfig: AiEngineConfig;
   aiActionsRef: React.RefObject<AiActionsHandle>;
 }
@@ -39,7 +39,7 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
   const [isContextAiSubmenuOpen, setIsContextAiSubmenuOpen] = useState(false);
   const [contextMenuPosition, setContextMenuPosition] = useState({ left: 0, top: 0 });
   const [contextAiSubmenuPosition, setContextAiSubmenuPosition] = useState({ left: 0, top: 0 });
-  const [contextMenuActionContentIds, setContextMenuActionContentIds] = useState<number[]>([]);
+  const [contextMenuActionContentIds, setContextMenuActionContentIds] = useState<ContentId[]>([]);
   const aiMenuOptions = useMemo(() => resolveAiMenuOptions(aiEngineConfig), [aiEngineConfig]);
 
   const contextMenuRef = useRef<HTMLDivElement | null>(null);

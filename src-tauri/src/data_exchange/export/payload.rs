@@ -4,7 +4,7 @@ use tauri::AppHandle;
 use tauri::Manager;
 
 use super::super::{
-    db::open_db_connection, events::emit_progress, parse_db_tags, ExportAppInfo, ExportContent,
+    events::emit_progress, parse_db_tags, ExportAppInfo, ExportContent,
     ExportCustomLibrariesJsonResult, ExportImageResolution, ExportLibrary, ExportPayload,
     MissingImagePolicy, EXPORT_FORMAT, EXPORT_VERSION,
 };
@@ -24,9 +24,11 @@ pub(in crate::data_exchange) fn build_export_payload(
         .path()
         .app_data_dir()
         .context("Failed to get app data directory")?;
-    let conn = open_db_connection(app_handle)?;
 
-    let library_count: usize = conn
+    crate::database::with_database(app_handle, |db| {
+        let conn = db.conn();
+
+        let library_count: usize = conn
         .query_row(
             "SELECT COUNT(*) FROM libraries WHERE library_type = 'custom'",
             [],
@@ -308,4 +310,5 @@ pub(in crate::data_exchange) fn build_export_payload(
         skipped_audio_count,
         warnings,
     })
+})
 }

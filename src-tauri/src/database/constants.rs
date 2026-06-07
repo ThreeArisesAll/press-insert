@@ -5,8 +5,6 @@ pub(crate) const CONTENT_AUDIO_DIR_NAME: &str = "content_audios";
 pub(crate) const PAGE_THUMBNAILS_DIR_NAME: &str = "page_thumbnails";
 pub(crate) const DEFAULT_CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 pub(crate) const MAX_LIBRARY_CONTENT_ITEMS: usize = 1000;
-pub(crate) static CONTENT_IMAGE_FILE_COUNTER: std::sync::atomic::AtomicU64 =
-    std::sync::atomic::AtomicU64::new(0);
 pub(crate) const SQLITE_BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 pub(crate) const CURRENT_SCHEMA_VERSION: i64 = 10;
 pub(crate) const SCHEMA_META_KEY_VERSION: &str = "schema_version";

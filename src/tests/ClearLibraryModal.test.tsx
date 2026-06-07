@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "./testUtils";
@@ -17,7 +18,7 @@ import { ClearLibraryModal } from "../components/modals/ClearLibraryModal";
 describe("ClearLibraryModal", () => {
   it("renders when open", () => {
     render(
-      <ClearLibraryModal isOpen={true} onClose={() => {}} libraryId={1} libraryName="My Library" contentCount={5} />,
+      <ClearLibraryModal isOpen={true} onClose={() => {}} libraryId={asLibraryId(1)} libraryName="My Library" contentCount={5} />,
     );
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -25,7 +26,7 @@ describe("ClearLibraryModal", () => {
 
   it("shows library name in warning text", () => {
     render(
-      <ClearLibraryModal isOpen={true} onClose={() => {}} libraryId={1} libraryName="My Library" contentCount={5} />,
+      <ClearLibraryModal isOpen={true} onClose={() => {}} libraryId={asLibraryId(1)} libraryName="My Library" contentCount={5} />,
     );
 
     expect(screen.getByText(/My Library/)).toBeInTheDocument();
@@ -33,7 +34,7 @@ describe("ClearLibraryModal", () => {
 
   it("shows content count in warning text", () => {
     render(
-      <ClearLibraryModal isOpen={true} onClose={() => {}} libraryId={1} libraryName="My Library" contentCount={5} />,
+      <ClearLibraryModal isOpen={true} onClose={() => {}} libraryId={asLibraryId(1)} libraryName="My Library" contentCount={5} />,
     );
 
     expect(screen.getByText(/5/)).toBeInTheDocument();
@@ -45,7 +46,7 @@ describe("ClearLibraryModal", () => {
       <ClearLibraryModal
         isOpen={true}
         onClose={() => {}}
-        libraryId={1}
+        libraryId={asLibraryId(1)}
         libraryName="My Library"
         contentCount={5}
         onSuccess={onSuccess}

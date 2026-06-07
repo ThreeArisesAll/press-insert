@@ -5,7 +5,7 @@
  * based on the current state of libraries and user selection.
  */
 
-import type { Library } from "../types";
+import type { Library, LibraryId } from "../types";
 import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
 
 /**
@@ -21,10 +21,10 @@ import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
  * @param selectedLibraryId - Currently selected library ID
  * @returns A valid library ID or null if no libraries exist
  */
-export function getValidSelectedLibraryId(libraries: Library[], selectedLibraryId: number | null): number | null {
+export function getValidSelectedLibraryId(libraries: Library[], selectedLibraryId: LibraryId | null): LibraryId | null {
   if (libraries.length === 0) return null;
 
-  let clipboardLibraryId: number | null = null;
+  let clipboardLibraryId: LibraryId | null = null;
 
   // Single-pass traversal to find both the selected library and clipboard library
   for (const library of libraries) {

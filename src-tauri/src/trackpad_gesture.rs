@@ -126,21 +126,8 @@ const K_CG_EVENT_FLAG_MASK_COMMAND: u64 = 0x00100000;
 const SCROLL_THRESHOLD: i64 = 1;
 
 // ============================================================
-// Global state
+// Bundled global state
 // ============================================================
-
-/// The Tauri `AppHandle`, stored once at init time for use in the callback.
-#[cfg(target_os = "macos")]
-static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
-
-/// Set to `true` to signal the listener thread to stop.
-#[cfg(target_os = "macos")]
-static SHUTDOWN_REQUESTED: AtomicBool = AtomicBool::new(false);
-
-/// Tracks whether we already triggered during the current scroll gesture sequence.
-/// Reset to `false` on `kCGScrollPhaseBegan`, set to `true` after first trigger.
-#[cfg(target_os = "macos")]
-static IN_GESTURE: AtomicBool = AtomicBool::new(false);
 
 /// A raw pointer wrapper that is `Send + Sync`.
 /// Used to store CoreFoundation/CoreGraphics opaque pointers in `OnceLock`.
@@ -154,13 +141,26 @@ unsafe impl Send for CfPtr {}
 #[cfg(target_os = "macos")]
 unsafe impl Sync for CfPtr {}
 
-/// The CFRunLoop reference for the listener thread, so we can stop it on shutdown.
+/// All mutable state for trackpad gesture detection, bundled into a single
+/// OnceLock to minimize global statics.
+///
+/// Cannot be eliminated because the CGEventTap callback runs on a
+/// CoreGraphics CFRunLoop thread and needs thread-safe access to the
+/// AppHandle, gesture flags, and CoreFoundation references. Passing these
+/// through the CGEventTap user_info pointer would require managing the
+/// pointer's lifetime across threads, which is equivalent to OnceLock under
+/// the hood.
 #[cfg(target_os = "macos")]
-static RUN_LOOP_REF: OnceLock<CfPtr> = OnceLock::new();
+struct TrackpadGestureState {
+    app_handle: AppHandle,
+    shutdown_requested: AtomicBool,
+    in_gesture: AtomicBool,
+    run_loop_ref: OnceLock<CfPtr>,
+    event_tap_ref: OnceLock<CfPtr>,
+}
 
-/// The CGEventTap reference, stored so we can re-enable it after a timeout.
 #[cfg(target_os = "macos")]
-static EVENT_TAP_REF: OnceLock<CfPtr> = OnceLock::new();
+static TRACKPAD_GESTURE_STATE: OnceLock<TrackpadGestureState> = OnceLock::new();
 
 // ============================================================
 // Public API
@@ -175,13 +175,22 @@ static EVENT_TAP_REF: OnceLock<CfPtr> = OnceLock::new();
 /// is not granted, the function logs a warning and returns gracefully.
 #[cfg(target_os = "macos")]
 pub fn init_trackpad_gesture_listener(app_handle: &AppHandle) {
-    if APP_HANDLE.get().is_some() {
+    if TRACKPAD_GESTURE_STATE.get().is_some() {
         eprintln!("[trackpad_gesture] Already initialized, skipping");
         return;
     }
-    let _ = APP_HANDLE.set(app_handle.clone());
-    SHUTDOWN_REQUESTED.store(false, Ordering::SeqCst);
-    IN_GESTURE.store(false, Ordering::Relaxed);
+    let _ = TRACKPAD_GESTURE_STATE.set(TrackpadGestureState {
+        app_handle: app_handle.clone(),
+        shutdown_requested: AtomicBool::new(false),
+        in_gesture: AtomicBool::new(false),
+        run_loop_ref: OnceLock::new(),
+        event_tap_ref: OnceLock::new(),
+    });
+    // Reset shutdown flag (in case of re-initialization after cleanup)
+    if let Some(state) = TRACKPAD_GESTURE_STATE.get() {
+        state.shutdown_requested.store(false, Ordering::SeqCst);
+        state.in_gesture.store(false, Ordering::Relaxed);
+    }
 
     match thread::Builder::new()
         .name("trackpad-gesture".into())
@@ -197,11 +206,13 @@ pub fn init_trackpad_gesture_listener(app_handle: &AppHandle) {
 /// Signals the listener thread to stop and breaks out of the CFRunLoop.
 #[cfg(target_os = "macos")]
 pub fn shutdown_trackpad_gesture_listener() {
-    SHUTDOWN_REQUESTED.store(true, Ordering::SeqCst);
+    if let Some(state) = TRACKPAD_GESTURE_STATE.get() {
+        state.shutdown_requested.store(true, Ordering::SeqCst);
 
-    // Stop the CFRunLoop on the listener thread so it can exit cleanly.
-    if let Some(rl) = RUN_LOOP_REF.get() {
-        unsafe { CFRunLoopStop(rl.0) };
+        // Stop the CFRunLoop on the listener thread so it can exit cleanly.
+        if let Some(rl) = state.run_loop_ref.get() {
+            unsafe { CFRunLoopStop(rl.0) };
+        }
     }
 
     eprintln!("[trackpad_gesture] Shutdown complete");
@@ -225,6 +236,14 @@ pub fn shutdown_trackpad_gesture_listener() {}
 /// the loop until shutdown is requested.
 #[cfg(target_os = "macos")]
 fn run_event_tap_loop() {
+    let state = match TRACKPAD_GESTURE_STATE.get() {
+        Some(s) => s,
+        None => {
+            eprintln!("[trackpad_gesture] State not initialized, cannot run event tap");
+            return;
+        }
+    };
+
     let tap = unsafe {
         CGEventTapCreate(
             CG_HID_EVENT_TAP,
@@ -247,7 +266,7 @@ fn run_event_tap_loop() {
     }
 
     // Store the tap ref so we can re-enable it after a timeout.
-    let _ = EVENT_TAP_REF.set(CfPtr(tap));
+    let _ = state.event_tap_ref.set(CfPtr(tap));
 
     let source = unsafe { CFMachPortCreateRunLoopSource(std::ptr::null_mut(), tap, 0) };
     if source.is_null() {
@@ -257,7 +276,7 @@ fn run_event_tap_loop() {
     }
 
     let run_loop = unsafe { CFRunLoopGetCurrent() };
-    let _ = RUN_LOOP_REF.set(CfPtr(run_loop));
+    let _ = state.run_loop_ref.set(CfPtr(run_loop));
 
     unsafe {
         CFRunLoopAddSource(run_loop, source, kCFRunLoopCommonModes);
@@ -288,8 +307,10 @@ unsafe extern "C" fn event_tap_callback(
     // Handle tap-disabled-by-timeout: re-enable the tap so it keeps working.
     if event_type == CG_EVENT_TYPE_TAP_DISABLED_BY_TIMEOUT {
         eprintln!("[trackpad_gesture] Event tap disabled by timeout, re-enabling");
-        if let Some(tap_ref) = EVENT_TAP_REF.get() {
-            CGEventTapEnable(tap_ref.0, true);
+        if let Some(state) = TRACKPAD_GESTURE_STATE.get() {
+            if let Some(tap_ref) = state.event_tap_ref.get() {
+                CGEventTapEnable(tap_ref.0, true);
+            }
         }
         return std::ptr::null_mut();
     }
@@ -314,7 +335,12 @@ unsafe extern "C" fn event_tap_callback(
 /// the appropriate Tauri event.
 #[cfg(target_os = "macos")]
 fn handle_scroll_event(event: *mut c_void) {
-    if SHUTDOWN_REQUESTED.load(Ordering::Relaxed) {
+    let state = match TRACKPAD_GESTURE_STATE.get() {
+        Some(s) => s,
+        None => return,
+    };
+
+    if state.shutdown_requested.load(Ordering::Relaxed) {
         return;
     }
 
@@ -340,7 +366,7 @@ fn handle_scroll_event(event: *mut c_void) {
 
     // Reset gesture tracking when a new touch begins.
     if touch_phase == K_CG_SCROLL_PHASE_BEGAN {
-        IN_GESTURE.store(false, Ordering::Relaxed);
+        state.in_gesture.store(false, Ordering::Relaxed);
     }
 
     // Skip "Ended" and "Cancelled" phases — no useful delta.
@@ -359,25 +385,23 @@ fn handle_scroll_event(event: *mut c_void) {
     }
 
     // ---- Debounce: one trigger per gesture sequence ----
-    if IN_GESTURE.load(Ordering::Relaxed) {
+    if state.in_gesture.load(Ordering::Relaxed) {
         return;
     }
-    IN_GESTURE.store(true, Ordering::Relaxed);
+    state.in_gesture.store(true, Ordering::Relaxed);
 
     // ---- Emit Tauri event ----
-    if let Some(app_handle) = APP_HANDLE.get() {
-        // Both scroll-up and scroll-down with Cmd show the window
-        // (same event as Insert key).
-        if let Err(e) = app_handle.emit("insert_key_pressed", ()) {
-            eprintln!(
-                "[trackpad_gesture] Failed to emit insert_key_pressed: {}",
-                e
-            );
-        }
-        let direction = if delta_y > 0 { "up" } else { "down" };
+    // Both scroll-up and scroll-down with Cmd show the window
+    // (same event as Insert key).
+    if let Err(e) = state.app_handle.emit("insert_key_pressed", ()) {
         eprintln!(
-            "[trackpad_gesture] Cmd+scroll-{} detected → show window",
-            direction
+            "[trackpad_gesture] Failed to emit insert_key_pressed: {}",
+            e
         );
     }
+    let direction = if delta_y > 0 { "up" } else { "down" };
+    eprintln!(
+        "[trackpad_gesture] Cmd+scroll-{} detected → show window",
+        direction
+    );
 }

@@ -10,6 +10,7 @@
 
 use crate::shortcut::types::{ClipboardWriteMode, InsertPart};
 use crate::ErrorContext;
+use tauri::AppHandle;
 
 pub fn copy_to_clipboard_internal(text: &str) -> Result<(), String> {
     let mut clipboard =
@@ -376,72 +377,70 @@ async fn wait_for_condition_with_poll(
 pub struct ClipboardMonitoringPauseGuard {
     resume_needed: bool,
     log_prefix: String,
+    app_handle: AppHandle,
 }
 
 impl ClipboardMonitoringPauseGuard {
-    pub(crate) fn pause(log_prefix: &str) -> Self {
+    pub(crate) fn pause(app_handle: &AppHandle, log_prefix: &str) -> Self {
+        use tauri::Manager;
         let mut resume_needed = false;
 
-        match crate::clipboard::get_clipboard_manager() {
-            Ok(manager) => {
-                if manager.is_running() {
-                    match manager.stop() {
-                        Ok(_) => {
-                            resume_needed = true;
-                            eprintln!(
-                                "{} Clipboard monitoring paused for quick insert",
-                                log_prefix
-                            );
-                        }
-                        Err(error) => {
-                            eprintln!(
-                                "{} Failed to pause clipboard monitoring: {}",
-                                log_prefix, error
-                            );
-                        }
+        if let Some(manager) = app_handle.try_state::<crate::clipboard::ClipboardManager>() {
+            if manager.is_running() {
+                match manager.stop() {
+                    Ok(_) => {
+                        resume_needed = true;
+                        eprintln!(
+                            "{} Clipboard monitoring paused for quick insert",
+                            log_prefix
+                        );
+                    }
+                    Err(error) => {
+                        eprintln!(
+                            "{} Failed to pause clipboard monitoring: {}",
+                            log_prefix, error
+                        );
                     }
                 }
             }
-            Err(error) => {
-                eprintln!(
-                    "{} Clipboard manager unavailable while pausing monitor: {}",
-                    log_prefix, error
-                );
-            }
+        } else {
+            eprintln!(
+                "{} Clipboard manager unavailable while pausing monitor: {}",
+                log_prefix, "not initialized"
+            );
         }
 
         Self {
             resume_needed,
             log_prefix: log_prefix.to_string(),
+            app_handle: app_handle.clone(),
         }
     }
 }
 
 impl Drop for ClipboardMonitoringPauseGuard {
     fn drop(&mut self) {
+        use tauri::Manager;
         if !self.resume_needed {
             return;
         }
 
-        match crate::clipboard::get_clipboard_manager() {
-            Ok(manager) => {
-                manager.sync_last_hash_with_clipboard();
+        if let Some(manager) = self.app_handle.try_state::<crate::clipboard::ClipboardManager>() {
+            manager.sync_last_hash_with_clipboard();
 
-                if let Err(error) = manager.start() {
-                    eprintln!(
-                        "{} Failed to resume clipboard monitoring: {}",
-                        self.log_prefix, error
-                    );
-                } else {
-                    eprintln!("{} Clipboard monitoring resumed", self.log_prefix);
-                }
-            }
-            Err(error) => {
+            if let Err(error) = manager.start() {
                 eprintln!(
-                    "{} Clipboard manager unavailable while resuming monitor: {}",
+                    "{} Failed to resume clipboard monitoring: {}",
                     self.log_prefix, error
                 );
+            } else {
+                eprintln!("{} Clipboard monitoring resumed", self.log_prefix);
             }
+        } else {
+            eprintln!(
+                "{} Clipboard manager unavailable while resuming monitor: {}",
+                self.log_prefix, "not initialized"
+            );
         }
     }
 }

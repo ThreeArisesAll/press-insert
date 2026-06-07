@@ -63,33 +63,44 @@ struct PiTriggerRuntime {
     shutdown_requested: AtomicBool,
 }
 
-static PI_RUNTIME: OnceLock<PiTriggerRuntime> = OnceLock::new();
-static LISTENER_STATUS: OnceLock<Mutex<DirectInsertListenerStatus>> = OnceLock::new();
-static LISTENER_JOIN_HANDLE: OnceLock<Mutex<Option<std::thread::JoinHandle<()>>>> = OnceLock::new();
+/// Bundled state for the macOS/GNU/Linux PI trigger listener.
+///
+/// Contains the PiTriggerRuntime (channel, buffer, flags), the listener status
+/// (ready state, mode description), and the join handle for the listener thread.
+/// These cannot be eliminated because the rdev grab/listen callbacks run on a
+/// CoreGraphics CFRunLoop thread and require static-lifetime access to the
+/// runtime state.
+struct UnixPiTriggerState {
+    runtime: PiTriggerRuntime,
+    listener_status: Mutex<DirectInsertListenerStatus>,
+    listener_join_handle: Mutex<Option<std::thread::JoinHandle<()>>>,
+}
 
-fn listener_status_state() -> &'static Mutex<DirectInsertListenerStatus> {
-    LISTENER_STATUS.get_or_init(|| {
-        Mutex::new(DirectInsertListenerStatus {
-            ready: false,
-            mode: "starting".to_string(),
-            detail: Some("Direct Insert listener is still starting.".to_string()),
-        })
-    })
+static PI_TRIGGER_STATE: OnceLock<UnixPiTriggerState> = OnceLock::new();
+
+fn with_listener_status<F, R>(f: F) -> Option<R>
+where
+    F: FnOnce(&mut DirectInsertListenerStatus) -> R,
+{
+    let state = PI_TRIGGER_STATE.get()?;
+    let mut status = state.listener_status.lock().ok()?;
+    Some(f(&mut status))
 }
 
 fn update_listener_status(ready: bool, mode: &str, detail: Option<String>) {
-    if let Ok(mut status) = listener_status_state().lock() {
+    with_listener_status(|status| {
         *status = DirectInsertListenerStatus {
             ready,
             mode: mode.to_string(),
             detail,
         };
-    }
+    });
 }
 
 pub(super) fn listener_status() -> DirectInsertListenerStatus {
-    listener_status_state()
-        .lock()
+    PI_TRIGGER_STATE
+        .get()
+        .and_then(|state| state.listener_status.lock().ok())
         .map(|status| status.clone())
         .unwrap_or(DirectInsertListenerStatus {
             ready: false,
@@ -99,41 +110,41 @@ pub(super) fn listener_status() -> DirectInsertListenerStatus {
 }
 
 pub(super) fn init(app_handle: &AppHandle) {
-    if PI_RUNTIME.get().is_some() {
+    if PI_TRIGGER_STATE.get().is_some() {
         return;
     }
 
     let (sender, receiver) = mpsc::channel::<TriggerJob>();
 
-    if PI_RUNTIME
-        .set(PiTriggerRuntime {
-            sender,
-            input_buffer: Mutex::new(String::new()),
-            capture_suspended: AtomicBool::new(false),
-            modifiers: AtomicU8::new(0),
-            last_input_at: Mutex::new(None),
-            shutdown_requested: AtomicBool::new(false),
+    if PI_TRIGGER_STATE
+        .set(UnixPiTriggerState {
+            runtime: PiTriggerRuntime {
+                sender,
+                input_buffer: Mutex::new(String::new()),
+                capture_suspended: AtomicBool::new(false),
+                modifiers: AtomicU8::new(0),
+                last_input_at: Mutex::new(None),
+                shutdown_requested: AtomicBool::new(false),
+            },
+            listener_status: Mutex::new(DirectInsertListenerStatus {
+                ready: false,
+                mode: "starting".to_string(),
+                detail: Some("Direct Insert listener is still starting.".to_string()),
+            }),
+            listener_join_handle: Mutex::new(None),
         })
         .is_err()
     {
         return;
     }
 
-    let _ = LISTENER_JOIN_HANDLE.set(Mutex::new(None));
-
-    update_listener_status(
-        false,
-        "starting",
-        Some("Direct Insert listener is starting for macOS.".to_string()),
-    );
-
     let worker_app = app_handle.clone();
     thread::spawn(move || {
         super::run_trigger_worker_loop(worker_app, receiver, process_trigger_job);
     });
     let listener_handle = thread::spawn(listener_loop);
-    if let Some(mutex) = LISTENER_JOIN_HANDLE.get() {
-        if let Ok(mut guard) = mutex.lock() {
+    if let Some(state) = PI_TRIGGER_STATE.get() {
+        if let Ok(mut guard) = state.listener_join_handle.lock() {
             *guard = Some(listener_handle);
         }
     }
@@ -207,24 +218,24 @@ fn listener_loop() {
 }
 
 fn handle_event(event: Event, can_swallow_enter: bool) -> bool {
-    let runtime = match PI_RUNTIME.get() {
-        Some(runtime) => runtime,
+    let state = match PI_TRIGGER_STATE.get() {
+        Some(state) => state,
         None => return false,
     };
 
-    if runtime.shutdown_requested.load(Ordering::Relaxed) {
+    if state.runtime.shutdown_requested.load(Ordering::Relaxed) {
         return false;
     }
 
     match event.event_type {
         EventType::KeyPress(key) => {
-            handle_key_press(runtime, key, event.name.as_deref(), can_swallow_enter)
+            handle_key_press(&state.runtime, key, event.name.as_deref(), can_swallow_enter)
         }
         EventType::KeyRelease(key) => {
-            if runtime.capture_suspended.load(Ordering::Acquire) {
+            if state.runtime.capture_suspended.load(Ordering::Acquire) {
                 return false;
             }
-            update_modifier_state(runtime, key, false);
+            update_modifier_state(&state.runtime, key, false);
             false
         }
         _ => false,
@@ -710,8 +721,8 @@ struct InputCaptureSuspendGuard {
 impl InputCaptureSuspendGuard {
     fn new() -> Self {
         let mut resume_needed = false;
-        if let Some(runtime) = PI_RUNTIME.get() {
-            runtime.capture_suspended.store(true, Ordering::Release);
+        if let Some(state) = PI_TRIGGER_STATE.get() {
+            state.runtime.capture_suspended.store(true, Ordering::Release);
             resume_needed = true;
         }
         Self { resume_needed }
@@ -723,15 +734,15 @@ impl Drop for InputCaptureSuspendGuard {
         if !self.resume_needed {
             return;
         }
-        if let Some(runtime) = PI_RUNTIME.get() {
-            runtime.capture_suspended.store(false, Ordering::Release);
+        if let Some(state) = PI_TRIGGER_STATE.get() {
+            state.runtime.capture_suspended.store(false, Ordering::Release);
         }
     }
 }
 
 pub(super) fn shutdown() {
-    if let Some(runtime) = PI_RUNTIME.get() {
-        runtime.shutdown_requested.store(true, Ordering::SeqCst);
+    if let Some(state) = PI_TRIGGER_STATE.get() {
+        state.runtime.shutdown_requested.store(true, Ordering::SeqCst);
         eprintln!("[pi_trigger] Shutdown requested for macOS listener");
     }
     // Wake the rdev grab loop with a harmless synthetic key event
@@ -739,8 +750,8 @@ pub(super) fn shutdown() {
     let _ = simulate(&EventType::KeyRelease(Key::CapsLock));
 
     // Detach the listener thread -- OS reclaims resources on process exit
-    if let Some(mutex) = LISTENER_JOIN_HANDLE.get() {
-        if let Ok(mut guard) = mutex.lock() {
+    if let Some(state) = PI_TRIGGER_STATE.get() {
+        if let Ok(mut guard) = state.listener_join_handle.lock() {
             if let Some(handle) = guard.take() {
                 std::mem::drop(handle);
             }

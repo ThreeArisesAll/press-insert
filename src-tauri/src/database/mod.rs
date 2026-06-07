@@ -5,6 +5,7 @@ mod db;
 mod error;
 mod library_type;
 mod models;
+mod types;
 mod validation;
 
 mod bootstrap;
@@ -24,6 +25,7 @@ pub use db::{with_database, Database, DatabaseState};
 pub use error::LibraryError;
 pub use library_type::LibraryType;
 pub use models::*;
+pub use types::{ContentId, LibraryId};
 
 // Re-export pub(crate) items that external modules need
 pub(crate) use constants::*;

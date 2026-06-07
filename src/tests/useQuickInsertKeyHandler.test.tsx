@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "./testUtils";
 import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
@@ -36,10 +37,10 @@ describe("useQuickInsertKeyHandler", () => {
       useContentDataStore
         .getState()
         .setContents([
-          createContent({ id: 1, content_type: "image", text_value: null, image_path: "/tmp/mock-image.png" }),
-          createContent({ id: 2, content_type: "text", text_value: "Second item" }),
+          createContent({ id: asContentId(1), content_type: "image", text_value: null, image_path: "/tmp/mock-image.png" }),
+          createContent({ id: asContentId(2), content_type: "text", text_value: "Second item" }),
         ]);
-      useContentDataStore.getState().setSelectedContentId(1);
+      useContentDataStore.getState().setSelectedContentId(asContentId(1));
       useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
     });
@@ -86,7 +87,7 @@ describe("useQuickInsertKeyHandler", () => {
 
     await Promise.resolve();
 
-    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
+    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
   });
 
   it("forwards manual paste results to the onInserted callback", async () => {
@@ -114,9 +115,9 @@ describe("useQuickInsertKeyHandler", () => {
     renderHook(() => useQuickInsertKeyHandler());
 
     act(() => {
-      useSelectionStore.getState().toggleWithCtrl(2, "content-list");
-      useSelectionStore.getState().toggleWithCtrl(1, "content-list");
-      useContentDataStore.getState().setSelectedContentId(1);
+      useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
+      useSelectionStore.getState().toggleWithCtrl(asContentId(1), "content-list");
+      useContentDataStore.getState().setSelectedContentId(asContentId(1));
     });
 
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
@@ -194,7 +195,7 @@ describe("useQuickInsertKeyHandler", () => {
     );
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
     });
   });
 
@@ -206,7 +207,7 @@ describe("useQuickInsertKeyHandler", () => {
     );
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
     });
   });
 

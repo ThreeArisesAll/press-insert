@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { Content } from "../types";
+import { Content, LibraryId } from "../types";
 import { useLibraryStore, useModalStore, useContentUiStore, useContentDataStore } from "../store";
 import { setSelectedContentIdInStores } from "../store/selectedContentSync";
 import { getLibraries, getContents, getContentsBulk, type TauriEvent } from "../api";
@@ -28,7 +28,7 @@ let globalLoadPromise: Promise<void> | null = null;
  * Merge library contents, deduplicating by content ID.
  * Replaces existing contents for the target library while preserving others.
  */
-function mergeLibraryContents(currentContents: Content[], libraryId: number, incomingContents: Content[]): Content[] {
+function mergeLibraryContents(currentContents: Content[], libraryId: LibraryId, incomingContents: Content[]): Content[] {
   const otherLibrariesContents = currentContents.filter((content) => content.library_id !== libraryId);
   const uniqueIncoming = new Map(incomingContents.map((content) => [content.id, content]));
   return [...otherLibrariesContents, ...uniqueIncoming.values()];
@@ -168,7 +168,7 @@ export function useDataLoader(): UseDataLoaderReturn {
    * Uses request ID to ignore stale results when called rapidly.
    */
   const reloadLibraryContents = useCallback(
-    async (libraryId: number, options: { trackNewClipboardContent?: boolean } = {}): Promise<void> => {
+    async (libraryId: LibraryId, options: { trackNewClipboardContent?: boolean } = {}): Promise<void> => {
       if (!isTauriEnvironment()) {
         return;
       }

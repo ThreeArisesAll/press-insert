@@ -15,7 +15,8 @@ import { CONTENT_TYPE } from "../../constants/contentType";
 import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnail";
 import { useContentForm } from "./shared/useContentForm";
 import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputBuilder";
-import type { Content } from "../../types";
+import type { Content, ContentId, LibraryId } from "../../types";
+import { asContentId } from "../../types";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { getContents, setContentTags, updateContentThumbnail } from "../../api";
 import { playSound } from "../../utils/sound";
@@ -28,7 +29,7 @@ import { useNotificationStore } from "../../store";
 type ContentType = Content["content_type"];
 
 type CreateContentInput = {
-  library_id: number;
+  library_id: LibraryId;
   content_type: ContentType;
   text_value: string | null;
   image_path: string | null;
@@ -40,7 +41,7 @@ type CreateContentInput = {
 };
 
 function buildCreateInput(
-  libraryId: number,
+  libraryId: LibraryId,
   contentType: ContentType,
   textContent: string,
   noteText: string,
@@ -73,7 +74,7 @@ function buildLocalContent(
   input: CreateContentInput,
 ): Content {
   return {
-    id: localId,
+    id: asContentId(localId),
     rapid_id: rapidId,
     library_id: input.library_id,
     content_type: input.content_type,
@@ -92,7 +93,7 @@ function buildLocalContent(
   };
 }
 
-export async function fetchUrlThumbnail(contentId: number, url: string): Promise<void> {
+export async function fetchUrlThumbnail(contentId: ContentId, url: string): Promise<void> {
   try {
     const savedPath = await captureAndSavePageThumbnail(url);
     await updateContentThumbnail(contentId, savedPath);

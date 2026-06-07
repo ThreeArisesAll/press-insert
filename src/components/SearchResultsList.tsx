@@ -2,7 +2,7 @@ import React from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../i18n";
 import { CONTENT_TYPE } from "../constants/contentType";
-import type { Content } from "../types";
+import type { Content, ContentId, LibraryId } from "../types";
 import type { AiEngineConfig } from "../types/ai";
 import type { SearchResultsSortMode } from "../utils/contentSearch";
 import { BaseContentItem } from "./ContentList";
@@ -31,7 +31,7 @@ import { orderSearchResultStarToggleUpdates } from "../utils/starToggle";
 
 interface SearchResultsListProps {
   results: Content[];
-  selectedContentId: number | null;
+  selectedContentId: ContentId | null;
   height: number;
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
@@ -91,14 +91,14 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   }, [orderedSelectedContentIds, resultContentIds]);
 
   const contentById = React.useMemo(() => {
-    const map = new Map<number, Content>();
+    const map = new Map<ContentId, Content>();
     for (const content of results) {
       map.set(content.id, content);
     }
     return map;
   }, [results]);
   const contentIdToIndex = React.useMemo(() => {
-    const map = new Map<number, number>();
+    const map = new Map<ContentId, number>();
     for (const [index, content] of results.entries()) {
       map.set(content.id, index);
     }
@@ -130,7 +130,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     contentById,
     orderedSelectedContentIds,
     orderedSelectedContentIdsRef,
-    contentByIdRef: { current: contentById } as React.MutableRefObject<Map<number, Content>>,
+    contentByIdRef: { current: contentById } as React.MutableRefObject<Map<ContentId, Content>>,
     orderedVisibleContentIdsRef: resultContentIdsRef,
     inputMode,
     inputModeRef,
@@ -139,19 +139,19 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       (targetContents: Content[]) => orderSearchResultStarToggleUpdates(targetContents, sortMode),
       [sortMode],
     ),
-    resolveSwapSourceLibraryId: React.useCallback((newIds: number[], contentById: Map<number, Content>) => {
+    resolveSwapSourceLibraryId: React.useCallback((newIds: ContentId[], contentById: Map<ContentId, Content>) => {
       const sourceLibraryIds = new Set(
-        newIds.map((id) => contentById.get(id)?.library_id).filter((id): id is number => id != null),
+        newIds.map((id) => contentById.get(id)?.library_id).filter((id): id is LibraryId => id != null),
       );
       return sourceLibraryIds.size === 1 ? sourceLibraryIds.values().next().value : null;
     }, []),
     persistPositions: React.useCallback(
-      (libraryId: number, positions: Array<{ id: number; position: number }>) =>
+      (libraryId: LibraryId, positions: Array<{ id: ContentId; position: number }>) =>
         updateContentsPositions(libraryId, positions),
       [],
     ),
     persistPositionsByLibrary: React.useCallback(
-      async (changes: Map<number, Array<{ id: number; position: number }>>) => {
+      async (changes: Map<LibraryId, Array<{ id: ContentId; position: number }>>) => {
         await Promise.all(
           [...changes.entries()].map(([libId, positions]) => updateContentsPositions(libId, positions)),
         );
@@ -176,10 +176,10 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const actions = React.useMemo(
     () => ({
       onToggleStar: handleToggleStar,
-      onEdit: (contentId: number) => {
+      onEdit: (contentId: ContentId) => {
         openEditContentModal(contentId);
       },
-      onInsert: async (contentId: number, contentIds?: number[]) => {
+      onInsert: async (contentId: ContentId, contentIds?: ContentId[]) => {
         const targetContentIds =
           contentIds ?? resolveInsertTargetContentIds(contentId, orderedSelectedContentIdsRef.current);
         const orderedContents = targetContentIds.map((id) => contentById.get(id) ?? null);
@@ -193,19 +193,19 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           console.error("[SearchResultsList] Context menu insert failed:", error);
         }
       },
-      onMove: (contentId: number, contentIds?: number[]) => {
+      onMove: (contentId: ContentId, contentIds?: ContentId[]) => {
         openMoveContentModal(
           contentId,
           contentIds ?? resolveMoveTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
         );
       },
-      onDelete: (contentId: number, contentIds?: number[]) => {
+      onDelete: (contentId: ContentId, contentIds?: ContentId[]) => {
         openDeleteContentModal(
           contentId,
           contentIds ?? resolveDeleteTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
         );
       },
-      onApplyAiResult: async (contentId: number, nextValue: string) => {
+      onApplyAiResult: async (contentId: ContentId, nextValue: string) => {
         const target = contentById.get(contentId);
         if (!target) {
           throw new Error(t("searchResults.contentNotFound"));
@@ -253,7 +253,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   );
 
   const handleContextMenuOpen = React.useCallback(
-    (contentId: number) => {
+    (contentId: ContentId) => {
       if (orderedSelectedContentIdsRef.current.includes(contentId)) {
         return [...orderedSelectedContentIdsRef.current];
       }

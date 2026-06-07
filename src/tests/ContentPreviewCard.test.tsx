@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "./testUtils";
 import { ContentPreviewCard } from "../components/modals/shared/ContentPreviewCard";
@@ -26,7 +27,7 @@ describe("ContentPreviewCard", () => {
   // ---------------------------------------------------------------------------
 
   it("renders text preview and rapid ID for text content", () => {
-    const content = createContent({ content_type: "text", text_value: "Hello world", rapid_id: 42 });
+    const content = createContent({ content_type: "text", text_value: "Hello world", rapid_id: asContentId(42) });
 
     render(<ContentPreviewCard content={content} previewText="Hello world" rapidIdLabel="Rapid ID" />);
 
@@ -38,7 +39,7 @@ describe("ContentPreviewCard", () => {
   });
 
   it("shows only rapid ID when previewText is empty", () => {
-    const content = createContent({ content_type: "text", text_value: null, rapid_id: 1 });
+    const content = createContent({ content_type: "text", text_value: null, rapid_id: asContentId(1) });
 
     render(<ContentPreviewCard content={content} previewText="" rapidIdLabel="ID" />);
 
@@ -65,7 +66,7 @@ describe("ContentPreviewCard", () => {
   // ---------------------------------------------------------------------------
 
   it("renders image preview button and opens dialog on click", () => {
-    const content = createContent({ content_type: "image", image_path: "/img/photo.png", rapid_id: 10 });
+    const content = createContent({ content_type: "image", image_path: "/img/photo.png", rapid_id: asContentId(10) });
 
     render(<ContentPreviewCard content={content} previewText="" rapidIdLabel="Rapid ID" />);
 
@@ -93,7 +94,7 @@ describe("ContentPreviewCard", () => {
   // ---------------------------------------------------------------------------
 
   it("renders video preview button and opens dialog on click", () => {
-    const content = createContent({ content_type: "video", video_path: "/vid/movie.mp4", rapid_id: 20 });
+    const content = createContent({ content_type: "video", video_path: "/vid/movie.mp4", rapid_id: asContentId(20) });
 
     render(<ContentPreviewCard content={content} previewText="" rapidIdLabel="Rapid ID" />);
 
@@ -119,7 +120,7 @@ describe("ContentPreviewCard", () => {
   // ---------------------------------------------------------------------------
 
   it("renders audio preview button and opens dialog on click", () => {
-    const content = createContent({ content_type: "audio", audio_path: "/audio/sound.mp3", rapid_id: 30 });
+    const content = createContent({ content_type: "audio", audio_path: "/audio/sound.mp3", rapid_id: asContentId(30) });
 
     render(<ContentPreviewCard content={content} previewText="" rapidIdLabel="Rapid ID" />);
 
@@ -149,7 +150,7 @@ describe("ContentPreviewCard", () => {
       content_type: "url",
       thumbnail_path: "/thumb/page.png",
       url_value: "https://example.com",
-      rapid_id: 40,
+      rapid_id: asContentId(40),
     });
 
     const { container } = render(
@@ -194,7 +195,7 @@ describe("ContentPreviewCard", () => {
   // ---------------------------------------------------------------------------
 
   it("shows custom rapidIdLabel", () => {
-    const content = createContent({ content_type: "text", text_value: "test", rapid_id: 7 });
+    const content = createContent({ content_type: "text", text_value: "test", rapid_id: asContentId(7) });
 
     render(<ContentPreviewCard content={content} previewText="test" rapidIdLabel="Custom Label" />);
 
@@ -202,7 +203,7 @@ describe("ContentPreviewCard", () => {
   });
 
   it("falls back rapid_id to id when rapid_id is undefined", () => {
-    const content = createContent({ id: 99, rapid_id: undefined });
+    const content = createContent({ id: asContentId(99), rapid_id: undefined });
 
     render(<ContentPreviewCard content={content} previewText="" rapidIdLabel="Rapid ID" />);
 

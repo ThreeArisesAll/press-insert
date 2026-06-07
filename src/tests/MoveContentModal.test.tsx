@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { MoveContentModal } from "../components/modals/MoveContentModal";
@@ -58,19 +59,19 @@ describe("MoveContentModal", () => {
     mockModalState.isMoveContentModalOpen = true;
     mockModalState.movingContentId = 1;
     mockModalState.movingContentIds = [1];
-    mockContentState.contents = [createContent({ id: 1, library_id: 1, text_value: "Text to move" })];
+    mockContentState.contents = [createContent({ id: asContentId(1), library_id: asLibraryId(1), text_value: "Text to move" })];
     mockLibraryState.libraries = [
-      createLibrary({ id: 1, name: "Library A", position: 1 }),
-      createLibrary({ id: 2, name: "Library B", position: 2 }),
+      createLibrary({ id: asLibraryId(1), name: "Library A", position: 1 }),
+      createLibrary({ id: asLibraryId(2), name: "Library B", position: 2 }),
     ];
   });
 
   it("moves content to selected library", async () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
     mockLibraryState.libraries = [
-      createLibrary({ id: 1, name: "Library A", position: 1 }),
-      createLibrary({ id: 2, name: "Library B", position: 2 }),
-      createLibrary({ id: 3, name: "Library C", position: 3 }),
+      createLibrary({ id: asLibraryId(1), name: "Library A", position: 1 }),
+      createLibrary({ id: asLibraryId(2), name: "Library B", position: 2 }),
+      createLibrary({ id: asLibraryId(3), name: "Library C", position: 3 }),
     ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
@@ -107,14 +108,14 @@ describe("MoveContentModal", () => {
     mockModalState.movingContentId = 2;
     mockModalState.movingContentIds = [2, 1, 3];
     mockContentState.contents = [
-      createContent({ id: 1, rapid_id: 11, library_id: 1, text_value: "First" }),
-      createContent({ id: 2, rapid_id: 22, library_id: 1, text_value: "Second" }),
-      createContent({ id: 3, rapid_id: 33, library_id: 2, text_value: "Third" }),
+      createContent({ id: asContentId(1), rapid_id: asContentId(11), library_id: asLibraryId(1), text_value: "First" }),
+      createContent({ id: asContentId(2), rapid_id: asContentId(22), library_id: asLibraryId(1), text_value: "Second" }),
+      createContent({ id: asContentId(3), rapid_id: asContentId(33), library_id: asLibraryId(2), text_value: "Third" }),
     ];
     mockLibraryState.libraries = [
-      createLibrary({ id: 1, name: "Library A", position: 1 }),
-      createLibrary({ id: 2, name: "Library B", position: 2 }),
-      createLibrary({ id: 3, name: "Library C", position: 3 }),
+      createLibrary({ id: asLibraryId(1), name: "Library A", position: 1 }),
+      createLibrary({ id: asLibraryId(2), name: "Library B", position: 2 }),
+      createLibrary({ id: asLibraryId(3), name: "Library C", position: 3 }),
     ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
@@ -132,7 +133,7 @@ describe("MoveContentModal", () => {
 
   it("shows unavailable state when no other library exists", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockLibraryState.libraries = [createLibrary({ id: 1, name: "Only Library", position: 1 })];
+    mockLibraryState.libraries = [createLibrary({ id: asLibraryId(1), name: "Only Library", position: 1 })];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
@@ -143,15 +144,15 @@ describe("MoveContentModal", () => {
   it("shows item counts for each target library", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
     mockContentState.contents = [
-      createContent({ id: 1, library_id: 1, text_value: "Text to move" }),
-      createContent({ id: 2, library_id: 2, text_value: "B-1" }),
-      createContent({ id: 3, library_id: 2, text_value: "B-2" }),
-      createContent({ id: 4, library_id: 3, text_value: "C-1" }),
+      createContent({ id: asContentId(1), library_id: asLibraryId(1), text_value: "Text to move" }),
+      createContent({ id: asContentId(2), library_id: asLibraryId(2), text_value: "B-1" }),
+      createContent({ id: asContentId(3), library_id: asLibraryId(2), text_value: "B-2" }),
+      createContent({ id: asContentId(4), library_id: asLibraryId(3), text_value: "C-1" }),
     ];
     mockLibraryState.libraries = [
-      createLibrary({ id: 1, name: "Library A", position: 1 }),
-      createLibrary({ id: 2, name: "Library B", position: 2 }),
-      createLibrary({ id: 3, name: "Library C", position: 3 }),
+      createLibrary({ id: asLibraryId(1), name: "Library A", position: 1 }),
+      createLibrary({ id: asLibraryId(2), name: "Library B", position: 2 }),
+      createLibrary({ id: asLibraryId(3), name: "Library C", position: 3 }),
     ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
@@ -168,16 +169,16 @@ describe("MoveContentModal", () => {
   it("shows top and bottom gradient indicators when the target list is scrollable", async () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
     mockLibraryState.libraries = [
-      createLibrary({ id: 1, name: "Library A", position: 1 }),
-      createLibrary({ id: 2, name: "Library B", position: 2 }),
-      createLibrary({ id: 3, name: "Library C", position: 3 }),
-      createLibrary({ id: 4, name: "Library D", position: 4 }),
-      createLibrary({ id: 5, name: "Library E", position: 5 }),
-      createLibrary({ id: 6, name: "Library F", position: 6 }),
-      createLibrary({ id: 7, name: "Library G", position: 7 }),
-      createLibrary({ id: 8, name: "Library H", position: 8 }),
-      createLibrary({ id: 9, name: "Library I", position: 9 }),
-      createLibrary({ id: 10, name: "Library J", position: 10 }),
+      createLibrary({ id: asLibraryId(1), name: "Library A", position: 1 }),
+      createLibrary({ id: asLibraryId(2), name: "Library B", position: 2 }),
+      createLibrary({ id: asLibraryId(3), name: "Library C", position: 3 }),
+      createLibrary({ id: asLibraryId(4), name: "Library D", position: 4 }),
+      createLibrary({ id: asLibraryId(5), name: "Library E", position: 5 }),
+      createLibrary({ id: asLibraryId(6), name: "Library F", position: 6 }),
+      createLibrary({ id: asLibraryId(7), name: "Library G", position: 7 }),
+      createLibrary({ id: asLibraryId(8), name: "Library H", position: 8 }),
+      createLibrary({ id: asLibraryId(9), name: "Library I", position: 9 }),
+      createLibrary({ id: asLibraryId(10), name: "Library J", position: 10 }),
     ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
@@ -223,7 +224,7 @@ describe("MoveContentModal", () => {
 
   it("renders an image preview button for image content and opens the dialog on click", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: 1, content_type: "image", image_path: "/img/dog.png" })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "image", image_path: "/img/dog.png" })];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
@@ -237,7 +238,7 @@ describe("MoveContentModal", () => {
 
   it("renders a video preview button for video content and opens the dialog on click", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: 1, content_type: "video", video_path: "/vid/tutorial.mp4" })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "video", video_path: "/vid/tutorial.mp4" })];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
@@ -251,7 +252,7 @@ describe("MoveContentModal", () => {
 
   it("renders an audio preview button for audio content and opens the dialog on click", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: 1, content_type: "audio", audio_path: "/audio/sound.mp3" })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "audio", audio_path: "/audio/sound.mp3" })];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
@@ -265,7 +266,7 @@ describe("MoveContentModal", () => {
 
   it("shows text preview instead of media buttons for text content", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: 1, content_type: "text", text_value: "Hello world" })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "text", text_value: "Hello world" })];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
@@ -280,8 +281,8 @@ describe("MoveContentModal", () => {
     mockModalState.movingContentId = 1;
     mockModalState.movingContentIds = [1, 2];
     mockContentState.contents = [
-      createContent({ id: 1, content_type: "image", image_path: "/img/a.png" }),
-      createContent({ id: 2, content_type: "video", video_path: "/vid/b.mp4" }),
+      createContent({ id: asContentId(1), content_type: "image", image_path: "/img/a.png" }),
+      createContent({ id: asContentId(2), content_type: "video", video_path: "/vid/b.mp4" }),
     ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
@@ -293,7 +294,7 @@ describe("MoveContentModal", () => {
 
   it("does not render a preview button when content_type is image but image_path is null", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: 1, content_type: "image", image_path: null })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "image", image_path: null })];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
@@ -303,7 +304,7 @@ describe("MoveContentModal", () => {
 
   it("does not render a preview button when content_type is video but video_path is null", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: 1, content_type: "video", video_path: null })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "video", video_path: null })];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
@@ -329,10 +330,10 @@ describe("MoveContentModal", () => {
 
   it("does not crash when contents become empty after a move completes", async () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: 1, library_id: 1, text_value: "Move me" })];
+    mockContentState.contents = [createContent({ id: asContentId(1), library_id: asLibraryId(1), text_value: "Move me" })];
     mockLibraryState.libraries = [
-      createLibrary({ id: 1, name: "Library A", position: 1 }),
-      createLibrary({ id: 2, name: "Library B", position: 2 }),
+      createLibrary({ id: asLibraryId(1), name: "Library A", position: 1 }),
+      createLibrary({ id: asLibraryId(2), name: "Library B", position: 2 }),
     ];
 
     const { rerender } = render(<MoveContentModal onMoveContent={onMoveContent} />);
@@ -355,7 +356,7 @@ describe("MoveContentModal", () => {
 
   it("does not crash when movingContentIds transitions to empty array while modal is open", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: 1, library_id: 1 })];
+    mockContentState.contents = [createContent({ id: asContentId(1), library_id: asLibraryId(1) })];
 
     const { rerender } = render(<MoveContentModal onMoveContent={onMoveContent} />);
 

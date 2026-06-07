@@ -10,6 +10,7 @@
  * and LibraryList's cross-library move feature.
  */
 
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach } from "vitest";
 import { act } from "./testUtils";
 import { useContentUiStore } from "../store/useContentStore";
@@ -34,7 +35,7 @@ describe("useContentUiStore swap state", () => {
   describe("setSharedSwapContentIds", () => {
     it("sets shared swap content IDs with a source library ID", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2, 3], 5);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2), asContentId(3)], asLibraryId(5));
       });
 
       const state = useContentUiStore.getState();
@@ -54,11 +55,11 @@ describe("useContentUiStore swap state", () => {
 
     it("overwrites previously set swap content IDs", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2], 3);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2)], asLibraryId(3));
       });
 
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([4, 5], 6);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(4), asContentId(5)], asLibraryId(6));
       });
 
       const state = useContentUiStore.getState();
@@ -80,7 +81,7 @@ describe("useContentUiStore swap state", () => {
   describe("clearSharedSwapContentIds", () => {
     it("resets both swap content IDs and source library ID to defaults", () => {
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1, 2, 3], 5);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1), asContentId(2), asContentId(3)], asLibraryId(5));
       });
 
       act(() => {
@@ -111,7 +112,7 @@ describe("useContentUiStore swap state", () => {
       });
 
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([42], 1);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(42)], asLibraryId(1));
       });
 
       expect(capturedIds).toEqual([42]);
@@ -125,7 +126,7 @@ describe("useContentUiStore swap state", () => {
       });
 
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1], 99);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1)], asLibraryId(99));
       });
 
       expect(capturedLibraryId).toBe(99);

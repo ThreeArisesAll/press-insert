@@ -19,7 +19,7 @@
  * @returns {@link UseSwapActionsReturn}
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Content } from "../../types";
+import { Content, ContentId, LibraryId } from "../../types";
 import { useContentDataStore } from "../../store/useContentDataStore";
 import { useContentUiStore } from "../../store/useContentStore";
 import { useContentSortMode } from "../../store/useUiPreferencesStore";
@@ -29,19 +29,19 @@ import { playSound } from "../../utils/sound";
 
 export interface UseSwapActionsInput {
   scope: "content-list" | "search-results";
-  contentById: Map<number, Content>;
-  libraryId: number | null;
-  orderedSelectedContentIds: number[];
-  resolveSwapSourceLibraryId: (newIds: number[], contentById: Map<number, Content>) => number | null;
-  persistPositions: (libraryId: number, positions: Array<{ id: number; position: number }>) => Promise<void>;
-  persistPositionsByLibrary: (changes: Map<number, Array<{ id: number; position: number }>>) => Promise<void>;
+  contentById: Map<ContentId, Content>;
+  libraryId: LibraryId | null;
+  orderedSelectedContentIds: ContentId[];
+  resolveSwapSourceLibraryId: (newIds: ContentId[], contentById: Map<ContentId, Content>) => LibraryId | null;
+  persistPositions: (libraryId: LibraryId, positions: Array<{ id: ContentId; position: number }>) => Promise<void>;
+  persistPositionsByLibrary: (changes: Map<LibraryId, Array<{ id: ContentId; position: number }>>) => Promise<void>;
 }
 
 export interface UseSwapActionsReturn {
-  handleSwapActivate: (contentId: number) => void;
-  handleSwapExecute: (targetContentId: number) => Promise<void>;
-  swapSourceContentIds: number[];
-  setSwapSourceContentIds: React.Dispatch<React.SetStateAction<number[]>>;
+  handleSwapActivate: (contentId: ContentId) => void;
+  handleSwapExecute: (targetContentId: ContentId) => Promise<void>;
+  swapSourceContentIds: ContentId[];
+  setSwapSourceContentIds: React.Dispatch<React.SetStateAction<ContentId[]>>;
 }
 
 export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn {
@@ -58,16 +58,16 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
   const contentSortMode = useContentSortMode();
   const sharedSwapContentIds = useContentUiStore((state) => state.sharedSwapContentIds);
 
-  const [swapSourceContentIds, setSwapSourceContentIds] = useState<number[]>([]);
+  const [swapSourceContentIds, setSwapSourceContentIds] = useState<ContentId[]>([]);
 
   // ============================================================
   // Swap activation
   // ============================================================
 
   const handleSwapActivate = useCallback(
-    (contentId: number) => {
+    (contentId: ContentId) => {
       const currentSwapIds = swapSourceContentIds;
-      let newIds: number[];
+      let newIds: ContentId[];
       // If clicked card is in the current multi-selection, treat entire selection as source group
       if (orderedSelectedContentIds.length > 1 && orderedSelectedContentIds.includes(contentId)) {
         newIds =
@@ -98,7 +98,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
   // ============================================================
 
   const handleSwapExecute = useCallback(
-    async (targetContentId: number) => {
+    async (targetContentId: ContentId) => {
       const sourceIds = swapSourceContentIds;
       if (sourceIds.length === 0) return;
 
@@ -162,7 +162,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
           .filter((c) => !nonSourceIds.has(c.id))
           .sort((a, b) => a.position - b.position);
 
-        const rebuild: { id: number; position: number }[] = [];
+        const rebuild: { id: ContentId; position: number }[] = [];
         let pos = 0;
         for (const item of nonSourceItems) {
           rebuild.push({ id: item.id, position: pos++ });
@@ -199,7 +199,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
         }
       } else {
         // Cross-library mode (SearchResultsList)
-        const sourceByLibrary = new Map<number, typeof sourceContents>();
+        const sourceByLibrary = new Map<LibraryId, typeof sourceContents>();
         for (const src of sourceContents) {
           const group = sourceByLibrary.get(src.library_id) || [];
           group.push(src);
@@ -218,7 +218,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
             .filter((c) => !nonSourceIds.has(c.id))
             .sort((a, b) => a.position - b.position);
 
-          const rebuild: { id: number; position: number }[] = [];
+          const rebuild: { id: ContentId; position: number }[] = [];
           let pos = 0;
           for (const item of libNonSourceItems) {
             rebuild.push({ id: item.id, position: pos++ });
@@ -251,7 +251,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
         useContentUiStore.getState().clearSharedSwapContentIds();
 
         try {
-          const libraries = new Map<number, { id: number; position: number }[]>();
+          const libraries = new Map<LibraryId, { id: ContentId; position: number }[]>();
           for (const u of updatedScoped) {
             const original = allContents.find((c) => c.id === u.id);
             if (!original || original.position === u.position) continue;

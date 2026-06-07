@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "./testUtils";
 import { VirtualizedContentRow } from "../components/ContentList/VirtualizedContentRow";
@@ -20,7 +21,7 @@ vi.mock("../utils/sound", () => ({ playSound: vi.fn() }));
 vi.mock("../store", () => ({ useNotificationStore: { getState: vi.fn(() => ({ enqueue: vi.fn() })) } }));
 
 const mockContent = createContent({
-  id: 42,
+  id: asContentId(42),
   text_value: "Virtualized row content",
   created_at: Date.now(),
   updated_at: Date.now(),
@@ -28,7 +29,7 @@ const mockContent = createContent({
 
 const defaultRowData: VirtualizedRowProps = {
   sortedContents: [mockContent],
-  libraryId: 1,
+  libraryId: asLibraryId(1),
   aiOverlayOpenContentId: null,
   selectedContentId: null,
   selectedContentIds: [],
@@ -55,25 +56,45 @@ const defaultRowData: VirtualizedRowProps = {
 describe("VirtualizedContentRow", () => {
   it("renders without crashing with minimal required props", () => {
     const { container } = render(
-      <VirtualizedContentRow index={0} style={{ top: 0, left: 0, width: 300, height: 48 }} {...defaultRowData} />,
+      <VirtualizedContentRow ariaAttributes={{
+            "aria-posinset": 1,
+            "aria-setsize": 1,
+            role: "listitem",
+          }}
+          index={0} style={{ top: 0, left: 0, width: 300, height: 48 }} {...defaultRowData} />,
     );
     expect(container.firstChild).toBeInTheDocument();
   });
 
   it("renders content for the given index", () => {
-    render(<VirtualizedContentRow index={0} style={{ top: 0, left: 0, width: 300, height: 48 }} {...defaultRowData} />);
+    render(<VirtualizedContentRow ariaAttributes={{
+            "aria-posinset": 1,
+            "aria-setsize": 1,
+            role: "listitem",
+          }}
+          index={0} style={{ top: 0, left: 0, width: 300, height: 48 }} {...defaultRowData} />);
     expect(screen.getByTestId("base-content-item")).toBeInTheDocument();
   });
 
   it("returns null for out-of-bounds index", () => {
     const { container } = render(
-      <VirtualizedContentRow index={99} style={{ top: 0, left: 0, width: 300, height: 48 }} {...defaultRowData} />,
+      <VirtualizedContentRow ariaAttributes={{
+            "aria-posinset": 100,
+            "aria-setsize": 1,
+            role: "listitem",
+          }}
+          index={99} style={{ top: 0, left: 0, width: 300, height: 48 }} {...defaultRowData} />,
     );
     expect(container.innerHTML).toBe("");
   });
 
   it("applies style with width 100% and paddingBottom", () => {
-    render(<VirtualizedContentRow index={0} style={{ top: 0, left: 0, width: 300, height: 48 }} {...defaultRowData} />);
+    render(<VirtualizedContentRow ariaAttributes={{
+            "aria-posinset": 1,
+            "aria-setsize": 1,
+            role: "listitem",
+          }}
+          index={0} style={{ top: 0, left: 0, width: 300, height: 48 }} {...defaultRowData} />);
     const wrapper = screen.getByTestId("base-content-item").parentElement;
     expect(wrapper).toHaveStyle({ width: "100%" });
   });

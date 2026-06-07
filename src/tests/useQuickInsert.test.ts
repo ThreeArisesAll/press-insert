@@ -7,6 +7,7 @@
  *
  */
 
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach } from "vitest";
 import { useInputModeStore } from "../store/useInputModeStore";
 import type { Content } from "../types";
@@ -20,8 +21,8 @@ import type { Content } from "../types";
  */
 function createMockContent(overrides?: Partial<Content>): Content {
   return {
-    id: overrides?.id ?? 1,
-    library_id: overrides?.library_id ?? 1,
+    id: overrides?.id ?? asContentId(1),
+    library_id: overrides?.library_id ?? asLibraryId(1),
     content_type: overrides?.content_type ?? "text",
     text_value: overrides?.text_value ?? "Test text",
     image_path: overrides?.image_path ?? null,

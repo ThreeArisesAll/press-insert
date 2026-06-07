@@ -13,6 +13,7 @@
  * 4. useComboInsert at priority 70 takes precedence over other handlers
  */
 
+import { asContentId, asLibraryId } from "../types";
 import { renderHook, act, waitFor } from "./testUtils";
 import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
 import { useComboInsert } from "../hooks/useComboInsert";
@@ -39,8 +40,8 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
       useInputModeStore.getState().setInputBuffer("");
       useContentDataStore
         .getState()
-        .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
-      useContentDataStore.getState().setSelectedContentId(1);
+        .setContents([createContent({ id: asContentId(1), rapid_id: asContentId(1) }), createContent({ id: asContentId(2), rapid_id: asContentId(2) })]);
+      useContentDataStore.getState().setSelectedContentId(asContentId(1));
       useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
     });
@@ -55,7 +56,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
     });
   });
 
@@ -249,7 +250,7 @@ describe("quick insert vs combo insert priority", () => {
       useInputModeStore.getState().setInputBuffer("");
       useContentDataStore
         .getState()
-        .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
+        .setContents([createContent({ id: asContentId(1), rapid_id: asContentId(1) }), createContent({ id: asContentId(2), rapid_id: asContentId(2) })]);
       useContentDataStore.getState().setSelectedContentId(null);
       useComboStore.getState().resetComboState();
       useSelectionStore.getState().clearSelection();
@@ -302,8 +303,8 @@ describe("defaultPrevented handoff", () => {
       useInputModeStore.getState().setInputMode("normal");
       useContentDataStore
         .getState()
-        .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
-      useContentDataStore.getState().setSelectedContentId(1);
+        .setContents([createContent({ id: asContentId(1), rapid_id: asContentId(1) }), createContent({ id: asContentId(2), rapid_id: asContentId(2) })]);
+      useContentDataStore.getState().setSelectedContentId(asContentId(1));
       useSelectionStore.getState().clearSelection();
     });
   });
@@ -328,7 +329,7 @@ describe("defaultPrevented handoff", () => {
     document.body.dispatchEvent(event);
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
+      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
     });
   });
 

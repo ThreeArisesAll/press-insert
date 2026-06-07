@@ -8,6 +8,7 @@
  * - Arguments passthrough
  */
 
+import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const mockInvoke = vi.fn();
@@ -30,7 +31,7 @@ describe("safeInvoke", () => {
   });
 
   it("returns { ok: true, data } with typed return value", async () => {
-    const expected = { id: 1, name: "test" };
+    const expected = { id: asContentId(1), name: "test" };
     mockInvoke.mockResolvedValue(expected);
     const { safeInvoke } = await import("../utils/safeInvoke");
 
@@ -88,7 +89,7 @@ describe("safeInvoke", () => {
     mockInvoke.mockResolvedValue("ok");
     const { safeInvoke } = await import("../utils/safeInvoke");
 
-    const args = { id: 1, name: "test" };
+    const args = { id: asContentId(1), name: "test" };
     await safeInvoke("with_args", args);
 
     expect(mockInvoke).toHaveBeenCalledWith("with_args", args);

@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
@@ -53,7 +54,7 @@ vi.mock("../store", () => ({
 
 function createLicense(overrides?: Partial<License>): License {
   return {
-    id: 1,
+    id: asContentId(1),
     license_key: "ABCD1234EFGH5678IJKL9012",
     machine_code: "MACHINE-CODE-123",
     instance_id: "instance-123",
@@ -65,6 +66,7 @@ function createLicense(overrides?: Partial<License>): License {
     deactivation_sync_attempts: 0,
     last_deactivation_sync_error: null,
     is_active: true,
+    is_premium: true,
     ...overrides,
   };
 }

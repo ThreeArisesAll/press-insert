@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { describe, expect, it } from "vitest";
 import { createContent } from "./helpers/contentFactory";
 import {
@@ -25,9 +26,9 @@ describe("starToggle utils", () => {
 
   it("reverses global search star updates so top-most items get newest timestamps", () => {
     const contents = [
-      createContent({ id: 1, text_value: "First" }),
-      createContent({ id: 2, text_value: "Second" }),
-      createContent({ id: 3, text_value: "Third" }),
+      createContent({ id: asContentId(1), text_value: "First" }),
+      createContent({ id: asContentId(2), text_value: "Second" }),
+      createContent({ id: asContentId(3), text_value: "Third" }),
     ];
 
     expect(orderSearchResultStarToggleUpdates(contents, "global-search-recent").map((content) => content.id)).toEqual([
@@ -37,9 +38,9 @@ describe("starToggle utils", () => {
 
   it("preserves current-library manual order for current-scope search star updates", () => {
     const contents = [
-      createContent({ id: 1, text_value: "First" }),
-      createContent({ id: 2, text_value: "Second" }),
-      createContent({ id: 3, text_value: "Third" }),
+      createContent({ id: asContentId(1), text_value: "First" }),
+      createContent({ id: asContentId(2), text_value: "Second" }),
+      createContent({ id: asContentId(3), text_value: "Third" }),
     ];
 
     expect(orderSearchResultStarToggleUpdates(contents, "current-library-manual").map((content) => content.id)).toEqual(

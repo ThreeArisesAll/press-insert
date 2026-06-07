@@ -172,18 +172,12 @@ fn main() {
             // Clipboard manager can be lazy loaded if configured
             perf_monitor.checkpoint("clipboard_init_start");
             clipboard::init_clipboard_manager(app.handle());
-            if let Ok(manager) = clipboard::get_clipboard_manager() {
-                if let Err(e) = manager.start() {
-                    eprintln!(
-                        "{} Failed to start clipboard monitoring: {}",
-                        log_prefix::MAIN,
-                        e
-                    );
-                }
-            } else {
+            let manager: tauri::State<'_, clipboard::ClipboardManager> = app.state();
+            if let Err(e) = manager.start() {
                 eprintln!(
-                    "{} Clipboard manager unavailable after initialization",
-                    log_prefix::MAIN
+                    "{} Failed to start clipboard monitoring: {}",
+                    log_prefix::MAIN,
+                    e
                 );
             }
             perf_monitor.checkpoint("clipboard_init");
@@ -263,7 +257,7 @@ fn main() {
             database::replace_content_media,
             database::save_page_thumbnail,
             database::update_content_thumbnail,
-            database::refresh_url_thumbnail,
+            screenshot::commands::refresh_url_thumbnail,
             // Settings commands
             database::get_setting,
             database::set_setting,
@@ -284,11 +278,11 @@ fn main() {
             template::extract_template_variables,
             template::render_template_text,
             // Window behavior commands
-            window::set_window_behavior,
-            window::get_window_behavior,
-            window::show_main_window,
-            window::hide_main_window,
-            window::toggle_always_on_top,
+            window::commands::set_window_behavior,
+            window::commands::get_window_behavior,
+            window::commands::show_main_window,
+            window::commands::hide_main_window,
+            window::commands::toggle_always_on_top,
             // Clipboard commands
             clipboard::start_clipboard_monitoring,
             clipboard::stop_clipboard_monitoring,
@@ -300,10 +294,10 @@ fn main() {
             // Machine ID commands
             machine_id::get_machine_code_command,
             // License activation commands
-            license::activate_license_command,
-            license::validate_license_command,
-            license::check_is_premium_command,
-            license::get_license_info_command,
+            license::commands::activate_license_command,
+            license::commands::validate_license_command,
+            license::commands::check_is_premium_command,
+            license::commands::get_license_info_command,
             // Shortcut commands
             shortcut::register_insert_shortcut,
             shortcut::unregister_insert_shortcut,
@@ -333,7 +327,7 @@ fn main() {
 
     app.run(|app_handle, event| match event {
         tauri::RunEvent::ExitRequested { .. } => {
-            window::set_quitting();
+            window::set_quitting(app_handle);
             cleanup_on_exit(app_handle, "ExitRequested", "during exit request");
         }
         tauri::RunEvent::Exit => {

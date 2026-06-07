@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLicenseStore } from "../store/useLicenseStore";
 import { validateLicense, getLicenseInfo, activateLicense } from "../api";
@@ -41,7 +42,7 @@ beforeEach(() => {
 describe("useLicenseStore — setters", () => {
   it("sets license", () => {
     const license: License = {
-      id: 1,
+      id: asContentId(1),
       license_key: "KEY",
       machine_code: "MC",
       instance_id: "IID",

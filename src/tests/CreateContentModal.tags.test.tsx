@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
@@ -11,7 +12,7 @@ const mocked = vi.hoisted(() => {
 
   const modalState = { isCreateContentModalOpen: true, closeCreateContentModal };
 
-  const libraryState = { selectedLibraryId: 1 };
+  const libraryState = { selectedLibraryId: 1 as any };
 
   const contentDataStoreState = { contents: [] as unknown[], setContents: setContentStoreContents };
   const contentUiStoreState = { setLastAddedContentId };
@@ -69,9 +70,9 @@ describe("CreateContentModal tags fallback", () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(invoke).mockImplementation(async (command: string) => {
       const createdContent = {
-        id: 11,
-        rapid_id: 11,
-        library_id: 1,
+        id: asContentId(11),
+        rapid_id: asContentId(11),
+        library_id: asLibraryId(1),
         content_type: "text",
         text_value: "Created with tags",
         image_path: null,
@@ -110,7 +111,7 @@ describe("CreateContentModal tags fallback", () => {
     expect(mocked.setLastAddedContentId).toHaveBeenCalledWith(11);
     expect(invoke).toHaveBeenCalledWith("create_content", expect.any(Object));
     expect(invoke).toHaveBeenCalledWith("set_content_tags", expect.any(Object));
-    expect(invoke).toHaveBeenCalledWith("get_contents", { libraryId: 1 });
+    expect(invoke).toHaveBeenCalledWith("get_contents", { libraryId: asLibraryId(1) });
     expect(consoleErrorSpy).toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });

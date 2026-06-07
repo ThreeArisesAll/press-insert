@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { act, renderHook } from "./testUtils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useComboInsert } from "../hooks/useComboInsert";
@@ -19,11 +20,11 @@ describe("useComboInsert Combined Preview", () => {
       useContentDataStore
         .getState()
         .setContents([
-          createContent({ id: 1, rapid_id: 1, text_value: "Alpha", library_id: 1 }),
-          createContent({ id: 2, rapid_id: 2, text_value: "Beta", library_id: 1 }),
+          createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "Alpha", library_id: asLibraryId(1) }),
+          createContent({ id: asContentId(2), rapid_id: asContentId(2), text_value: "Beta", library_id: asLibraryId(1) }),
         ]);
       useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
-      useLibraryStore.getState().setSelectedLibraryId(1);
+      useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
 
@@ -89,10 +90,10 @@ describe("useComboInsert Combined Preview", () => {
       useContentDataStore
         .getState()
         .setContents([
-          createContent({ id: 1, rapid_id: 1, text_value: "Alpha", library_id: 1 }),
-          createContent({ id: 2, rapid_id: 9, text_value: "Cross Library", library_id: 2 }),
+          createContent({ id: asContentId(1), rapid_id: asContentId(1), text_value: "Alpha", library_id: asLibraryId(1) }),
+          createContent({ id: asContentId(2), rapid_id: asContentId(9), text_value: "Cross Library", library_id: asLibraryId(2) }),
         ]);
-      useLibraryStore.getState().setSelectedLibraryId(1);
+      useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
       useComboStore.getState().resetComboState();

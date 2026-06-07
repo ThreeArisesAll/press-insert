@@ -7,7 +7,7 @@
  * @module ContentList/types
  */
 
-import type { Content, AiEngineConfig } from "../../types";
+import type { Content, ContentId, LibraryId, AiEngineConfig } from "../../types";
 import type { TooltipProps } from "../Tooltip";
 import type { SortMode } from "../../utils/contentReorder";
 
@@ -41,15 +41,15 @@ export interface ContentItemRenderConfig {
  * Content item action callbacks
  */
 export interface ContentItemActions {
-  onToggleStar: (contentId: number, e: React.MouseEvent, contentIds?: number[]) => void;
-  onEdit: (contentId: number) => void;
-  onInsert: (contentId: number, contentIds?: number[]) => Promise<void>;
-  onMove: (contentId: number, contentIds?: number[]) => void;
-  onDelete: (contentId: number, contentIds?: number[]) => void;
-  onApplyAiResult: (contentId: number, nextValue: string) => Promise<void>;
-  onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
-  onSwapActivate: (contentId: number) => void;
-  onSwapExecute: (targetContentId: number) => void;
+  onToggleStar: (contentId: ContentId, e: React.MouseEvent, contentIds?: ContentId[]) => void;
+  onEdit: (contentId: ContentId) => void;
+  onInsert: (contentId: ContentId, contentIds?: ContentId[]) => Promise<void>;
+  onMove: (contentId: ContentId, contentIds?: ContentId[]) => void;
+  onDelete: (contentId: ContentId, contentIds?: ContentId[]) => void;
+  onApplyAiResult: (contentId: ContentId, nextValue: string) => Promise<void>;
+  onSaveAsNewContent?: (text: string, libraryId: LibraryId) => Promise<void>;
+  onSwapActivate: (contentId: ContentId) => void;
+  onSwapExecute: (targetContentId: ContentId) => void;
 }
 
 /**
@@ -63,12 +63,12 @@ export interface BaseContentItemProps {
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
   showActionButtons?: boolean;
-  starActionTargetContentIds: number[];
-  resolveStarActionLabel: (contentIds: number[]) => string;
+  starActionTargetContentIds: ContentId[];
+  resolveStarActionLabel: (contentIds: ContentId[]) => string;
   onAiOverlayVisibilityChange?: (open: boolean) => void;
-  onContextMenuOpen?: (contentId: number) => number[];
+  onContextMenuOpen?: (contentId: ContentId) => ContentId[];
   contentSortMode: SortMode;
-  swapSourceContentIds: number[];
+  swapSourceContentIds: ContentId[];
   isSwapSourceStarred: boolean | null;
 }
 
@@ -102,41 +102,41 @@ export interface BaseContentItemBodyProps {
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
   showActionButtons: boolean;
-  starActionTargetContentIds: number[];
-  resolveStarActionLabel: (contentIds: number[]) => string;
+  starActionTargetContentIds: ContentId[];
+  resolveStarActionLabel: (contentIds: ContentId[]) => string;
   onAiOverlayVisibilityChange?: (open: boolean) => void;
-  onContextMenuOpen?: (contentId: number) => number[];
+  onContextMenuOpen?: (contentId: ContentId) => ContentId[];
   contentSortMode: SortMode;
-  swapSourceContentIds: number[];
+  swapSourceContentIds: ContentId[];
   isSwapSourceStarred: boolean | null;
 }
 
 export interface VirtualizedRowProps {
   sortedContents: Content[];
-  libraryId: number;
-  aiOverlayOpenContentId: number | null;
-  selectedContentId: number | null;
-  selectedContentIds: number[];
+  libraryId: LibraryId;
+  aiOverlayOpenContentId: ContentId | null;
+  selectedContentId: ContentId | null;
+  selectedContentIds: ContentId[];
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
-  resolveStarActionLabel: (contentIds: number[]) => string;
-  onSelect: (contentId: number, event: React.MouseEvent<HTMLDivElement>) => void;
-  onMiddleClickInsert: (contentId: number, e: React.MouseEvent) => void;
-  onToggleStar: (contentId: number, e: React.MouseEvent, contentIds?: number[]) => void;
-  onEdit: (contentId: number) => void;
-  onInsert: (contentId: number, contentIds?: number[]) => Promise<void>;
-  onMove: (contentId: number, contentIds?: number[]) => void;
-  onDelete: (contentId: number, contentIds?: number[]) => void;
-  onApplyAiResult: (contentId: number, nextValue: string) => Promise<void>;
-  onAiOverlayVisibilityChange: (contentId: number, open: boolean) => void;
-  onContextMenuOpen?: (contentId: number) => number[];
-  onSaveAsNewContent?: (text: string, libraryId: number) => Promise<void>;
-  updatingStarIds: Set<number>;
+  resolveStarActionLabel: (contentIds: ContentId[]) => string;
+  onSelect: (contentId: ContentId, event: React.MouseEvent<HTMLDivElement>) => void;
+  onMiddleClickInsert: (contentId: ContentId, e: React.MouseEvent) => void;
+  onToggleStar: (contentId: ContentId, e: React.MouseEvent, contentIds?: ContentId[]) => void;
+  onEdit: (contentId: ContentId) => void;
+  onInsert: (contentId: ContentId, contentIds?: ContentId[]) => Promise<void>;
+  onMove: (contentId: ContentId, contentIds?: ContentId[]) => void;
+  onDelete: (contentId: ContentId, contentIds?: ContentId[]) => void;
+  onApplyAiResult: (contentId: ContentId, nextValue: string) => Promise<void>;
+  onAiOverlayVisibilityChange: (contentId: ContentId, open: boolean) => void;
+  onContextMenuOpen?: (contentId: ContentId) => ContentId[];
+  onSaveAsNewContent?: (text: string, libraryId: LibraryId) => Promise<void>;
+  updatingStarIds: Set<ContentId>;
   contentSortMode: SortMode;
-  swapSourceContentIds: number[];
+  swapSourceContentIds: ContentId[];
   isSwapSourceStarred: boolean | null;
-  onSwapActivate: (contentId: number) => void;
-  onSwapExecute: (targetContentId: number) => void;
+  onSwapActivate: (contentId: ContentId) => void;
+  onSwapExecute: (targetContentId: ContentId) => void;
 }
 
 /**
@@ -144,7 +144,7 @@ export interface VirtualizedRowProps {
  */
 export interface ContentListProps {
   contents: Content[];
-  libraryId: number;
+  libraryId: LibraryId;
   aiEngineConfig?: AiEngineConfig;
   height?: number;
   isLoading?: boolean;

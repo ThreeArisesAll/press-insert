@@ -1,3 +1,4 @@
+import { asContentId, asLibraryId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createContent } from "./helpers/contentFactory";
 import { useContentDataStore } from "../store/useContentDataStore";
@@ -38,15 +39,15 @@ describe("insertExecution", () => {
   });
 
   it("builds ordered insert payloads in selection order", () => {
-    const first = createContent({ id: 1, rapid_id: 21, text_value: "Alpha" });
+    const first = createContent({ id: asContentId(1), rapid_id: asContentId(21), text_value: "Alpha" });
     const second = createContent({
-      id: 2,
-      rapid_id: 22,
+      id: asContentId(2),
+      rapid_id: asContentId(22),
       content_type: "image",
       text_value: null,
       image_path: "/tmp/image.png",
     });
-    const third = createContent({ id: 3, rapid_id: 23, text_value: "Beta" });
+    const third = createContent({ id: asContentId(3), rapid_id: asContentId(23), text_value: "Beta" });
 
     expect(buildOrderedContentInsertPayload([first, second, third])).toEqual({
       text: "Alpha[Image]Beta",
@@ -61,7 +62,7 @@ describe("insertExecution", () => {
   });
 
   it("keeps the single-item insert path for one content item", async () => {
-    const content = createContent({ id: 9, text_value: "Solo" });
+    const content = createContent({ id: asContentId(9), text_value: "Solo" });
 
     await executeOrderedContentInsert([content]);
 
@@ -71,9 +72,9 @@ describe("insertExecution", () => {
   });
 
   it("executes multi-select insert through combo sequence with one template resolution", async () => {
-    const first = createContent({ id: 1, text_value: "Alpha" });
-    const second = createContent({ id: 2, content_type: "image", text_value: null, image_path: "/tmp/image.png" });
-    const third = createContent({ id: 3, text_value: "Beta" });
+    const first = createContent({ id: asContentId(1), text_value: "Alpha" });
+    const second = createContent({ id: asContentId(2), content_type: "image", text_value: null, image_path: "/tmp/image.png" });
+    const third = createContent({ id: asContentId(3), text_value: "Beta" });
 
     await executeOrderedContentInsert([first, second, third]);
 
@@ -90,8 +91,8 @@ describe("insertExecution", () => {
 
   it("returns null for fully non-insertable ordered media payloads", async () => {
     const result = await executeOrderedContentInsert([
-      createContent({ id: 5, content_type: "image", text_value: null, image_path: "   " }),
-      createContent({ id: 6, content_type: "audio", text_value: null, audio_path: "   " }),
+      createContent({ id: asContentId(5), content_type: "image", text_value: null, image_path: "   " }),
+      createContent({ id: asContentId(6), content_type: "audio", text_value: null, audio_path: "   " }),
     ]);
 
     expect(result).toBeNull();
@@ -116,7 +117,7 @@ describe("insertExecution", () => {
   });
 
   it("falls back to app-store lookup for single content execution", async () => {
-    const content = createContent({ id: 42, text_value: "Lookup me" });
+    const content = createContent({ id: asContentId(42), text_value: "Lookup me" });
     useContentDataStore.getState().setContents([content]);
 
     await executeContentInsert(42);
@@ -126,40 +127,40 @@ describe("insertExecution", () => {
   });
 
   it("treats middle-click on any selected row as ordered full-selection insert", () => {
-    const first = createContent({ id: 1, text_value: "First" });
-    const second = createContent({ id: 2, text_value: "Second" });
-    const third = createContent({ id: 3, text_value: "Third" });
+    const first = createContent({ id: asContentId(1), text_value: "First" });
+    const second = createContent({ id: asContentId(2), text_value: "Second" });
+    const third = createContent({ id: asContentId(3), text_value: "Third" });
     const contentById = new Map([
       [1, first],
       [2, second],
       [3, third],
     ]);
 
-    expect(resolveOrderedSelectionMiddleClickInsert(1, [1, 2, 3], (contentId) => contentById.get(contentId))).toEqual({
+    expect(resolveOrderedSelectionMiddleClickInsert(asContentId(1), [1, 2, 3], (contentId) => contentById.get(contentId))).toEqual({
       shouldInsertOrderedSelection: true,
       orderedContents: [first, second, third],
     });
 
-    expect(resolveOrderedSelectionMiddleClickInsert(2, [1, 2, 3], (contentId) => contentById.get(contentId))).toEqual({
+    expect(resolveOrderedSelectionMiddleClickInsert(asContentId(2), [1, 2, 3], (contentId) => contentById.get(contentId))).toEqual({
       shouldInsertOrderedSelection: true,
       orderedContents: [first, second, third],
     });
   });
 
   it("does not treat unselected or single-selected rows as ordered full-selection insert", () => {
-    const first = createContent({ id: 1, text_value: "First" });
-    const second = createContent({ id: 2, text_value: "Second" });
+    const first = createContent({ id: asContentId(1), text_value: "First" });
+    const second = createContent({ id: asContentId(2), text_value: "Second" });
     const contentById = new Map([
       [1, first],
       [2, second],
     ]);
 
-    expect(resolveOrderedSelectionMiddleClickInsert(2, [1], (contentId) => contentById.get(contentId))).toEqual({
+    expect(resolveOrderedSelectionMiddleClickInsert(asContentId(2), [1], (contentId) => contentById.get(contentId))).toEqual({
       shouldInsertOrderedSelection: false,
       orderedContents: [],
     });
 
-    expect(resolveOrderedSelectionMiddleClickInsert(2, [1, 3], (contentId) => contentById.get(contentId))).toEqual({
+    expect(resolveOrderedSelectionMiddleClickInsert(asContentId(2), [1, 3], (contentId) => contentById.get(contentId))).toEqual({
       shouldInsertOrderedSelection: false,
       orderedContents: [],
     });

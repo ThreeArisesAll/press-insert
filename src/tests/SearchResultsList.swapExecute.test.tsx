@@ -9,6 +9,7 @@
  * - Cancel sound plays when clicking a target from different star group
  */
 
+import { asContentId, asLibraryId } from "../types";
 import React from "react";
 import { act, render, screen, fireEvent } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -75,7 +76,7 @@ describe("SearchResultsList swap execute", () => {
 
   describe("onSwapActivate source library resolution", () => {
     it("sets sourceLibraryId when all swap sources belong to one library", () => {
-      const contents = [createContent({ id: 1, library_id: 5 }), createContent({ id: 2, library_id: 5 })];
+      const contents = [createContent({ id: asContentId(1), library_id: asLibraryId(5) }), createContent({ id: asContentId(2), library_id: asLibraryId(5) })];
       seedStores(contents);
 
       renderSearchResults(contents);
@@ -100,8 +101,8 @@ describe("SearchResultsList swap execute", () => {
   describe("single-item same-library swap via click", () => {
     it("swaps positions and sends one API call for same-library swap", async () => {
       const contents = [
-        createContent({ id: 1, library_id: 1, position: 0 }),
-        createContent({ id: 2, library_id: 1, position: 1 }),
+        createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 }),
+        createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1 }),
       ];
       seedStores(contents);
 
@@ -117,7 +118,7 @@ describe("SearchResultsList swap execute", () => {
 
       // Set swap state manually to simulate swap activation
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1], 1);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1)], asLibraryId(1));
       });
 
       // Re-render with swap state active
@@ -141,14 +142,14 @@ describe("SearchResultsList swap execute", () => {
   describe("Escape key clears swap mode", () => {
     it("clears local swap state and shared store when Escape is pressed during swap", () => {
       const contents = [
-        createContent({ id: 1, library_id: 1, position: 0 }),
-        createContent({ id: 2, library_id: 1, position: 1 }),
+        createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 }),
+        createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1 }),
       ];
       seedStores(contents);
 
       // Set up shared swap state
       act(() => {
-        useContentUiStore.getState().setSharedSwapContentIds([1], 1);
+        useContentUiStore.getState().setSharedSwapContentIds([asContentId(1)], asLibraryId(1));
       });
 
       renderSearchResults(contents);
@@ -174,8 +175,8 @@ describe("SearchResultsList swap execute", () => {
 
     it("Escape key processes other navigation when swap mode is not active", () => {
       const contents = [
-        createContent({ id: 1, library_id: 1, position: 0, text_value: "Item A" }),
-        createContent({ id: 2, library_id: 1, position: 1, text_value: "Item B" }),
+        createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0, text_value: "Item A" }),
+        createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1, text_value: "Item B" }),
       ];
       seedStores(contents);
 
@@ -197,7 +198,7 @@ describe("SearchResultsList swap execute", () => {
 
   describe("click behavior with swap mode active", () => {
     it("clicking a result item calls onSelectResult when no swap source is active", () => {
-      const contents = [createContent({ id: 1, library_id: 1, position: 0, text_value: "Clickable item" })];
+      const contents = [createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0, text_value: "Clickable item" })];
       seedStores(contents);
 
       const onSelectResult = vi.fn();
@@ -212,8 +213,8 @@ describe("SearchResultsList swap execute", () => {
 
     it("plays cancel sound and enqueues error notification when clicking cross-group target during swap", () => {
       const contents = [
-        createContent({ id: 1, library_id: 1, position: 0, is_starred: true, text_value: "Starred source" }),
-        createContent({ id: 2, library_id: 1, position: 1, is_starred: false, text_value: "Non-starred target" }),
+        createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0, is_starred: true, text_value: "Starred source" }),
+        createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1, is_starred: false, text_value: "Non-starred target" }),
       ];
       seedStores(contents);
       renderSearchResults(contents);
@@ -239,8 +240,8 @@ describe("SearchResultsList swap execute", () => {
   describe("cross-library swap persistence", () => {
     it("sends separate API calls for different libraries in single-item cross-library swap", async () => {
       const contents = [
-        createContent({ id: 1, library_id: 1, position: 0 }),
-        createContent({ id: 2, library_id: 2, position: 0 }),
+        createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 }),
+        createContent({ id: asContentId(2), library_id: asLibraryId(2), position: 0 }),
       ];
       seedStores(contents);
 
@@ -262,8 +263,8 @@ describe("SearchResultsList swap execute", () => {
       expect(result).not.toBeNull();
       // Source (id=1) gets target's position, target (id=2) gets source's position
       expect(result!.positions).toEqual([
-        { id: 1, position: 0 },
-        { id: 2, position: 0 },
+        { id: asContentId(1), position: 0 },
+        { id: asContentId(2), position: 0 },
       ]);
     });
   });
@@ -271,9 +272,9 @@ describe("SearchResultsList swap execute", () => {
   describe("multi-item group move from search results", () => {
     it("groups API calls by library_id", async () => {
       const contents = [
-        createContent({ id: 1, library_id: 1, position: 0, text_value: "content-1" }),
-        createContent({ id: 2, library_id: 1, position: 1 }),
-        createContent({ id: 3, library_id: 2, position: 0 }),
+        createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0, text_value: "content-1" }),
+        createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1 }),
+        createContent({ id: asContentId(3), library_id: asLibraryId(2), position: 0 }),
       ];
       seedStores(contents);
 

@@ -1,3 +1,4 @@
+import {asContentId, asLibraryId, Content} from "../types";
 import { renderHook, act } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useQuickInsert } from "../hooks/useQuickInsert";
@@ -25,8 +26,8 @@ describe("useQuickInsert debounce locate", () => {
     });
 
     act(() => {
-      useContentDataStore.getState().setContents([createContent({ id: 1, rapid_id: 1, library_id: 1 })]);
-      useLibraryStore.getState().setSelectedLibraryId(1);
+      useContentDataStore.getState().setContents([createContent({ id: asContentId(1), rapid_id: asContentId(1), library_id: asLibraryId(1) })]);
+      useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
       useContentDataStore.getState().setSelectedContentId(null);
@@ -82,7 +83,7 @@ describe("useQuickInsert debounce locate", () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
+    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
     expect(useInputModeStore.getState().inputBuffer).toBe("");
     expect(useInputModeStore.getState().inputMode).toBe("normal");
   });
@@ -119,7 +120,7 @@ describe("useQuickInsert debounce locate", () => {
       }
     });
 
-    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
+    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(1) });
     expect(useNotificationStore.getState().notifications).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -190,10 +191,10 @@ describe("useQuickInsert debounce locate", () => {
       useContentDataStore
         .getState()
         .setContents([
-          createContent({ id: 1, rapid_id: 1, library_id: 1 }),
-          createContent({ id: 2, rapid_id: 9, library_id: 2 }),
+          createContent({ id: asContentId(1), rapid_id: asContentId(1), library_id: asLibraryId(1) }),
+          createContent({ id: asContentId(2), rapid_id: asContentId(9), library_id: asLibraryId(2) }),
         ]);
-      useLibraryStore.getState().setSelectedLibraryId(1);
+      useLibraryStore.getState().setSelectedLibraryId(asLibraryId(1));
       useInputModeStore.getState().setInputMode("normal");
       useInputModeStore.getState().setInputBuffer("");
       useContentDataStore.getState().setSelectedContentId(null);
@@ -218,7 +219,7 @@ describe("useQuickInsert debounce locate", () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 2 });
+    expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(2) });
   });
 
   it("cancels locate on left/right arrows and prevents downstream handlers", () => {

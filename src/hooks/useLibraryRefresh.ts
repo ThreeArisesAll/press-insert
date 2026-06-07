@@ -4,19 +4,19 @@ import { getContentsBulk as getContentsBulkApi } from "../api";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
-import type { Content, Library } from "../types";
+import type { Content, ContentId, Library, LibraryId } from "../types";
 
 interface UseLibraryRefreshResult {
   reloadAllDataAfterImport: () => Promise<void>;
-  replaceLibraryContents: (libraryId: number, libraryContents: Content[]) => void;
-  syncLibrariesContents: (libraryIds: number[]) => Promise<void>;
+  replaceLibraryContents: (libraryId: LibraryId, libraryContents: Content[]) => void;
+  syncLibrariesContents: (libraryIds: LibraryId[]) => Promise<void>;
 }
 
 export function useLibraryRefresh(): UseLibraryRefreshResult {
   const setLibraries = useLibraryStore((state) => state.setLibraries);
   const setSelectedLibraryId = useLibraryStore((state) => state.setSelectedLibraryId);
 
-  const syncLibrariesContents = useCallback(async (libraryIds: number[]) => {
+  const syncLibrariesContents = useCallback(async (libraryIds: LibraryId[]) => {
     const uniqueLibraryIds = Array.from(new Set(libraryIds));
     if (uniqueLibraryIds.length === 0) {
       return;
@@ -35,7 +35,7 @@ export function useLibraryRefresh(): UseLibraryRefreshResult {
     }
   }, []);
 
-  const replaceLibraryContents = useCallback((libraryId: number, libraryContents: Content[]) => {
+  const replaceLibraryContents = useCallback((libraryId: LibraryId, libraryContents: Content[]) => {
     const contentState = useContentDataStore.getState();
     const remainingContents = contentState.contents.filter((content) => content.library_id !== libraryId);
     contentState.setContents([...remainingContents, ...libraryContents]);
