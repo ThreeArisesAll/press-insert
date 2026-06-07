@@ -138,6 +138,18 @@ useEffect(() => {
 
 ### 多个独立 dialog 使用独立的 useEffect
 
+### **zustand v5 API**：选择器 + 浅比较必须用 `useShallow`
+
+```typescript
+// CORRECT — zustand v5
+import { useShallow } from "zustand/react/shallow";
+useStore(useShallow((state) => ({ a: state.a, b: state.b })));
+
+// WRONG — zustand v4 旧 API，v5 中会导致无限渲染循环，页面白屏
+import { shallow } from "zustand/shallow";
+useStore(selector, shallow);
+```
+
 ---
 
 ## 测试
