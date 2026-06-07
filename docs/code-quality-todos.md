@@ -215,7 +215,7 @@ impl<T, E: std::fmt::Display> ErrorContext<T> for Result<T, E> {
 
 ---
 
-### [ ] 任务 8：拆分 ContentPreview.tsx
+### [x] 任务 8：拆分 ContentPreview.tsx
 
 **模块**：`src/components/ContentList/`
 
@@ -233,6 +233,19 @@ impl<T, E: std::fmt::Display> ErrorContext<T> for Result<T, E> {
 5. `ContentPreview.tsx` 仅保留类型分发逻辑
 
 **工作量**：中 (1-2 天)
+
+**完成情况**（2026-06-07）：
+
+- 新增 `ImagePreview.tsx` 子组件，包含图片预览状态管理（displayImageSrc/imageLoadFailed/preview dialog）、fallback data URL 加载逻辑、ImagePreviewDialog 挂载
+- 新增 `VideoPreview.tsx` 子组件，包含视频缩略图状态管理（displayVideoSrc/preview dialog）、video ref 追踪、seek-to-0.05 逻辑、VideoPreviewDialog 挂载
+- 新增 `AudioPreview.tsx` 子组件，包含音频预览状态管理（displayAudioSrc/preview dialog）、黑胶唱片风格缩略图渲染、AudioPreviewDialog 挂载
+- 新增 `UrlPreview.tsx` 子组件，包含 URL 缩略图自动重试逻辑（MAX_THUMBNAIL_RETRIES=2, 2s delay）、手动刷新（refresh_url_thumbnail invoke）、openExternalUrl 跳转、Refresh 按钮渲染
+- 新增 `TextPreview.tsx` 子组件，纯渲染组件，包含文本截断预览和 note_text 渐变遮罩显示
+- `ContentPreview.tsx` 从 707 行精简为 108 行，仅保留：contentPreview 文本计算、contentItemTooltipContent 计算、hasFullHeightMediaPreview 计算、ContentItemTooltip 包裹、按 content_type 分发到 5 个子组件
+- 方案偏差说明：原计划将 URL 类型合并到 TextPreview，但 URL 类型有独立的缩略图重试/刷新逻辑（~110 行 JSX + 6 个 state + 3 个 ref），与 text 类型差异过大，故拆分为独立的 UrlPreview 组件
+- 新增 39 个单元测试覆盖：ContentPreview 类型分发（6 个）、ImagePreview（8 个，含 fallback/aria/note 样式）、VideoPreview（6 个，含 play icon/error fallback）、AudioPreview（5 个，含 dialog/样式）、UrlPreview（6 个，含 thumbnail/refresh/openExternalUrl）、TextPreview（7 个，含截断/遮罩/样式）
+- 全部 2232 个前端测试通过（新增 39 个），零回归（1 个已知的 flaky performance test 与本次变更无关）
+- TypeScript 编译零新增错误
 
 ---
 
