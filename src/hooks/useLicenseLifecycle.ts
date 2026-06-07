@@ -29,7 +29,6 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
   const [error, setError] = useState<string | null>(null);
 
   const storeLicense = useLicenseStore((state) => state.license);
-  const isPro = useLicenseStore((state) => state.isPro);
   const refreshLicenseLifecycle = useLicenseStore((state) => state.refreshLicenseLifecycle);
   const activateStoreLicense = useLicenseStore((state) => state.activateLicense);
 
@@ -40,7 +39,7 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
 
     return {
       is_active: storeLicense.is_active,
-      is_premium: isPro,
+      is_premium: storeLicense.is_premium,
       license_key: storeLicense.license_key,
       machine_code: storeLicense.machine_code ?? "",
       activated_at: storeLicense.activated_at,
@@ -52,7 +51,7 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
       deactivation_sync_attempts: storeLicense.deactivation_sync_attempts ?? 0,
       last_deactivation_sync_error: storeLicense.last_deactivation_sync_error ?? null,
     };
-  }, [storeLicense, isPro]);
+  }, [storeLicense]);
 
   const refreshLicense = useCallback(async () => {
     try {
@@ -116,7 +115,7 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
 
   return {
     licenseInfo,
-    isPro,
+    isPro: licenseInfo?.is_premium ?? false,
     isLoading,
     error,
     isActivationNeeded: !isLoading && !licenseInfo?.is_active,

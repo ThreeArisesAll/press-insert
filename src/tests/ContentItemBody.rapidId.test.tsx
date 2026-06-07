@@ -62,7 +62,16 @@ function commonBodyProps() {
 describe("ContentItemBody Rapid ID inline editing", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useLicenseStore.setState({ isPro: true });
+    useLicenseStore.setState({
+      license: {
+        id: 1,
+        license_key: "test",
+        is_premium: true,
+        is_active: true,
+        validation_status: "valid",
+        machine_code: "test",
+      } as any,
+    });
     useNotificationStore.setState({ notifications: [] });
   });
 
@@ -99,7 +108,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   });
 
   it("shows Pro feature notification when non-premium user clicks Rapid ID", () => {
-    useLicenseStore.setState({ isPro: false });
+    useLicenseStore.setState({ license: null });
 
     const { container } = render(
       <div data-content-id="1">
@@ -541,7 +550,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   });
 
   it("non-premium user cannot enter edit mode", () => {
-    useLicenseStore.setState({ isPro: false });
+    useLicenseStore.setState({ license: null });
 
     const { container } = render(
       <div data-content-id="1">

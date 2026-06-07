@@ -17,12 +17,12 @@ vi.mock("../store/useLicenseStore", () => ({
   useLicenseStore: (selector: (state: Record<string, unknown>) => unknown) => {
     const state = {
       license: null,
-      isPro: false,
       activateLicense: mockActivateLicense,
       refreshLicenseLifecycle: mockRefreshLicenseLifecycle,
     };
     return selector(state);
   },
+  useIsPro: () => false,
 }));
 
 describe("LicenseManager", () => {

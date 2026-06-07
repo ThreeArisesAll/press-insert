@@ -32,7 +32,7 @@ function createLicenseInfo(overrides?: Partial<LicenseInfo>): LicenseInfo {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  useLicenseStore.setState({ license: null, isPro: false });
+  useLicenseStore.setState({ license: null });
 });
 
 // ---------------------------------------------------------------------------
@@ -53,20 +53,15 @@ describe("useLicenseStore — setters", () => {
       deactivation_sync_attempts: 0,
       last_deactivation_sync_error: null,
       is_active: true,
+      is_premium: true,
     };
     useLicenseStore.getState().setLicense(license);
     expect(useLicenseStore.getState().license).toEqual(license);
   });
 
   it("clears license", () => {
-    useLicenseStore.getState().setIsPro(true);
     useLicenseStore.getState().setLicense(null);
     expect(useLicenseStore.getState().license).toBeNull();
-  });
-
-  it("sets isPro", () => {
-    useLicenseStore.getState().setIsPro(true);
-    expect(useLicenseStore.getState().isPro).toBe(true);
   });
 });
 
@@ -74,27 +69,27 @@ describe("useLicenseStore — setters", () => {
 // refreshLicenseLifecycle
 // ---------------------------------------------------------------------------
 describe("useLicenseStore — refreshLicenseLifecycle", () => {
-  it("sets license and isPro from getLicenseInfo", async () => {
+  it("sets license with is_premium from getLicenseInfo", async () => {
     const info = createLicenseInfo({ is_premium: true });
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockResolvedValue(info);
 
     await useLicenseStore.getState().refreshLicenseLifecycle();
 
-    expect(useLicenseStore.getState().isPro).toBe(true);
+    expect(useLicenseStore.getState().license?.is_premium).toBe(true);
     expect(useLicenseStore.getState().license).not.toBeNull();
     expect(useLicenseStore.getState().license!.license_key).toBe("ABCD1234EFGH5678IJKL9012");
     expect(useLicenseStore.getState().license!.is_active).toBe(true);
   });
 
-  it("sets isPro=false when license is not premium", async () => {
+  it("sets is_premium=false when license is not premium", async () => {
     const info = createLicenseInfo({ is_premium: false });
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockResolvedValue(info);
 
     await useLicenseStore.getState().refreshLicenseLifecycle();
 
-    expect(useLicenseStore.getState().isPro).toBe(false);
+    expect(useLicenseStore.getState().license?.is_premium).toBe(false);
   });
 
   it("continues to getLicenseInfo even when validateLicense fails", async () => {
@@ -106,21 +101,19 @@ describe("useLicenseStore — refreshLicenseLifecycle", () => {
 
     await useLicenseStore.getState().refreshLicenseLifecycle();
 
-    expect(useLicenseStore.getState().isPro).toBe(true);
+    expect(useLicenseStore.getState().license?.is_premium).toBe(true);
     expect(mockGetLicenseInfo).toHaveBeenCalled();
 
     consoleSpy.mockRestore();
   });
 
-  it("clears license and isPro when getLicenseInfo fails", async () => {
-    useLicenseStore.getState().setIsPro(true);
+  it("clears license when getLicenseInfo fails", async () => {
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockRejectedValue(new Error("info failed"));
 
     await expect(useLicenseStore.getState().refreshLicenseLifecycle()).rejects.toThrow("info failed");
 
     expect(useLicenseStore.getState().license).toBeNull();
-    expect(useLicenseStore.getState().isPro).toBe(false);
   });
 
   it("normalizes non-Error thrown values from getLicenseInfo", async () => {
@@ -203,7 +196,7 @@ describe("useLicenseStore — activateLicense", () => {
 
     expect(activationResult).toEqual(result);
     expect(mockActivateLicense).toHaveBeenCalledWith("TEST-KEY");
-    expect(useLicenseStore.getState().isPro).toBe(true);
+    expect(useLicenseStore.getState().license?.is_premium).toBe(true);
   });
 
   it("re-throws activation API error", async () => {

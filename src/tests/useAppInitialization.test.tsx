@@ -15,7 +15,7 @@ describe("useAppInitialization", () => {
     vi.clearAllMocks();
     mockStartClipboardMonitoring.mockResolvedValue(undefined);
     mockRefreshLicenseLifecycle.mockResolvedValue(undefined);
-    useLicenseStore.setState({ license: null, isPro: false });
+    useLicenseStore.setState({ license: null });
   });
 
   it("starts clipboard monitoring on first mount", async () => {

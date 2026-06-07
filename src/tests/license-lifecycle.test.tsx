@@ -29,17 +29,16 @@ vi.mock("../store/useLicenseStore", () => ({
   useLicenseStore: (
     selector: (state: {
       license: License | null;
-      isPro: boolean;
       activateLicense: (licenseKey: string) => Promise<ActivationResult>;
       refreshLicenseLifecycle: () => Promise<void>;
     }) => unknown,
   ) =>
     selector({
       license: mockLicense,
-      isPro: mockIsPro,
       activateLicense: mockActivateLicense,
       refreshLicenseLifecycle: mockRefreshLicenseLifecycle,
     }),
+  useIsPro: () => mockIsPro,
 }));
 
 vi.mock("../store", () => ({

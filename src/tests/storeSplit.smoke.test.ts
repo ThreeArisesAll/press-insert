@@ -25,7 +25,7 @@ beforeEach(() => {
     contentSortDirection: "asc",
   });
   useInputModeStore.setState({ inputMode: "normal", inputBuffer: "", isLocateMode: false });
-  useLicenseStore.setState({ license: null, isPro: false });
+  useLicenseStore.setState({ license: null });
 });
 
 describe("5-store split — independent state", () => {
@@ -63,9 +63,9 @@ describe("5-store split — independent state", () => {
     expect(useInputModeStore.getState().isLocateMode).toBe(true);
   });
 
-  it("useLicenseStore tracks license and isPro", () => {
-    useLicenseStore.setState({ license: { id: 1, license_key: "X" } as never, isPro: true });
-    expect(useLicenseStore.getState().isPro).toBe(true);
+  it("useLicenseStore tracks license with is_premium", () => {
+    useLicenseStore.setState({ license: { id: 1, license_key: "X", is_premium: true } as never });
+    expect(useLicenseStore.getState().license?.is_premium).toBe(true);
   });
 });
 

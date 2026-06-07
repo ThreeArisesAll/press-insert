@@ -327,7 +327,7 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
       useUiPreferencesStore.setState({ theme: "light", windowBehavior: "always-on-top", autoAppendComboSpace: true });
       useLibraryStore.setState({ libraries: [], selectedLibraryId: null });
       useInputModeStore.setState({ inputMode: "normal", inputBuffer: "" });
-      useLicenseStore.setState({ isPro: false, license: null });
+      useLicenseStore.setState({ license: null });
       useComboStore.setState({ selectedIds: [] });
       useContentDataStore.setState({ contents: [], selectedContentId: null });
       useContentUiStore.setState({

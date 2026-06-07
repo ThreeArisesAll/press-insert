@@ -24,6 +24,7 @@ function mapLicenseInfoToStoreLicense(info: LicenseInfo): License {
     deactivation_sync_attempts: info.deactivation_sync_attempts ?? 0,
     last_deactivation_sync_error: info.last_deactivation_sync_error ?? null,
     is_active: info.is_active,
+    is_premium: info.is_premium,
   };
 }
 
@@ -39,10 +40,8 @@ function normalizeError(error: unknown, fallbackMessage: string): Error {
 
 export interface LicenseStoreState {
   license: License | null;
-  isPro: boolean;
 
   setLicense: (license: License | null) => void;
-  setIsPro: (isPro: boolean) => void;
   refreshLicenseLifecycle: () => Promise<void>;
   activateLicense: (licenseKey: string) => Promise<ActivationResult>;
 }
@@ -51,10 +50,8 @@ export const useLicenseStore = create<LicenseStoreState>()(
   persist(
     (set, get) => ({
       license: null,
-      isPro: false,
 
       setLicense: (license) => set({ license }),
-      setIsPro: (isPro) => set({ isPro }),
 
       refreshLicenseLifecycle: async () => {
         try {
@@ -65,11 +62,11 @@ export const useLicenseStore = create<LicenseStoreState>()(
 
         try {
           const info = await getLicenseInfo();
-          set({ license: mapLicenseInfoToStoreLicense(info), isPro: info.is_premium });
+          set({ license: mapLicenseInfoToStoreLicense(info) });
         } catch (error) {
           const normalizedError = normalizeError(error, "Failed to refresh license info");
           console.error("[useLicenseStore] Failed to refresh license info:", error);
-          set({ license: null, isPro: false });
+          set({ license: null });
           throw normalizedError;
         }
       },
@@ -89,17 +86,16 @@ export const useLicenseStore = create<LicenseStoreState>()(
         }
       },
     }),
-    { name: "press-insert-license-storage", partialize: (state) => ({ license: state.license, isPro: state.isPro }) },
+    { name: "press-insert-license-storage", partialize: (state) => ({ license: state.license }) },
   ),
 );
 
 export const useLicense = () => useLicenseStore((state) => state.license);
-export const useIsPro = () => useLicenseStore((state) => state.isPro);
+export const useIsPro = () => useLicenseStore((state) => state.license?.is_premium ?? false);
 
 export const useLicenseActions = () =>
   useLicenseStore((state) => ({
     setLicense: state.setLicense,
-    setIsPro: state.setIsPro,
     refreshLicenseLifecycle: state.refreshLicenseLifecycle,
     activateLicense: state.activateLicense,
   }));

@@ -90,6 +90,8 @@ export interface License {
   last_deactivation_sync_error: string | null;
   /** Whether active */
   is_active: boolean;
+  /** Whether premium/pro license */
+  is_premium: boolean;
 }
 
 /**
