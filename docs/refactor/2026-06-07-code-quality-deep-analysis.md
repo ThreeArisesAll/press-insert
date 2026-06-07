@@ -13,7 +13,7 @@
 | -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
 | 🔴 P0 Critical | 5      | 5    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
 | 🟡 P1 High     | 6      | 6    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
-| 🔵 P2 Medium   | 6      | 3    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
+| 🔵 P2 Medium   | 6      | 4    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
 
 ---
 
@@ -419,7 +419,7 @@
   - 使用动态 `import()` 模式（同 useContentListActions.test.ts），避免含 `importOriginal` 的 `vi.mock` 与静态 import 的冲突
   - 全量测试通过：2153 tests passed（+30 新增）
 
-### [ ] 任务 17：补充 Rust 模块级文档和前端 JSDoc
+### [x] 任务 17：补充 Rust 模块级文档和前端 JSDoc
 
 - **模块：** `src-tauri/src/` + `src/hooks/`
 - **代码位置：**
@@ -437,6 +437,43 @@
   1. 为 `shortcut/`、`pi_trigger/`、`ai_engine/` 的每个文件添加 `//!` 模块级文档，说明模块职责和与其他模块的关系
   2. 为前端 6 个关键 hooks 添加 JSDoc，优先覆盖 `useContentListActions` 和 `useLibraryHandlers`
   3. 为 `safeInvoke.ts` 添加 JSDoc，说明错误处理策略
+- **实际实现：**
+  - **Rust `//!` 模块文档（19 个文件，+235 行）：**
+    - `shortcut/mod.rs`：子系统架构概览，列出所有子模块及 `execute_insert_sequence` 入口
+    - `shortcut/clipboard_ops.rs`：剪贴板读写 + 就绪轮询 + `ClipboardMonitoringPauseGuard` RAII 守卫
+    - `shortcut/commands.rs`：Tauri IPC 命令层（注册快捷键、显示窗口、copy_and_paste 流程、combo 系列）
+    - `shortcut/types.rs`：共享类型 `InsertPart` / `FocusAnchorContext` / `InsertFlowThresholds` / `PasteHotkeyMode` / `CopyPasteResult`
+    - `shortcut/foreground.rs`：前后窗口追踪与焦点恢复（Win32 HWND / macOS AXObserver / Linux X11）
+    - `shortcut/insert_flow.rs`：插入流程编排器（`plan_insert_sequence` 规划 → `execute_insert_sequence` 执行 3 阶段 pipeline）
+    - `shortcut/paste.rs`：平台粘贴按键模拟（Windows `SendInput` Ctrl+V / macOS `CGEvent` Cmd+V）
+    - `pi_trigger/mod.rs`：PI 触发系统架构概览，5 个子模块职责说明
+    - `pi_trigger/types.rs`：触发前缀 `*-`/`=-`、IPC 事件名、`DirectInsertListenerStatus`
+    - `pi_trigger/insert.rs`：`execute_trigger_job` 入口 + `join_combo_text_parts` + `derive_direct_insert_target`
+    - `pi_trigger/parsing.rs`：`extract_trigger_from_buffer` 解析 `*-123+456` 模式 + 缓冲区管理
+    - `pi_trigger/template.rs`：模板变量解析生命周期（mpsc 阻塞等待 + 300s 超时）
+    - `pi_trigger/unix_impl.rs`：macOS `rdev` 全局键盘监听（Grab / Listen 双模式）
+    - `pi_trigger/windows_impl.rs`：Win32 `WH_KEYBOARD_LL` 键盘钩子（注入键过滤 + 消息泵线程）
+    - `ai_engine/mod.rs`：AI 引擎架构概览 + 3 个 Tauri 命令 + IPC 事件名
+    - `ai_engine/types.rs`：配置/参数/事件类型（5 种写作模式参数 + `AiTaskError` 错误分类）
+    - `ai_engine/state.rs`：`AiEngineState` + `InstanceLimiter`（信号量 + rate-limit backoff）
+    - `ai_engine/provider.rs`：HTTP 客户端（Anthropic / OpenAI 双协议，delta 提取，错误分类，`Retry-After`）
+    - `ai_engine/prompts.rs`：5 种 function type 的 system prompt 构建器
+  - **前端 JSDoc（11 个文件，+217 行）：**
+    - `useContentListActions/index.ts`：@module + 组合 hook 职责说明，4 个子 hook 概述
+    - `useContentListActions/useStarActions.ts`：乐观更新 5 步流程（解析→排序→乐观→持久化→回退）
+    - `useContentListActions/useSwapActions.ts`：3 种移动模式（单项交换/多选组内移动/跨库移动）
+    - `useContentListActions/useKeyboardNavigation.ts`：键盘导航键位表 + `handleNavigationKey` 纯函数
+    - `useContentListActions/useMiddleClickInsert.ts`：中键插入 3 步流程（选中检测→有序/单项执行→音效）
+    - `useContentListActions/types.ts`：@module 标记
+    - `useLibraryHandlers.ts`：全部 12 个 handler 的 JSDoc（CRUD + 排序 + 模态框触发）
+    - `useAppInitialization.ts`：函数级 JSDoc（StrictMode 双重调用防护机制）
+    - `useGlobalAppShortcuts.ts`：8 个快捷键的完整映射表（Markdown 表格格式）
+    - `useEscKeyInterceptor.ts`：4 层守卫逻辑（防抖→文本输入→下拉框→应用状态）
+    - `safeInvoke.ts`：@module 级别文档
+  - **未覆盖的前端文件（评估后跳过）：**
+    - `useQuickInsert.ts`、`useComboInsert.ts`：两个 hooks 内部的单行注释已足够说明意图，完整 JSDoc 收益低
+    - `useDataLoader.ts`：内部实现已通过行注释说明，且该 hook 在任务 6 中可能进一步重构
+  - 全量测试通过：Frontend 2153 tests passed，Rust 全部通过（含 doc-tests 6 个 ignored 保持原样）
 
 ---
 
@@ -451,8 +488,8 @@
 | 大文件（>500 行）       | 前端 7 个 + Rust 5 个                            |
 | 前端测试覆盖率          | ~90%（hooks 层缺口最大）                         |
 | Rust 测试覆盖率         | ~25%（20/80 文件有 `#[cfg(test)]`）              |
-| 前端 JSDoc 覆盖率       | store 93% / hooks 50% / utils 81%                |
+| 前端 JSDoc 覆盖率       | store 93% / hooks 75% / utils 81%                |
 | Rust rustdoc 覆盖率     | 59%（16/39 含 pub fn 的文件缺文档）              |
-| Rust 模块文档覆盖率     | 25%（20/80 文件有 `//!`）                        |
+| Rust 模块文档覆盖率     | 49%（39/80 文件有 `//!`，本次 +19）              |
 | 循环依赖                | 0 处                                             |
 | God Object/Module       | 2 个（useAppStore 门面 + App.tsx God Component） |
