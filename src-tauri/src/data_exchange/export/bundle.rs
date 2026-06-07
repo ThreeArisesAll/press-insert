@@ -60,6 +60,72 @@ pub(in crate::data_exchange) fn write_export_media_asset_to_zip(
     })
 }
 
+/// Core logic for handling a skipped media resolution.
+/// Returns `true` if the content should be skipped (resolution is Skip),
+/// incrementing the skip counter, pushing the warning, and advancing processed count.
+fn should_skip_media(
+    resolution: &Option<ExportMediaAssetResolution>,
+    skipped_count: &mut usize,
+    warnings: &mut Vec<String>,
+    processed_contents: &mut usize,
+) -> bool {
+    if let Some(ExportMediaAssetResolution::Skip(warning)) = resolution.as_ref() {
+        *skipped_count += 1;
+        push_export_warning(warnings, warning.clone());
+        *processed_contents += 1;
+        true
+    } else {
+        false
+    }
+}
+
+/// Checks if a media resolution is a Skip. If so, increments the skip counter,
+/// pushes the warning, emits progress, and returns `true` so the caller can `continue`.
+fn handle_media_skip(
+    resolution: &Option<ExportMediaAssetResolution>,
+    skipped_count: &mut usize,
+    warnings: &mut Vec<String>,
+    processed_contents: &mut usize,
+    app_handle: &AppHandle,
+    total_content_count: usize,
+) -> bool {
+    if should_skip_media(resolution, skipped_count, warnings, processed_contents) {
+        emit_progress(
+            app_handle,
+            "export",
+            "bundle-write",
+            *processed_contents,
+            total_content_count.max(1),
+            format!(
+                "Skipping content {} of {}",
+                *processed_contents,
+                total_content_count.max(1)
+            ),
+        );
+        true
+    } else {
+        false
+    }
+}
+
+/// Extracts an included media asset from a resolution, writes it to the ZIP archive,
+/// and increments the included counter. Returns `None` if the resolution is not Include.
+fn write_included_media_to_zip(
+    resolution: Option<ExportMediaAssetResolution>,
+    included_count: &mut usize,
+    zip_writer: &mut ZipWriter<BufWriter<fs::File>>,
+    media_entry_cache: &mut HashMap<String, String>,
+) -> Result<Option<ExportImage>, String> {
+    match resolution {
+        Some(ExportMediaAssetResolution::Include(asset)) => {
+            *included_count += 1;
+            let image = write_export_media_asset_to_zip(zip_writer, &asset, media_entry_cache)?;
+            Ok(Some(image))
+        }
+        _ => Ok(None),
+    }
+}
+
 pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     app_handle: &AppHandle,
     output_path: &Path,
@@ -230,94 +296,19 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
                     None
                 };
 
-                if let Some(ExportMediaAssetResolution::Skip(warning)) = resolved_image.as_ref() {
-                    skipped_image_count += 1;
-                    push_export_warning(&mut warnings, warning.clone());
-                    processed_contents += 1;
-                    emit_progress(
-                        app_handle,
-                        "export",
-                        "bundle-write",
-                        processed_contents,
-                        total_content_count.max(1),
-                        format!(
-                            "Skipping content {} of {}",
-                            processed_contents,
-                            total_content_count.max(1)
-                        ),
-                    );
+                if handle_media_skip(&resolved_image, &mut skipped_image_count, &mut warnings, &mut processed_contents, app_handle, total_content_count) {
                     continue;
                 }
-                if let Some(ExportMediaAssetResolution::Skip(warning)) = resolved_video.as_ref() {
-                    skipped_video_count += 1;
-                    push_export_warning(&mut warnings, warning.clone());
-                    processed_contents += 1;
-                    emit_progress(
-                        app_handle,
-                        "export",
-                        "bundle-write",
-                        processed_contents,
-                        total_content_count.max(1),
-                        format!(
-                            "Skipping content {} of {}",
-                            processed_contents,
-                            total_content_count.max(1)
-                        ),
-                    );
+                if handle_media_skip(&resolved_video, &mut skipped_video_count, &mut warnings, &mut processed_contents, app_handle, total_content_count) {
                     continue;
                 }
-                if let Some(ExportMediaAssetResolution::Skip(warning)) = resolved_audio.as_ref() {
-                    skipped_audio_count += 1;
-                    push_export_warning(&mut warnings, warning.clone());
-                    processed_contents += 1;
-                    emit_progress(
-                        app_handle,
-                        "export",
-                        "bundle-write",
-                        processed_contents,
-                        total_content_count.max(1),
-                        format!(
-                            "Skipping content {} of {}",
-                            processed_contents,
-                            total_content_count.max(1)
-                        ),
-                    );
+                if handle_media_skip(&resolved_audio, &mut skipped_audio_count, &mut warnings, &mut processed_contents, app_handle, total_content_count) {
                     continue;
                 }
 
-                let image = match resolved_image {
-                    Some(ExportMediaAssetResolution::Include(asset)) => {
-                        image_count += 1;
-                        Some(write_export_media_asset_to_zip(
-                            &mut zip_writer,
-                            &asset,
-                            &mut media_entry_cache,
-                        )?)
-                    }
-                    _ => None,
-                };
-                let video = match resolved_video {
-                    Some(ExportMediaAssetResolution::Include(asset)) => {
-                        video_count += 1;
-                        Some(write_export_media_asset_to_zip(
-                            &mut zip_writer,
-                            &asset,
-                            &mut media_entry_cache,
-                        )?)
-                    }
-                    _ => None,
-                };
-                let audio = match resolved_audio {
-                    Some(ExportMediaAssetResolution::Include(asset)) => {
-                        audio_count += 1;
-                        Some(write_export_media_asset_to_zip(
-                            &mut zip_writer,
-                            &asset,
-                            &mut media_entry_cache,
-                        )?)
-                    }
-                    _ => None,
-                };
+                let image = write_included_media_to_zip(resolved_image, &mut image_count, &mut zip_writer, &mut media_entry_cache)?;
+                let video = write_included_media_to_zip(resolved_video, &mut video_count, &mut zip_writer, &mut media_entry_cache)?;
+                let audio = write_included_media_to_zip(resolved_audio, &mut audio_count, &mut zip_writer, &mut media_entry_cache)?;
 
                 contents.push(ExportContent {
                     rapid_id,
@@ -456,4 +447,228 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
         skipped_audio_count,
         warnings,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn make_test_asset() -> ExportMediaAsset {
+        ExportMediaAsset {
+            bytes: b"test-image-data".to_vec(),
+            mime: Some("image/png".to_string()),
+            sha256: "abc123".to_string(),
+            original_path: "/path/to/image.png".to_string(),
+        }
+    }
+
+    struct TestZipContext {
+        dir: tempfile::TempDir,
+    }
+
+    impl TestZipContext {
+        fn new() -> (Self, ZipWriter<BufWriter<fs::File>>) {
+            let dir = tempfile::tempdir().expect("create temp dir");
+            let file_path = dir.path().join("test.zip");
+            let file = fs::File::create(&file_path).expect("create test zip file");
+            let zip_writer = ZipWriter::new(BufWriter::new(file));
+            (Self { dir }, zip_writer)
+        }
+    }
+
+    // --- should_skip_media tests ---
+
+    #[test]
+    fn should_skip_media_returns_true_for_skip_resolution() {
+        let resolution = Some(ExportMediaAssetResolution::Skip("missing file".to_string()));
+        let mut skipped_count = 0usize;
+        let mut warnings = Vec::new();
+        let mut processed = 0usize;
+
+        let result = should_skip_media(&resolution, &mut skipped_count, &mut warnings, &mut processed);
+
+        assert!(result, "should return true for Skip resolution");
+        assert_eq!(skipped_count, 1);
+        assert_eq!(warnings, vec!["missing file".to_string()]);
+        assert_eq!(processed, 1);
+    }
+
+    #[test]
+    fn should_skip_media_returns_false_for_none_resolution() {
+        let resolution: Option<ExportMediaAssetResolution> = None;
+        let mut skipped_count = 0usize;
+        let mut warnings = Vec::new();
+        let mut processed = 0usize;
+
+        let result = should_skip_media(&resolution, &mut skipped_count, &mut warnings, &mut processed);
+
+        assert!(!result, "should return false for None resolution");
+        assert_eq!(skipped_count, 0);
+        assert!(warnings.is_empty());
+        assert_eq!(processed, 0);
+    }
+
+    #[test]
+    fn should_skip_media_returns_false_for_include_resolution() {
+        let resolution = Some(ExportMediaAssetResolution::Include(make_test_asset()));
+        let mut skipped_count = 0usize;
+        let mut warnings = Vec::new();
+        let mut processed = 0usize;
+
+        let result = should_skip_media(&resolution, &mut skipped_count, &mut warnings, &mut processed);
+
+        assert!(!result, "should return false for Include resolution");
+        assert_eq!(skipped_count, 0);
+        assert!(warnings.is_empty());
+        assert_eq!(processed, 0);
+    }
+
+    #[test]
+    fn should_skip_media_increments_counters_accumulatively() {
+        let skip1 = Some(ExportMediaAssetResolution::Skip("warning 1".to_string()));
+        let skip2 = Some(ExportMediaAssetResolution::Skip("warning 2".to_string()));
+        let mut skipped_count = 0usize;
+        let mut warnings = Vec::new();
+        let mut processed = 0usize;
+
+        assert!(should_skip_media(&skip1, &mut skipped_count, &mut warnings, &mut processed));
+        assert!(should_skip_media(&skip2, &mut skipped_count, &mut warnings, &mut processed));
+
+        assert_eq!(skipped_count, 2);
+        assert_eq!(warnings.len(), 2);
+        assert_eq!(processed, 2);
+    }
+
+    #[test]
+    fn should_skip_media_respects_max_export_warnings() {
+        let mut skipped_count = 0usize;
+        let mut warnings = Vec::new();
+        let mut processed = 0usize;
+
+        // Push more than MAX_EXPORT_WARNINGS skips
+        for i in 0..=super::super::super::MAX_EXPORT_WARNINGS + 1 {
+            let skip = Some(ExportMediaAssetResolution::Skip(format!("warning {}", i)));
+            should_skip_media(&skip, &mut skipped_count, &mut warnings, &mut processed);
+        }
+
+        // Warnings should be capped (with truncation notice)
+        assert!(warnings.len() <= super::super::super::MAX_EXPORT_WARNINGS + 1);
+        // But skipped_count and processed should track all items
+        assert_eq!(skipped_count, super::super::super::MAX_EXPORT_WARNINGS + 2);
+        assert_eq!(processed, super::super::super::MAX_EXPORT_WARNINGS + 2);
+    }
+
+    // --- write_included_media_to_zip tests ---
+
+    #[test]
+    fn write_included_media_to_zip_returns_some_for_include_resolution() {
+        let asset = make_test_asset();
+        let resolution = Some(ExportMediaAssetResolution::Include(asset));
+        let mut included_count = 0usize;
+        let (_ctx, mut zip_writer) = TestZipContext::new();
+        let mut cache = HashMap::new();
+
+        let result = write_included_media_to_zip(resolution, &mut included_count, &mut zip_writer, &mut cache);
+
+        assert!(result.is_ok(), "should not error for Include resolution");
+        let image = result.unwrap();
+        assert!(image.is_some(), "should return Some for Include resolution");
+        assert_eq!(included_count, 1);
+        let img = image.unwrap();
+        assert!(img.file.is_some(), "should have file path in ZIP bundle mode");
+        assert_eq!(img.sha256.as_deref(), Some("abc123"));
+    }
+
+    #[test]
+    fn write_included_media_to_zip_returns_none_for_none_resolution() {
+        let resolution: Option<ExportMediaAssetResolution> = None;
+        let mut included_count = 0usize;
+        let (_ctx, mut zip_writer) = TestZipContext::new();
+        let mut cache = HashMap::new();
+
+        let result = write_included_media_to_zip(resolution, &mut included_count, &mut zip_writer, &mut cache);
+
+        assert!(result.is_ok());
+        assert!(result.unwrap().is_none(), "should return None for None resolution");
+        assert_eq!(included_count, 0);
+    }
+
+    #[test]
+    fn write_included_media_to_zip_returns_none_for_skip_resolution() {
+        let resolution = Some(ExportMediaAssetResolution::Skip("skipped".to_string()));
+        let mut included_count = 0usize;
+        let (_ctx, mut zip_writer) = TestZipContext::new();
+        let mut cache = HashMap::new();
+
+        let result = write_included_media_to_zip(resolution, &mut included_count, &mut zip_writer, &mut cache);
+
+        assert!(result.is_ok());
+        assert!(result.unwrap().is_none(), "should return None for Skip resolution");
+        assert_eq!(included_count, 0);
+    }
+
+    #[test]
+    fn write_included_media_to_zip_deduplicates_identical_assets() {
+        let asset = make_test_asset();
+        let resolution1 = Some(ExportMediaAssetResolution::Include(asset.clone()));
+        let resolution2 = Some(ExportMediaAssetResolution::Include(asset));
+        let mut included_count = 0usize;
+        let (ctx, mut zip_writer) = TestZipContext::new();
+        let mut cache = HashMap::new();
+
+        let img1 = write_included_media_to_zip(resolution1, &mut included_count, &mut zip_writer, &mut cache)
+            .unwrap().unwrap();
+        let img2 = write_included_media_to_zip(resolution2, &mut included_count, &mut zip_writer, &mut cache)
+            .unwrap().unwrap();
+
+        assert_eq!(included_count, 2);
+        // Same sha256 + ext → same cache key → same entry path
+        assert_eq!(img1.file, img2.file, "identical assets should share the same ZIP entry");
+
+        // Verify ZIP contents
+        zip_writer.finish().expect("finalize zip").flush().expect("flush");
+        let zip_path = ctx.dir.path().join("test.zip");
+        let file = fs::File::open(&zip_path).expect("open zip");
+        let archive = ::zip::ZipArchive::new(file).expect("read zip archive");
+        let media_entries: Vec<_> = archive.file_names().filter(|n| n.starts_with("media/")).collect();
+        assert_eq!(media_entries.len(), 1, "identical assets should produce one ZIP entry");
+    }
+
+    #[test]
+    fn write_included_media_to_zip_increments_counter_per_call() {
+        let asset1 = ExportMediaAsset {
+            bytes: b"data-1".to_vec(),
+            mime: Some("image/png".to_string()),
+            sha256: "hash1".to_string(),
+            original_path: "/path/1.png".to_string(),
+        };
+        let asset2 = ExportMediaAsset {
+            bytes: b"data-2".to_vec(),
+            mime: Some("image/jpeg".to_string()),
+            sha256: "hash2".to_string(),
+            original_path: "/path/2.jpg".to_string(),
+        };
+        let mut included_count = 0usize;
+        let (ctx, mut zip_writer) = TestZipContext::new();
+        let mut cache = HashMap::new();
+
+        write_included_media_to_zip(
+            Some(ExportMediaAssetResolution::Include(asset1)),
+            &mut included_count, &mut zip_writer, &mut cache,
+        ).unwrap();
+        write_included_media_to_zip(
+            Some(ExportMediaAssetResolution::Include(asset2)),
+            &mut included_count, &mut zip_writer, &mut cache,
+        ).unwrap();
+
+        assert_eq!(included_count, 2);
+
+        // Verify ZIP contents
+        zip_writer.finish().expect("finalize zip").flush().expect("flush");
+        let zip_path = ctx.dir.path().join("test.zip");
+        let file = fs::File::open(&zip_path).expect("open zip");
+        let archive = ::zip::ZipArchive::new(file).expect("read zip archive");
+        let media_entries: Vec<_> = archive.file_names().filter(|n| n.starts_with("media/")).collect();
+        assert_eq!(media_entries.len(), 2, "different assets should produce separate ZIP entries");
+    }
 }
