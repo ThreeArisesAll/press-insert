@@ -63,24 +63,27 @@
 
 ---
 
-### [ ] Q3: 修复 useQuickInsertWindow.ts 绕过 API 层
+### [x] Q3: 修复 useQuickInsertWindow.ts 绕过 API 层
 
 - **模块**：`src/hooks/`
-- **代码位置**：[src/hooks/useQuickInsertWindow.ts](file:///Users/threeaa/Dev/press-insert/src/hooks/useQuickInsertWindow.ts) (5 处直接 invoke)
-- **问题描述**：5 处直接调用 `invoke()` 绕过 `api/tauri.ts` 封装：
+- **代码位置**：[src/hooks/useQuickInsertWindow.ts](file:///Users/threeaa/Dev/press-insert/src/hooks/useQuickInsertWindow.ts) (4 处直接 invoke)
+- **问题描述**：4 处直接调用 `invoke()` 绕过 `api/tauri.ts` 封装：
   - L144: `invoke("show_insert_window")` → 已有 `showInsertWindow()`
   - L177: `invoke("hide_insert_window")` → 已有 `hideInsertWindow()`
   - L358: `invoke("register_insert_shortcut")` → 已有 `registerGlobalShortcut()`
   - L370: `invoke("unregister_insert_shortcut")` → 已有 `unregisterGlobalShortcut()`
   - 另有 `invoke("delete_content")` 在 DeleteContentModal.tsx、`invoke("set_window_behavior")` 在 useUiPreferencesStore.ts
 - **方案**：
-  1. 替换 `useQuickInsertWindow.ts` 中 5 处直接 invoke 为 API 层封装函数
+  1. 替换 `useQuickInsertWindow.ts` 中 4 处直接 invoke 为 API 层封装函数
   2. 替换 `DeleteContentModal.tsx` 中 1 处直接 invoke
   3. 替换 `useUiPreferencesStore.ts` 中 1 处直接 invoke
-  4. 在 CI 中添加 lint 规则：禁止组件/Store/Hook 中直接 `invoke()` 调用（仅允许 `api/` 目录）
-- **验证**：`grep -rn "invoke(" src/ --include="*.ts" --include="*.tsx" | grep -v "src/api/" | grep -v "src/tests/"` 返回 0 结果
+  4. 移除 `useQuickInsertWindow.ts` 中与 `api/tauri.ts` 重复的 `ForegroundWindowInfo` 类型定义和 `registerGlobalShortcut`/`unregisterGlobalShortcut` 函数，改为从 API 层导入
+  5. 更新 `hooks/index.ts` 的 re-export 来源为 `api/tauri.ts`
+  6. 添加 `npm run check:api-layer` 脚本 + CI 步骤，禁止非 `api/` 目录直接 `invoke()` 调用
+- **验证**：`grep -rn "invoke(" src/ --include="*.ts" --include="*.tsx" | grep -v "src/api/" | grep -v "src/tests/"` 返回 0 结果 ✅ + 全量 2327 测试通过 ✅
 - **风险**：极低（函数签名等价替换）
 - **优先级**：P0
+- **完成日期**：2026-06-07
 
 ---
 
@@ -485,7 +488,7 @@ Phase 3 (有依赖):
 
 - [ ] `api/tauri.ts` 已拆分为 11+ 个域文件，`api/index.ts` 统一 re-export
 - [ ] `window.rs` 中无 copy-paste 重复代码
-- [ ] 前端无绕过 API 层的直接 `invoke()` 调用（`src/api/` 除外）
+- [x] 前端无绕过 API 层的直接 `invoke()` 调用（`src/api/` 除外）
 - [ ] Rust `library_type` 为枚举类型，无字符串字面量
 - [ ] `isPro` 为 selector，非独立 store 字段
 - [ ] 测试代码与生产代码分离（`shortcut/mod.rs` < 100 行）

@@ -39,6 +39,7 @@
     "platform:compare": "node scripts/platform-compare.js",
     "platform:diff": "node scripts/platform-compare.js diff",
     "platform:report": "node scripts/platform-compare.js progress",
+    "check:api-layer": "node scripts/check-api-layer.mjs",
     "prepare": "husky"
   },
   "dependencies": {

@@ -10,13 +10,12 @@ export {
 
 export { useComboInsert, type ComboInsertCallbacks } from "./useComboInsert";
 
-export { useQuickInsertWindow, registerGlobalShortcut, unregisterGlobalShortcut } from "./useQuickInsertWindow";
-export type {
-  QuickInsertState,
-  ForegroundWindowInfo,
-  UseQuickInsertWindowOptions,
-  UseQuickInsertWindowReturn,
-} from "./useQuickInsertWindow";
+export { useQuickInsertWindow } from "./useQuickInsertWindow";
+export type { QuickInsertState, UseQuickInsertWindowOptions, UseQuickInsertWindowReturn } from "./useQuickInsertWindow";
+// ForegroundWindowInfo, registerGlobalShortcut, unregisterGlobalShortcut
+// are re-exported from api/tauri.ts (canonical source)
+export type { ForegroundWindowInfo } from "../api/tauri";
+export { registerGlobalShortcut, unregisterGlobalShortcut } from "../api/tauri";
 // CopyPasteResult is defined in api/tauri, not re-exported by useQuickInsertWindow
 export type { CopyPasteResult } from "../api/tauri";
 

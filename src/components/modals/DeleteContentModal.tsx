@@ -1,6 +1,6 @@
 import React, { useCallback } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useModalStore, useContentDataStore } from "../../store";
+import { deleteContent } from "../../api/tauri";
 import { useI18n } from "../../i18n";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { playSound } from "../../utils/sound";
@@ -39,7 +39,7 @@ export const DeleteContentModal: React.FC = () => {
 
     try {
       for (const contentId of resolvedDeletingContentIds) {
-        await invoke("delete_content", { id: contentId });
+        await deleteContent(contentId);
       }
 
       const deletedContentIdSet = new Set(resolvedDeletingContentIds);

@@ -11,7 +11,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
-import { invoke } from "@tauri-apps/api/core";
+import { setWindowBehavior } from "../api/tauri";
 import type { ThemeMode, WindowBehavior } from "../types";
 import type { SortMode, SortDirection } from "../utils/contentReorder";
 
@@ -126,7 +126,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
         const requestSeq = ++windowBehaviorApplyRequestSeq;
         set({ windowBehavior });
         try {
-          await invoke("set_window_behavior", { input: { mode: windowBehavior } });
+          await setWindowBehavior(windowBehavior);
         } catch (error) {
           if (requestSeq !== windowBehaviorApplyRequestSeq) {
             return;

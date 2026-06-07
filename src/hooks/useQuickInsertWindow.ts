@@ -10,10 +10,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { invoke } from "@tauri-apps/api/core";
+import { showInsertWindow, hideInsertWindow, type ForegroundWindowInfo, type CopyPasteResult } from "../api/tauri";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { useInputModeStore } from "../store/useInputModeStore";
-import type { CopyPasteResult } from "../api/tauri";
 import { executeContentInsert } from "../utils/insertExecution";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import { playSound } from "../utils/sound";
@@ -21,16 +20,6 @@ import { playSound } from "../utils/sound";
 // ============================================================================
 // Type Definitions
 // ============================================================================
-
-/**
- * Foreground window info
- */
-export interface ForegroundWindowInfo {
-  window_title: string | null;
-  process_name: string | null;
-  window_handle: string | null;
-  focus_handle: string | null;
-}
 
 /**
  * Quick insert state
@@ -141,7 +130,7 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
       setState("showing");
 
       // Call backend command to show window
-      const prevWindow: ForegroundWindowInfo = await invoke("show_insert_window");
+      const prevWindow: ForegroundWindowInfo = await showInsertWindow();
 
       if (!isMountedRef.current) return false;
 
@@ -174,7 +163,7 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
       setState("hiding");
 
       // Call backend command to hide window
-      await invoke("hide_insert_window");
+      await hideInsertWindow();
 
       // Set to hidden after 200ms animation
       stateTimeoutRef.current = setTimeout(() => {
@@ -344,32 +333,4 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
   useGlobalKeydown(handleEscToHide, { enabled, priority: 80 });
 
   return { state, foregroundWindow, previousWindow, showWindow, hideWindow, copyAndPasteContent, isProcessing };
-}
-
-// ============================================================================
-// Utility Functions
-// ============================================================================
-
-/**
- * Register global shortcut
- */
-export async function registerGlobalShortcut(): Promise<boolean> {
-  try {
-    return await invoke("register_insert_shortcut");
-  } catch (error) {
-    console.error("Failed to register global shortcut:", error);
-    return false;
-  }
-}
-
-/**
- * Unregister global shortcut
- */
-export async function unregisterGlobalShortcut(): Promise<boolean> {
-  try {
-    return await invoke("unregister_insert_shortcut");
-  } catch (error) {
-    console.error("Failed to unregister global shortcut:", error);
-    return false;
-  }
 }

@@ -37,6 +37,9 @@ jobs:
       - name: i18n key structure check
         run: npm run i18n:check
 
+      - name: API layer bypass check
+        run: npm run check:api-layer
+
       - name: Frontend build
         run: npm run build
 
