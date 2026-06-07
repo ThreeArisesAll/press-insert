@@ -5,6 +5,7 @@
  */
 
 import type { Content } from "../types";
+import { CONTENT_TYPE } from "../constants/contentType";
 
 /**
  * Simple text truncation with ellipsis
@@ -187,16 +188,16 @@ export function truncateLibraryName(name: string): string {
  * Get content preview text for a Content item
  */
 export function getContentPreview(content: Content, maxLength: number): string {
-  if (content.content_type === "text") {
+  if (content.content_type === CONTENT_TYPE.TEXT) {
     return truncateText(content.text_value || "", maxLength);
   }
-  if (content.content_type === "video") {
+  if (content.content_type === CONTENT_TYPE.VIDEO) {
     return "[Video]";
   }
-  if (content.content_type === "audio") {
+  if (content.content_type === CONTENT_TYPE.AUDIO) {
     return "[Audio]";
   }
-  if (content.content_type === "url") {
+  if (content.content_type === CONTENT_TYPE.URL) {
     return truncateText(content.url_value || "", maxLength);
   }
   return "[Image]";

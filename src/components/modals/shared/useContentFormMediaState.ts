@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CONTENT_TYPE } from "../../../constants/contentType";
 import { revokeBlobUrl, validateMediaFile } from "../../../utils/contentImage";
 
-export type ContentMediaKind = "image" | "video" | "audio";
+export type ContentMediaKind = typeof CONTENT_TYPE.IMAGE | typeof CONTENT_TYPE.VIDEO | typeof CONTENT_TYPE.AUDIO;
 
 type UseContentFormMediaStateOptions = {
   /** Whether to call `URL.revokeObjectURL` for blob URLs that get replaced. Defaults to true. */
@@ -145,11 +146,11 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
       const previewUrl = URL.createObjectURL(file);
       setState((s) => {
         if (revokeOnReplace) {
-          if (kind === "image") revokeBlobUrl(s.imagePreviewUrl);
-          if (kind === "video") revokeBlobUrl(s.videoPreviewUrl);
-          if (kind === "audio") revokeBlobUrl(s.audioPreviewUrl);
+          if (kind === CONTENT_TYPE.IMAGE) revokeBlobUrl(s.imagePreviewUrl);
+          if (kind === CONTENT_TYPE.VIDEO) revokeBlobUrl(s.videoPreviewUrl);
+          if (kind === CONTENT_TYPE.AUDIO) revokeBlobUrl(s.audioPreviewUrl);
         }
-        if (kind === "image") {
+        if (kind === CONTENT_TYPE.IMAGE) {
           return {
             ...s,
             imagePath: file.name || "image",
@@ -160,7 +161,7 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
             previewImageSrc: "",
           };
         }
-        if (kind === "video") {
+        if (kind === CONTENT_TYPE.VIDEO) {
           return {
             ...s,
             videoPath: file.name || "video",

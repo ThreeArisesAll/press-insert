@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { useModalStore, useContentDataStore } from "../../store";
 import { deleteContent } from "../../api";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import { useI18n } from "../../i18n";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { playSound } from "../../utils/sound";
@@ -79,8 +80,8 @@ export const DeleteContentModal: React.FC = () => {
     return null;
   }
   const contentPreview =
-    primaryDeletingContent.content_type === "text" ? primaryDeletingContent.text_value || ""
-    : primaryDeletingContent.content_type === "url" ? primaryDeletingContent.url_value || ""
+    primaryDeletingContent.content_type === CONTENT_TYPE.TEXT ? primaryDeletingContent.text_value || ""
+    : primaryDeletingContent.content_type === CONTENT_TYPE.URL ? primaryDeletingContent.url_value || ""
     : "";
   const previewRapidIds = deletingContents.map((content) => getContentRapidId(content)).join(", ");
 

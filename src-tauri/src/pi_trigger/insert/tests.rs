@@ -1,0 +1,453 @@
+use super::super::types::DirectInsertPart;
+use super::{
+    build_direct_insert_parts_from_contents, collect_direct_insert_template_variables,
+    derive_direct_insert_target, join_combo_text_parts,
+    resolve_direct_insert_lookup_or_clear_invalid_input,
+    should_clear_invalid_direct_insert_input, should_suppress_lookup_failed_event,
+    DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
+};
+use crate::insert_session::{InsertTargetIdentity, InsertTargetStrength};
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+fn empty_template_values() -> HashMap<String, String> {
+    HashMap::new()
+}
+
+fn make_content(
+    rapid_id: i64,
+    content_type: crate::database::ContentType,
+    text_value: Option<&str>,
+    image_path: Option<&str>,
+    video_path: Option<&str>,
+    audio_path: Option<&str>,
+) -> crate::database::Content {
+    crate::database::Content {
+        id: rapid_id,
+        rapid_id,
+        library_id: 1,
+        content_type,
+        text_value: text_value.map(|v| v.to_string()),
+        image_path: image_path.map(|v| v.to_string()),
+        video_path: video_path.map(|v| v.to_string()),
+        audio_path: audio_path.map(|v| v.to_string()),
+        note_text: None,
+        tags: vec![],
+        is_starred: false,
+        position: rapid_id,
+        created_at: 0,
+        updated_at: 0,
+        url_value: None,
+        thumbnail_path: None,
+    }
+}
+
+#[test]
+fn missing_rapid_id_errors_clear_invalid_direct_insert_input() {
+    let cleared = RefCell::new(Vec::new());
+    let result = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
+        Err("Content ID 888 was not found.".to_string()),
+        8,
+        &|count| {
+            cleared.borrow_mut().push(count);
+            Ok(())
+        },
+    );
+
+    assert_eq!(result, Err("Content ID 888 was not found.".to_string()));
+    assert_eq!(*cleared.borrow(), vec![8]);
+}
+
+#[test]
+fn non_lookup_errors_do_not_clear_direct_insert_input() {
+    let cleared = RefCell::new(Vec::new());
+    let result = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
+        Err("Failed to load contents by Rapid ID: db unavailable".to_string()),
+        8,
+        &|count| {
+            cleared.borrow_mut().push(count);
+            Ok(())
+        },
+    );
+
+    assert_eq!(
+        result,
+        Err("Failed to load contents by Rapid ID: db unavailable".to_string())
+    );
+    assert!(cleared.borrow().is_empty());
+}
+
+#[test]
+fn clear_invalid_direct_insert_input_failures_keep_original_lookup_context() {
+    let result = resolve_direct_insert_lookup_or_clear_invalid_input::<(), _>(
+        Err("Content ID 888 was not found.".to_string()),
+        8,
+        &|_| Err("backspace failed".to_string()),
+    );
+
+    assert_eq!(
+        result,
+        Err(
+            "Content ID 888 was not found. Failed to clear invalid *-/=- input: backspace failed"
+                .to_string()
+        )
+    );
+}
+
+#[test]
+fn invalid_direct_insert_input_detection_matches_missing_rapid_id_errors() {
+    assert!(should_clear_invalid_direct_insert_input(
+        "Content ID 888 was not found."
+    ));
+    assert!(!should_clear_invalid_direct_insert_input(
+        "Failed to load contents by Rapid ID: db unavailable"
+    ));
+}
+
+#[test]
+fn invalid_direct_insert_lookup_failures_do_not_emit_user_facing_errors() {
+    assert!(should_suppress_lookup_failed_event(
+        "Content ID 888 was not found."
+    ));
+    assert!(should_suppress_lookup_failed_event(
+        DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE
+    ));
+    assert!(!should_suppress_lookup_failed_event(
+        "Failed to load contents by Rapid ID: db unavailable"
+    ));
+}
+
+#[test]
+fn join_combo_text_parts_matches_frontend_spacing_rules() {
+    let with_space = join_combo_text_parts(&["Alpha".into(), "Beta".into()], true);
+    let without_space = join_combo_text_parts(&["Alpha".into(), "Beta".into()], false);
+    let prefixed_space = join_combo_text_parts(&["Alpha".into(), " Beta".into()], true);
+
+    assert_eq!(with_space, "Alpha Beta");
+    assert_eq!(without_space, "AlphaBeta");
+    assert_eq!(prefixed_space, "Alpha Beta");
+}
+
+#[test]
+fn build_direct_insert_parts_supports_mixed_sequence_order() {
+    let contents = vec![
+        make_content(
+            1,
+            crate::database::ContentType::Text,
+            Some("Alpha"),
+            None,
+            None,
+            None,
+        ),
+        make_content(
+            2,
+            crate::database::ContentType::Text,
+            Some("Beta"),
+            None,
+            None,
+            None,
+        ),
+        make_content(
+            3,
+            crate::database::ContentType::Image,
+            None,
+            Some("C:/tmp/alpha.png"),
+            None,
+            None,
+        ),
+        make_content(
+            4,
+            crate::database::ContentType::Video,
+            None,
+            None,
+            Some("C:/tmp/clip.mp4"),
+            None,
+        ),
+        make_content(
+            5,
+            crate::database::ContentType::Audio,
+            None,
+            None,
+            None,
+            Some("C:/tmp/voice.mp3"),
+        ),
+        make_content(
+            6,
+            crate::database::ContentType::Text,
+            Some("Gamma"),
+            None,
+            None,
+            None,
+        ),
+    ];
+
+    let template_values = empty_template_values();
+    let parts = build_direct_insert_parts_from_contents(
+        &[1, 2, 3, 4, 5, 6],
+        &contents,
+        true,
+        &template_values,
+    )
+    .expect("mixed sequence should assemble");
+
+    assert_eq!(
+        parts,
+        vec![
+            DirectInsertPart::Text("Alpha Beta".to_string()),
+            DirectInsertPart::ImagePath("C:/tmp/alpha.png".to_string()),
+            DirectInsertPart::VideoPath("C:/tmp/clip.mp4".to_string()),
+            DirectInsertPart::AudioPath("C:/tmp/voice.mp3".to_string()),
+            DirectInsertPart::Text("Gamma".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
+    let contents = vec![
+        make_content(
+            20,
+            crate::database::ContentType::Text,
+            Some("Alpha"),
+            None,
+            None,
+            None,
+        ),
+        make_content(
+            84,
+            crate::database::ContentType::Video,
+            None,
+            None,
+            Some("   "),
+            None,
+        ),
+        make_content(
+            60,
+            crate::database::ContentType::Image,
+            None,
+            Some("C:/tmp/valid.png"),
+            None,
+            None,
+        ),
+        make_content(
+            80,
+            crate::database::ContentType::Audio,
+            None,
+            None,
+            None,
+            Some(""),
+        ),
+    ];
+
+    let template_values = empty_template_values();
+    let parts = build_direct_insert_parts_from_contents(
+        &[20, 84, 60, 80],
+        &contents,
+        true,
+        &template_values,
+    )
+    .expect("missing media payloads should be skipped");
+
+    assert_eq!(
+        parts,
+        vec![
+            DirectInsertPart::Text("Alpha".to_string()),
+            DirectInsertPart::ImagePath("C:/tmp/valid.png".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn build_direct_insert_parts_all_unavailable_media_returns_empty_sequence() {
+    let contents = vec![
+        make_content(
+            84,
+            crate::database::ContentType::Video,
+            None,
+            None,
+            Some("   "),
+            None,
+        ),
+        make_content(
+            80,
+            crate::database::ContentType::Audio,
+            None,
+            None,
+            None,
+            Some(""),
+        ),
+    ];
+
+    let template_values = empty_template_values();
+    let parts =
+        build_direct_insert_parts_from_contents(&[84, 80], &contents, true, &template_values)
+            .expect(
+                "all unavailable media payloads should assemble as an empty no-op sequence",
+            );
+
+    assert!(parts.is_empty());
+}
+
+#[test]
+fn build_direct_insert_parts_respects_auto_space_toggle() {
+    let contents = vec![
+        make_content(
+            11,
+            crate::database::ContentType::Text,
+            Some("A"),
+            None,
+            None,
+            None,
+        ),
+        make_content(
+            12,
+            crate::database::ContentType::Text,
+            Some("B"),
+            None,
+            None,
+            None,
+        ),
+    ];
+
+    let template_values = empty_template_values();
+    let parts =
+        build_direct_insert_parts_from_contents(&[11, 12], &contents, false, &template_values)
+            .expect("text-only sequence should assemble");
+
+    assert_eq!(parts, vec![DirectInsertPart::Text("AB".to_string())]);
+}
+
+#[test]
+fn build_direct_insert_parts_renders_template_variables() {
+    let contents = vec![
+        make_content(
+            11,
+            crate::database::ContentType::Text,
+            Some("Hello {{name}}"),
+            None,
+            None,
+            None,
+        ),
+        make_content(
+            12,
+            crate::database::ContentType::Text,
+            Some("from {{team}}"),
+            None,
+            None,
+            None,
+        ),
+    ];
+    let template_values = HashMap::from([
+        ("name".to_string(), "Alice".to_string()),
+        ("team".to_string(), "Support".to_string()),
+    ]);
+
+    let parts =
+        build_direct_insert_parts_from_contents(&[11, 12], &contents, true, &template_values)
+            .expect("template text should render");
+
+    assert_eq!(
+        parts,
+        vec![DirectInsertPart::Text(
+            "Hello Alice from Support".to_string()
+        )]
+    );
+}
+
+#[test]
+fn collect_direct_insert_template_variables_preserves_rapid_id_order() {
+    let contents = vec![
+        make_content(
+            11,
+            crate::database::ContentType::Text,
+            Some("{{name}} {{team}}"),
+            None,
+            None,
+            None,
+        ),
+        make_content(
+            12,
+            crate::database::ContentType::Text,
+            Some("{{team}} {{ticket}}"),
+            None,
+            None,
+            None,
+        ),
+    ];
+
+    let variables = collect_direct_insert_template_variables(&[12, 11], &contents)
+        .expect("variables should extract");
+
+    assert_eq!(variables, vec!["team", "ticket", "name"]);
+}
+
+#[test]
+fn build_direct_insert_parts_can_resolve_ids_from_different_libraries() {
+    let mut first = make_content(
+        21,
+        crate::database::ContentType::Text,
+        Some("Alpha"),
+        None,
+        None,
+        None,
+    );
+    first.library_id = 1;
+    let mut second = make_content(
+        22,
+        crate::database::ContentType::Text,
+        Some("Beta"),
+        None,
+        None,
+        None,
+    );
+    second.library_id = 2;
+
+    let template_values = empty_template_values();
+    let parts = build_direct_insert_parts_from_contents(
+        &[21, 22],
+        &[first, second],
+        true,
+        &template_values,
+    )
+    .expect("cross-library global IDs should assemble");
+
+    assert_eq!(
+        parts,
+        vec![DirectInsertPart::Text("Alpha Beta".to_string())]
+    );
+}
+
+#[test]
+fn derive_direct_insert_target_rejects_blank_tokens() {
+    assert_eq!(
+        derive_direct_insert_target(Some("   "), InsertTargetStrength::Weak,),
+        None
+    );
+    assert_eq!(
+        derive_direct_insert_target(None, InsertTargetStrength::Strong),
+        None
+    );
+}
+
+#[test]
+fn derive_direct_insert_target_preserves_strength() {
+    let strong = derive_direct_insert_target(Some("0x123"), InsertTargetStrength::Strong)
+        .expect("strong target should exist");
+    assert_eq!(
+        strong,
+        InsertTargetIdentity {
+            key: "focus:0x123".to_string(),
+            strength: InsertTargetStrength::Strong,
+        }
+    );
+
+    let weak = derive_direct_insert_target(Some("12345"), InsertTargetStrength::Weak)
+        .expect("weak target should exist");
+    assert_eq!(
+        weak,
+        InsertTargetIdentity {
+            key: "focus:12345".to_string(),
+            strength: InsertTargetStrength::Weak,
+        }
+    );
+}

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
 import { resolveImageSrc } from "../../utils/imageSrc";
@@ -123,7 +124,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected 
         </div>
       : <div className="flex items-center gap-3 h-full">
           <DefaultThumbnail
-            contentType="image"
+            contentType={CONTENT_TYPE.IMAGE}
             className="h-full aspect-square rounded-[8px] flex-shrink-0"
             iconClassName="h-8 w-8"
           />

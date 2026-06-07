@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { useI18n } from "../../i18n";
 import { smartTruncate, truncateNoteText } from "../../utils/textTruncation";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
 import type { Content } from "../../types";
 
@@ -15,7 +16,7 @@ export const TextPreview: React.FC<TextPreviewProps> = ({ content, isSelected })
   const previewTextClassName = `text-xs font-medium truncate min-w-0 ${isSelected ? "text-background" : ""}`.trim();
 
   const contentPreview = useMemo(() => {
-    if (content.content_type === "text") {
+    if (content.content_type === CONTENT_TYPE.TEXT) {
       return content.text_value || "";
     }
     return "";

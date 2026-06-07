@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n } from "../../i18n";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import AudioPreviewDialog from "../modals/AudioPreviewDialog";
 import { resolveImageSrc } from "../../utils/imageSrc";
@@ -108,7 +109,7 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected 
         </div>
       : <div className="flex items-center gap-3 h-full">
           <DefaultThumbnail
-            contentType="audio"
+            contentType={CONTENT_TYPE.AUDIO}
             className="h-full aspect-square rounded-[8px] flex-shrink-0"
             iconClassName="h-8 w-8"
           />

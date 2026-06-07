@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { CONTENT_TYPE } from "../../../constants/contentType";
 import type { Content } from "../../../types";
 import { resolveImageSrc } from "../../../utils/imageSrc";
 import { getContentRapidId } from "../../../utils/contentRapidId";
@@ -41,22 +42,22 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
   }, [content]);
 
   const computedImagePreviewSrc = useMemo(() => {
-    if (content.content_type !== "image" || !content.image_path) return null;
+    if (content.content_type !== CONTENT_TYPE.IMAGE || !content.image_path) return null;
     return resolveImageSrc(content.image_path);
   }, [content]);
 
   const computedVideoPreviewSrc = useMemo(() => {
-    if (content.content_type !== "video" || !content.video_path) return null;
+    if (content.content_type !== CONTENT_TYPE.VIDEO || !content.video_path) return null;
     return resolveImageSrc(content.video_path);
   }, [content]);
 
   const computedAudioPreviewSrc = useMemo(() => {
-    if (content.content_type !== "audio" || !content.audio_path) return null;
+    if (content.content_type !== CONTENT_TYPE.AUDIO || !content.audio_path) return null;
     return resolveImageSrc(content.audio_path);
   }, [content]);
 
   const computedThumbnailPreviewSrc = useMemo(() => {
-    if (content.content_type !== "url" || !content.thumbnail_path) return null;
+    if (content.content_type !== CONTENT_TYPE.URL || !content.thumbnail_path) return null;
     return resolveImageSrc(content.thumbnail_path);
   }, [content]);
 
@@ -93,7 +94,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
   return (
     <>
       <div className="flex items-center gap-3">
-        {content.content_type !== "text" &&
+        {content.content_type !== CONTENT_TYPE.TEXT &&
           (computedImagePreviewSrc && !mediaLoadFailed ?
             <button
               type="button"
@@ -179,7 +180,13 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
               />
             </div>
           : <DefaultThumbnail
-              contentType={content.content_type as "image" | "video" | "audio" | "url"}
+              contentType={
+                content.content_type as
+                  | typeof CONTENT_TYPE.IMAGE
+                  | typeof CONTENT_TYPE.VIDEO
+                  | typeof CONTENT_TYPE.AUDIO
+                  | typeof CONTENT_TYPE.URL
+              }
               className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px]"
               iconClassName="h-6 w-6"
             />)}
@@ -191,7 +198,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             </p>
           : null}
           <p
-            className={`text-sm text-foreground-variant ${content.content_type !== "text" && content.content_type !== "url" ? "text-right" : "mt-2"}`}
+            className={`text-sm text-foreground-variant ${content.content_type !== CONTENT_TYPE.TEXT && content.content_type !== CONTENT_TYPE.URL ? "text-right" : "mt-2"}`}
           >
             {rapidIdLabel}: {getContentRapidId(content)}
           </p>

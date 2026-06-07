@@ -1,3 +1,4 @@
+import { CONTENT_TYPE } from "../../../constants/contentType";
 import type { Content } from "../../../types";
 import { saveContentMediaFile, replaceContentMediaFile } from "../../../utils/contentImage";
 
@@ -25,7 +26,7 @@ export function buildContentInputBase(
   const trimmedNoteText = noteText.trim() || null;
 
   switch (contentType) {
-    case "text":
+    case CONTENT_TYPE.TEXT:
       return {
         text_value: textContent,
         image_path: null,
@@ -35,7 +36,7 @@ export function buildContentInputBase(
         url_value: null,
         thumbnail_path: null,
       };
-    case "image":
+    case CONTENT_TYPE.IMAGE:
       return {
         text_value: null,
         image_path: persistedPaths.imagePath,
@@ -45,7 +46,7 @@ export function buildContentInputBase(
         url_value: null,
         thumbnail_path: null,
       };
-    case "video":
+    case CONTENT_TYPE.VIDEO:
       return {
         text_value: null,
         image_path: null,
@@ -55,7 +56,7 @@ export function buildContentInputBase(
         url_value: null,
         thumbnail_path: null,
       };
-    case "audio":
+    case CONTENT_TYPE.AUDIO:
       return {
         text_value: null,
         image_path: null,
@@ -65,7 +66,7 @@ export function buildContentInputBase(
         url_value: null,
         thumbnail_path: null,
       };
-    case "url":
+    case CONTENT_TYPE.URL:
       return {
         text_value: null,
         image_path: null,
@@ -104,7 +105,7 @@ export async function persistMediaFiles(params: PersistMediaFilesParams): Promis
       { ...params.existingPaths }
     : { imagePath: null, videoPath: null, audioPath: null };
 
-  if (contentType !== "image" && contentType !== "video" && contentType !== "audio") {
+  if (contentType !== CONTENT_TYPE.IMAGE && contentType !== CONTENT_TYPE.VIDEO && contentType !== CONTENT_TYPE.AUDIO) {
     return result;
   }
 
@@ -124,14 +125,14 @@ export async function persistMediaFiles(params: PersistMediaFilesParams): Promis
         return null;
       }
     } else {
-      result[pathKey] = mediaType === "image" ? previewUrl : file?.name || mediaType;
+      result[pathKey] = mediaType === CONTENT_TYPE.IMAGE ? previewUrl : file?.name || mediaType;
     }
   } else {
     if (!file) return result;
     if (isDesktopApp) {
       result[pathKey] = await replaceContentMediaFile(params.contentId!, file, mediaType);
     } else {
-      result[pathKey] = mediaType === "image" ? previewUrl : file.name || mediaType;
+      result[pathKey] = mediaType === CONTENT_TYPE.IMAGE ? previewUrl : file.name || mediaType;
     }
   }
 

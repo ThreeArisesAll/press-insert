@@ -1,4 +1,5 @@
 import type { Content } from "../types";
+import { CONTENT_TYPE } from "../constants/contentType";
 import { extractTemplateVariables } from "../api";
 import { useTemplateVariablesStore } from "../store";
 
@@ -24,7 +25,7 @@ export async function resolveTemplateValuesForText(text: string): Promise<Templa
 export async function resolveTemplateValuesForContent(
   content: Content | null | undefined,
 ): Promise<TemplateValues | null> {
-  if (!content || content.content_type !== "text" || !content.text_value) {
+  if (!content || content.content_type !== CONTENT_TYPE.TEXT || !content.text_value) {
     return EMPTY_TEMPLATE_VALUES;
   }
   return resolveTemplateValuesForText(content.text_value);

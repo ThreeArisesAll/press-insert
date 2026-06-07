@@ -1,9 +1,10 @@
 import React from "react";
+import { CONTENT_TYPE } from "../../../constants/contentType";
 import { MediaContentField } from "./ContentMediaFields";
 import { MediaPreviewTrigger } from "./MediaPreviewTrigger";
 import { resolveImageSrc } from "../../../utils/imageSrc";
 
-type MediaKind = "image" | "video" | "audio";
+type MediaKind = typeof CONTENT_TYPE.IMAGE | typeof CONTENT_TYPE.VIDEO | typeof CONTENT_TYPE.AUDIO;
 
 type EditMediaContentFormProps = {
   kind: MediaKind;
@@ -71,7 +72,7 @@ export function EditMediaContentForm({
           onOpenPreview={() => onOpenPreview(resolvedSrc)}
           ariaLabel={ariaLabel}
           imgAlt={imgAlt}
-          onMediaError={kind === "image" ? onMediaError : undefined}
+          onMediaError={kind === CONTENT_TYPE.IMAGE ? onMediaError : undefined}
           testId={testId}
         />
       )}

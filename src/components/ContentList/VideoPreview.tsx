@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import VideoPreviewDialog from "../modals/VideoPreviewDialog";
 import { resolveImageSrc } from "../../utils/imageSrc";
@@ -133,7 +134,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected 
         </div>
       : <div className="flex items-center gap-3 h-full">
           <DefaultThumbnail
-            contentType="video"
+            contentType={CONTENT_TYPE.VIDEO}
             className="h-full aspect-square rounded-[8px] flex-shrink-0"
             iconClassName="h-8 w-8"
           />

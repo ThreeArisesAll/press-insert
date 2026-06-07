@@ -5,6 +5,7 @@
  */
 
 import type { Content } from "../types";
+import { CONTENT_TYPE } from "../constants/contentType";
 
 // ============================================================================
 // Constants
@@ -14,7 +15,7 @@ import type { Content } from "../types";
 export const MEDIA_PLACEHOLDERS = { IMAGE: "[Image]", VIDEO: "[Video]", AUDIO: "[Audio]", URL: "[URL]" } as const;
 
 /** Media content types */
-export const MEDIA_TYPES = ["image", "video", "audio", "url"] as const;
+export const MEDIA_TYPES = [CONTENT_TYPE.IMAGE, CONTENT_TYPE.VIDEO, CONTENT_TYPE.AUDIO, CONTENT_TYPE.URL] as const;
 type MediaType = (typeof MEDIA_TYPES)[number];
 
 // ============================================================================
@@ -26,13 +27,13 @@ type MediaType = (typeof MEDIA_TYPES)[number];
  */
 export function getMediaPlaceholder(contentType: string | undefined): string {
   switch (contentType) {
-    case "video":
+    case CONTENT_TYPE.VIDEO:
       return MEDIA_PLACEHOLDERS.VIDEO;
-    case "audio":
+    case CONTENT_TYPE.AUDIO:
       return MEDIA_PLACEHOLDERS.AUDIO;
-    case "url":
+    case CONTENT_TYPE.URL:
       return MEDIA_PLACEHOLDERS.URL;
-    case "image":
+    case CONTENT_TYPE.IMAGE:
     default:
       return MEDIA_PLACEHOLDERS.IMAGE;
   }
@@ -49,5 +50,10 @@ export function isMediaContent(content: Content | null): boolean {
  * Check if a content type string is a media type
  */
 export function isMediaType(contentType: Content["content_type"] | undefined): contentType is MediaType {
-  return contentType === "image" || contentType === "video" || contentType === "audio" || contentType === "url";
+  return (
+    contentType === CONTENT_TYPE.IMAGE ||
+    contentType === CONTENT_TYPE.VIDEO ||
+    contentType === CONTENT_TYPE.AUDIO ||
+    contentType === CONTENT_TYPE.URL
+  );
 }

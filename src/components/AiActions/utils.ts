@@ -1,3 +1,4 @@
+import { CONTENT_TYPE } from "../../constants/contentType";
 import type { Content } from "../../types";
 import { ERROR_CODE_TIMEOUT, ERROR_CODE_RATE_LIMIT, ERROR_CODE_AUTH, ERROR_CODE_CANCELLED } from "./constants";
 
@@ -18,7 +19,7 @@ export function getFriendlyErrorMessage(code: string, message: string): string {
 }
 
 export function resolveSourceText(content: Content): string {
-  if (content.content_type === "text") {
+  if (content.content_type === CONTENT_TYPE.TEXT) {
     return content.text_value || "";
   }
   return content.note_text || "";

@@ -2,6 +2,7 @@ import { comboPerformInsertSequence, copyAndPasteContent, type ComboInsertPart, 
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import type { Content } from "../types";
+import { CONTENT_TYPE } from "../constants/contentType";
 import { getMediaPlaceholder, isMediaContent, MEDIA_PLACEHOLDERS } from "./contentType";
 import { joinComboTextParts } from "./comboInsertText";
 import {
@@ -94,19 +95,19 @@ export function buildOrderedContentInsertPayload(
     if (isMediaContent(content)) {
       flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpace);
 
-      if (content.content_type === "image") {
+      if (content.content_type === CONTENT_TYPE.IMAGE) {
         const imagePath = content.image_path?.trim();
         if (imagePath) {
           parts.push({ kind: "image", imagePath });
           previewParts.push(MEDIA_PLACEHOLDERS.IMAGE);
         }
-      } else if (content.content_type === "video") {
+      } else if (content.content_type === CONTENT_TYPE.VIDEO) {
         const videoPath = content.video_path?.trim();
         if (videoPath) {
           parts.push({ kind: "video", videoPath });
           previewParts.push(MEDIA_PLACEHOLDERS.VIDEO);
         }
-      } else if (content.content_type === "audio") {
+      } else if (content.content_type === CONTENT_TYPE.AUDIO) {
         const audioPath = content.audio_path?.trim();
         if (audioPath) {
           parts.push({ kind: "audio", audioPath });
@@ -209,6 +210,7 @@ export function createComboPreviewItem(
     id,
     content,
     isImage: isMediaContent(content),
-    preview: content.content_type === "text" ? content.text_value || "" : getMediaPlaceholder(content.content_type),
+    preview:
+      content.content_type === CONTENT_TYPE.TEXT ? content.text_value || "" : getMediaPlaceholder(content.content_type),
   };
 }

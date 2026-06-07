@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Search, Filter, X } from "./icons";
+import { CONTENT_TYPE } from "../constants/contentType";
 import { Tooltip } from "./Tooltip";
 import { useI18n } from "../i18n";
 import type { SearchContentType, SearchScope } from "../utils/contentSearch";
@@ -46,10 +47,10 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   const { t } = useI18n();
   const contentTypeOptions = useMemo<Array<{ value: SearchContentType; label: string }>>(
     () => [
-      { value: "text", label: t("search.text") },
-      { value: "image", label: t("search.image") },
-      { value: "video", label: t("search.video") },
-      { value: "audio", label: t("search.audio") },
+      { value: CONTENT_TYPE.TEXT, label: t("search.text") },
+      { value: CONTENT_TYPE.IMAGE, label: t("search.image") },
+      { value: CONTENT_TYPE.VIDEO, label: t("search.video") },
+      { value: CONTENT_TYPE.AUDIO, label: t("search.audio") },
     ],
     [t],
   );

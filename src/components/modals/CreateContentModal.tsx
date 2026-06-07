@@ -11,6 +11,7 @@ import { MediaContentField } from "./shared/ContentMediaFields";
 import { MediaPreviewTrigger } from "./shared/MediaPreviewTrigger";
 import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnail";
 import { useContentForm } from "./shared/useContentForm";
 import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputBuilder";
@@ -56,11 +57,11 @@ function buildCreateInput(
 type TabConfig = { type: ContentType };
 
 const CONTENT_TYPE_TABS: TabConfig[] = [
-  { type: "text" },
-  { type: "image" },
-  { type: "video" },
-  { type: "audio" },
-  { type: "url" },
+  { type: CONTENT_TYPE.TEXT },
+  { type: CONTENT_TYPE.IMAGE },
+  { type: CONTENT_TYPE.VIDEO },
+  { type: CONTENT_TYPE.AUDIO },
+  { type: CONTENT_TYPE.URL },
 ];
 
 function buildLocalContent(
@@ -110,14 +111,14 @@ export function CreateContentModal(): React.JSX.Element {
   const isDesktopApp = isTauriEnvironment();
 
   const contentTypeLabels: Record<string, string> = {
-    text: t("createContent.tabText"),
-    image: t("createContent.tabImage"),
-    video: t("createContent.tabVideo"),
-    audio: t("createContent.tabAudio"),
-    url: t("createContent.tabUrl"),
+    [CONTENT_TYPE.TEXT]: t("createContent.tabText"),
+    [CONTENT_TYPE.IMAGE]: t("createContent.tabImage"),
+    [CONTENT_TYPE.VIDEO]: t("createContent.tabVideo"),
+    [CONTENT_TYPE.AUDIO]: t("createContent.tabAudio"),
+    [CONTENT_TYPE.URL]: t("createContent.tabUrl"),
   };
 
-  const [contentType, setContentType] = useState<"text" | "image" | "video" | "audio" | "url">("text");
+  const [contentType, setContentType] = useState<ContentType>(CONTENT_TYPE.TEXT);
 
   const {
     textContent,
@@ -173,7 +174,7 @@ export function CreateContentModal(): React.JSX.Element {
 
   const resetForm = useCallback(() => {
     resetFormBase();
-    setContentType("text");
+    setContentType(CONTENT_TYPE.TEXT);
   }, [resetFormBase]);
 
   const handleClose = useCallback(() => {
@@ -241,7 +242,7 @@ export function CreateContentModal(): React.JSX.Element {
       textContent,
       noteText,
       persistedPaths,
-      contentType === "url" ? urlValue.trim() : null,
+      contentType === CONTENT_TYPE.URL ? urlValue.trim() : null,
     );
 
     if (isDesktopApp) {
@@ -271,7 +272,7 @@ export function CreateContentModal(): React.JSX.Element {
       }
 
       // Auto-fetch thumbnail for URL content
-      if (contentType === "url" && isDesktopApp) {
+      if (contentType === CONTENT_TYPE.URL && isDesktopApp) {
         fetchUrlThumbnail(newContent.id, urlValue.trim());
       }
 
@@ -299,11 +300,11 @@ export function CreateContentModal(): React.JSX.Element {
     const newContent = buildLocalContent(localId, timestamp, nextRapidId, insertionPosition, parsedTags, createInput);
 
     if (
-      (contentType === "text" && !textContent.trim()) ||
-      (contentType === "image" && !persistedPaths.imagePath) ||
-      (contentType === "video" && !persistedPaths.videoPath) ||
-      (contentType === "audio" && !persistedPaths.audioPath) ||
-      (contentType === "url" && !urlValue.trim())
+      (contentType === CONTENT_TYPE.TEXT && !textContent.trim()) ||
+      (contentType === CONTENT_TYPE.IMAGE && !persistedPaths.imagePath) ||
+      (contentType === CONTENT_TYPE.VIDEO && !persistedPaths.videoPath) ||
+      (contentType === CONTENT_TYPE.AUDIO && !persistedPaths.audioPath) ||
+      (contentType === CONTENT_TYPE.URL && !urlValue.trim())
     ) {
       return;
     }
@@ -334,7 +335,7 @@ export function CreateContentModal(): React.JSX.Element {
   ]);
 
   let contentFields: React.JSX.Element;
-  if (contentType === "text") {
+  if (contentType === CONTENT_TYPE.TEXT) {
     contentFields = (
       <div className="space-y-2.5">
         <TextareaWithExpandButton
@@ -359,7 +360,7 @@ export function CreateContentModal(): React.JSX.Element {
         />
       </div>
     );
-  } else if (contentType === "url") {
+  } else if (contentType === CONTENT_TYPE.URL) {
     contentFields = (
       <div className="space-y-4">
         <input
@@ -383,7 +384,7 @@ export function CreateContentModal(): React.JSX.Element {
   } else {
     let mediaSection: React.JSX.Element;
 
-    if (contentType === "image") {
+    if (contentType === CONTENT_TYPE.IMAGE) {
       mediaSection = (
         <MediaContentField
           key="image"
@@ -394,7 +395,7 @@ export function CreateContentModal(): React.JSX.Element {
           hasPreview={Boolean(imagePreviewUrl)}
           renderPreviewTrigger={() => (
             <MediaPreviewTrigger
-              contentType="image"
+              contentType={CONTENT_TYPE.IMAGE}
               src={imagePreviewUrl}
               onOpenPreview={() => openImagePreview(imagePreviewUrl)}
               ariaLabel={t("createContent.clickToPreviewImage")}
@@ -411,7 +412,7 @@ export function CreateContentModal(): React.JSX.Element {
           error={fileTypeError}
         />
       );
-    } else if (contentType === "video") {
+    } else if (contentType === CONTENT_TYPE.VIDEO) {
       mediaSection = (
         <MediaContentField
           key="video"
@@ -422,7 +423,7 @@ export function CreateContentModal(): React.JSX.Element {
           hasPreview={Boolean(selectedVideoFile && videoPreviewUrl)}
           renderPreviewTrigger={() => (
             <MediaPreviewTrigger
-              contentType="video"
+              contentType={CONTENT_TYPE.VIDEO}
               src={videoPreviewUrl}
               onOpenPreview={() => openVideoPreview(videoPreviewUrl)}
               ariaLabel={t("createContent.videoPreview")}
@@ -454,7 +455,7 @@ export function CreateContentModal(): React.JSX.Element {
           hasPreview={Boolean(selectedAudioFile)}
           renderPreviewTrigger={() => (
             <MediaPreviewTrigger
-              contentType="audio"
+              contentType={CONTENT_TYPE.AUDIO}
               src={audioPreviewUrl}
               onOpenPreview={() => openAudioPreview(audioPreviewUrl)}
               ariaLabel={t("createContent.clickToPreviewImage")}

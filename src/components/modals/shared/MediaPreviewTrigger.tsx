@@ -1,7 +1,8 @@
 import React from "react";
+import { CONTENT_TYPE } from "../../../constants/contentType";
 
 type MediaPreviewTriggerProps = {
-  contentType: "image" | "video" | "audio";
+  contentType: typeof CONTENT_TYPE.IMAGE | typeof CONTENT_TYPE.VIDEO | typeof CONTENT_TYPE.AUDIO;
   src: string;
   onOpenPreview: () => void;
   ariaLabel: string;
@@ -58,7 +59,7 @@ export function MediaPreviewTrigger({
   onMediaError,
   testId,
 }: MediaPreviewTriggerProps): React.JSX.Element {
-  if (contentType === "image") {
+  if (contentType === CONTENT_TYPE.IMAGE) {
     return (
       <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="rounded-[6px] perfect-flat">
         <img
@@ -71,7 +72,7 @@ export function MediaPreviewTrigger({
     );
   }
 
-  if (contentType === "video") {
+  if (contentType === CONTENT_TYPE.VIDEO) {
     return (
       <button
         type="button"

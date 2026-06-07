@@ -11,6 +11,7 @@
 
 import React, { useMemo, Fragment } from "react";
 import { useI18n } from "../i18n";
+import { CONTENT_TYPE } from "../constants/contentType";
 import type { Content } from "../types";
 import type { LocateResult } from "../hooks/useQuickInsert";
 import { findContentByRapidId } from "../utils/contentRapidId";
@@ -101,16 +102,16 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
   // Get content type
   const contentType = actualMatchedContent?.content_type || null;
   const mediaPath =
-    contentType === "image" ? actualMatchedContent?.image_path
-    : contentType === "video" ? actualMatchedContent?.video_path
-    : contentType === "audio" ? actualMatchedContent?.audio_path
+    contentType === CONTENT_TYPE.IMAGE ? actualMatchedContent?.image_path
+    : contentType === CONTENT_TYPE.VIDEO ? actualMatchedContent?.video_path
+    : contentType === CONTENT_TYPE.AUDIO ? actualMatchedContent?.audio_path
     : null;
   let mediaLabel = "";
-  if (contentType === "video") {
+  if (contentType === CONTENT_TYPE.VIDEO) {
     mediaLabel = t("inputIndicator.videoContent");
-  } else if (contentType === "audio") {
+  } else if (contentType === CONTENT_TYPE.AUDIO) {
     mediaLabel = t("inputIndicator.audioContent");
-  } else if (contentType === "image") {
+  } else if (contentType === CONTENT_TYPE.IMAGE) {
     mediaLabel = t("inputIndicator.imageContent");
   }
 
@@ -188,7 +189,11 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
                 {t("inputIndicator.contentPreview")}
               </p>
 
-              {contentType === "image" || contentType === "video" || contentType === "audio" ?
+              {(
+                contentType === CONTENT_TYPE.IMAGE ||
+                contentType === CONTENT_TYPE.VIDEO ||
+                contentType === CONTENT_TYPE.AUDIO
+              ) ?
                 <div className="space-y-2">
                   <p className="font-sans text-sm text-foreground">{mediaLabel}</p>
                   {mediaPath && (

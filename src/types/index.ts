@@ -17,6 +17,8 @@ export interface Library {
   updated_at: number;
 }
 
+import { CONTENT_TYPE } from "../constants/contentType";
+
 /**
  * Content type definition
  * Represents a content item in a library
@@ -29,7 +31,7 @@ export interface Content {
   /** ID of the library this content belongs to */
   library_id: number;
   /** Content type: text, image, video, audio or url */
-  content_type: "text" | "image" | "video" | "audio" | "url";
+  content_type: (typeof CONTENT_TYPE)[keyof typeof CONTENT_TYPE];
   /** Text content (used when content_type is 'text') */
   text_value: string | null;
   /** Image path (used when content_type is 'image') */

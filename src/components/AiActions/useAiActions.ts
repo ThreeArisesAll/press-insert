@@ -21,6 +21,7 @@ import {
   ERROR_CODE_NO_LIBS,
   ERROR_CODE_INVALID_LIB,
 } from "./constants";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import { resolveMenuOptions, resolveOptionProvider, getUnboundProviderMessage } from "./menuOptions";
 import {
   extractTemplateVariablesSafe,
@@ -521,7 +522,7 @@ export function useAiActions({
         return;
       }
 
-      if (content.content_type !== "text" && !(content.note_text || "").trim()) {
+      if (content.content_type !== CONTENT_TYPE.TEXT && !(content.note_text || "").trim()) {
         showTaskError(
           ERROR_CODE_INVALID_INPUT,
           "Content note is empty. Please fill in the note text before using AI features.",

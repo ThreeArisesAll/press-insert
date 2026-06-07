@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { useContentFormMediaState } from "./useContentFormMediaState";
+import { CONTENT_TYPE } from "../../../constants/contentType";
+import { useContentFormMediaState, type ContentMediaKind } from "./useContentFormMediaState";
 import type { Content } from "../../../types";
 import { parseTagsInput } from "../../../utils/tags";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../../../constants/limits";
@@ -55,7 +56,7 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
   const media = useContentFormMediaState();
 
   const handleFileSelect = useCallback(
-    (kind: "image" | "video" | "audio") => (e: React.ChangeEvent<HTMLInputElement>) => {
+    (kind: ContentMediaKind) => (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
       const error = media.selectFile(kind, file);
@@ -65,14 +66,14 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
     },
     [media.selectFile],
   );
-  const handleImageFileSelect = handleFileSelect("image");
-  const handleVideoFileSelect = handleFileSelect("video");
-  const handleAudioFileSelect = handleFileSelect("audio");
+  const handleImageFileSelect = handleFileSelect(CONTENT_TYPE.IMAGE);
+  const handleVideoFileSelect = handleFileSelect(CONTENT_TYPE.VIDEO);
+  const handleAudioFileSelect = handleFileSelect(CONTENT_TYPE.AUDIO);
 
   const validate = useCallback((): { parsedTags: string[]; isValid: boolean } => {
     const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);
 
-    if (contentType === "text" && textContent.length > MAX_TEXT_LENGTH) {
+    if (contentType === CONTENT_TYPE.TEXT && textContent.length > MAX_TEXT_LENGTH) {
       setShowTextTruncationWarning(true);
       return { parsedTags, isValid: false };
     }
@@ -92,15 +93,15 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
 
   const isSubmitDisabled = (() => {
     switch (contentType) {
-      case "text":
+      case CONTENT_TYPE.TEXT:
         return !textContent.trim();
-      case "image":
+      case CONTENT_TYPE.IMAGE:
         return !media.imagePreviewUrl;
-      case "video":
+      case CONTENT_TYPE.VIDEO:
         return mode === "create" ? !media.selectedVideoFile : !media.videoPath;
-      case "audio":
+      case CONTENT_TYPE.AUDIO:
         return mode === "create" ? !media.selectedAudioFile : !media.audioPath;
-      case "url": {
+      case CONTENT_TYPE.URL: {
         if (mode === "create") {
           const trimmedUrl = urlValue.trim();
           try {

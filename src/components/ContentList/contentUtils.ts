@@ -11,6 +11,7 @@
  */
 
 import { Content } from "../../types";
+import { CONTENT_TYPE } from "../../constants/contentType";
 
 // ============================================================
 // 内容预览
@@ -25,16 +26,16 @@ import { Content } from "../../types";
  * - image: 返回 "[Image]"
  */
 export const getContentPreview = (content: Content): string => {
-  if (content.content_type === "text") {
+  if (content.content_type === CONTENT_TYPE.TEXT) {
     return content.text_value || "";
   }
-  if (content.content_type === "video") {
+  if (content.content_type === CONTENT_TYPE.VIDEO) {
     return "";
   }
-  if (content.content_type === "audio") {
+  if (content.content_type === CONTENT_TYPE.AUDIO) {
     return "";
   }
-  if (content.content_type === "url") {
+  if (content.content_type === CONTENT_TYPE.URL) {
     return content.url_value || "";
   }
   return "[Image]";

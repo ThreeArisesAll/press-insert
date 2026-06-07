@@ -12,6 +12,7 @@ import { useEditContentForm, MAX_RAPID_ID } from "./shared/useEditContentForm";
 import { EditTextContentForm } from "./shared/EditTextContentForm";
 import { EditMediaContentForm } from "./shared/EditMediaContentForm";
 import { EditUrlContentForm } from "./shared/EditUrlContentForm";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import type { Content } from "../../types";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
@@ -20,15 +21,15 @@ import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../con
 
 function getContentTypeMeta(contentType: Content["content_type"]): { icon: typeof Type; label: string } {
   switch (contentType) {
-    case "text":
+    case CONTENT_TYPE.TEXT:
       return { icon: Type, label: "Text" };
-    case "image":
+    case CONTENT_TYPE.IMAGE:
       return { icon: ImageIcon, label: "Image" };
-    case "video":
+    case CONTENT_TYPE.VIDEO:
       return { icon: VideoIcon, label: "Video" };
-    case "audio":
+    case CONTENT_TYPE.AUDIO:
       return { icon: AudioIcon, label: "Audio" };
-    case "url":
+    case CONTENT_TYPE.URL:
       return { icon: GlobeIcon, label: "URL" };
   }
 }
@@ -41,15 +42,15 @@ export function EditContentModal(): React.JSX.Element | null {
   const isPro = useIsPro();
 
   const editContentTypeLabels: Record<string, string> = {
-    text: t("createContent.tabText"),
-    image: t("createContent.tabImage"),
-    video: t("createContent.tabVideo"),
-    audio: t("createContent.tabAudio"),
-    url: t("createContent.tabUrl"),
+    [CONTENT_TYPE.TEXT]: t("createContent.tabText"),
+    [CONTENT_TYPE.IMAGE]: t("createContent.tabImage"),
+    [CONTENT_TYPE.VIDEO]: t("createContent.tabVideo"),
+    [CONTENT_TYPE.AUDIO]: t("createContent.tabAudio"),
+    [CONTENT_TYPE.URL]: t("createContent.tabUrl"),
   };
 
   const editingContent = contents.find((c) => c.id === editingContentId);
-  const contentType = editingContent?.content_type ?? "text";
+  const contentType = editingContent?.content_type ?? CONTENT_TYPE.TEXT;
 
   const contentForm = useContentForm({ mode: "edit", contentType });
 
@@ -130,19 +131,19 @@ export function EditContentModal(): React.JSX.Element | null {
   const displayAudioPreviewSrc = resolveImageSrc(audioPreviewUrl);
 
   useEffect(() => {
-    if (contentType === "image" && previewImageSrc && previewImageSrc !== displayImagePreviewSrc) {
+    if (contentType === CONTENT_TYPE.IMAGE && previewImageSrc && previewImageSrc !== displayImagePreviewSrc) {
       closeImagePreview();
     }
   }, [contentType, previewImageSrc, displayImagePreviewSrc, closeImagePreview]);
 
   useEffect(() => {
-    if (contentType === "video" && previewVideoSrc && previewVideoSrc !== displayVideoPreviewSrc) {
+    if (contentType === CONTENT_TYPE.VIDEO && previewVideoSrc && previewVideoSrc !== displayVideoPreviewSrc) {
       closeVideoPreview();
     }
   }, [contentType, previewVideoSrc, displayVideoPreviewSrc, closeVideoPreview]);
 
   useEffect(() => {
-    if (contentType === "audio" && previewAudioSrc && previewAudioSrc !== displayAudioPreviewSrc) {
+    if (contentType === CONTENT_TYPE.AUDIO && previewAudioSrc && previewAudioSrc !== displayAudioPreviewSrc) {
       closeAudioPreview();
     }
   }, [contentType, previewAudioSrc, displayAudioPreviewSrc, closeAudioPreview]);
@@ -231,7 +232,7 @@ export function EditContentModal(): React.JSX.Element | null {
           </span>
         </div>
 
-        {contentType === "text" && (
+        {contentType === CONTENT_TYPE.TEXT && (
           <EditTextContentForm
             textContent={textContent}
             onTextContentChange={setTextContent}
@@ -245,7 +246,7 @@ export function EditContentModal(): React.JSX.Element | null {
           />
         )}
 
-        {contentType === "image" && (
+        {contentType === CONTENT_TYPE.IMAGE && (
           <EditMediaContentForm
             kind="image"
             contentId={editingContent.id}
@@ -266,7 +267,7 @@ export function EditContentModal(): React.JSX.Element | null {
           />
         )}
 
-        {contentType === "video" && (
+        {contentType === CONTENT_TYPE.VIDEO && (
           <EditMediaContentForm
             kind="video"
             contentId={editingContent.id}
@@ -288,7 +289,7 @@ export function EditContentModal(): React.JSX.Element | null {
           />
         )}
 
-        {contentType === "audio" && (
+        {contentType === CONTENT_TYPE.AUDIO && (
           <EditMediaContentForm
             kind="audio"
             contentId={editingContent.id}
@@ -309,7 +310,7 @@ export function EditContentModal(): React.JSX.Element | null {
           />
         )}
 
-        {contentType === "url" && (
+        {contentType === CONTENT_TYPE.URL && (
           <EditUrlContentForm
             urlValue={urlValue}
             onUrlValueChange={setUrlValue}

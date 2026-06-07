@@ -6,6 +6,7 @@ import { MoreContentIndicator, TopContentIndicator } from "../ScrollEdgeIndicato
 import ModalTemplate, { ModalActions, ModalButton, ModalFieldGroup, ModalSection } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import { ContentPreviewCard } from "./shared/ContentPreviewCard";
 
 export interface MoveContentModalProps {
@@ -109,8 +110,8 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
   }, [closeMoveContentModal, movingContents, onMoveContent, targetLibraryId]);
 
   const previewText =
-    primaryMovingContent?.content_type === "text" ? (primaryMovingContent?.text_value ?? "")
-    : primaryMovingContent?.content_type === "url" ? (primaryMovingContent?.url_value ?? "")
+    primaryMovingContent?.content_type === CONTENT_TYPE.TEXT ? (primaryMovingContent?.text_value ?? "")
+    : primaryMovingContent?.content_type === CONTENT_TYPE.URL ? (primaryMovingContent?.url_value ?? "")
     : "";
   const previewRapidIds = movingContents.map((content) => getContentRapidId(content)).join(", ");
   const isBulkMove = movingContents.length > 1;

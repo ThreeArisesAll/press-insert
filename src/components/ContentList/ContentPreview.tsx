@@ -8,6 +8,7 @@ import { AudioPreview } from "./AudioPreview";
 import { UrlPreview } from "./UrlPreview";
 import { TextPreview } from "./TextPreview";
 import { CONTENT_ITEM_TOOLTIP_MAX_LENGTH, CONTENT_ITEM_TOOLTIP_MAX_LINES } from "./constants";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import type { Content } from "../../types";
 
 interface ContentPreviewProps {
@@ -20,16 +21,16 @@ export const ContentPreview: React.FC<ContentPreviewProps> = ({ content, isSelec
   const { t } = useI18n();
 
   const contentPreview = useMemo(() => {
-    if (content.content_type === "text") {
+    if (content.content_type === CONTENT_TYPE.TEXT) {
       return content.text_value || "";
     }
-    if (content.content_type === "video") {
+    if (content.content_type === CONTENT_TYPE.VIDEO) {
       return "";
     }
-    if (content.content_type === "audio") {
+    if (content.content_type === CONTENT_TYPE.AUDIO) {
       return "";
     }
-    if (content.content_type === "url") {
+    if (content.content_type === CONTENT_TYPE.URL) {
       return content.url_value || "";
     }
     return t("contentItem.imagePrefix");
@@ -37,7 +38,7 @@ export const ContentPreview: React.FC<ContentPreviewProps> = ({ content, isSelec
 
   const contentItemTooltipContent = useMemo(() => {
     const text =
-      content.content_type === "text" || content.content_type === "url" ?
+      content.content_type === CONTENT_TYPE.TEXT || content.content_type === CONTENT_TYPE.URL ?
         contentPreview.trim()
       : (content.note_text || "").trim();
 
@@ -71,10 +72,10 @@ export const ContentPreview: React.FC<ContentPreviewProps> = ({ content, isSelec
 
   const hasFullHeightMediaPreview = useMemo(
     () =>
-      (content.content_type === "image" && Boolean(content.image_path)) ||
-      (content.content_type === "video" && Boolean(content.video_path)) ||
-      (content.content_type === "audio" && Boolean(content.audio_path)) ||
-      content.content_type === "url",
+      (content.content_type === CONTENT_TYPE.IMAGE && Boolean(content.image_path)) ||
+      (content.content_type === CONTENT_TYPE.VIDEO && Boolean(content.video_path)) ||
+      (content.content_type === CONTENT_TYPE.AUDIO && Boolean(content.audio_path)) ||
+      content.content_type === CONTENT_TYPE.URL,
     [content.content_type, content.image_path, content.video_path, content.audio_path],
   );
 
@@ -88,13 +89,13 @@ export const ContentPreview: React.FC<ContentPreviewProps> = ({ content, isSelec
       anchorSelector="[data-content-id]"
     >
       <div className={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? "h-full" : ""}`.trim()}>
-        {content.content_type === "image" ?
+        {content.content_type === CONTENT_TYPE.IMAGE ?
           <ImagePreview content={content} isSelected={isSelected} />
-        : content.content_type === "video" ?
+        : content.content_type === CONTENT_TYPE.VIDEO ?
           <VideoPreview content={content} isSelected={isSelected} />
-        : content.content_type === "audio" ?
+        : content.content_type === CONTENT_TYPE.AUDIO ?
           <AudioPreview content={content} isSelected={isSelected} />
-        : content.content_type === "url" ?
+        : content.content_type === CONTENT_TYPE.URL ?
           <UrlPreview content={content} isSelected={isSelected} />
         : <TextPreview content={content} isSelected={isSelected} />}
       </div>

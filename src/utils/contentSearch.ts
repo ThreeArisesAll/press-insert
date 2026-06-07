@@ -1,3 +1,4 @@
+import { CONTENT_TYPE } from "../constants/contentType";
 import type { Content } from "../types";
 import { compareContentPosition, compareContentStarGroup } from "./contentReorder";
 import { getContentRapidId } from "./contentRapidId";
@@ -6,7 +7,12 @@ import { normalizeTag } from "./tags";
 export type SearchScope = "global" | "current";
 export type SearchContentType = Content["content_type"];
 export type SearchResultsSortMode = "current-library-manual" | "global-search-recent";
-const SEARCH_CONTENT_TYPE_VALUES: SearchContentType[] = ["text", "image", "video", "audio"];
+const SEARCH_CONTENT_TYPE_VALUES: SearchContentType[] = [
+  CONTENT_TYPE.TEXT,
+  CONTENT_TYPE.IMAGE,
+  CONTENT_TYPE.VIDEO,
+  CONTENT_TYPE.AUDIO,
+];
 
 function normalizeSearchContentTypes(contentTypes: SearchContentType[] | null | undefined): SearchContentType[] {
   if (!Array.isArray(contentTypes)) {

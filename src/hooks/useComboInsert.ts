@@ -12,6 +12,7 @@ import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { isComboSeparatorKey, isPlusKey } from "../utils/comboInsertKeys";
+import { CONTENT_TYPE } from "../constants/contentType";
 import { getMediaPlaceholder, isMediaContent } from "../utils/contentType";
 import { buildOrderedContentInsertPayload, executeOrderedInsertPayload } from "../utils/insertExecution";
 import { playSound } from "../utils/sound";
@@ -39,7 +40,8 @@ function createComboPreviewItem(id: number, content: Content): ComboItem {
     id,
     content,
     isImage: isMediaContent(content),
-    preview: content.content_type === "text" ? content.text_value || "" : getMediaPlaceholder(content.content_type),
+    preview:
+      content.content_type === CONTENT_TYPE.TEXT ? content.text_value || "" : getMediaPlaceholder(content.content_type),
   };
 }
 

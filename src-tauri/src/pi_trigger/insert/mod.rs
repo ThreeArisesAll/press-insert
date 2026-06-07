@@ -1,0 +1,375 @@
+//! Trigger execution: looks up content by rapid-ID from the database, resolves
+//! template variables (`{{variable_name}}`), builds the final insert payload,
+//! and hands it to the shortcut subsystem for clipboard copy + paste.
+//!
+//! Key functions:
+//! * [`execute_trigger_job`] — main entry point: look up content, resolve
+//!   templates, build parts, execute insert.
+//! * [`join_combo_text_parts`] — merges text fragments with an optional
+//!   auto-append space between them.
+//! * [`derive_direct_insert_target`] — builds a focus target identity from the
+//!   snapshot captured at trigger time.
+
+use std::collections::{HashMap, HashSet};
+use std::thread;
+use std::time::Duration;
+
+use tauri::{AppHandle, Manager};
+
+use crate::insert_session::{
+    InsertSessionGuard, InsertSessionOwner, InsertTargetIdentity, InsertTargetStrength,
+    ShortcutGlobalState,
+};
+
+use super::emit_insert_success_event;
+use super::template::{request_direct_insert_template_values, DirectInsertTemplateState};
+use super::types::{
+    parse_bool_setting, DirectInsertPart, AUTO_APPEND_COMBO_SPACE_DEFAULT,
+    AUTO_APPEND_COMBO_SPACE_SETTING_KEY, DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE,
+};
+
+struct DirectInsertLookupContext {
+    contents: Vec<crate::database::Content>,
+    auto_append_space: bool,
+}
+
+pub(crate) fn load_auto_append_combo_space_from_db(app_handle: &AppHandle) -> bool {
+    let raw_value = crate::database::with_database(app_handle, |db| {
+        db.get_setting(AUTO_APPEND_COMBO_SPACE_SETTING_KEY)
+            .map_err(|error| error.to_string())
+    })
+    .ok()
+    .flatten();
+    parse_bool_setting(raw_value, AUTO_APPEND_COMBO_SPACE_DEFAULT)
+}
+
+pub(crate) fn join_combo_text_parts(parts: &[String], auto_append_space: bool) -> String {
+    let mut combined = String::new();
+
+    for part in parts {
+        if part.is_empty() {
+            continue;
+        }
+
+        if combined.is_empty() {
+            combined.push_str(part);
+            continue;
+        }
+
+        if !auto_append_space {
+            combined.push_str(part);
+            continue;
+        }
+
+        if part
+            .chars()
+            .next()
+            .map(|ch| ch.is_whitespace())
+            .unwrap_or(false)
+        {
+            combined.push_str(part);
+            continue;
+        }
+
+        if combined
+            .chars()
+            .last()
+            .map(|ch| ch.is_whitespace())
+            .unwrap_or(false)
+        {
+            combined.push_str(part);
+        } else {
+            combined.push(' ');
+            combined.push_str(part);
+        }
+    }
+
+    combined
+}
+
+fn flush_pending_text_parts(
+    pending_text_parts: &mut Vec<String>,
+    auto_append_space: bool,
+    sequence_parts: &mut Vec<DirectInsertPart>,
+    template_values: &HashMap<String, String>,
+) -> Result<(), String> {
+    if pending_text_parts.is_empty() {
+        return Ok(());
+    }
+
+    let combined_text = join_combo_text_parts(pending_text_parts, auto_append_space);
+    pending_text_parts.clear();
+
+    if combined_text.is_empty() {
+        return Ok(());
+    }
+
+    let rendered = crate::template::render_text(&combined_text, template_values)
+        .map_err(|error| format!("Template rendering failed: {}", error))?;
+
+    if !rendered.is_empty() {
+        sequence_parts.push(DirectInsertPart::Text(rendered));
+    }
+
+    Ok(())
+}
+
+fn build_direct_media_insert_part(content: &crate::database::Content) -> Option<DirectInsertPart> {
+    match content.content_type {
+        crate::database::ContentType::Image => Some(DirectInsertPart::ImagePath(
+            crate::insert_session::trim_non_empty(content.image_path.as_deref())?,
+        )),
+        crate::database::ContentType::Video => Some(DirectInsertPart::VideoPath(
+            crate::insert_session::trim_non_empty(content.video_path.as_deref())?,
+        )),
+        crate::database::ContentType::Audio => Some(DirectInsertPart::AudioPath(
+            crate::insert_session::trim_non_empty(content.audio_path.as_deref())?,
+        )),
+        _ => None,
+    }
+}
+
+fn build_direct_insert_parts_from_contents(
+    rapid_ids: &[i64],
+    contents: &[crate::database::Content],
+    auto_append_space: bool,
+    template_values: &HashMap<String, String>,
+) -> Result<Vec<DirectInsertPart>, String> {
+    let mut sequence_parts: Vec<DirectInsertPart> = Vec::new();
+    let mut pending_text_parts: Vec<String> = Vec::new();
+
+    for rapid_id in rapid_ids {
+        let content = contents
+            .iter()
+            .find(|content| content.rapid_id == *rapid_id)
+            .ok_or_else(|| format!("Content ID {} was not found.", rapid_id))?;
+
+        match content.content_type {
+            crate::database::ContentType::Text => {
+                if let Some(text) = content.text_value.as_deref() {
+                    if !text.is_empty() {
+                        pending_text_parts.push(text.to_string());
+                    }
+                }
+            }
+            crate::database::ContentType::Url => {
+                if let Some(url) = content.url_value.as_deref() {
+                    if !url.is_empty() {
+                        pending_text_parts.push(url.to_string());
+                    }
+                }
+            }
+            crate::database::ContentType::Image
+            | crate::database::ContentType::Video
+            | crate::database::ContentType::Audio => {
+                flush_pending_text_parts(
+                    &mut pending_text_parts,
+                    auto_append_space,
+                    &mut sequence_parts,
+                    template_values,
+                )?;
+                if let Some(media_part) = build_direct_media_insert_part(content) {
+                    sequence_parts.push(media_part);
+                }
+            }
+        }
+    }
+
+    flush_pending_text_parts(
+        &mut pending_text_parts,
+        auto_append_space,
+        &mut sequence_parts,
+        template_values,
+    )?;
+
+    Ok(sequence_parts)
+}
+
+pub(crate) fn collect_direct_insert_template_variables(
+    rapid_ids: &[i64],
+    contents: &[crate::database::Content],
+) -> Result<Vec<String>, String> {
+    let mut variables = Vec::new();
+    let mut seen = HashSet::new();
+
+    for rapid_id in rapid_ids {
+        let content = contents
+            .iter()
+            .find(|content| content.rapid_id == *rapid_id)
+            .ok_or_else(|| format!("Content ID {} was not found.", rapid_id))?;
+        let Some(text) = content.text_value.as_deref() else {
+            continue;
+        };
+        for variable in crate::template::extract_variables(text) {
+            if seen.insert(variable.clone()) {
+                variables.push(variable);
+            }
+        }
+    }
+
+    Ok(variables)
+}
+
+fn lookup_direct_insert_context(
+    app_handle: &AppHandle,
+    rapid_ids: &[i64],
+) -> Result<DirectInsertLookupContext, String> {
+    if rapid_ids.is_empty() {
+        return Err("No content IDs found in *- or =- trigger.".to_string());
+    }
+
+    let auto_append_space = load_auto_append_combo_space_from_db(app_handle);
+
+    let contents = crate::database::with_database(app_handle, |db| {
+        db.get_contents_by_rapid_ids(rapid_ids)
+            .map_err(|error| format!("Failed to load contents by Rapid ID: {}", error))
+    })?;
+
+    for rapid_id in rapid_ids {
+        if !contents.iter().any(|content| content.rapid_id == *rapid_id) {
+            return Err(format!("Content ID {} was not found.", rapid_id));
+        }
+    }
+
+    Ok(DirectInsertLookupContext {
+        contents,
+        auto_append_space,
+    })
+}
+
+pub(crate) fn should_clear_invalid_direct_insert_input(error: &str) -> bool {
+    error.starts_with("Content ID ") && error.ends_with(" was not found.")
+}
+
+pub(crate) fn should_suppress_lookup_failed_event(error: &str) -> bool {
+    should_clear_invalid_direct_insert_input(error)
+        || error == DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE
+}
+
+fn resolve_direct_insert_lookup_or_clear_invalid_input<T, B>(
+    lookup_result: Result<T, String>,
+    token_length: usize,
+    simulate_backspace: &B,
+) -> Result<T, String>
+where
+    B: Fn(usize) -> Result<(), String>,
+{
+    match lookup_result {
+        Ok(sequence_parts) => Ok(sequence_parts),
+        Err(error) => {
+            if should_clear_invalid_direct_insert_input(&error) {
+                simulate_backspace(token_length).map_err(|clear_error| {
+                    format!("{error} Failed to clear invalid *-/=- input: {clear_error}")
+                })?;
+            }
+            Err(error)
+        }
+    }
+}
+
+pub(crate) fn execute_trigger_job<F, B>(
+    app_handle: &AppHandle,
+    rapid_ids: &[i64],
+    token_length: usize,
+    target: Option<InsertTargetIdentity>,
+    validate_focus: F,
+    simulate_backspace: B,
+) -> Result<(), String>
+where
+    F: FnOnce() -> Result<(), String>,
+    B: Fn(usize) -> Result<(), String>,
+{
+    let shortcut_state = app_handle.state::<ShortcutGlobalState>();
+    let template_state = app_handle.state::<DirectInsertTemplateState>();
+    let _session_guard = InsertSessionGuard::new(
+        shortcut_state.inner(),
+        InsertSessionOwner::DirectInsert,
+        target,
+    )?;
+    validate_focus()?;
+    let lookup_context = resolve_direct_insert_lookup_or_clear_invalid_input(
+        lookup_direct_insert_context(app_handle, rapid_ids),
+        token_length,
+        &simulate_backspace,
+    )?;
+    let template_values = request_direct_insert_template_values(
+        app_handle,
+        template_state.inner(),
+        collect_direct_insert_template_variables(rapid_ids, &lookup_context.contents)?,
+    )?;
+    let sequence_parts = build_direct_insert_parts_from_contents(
+        rapid_ids,
+        &lookup_context.contents,
+        lookup_context.auto_append_space,
+        &template_values,
+    )?;
+
+    let _clipboard_guard = crate::shortcut::ClipboardMonitoringPauseGuard::pause("[pi_trigger]");
+
+    // On macOS, the template values popup may have shifted focus away from
+    // the target application. Before simulating backspace (which needs to
+    // delete the *-ID text in the target app), restore focus to the target.
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(prev_window) = shortcut_state
+            .previous_window
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
+        {
+            if let Some(handle) = &prev_window.window_handle {
+                let current_fg = crate::shortcut::get_foreground_window_info_internal();
+                let is_focused = crate::insert_session::foreground_matches_previous_window(
+                    &prev_window,
+                    &current_fg,
+                );
+                if !is_focused {
+                    eprintln!(
+                        "[pi_trigger] macOS: focus not on target before backspace, restoring to {}",
+                        handle
+                    );
+                    let _ = crate::shortcut::restore_focus_to_previous_window(
+                        handle,
+                        prev_window.focus_handle.as_deref(),
+                    );
+                    thread::sleep(Duration::from_millis(50));
+                }
+            }
+        }
+    }
+
+    simulate_backspace(token_length)?;
+    thread::sleep(Duration::from_millis(20));
+    let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
+        &sequence_parts,
+        app_handle,
+        shortcut_state.inner(),
+        "[pi_trigger]",
+        "insert part",
+        false,
+        lookup_context.auto_append_space,
+    ));
+    if let Some(error) = paste_error {
+        return Err(error);
+    }
+
+    emit_insert_success_event(app_handle);
+    Ok(())
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn derive_direct_insert_target(
+    focus_token: Option<&str>,
+    strength: InsertTargetStrength,
+) -> Option<InsertTargetIdentity> {
+    let focus_token = focus_token
+        .map(str::trim)
+        .filter(|value| !value.is_empty())?;
+    Some(InsertTargetIdentity {
+        key: format!("focus:{focus_token}"),
+        strength,
+    })
+}
+
+#[cfg(test)]
+mod tests;

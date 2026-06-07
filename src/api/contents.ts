@@ -84,7 +84,7 @@ export async function getContent(id: number): Promise<Content | null> {
 
 export async function createContent(
   libraryId: number,
-  contentType: "text" | "image" | "video" | "audio" | "url",
+  contentType: Content["content_type"],
   textValue: string | null,
   imagePath: string | null,
   noteText: string | null = null,

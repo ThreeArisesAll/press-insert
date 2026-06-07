@@ -10,6 +10,7 @@ import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../..
 import { formatTagsInput } from "../../../utils/tags";
 import { useI18n } from "../../../i18n";
 import { MAX_TAG_LENGTH } from "../../../constants/limits";
+import { CONTENT_TYPE } from "../../../constants/contentType";
 import { playSound } from "../../../utils/sound";
 import type { Content } from "../../../types";
 import type { UseContentFormReturn } from "./useContentForm";
@@ -65,22 +66,22 @@ export function buildFormState(content: Content): EditFormState {
   };
 
   switch (content.content_type) {
-    case "text": {
+    case CONTENT_TYPE.TEXT: {
       return { ...baseState, textContent: content.text_value || "", noteText: content.note_text || "" };
     }
-    case "image": {
+    case CONTENT_TYPE.IMAGE: {
       const imagePath = content.image_path || "";
       return { ...baseState, noteText: content.note_text || "", imagePath, imagePreviewUrl: imagePath };
     }
-    case "video": {
+    case CONTENT_TYPE.VIDEO: {
       const videoPath = content.video_path || "";
       return { ...baseState, noteText: content.note_text || "", videoPath, videoPreviewUrl: videoPath };
     }
-    case "audio": {
+    case CONTENT_TYPE.AUDIO: {
       const audioPath = content.audio_path || "";
       return { ...baseState, noteText: content.note_text || "", audioPath, audioPreviewUrl: audioPath };
     }
-    case "url": {
+    case CONTENT_TYPE.URL: {
       return {
         ...baseState,
         noteText: content.note_text || "",

@@ -23,6 +23,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { List } from "react-window";
 import { useI18n } from "../../i18n";
 import { Content } from "../../types";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../../types/ai";
 import {
   useContentDataStore,
@@ -413,9 +414,9 @@ export const ContentList: React.FC<ContentListProps> = ({
         throw new Error(t("searchResults.contentNotFound"));
       }
 
-      const nextTextValue = target.content_type === "text" ? nextValue : target.text_value;
+      const nextTextValue = target.content_type === CONTENT_TYPE.TEXT ? nextValue : target.text_value;
       const nextNoteText =
-        target.content_type === "text" ? (target.note_text ?? null)
+        target.content_type === CONTENT_TYPE.TEXT ? (target.note_text ?? null)
         : nextValue.trim() ? nextValue
         : null;
 
@@ -447,7 +448,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     async (text: string, targetLibraryId: number) => {
       const newContent = await createContent(
         targetLibraryId,
-        "text",
+        CONTENT_TYPE.TEXT,
         text,
         null, // imagePath
         null, // noteText

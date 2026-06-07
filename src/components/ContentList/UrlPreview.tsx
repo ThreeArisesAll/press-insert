@@ -9,6 +9,7 @@ import { ActionButtonTooltip } from "./TooltipComponents";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { openExternalUrl } from "../../utils/externalLinks";
 import { smartTruncate } from "../../utils/textTruncation";
+import { CONTENT_TYPE } from "../../constants/contentType";
 import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
 import type { Content } from "../../types";
 
@@ -89,7 +90,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
   }, [thumbnailSrc]);
 
   const handleThumbnailManualRetry = useCallback(async () => {
-    if (content.content_type !== "url" || !content.url_value) {
+    if (content.content_type !== CONTENT_TYPE.URL || !content.url_value) {
       return;
     }
     setIsRefreshingThumbnail(true);
@@ -196,7 +197,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
             aria-label={t("contentItem.clickToOpenUrl")}
           >
             <div className="relative h-full w-full">
-              <DefaultThumbnail contentType="url" className="h-full w-full" iconClassName="h-8 w-8" />
+              <DefaultThumbnail contentType={CONTENT_TYPE.URL} className="h-full w-full" iconClassName="h-8 w-8" />
               <ActionButtonTooltip content={t("contentItem.refreshThumbnail")}>
                 <button
                   type="button"

@@ -1,4 +1,5 @@
 import type { Content } from "../types";
+import { CONTENT_TYPE } from "../constants/contentType";
 
 // ============================================================
 // Sort Mode
@@ -7,7 +8,12 @@ import type { Content } from "../types";
 export type SortMode = "manual" | "content-type" | "rapid-id" | "content";
 export type SortDirection = "asc" | "desc";
 
-const CONTENT_TYPE_ORDER: Record<string, number> = { text: 0, image: 1, video: 2, audio: 3 };
+const CONTENT_TYPE_ORDER: Record<string, number> = {
+  [CONTENT_TYPE.TEXT]: 0,
+  [CONTENT_TYPE.IMAGE]: 1,
+  [CONTENT_TYPE.VIDEO]: 2,
+  [CONTENT_TYPE.AUDIO]: 3,
+};
 
 // ============================================================
 // Comparators
@@ -52,8 +58,8 @@ export const compareContentTextValue = (a: Content, b: Content): number => {
   }
 
   // Tier 2: neither has note_text, text type before non-text type
-  const aIsText = a.content_type === "text";
-  const bIsText = b.content_type === "text";
+  const aIsText = a.content_type === CONTENT_TYPE.TEXT;
+  const bIsText = b.content_type === CONTENT_TYPE.TEXT;
   if (aIsText && !bIsText) return -1;
   if (!aIsText && bIsText) return 1;
 

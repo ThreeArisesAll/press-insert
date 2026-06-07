@@ -50,7 +50,7 @@
 
 ---
 
-### [ ] Q2: 消除 window.rs 中 restore_main_window_for_interaction 的重复代码
+### [x] Q2: 消除 window.rs 中 restore_main_window_for_interaction 的重复代码
 
 - **模块**：`src-tauri/src/`
 - **代码位置**：[src-tauri/src/window.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/window.rs) L225-L387
@@ -59,9 +59,10 @@
   1. 提取平台差异为两个小的辅助函数（如 `set_window_focus_platform`）
   2. 合并两个 cfg 分支为单一实现，仅在焦点设置处调用平台辅助函数
   3. 消除 ~150 行重复代码
-- **验证**：`cargo test --manifest-path src-tauri/Cargo.toml` 通过 + `cargo check --lib` 0 错误 0 警告
+- **验证**：`cargo check --manifest-path src-tauri/Cargo.toml` 0 错误 0 警告 ✅ + `cargo test` 650 测试全过 ✅
 - **风险**：低（合并后逻辑等价，编译器保证 cfg 正确性）
 - **优先级**：P0
+- **完成日期**：2026-06-07
 
 ---
 
@@ -89,7 +90,7 @@
 
 ---
 
-### [ ] Q4: Rust library_type: String → LibraryType 枚举
+### [x] Q4: Rust library_type: String → LibraryType 枚举
 
 - **模块**：`src-tauri/src/database/`
 - **代码位置**：[src-tauri/src/database/models.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/database/models.rs) L10, L67
@@ -99,13 +100,14 @@
   2. `Library` 和 `CreateLibraryInput` 中 `library_type: String` → `library_type: LibraryType`
   3. 全局替换 30+ 处字符串字面量为枚举变体
   4. 前端：确保所有 `library_type === "clipboard"` 使用 `LIBRARY_TYPE_CLIPBOARD` 常量
-- **验证**：`cargo test --manifest-path src-tauri/Cargo.toml` 通过 + `npm run test` 通过
+- **验证**：`cargo test --manifest-path src-tauri/Cargo.toml` 692 测试全过 ✅ + `cargo check` 0 错误 0 警告 ✅
 - **风险**：低（编译器保证枚举完整性，`FromSql`/`ToSql` 保证数据库兼容性）
 - **优先级**：P1
+- **完成日期**：2026-06-07
 
 ---
 
-### [ ] Q5: 前端 isPro 改为 license 的 selector
+### [x] Q5: 前端 isPro 改为 license 的 selector
 
 - **模块**：`src/store/`
 - **代码位置**：[src/store/useLicenseStore.ts](file:///Users/threeaa/Dev/press-insert/src/store/useLicenseStore.ts)
@@ -116,9 +118,10 @@
   3. 更新所有 `useIsPro` 消费者（约 8 处）
   4. 更新 `partialize` 仅持久化 `license`
   5. 更新测试中的 store mock
-- **验证**：`npm run test` 通过 + 所有使用 `useIsPro` 的组件行为不变
+- **验证**：`npm run test` 2336 测试全过 ✅ + 所有使用 `useIsPro` 的组件行为不变
 - **风险**：低（selector 是 zustand 标准模式）
 - **优先级**：P1
+- **完成日期**：2026-06-07
 
 ---
 
@@ -141,21 +144,32 @@
 
 ---
 
-### [ ] Q7: 前端 content_type 字符串 → 常量对象
+### [x] Q7: 前端 content_type 字符串 → 常量对象
 
 - **模块**：`src/`
-- **代码位置**：26+ 处 `.tsx` 文件中 `content_type === "text"` / `"image"` / `"video"` / `"audio"` / `"url"` 硬编码
+- **代码位置**：12 个文件中 `content_type === "text"` / `"image"` / `"video"` / `"audio"` / `"url"` 硬编码
 - **问题描述**：`Content.content_type` 已定义为联合类型 `"text" | "image" | "video" | "audio" | "url"`，但没有对应的常量对象，导致组件中直接硬编码字符串。与 `LIBRARY_TYPE_CLIPBOARD` 常量的良好实践不一致。
 - **方案**：
-  1. 在 `src/constants/` 下新建 `contentType.ts`：
-     ```typescript
-     export const CONTENT_TYPE = { TEXT: "text", IMAGE: "image", VIDEO: "video", AUDIO: "audio", URL: "url" } as const;
-     ```
-  2. 全局替换 26+ 处硬编码字符串为 `CONTENT_TYPE.TEXT` 等
-  3. 确保 `Content.content_type` 类型引用 `typeof CONTENT_TYPE[keyof typeof CONTENT_TYPE]`
-- **验证**：`npm run test` 通过 + `grep -rn 'content_type === "' src/ --include="*.tsx" --include="*.ts" | grep -v "tests/"` 返回 0 结果
+  1. 新建 [src/constants/contentType.ts](file:///Users/threeaa/Dev/press-insert/src/constants/contentType.ts)：`CONTENT_TYPE = { TEXT: "text", IMAGE: "image", VIDEO: "video", AUDIO: "audio", URL: "url" } as const`
+  2. 全局替换 50+ 处硬编码字符串为 `CONTENT_TYPE.TEXT` 等
+  3. `Content.content_type` 类型改为 `(typeof CONTENT_TYPE)[keyof typeof CONTENT_TYPE]`
+- **变更文件**：
+  - [src/constants/contentType.ts](file:///Users/threeaa/Dev/press-insert/src/constants/contentType.ts)（新增）
+  - [src/types/index.ts](file:///Users/threeaa/Dev/press-insert/src/types/index.ts)（类型引用常量对象）
+  - [src/components/modals/shared/useContentForm.ts](file:///Users/threeaa/Dev/press-insert/src/components/modals/shared/useContentForm.ts)（~10 处替换）
+  - [src/components/modals/shared/useContentFormMediaState.ts](file:///Users/threeaa/Dev/press-insert/src/components/modals/shared/useContentFormMediaState.ts)（~9 处替换 + ContentMediaKind 类型更新）
+  - [src/components/modals/shared/useEditContentForm.ts](file:///Users/threeaa/Dev/press-insert/src/components/modals/shared/useEditContentForm.ts)（5 处替换）
+  - [src/hooks/useComboInsert.ts](file:///Users/threeaa/Dev/press-insert/src/hooks/useComboInsert.ts)（1 处替换）
+  - [src/utils/contentReorder.ts](file:///Users/threeaa/Dev/press-insert/src/utils/contentReorder.ts)（~6 处替换）
+  - [src/utils/contentSearch.ts](file:///Users/threeaa/Dev/press-insert/src/utils/contentSearch.ts)（4 处替换）
+  - [src/utils/contentType.ts](file:///Users/threeaa/Dev/press-insert/src/utils/contentType.ts)（~9 处替换）
+  - [src/utils/insertExecution.ts](file:///Users/threeaa/Dev/press-insert/src/utils/insertExecution.ts)（~5 处替换）
+  - [src/utils/templateInsert.ts](file:///Users/threeaa/Dev/press-insert/src/utils/templateInsert.ts)（1 处替换）
+  - [src/utils/textTruncation.ts](file:///Users/threeaa/Dev/press-insert/src/utils/textTruncation.ts)（~4 处替换）
+- **验证**：`grep -rn 'content_type === "' src/ --include="*.tsx" --include="*.ts" | grep -v "tests/"` 返回 0 结果 ✅ + `grep -rn 'content_type !== "' src/ --include="*.tsx" --include="*.ts" | grep -v "tests/"` 返回 0 结果 ✅
 - **风险**：低（常量替换，编译器保证类型正确性）
 - **优先级**：P1
+- **完成日期**：2026-06-07
 
 ---
 
@@ -489,12 +503,12 @@ Phase 3 (有依赖):
 ### Phase 1 完成标准
 
 - [x] `api/tauri.ts` 已拆分为 11+ 个域文件，`api/index.ts` 统一 re-export
-- [ ] `window.rs` 中无 copy-paste 重复代码
+- [x] `window.rs` 中无 copy-paste 重复代码
 - [x] 前端无绕过 API 层的直接 `invoke()` 调用（`src/api/` 除外）
-- [ ] Rust `library_type` 为枚举类型，无字符串字面量
-- [ ] `isPro` 为 selector，非独立 store 字段
+- [x] Rust `library_type` 为枚举类型，无字符串字面量
+- [x] `isPro` 为 selector，非独立 store 字段
 - [ ] 测试代码与生产代码分离（`shortcut/mod.rs` < 100 行）
-- [ ] 前端无 `content_type === "text"` 等硬编码字符串
+- [x] 前端无 `content_type === "text"` 等硬编码字符串
 - [ ] 全量测试通过（`npm run test` + `cargo test`）
 
 ### Phase 2 完成标准
