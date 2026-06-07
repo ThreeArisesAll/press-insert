@@ -11,9 +11,7 @@ use std::thread;
 
 use tauri::AppHandle;
 
-use crate::clipboard::content::{
-    is_url_text, is_valid_clipboard_size, ClipboardContent, MAX_CLIPBOARD_READ_SIZE, PNG_MAGIC,
-};
+use crate::clipboard::content::{is_url_text, ClipboardContent};
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
 use crate::clipboard::persistence;
