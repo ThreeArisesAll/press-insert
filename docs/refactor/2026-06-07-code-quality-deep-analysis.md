@@ -12,7 +12,7 @@
 | 优先级         | 任务数 | 完成 | 工作量 | 关键影响                                               |
 | -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
 | 🔴 P0 Critical | 5      | 5    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
-| 🟡 P1 High     | 6      | 3    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
+| 🟡 P1 High     | 6      | 4    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
 | 🔵 P2 Medium   | 6      | 0    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
 
 ---
@@ -207,7 +207,7 @@
   3. App.tsx 仅保留初始化逻辑和全局事件监听
   4. 需与任务 6 协调，避免在迁移 useAppStore 的同时重构 App.tsx
 
-### [ ] 任务 8：拆分 `mutations.rs` 为子模块
+### [x] 任务 8：拆分 `mutations.rs` 为子模块
 
 - **模块：** `src-tauri/src/database/content_repository/`
 - **代码位置：** `src-tauri/src/database/content_repository/mutations.rs`（939 行）
@@ -219,6 +219,15 @@
   4. 拆分为 `rapid_id.rs`（ensure_content_rapid_ids + repair_out_of_range_and_duplicate_rapid_ids + MAX_RAPID_ID 常量 + allocate_next_rapid_id）
   5. `mod.rs` 保留 re-exports
   6. 需在任务 5（提取共享函数）之后执行，确保拆分时共享逻辑已抽象
+- **实际实现：**
+  - 将 `mutations.rs`（939 行）拆分为 `mutations/` 目录，包含 4 个子模块 + `mod.rs`：
+    - `create.rs`（~230 行）：`create_content`、`create_text_content_replacing_duplicates`、`create_url_content_replacing_duplicates`、`create_content_replacing_duplicates`（私有）、`compute_insertion_position`（`pub(super)`）、`shift_positions_for_insert`（`pub(super)`）
+    - `update.rs`（~280 行）：`update_content`、`update_content_with_image_cleanup`、`set_content_tags`、`update_content_position`、`update_contents_positions`、`update_content_starred`、`update_content_rapid_id`
+    - `delete.rs`（~35 行）：`delete_content`、`delete_content_with_image_cleanup`
+    - `rapid_id.rs`（~180 行）：`MAX_RAPID_ID` 常量（`pub(super)`）、`allocate_next_rapid_id`（`pub(super)`）、`ensure_content_rapid_ids`（`pub(in crate::database)`）、`repair_out_of_range_and_duplicate_rapid_ids`（`pub(in crate::database)`）、`create_content_indexes`（`pub(in crate::database)`）
+    - `mod.rs`（~135 行）：子模块声明 + 9 个 async Tauri 命令包装器 + 单元测试模块（从原文件迁移）
+  - 跨模块引用调整：`super::super::media` 替代原 `super::media`，`super::rapid_id::MAX_RAPID_ID` 替代本地常量
+  - 全量测试通过：Rust 16 单元测试 + 2 e2e 测试 + 前端 2142 测试
 
 ### [ ] 任务 9：拆分 `manager.rs` 按平台隔离
 
