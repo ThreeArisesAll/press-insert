@@ -281,7 +281,7 @@ shortcut 模块 7 个文件仅 `mod.rs` 有测试 (14.3% 覆盖率)，但 `comma
 
 ---
 
-### [ ] 任务 10：拆分 EditContentModal.tsx
+### [x] 任务 10：拆分 EditContentModal.tsx
 
 **模块**：`src/components/modals/`
 
@@ -297,6 +297,18 @@ shortcut 模块 7 个文件仅 `mod.rs` 有测试 (14.3% 覆盖率)，但 `comma
 3. 复用 `contentInputBuilder` (已提取的共享逻辑) 减少重复
 
 **工作量**：中 (1-2 天)
+
+**完成情况**（2026-06-07）：
+
+- 新增 `useEditContentForm.ts` hook 文件，包含全部编辑特有状态（rapidIdInput、thumbnailPath、isFetchingThumbnail）和业务逻辑（handleSave、handleRapidIdBlur、handleThumbnailSelect、handleFetchThumbnail、applyFormState、resetForm、handleClose），接收 closeEditContentModal/updateContent/isPro 作为参数以避免直接依赖 store selector
+- 新增 `EditTextContentForm.tsx` 子组件，包含文本内容编辑表单（TextareaWithExpandButton + NoteInput + 截断警告）
+- 新增 `EditMediaContentForm.tsx` 子组件，统一处理 image/video/audio 三种媒体类型的编辑表单，通过 kind prop 区分，内部处理 accept/inputId/previewSrc 解析
+- 新增 `EditUrlContentForm.tsx` 子组件，包含 URL 输入、缩略图获取/上传/预览、NoteInput
+- `EditContentModal.tsx` 从 827 行精简为 364 行，仅保留：内容类型元数据、useContentForm + useEditContentForm hook 调用、preview dialog 同步 effect、按 content_type 分发到 4 个子组件、rapidId 输入交互、TagsInput
+- 方案偏差说明：原计划将 image/video/audio 拆分为独立组件，但三者共享 MediaContentField + MediaPreviewTrigger 结构，仅 props 差异，故统一为 EditMediaContentForm 通过 kind prop 分发
+- 新增 48 个单元测试覆盖：useEditContentForm（18 个，含 buildFormState 5 种内容类型 + null 处理 + tags 格式化、buildUpdateInput 7 种场景、MAX_RAPID_ID 常量）、EditTextContentForm（7 个，含渲染/交互/警告）、EditMediaContentForm（9 个，含上传/预览/testId/inputId/error）、EditUrlContentForm（11 个，含 URL 输入/缩略图/fetch/警告）
+- 全部 2281 个前端测试通过（新增 48 个），零回归
+- TypeScript 编译零新增错误
 
 ---
 
