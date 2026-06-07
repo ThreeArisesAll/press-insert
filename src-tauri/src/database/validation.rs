@@ -1,18 +1,6 @@
 use std::collections::HashSet;
 
 use super::constants::*;
-use super::error::LibraryError;
-
-pub(crate) fn normalize_library_type(input: &str) -> Result<&'static str, LibraryError> {
-    match input.trim().to_ascii_lowercase().as_str() {
-        LIBRARY_TYPE_CUSTOM => Ok(LIBRARY_TYPE_CUSTOM),
-        DEFAULT_CLIPBOARD_LIBRARY_TYPE => Ok(DEFAULT_CLIPBOARD_LIBRARY_TYPE),
-        other => Err(LibraryError::InvalidInput(format!(
-            "Invalid library_type '{}'. Supported values: custom, clipboard",
-            other
-        ))),
-    }
-}
 
 pub(crate) fn require_non_empty_text(
     field_name: &str,

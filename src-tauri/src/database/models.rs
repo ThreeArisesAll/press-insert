@@ -1,13 +1,14 @@
 use serde::{Deserialize, Serialize};
 
 use super::content_type::ContentType;
+use super::library_type::LibraryType;
 
 /// Library represents a collection of content items
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Library {
     pub id: i64,
     pub name: String,
-    pub library_type: String, // 'clipboard' | 'custom'
+    pub library_type: LibraryType,
     pub position: i64,
     pub created_at: i64,
     pub updated_at: i64,
@@ -64,7 +65,7 @@ pub struct License {
 #[derive(Debug, Deserialize)]
 pub struct CreateLibraryInput {
     pub name: String,
-    pub library_type: String,
+    pub library_type: LibraryType,
 }
 
 /// Input type for updating a library

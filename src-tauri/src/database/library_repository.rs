@@ -63,7 +63,7 @@ impl Database {
                 MAX_LIBRARY_NAME
             )));
         }
-        let normalized_library_type = normalize_library_type(&input.library_type)?;
+        let normalized_library_type = input.library_type;
 
         let now = chrono::Utc::now().timestamp();
         self.conn.execute_batch("BEGIN IMMEDIATE TRANSACTION")?;
@@ -96,7 +96,7 @@ impl Database {
                 },
             )?;
 
-            if !Self::has_premium_entitlement(&license) && normalized_library_type == "custom" {
+            if !Self::has_premium_entitlement(&license) && normalized_library_type.is_custom() {
                 let custom_count: i64 = self.conn.query_row(
                     "SELECT COUNT(*) FROM libraries WHERE library_type = 'custom'",
                     [],

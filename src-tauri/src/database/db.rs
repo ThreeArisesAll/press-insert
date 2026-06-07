@@ -44,10 +44,9 @@ where
     operation(&database)
 }
 
-pub(crate) fn capped_library_item_limit(library_type: &str) -> Option<usize> {
+pub(crate) fn capped_library_item_limit(library_type: super::library_type::LibraryType) -> Option<usize> {
     match library_type {
-        DEFAULT_CLIPBOARD_LIBRARY_TYPE | LIBRARY_TYPE_CUSTOM => Some(MAX_LIBRARY_CONTENT_ITEMS),
-        _ => None,
+        super::library_type::LibraryType::Clipboard | super::library_type::LibraryType::Custom => Some(MAX_LIBRARY_CONTENT_ITEMS),
     }
 }
 
@@ -59,7 +58,7 @@ pub(crate) fn enforce_library_item_limit_with_cleanup(
     let library = db
         .get_library(library_id)
         .map_err(|error| format!("Failed to get library {}: {}", library_id, error))?;
-    let Some(limit) = capped_library_item_limit(&library.library_type) else {
+    let Some(limit) = capped_library_item_limit(library.library_type) else {
         return Ok(());
     };
 

@@ -1,4 +1,4 @@
-use crate::database::ContentType;
+use crate::database::{ContentType, LibraryType};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy)]
@@ -170,7 +170,7 @@ pub(super) struct ExportAppInfo {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct ExportLibrary {
     pub name: String,
-    pub library_type: String,
+    pub library_type: LibraryType,
     pub position: i64,
     pub created_at: i64,
     pub updated_at: i64,
@@ -226,7 +226,7 @@ pub(super) struct LegacyPayload {
 pub(super) struct LegacyLibrary {
     pub name: String,
     #[serde(default)]
-    pub library_type: Option<String>,
+    pub library_type: Option<LibraryType>,
     #[serde(default)]
     pub position: Option<i64>,
     #[serde(default)]

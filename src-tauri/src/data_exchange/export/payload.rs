@@ -8,6 +8,7 @@ use super::super::{
     ExportCustomLibrariesJsonResult, ExportImageResolution, ExportLibrary, ExportPayload,
     MissingImagePolicy, EXPORT_FORMAT, EXPORT_VERSION,
 };
+use crate::database::LibraryType;
 use super::media::{
     push_export_warning, resolve_export_audio_content, resolve_export_image_content,
     resolve_export_video_content,
@@ -268,7 +269,7 @@ pub(in crate::data_exchange) fn build_export_payload(
 
         libraries.push(ExportLibrary {
             name: library_name,
-            library_type: "custom".to_string(),
+            library_type: LibraryType::Custom,
             position,
             created_at,
             updated_at,

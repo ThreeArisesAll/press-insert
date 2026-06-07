@@ -16,11 +16,11 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::clipboard::content::{
     ClipboardContent, CLIPBOARD_AUDIOS_DIR, CLIPBOARD_IMAGES_DIR, CLIPBOARD_LIBRARY_NAME,
-    CLIPBOARD_LIBRARY_TYPE, CLIPBOARD_VIDEOS_DIR, CONTENT_TYPE_AUDIO, CONTENT_TYPE_IMAGE,
+    CLIPBOARD_VIDEOS_DIR, CONTENT_TYPE_AUDIO, CONTENT_TYPE_IMAGE,
     CONTENT_TYPE_VIDEO,
 };
 use crate::database::{
-    CreateContentInput, Database, SavePageThumbnailInput, UpdateContentThumbnailInput,
+    CreateContentInput, Database, LibraryType, SavePageThumbnailInput, UpdateContentThumbnailInput,
 };
 use crate::screenshot::{self, CapturePageScreenshotInput};
 use crate::ErrorContext;
@@ -74,7 +74,7 @@ fn get_clipboard_library_id(db: &Database) -> Result<i64, String> {
 
     if let Some(lib) = libraries
         .iter()
-        .find(|l| l.library_type == CLIPBOARD_LIBRARY_TYPE)
+        .find(|l| l.library_type.is_clipboard())
     {
         let _ = CLIPBOARD_LIBRARY_ID.set(lib.id);
         return Ok(lib.id);
@@ -83,7 +83,7 @@ fn get_clipboard_library_id(db: &Database) -> Result<i64, String> {
     // Create if does not exist
     let input = crate::database::CreateLibraryInput {
         name: CLIPBOARD_LIBRARY_NAME.to_string(),
-        library_type: CLIPBOARD_LIBRARY_TYPE.to_string(),
+        library_type: LibraryType::Clipboard,
     };
 
     let library = db

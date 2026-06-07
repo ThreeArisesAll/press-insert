@@ -91,17 +91,16 @@ pub(super) enum MediaRelocationRollbackAction {
 }
 
 pub(super) fn media_dir_name_for_library_type(
-    library_type: &str,
+    library_type: crate::database::LibraryType,
     media_kind: MediaKind,
 ) -> Option<&'static str> {
     match (library_type, media_kind) {
-        ("clipboard", MediaKind::Image) => Some("clipboard_images"),
-        ("clipboard", MediaKind::Video) => Some("clipboard_videos"),
-        ("clipboard", MediaKind::Audio) => Some("clipboard_audios"),
-        ("custom", MediaKind::Image) => Some(CONTENT_IMAGE_DIR_NAME),
-        ("custom", MediaKind::Video) => Some(CONTENT_VIDEO_DIR_NAME),
-        ("custom", MediaKind::Audio) => Some(CONTENT_AUDIO_DIR_NAME),
-        _ => None,
+        (crate::database::LibraryType::Clipboard, MediaKind::Image) => Some("clipboard_images"),
+        (crate::database::LibraryType::Clipboard, MediaKind::Video) => Some("clipboard_videos"),
+        (crate::database::LibraryType::Clipboard, MediaKind::Audio) => Some("clipboard_audios"),
+        (crate::database::LibraryType::Custom, MediaKind::Image) => Some(CONTENT_IMAGE_DIR_NAME),
+        (crate::database::LibraryType::Custom, MediaKind::Video) => Some(CONTENT_VIDEO_DIR_NAME),
+        (crate::database::LibraryType::Custom, MediaKind::Audio) => Some(CONTENT_AUDIO_DIR_NAME),
     }
 }
 
@@ -109,8 +108,8 @@ pub(super) fn relocate_moved_content_media_path(
     db: &Database,
     original_path: &Option<String>,
     moving_content_id: i64,
-    source_library_type: &str,
-    target_library_type: &str,
+    source_library_type: crate::database::LibraryType,
+    target_library_type: crate::database::LibraryType,
     media_kind: MediaKind,
     app_data_dir: &Path,
     rollback_actions: &mut Vec<MediaRelocationRollbackAction>,

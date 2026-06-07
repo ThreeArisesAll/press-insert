@@ -3,6 +3,7 @@ mod constants;
 mod content_type;
 mod db;
 mod error;
+mod library_type;
 mod models;
 mod validation;
 
@@ -21,6 +22,7 @@ pub use commands::*;
 pub use content_type::ContentType;
 pub use db::{with_database, Database, DatabaseState};
 pub use error::LibraryError;
+pub use library_type::LibraryType;
 pub use models::*;
 
 // Re-export pub(crate) items that external modules need

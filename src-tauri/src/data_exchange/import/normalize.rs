@@ -98,7 +98,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
 
         let mut libraries = Vec::with_capacity(parsed.libraries.len());
         for (lib_idx, library) in parsed.libraries.into_iter().enumerate() {
-            if library.library_type != "custom" {
+            if !library.library_type.is_custom() {
                 return Err(format!(
                     "Unsupported library type '{}' at index {}",
                     library.library_type, lib_idx
@@ -241,8 +241,8 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
 
         let mut libraries = Vec::with_capacity(parsed.libraries.len());
         for (lib_idx, library) in parsed.libraries.into_iter().enumerate() {
-            if let Some(kind) = library.library_type.as_deref() {
-                if kind != "custom" {
+            if let Some(kind) = library.library_type {
+                if !kind.is_custom() {
                     return Err(format!(
                         "Unsupported library type '{}' at index {}",
                         kind, lib_idx

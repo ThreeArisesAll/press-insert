@@ -4,8 +4,6 @@ pub(crate) const CONTENT_VIDEO_DIR_NAME: &str = "content_videos";
 pub(crate) const CONTENT_AUDIO_DIR_NAME: &str = "content_audios";
 pub(crate) const PAGE_THUMBNAILS_DIR_NAME: &str = "page_thumbnails";
 pub(crate) const DEFAULT_CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
-pub(crate) const DEFAULT_CLIPBOARD_LIBRARY_TYPE: &str = "clipboard";
-pub(crate) const LIBRARY_TYPE_CUSTOM: &str = "custom";
 pub(crate) const MAX_LIBRARY_CONTENT_ITEMS: usize = 1000;
 pub(crate) static CONTENT_IMAGE_FILE_COUNTER: std::sync::atomic::AtomicU64 =
     std::sync::atomic::AtomicU64::new(0);

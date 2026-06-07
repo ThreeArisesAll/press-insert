@@ -151,7 +151,7 @@ impl Database {
                  WHERE library_type = ?1
                  ORDER BY position ASC, id ASC
                  LIMIT 1",
-                params![DEFAULT_CLIPBOARD_LIBRARY_TYPE],
+                params![LibraryType::Clipboard],
                 |row| row.get::<_, i64>(0),
             )
             .optional()?;
@@ -176,7 +176,7 @@ impl Database {
                  VALUES (?1, ?2, 0, ?3, ?4)",
                 params![
                     DEFAULT_CLIPBOARD_LIBRARY_NAME,
-                    DEFAULT_CLIPBOARD_LIBRARY_TYPE,
+                    LibraryType::Clipboard,
                     now,
                     now
                 ],

@@ -1,5 +1,5 @@
 use super::*;
-use crate::database::ContentType;
+use crate::database::{ContentType, LibraryType};
 use crate::file_utils::normalize_path_key;
 use std::collections::HashSet;
 use std::collections::HashMap;
@@ -828,7 +828,7 @@ mod export_payload_serialization_tests {
             },
             libraries: vec![ExportLibrary {
                 name: "Test Library".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
                 position: 0,
                 created_at: 1700000000,
                 updated_at: 1700000000,
@@ -906,7 +906,7 @@ mod export_payload_serialization_tests {
             },
             libraries: vec![ExportLibrary {
                 name: "Minimal".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
                 position: 0,
                 created_at: 1700000000,
                 updated_at: 1700000000,
@@ -954,7 +954,7 @@ mod export_payload_serialization_tests {
             },
             libraries: vec![ExportLibrary {
                 name: "Bundle".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
                 position: 0,
                 created_at: 1700000000,
                 updated_at: 1700000000,
@@ -2894,7 +2894,7 @@ mod normalize_tests {
         .to_string();
         let error = import::detect_and_normalize_payload_with_assets(&json, None)
             .expect_err("builtin library type should fail");
-        assert!(error.contains("Unsupported library type"), "got: {}", error);
+        assert!(error.contains("unknown variant") || error.contains("Unsupported library type"), "got: {}", error);
         assert!(error.contains("builtin"), "got: {}", error);
     }
 
@@ -3139,7 +3139,7 @@ mod normalize_tests {
         .to_string();
         let error = import::detect_and_normalize_payload_with_assets(&json, None)
             .expect_err("legacy builtin type should fail");
-        assert!(error.contains("Unsupported library type"), "got: {}", error);
+        assert!(error.contains("unknown variant") || error.contains("Unsupported library type"), "got: {}", error);
         assert!(error.contains("builtin"), "got: {}", error);
     }
 

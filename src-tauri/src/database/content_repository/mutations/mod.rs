@@ -183,7 +183,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
 
@@ -199,7 +199,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
 
@@ -232,7 +232,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
 
@@ -275,7 +275,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
         db.create_content(make_text_input(library.id, "first"))
@@ -293,7 +293,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
 
@@ -321,7 +321,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
 
@@ -365,7 +365,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
 
@@ -409,7 +409,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Clipboard".to_string(),
-                library_type: "clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
             })
             .expect("library should be created");
 
@@ -440,7 +440,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Clipboard".to_string(),
-                library_type: "clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
             })
             .expect("library should be created");
 
@@ -463,7 +463,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
         let content = db
@@ -497,7 +497,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
         let content = db
@@ -525,7 +525,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
         let content = db
@@ -557,7 +557,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
         let content = db
@@ -585,7 +585,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
         let content = db
@@ -627,7 +627,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
         let content = db
@@ -669,7 +669,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
         let content = db
@@ -713,7 +713,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
         let content = db
@@ -735,7 +735,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Test".to_string(),
-                library_type: "custom".to_string(),
+                library_type: LibraryType::Custom,
             })
             .expect("library should be created");
         let content = db
@@ -781,7 +781,7 @@ mod tests {
         let library = db
             .create_library(CreateLibraryInput {
                 name: "Clipboard".to_string(),
-                library_type: "clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
             })
             .expect("library should be created");
 

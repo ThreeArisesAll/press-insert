@@ -17,6 +17,7 @@ use super::super::{
     EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT, EXPORT_VERSION, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES,
     MAX_VIDEO_BYTES,
 };
+use crate::database::LibraryType;
 use super::io::{
     build_temp_export_path, ensure_export_parent_dir, resolve_export_output_file_name,
 };
@@ -340,7 +341,7 @@ fn collect_export_items(
 
         libraries.push(ExportLibrary {
             name: library_name.clone(),
-            library_type: "custom".to_string(),
+            library_type: LibraryType::Custom,
             position: *position,
             created_at: *created_at,
             updated_at: *updated_at,
