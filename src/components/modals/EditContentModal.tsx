@@ -1,124 +1,22 @@
-import React, { useState, useRef, useCallback, useEffect } from "react";
-import { safeInvoke } from "../../utils/safeInvoke";
+import React, { useEffect } from "react";
 import { useModalStore, useNotificationStore, useContentDataStore } from "../../store";
 import { useIsPro } from "../../store/useLicenseStore";
-import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, GlobeIcon, Refresh } from "../icons";
+import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, GlobeIcon } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
-import { TextareaWithExpandButton } from "./shared/TextareaWithExpandButton";
-import { MediaContentField } from "./shared/ContentMediaFields";
-import { MediaPreviewTrigger } from "./shared/MediaPreviewTrigger";
-import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
-import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnail";
 import { useContentForm } from "./shared/useContentForm";
-import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputBuilder";
+import { useEditContentForm, MAX_RAPID_ID } from "./shared/useEditContentForm";
+import { EditTextContentForm } from "./shared/EditTextContentForm";
+import { EditMediaContentForm } from "./shared/EditMediaContentForm";
+import { EditUrlContentForm } from "./shared/EditUrlContentForm";
 import type { Content } from "../../types";
 import { getContentRapidId } from "../../utils/contentRapidId";
-import { isTauriEnvironment } from "../../utils/tauriEnvironment";
-import { validateMediaFile } from "../../utils/contentImage";
 import { resolveImageSrc } from "../../utils/imageSrc";
-import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../../api/tauri";
-import { formatTagsInput } from "../../utils/tags";
 import { useI18n } from "../../i18n";
-import { Tooltip } from "../Tooltip";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
-import { playSound } from "../../utils/sound";
-
-type EditFormState = {
-  textContent: string;
-  noteText: string;
-  tagsInput: string;
-  imagePath: string;
-  imagePreviewUrl: string;
-  videoPath: string;
-  videoPreviewUrl: string;
-  audioPath: string;
-  audioPreviewUrl: string;
-  rapidIdInput: string;
-  urlValue: string;
-  thumbnailPath: string;
-};
-
-type UpdateContentInput = {
-  id: number;
-  text_value: string | null;
-  image_path: string | null;
-  video_path: string | null;
-  audio_path: string | null;
-  note_text: string | null;
-  url_value: string | null;
-  thumbnail_path: string | null;
-};
-
-const EMPTY_FORM_STATE: EditFormState = {
-  textContent: "",
-  noteText: "",
-  tagsInput: "",
-  imagePath: "",
-  imagePreviewUrl: "",
-  videoPath: "",
-  videoPreviewUrl: "",
-  audioPath: "",
-  audioPreviewUrl: "",
-  rapidIdInput: "",
-  urlValue: "",
-  thumbnailPath: "",
-};
-
-function buildFormState(content: Content): EditFormState {
-  const baseState: EditFormState = {
-    ...EMPTY_FORM_STATE,
-    tagsInput: formatTagsInput(content.tags),
-    rapidIdInput: String(getContentRapidId(content)),
-  };
-
-  switch (content.content_type) {
-    case "text": {
-      return { ...baseState, textContent: content.text_value || "", noteText: content.note_text || "" };
-    }
-    case "image": {
-      const imagePath = content.image_path || "";
-      return { ...baseState, noteText: content.note_text || "", imagePath, imagePreviewUrl: imagePath };
-    }
-    case "video": {
-      const videoPath = content.video_path || "";
-      return { ...baseState, noteText: content.note_text || "", videoPath, videoPreviewUrl: videoPath };
-    }
-    case "audio": {
-      const audioPath = content.audio_path || "";
-      return { ...baseState, noteText: content.note_text || "", audioPath, audioPreviewUrl: audioPath };
-    }
-    case "url": {
-      return {
-        ...baseState,
-        noteText: content.note_text || "",
-        urlValue: content.url_value || "",
-        thumbnailPath: content.thumbnail_path || "",
-      };
-    }
-  }
-}
-
-function buildUpdateInput(
-  content: Content,
-  contentId: number,
-  textContent: string,
-  noteText: string,
-  persistedPaths: { imagePath: string; videoPath: string; audioPath: string },
-  urlFields?: { urlValue: string; thumbnailPath: string },
-): UpdateContentInput {
-  const base = buildContentInputBase(
-    content.content_type,
-    textContent,
-    noteText,
-    persistedPaths,
-    urlFields ? { urlValue: urlFields.urlValue || null, thumbnailPath: urlFields.thumbnailPath || null } : undefined,
-  );
-  return { id: contentId, ...base };
-}
 
 function getContentTypeMeta(contentType: Content["content_type"]): { icon: typeof Type; label: string } {
   switch (contentType) {
@@ -135,21 +33,12 @@ function getContentTypeMeta(contentType: Content["content_type"]): { icon: typeo
   }
 }
 
-function resolvePreviewSource(path: string): string {
-  if (!path) {
-    return "";
-  }
-
-  return resolveImageSrc(path);
-}
-
 export function EditContentModal(): React.JSX.Element | null {
   const { t } = useI18n();
   const { isEditContentModalOpen, closeEditContentModal, editingContentId } = useModalStore();
   const contents = useContentDataStore((s) => s.contents);
   const updateContent = useContentDataStore((s) => s.updateContent);
   const isPro = useIsPro();
-  const isDesktopApp = isTauriEnvironment();
 
   const editContentTypeLabels: Record<string, string> = {
     text: t("createContent.tabText"),
@@ -159,15 +48,10 @@ export function EditContentModal(): React.JSX.Element | null {
     url: t("createContent.tabUrl"),
   };
 
-  const [rapidIdInput, setRapidIdInput] = useState<string>("");
-  const [thumbnailPath, setThumbnailPath] = useState<string>("");
-  const [isFetchingThumbnail, setIsFetchingThumbnail] = useState(false);
-  const MAX_RAPID_ID = 9007199254740991;
-  const rapidIdInputRef = useRef<HTMLInputElement>(null);
-  const thumbnailInputRef = useRef<HTMLInputElement>(null);
-
   const editingContent = contents.find((c) => c.id === editingContentId);
   const contentType = editingContent?.content_type ?? "text";
+
+  const contentForm = useContentForm({ mode: "edit", contentType });
 
   const {
     textContent,
@@ -188,20 +72,15 @@ export function EditContentModal(): React.JSX.Element | null {
     handleImageFileSelect,
     handleVideoFileSelect,
     handleAudioFileSelect,
-    validate,
     isSubmitDisabled,
-    resetForm: resetFormBase,
-  } = useContentForm({ mode: "edit", contentType });
+  } = contentForm;
 
   const {
     imagePath,
     imagePreviewUrl,
-    selectedImageFile,
     videoPath,
     videoPreviewUrl,
-    selectedVideoFile,
     audioPath,
-    selectedAudioFile,
     audioPreviewUrl,
     fileTypeError,
     isImagePreviewOpen: isImagePreviewDialogOpen,
@@ -210,262 +89,45 @@ export function EditContentModal(): React.JSX.Element | null {
     previewVideoSrc,
     isAudioPreviewOpen: isAudioPreviewDialogOpen,
     previewAudioSrc,
-    clearSelectedFiles,
-    closeAllPreviewDialogs,
-    setFileTypeError,
-    closeImagePreview,
-    closeVideoPreview,
-    closeAudioPreview,
-    openImagePreview,
-    openVideoPreview,
-    openAudioPreview,
+    setImagePreviewUrl,
+    setVideoPreviewUrl,
     setImagePreviewOpen: setIsImagePreviewDialogOpen,
     setVideoPreviewOpen: setIsVideoPreviewDialogOpen,
     setAudioPreviewOpen: setIsAudioPreviewDialogOpen,
-    setImagePreviewUrl,
-    setVideoPreviewUrl,
-    setImagePath: setImagePathFromHook,
-    setVideoPath: setVideoPathFromHook,
-    setAudioPath: setAudioPathFromHook,
+    openImagePreview,
+    openVideoPreview,
+    openAudioPreview,
+    closeImagePreview,
+    closeVideoPreview,
+    closeAudioPreview,
   } = media;
 
-  const handleRapidIdBlur = useCallback(() => {
-    const parsed = parseInt(rapidIdInput.trim(), 10);
-    const currentRapidId = getContentRapidId(editingContent);
-    if (!rapidIdInput.trim() || isNaN(parsed) || parsed <= 0 || parsed > MAX_RAPID_ID) {
-      useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdInvalid"), type: "error" });
-      setRapidIdInput(String(currentRapidId));
-    }
-  }, [rapidIdInput, editingContent, t]);
-
-  const applyFormState = useCallback(
-    (state: EditFormState): void => {
-      setTextContent(state.textContent);
-      setNoteText(state.noteText);
-      setTagsInput(state.tagsInput);
-      setImagePathFromHook(state.imagePath);
-      setVideoPathFromHook(state.videoPath);
-      setAudioPathFromHook(state.audioPath);
-      setRapidIdInput(state.rapidIdInput);
-      setUrlValue(state.urlValue);
-      setThumbnailPath(state.thumbnailPath);
-    },
-    [setImagePathFromHook, setVideoPathFromHook, setAudioPathFromHook],
-  );
-
-  useEffect(() => {
-    if (!editingContent) {
-      return;
-    }
-
-    applyFormState(buildFormState(editingContent));
-    clearSelectedFiles();
-    closeAllPreviewDialogs();
-  }, [editingContent, applyFormState, clearSelectedFiles, closeAllPreviewDialogs]);
-
-  const resetForm = useCallback(() => {
-    resetFormBase();
-    setRapidIdInput("");
-    setThumbnailPath("");
-    setFileTypeError("");
-  }, [resetFormBase, setFileTypeError]);
-
-  const handleClose = useCallback(() => {
-    resetForm();
-    closeEditContentModal();
-  }, [resetForm, closeEditContentModal]);
-
-  const handleThumbnailSelect = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) {
-        return;
-      }
-
-      const error = validateMediaFile(file, "image");
-      if (error) {
-        setFileTypeError(error);
-        e.target.value = "";
-        return;
-      }
-
-      try {
-        const savedPath = await savePageThumbnail(file);
-        if (editingContentId) {
-          await updateContentThumbnail(editingContentId, savedPath);
-        }
-        setThumbnailPath(savedPath);
-        setFileTypeError("");
-        e.target.value = "";
-        useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error("Failed to upload thumbnail:", message);
-        e.target.value = "";
-        useNotificationStore
-          .getState()
-          .enqueue({ message: `${t("editContent.thumbnailFetchError")}: ${message}`, type: "error" });
-      }
-    },
-    [editingContentId, t],
-  );
-
-  const handleSave = useCallback(async () => {
-    if (editingContentId === null || !editingContent) {
-      return;
-    }
-
-    const { parsedTags, isValid } = validate();
-    if (!isValid) {
-      return;
-    }
-
-    try {
-      const persistedPaths = await persistMediaFiles({
-        contentType: editingContent.content_type,
-        isDesktopApp,
-        mode: "edit",
-        contentId: editingContentId,
-        existingPaths: { imagePath, videoPath, audioPath },
-        selectedFiles: { image: selectedImageFile, video: selectedVideoFile, audio: selectedAudioFile },
-        previewUrls: { image: imagePreviewUrl, video: videoPreviewUrl, audio: audioPreviewUrl },
-      });
-
-      const updateInput = buildUpdateInput(
-        editingContent,
-        editingContentId,
-        textContent,
-        noteText,
-        {
-          imagePath: persistedPaths.imagePath ?? "",
-          videoPath: persistedPaths.videoPath ?? "",
-          audioPath: persistedPaths.audioPath ?? "",
-        },
-        { urlValue, thumbnailPath },
-      );
-
-      let updated: Content;
-      if (isDesktopApp) {
-        const updateResult = await safeInvoke<Content>("update_content", { input: updateInput });
-        if (updateResult.ok === false) {
-          console.error("Failed to update content:", updateResult.error);
-          return;
-        }
-        updated = updateResult.data;
-      } else {
-        updated = { ...editingContent, ...updateInput, updated_at: Date.now() };
-      }
-
-      let updatedWithTags = isDesktopApp ? updated : { ...updated, tags: parsedTags };
-      if (isDesktopApp) {
-        try {
-          const result = await setContentTags(editingContentId, parsedTags);
-          updatedWithTags = result.content;
-          if (result.truncated_tags.length > 0) {
-            useNotificationStore
-              .getState()
-              .enqueue({
-                message: `Some tags were truncated due to exceeding ${MAX_TAG_LENGTH} characters: ${result.truncated_tags.join(", ")}`,
-                type: "info",
-              });
-          }
-        } catch (error) {
-          console.error("Failed to save content tags after update:", error);
-          updatedWithTags = { ...updated, tags: editingContent.tags ?? [] };
-        }
-      }
-
-      let updatedWithRapidId = updatedWithTags;
-      if (isPro) {
-        const parsedRapidId = parseInt(rapidIdInput.trim(), 10);
-        const currentRapidId = getContentRapidId(editingContent);
-        if (
-          !isNaN(parsedRapidId) &&
-          parsedRapidId > 0 &&
-          parsedRapidId <= MAX_RAPID_ID &&
-          parsedRapidId !== currentRapidId
-        ) {
-          if (isDesktopApp) {
-            const rapidIdResult = await safeInvoke<Content>("update_content_rapid_id", {
-              input: { id: editingContentId, rapid_id: parsedRapidId },
-            });
-            if (rapidIdResult.ok === false) {
-              const message = rapidIdResult.error;
-              useNotificationStore
-                .getState()
-                .enqueue({
-                  message:
-                    message.includes("already in use") ? t("editContent.rapidIdInUse", { id: parsedRapidId }) : message,
-                  type: "error",
-                });
-              setRapidIdInput(String(currentRapidId));
-              return;
-            }
-            updatedWithRapidId = {
-              ...updatedWithRapidId,
-              rapid_id: rapidIdResult.data.rapid_id,
-              updated_at: rapidIdResult.data.updated_at,
-            };
-          } else {
-            updatedWithRapidId = { ...updatedWithRapidId, rapid_id: parsedRapidId, updated_at: Date.now() };
-          }
-        } else if (
-          rapidIdInput.trim() &&
-          (isNaN(parsedRapidId) || parsedRapidId <= 0 || parsedRapidId > MAX_RAPID_ID)
-        ) {
-          useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdInvalid"), type: "error" });
-          setRapidIdInput(String(currentRapidId));
-          return;
-        }
-      }
-
-      const updates = {
-        text_value: updatedWithRapidId.text_value,
-        image_path: updatedWithRapidId.image_path,
-        video_path: updatedWithRapidId.video_path,
-        audio_path: updatedWithRapidId.audio_path,
-        note_text: updatedWithRapidId.note_text,
-        url_value: updatedWithRapidId.url_value,
-        thumbnail_path: updatedWithRapidId.thumbnail_path,
-        tags: updatedWithRapidId.tags,
-        rapid_id: updatedWithRapidId.rapid_id,
-        updated_at: updatedWithRapidId.updated_at,
-      };
-
-      updateContent(editingContentId, updates);
-      playSound("/sounds/success-3.mp3");
-      handleClose();
-    } catch (error) {
-      console.error("Failed to update content:", error);
-    }
-  }, [
-    editingContentId,
+  const editForm = useEditContentForm({
+    contentForm,
     editingContent,
-    textContent,
-    imagePath,
-    imagePreviewUrl,
-    selectedImageFile,
-    videoPath,
-    videoPreviewUrl,
-    selectedVideoFile,
-    audioPath,
-    audioPreviewUrl,
-    selectedAudioFile,
-    noteText,
-    tagsInput,
-    urlValue,
-    thumbnailPath,
+    editingContentId,
+    closeEditContentModal,
     updateContent,
-    handleClose,
-    isDesktopApp,
-    rapidIdInput,
     isPro,
-    validate,
-  ]);
+  });
 
-  const displayImagePreviewSrc = resolvePreviewSource(imagePreviewUrl);
-  const displayVideoPreviewSrc = resolvePreviewSource(videoPreviewUrl);
-  const displayAudioPreviewSrc = resolvePreviewSource(audioPreviewUrl);
+  const {
+    rapidIdInput,
+    setRapidIdInput,
+    thumbnailPath,
+    setThumbnailPath,
+    isFetchingThumbnail,
+    rapidIdInputRef,
+    handleRapidIdBlur,
+    handleThumbnailSelect,
+    handleFetchThumbnail,
+    handleSave,
+    handleClose,
+  } = editForm;
+
+  const displayImagePreviewSrc = resolveImageSrc(imagePreviewUrl);
+  const displayVideoPreviewSrc = resolveImageSrc(videoPreviewUrl);
+  const displayAudioPreviewSrc = resolveImageSrc(audioPreviewUrl);
 
   useEffect(() => {
     if (contentType === "image" && previewImageSrc && previewImageSrc !== displayImagePreviewSrc) {
@@ -490,35 +152,6 @@ export function EditContentModal(): React.JSX.Element | null {
   }
 
   const { icon: ContentTypeIcon, label: contentTypeLabel } = getContentTypeMeta(contentType!);
-
-  const isUrlValid = urlValue.trim() && /^https?:\/\/.+/i.test(urlValue.trim());
-
-  const handleFetchThumbnail = useCallback(async () => {
-    if (!editingContentId || !isUrlValid) {
-      return;
-    }
-
-    // Use functional update to avoid depending on isFetchingThumbnail in deps array
-    setIsFetchingThumbnail((prev) => {
-      if (prev) return prev; // Already fetching, prevent duplicate requests
-      return true;
-    });
-
-    try {
-      const savedPath = await captureAndSavePageThumbnail(urlValue);
-      await updateContentThumbnail(editingContentId, savedPath);
-      setThumbnailPath(savedPath);
-      useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error("Failed to fetch page thumbnail:", message);
-      useNotificationStore
-        .getState()
-        .enqueue({ message: `${t("editContent.thumbnailFetchError")}: ${message}`, type: "error" });
-    } finally {
-      setIsFetchingThumbnail(false);
-    }
-  }, [editingContentId, isUrlValid, urlValue, t]);
 
   return (
     <>
@@ -599,199 +232,103 @@ export function EditContentModal(): React.JSX.Element | null {
         </div>
 
         {contentType === "text" && (
-          <div className="space-y-2.5">
-            <TextareaWithExpandButton
-              value={textContent}
-              onChange={setTextContent}
-              placeholder={t("editContent.textPlaceholder")}
-              source="edit"
-              autoFocus
-            />
-            {showTextTruncationWarning && (
-              <p className="text-xs text-red-500">
-                {t("editContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
-              </p>
-            )}
-            <NoteInput
-              value={noteText}
-              onChange={setNoteText}
-              warning={
-                showNoteTruncationWarning ?
-                  t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })
-                : null
-              }
-            />
-          </div>
+          <EditTextContentForm
+            textContent={textContent}
+            onTextContentChange={setTextContent}
+            noteText={noteText}
+            onNoteTextChange={setNoteText}
+            showTextTruncationWarning={showTextTruncationWarning}
+            showNoteTruncationWarning={showNoteTruncationWarning}
+            textPlaceholder={t("editContent.textPlaceholder")}
+            textTruncationWarning={t("editContent.textTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
+            noteTruncationWarning={t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
+          />
         )}
 
-        {contentType !== "text" && (
-          <>
-            {contentType === "image" && (
-              <MediaContentField
-                key={`image-${editingContent.id}`}
-                inputId="image-upload-edit"
-                inputRef={fileInputRef}
-                accept="image/*"
-                onFileChange={handleImageFileSelect}
-                hasPreview={Boolean(imagePreviewUrl)}
-                renderPreviewTrigger={() => (
-                  <MediaPreviewTrigger
-                    contentType="image"
-                    src={displayImagePreviewSrc}
-                    onOpenPreview={() => openImagePreview(displayImagePreviewSrc)}
-                    ariaLabel={t("editContent.imagePreview")}
-                    onMediaError={() => setImagePreviewUrl("")}
-                  />
-                )}
-                onOpenFilePicker={() => fileInputRef.current?.click()}
-                uploadLabel={t("editContent.uploadImage")}
-                noteValue={noteText}
-                onNoteChange={setNoteText}
-                notePlaceholder={t("contentMedia.textNotePlaceholder")}
-                autoFocusNoteInput
-                error={fileTypeError}
-              />
-            )}
+        {contentType === "image" && (
+          <EditMediaContentForm
+            kind="image"
+            contentId={editingContent.id}
+            inputRef={fileInputRef}
+            onFileChange={handleImageFileSelect}
+            hasPreview={Boolean(imagePreviewUrl)}
+            previewSrc={imagePreviewUrl}
+            onOpenPreview={openImagePreview}
+            onMediaError={() => setImagePreviewUrl("")}
+            onOpenFilePicker={() => fileInputRef.current?.click()}
+            uploadLabel={t("editContent.uploadImage")}
+            ariaLabel={t("editContent.imagePreview")}
+            imgAlt={t("editContent.imagePreview")}
+            noteValue={noteText}
+            onNoteChange={setNoteText}
+            notePlaceholder={t("contentMedia.textNotePlaceholder")}
+            error={fileTypeError}
+          />
+        )}
 
-            {contentType === "video" && (
-              <MediaContentField
-                key={`video-${editingContent.id}`}
-                inputId="video-upload-edit"
-                inputRef={videoInputRef}
-                accept="video/*"
-                onFileChange={handleVideoFileSelect}
-                hasPreview={Boolean(displayVideoPreviewSrc)}
-                renderPreviewTrigger={() => (
-                  <MediaPreviewTrigger
-                    contentType="video"
-                    src={displayVideoPreviewSrc}
-                    onOpenPreview={() => openVideoPreview(displayVideoPreviewSrc)}
-                    ariaLabel={t("editContent.imagePreview")}
-                    onMediaError={() => setVideoPreviewUrl("")}
-                    testId="edit-video-thumbnail-play-icon"
-                  />
-                )}
-                onOpenFilePicker={() => videoInputRef.current?.click()}
-                uploadLabel={t("editContent.uploadVideo")}
-                changeButtonAriaLabel={t("editContent.changeFile")}
-                noteValue={noteText}
-                onNoteChange={setNoteText}
-                notePlaceholder={t("contentMedia.textNotePlaceholder")}
-                autoFocusNoteInput
-                error={fileTypeError}
-              />
-            )}
+        {contentType === "video" && (
+          <EditMediaContentForm
+            kind="video"
+            contentId={editingContent.id}
+            inputRef={videoInputRef}
+            onFileChange={handleVideoFileSelect}
+            hasPreview={Boolean(displayVideoPreviewSrc)}
+            previewSrc={videoPreviewUrl}
+            onOpenPreview={openVideoPreview}
+            onMediaError={() => setVideoPreviewUrl("")}
+            onOpenFilePicker={() => videoInputRef.current?.click()}
+            uploadLabel={t("editContent.uploadVideo")}
+            changeButtonAriaLabel={t("editContent.changeFile")}
+            ariaLabel={t("editContent.imagePreview")}
+            testId="edit-video-thumbnail-play-icon"
+            noteValue={noteText}
+            onNoteChange={setNoteText}
+            notePlaceholder={t("contentMedia.textNotePlaceholder")}
+            error={fileTypeError}
+          />
+        )}
 
-            {contentType === "audio" && (
-              <MediaContentField
-                key={`audio-${editingContent.id}`}
-                inputId="audio-upload-edit"
-                inputRef={audioInputRef}
-                accept="audio/*"
-                onFileChange={handleAudioFileSelect}
-                hasPreview={Boolean(audioPath)}
-                renderPreviewTrigger={() => (
-                  <MediaPreviewTrigger
-                    contentType="audio"
-                    src={displayAudioPreviewSrc}
-                    onOpenPreview={() => openAudioPreview(displayAudioPreviewSrc)}
-                    ariaLabel={t("editContent.imagePreview")}
-                    testId="edit-audio-thumbnail-play-icon"
-                  />
-                )}
-                onOpenFilePicker={() => audioInputRef.current?.click()}
-                uploadLabel={t("editContent.uploadAudio")}
-                noteValue={noteText}
-                onNoteChange={setNoteText}
-                notePlaceholder={t("contentMedia.textNotePlaceholder")}
-                autoFocusNoteInput
-                error={fileTypeError}
-              />
-            )}
+        {contentType === "audio" && (
+          <EditMediaContentForm
+            kind="audio"
+            contentId={editingContent.id}
+            inputRef={audioInputRef}
+            onFileChange={handleAudioFileSelect}
+            hasPreview={Boolean(audioPath)}
+            previewSrc={audioPreviewUrl}
+            onOpenPreview={openAudioPreview}
+            onMediaError={() => {}}
+            onOpenFilePicker={() => audioInputRef.current?.click()}
+            uploadLabel={t("editContent.uploadAudio")}
+            ariaLabel={t("editContent.imagePreview")}
+            testId="edit-audio-thumbnail-play-icon"
+            noteValue={noteText}
+            onNoteChange={setNoteText}
+            notePlaceholder={t("contentMedia.textNotePlaceholder")}
+            error={fileTypeError}
+          />
+        )}
 
-            {contentType === "url" && (
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <p className="text-sm text-foreground">{t("editContent.urlLabel")}</p>
-                  <div className="relative">
-                    <input
-                      type="url"
-                      value={urlValue}
-                      onChange={(e) => setUrlValue(e.target.value)}
-                      placeholder={t("editContent.urlPlaceholder")}
-                      className="w-full p-4 pr-12 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
-                    />
-                    <Tooltip content={t("editContent.fetchThumbnail")}>
-                      <button
-                        type="button"
-                        onClick={handleFetchThumbnail}
-                        disabled={!isUrlValid || isFetchingThumbnail}
-                        className={
-                          isFetchingThumbnail ?
-                            "absolute top-1/2 -translate-y-1/2 right-3 rounded-sm bg-foreground/80 p-1.5 text-background opacity-50 cursor-not-allowed perfect-flat"
-                          : "absolute top-1/2 -translate-y-1/2 right-3 rounded-sm bg-foreground/80 p-1.5 text-background transition-colors duration-200 hover:bg-primary hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed perfect-flat"
-                        }
-                        aria-label={t("editContent.fetchThumbnail")}
-                      >
-                        <span
-                          style={
-                            isFetchingThumbnail ?
-                              { display: "block", animation: "pi-thumbnail-spin 1s linear infinite" }
-                            : undefined
-                          }
-                        >
-                          <Refresh className="h-4 w-4" />
-                        </span>
-                      </button>
-                    </Tooltip>
-                  </div>
-                </div>
-                {thumbnailPath && (
-                  <div className="flex flex-col items-center">
-                    <div className="flex justify-center">
-                      <button
-                        type="button"
-                        onClick={() => openImagePreview(resolveImageSrc(thumbnailPath))}
-                        aria-label={t("editContent.thumbnailPreview")}
-                        className="rounded-[6px] perfect-flat"
-                      >
-                        <img
-                          src={resolveImageSrc(thumbnailPath)}
-                          alt={t("editContent.thumbnailPreview")}
-                          className="max-h-24 max-w-96 object-contain rounded-[6px]"
-                          onError={() => setThumbnailPath("")}
-                        />
-                      </button>
-                    </div>
-                    <input
-                      ref={thumbnailInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleThumbnailSelect}
-                      className="hidden"
-                      aria-hidden="true"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => thumbnailInputRef.current?.click()}
-                      className="text-sm mt-2 text-foreground-variant hover:text-foreground transition-colors duration-200"
-                    >
-                      {t("contentMedia.changeFile")}
-                    </button>
-                  </div>
-                )}
-                <NoteInput
-                  value={noteText}
-                  onChange={setNoteText}
-                  warning={
-                    showNoteTruncationWarning ?
-                      t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })
-                    : null
-                  }
-                />
-              </div>
-            )}
-          </>
+        {contentType === "url" && (
+          <EditUrlContentForm
+            urlValue={urlValue}
+            onUrlValueChange={setUrlValue}
+            thumbnailPath={thumbnailPath}
+            onThumbnailPathChange={setThumbnailPath}
+            isFetchingThumbnail={isFetchingThumbnail}
+            onFetchThumbnail={handleFetchThumbnail}
+            onThumbnailSelect={handleThumbnailSelect}
+            onOpenImagePreview={openImagePreview}
+            noteText={noteText}
+            onNoteTextChange={setNoteText}
+            showNoteTruncationWarning={showNoteTruncationWarning}
+            noteTruncationWarning={t("editContent.noteTruncationWarning", { maxLength: MAX_TEXT_LENGTH })}
+            urlLabel={t("editContent.urlLabel")}
+            urlPlaceholder={t("editContent.urlPlaceholder")}
+            fetchThumbnailLabel={t("editContent.fetchThumbnail")}
+            thumbnailPreviewLabel={t("editContent.thumbnailPreview")}
+            changeFileLabel={t("contentMedia.changeFile")}
+          />
         )}
 
         <TagsInput
