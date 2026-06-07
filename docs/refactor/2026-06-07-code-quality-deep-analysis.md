@@ -11,7 +11,7 @@
 
 | 优先级         | 任务数 | 完成 | 工作量 | 关键影响                                               |
 | -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
-| 🔴 P0 Critical | 5      | 4    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
+| 🔴 P0 Critical | 5      | 5    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
 | 🟡 P1 High     | 6      | 1    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
 | 🔵 P2 Medium   | 6      | 0    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
 
@@ -76,7 +76,7 @@
   - `withOptimisticUpdate` 评估后跳过：handleToggleStar 和 handleSwapExecute 的乐观更新模式差异较大（前者有 refreshAffectedLibraries 回退，后者直接 rollback），强行抽象会增加复杂度而非简化
   - 新增 25 个测试用例覆盖 handleNavigationKey 纯函数、KEY_TO_DIRECTION 映射、useStarActions、useSwapActions、useMiddleClickInsert
 
-### [ ] 任务 4：为 `mutations.rs` 补充测试和文档
+### [x] 任务 4：为 `mutations.rs` 补充测试和文档
 
 - **模块：** `src-tauri/src/database/content_repository/`
 - **代码位置：** `src-tauri/src/database/content_repository/mutations.rs`（939 行，9 个 pub fn）
@@ -90,6 +90,20 @@
      - `ensure_content_rapid_ids`：空库、部分缺失、全部缺失
      - `repair_out_of_range_and_duplicate_rapid_ids`：越界修复、重复修复
   3. 测试需使用内存 SQLite 数据库（参考 `database/tests.rs` 的 `setup_test_db` 模式）
+- **实际实现：**
+  - 为所有 13 个方法（9 个 pub fn + 4 个 pub(in crate) fn）添加 `///` rustdoc 注释，说明函数职责、参数含义和错误条件
+  - 在 `mutations.rs` 末尾新增 `#[cfg(test)] mod tests` 模块，包含 20 个单元测试：
+    - `compute_insertion_position`：空库返回 0、有非星标项返回首个非星标位置、全星标返回 MAX+1
+    - `allocate_next_rapid_id`：空库返回 1、有记录返回 MAX+1、MAX_RAPID_ID 溢出回绕
+    - `shift_positions_for_insert`：位移验证
+    - `create_content`：星标项后插入位置行为
+    - `create_url_content_replacing_duplicates`：URL 去重保留最新、无效 URL 拒绝
+    - `create_text_content_replacing_duplicates`：文本去重不影响 URL 类型
+    - `update_content_starred`：星标切换、updated_at 更新
+    - `update_content`：URL/图像/视频/音频类型更新、URL 验证、指纹清除
+    - `delete_content`：记录删除
+  - 与 `database/tests.rs` 中已有的集成测试互补（后者覆盖 create_content 5 种类型创建/验证/并发、ensure_content_rapid_ids、repair_out_of_range_and_duplicate_rapid_ids 等）
+  - 全量测试通过：Rust 381 tests passed（+20 新增）
 
 ### [x] 任务 5：提取 Rust Rapid ID 分配逻辑和插入位置计算为独立函数
 
