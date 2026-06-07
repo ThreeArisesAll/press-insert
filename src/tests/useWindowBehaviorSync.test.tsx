@@ -22,8 +22,8 @@ describe("useWindowBehaviorSync", () => {
     mockInvoke.mockResolvedValue("always-on-top");
 
     const { useWindowBehaviorSync } = await import("../hooks/useWindowBehaviorSync");
-    const { useAppStore } = await import("../store/useAppStore");
-    useAppStore.setState({ windowBehavior: "minimize" });
+    const { useUiPreferencesStore } = await import("../store/useUiPreferencesStore");
+    useUiPreferencesStore.setState({ windowBehavior: "minimize" });
 
     renderHook(() => useWindowBehaviorSync());
 
@@ -32,7 +32,7 @@ describe("useWindowBehaviorSync", () => {
     });
 
     expect(mockInvoke).toHaveBeenCalledWith("get_window_behavior");
-    expect(useAppStore.getState().windowBehavior).toBe("always-on-top");
+    expect(useUiPreferencesStore.getState().windowBehavior).toBe("always-on-top");
   });
 
   it("cleans up late listener registration after unmount", async () => {
@@ -69,7 +69,7 @@ describe("useWindowBehaviorSync", () => {
     mockInvoke.mockResolvedValue("normal");
 
     const { useWindowBehaviorSync } = await import("../hooks/useWindowBehaviorSync");
-    const { useAppStore } = await import("../store/useAppStore");
+    const { useUiPreferencesStore } = await import("../store/useUiPreferencesStore");
 
     renderHook(() => useWindowBehaviorSync());
 
@@ -81,6 +81,6 @@ describe("useWindowBehaviorSync", () => {
       listener?.({ payload: "always-on-top" });
     });
 
-    expect(useAppStore.getState().windowBehavior).toBe("always-on-top");
+    expect(useUiPreferencesStore.getState().windowBehavior).toBe("always-on-top");
   });
 });

@@ -10,7 +10,7 @@
 
 import { useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { useAppStore } from "../store";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import { useTauriEventListener } from "./useTauriEventListener";
 import type { WindowBehavior } from "../types";
@@ -32,7 +32,7 @@ function isValidWindowBehavior(value: string): value is WindowBehavior {
  * Zustand's setState already handles shallow comparison optimization.
  */
 function updateWindowBehavior(newMode: WindowBehavior): void {
-  useAppStore.setState({ windowBehavior: newMode });
+  useUiPreferencesStore.setState({ windowBehavior: newMode });
 }
 
 /**

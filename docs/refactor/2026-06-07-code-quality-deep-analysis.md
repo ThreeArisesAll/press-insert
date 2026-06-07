@@ -158,6 +158,15 @@
   - 新增 `src/tests/useAppInitialization.test.tsx`（5 个测试用例），覆盖 useAppInitialization 的初始化流程和错误恢复
   - 全量测试通过：2142 tests passed（+5 新增）
   - 剩余 23 个生产代码消费者 + 35 个测试文件消费者待迁移
+- **实际实现（第二批）：**
+  - 迁移 4 个生产代码消费者，直接使用子 Store 替代 `useAppStore`：
+    - `src/hooks/useWindowBehaviorSync.ts`：`useAppStore.setState({ windowBehavior })` → `useUiPreferencesStore.setState({ windowBehavior })`
+    - `src/hooks/useLicenseLifecycle.ts`：4 个 `useAppStore` selector → `useLicenseStore`
+    - `src/hooks/useQuickInsertWindow.ts`：`useAppStore(s => s.inputMode)` → `useInputModeStore(s => s.inputMode)`
+    - `src/components/LicenseManager.tsx`：4 个 `useAppStore` selector → `useLicenseStore`
+  - 同步更新 4 个测试文件的 store mock/引用（`useWindowBehaviorSync.test.tsx`、`useQuickInsertWindow.escape.test.tsx`、`LicenseManager.test.tsx`、`license-lifecycle.test.tsx`）
+  - 全量测试通过：2142 tests passed
+  - 剩余 19 个生产代码消费者 + 31 个测试文件消费者待迁移
 
 ### [ ] 任务 7：App.tsx 状态提取下沉，消除 God Component
 

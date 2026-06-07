@@ -13,8 +13,8 @@ vi.mock("../utils/sound", () => ({ playSound: mockPlaySound, getLastPlayedSoundP
 const mockActivateLicense = vi.fn();
 const mockRefreshLicenseLifecycle = vi.fn().mockResolvedValue(undefined);
 
-vi.mock("../store", () => ({
-  useAppStore: (selector: (state: Record<string, unknown>) => unknown) => {
+vi.mock("../store/useLicenseStore", () => ({
+  useLicenseStore: (selector: (state: Record<string, unknown>) => unknown) => {
     const state = {
       license: null,
       isPro: false,

@@ -1,22 +1,16 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useAppStore } from "../store/useAppStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import { useQuickInsertWindow } from "../hooks/useQuickInsertWindow";
 
 const mockListen = vi.fn();
 const mockInvoke = vi.fn();
 
-vi.mock("@tauri-apps/api/event", () => ({
-  listen: (...args: unknown[]) => mockListen(...args),
-}));
+vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockListen(...args) }));
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => mockInvoke(...args),
-}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-vi.mock("@tauri-apps/api/window", () => ({
-  getCurrentWindow: vi.fn(),
-}));
+vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: vi.fn() }));
 
 describe("useQuickInsertWindow Escape handling", () => {
   beforeEach(() => {
@@ -25,16 +19,12 @@ describe("useQuickInsertWindow Escape handling", () => {
     mockListen.mockResolvedValue(() => {});
     mockInvoke.mockImplementation((command) => {
       if (command === "show_insert_window") {
-        return Promise.resolve({
-          window_title: "prev",
-          process_name: "app",
-          window_handle: "handle",
-        });
+        return Promise.resolve({ window_title: "prev", process_name: "app", window_handle: "handle" });
       }
       return Promise.resolve(undefined);
     });
     act(() => {
-      useAppStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputMode("normal");
     });
   });
 
@@ -57,9 +47,7 @@ describe("useQuickInsertWindow Escape handling", () => {
 
   const dispatchEscape = () => {
     act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
-      );
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     });
   };
 
@@ -73,7 +61,7 @@ describe("useQuickInsertWindow Escape handling", () => {
     await enterVisibleState(result);
 
     act(() => {
-      useAppStore.getState().setInputMode("locate");
+      useInputModeStore.getState().setInputMode("locate");
     });
     dispatchEscape();
 
@@ -87,7 +75,7 @@ describe("useQuickInsertWindow Escape handling", () => {
     await enterVisibleState(result);
 
     act(() => {
-      useAppStore.getState().setInputMode("combo");
+      useInputModeStore.getState().setInputMode("combo");
     });
     dispatchEscape();
 
@@ -101,7 +89,7 @@ describe("useQuickInsertWindow Escape handling", () => {
     await enterVisibleState(result);
 
     act(() => {
-      useAppStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputMode("normal");
     });
     dispatchEscape();
 

@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import ModalTemplate, { ModalButton } from "./modals/common/ModalTemplate";
 import ModalAlert from "./modals/common/ModalAlert";
 import { useI18n } from "../i18n";
-import { useAppStore } from "../store";
+import { useLicenseStore } from "../store/useLicenseStore";
 import type { License } from "../types";
 
 export interface LicenseManagerProps {
@@ -74,10 +74,10 @@ function formatActivationErrorMessage(error: unknown): string {
 
 export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
   const { t } = useI18n();
-  const license = useAppStore((state) => state.license);
-  const isPro = useAppStore((state) => state.isPro);
-  const activateLicense = useAppStore((state) => state.activateLicense);
-  const refreshLicenseLifecycle = useAppStore((state) => state.refreshLicenseLifecycle);
+  const license = useLicenseStore((state) => state.license);
+  const isPro = useLicenseStore((state) => state.isPro);
+  const activateLicense = useLicenseStore((state) => state.activateLicense);
+  const refreshLicenseLifecycle = useLicenseStore((state) => state.refreshLicenseLifecycle);
 
   const [licenseKey, setLicenseKey] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);

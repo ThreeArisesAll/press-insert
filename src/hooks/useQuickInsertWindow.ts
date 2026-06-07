@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { useGlobalKeydown } from "./useGlobalKeydown";
-import { useAppStore } from "../store/useAppStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import type { CopyPasteResult } from "../api/tauri";
 import { executeContentInsert } from "../utils/insertExecution";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
@@ -105,7 +105,7 @@ export function useQuickInsertWindow(options: UseQuickInsertWindowOptions = {}):
   const [foregroundWindow, setForegroundWindow] = useState<ForegroundWindowInfo | null>(null);
   const [previousWindow, setPreviousWindow] = useState<ForegroundWindowInfo | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const inputMode = useAppStore((state) => state.inputMode);
+  const inputMode = useInputModeStore((state) => state.inputMode);
 
   // Refs
   const stateTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

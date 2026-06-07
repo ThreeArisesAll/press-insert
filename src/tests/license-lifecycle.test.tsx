@@ -25,8 +25,8 @@ vi.mock("../api/tauri", async (importOriginal) => {
   };
 });
 
-vi.mock("../store", () => ({
-  useAppStore: (
+vi.mock("../store/useLicenseStore", () => ({
+  useLicenseStore: (
     selector: (state: {
       license: License | null;
       isPro: boolean;
@@ -40,6 +40,9 @@ vi.mock("../store", () => ({
       activateLicense: mockActivateLicense,
       refreshLicenseLifecycle: mockRefreshLicenseLifecycle,
     }),
+}));
+
+vi.mock("../store", () => ({
   useModalStore: {
     getState: () => ({
       isAnyModalOpen: () => false,

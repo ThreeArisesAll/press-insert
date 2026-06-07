@@ -6,7 +6,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { validateLicense } from "../api/tauri";
-import { useAppStore } from "../store";
+import { useLicenseStore } from "../store/useLicenseStore";
 import type { LicenseInfo } from "../types";
 
 // ============================================================================
@@ -28,10 +28,10 @@ export const useLicenseLifecycle = (): UseLicenseLifecycleReturn => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const storeLicense = useAppStore((state) => state.license);
-  const isPro = useAppStore((state) => state.isPro);
-  const refreshLicenseLifecycle = useAppStore((state) => state.refreshLicenseLifecycle);
-  const activateStoreLicense = useAppStore((state) => state.activateLicense);
+  const storeLicense = useLicenseStore((state) => state.license);
+  const isPro = useLicenseStore((state) => state.isPro);
+  const refreshLicenseLifecycle = useLicenseStore((state) => state.refreshLicenseLifecycle);
+  const activateStoreLicense = useLicenseStore((state) => state.activateLicense);
 
   const licenseInfo = useMemo<LicenseInfo | null>(() => {
     if (!storeLicense) {
