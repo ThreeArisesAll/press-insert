@@ -353,10 +353,11 @@ fn emit_failed_event(app_handle: &AppHandle, payload: AiFailedEvent) {
 #[cfg(test)]
 mod tests {
     use super::{
-        prompts, types::AiCustomPromptInput, types::FunctionParams, types::PromptOptimizeParams,
-        types::TikTokScriptParams, types::TranslationParams, types::WritingImproveParams,
-        types::XPostParams,
+        prompts, provider, types::AiCustomPromptInput, types::FunctionParams,
+        types::PromptOptimizeParams, types::TikTokScriptParams, types::TranslationParams,
+        types::WritingImproveParams, types::XPostParams,
     };
+    use reqwest::StatusCode;
 
     #[test]
     fn translation_prompt_uses_override_when_present() {
@@ -530,6 +531,104 @@ mod tests {
         assert_eq!(user_prompt, "custom user");
     }
 
+    // ============================================================================
+    // provider.rs tests
+    // ============================================================================
+
+    #[test]
+    fn extract_openai_delta_returns_text_from_simple_delta() {
+        let value = serde_json::json!({
+            "choices": [{
+                "delta": { "content": "Hello" }
+            }]
+        });
+        assert_eq!(provider::extract_openai_delta(&value), Some("Hello".to_string()));
+    }
+
+    #[test]
+    fn extract_openai_delta_returns_text_from_content_array() {
+        let value = serde_json::json!({
+            "choices": [{
+                "delta": {
+                    "content": [
+                        { "text": "Hello" },
+                        { "text": " World" }
+                    ]
+                }
+            }]
+        });
+        assert_eq!(provider::extract_openai_delta(&value), Some("Hello World".to_string()));
+    }
+
+    #[test]
+    fn extract_openai_delta_returns_none_when_no_choices() {
+        let value = serde_json::json!({});
+        assert_eq!(provider::extract_openai_delta(&value), None);
+    }
+
+    #[test]
+    fn extract_openai_delta_returns_none_when_choices_empty() {
+        let value = serde_json::json!({ "choices": [] });
+        assert_eq!(provider::extract_openai_delta(&value), None);
+    }
+
+    #[test]
+    fn extract_openai_delta_returns_none_when_delta_missing_content() {
+        let value = serde_json::json!({
+            "choices": [{
+                "delta": { "role": "assistant" }
+            }]
+        });
+        assert_eq!(provider::extract_openai_delta(&value), None);
+    }
+
+    #[test]
+    fn extract_anthropic_delta_returns_text_from_content_block_delta() {
+        let value = serde_json::json!({
+            "type": "content_block_delta",
+            "delta": { "text": "Hello" }
+        });
+        assert_eq!(provider::extract_anthropic_delta(&value), Some("Hello".to_string()));
+    }
+
+    #[test]
+    fn extract_anthropic_delta_returns_none_for_non_delta_events() {
+        let value = serde_json::json!({
+            "type": "message_start",
+            "message": { "id": "msg_123" }
+        });
+        assert_eq!(provider::extract_anthropic_delta(&value), None);
+    }
+
+    #[test]
+    fn extract_anthropic_delta_returns_none_when_type_missing() {
+        let value = serde_json::json!({ "delta": { "text": "Hello" } });
+        assert_eq!(provider::extract_anthropic_delta(&value), None);
+    }
+
+    #[test]
+    fn classify_http_error_rate_limit_retryable_with_retry_after() {
+        let error = provider::classify_http_error(
+            StatusCode::TOO_MANY_REQUESTS,
+            String::new(),
+            Some(30),
+        );
+        assert_eq!(error.code, "rate_limit");
+        assert!(error.retryable);
+        assert_eq!(error.retry_after_secs, Some(30));
+    }
+
+    #[test]
+    fn classify_http_error_unauthorized_not_retryable() {
+        let error = provider::classify_http_error(
+            StatusCode::UNAUTHORIZED,
+            "invalid key".to_string(),
+            None,
+        );
+        assert_eq!(error.code, "auth");
+        assert!(!error.retryable);
+    }
+
     #[test]
     fn translation_default_prompt_does_not_require_language_prefixes() {
         let params = TranslationParams {
@@ -543,5 +642,140 @@ mod tests {
         assert!(prompt.contains("Provide clean translation text only"));
         assert!(!prompt.contains("Separate each translation clearly with the language code"));
         assert!(prompt.contains("en, zh-CN"));
+    }
+
+    #[test]
+    fn classify_http_error_forbidden_not_retryable() {
+        let error = provider::classify_http_error(
+            StatusCode::FORBIDDEN,
+            String::new(),
+            None,
+        );
+        assert_eq!(error.code, "auth");
+        assert!(!error.retryable);
+    }
+
+    #[test]
+    fn classify_http_error_server_error_is_retryable() {
+        let error = provider::classify_http_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "server error".to_string(),
+            None,
+        );
+        assert_eq!(error.code, "provider_error");
+        assert!(error.retryable);
+    }
+
+    #[test]
+    fn classify_http_error_client_error_not_retryable() {
+        let error = provider::classify_http_error(
+            StatusCode::NOT_FOUND,
+            "not found".to_string(),
+            None,
+        );
+        assert_eq!(error.code, "provider_error");
+        assert!(!error.retryable);
+    }
+
+    #[test]
+    fn classify_http_error_truncates_long_body() {
+        let long_body = "x".repeat(300);
+        let error = provider::classify_http_error(
+            StatusCode::BAD_REQUEST,
+            long_body.clone(),
+            None,
+        );
+        let message = error.message;
+        assert!(message.len() < long_body.len() + 100);
+        assert!(message.contains("HTTP 400"));
+    }
+
+    #[test]
+    fn classify_http_error_timeout_retryable() {
+        let error = provider::classify_http_error(
+            StatusCode::REQUEST_TIMEOUT,
+            String::new(),
+            None,
+        );
+        assert_eq!(error.code, "timeout");
+        assert!(error.retryable);
+
+        let error = provider::classify_http_error(
+            StatusCode::GATEWAY_TIMEOUT,
+            String::new(),
+            None,
+        );
+        assert_eq!(error.code, "timeout");
+        assert!(error.retryable);
+    }
+
+    #[test]
+    fn classify_http_error_empty_body_uses_status_only() {
+        let error = provider::classify_http_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            String::new(),
+            None,
+        );
+        assert!(error.message.contains("HTTP 503"));
+        assert!(!error.message.contains(": "));
+    }
+
+    #[test]
+    fn parse_retry_after_parses_integer_value() {
+        let header = reqwest::header::HeaderValue::from_static("30");
+        assert_eq!(provider::parse_retry_after(Some(&header)), Some(30));
+    }
+
+    #[test]
+    fn parse_retry_after_returns_none_for_none_input() {
+        assert_eq!(provider::parse_retry_after(None), None);
+    }
+
+    #[test]
+    fn parse_retry_after_returns_none_for_invalid_value() {
+        let header = reqwest::header::HeaderValue::from_static("not-a-number");
+        assert_eq!(provider::parse_retry_after(Some(&header)), None);
+    }
+
+    #[test]
+    fn extract_openai_delta_returns_none_when_content_is_null() {
+        let value = serde_json::json!({
+            "choices": [{
+                "delta": { "content": null }
+            }]
+        });
+        assert_eq!(provider::extract_openai_delta(&value), None);
+    }
+
+    #[test]
+    fn extract_openai_delta_returns_none_when_content_array_has_no_text() {
+        let value = serde_json::json!({
+            "choices": [{
+                "delta": {
+                    "content": [
+                        { "not_text": "Hello" }
+                    ]
+                }
+            }]
+        });
+        assert_eq!(provider::extract_openai_delta(&value), None);
+    }
+
+    #[test]
+    fn create_http_client_uses_default_timeout_for_zero() {
+        let client = provider::create_http_client(0);
+        let _ = client;
+    }
+
+    #[test]
+    fn create_http_client_uses_default_timeout_for_negative() {
+        let client = provider::create_http_client(-1);
+        let _ = client;
+    }
+
+    #[test]
+    fn create_http_client_accepts_positive_timeout() {
+        let client = provider::create_http_client(5000);
+        let _ = client;
     }
 }

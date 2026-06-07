@@ -176,6 +176,7 @@ mod tests {
     use crate::clipboard::image::validate_image_dimensions;
     use crate::clipboard::manager::ClipboardManager;
     use crate::clipboard::monitor::MonitorCadence;
+    use crate::clipboard::persistence;
     #[cfg(target_os = "windows")]
     use crate::clipboard::manager::windows;
     #[cfg(target_os = "windows")]
@@ -446,6 +447,148 @@ mod tests {
     fn wrap_dib_with_bitmap_header_rejects_short_payload() {
         let wrapped = windows::wrap_dib_with_bitmap_file_header(&[1, 2, 3]);
         assert!(wrapped.is_none());
+    }
+
+    #[test]
+    fn clipboard_content_hash_differs_for_different_types() {
+        let text = ClipboardContent::Text("hello".to_string());
+        let image = ClipboardContent::Image(vec![1, 2, 3]);
+        assert_ne!(text.hash_content(), image.hash_content());
+    }
+
+    #[test]
+    fn clipboard_content_hash_same_for_identical_text() {
+        let a = ClipboardContent::Text("same".to_string());
+        let b = ClipboardContent::Text("same".to_string());
+        assert_eq!(a.hash_content(), b.hash_content());
+    }
+
+    #[test]
+    fn clipboard_content_hash_differs_for_different_text() {
+        let a = ClipboardContent::Text("hello".to_string());
+        let b = ClipboardContent::Text("world".to_string());
+        assert_ne!(a.hash_content(), b.hash_content());
+    }
+
+    #[test]
+    fn clipboard_content_hash_same_for_identical_image_data() {
+        let data = vec![1, 2, 3, 4, 5];
+        let a = ClipboardContent::Image(data.clone());
+        let b = ClipboardContent::Image(data);
+        assert_eq!(a.hash_content(), b.hash_content());
+    }
+
+    #[test]
+    fn clipboard_content_hash_includes_extension_for_video() {
+        let a = ClipboardContent::VideoFile {
+            data: vec![1, 2, 3],
+            extension: "mp4".to_string(),
+        };
+        let b = ClipboardContent::VideoFile {
+            data: vec![1, 2, 3],
+            extension: "mov".to_string(),
+        };
+        assert_ne!(a.hash_content(), b.hash_content());
+    }
+
+    #[test]
+    fn clipboard_content_hash_includes_extension_for_audio() {
+        let a = ClipboardContent::AudioFile {
+            data: vec![1, 2, 3],
+            extension: "mp3".to_string(),
+        };
+        let b = ClipboardContent::AudioFile {
+            data: vec![1, 2, 3],
+            extension: "wav".to_string(),
+        };
+        assert_ne!(a.hash_content(), b.hash_content());
+    }
+
+    #[test]
+    fn clipboard_content_hash_same_for_identical_gif() {
+        let data = b"GIF89a-test-data".to_vec();
+        let a = ClipboardContent::AnimatedGif(data.clone());
+        let b = ClipboardContent::AnimatedGif(data);
+        assert_eq!(a.hash_content(), b.hash_content());
+    }
+
+    #[test]
+    fn clipboard_content_hash_differs_for_identical_urls() {
+        let a = ClipboardContent::Url("https://example.com".to_string());
+        let b = ClipboardContent::Url("https://example.com".to_string());
+        assert_eq!(a.hash_content(), b.hash_content());
+    }
+
+    #[test]
+    fn clipboard_content_hash_variants_are_distinct_for_different_types() {
+        let text = ClipboardContent::Text("hello".to_string());
+        let image = ClipboardContent::Image(b"hello".to_vec());
+        assert_ne!(text.hash_content(), image.hash_content());
+
+        let url = ClipboardContent::Url("hello".to_string());
+        assert_ne!(image.hash_content(), url.hash_content());
+    }
+
+    #[test]
+    fn is_valid_clipboard_size_rejects_empty() {
+        assert!(!content::is_valid_clipboard_size(&[]));
+    }
+
+    #[test]
+    fn is_valid_clipboard_size_accepts_valid_data() {
+        assert!(content::is_valid_clipboard_size(&[1, 2, 3]));
+    }
+
+    #[test]
+    fn is_valid_clipboard_size_rejects_oversized_data() {
+        let oversized = vec![0u8; content::MAX_CLIPBOARD_READ_SIZE + 1];
+        assert!(!content::is_valid_clipboard_size(&oversized));
+    }
+
+    #[test]
+    fn is_valid_clipboard_size_accepts_at_max_size() {
+        let at_max = vec![0u8; content::MAX_CLIPBOARD_READ_SIZE];
+        assert!(content::is_valid_clipboard_size(&at_max));
+    }
+
+    #[test]
+    fn is_url_text_detects_http_urls() {
+        assert!(content::is_url_text("http://example.com"));
+        assert!(content::is_url_text("https://example.com/path?q=1"));
+        assert!(content::is_url_text("  https://example.com  "));
+    }
+
+    #[test]
+    fn is_url_text_rejects_non_urls() {
+        assert!(!content::is_url_text(""));
+        assert!(!content::is_url_text("ftp://example.com"));
+        assert!(!content::is_url_text("plain text"));
+        assert!(!content::is_url_text("www.example.com"));
+    }
+
+    #[test]
+    fn build_clipboard_filename_includes_timestamp_and_extension() {
+        let filename = persistence::build_clipboard_filename("png");
+        assert!(filename.starts_with("clipboard_"));
+        assert!(filename.ends_with(".png"));
+        assert_eq!(filename.matches('_').count(), 2);
+    }
+
+    #[test]
+    fn build_clipboard_filename_produces_unique_names() {
+        let a = persistence::build_clipboard_filename("png");
+        let b = persistence::build_clipboard_filename("png");
+        assert_ne!(a, b, "sequential calls should produce unique filenames");
+    }
+
+    #[test]
+    fn build_clipboard_filename_supports_different_extensions() {
+        let png = persistence::build_clipboard_filename("png");
+        let mp4 = persistence::build_clipboard_filename("mp4");
+        let mp3 = persistence::build_clipboard_filename("mp3");
+        assert!(png.ends_with(".png"));
+        assert!(mp4.ends_with(".mp4"));
+        assert!(mp3.ends_with(".mp3"));
     }
 
     #[cfg(target_os = "windows")]

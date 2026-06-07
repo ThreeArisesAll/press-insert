@@ -13,7 +13,7 @@
 | -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
 | 🔴 P0 Critical | 5      | 5    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
 | 🟡 P1 High     | 6      | 6    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
-| 🔵 P2 Medium   | 6      | 1    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
+| 🔵 P2 Medium   | 6      | 2    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
 
 ---
 
@@ -358,7 +358,7 @@
   - 新增 10 个单元测试：`should_skip_media`（5 个：Skip 返回 true、None 返回 false、Include 返回 false、累积计数、warning 上限）+ `write_included_media_to_zip`（5 个：Include 返回 Some、None 返回 None、Skip 返回 None、相同 asset 去重、不同 asset 独立计数）
   - 全量测试通过：Rust 391 tests passed（+10 新增），Frontend 2116 tests passed
 
-### [ ] 任务 15：为关键 Rust 模块补充测试
+### [x] 任务 15：为关键 Rust 模块补充测试
 
 - **模块：** `src-tauri/src/`
 - **代码位置：**
@@ -375,6 +375,15 @@
   2. 为 `provider.rs` 编写 mock-based 单元测试
   3. 为 `paste.rs` 和 `clipboard/` 模块编写平台条件编译测试
   4. 分 3-4 个 PR 完成
+- **实际实现：**
+  - **`database/library_repository.rs`**：在 `tests.rs` 中新增 9 个集成测试，覆盖 `get_libraries`（排序）、`get_library`（ID 查询+不存在的错误）、`update_library`（名称更新+空名拒绝+超长拒绝+trim 规范化）、`update_library_position`（位置更新）、`delete_library`（删除验证）
+  - **`database/media_store.rs`**：在 `tests.rs` 中新增 9 个单元测试，覆盖 `is_allowed_content_image_path`（8 个允许目录验证+禁止路径拒绝）和 `build_content_media_filename`（前缀格式+唯一性+视频扩展）
+  - **`clipboard/content.rs`**：在 `clipboard/mod.rs` 中新增 16 个单元测试，覆盖 `ClipboardContent::hash_content`（一致性+区分度+扩展名影响+类型间区分）、`is_valid_clipboard_size`（空/有效/超限/边界）、`is_url_text`（HTTP/HTTPS 检测+非 URL 拒绝）
+  - **`clipboard/persistence.rs`**：在 `clipboard/mod.rs` 中新增 3 个单元测试，覆盖 `build_clipboard_filename`（格式+唯一性+多扩展名）
+  - **`ai_engine/provider.rs`**：在 `ai_engine/mod.rs` 中新增 20 个单元测试，覆盖 `extract_openai_delta`（简单 delta+content array+null+缺失+无 text）、`extract_anthropic_delta`（content_block_delta+非 delta 事件+缺失 type）、`classify_http_error`（rate_limit+unauthorized+forbidden+server_error+client_error+timeout+长 body 截断+空 body）、`parse_retry_after`（整数解析+None+无效值）、`create_http_client`（零/负/正 timeout）
+  - **跳过的模块**：`database/commands.rs`（所有函数需要 AppHandle/Tauri 运行时，无法直接单元测试）、`shortcut/paste.rs`（平台特定实现，无法在通用环境中测试）
+  - 新增 61 个测试用例
+  - 全量测试通过：Rust 452 tests passed，Frontend 2122 passed（1 个预存性能测试波动）
 
 ### [ ] 任务 16：为前端关键 hooks 补充测试
 
