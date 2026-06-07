@@ -920,3 +920,301 @@ pub(crate) fn is_focus_confirmation_supported(state: &ShortcutGlobalState) -> bo
 pub(crate) fn is_focus_confirmation_supported(_state: &ShortcutGlobalState) -> bool {
     false
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::insert_session::ShortcutGlobalState;
+
+    // -------------------------------------------------------------------
+    // is_foreground_window_owned_by_app
+    // -------------------------------------------------------------------
+
+    #[test]
+    fn app_window_detected_by_title_substring() {
+        let info = ForegroundWindowInfo {
+            window_title: Some("Press Insert — Dashboard".to_string()),
+            process_name: None,
+            window_handle: None,
+            focus_handle: None,
+        };
+        assert!(
+            is_foreground_window_owned_by_app(&info),
+            "window title containing 'press insert' should be detected as app-owned"
+        );
+    }
+
+    #[test]
+    fn app_window_detected_by_case_insensitive_title() {
+        let info = ForegroundWindowInfo {
+            window_title: Some("PRESS INSERT".to_string()),
+            process_name: None,
+            window_handle: None,
+            focus_handle: None,
+        };
+        assert!(
+            is_foreground_window_owned_by_app(&info),
+            "case-insensitive title match should detect app window"
+        );
+    }
+
+    #[test]
+    fn external_window_not_detected_as_app() {
+        let info = ForegroundWindowInfo {
+            window_title: Some("Visual Studio Code".to_string()),
+            process_name: None,
+            window_handle: None,
+            focus_handle: None,
+        };
+        assert!(
+            !is_foreground_window_owned_by_app(&info),
+            "external window should not be detected as app-owned"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn app_window_detected_by_matching_pid() {
+        let info = ForegroundWindowInfo {
+            window_title: Some("Some Other Title".to_string()),
+            process_name: Some(format!("PID: {}", std::process::id())),
+            window_handle: None,
+            focus_handle: None,
+        };
+        assert!(
+            is_foreground_window_owned_by_app(&info),
+            "matching PID should detect app window even without title match"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn different_pid_not_detected_as_app() {
+        let info = ForegroundWindowInfo {
+            window_title: Some("Some Other Title".to_string()),
+            process_name: Some("PID: 99999999".to_string()),
+            window_handle: None,
+            focus_handle: None,
+        };
+        assert!(
+            !is_foreground_window_owned_by_app(&info),
+            "different PID without title match should not be detected as app"
+        );
+    }
+
+    #[test]
+    fn no_title_no_process_not_detected_as_app() {
+        let info = ForegroundWindowInfo {
+            window_title: None,
+            process_name: None,
+            window_handle: None,
+            focus_handle: None,
+        };
+        assert!(
+            !is_foreground_window_owned_by_app(&info),
+            "window with no identifying info should not be detected as app"
+        );
+    }
+
+    // -------------------------------------------------------------------
+    // previous_window_snapshot
+    // -------------------------------------------------------------------
+
+    #[test]
+    fn previous_window_snapshot_returns_none_when_empty() {
+        let state = ShortcutGlobalState::new();
+        let result = previous_window_snapshot(&state).expect("snapshot should succeed");
+        assert!(
+            result.is_none(),
+            "empty state should return None for previous window"
+        );
+    }
+
+    #[test]
+    fn previous_window_snapshot_returns_stored_value() {
+        let state = ShortcutGlobalState::new();
+        let window = ForegroundWindowInfo {
+            window_title: Some("TestApp".to_string()),
+            process_name: Some("com.test.app".to_string()),
+            window_handle: Some("bundle:com.test.app".to_string()),
+            focus_handle: None,
+        };
+        *state
+            .previous_window
+            .lock()
+            .expect("lock should succeed") = Some(window);
+
+        let result = previous_window_snapshot(&state).expect("snapshot should succeed");
+        let stored = result.expect("snapshot should return stored window");
+        assert_eq!(stored.window_title, Some("TestApp".to_string()));
+        assert_eq!(stored.process_name, Some("com.test.app".to_string()));
+        assert_eq!(stored.window_handle, Some("bundle:com.test.app".to_string()));
+        assert_eq!(stored.focus_handle, None);
+    }
+
+    // -------------------------------------------------------------------
+    // update_previous_window_from_observed
+    // -------------------------------------------------------------------
+
+    #[test]
+    fn update_stores_external_window_as_previous() {
+        let state = ShortcutGlobalState::new();
+        let external = ForegroundWindowInfo {
+            window_title: Some("Safari".to_string()),
+            process_name: Some("com.apple.Safari".to_string()),
+            window_handle: Some("bundle:com.apple.Safari".to_string()),
+            focus_handle: None,
+        };
+
+        let result = update_previous_window_from_observed(&state, external.clone(), "[test]")
+            .expect("update should succeed");
+        assert_eq!(result.window_title, external.window_title);
+
+        let stored = previous_window_snapshot(&state).expect("snapshot should succeed");
+        assert_eq!(
+            stored.unwrap().window_title,
+            external.window_title,
+            "external window should be stored as previous"
+        );
+    }
+
+    #[test]
+    fn update_preserves_existing_when_observed_is_app_window() {
+        let state = ShortcutGlobalState::new();
+        let external = ForegroundWindowInfo {
+            window_title: Some("Safari".to_string()),
+            process_name: Some("com.apple.Safari".to_string()),
+            window_handle: Some("bundle:com.apple.Safari".to_string()),
+            focus_handle: None,
+        };
+        let app_window = ForegroundWindowInfo {
+            window_title: Some("Press Insert".to_string()),
+            process_name: None,
+            window_handle: None,
+            focus_handle: None,
+        };
+
+        update_previous_window_from_observed(&state, external.clone(), "[test]")
+            .expect("first update should succeed");
+
+        let result = update_previous_window_from_observed(&state, app_window, "[test]")
+            .expect("second update should succeed");
+        assert_eq!(
+            result.window_title, external.window_title,
+            "app window observation should preserve existing external window"
+        );
+    }
+
+    #[test]
+    fn update_overwrites_when_no_existing_and_observed_is_app_window() {
+        let state = ShortcutGlobalState::new();
+        let app_window = ForegroundWindowInfo {
+            window_title: Some("Press Insert".to_string()),
+            process_name: None,
+            window_handle: None,
+            focus_handle: None,
+        };
+
+        let result = update_previous_window_from_observed(&state, app_window.clone(), "[test]")
+            .expect("update should succeed");
+        assert_eq!(
+            result.window_title, app_window.window_title,
+            "app window should be stored when no previous window exists"
+        );
+    }
+
+    // -------------------------------------------------------------------
+    // macOS handle parsing
+    // -------------------------------------------------------------------
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn parse_macos_bundle_identifier_handle() {
+        let handle = parse_macos_application_handle("bundle:com.apple.Safari");
+        assert!(matches!(
+            handle,
+            Some(MacOsApplicationHandle::BundleIdentifier(id)) if id == "com.apple.Safari"
+        ));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn parse_macos_pid_handle() {
+        let handle = parse_macos_application_handle("pid:42");
+        assert!(matches!(
+            handle,
+            Some(MacOsApplicationHandle::ProcessId(42))
+        ));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn parse_macos_handle_rejects_zero_pid() {
+        let handle = parse_macos_application_handle("pid:0");
+        assert_eq!(handle, None, "pid:0 should be rejected");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn parse_macos_handle_rejects_invalid_format() {
+        assert_eq!(parse_macos_application_handle("invalid"), None);
+        assert_eq!(parse_macos_application_handle(""), None);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn parse_macos_handle_rejects_empty_bundle_id() {
+        let handle = parse_macos_application_handle("bundle:   ");
+        assert_eq!(handle, None, "empty bundle identifier should be rejected");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn resolve_macos_handle_extracts_pid_and_window_title() {
+        let (pid, title) = resolve_macos_handle_to_pid_and_title(
+            "pid:42#window:My Document",
+        )
+        .expect("should resolve");
+        assert_eq!(pid, 42);
+        assert_eq!(title, Some("My Document".to_string()));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn resolve_macos_handle_pid_without_window() {
+        let (pid, title) = resolve_macos_handle_to_pid_and_title("pid:42")
+            .expect("should resolve");
+        assert_eq!(pid, 42);
+        assert_eq!(title, None);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn resolve_macos_handle_rejects_zero_pid() {
+        assert_eq!(
+            resolve_macos_handle_to_pid_and_title("pid:0"),
+            None,
+            "pid:0 should be rejected"
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn resolve_macos_handle_rejects_empty_bundle_id() {
+        assert_eq!(
+            resolve_macos_handle_to_pid_and_title("bundle:"),
+            None,
+            "empty bundle identifier should be rejected"
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn resolve_macos_handle_rejects_unknown_prefix() {
+        assert_eq!(
+            resolve_macos_handle_to_pid_and_title("unknown:42"),
+            None,
+            "unknown prefix should be rejected"
+        );
+    }
+}

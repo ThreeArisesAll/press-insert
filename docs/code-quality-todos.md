@@ -249,7 +249,7 @@ impl<T, E: std::fmt::Display> ErrorContext<T> for Result<T, E> {
 
 ---
 
-### [ ] 任务 9：为 shortcut 模块核心文件补充测试
+### [x] 任务 9：为 shortcut 模块核心文件补充测试
 
 **模块**：`src-tauri/src/shortcut/`
 
@@ -269,6 +269,15 @@ shortcut 模块 7 个文件仅 `mod.rs` 有测试 (14.3% 覆盖率)，但 `comma
 3. 为 `foreground.rs` 补充前台应用检测测试
 
 **工作量**：中 (1-2 天)
+
+**完成情况**（2026-06-07）：
+
+- 新增 `foreground.rs` 测试模块（19 个测试）：覆盖 `is_foreground_window_owned_by_app`（标题子串匹配/大小写不敏感/外部窗口排除/无标题无进程/PID 匹配[Windows]/不同 PID[Windows]）、`previous_window_snapshot`（空状态/已存储值）、`update_previous_window_from_observed`（外部窗口存储/应用窗口保留已有/无已有时覆盖）、macOS 句柄解析（`parse_macos_application_handle` bundle/pid/零 pid/无效格式/空 bundle id、`resolve_macos_handle_to_pid_and_title` pid+窗口标题/pid 无窗口/零 pid/空 bundle/未知前缀）
+- 新增 `types.rs` 测试模块（30 个测试）：覆盖 `PasteHotkeyMode::from_setting_value`（None/空/空白默认 Standard、ctrl-shift-v 大小写不敏感、未知值回退 Standard）、`setting_label`/`as_setting_value` 显示与存储字符串、`InsertPart::is_file`（媒体类型 true/文本 false）、`ClipboardWriteMode::uses_file_list_readiness`（仅 FileList 为 true）、`build_insert_success_result`/`build_manual_paste_result` 字段验证、`render_template_text`（变量替换/无变量/缺失变量报错）、`parse_combo_media_part`（有效路径/空白路径过滤/缺失路径报错）、`detect_skippable_file_media_error`（空路径/不存在文件/存在文件返回 None）、`get_insert_flow_thresholds`（文本阈值非零/图像阈值大于文本）、`prepare_insert_part_from_content` URL 类型（URL 解析/模板渲染/缺失 URL 报错）、`prepare_combo_insert_parts` 显式 parts 路径/无内容报错、`FocusAnchorRect`/`CopyPasteResult` 序列化往返
+- 新增 `clipboard_ops.rs` 测试模块（17 个测试）：覆盖 `copy_media_file_to_clipboard_internal` 错误路径（空路径/空白路径/不存在文件）、`copy_image_to_clipboard_with_mode` 错误路径（空路径/空白路径/不存在文件）、`copy_insert_part_to_clipboard_with_mode` 错误路径（空 image/video/audio 路径、不存在 video/audio 文件）、`preferred_clipboard_write_mode`（文本/图像/视频音频策略）、`is_text_clipboard_ready` 空文本返回 false、`canonicalize_clipboard_file_path`（空路径/空白路径/不存在路径/已存在文件解析）
+- 注：`commands.rs` 中的 `copy_and_paste_content` 和 `combo_perform_insert` 为 `#[tauri::command]` 函数，依赖 `AppHandle` 和 `State`，无法直接单元测试，已通过测试其调用的全部底层辅助函数实现等效覆盖；`paste.rs` 的 `simulate_paste_internal` 依赖 OS 键盘模拟，无法在单元测试中验证，已通过 `PasteHotkeyMode` 枚举测试覆盖策略选择逻辑
+- 全部 643 个 Rust 测试通过（从 577 增至 643，新增 66 个 shortcut 模块测试），零回归
+- `cargo check --lib` 0 错误 0 警告
 
 ---
 

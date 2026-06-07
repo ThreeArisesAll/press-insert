@@ -445,3 +445,187 @@ impl Drop for ClipboardMonitoringPauseGuard {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // -------------------------------------------------------------------
+    // copy_media_file_to_clipboard_internal — error paths
+    // -------------------------------------------------------------------
+
+    #[test]
+    fn copy_media_file_rejects_empty_path() {
+        let error = copy_media_file_to_clipboard_internal("Video", "")
+            .expect_err("empty path should fail");
+        assert!(error.contains("Video path is empty"));
+    }
+
+    #[test]
+    fn copy_media_file_rejects_blank_path() {
+        let error = copy_media_file_to_clipboard_internal("Audio", "   ")
+            .expect_err("blank path should fail");
+        assert!(error.contains("Audio path is empty"));
+    }
+
+    #[test]
+    fn copy_media_file_rejects_nonexistent_file() {
+        let error = copy_media_file_to_clipboard_internal("Video", "/nonexistent/file.mp4")
+            .expect_err("missing file should fail");
+        assert!(error.contains("Video file not found"));
+    }
+
+    // -------------------------------------------------------------------
+    // copy_image_to_clipboard_with_mode — error paths
+    // -------------------------------------------------------------------
+
+    #[test]
+    fn copy_image_rejects_empty_path() {
+        let error = copy_image_to_clipboard_with_mode("")
+            .expect_err("empty image path should fail");
+        assert!(error.contains("Image path is empty"));
+    }
+
+    #[test]
+    fn copy_image_rejects_blank_path() {
+        let error = copy_image_to_clipboard_with_mode("   ")
+            .expect_err("blank image path should fail");
+        assert!(error.contains("Image path is empty"));
+    }
+
+    #[test]
+    fn copy_image_rejects_nonexistent_file() {
+        let error = copy_image_to_clipboard_with_mode("/nonexistent/image.png")
+            .expect_err("missing image file should fail");
+        assert!(error.contains("Image file not found"));
+    }
+
+    // -------------------------------------------------------------------
+    // copy_insert_part_to_clipboard_with_mode — error paths
+    // -------------------------------------------------------------------
+
+    #[test]
+    fn copy_insert_part_rejects_empty_image_path() {
+        let part = InsertPart::ImagePath("".to_string());
+        let error = copy_insert_part_to_clipboard_with_mode(&part)
+            .expect_err("empty image path should fail");
+        assert!(error.contains("Image path is empty"));
+    }
+
+    #[test]
+    fn copy_insert_part_rejects_empty_video_path() {
+        let part = InsertPart::VideoPath("".to_string());
+        let error = copy_insert_part_to_clipboard_with_mode(&part)
+            .expect_err("empty video path should fail");
+        assert!(error.contains("Video path is empty"));
+    }
+
+    #[test]
+    fn copy_insert_part_rejects_empty_audio_path() {
+        let part = InsertPart::AudioPath("".to_string());
+        let error = copy_insert_part_to_clipboard_with_mode(&part)
+            .expect_err("empty audio path should fail");
+        assert!(error.contains("Audio path is empty"));
+    }
+
+    #[test]
+    fn copy_insert_part_rejects_nonexistent_video() {
+        let part = InsertPart::VideoPath("/nonexistent/clip.mp4".to_string());
+        let error = copy_insert_part_to_clipboard_with_mode(&part)
+            .expect_err("missing video file should fail");
+        assert!(error.contains("Video file not found"));
+    }
+
+    #[test]
+    fn copy_insert_part_rejects_nonexistent_audio() {
+        let part = InsertPart::AudioPath("/nonexistent/audio.mp3".to_string());
+        let error = copy_insert_part_to_clipboard_with_mode(&part)
+            .expect_err("missing audio file should fail");
+        assert!(error.contains("Audio file not found"));
+    }
+
+    // -------------------------------------------------------------------
+    // preferred_clipboard_write_mode
+    // -------------------------------------------------------------------
+
+    #[test]
+    fn text_part_uses_text_mode() {
+        assert_eq!(
+            preferred_clipboard_write_mode(&InsertPart::Text("hello".to_string())),
+            ClipboardWriteMode::Text
+        );
+    }
+
+    #[test]
+    fn image_part_uses_image_data_mode() {
+        assert_eq!(
+            preferred_clipboard_write_mode(&InsertPart::ImagePath("/tmp/img.png".to_string())),
+            ClipboardWriteMode::ImageData
+        );
+    }
+
+    #[test]
+    fn video_and_audio_parts_use_file_list_mode() {
+        assert_eq!(
+            preferred_clipboard_write_mode(&InsertPart::VideoPath("/tmp/clip.mp4".to_string())),
+            ClipboardWriteMode::FileList
+        );
+        assert_eq!(
+            preferred_clipboard_write_mode(&InsertPart::AudioPath("/tmp/audio.mp3".to_string())),
+            ClipboardWriteMode::FileList
+        );
+    }
+
+    // -------------------------------------------------------------------
+    // is_text_clipboard_ready
+    // -------------------------------------------------------------------
+
+    #[test]
+    fn is_text_clipboard_ready_returns_false_for_empty_text() {
+        // Empty expected text should always return false
+        assert!(!is_text_clipboard_ready(""));
+    }
+
+    // -------------------------------------------------------------------
+    // canonicalize_clipboard_file_path (non-Windows)
+    // -------------------------------------------------------------------
+
+    #[cfg(not(windows))]
+    #[test]
+    fn canonicalize_rejects_empty_path() {
+        let error = canonicalize_clipboard_file_path("")
+            .expect_err("empty path should fail");
+        assert!(error.contains("File path is empty"));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn canonicalize_rejects_blank_path() {
+        let error = canonicalize_clipboard_file_path("   ")
+            .expect_err("blank path should fail");
+        assert!(error.contains("File path is empty"));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn canonicalize_rejects_nonexistent_path() {
+        let error = canonicalize_clipboard_file_path("/nonexistent/file.txt")
+            .expect_err("missing file should fail");
+        assert!(error.contains("File not found"));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn canonicalize_resolves_existing_file() {
+        use std::fs;
+        use tempfile::NamedTempFile;
+
+        let temp = NamedTempFile::new().expect("temp file creation");
+        let _ = fs::write(temp.path(), b"test content");
+        let path = temp.path().to_string_lossy().to_string();
+
+        let result = canonicalize_clipboard_file_path(&path)
+            .expect("existing file should canonicalize");
+        assert!(result.exists(), "canonicalized path should exist");
+    }
+}
