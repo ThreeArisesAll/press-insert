@@ -1,7 +1,7 @@
 import { useCallback, useRef } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
 import { useNotificationStore } from "../store";
-import { useAppStore } from "../store/useAppStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import { useComboStore } from "../store/useComboStore";
 import { useContentUiStore } from "../store";
 
@@ -25,7 +25,7 @@ const isInsideDropdown = (): boolean => {
 };
 
 const shouldPassthroughEsc = (): boolean => {
-  if (useAppStore.getState().isLocateMode) {
+  if (useInputModeStore.getState().isLocateMode) {
     return true;
   }
   if (useComboStore.getState().comboState !== "normal") {

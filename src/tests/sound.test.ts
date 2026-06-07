@@ -2,11 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { getOrCreateAudio, playSound } from "../utils/sound";
 
 // ---------------------------------------------------------------------------
-// Helpers to control useAppStore state from tests.
+// Helpers to control useUiPreferencesStore state from tests.
 // ---------------------------------------------------------------------------
 let mockSoundEnabled = true;
 
-vi.mock("../store/useAppStore", () => ({ useAppStore: { getState: () => ({ soundEnabled: mockSoundEnabled }) } }));
+vi.mock("../store/useUiPreferencesStore", () => ({
+  useUiPreferencesStore: { getState: () => ({ soundEnabled: mockSoundEnabled }) },
+}));
 
 // ---------------------------------------------------------------------------
 // Mock Audio in happy-dom (not supported natively).

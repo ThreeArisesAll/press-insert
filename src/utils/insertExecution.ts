@@ -4,7 +4,8 @@ import {
   type ComboInsertPart,
   type CopyPasteResult,
 } from "../api/tauri";
-import { useAppStore } from "../store/useAppStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import type { Content } from "../types";
 import { getMediaPlaceholder, isMediaContent, MEDIA_PLACEHOLDERS } from "./contentType";
 import { joinComboTextParts } from "./comboInsertText";
@@ -63,7 +64,8 @@ export async function executeContentInsert(
   contentId: number,
   options: ExecuteContentInsertOptions = {},
 ): Promise<CopyPasteResult | null> {
-  const content = options.content ?? useAppStore.getState().contents.find((item) => item.id === contentId) ?? null;
+  const content =
+    options.content ?? useContentDataStore.getState().contents.find((item) => item.id === contentId) ?? null;
 
   const templateValues = await resolveTemplateValuesForContent(content);
   if (templateValues === null) {
@@ -80,7 +82,7 @@ export function buildOrderedContentInsertPayload(
   contents: Array<Content | null | undefined>,
   options: { autoAppendSpace?: boolean } = {},
 ): OrderedContentInsertPayload {
-  const autoAppendSpace = options.autoAppendSpace ?? useAppStore.getState().autoAppendComboSpace;
+  const autoAppendSpace = options.autoAppendSpace ?? useUiPreferencesStore.getState().autoAppendComboSpace;
   const parts: ComboInsertPart[] = [];
   const pendingTextParts: string[] = [];
   const contentIds: number[] = [];

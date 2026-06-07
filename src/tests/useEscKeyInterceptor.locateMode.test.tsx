@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act } from "./testUtils";
 import { useEscKeyInterceptor } from "../hooks/useEscKeyInterceptor";
 import { useNotificationStore } from "../store/useNotificationStore";
-import { useAppStore } from "../store/useAppStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import { useComboStore } from "../store/useComboStore";
 import { stopGlobalKeydownDispatch } from "../hooks/useGlobalKeydown";
 
@@ -31,19 +31,19 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
     vi.useFakeTimers();
     globalKeydownHandler = null;
     useNotificationStore.getState().clear();
-    useAppStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ isLocateMode: false });
     useComboStore.getState().resetComboState();
   });
 
   afterEach(() => {
     vi.useRealTimers();
     useNotificationStore.getState().clear();
-    useAppStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ isLocateMode: false });
     useComboStore.getState().resetComboState();
   });
 
   it("does not stop dispatch when in locate mode", () => {
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -58,7 +58,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("stops dispatch when not in locate mode", () => {
-    useAppStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ isLocateMode: false });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -73,7 +73,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("calls onEscIntercepted callback in locate mode", () => {
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
     const onEscIntercepted = vi.fn();
 
     renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
@@ -90,7 +90,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("calls onEscIntercepted callback when not in locate mode", () => {
-    useAppStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ isLocateMode: false });
     const onEscIntercepted = vi.fn();
 
     renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
@@ -105,7 +105,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("does not prevent default when text input is focused in locate mode", () => {
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
 
     const input = document.createElement("input");
     document.body.appendChild(input);
@@ -126,7 +126,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("does not prevent default when textarea is focused in locate mode", () => {
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
 
     const textarea = document.createElement("textarea");
     document.body.appendChild(textarea);
@@ -147,7 +147,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("does not prevent default when contenteditable element is focused in locate mode", () => {
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
 
     const div = document.createElement("div");
     div.contentEditable = "true";
@@ -169,7 +169,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("does not prevent default when inside dropdown in locate mode", () => {
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
 
     const dialog = document.createElement("div");
     dialog.setAttribute("role", "dialog");
@@ -194,7 +194,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("does not intercept when disabled even in locate mode", () => {
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
     const onEscIntercepted = vi.fn();
 
     renderHook(() => useEscKeyInterceptor({ enabled: false, onEscIntercepted }));
@@ -211,7 +211,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("throttles rapid Escape presses in locate mode", () => {
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
     const onEscIntercepted = vi.fn();
 
     renderHook(() => useEscKeyInterceptor({ onEscIntercepted }));
@@ -235,7 +235,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
   });
 
   it("transitions correctly from locate mode to normal mode", () => {
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -250,7 +250,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
 
     vi.advanceTimersByTime(101);
 
-    useAppStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ isLocateMode: false });
 
     const mockEvent2 = createMockEscapeEvent();
 
@@ -273,7 +273,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
 
     vi.advanceTimersByTime(101);
 
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
 
     const event2 = createMockEscapeEvent();
     act(() => {
@@ -283,7 +283,7 @@ describe("useEscKeyInterceptor locate mode passthrough", () => {
 
     vi.advanceTimersByTime(101);
 
-    useAppStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ isLocateMode: false });
 
     const event3 = createMockEscapeEvent();
     act(() => {
@@ -299,14 +299,14 @@ describe("useEscKeyInterceptor combo mode passthrough", () => {
     vi.useFakeTimers();
     globalKeydownHandler = null;
     useNotificationStore.getState().clear();
-    useAppStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ isLocateMode: false });
     useComboStore.getState().resetComboState();
   });
 
   afterEach(() => {
     vi.useRealTimers();
     useNotificationStore.getState().clear();
-    useAppStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ isLocateMode: false });
     useComboStore.getState().resetComboState();
   });
 

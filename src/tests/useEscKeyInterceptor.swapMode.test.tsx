@@ -19,7 +19,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act } from "./testUtils";
 import { useEscKeyInterceptor } from "../hooks/useEscKeyInterceptor";
 import { useNotificationStore } from "../store/useNotificationStore";
-import { useAppStore } from "../store/useAppStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import { useComboStore } from "../store/useComboStore";
 import { useContentUiStore } from "../store/useContentStore";
 import { stopGlobalKeydownDispatch } from "../hooks/useGlobalKeydown";
@@ -49,7 +49,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
     vi.useFakeTimers();
     globalKeydownHandler = null;
     useNotificationStore.getState().clear();
-    useAppStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ isLocateMode: false });
     useComboStore.getState().resetComboState();
     useContentUiStore.setState({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null });
   });
@@ -57,7 +57,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
   afterEach(() => {
     vi.useRealTimers();
     useNotificationStore.getState().clear();
-    useAppStore.setState({ isLocateMode: false });
+    useInputModeStore.setState({ isLocateMode: false });
     useComboStore.getState().resetComboState();
     useContentUiStore.setState({ sharedSwapContentIds: [], sharedSwapSourceLibraryId: null });
   });
@@ -424,7 +424,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
 
   it("does not stop dispatch when both swap mode and locate mode are active", () => {
     useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -456,7 +456,7 @@ describe("useEscKeyInterceptor swap mode passthrough", () => {
 
   it("does not stop dispatch when all three passthrough modes are active", () => {
     useContentUiStore.setState({ sharedSwapContentIds: [1], sharedSwapSourceLibraryId: 5 });
-    useAppStore.setState({ isLocateMode: true });
+    useInputModeStore.setState({ isLocateMode: true });
     useComboStore.getState().activateComboMode();
 
     renderHook(() => useEscKeyInterceptor());

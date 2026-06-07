@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Content } from "../types";
-import { useAppStore } from "../store/useAppStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import {
   buildOrderedContentInsertPayload,
   executeContentInsert,
@@ -47,8 +48,8 @@ function createContent(overrides?: Partial<Content>): Content {
 describe("insertExecution", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAppStore.getState().setAutoAppendComboSpace(true);
-    useAppStore.getState().setContents([]);
+    useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
+    useContentDataStore.getState().setContents([]);
     mockCopyAndPasteContent.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
     mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
     mockResolveTemplateValuesForContent.mockResolvedValue({});
@@ -135,7 +136,7 @@ describe("insertExecution", () => {
 
   it("falls back to app-store lookup for single content execution", async () => {
     const content = createContent({ id: 42, text_value: "Lookup me" });
-    useAppStore.getState().setContents([content]);
+    useContentDataStore.getState().setContents([content]);
 
     await executeContentInsert(42);
 

@@ -12,7 +12,7 @@
 | 优先级         | 任务数 | 完成 | 工作量 | 关键影响                                               |
 | -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
 | 🔴 P0 Critical | 5      | 5    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
-| 🟡 P1 High     | 6      | 1    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
+| 🟡 P1 High     | 6      | 2    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
 | 🔵 P2 Medium   | 6      | 0    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
 
 ---
@@ -136,7 +136,7 @@
 
 ## P1 — High：短期改进
 
-### [ ] 任务 6：迁移 `useAppStore` 门面消费者，逐步废弃 God Store
+### [~] 任务 6：迁移 `useAppStore` 门面消费者，逐步废弃 God Store
 
 - **模块：** `src/store/` + `src/`
 - **代码位置：**
@@ -148,6 +148,16 @@
   2. 每迁移一个消费者，运行全量测试验证无回归
   3. 所有消费者迁移完成后，删除 `useAppStore.ts`
   4. 预计分 3-4 个 PR 完成，每个 PR 迁移 3-4 个消费者
+- **实际实现（第一批）：**
+  - 迁移 4 个生产代码消费者，直接使用子 Store 替代 `useAppStore`：
+    - `src/utils/sound.ts`：`useAppStore.getState().soundEnabled` → `useUiPreferencesStore.getState().soundEnabled`
+    - `src/utils/insertExecution.ts`：`useAppStore.getState().contents` → `useContentDataStore.getState().contents`，`useAppStore.getState().autoAppendComboSpace` → `useUiPreferencesStore.getState().autoAppendComboSpace`
+    - `src/hooks/useEscKeyInterceptor.ts`：`useAppStore.getState().isLocateMode` → `useInputModeStore.getState().isLocateMode`
+    - `src/hooks/useAppInitialization.ts`：`useAppStore(s => s.refreshLicenseLifecycle)` → `useLicenseStore(s => s.refreshLicenseLifecycle)`
+  - 同步更新 3 个测试文件的 store 引用（`sound.test.ts`、`insertExecution.test.ts`、`useEscKeyInterceptor.*.test.tsx`）
+  - 新增 `src/tests/useAppInitialization.test.tsx`（5 个测试用例），覆盖 useAppInitialization 的初始化流程和错误恢复
+  - 全量测试通过：2142 tests passed（+5 新增）
+  - 剩余 23 个生产代码消费者 + 35 个测试文件消费者待迁移
 
 ### [ ] 任务 7：App.tsx 状态提取下沉，消除 God Component
 

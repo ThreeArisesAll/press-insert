@@ -1,4 +1,4 @@
-import { useAppStore } from "../store/useAppStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 
 const audioCache = new Map<string, HTMLAudioElement>();
 
@@ -26,7 +26,7 @@ export function getOrCreateAudio(path: string): HTMLAudioElement {
  * beginning — suitable for rapid key presses.
  */
 export function playSound(path: string): void {
-  if (!useAppStore.getState().soundEnabled) return;
+  if (!useUiPreferencesStore.getState().soundEnabled) return;
   try {
     lastPlayedSoundPath = path;
     const audio = getOrCreateAudio(path);

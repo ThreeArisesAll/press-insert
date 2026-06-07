@@ -7,14 +7,14 @@
  */
 
 import { useEffect, useRef } from "react";
-import { useAppStore } from "../store";
+import { useLicenseStore } from "../store/useLicenseStore";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import { startClipboardMonitoring } from "../api/tauri";
 
 export function useAppInitialization() {
   // Use ref to track initialization state, avoid repeated initialization in React StrictMode
   const isInitializedRef = useRef(false);
-  const refreshLicenseLifecycle = useAppStore((state) => state.refreshLicenseLifecycle);
+  const refreshLicenseLifecycle = useLicenseStore((state) => state.refreshLicenseLifecycle);
 
   useEffect(() => {
     // Avoid repeated initialization (especially in StrictMode)
