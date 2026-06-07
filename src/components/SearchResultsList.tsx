@@ -15,7 +15,13 @@ import {
   resolveMoveTargetContentIds,
 } from "../utils/moveSelection";
 import { updateContentsPositions } from "../api/tauri";
-import { useAppStore, useContentSortMode, useContentDataStore, useModalStore, useNotificationStore } from "../store";
+import {
+  useContentSortMode,
+  useContentDataStore,
+  useModalStore,
+  useNotificationStore,
+  useInputModeStore,
+} from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { useResolvedElement } from "../hooks/useResolvedElement";
 import { resolveStarToggleTargetContentIds } from "../utils/starToggle";
@@ -53,9 +59,8 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 }) => {
   const { t } = useI18n();
   const contentSortMode = useContentSortMode();
-  const inputMode = useAppStore((state) => state.inputMode);
+  const inputMode = useInputModeStore((state) => state.inputMode);
   const updateContent = useContentDataStore((state) => state.updateContent);
-  const updateAppContent = useAppStore((state) => state.updateContent);
   const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
   const selectionScope = useSelectionStore((state) => state.selectionScope);
   const openEditContentModal = useModalStore((state) => state.openEditContentModal);
@@ -229,7 +234,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         };
 
         updateContent(contentId, updates);
-        updateAppContent(contentId, updates);
       },
       onSwapActivate: handleSwapActivate,
       onSwapExecute: handleSwapExecute,
@@ -242,7 +246,6 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       openDeleteContentModal,
       openEditContentModal,
       openMoveContentModal,
-      updateAppContent,
       updateContent,
       t,
     ],

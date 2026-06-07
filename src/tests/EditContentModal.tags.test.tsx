@@ -7,7 +7,6 @@ import type { Content } from "../types";
 
 const closeEditContentModal = vi.fn();
 const updateContent = vi.fn();
-const updateAppContent = vi.fn();
 
 const baseContent: Content = {
   id: 7,
@@ -30,7 +29,7 @@ const modalState = { isEditContentModalOpen: true, closeEditContentModal, editin
 
 const contentStoreState = { contents: [baseContent], updateContent };
 
-const appStoreState = { updateContent: updateAppContent };
+const appStoreState = {};
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
@@ -45,6 +44,8 @@ vi.mock("../store", () => ({
     selector ? selector(appStoreState) : appStoreState,
   ),
 }));
+
+vi.mock("../store/useLicenseStore", () => ({ useIsPro: vi.fn(() => true) }));
 
 describe("EditContentModal tags fallback", () => {
   beforeEach(() => {
@@ -80,10 +81,6 @@ describe("EditContentModal tags fallback", () => {
     expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
     expect(invoke).toHaveBeenCalledWith("set_content_tags", expect.any(Object));
     expect(updateContent).toHaveBeenCalledWith(
-      7,
-      expect.objectContaining({ text_value: "hello updated", tags: ["old"] }),
-    );
-    expect(updateAppContent).toHaveBeenCalledWith(
       7,
       expect.objectContaining({ text_value: "hello updated", tags: ["old"] }),
     );

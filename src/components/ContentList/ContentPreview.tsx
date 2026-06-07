@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
-import { useAppStore } from "../../store/useAppStore";
+import { useContentDataStore } from "../../store/useContentDataStore";
 import { useNotificationStore } from "../../store";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
@@ -278,7 +278,7 @@ export const ContentPreview: React.FC<ContentPreviewProps> = ({ content, isSelec
     setIsRefreshingThumbnail(true);
     try {
       const updated = await invoke<Content>("refresh_url_thumbnail", { contentId: content.id });
-      useAppStore.getState().updateContent(content.id, updated);
+      useContentDataStore.getState().updateContent(content.id, updated);
       setThumbnailRetryKey((k) => k + 1);
       setDisplayThumbnailSrc(thumbnailSrc);
     } catch (error) {

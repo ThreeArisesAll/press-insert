@@ -1,6 +1,9 @@
 import { useEffect, useCallback, useMemo, useRef, useState } from "react";
 import type { Content } from "../types";
-import { useAppStore } from "../store/useAppStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useLibraryStore } from "../store/useLibraryStore";
+import { useInputModeStore } from "../store/useInputModeStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useComboStore, type ComboItem } from "../store/useComboStore";
 import { useModalStore } from "../store/useModalStore";
 import { joinComboTextParts } from "../utils/comboInsertText";
@@ -88,10 +91,10 @@ function buildPreviewTextFromItems(comboItems: ComboItem[], autoAppendSpace: boo
  * @returns Current combo state, selected IDs, preview text, and cancel function.
  */
 export function useComboInsert(callbacks?: ComboInsertCallbacks) {
-  const contents = useAppStore((state) => state.contents);
-  const selectedLibraryId = useAppStore((state) => state.selectedLibraryId);
-  const setInputMode = useAppStore((state) => state.setInputMode);
-  const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
+  const contents = useContentDataStore((state) => state.contents);
+  const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
+  const setInputMode = useInputModeStore((state) => state.setInputMode);
+  const autoAppendComboSpace = useUiPreferencesStore((state) => state.autoAppendComboSpace);
 
   const contentIndex = useMemo(() => {
     return buildContentRapidIdIndex(contents);
@@ -190,7 +193,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       }
 
       const key = e.key;
-      const latestAppInputMode = useAppStore.getState().inputMode as AppInputMode;
+      const latestAppInputMode = useInputModeStore.getState().inputMode as AppInputMode;
       const latestComboState = useComboStore.getState().comboState;
 
       if (shouldHandleActivation(key, latestAppInputMode, latestComboState)) {
@@ -251,7 +254,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       clearIdBuffer();
       isHandlingActionRef.current = false;
 
-      if (useAppStore.getState().inputMode === "combo") {
+      if (useInputModeStore.getState().inputMode === "combo") {
         setInputMode("normal");
       }
     }

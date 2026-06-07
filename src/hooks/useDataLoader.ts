@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { Content } from "../types";
-import { useAppStore, useModalStore, useContentUiStore } from "../store";
+import { useLibraryStore, useModalStore, useContentUiStore, useContentDataStore } from "../store";
 import { setSelectedContentIdInStores } from "../store/selectedContentSync";
 import { getLibraries, getContents, getContentsBulk, type TauriEvent } from "../api/tauri";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
@@ -38,7 +38,8 @@ function mergeLibraryContents(currentContents: Content[], libraryId: number, inc
  * Whether app store already has loaded data.
  */
 function hasStoreData(): boolean {
-  const { libraries, contents } = useAppStore.getState();
+  const libraries = useLibraryStore.getState().libraries;
+  const contents = useContentDataStore.getState().contents;
   return libraries.length > 0 || contents.length > 0;
 }
 
@@ -140,13 +141,12 @@ export function useDataLoader(): UseDataLoaderReturn {
           }
         }
 
-        const appState = useAppStore.getState();
-        const { selectedLibraryId: persistedId } = appState;
+        const persistedId = useLibraryStore.getState().selectedLibraryId;
         const validLibraryId = getValidSelectedLibraryId(libraries, persistedId);
 
-        appState.setLibraries(libraries);
-        appState.setContents(allContents);
-        appState.setSelectedLibraryId(validLibraryId);
+        useLibraryStore.getState().setLibraries(libraries);
+        useContentDataStore.getState().setContents(allContents);
+        useLibraryStore.getState().setSelectedLibraryId(validLibraryId);
 
         globalDataLoaded = true;
         setIsLoading(false);
@@ -174,11 +174,11 @@ export function useDataLoader(): UseDataLoaderReturn {
       }
 
       const { trackNewClipboardContent = false } = options;
-      const currentState = useAppStore.getState();
+      const currentContents = useContentDataStore.getState().contents;
       const requestId = ++reloadRequestIdRef.current;
 
       const oldContentIds = new Set(
-        currentState.contents.filter((content) => content.library_id === libraryId).map((content) => content.id),
+        currentContents.filter((content) => content.library_id === libraryId).map((content) => content.id),
       );
 
       try {
@@ -188,12 +188,12 @@ export function useDataLoader(): UseDataLoaderReturn {
           return;
         }
 
-        const latestState = useAppStore.getState();
-        const newContents = mergeLibraryContents(latestState.contents, libraryId, contents);
+        const latestContents = useContentDataStore.getState().contents;
+        const newContents = mergeLibraryContents(latestContents, libraryId, contents);
 
-        latestState.setContents(newContents);
+        useContentDataStore.getState().setContents(newContents);
 
-        if (trackNewClipboardContent && latestState.selectedLibraryId === libraryId) {
+        if (trackNewClipboardContent && useLibraryStore.getState().selectedLibraryId === libraryId) {
           const newContent = contents.find((content) => !oldContentIds.has(content.id));
           if (newContent) {
             useContentUiStore.getState().setLastAddedContentId(newContent.id);
@@ -217,7 +217,8 @@ export function useDataLoader(): UseDataLoaderReturn {
       return;
     }
 
-    const { libraries, selectedLibraryId } = useAppStore.getState();
+    const libraries = useLibraryStore.getState().libraries;
+    const selectedLibraryId = useLibraryStore.getState().selectedLibraryId;
     const clipboardLibrary = libraries.find((library) => library.library_type === LIBRARY_TYPE_CLIPBOARD);
 
     if (!clipboardLibrary) {
@@ -297,7 +298,7 @@ export function useDataLoader(): UseDataLoaderReturn {
   }, [reloadClipboardLibrary]);
 
   // Listen for library switching, lazy load content
-  const selectedLibraryId = useAppStore((state) => state.selectedLibraryId);
+  const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
 
   useEffect(() => {
     const currentId = selectedLibraryId;
@@ -306,8 +307,7 @@ export function useDataLoader(): UseDataLoaderReturn {
       return;
     }
 
-    const state = useAppStore.getState();
-    const hasContents = state.contents.some((content) => content.library_id === currentId);
+    const hasContents = useContentDataStore.getState().contents.some((content) => content.library_id === currentId);
 
     if (hasContents) {
       return;
@@ -317,14 +317,14 @@ export function useDataLoader(): UseDataLoaderReturn {
       const requestId = ++librarySwitchRequestIdRef.current;
       getContents(currentId)
         .then((contents) => {
-          const latestSelectedLibraryId = useAppStore.getState().selectedLibraryId;
+          const latestSelectedLibraryId = useLibraryStore.getState().selectedLibraryId;
           if (requestId !== librarySwitchRequestIdRef.current || latestSelectedLibraryId !== currentId) {
             return;
           }
 
-          const latestState = useAppStore.getState();
-          const mergedContents = mergeLibraryContents(latestState.contents, currentId, contents);
-          latestState.setContents(mergedContents);
+          const latestContents = useContentDataStore.getState().contents;
+          const mergedContents = mergeLibraryContents(latestContents, currentId, contents);
+          useContentDataStore.getState().setContents(mergedContents);
         })
         .catch((err) => {
           console.error(`[useDataLoader] Failed to load contents for library ${currentId}:`, err);

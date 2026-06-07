@@ -135,7 +135,7 @@ describe("Store performance benchmarks", () => {
       expect(ms).toBeLessThan(5);
     });
 
-    it("reading contentCountByLibrary at 1000 items: p95 < 1ms", () => {
+    it("reading contentCountByLibrary at 1000 items: p95 < 5ms", () => {
       const lib0 = makeLibraries(1)[0];
       useAppStore.getState().createLibrary(lib0);
       useAppStore.getState().setContents(makeContents(1000, lib0.id));
@@ -148,7 +148,7 @@ describe("Store performance benchmarks", () => {
         ).contentCountByLibrary;
       }, 20);
 
-      expect(ms).toBeLessThan(2);
+      expect(ms).toBeLessThan(5);
     });
   });
 

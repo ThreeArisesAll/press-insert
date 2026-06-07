@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
-import { useIsPro, useAppStore } from "../../store/useAppStore";
+import { useIsPro } from "../../store/useLicenseStore";
+import { useContentDataStore } from "../../store/useContentDataStore";
 import { useNotificationStore } from "../../store";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import type { Content } from "../../types";
@@ -47,7 +48,9 @@ export const RapidIdInlineEditor: React.FC<RapidIdInlineEditorProps> = ({ conten
 
     try {
       const updated = await invoke<Content>("update_content_rapid_id", { input: { id: content.id, rapid_id: parsed } });
-      useAppStore.getState().updateContent(content.id, { rapid_id: updated.rapid_id, updated_at: updated.updated_at });
+      useContentDataStore
+        .getState()
+        .updateContent(content.id, { rapid_id: updated.rapid_id, updated_at: updated.updated_at });
       setIsEditingRapidId(false);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

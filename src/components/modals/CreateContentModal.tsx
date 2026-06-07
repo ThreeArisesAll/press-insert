@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { safeInvoke } from "../../utils/safeInvoke";
-import { useModalStore, useAppStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
+import { useModalStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
 import { setSelectedContentIdInStores } from "../../store/selectedContentSync";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
@@ -211,10 +211,7 @@ export function CreateContentModal(): React.JSX.Element {
 
   const insertContentToStores = useCallback((newContent: Content) => {
     const contentDataState = useContentDataStore.getState();
-    const appStoreState = useAppStore.getState();
-
     contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, newContent));
-    appStoreState.setContents(insertContentWithPositionShift(appStoreState.contents, newContent));
   }, []);
 
   const handleSubmit = useCallback(async () => {
@@ -281,9 +278,7 @@ export function CreateContentModal(): React.JSX.Element {
       try {
         const refreshedContents = await getContents(selectedLibraryId);
         const contentDataState = useContentDataStore.getState();
-        const appStoreState = useAppStore.getState();
         contentDataState.setContents(mergeRefreshedLibrariesContents(contentDataState.contents, refreshedContents));
-        appStoreState.setContents(mergeRefreshedLibrariesContents(appStoreState.contents, refreshedContents));
       } catch (refreshError) {
         console.error("Failed to refresh library after content creation:", refreshError);
         insertContentToStores(contentWithTags);

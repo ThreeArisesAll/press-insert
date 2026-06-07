@@ -7,7 +7,6 @@ import type { Content } from "../types";
 
 const closeEditContentModal = vi.fn();
 const updateContent = vi.fn();
-const updateAppContent = vi.fn();
 
 const baseContent: Content = {
   id: 7,
@@ -30,7 +29,8 @@ const modalState = { isEditContentModalOpen: true, closeEditContentModal, editin
 
 const contentStoreState = { contents: [baseContent], updateContent };
 
-const appStoreState = { updateContent: updateAppContent, isPro: true };
+const appStoreState = {};
+const licenseStoreState = { isPro: true };
 
 const mockIsTauriEnvironment = vi.hoisted(() => vi.fn(() => true));
 
@@ -48,6 +48,8 @@ vi.mock("../store", () => ({
   ),
   useNotificationStore: { getState: () => ({ enqueue: vi.fn() }) },
 }));
+
+vi.mock("../store/useLicenseStore", () => ({ useIsPro: vi.fn(() => licenseStoreState.isPro) }));
 
 vi.mock("../api/tauri", () => ({ setContentTags: vi.fn(async () => ({ content: baseContent, truncated_tags: [] })) }));
 
@@ -79,15 +81,15 @@ describe("EditContentModal Rapid ID field", () => {
   });
 
   it("shows read-only Rapid ID for non-premium users", () => {
-    appStoreState.isPro = false;
+    licenseStoreState.isPro = false;
     render(<EditContentModal />);
     expect(screen.queryByPlaceholderText("Enter Rapid ID")).toBeFalsy();
     expect(screen.getByText("7")).toBeTruthy();
-    appStoreState.isPro = true;
+    licenseStoreState.isPro = true;
   });
 
   it("does not call update_content_rapid_id on save when non-premium", async () => {
-    appStoreState.isPro = false;
+    licenseStoreState.isPro = false;
     render(<EditContentModal />);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -95,7 +97,7 @@ describe("EditContentModal Rapid ID field", () => {
       expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
     });
     expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
-    appStoreState.isPro = true;
+    licenseStoreState.isPro = true;
   });
 
   it("calls update_content_rapid_id on save when Rapid ID changed", async () => {
@@ -470,7 +472,7 @@ describe("EditContentModal Rapid ID field", () => {
   });
 
   it("shows Pro feature toast when non-premium user clicks Rapid ID span", async () => {
-    appStoreState.isPro = false;
+    licenseStoreState.isPro = false;
     const mockEnqueue = vi.fn();
     const { useNotificationStore } = await import("../store");
     vi.spyOn(useNotificationStore, "getState").mockReturnValue({ enqueue: mockEnqueue } as never);
@@ -480,15 +482,15 @@ describe("EditContentModal Rapid ID field", () => {
     fireEvent.click(rapidIdSpan);
 
     expect(mockEnqueue).toHaveBeenCalledWith(expect.objectContaining({ type: "info" }));
-    appStoreState.isPro = true;
+    licenseStoreState.isPro = true;
   });
 
   it("non-premium Rapid ID span has cursor-pointer style", () => {
-    appStoreState.isPro = false;
+    licenseStoreState.isPro = false;
     render(<EditContentModal />);
     const rapidIdSpan = screen.getByText("7");
     expect(rapidIdSpan.className).toContain("cursor-pointer");
-    appStoreState.isPro = true;
+    licenseStoreState.isPro = true;
   });
 
   describe("Enter key behavior", () => {
@@ -612,18 +614,18 @@ describe("EditContentModal Rapid ID field", () => {
         expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
       });
 
-      expect(updateAppContent).toHaveBeenCalledWith(7, expect.objectContaining({ rapid_id: 99 }));
+      expect(updateContent).toHaveBeenCalledWith(7, expect.objectContaining({ rapid_id: 99 }));
     });
 
     it("does not call update_content_rapid_id on save when non-premium in browser mode", async () => {
-      appStoreState.isPro = false;
+      licenseStoreState.isPro = false;
       render(<EditContentModal />);
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
       await waitFor(() => {
         expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
       });
-      appStoreState.isPro = true;
+      licenseStoreState.isPro = true;
     });
   });
 

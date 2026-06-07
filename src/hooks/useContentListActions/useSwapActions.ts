@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Content } from "../../types";
-import { useAppStore } from "../../store/useAppStore";
+import { useContentDataStore } from "../../store/useContentDataStore";
 import { useContentUiStore } from "../../store/useContentStore";
 import { useContentSortMode } from "../../store/useUiPreferencesStore";
 import { useExternalDialogRegistration } from "../useExternalDialogRegistration";
@@ -87,8 +87,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
       // Can't swap/move onto a target that's in the source group
       if (sourceIds.includes(targetContentId)) return;
 
-      const appState = useAppStore.getState();
-      const allContents = appState.contents;
+      const allContents = useContentDataStore.getState().contents;
 
       if (sourceIds.length === 1) {
         // Single item swap: exchange positions
@@ -96,7 +95,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
         if (!swapResult) return;
 
         const currentContents = allContents;
-        appState.setContents(swapResult.updated);
+        useContentDataStore.getState().setContents(swapResult.updated);
         setSwapSourceContentIds([]);
         useContentUiStore.getState().clearSharedSwapContentIds();
 
@@ -121,7 +120,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
           }
         } catch (error) {
           console.error(`Failed to persist content swap from ${scope}:`, error);
-          appState.setContents(currentContents);
+          useContentDataStore.getState().setContents(currentContents);
         }
         return;
       }
@@ -161,7 +160,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
         });
 
         const otherContents = allContents.filter((c) => c.library_id !== libraryId);
-        appState.setContents([...otherContents, ...updatedScopedContents]);
+        useContentDataStore.getState().setContents([...otherContents, ...updatedScopedContents]);
         setSwapSourceContentIds([]);
         useContentUiStore.getState().clearSharedSwapContentIds();
 
@@ -176,7 +175,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
           }
         } catch (error) {
           console.error(`Failed to persist group move from ${scope}:`, error);
-          appState.setContents(allContents);
+          useContentDataStore.getState().setContents(allContents);
         }
       } else {
         // Cross-library mode (SearchResultsList)
@@ -227,7 +226,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
         });
 
         const originalContents = allContents;
-        appState.setContents(updatedContents);
+        useContentDataStore.getState().setContents(updatedContents);
         setSwapSourceContentIds([]);
         useContentUiStore.getState().clearSharedSwapContentIds();
 
@@ -243,7 +242,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
           await persistPositionsByLibrary(libraries);
         } catch (error) {
           console.error(`Failed to persist group move from ${scope}:`, error);
-          appState.setContents(originalContents);
+          useContentDataStore.getState().setContents(originalContents);
         }
       }
     },

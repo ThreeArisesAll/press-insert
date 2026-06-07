@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
 import { Content } from "../../types";
-import { useAppStore } from "../../store/useAppStore";
+import { useContentDataStore } from "../../store/useContentDataStore";
 import { playSound } from "../../utils/sound";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import {
@@ -76,8 +76,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         return;
       }
 
-      const appState = useAppStore.getState();
-      const currentContents = appState.contents;
+      const currentContents = useContentDataStore.getState().contents;
       const currentContentById = new Map(currentContents.map((content) => [content.id, content]));
       const targetContents = targetContentIds
         .map((id) => currentContentById.get(id))
@@ -101,13 +100,13 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         }
 
         try {
-          let refreshedAppContents = useAppStore.getState().contents;
+          let refreshedAppContents = useContentDataStore.getState().contents;
           for (const affectedLibraryId of libraryIds) {
             const { getContents } = await import("../../api/tauri");
             const refreshedContents = await getContents(affectedLibraryId);
             refreshedAppContents = mergeRefreshedLibrariesContents(refreshedAppContents, refreshedContents);
           }
-          useAppStore.getState().setContents(refreshedAppContents);
+          useContentDataStore.getState().setContents(refreshedAppContents);
           return true;
         } catch (refreshError) {
           console.error(`Failed to recover libraries after ${scope} star reorder failure:`, refreshError);
@@ -146,7 +145,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
           }
         }
 
-        appState.setContents(nextContents);
+        useContentDataStore.getState().setContents(nextContents);
         playSound("/sounds/success-3.mp3");
 
         if (changedPositionsByLibrary.size > 0) {
@@ -156,7 +155,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
             console.error(`Failed to persist ${scope} star reorder:`, positionError);
             const recovered = await refreshAffectedLibraries(affectedLibraryIds);
             if (!recovered) {
-              appState.setContents(currentContents);
+              useContentDataStore.getState().setContents(currentContents);
             }
           }
         }
@@ -164,7 +163,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         const successfulLibraryIds = [...new Set(targetContents.map((content) => content.library_id))];
         const recovered = await refreshAffectedLibraries(successfulLibraryIds);
         if (!recovered) {
-          appState.setContents(currentContents);
+          useContentDataStore.getState().setContents(currentContents);
         }
         console.error(`Failed to toggle star from ${scope}:`, error);
       } finally {

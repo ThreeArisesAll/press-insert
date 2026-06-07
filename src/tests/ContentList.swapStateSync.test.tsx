@@ -22,15 +22,21 @@ let mockSharedSwapContentIds: number[] = [];
 const mockState = vi.hoisted(() => {
   const scrollToRowMock = vi.fn();
 
-  const contentDataStoreState = { selectedContentId: null as number | null, updateContent: vi.fn() };
+  const inputModeStoreState = { inputMode: "normal" as const };
+
+  const contentDataStoreState = {
+    selectedContentId: null as number | null,
+    focusContentId: null as number | null,
+    setFocusContentId: vi.fn(),
+    updateContent: vi.fn(),
+    setContents: vi.fn(),
+  };
 
   const contentUiStoreState = {
     lastAddedContentId: null as number | null,
     clearLastAddedContentId: vi.fn(),
     setLastAddedContentId: vi.fn(),
   };
-
-  const appStoreState = { inputMode: "normal" as const, updateContent: vi.fn() };
 
   const modalStoreState = {
     openEditContentModal: vi.fn(),
@@ -50,7 +56,7 @@ const mockState = vi.hoisted(() => {
     scrollToRowMock,
     contentDataStoreState,
     contentUiStoreState,
-    appStoreState,
+    inputModeStoreState,
     modalStoreState,
     selectionStoreState,
     stopGlobalKeydownDispatch: vi.fn(),
@@ -67,11 +73,14 @@ vi.mock("../hooks/useGlobalKeydown", () => ({
 vi.mock("../api/tauri", () => ({ createContent: vi.fn(), getContents: vi.fn(), updateContentsPositions: vi.fn() }));
 
 vi.mock("../store", () => ({
-  useContentDataStore: vi.fn((selector?: (state: typeof mockState.contentDataStoreState) => unknown) =>
-    selector ? selector(mockState.contentDataStoreState) : mockState.contentDataStoreState,
+  useContentDataStore: Object.assign(
+    vi.fn((selector?: (state: typeof mockState.contentDataStoreState) => unknown) =>
+      selector ? selector(mockState.contentDataStoreState) : mockState.contentDataStoreState,
+    ),
+    { getState: () => mockState.contentDataStoreState },
   ),
-  useAppStore: vi.fn((selector?: (state: typeof mockState.appStoreState) => unknown) =>
-    selector ? selector(mockState.appStoreState) : mockState.appStoreState,
+  useInputModeStore: vi.fn((selector?: (state: typeof mockState.inputModeStoreState) => unknown) =>
+    selector ? selector(mockState.inputModeStoreState) : mockState.inputModeStoreState,
   ),
   useContentSortMode: () => "manual",
   useContentSortDirection: () => "asc",

@@ -15,7 +15,6 @@ vi.mock("../utils/sound", () => ({ playSound: mockPlaySound, getLastPlayedSoundP
 
 const closeEditContentModal = vi.fn();
 const updateContent = vi.fn();
-const updateAppContent = vi.fn();
 
 const baseContent: Content = {
   id: 7,
@@ -38,7 +37,7 @@ const modalState = { isEditContentModalOpen: true, closeEditContentModal, editin
 
 const contentStoreState = { contents: [baseContent], updateContent };
 
-const appStoreState = { updateContent: updateAppContent, isPro: true };
+const appStoreState = {};
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
@@ -54,6 +53,8 @@ vi.mock("../store", () => ({
   ),
   useNotificationStore: { getState: () => ({ enqueue: vi.fn() }) },
 }));
+
+vi.mock("../store/useLicenseStore", () => ({ useIsPro: vi.fn(() => true) }));
 
 vi.mock("../api/tauri", () => ({ setContentTags: vi.fn(async () => ({ content: baseContent, truncated_tags: [] })) }));
 

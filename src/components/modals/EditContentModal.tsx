@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { safeInvoke } from "../../utils/safeInvoke";
-import { useModalStore, useAppStore, useNotificationStore, useContentDataStore } from "../../store";
+import { useModalStore, useNotificationStore, useContentDataStore } from "../../store";
+import { useIsPro } from "../../store/useLicenseStore";
 import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, GlobeIcon, Refresh } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
@@ -147,7 +148,7 @@ export function EditContentModal(): React.JSX.Element | null {
   const { isEditContentModalOpen, closeEditContentModal, editingContentId } = useModalStore();
   const contents = useContentDataStore((s) => s.contents);
   const updateContent = useContentDataStore((s) => s.updateContent);
-  const updateAppContent = useAppStore((state) => state.updateContent);
+  const isPro = useIsPro();
   const isDesktopApp = isTauriEnvironment();
 
   const editContentTypeLabels: Record<string, string> = {
@@ -162,7 +163,6 @@ export function EditContentModal(): React.JSX.Element | null {
   const [thumbnailPath, setThumbnailPath] = useState<string>("");
   const [isFetchingThumbnail, setIsFetchingThumbnail] = useState(false);
   const MAX_RAPID_ID = 9007199254740991;
-  const isPro = useAppStore((state) => state.isPro);
   const rapidIdInputRef = useRef<HTMLInputElement>(null);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
 
@@ -433,7 +433,6 @@ export function EditContentModal(): React.JSX.Element | null {
       };
 
       updateContent(editingContentId, updates);
-      updateAppContent(editingContentId, updates);
       playSound("/sounds/success-3.mp3");
       handleClose();
     } catch (error) {
@@ -457,7 +456,6 @@ export function EditContentModal(): React.JSX.Element | null {
     urlValue,
     thumbnailPath,
     updateContent,
-    updateAppContent,
     handleClose,
     isDesktopApp,
     rapidIdInput,

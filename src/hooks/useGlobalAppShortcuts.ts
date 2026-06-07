@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
-import { useAppStore, useModalStore, useContentDataStore } from "../store";
+import { useModalStore, useContentDataStore, useLibraryStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { clearContentSelectionInStores, selectAllContentInStores } from "../store/selectedContentSync";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
@@ -93,7 +93,7 @@ export function useGlobalAppShortcuts({
       // Cmd/Ctrl + N → new content
       if ((event.metaKey || event.ctrlKey) && !event.shiftKey && normalizedKey === "n") {
         event.preventDefault();
-        const currentSelectedLibraryId = useAppStore.getState().selectedLibraryId;
+        const currentSelectedLibraryId = useLibraryStore.getState().selectedLibraryId;
         if (currentSelectedLibraryId !== null) {
           openCreateContentModal();
         }
@@ -144,11 +144,11 @@ export function useGlobalAppShortcuts({
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
 
-          const state = useAppStore.getState();
-          const selectedId = state.selectedLibraryId;
+          const libraryState = useLibraryStore.getState();
+          const selectedId = libraryState.selectedLibraryId;
           if (selectedId === null) return;
 
-          const selectedLib = state.libraries.find((lib) => lib.id === selectedId);
+          const selectedLib = libraryState.libraries.find((lib) => lib.id === selectedId);
           if (selectedLib?.library_type === "clipboard") return;
 
           if (event.key === "ArrowLeft" && onMoveLibraryLeft) {
@@ -161,9 +161,9 @@ export function useGlobalAppShortcuts({
           event.preventDefault();
           stopGlobalKeydownDispatch(event);
 
-          const state = useAppStore.getState();
-          const stateLibraries = orderLibrariesForDisplay(state.libraries);
-          const currentSelectedId = state.selectedLibraryId;
+          const libraryState = useLibraryStore.getState();
+          const stateLibraries = orderLibrariesForDisplay(libraryState.libraries);
+          const currentSelectedId = libraryState.selectedLibraryId;
 
           if (stateLibraries.length === 0) return;
 
@@ -177,7 +177,7 @@ export function useGlobalAppShortcuts({
             : (currentIndex - 1 + stateLibraries.length) % stateLibraries.length;
 
           const nextLibraryId = stateLibraries[newIndex].id;
-          state.setSelectedLibraryId(nextLibraryId);
+          libraryState.setSelectedLibraryId(nextLibraryId);
           clearContentSelectionInStores();
 
           requestAnimationFrame(() => {

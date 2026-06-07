@@ -11,7 +11,7 @@
  */
 
 import { useCallback } from "react";
-import { useContentDataStore, useAppStore } from "../store";
+import { useContentDataStore, useInputModeStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import type { CopyPasteResult } from "../api/tauri";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
@@ -58,7 +58,7 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
   // Async work is fired-and-forgotten with void to keep event dispatch unblocked.
   const handleKeyDown = useCallback(
     (event: KeyboardEvent): void => {
-      const currentInputMode = useAppStore.getState().inputMode;
+      const currentInputMode = useInputModeStore.getState().inputMode;
 
       // Only handle Enter key in normal mode
       // In combo or assemble mode, let useComboInsert handle it
@@ -80,7 +80,9 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
 
       const { selectedContentIds } = useSelectionStore.getState();
       const orderedSelectedContents = selectedContentIds
-        .map((selectedId) => useAppStore.getState().contents.find((content) => content.id === selectedId) ?? null)
+        .map(
+          (selectedId) => useContentDataStore.getState().contents.find((content) => content.id === selectedId) ?? null,
+        )
         .filter((content): content is NonNullable<typeof content> => Boolean(content));
 
       // Prevent event propagation to stop other handlers

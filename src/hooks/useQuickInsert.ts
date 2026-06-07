@@ -1,5 +1,7 @@
 import { useEffect, useCallback, useMemo, useRef, useState } from "react";
-import { useAppStore } from "../store/useAppStore";
+import { useInputModeStore } from "../store/useInputModeStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useLibraryStore } from "../store/useLibraryStore";
 import { useModalStore } from "../store/useModalStore";
 import { useNotificationStore } from "../store/useNotificationStore";
 import { setSelectedContentIdInStores } from "../store/selectedContentSync";
@@ -71,13 +73,13 @@ const ENTER_KEY = "Enter";
  * @returns Current locate state, input buffer, matched content, and cancel function.
  */
 export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsertResult {
-  const inputBuffer = useAppStore((state) => state.inputBuffer);
-  const contents = useAppStore((state) => state.contents);
-  const selectedLibraryId = useAppStore((state) => state.selectedLibraryId);
-  const isLocateMode = useAppStore((state) => state.isLocateMode);
-  const setInputMode = useAppStore((state) => state.setInputMode);
-  const setInputBuffer = useAppStore((state) => state.setInputBuffer);
-  const setIsLocateMode = useAppStore((state) => state.setIsLocateMode);
+  const inputBuffer = useInputModeStore((state) => state.inputBuffer);
+  const contents = useContentDataStore((state) => state.contents);
+  const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
+  const isLocateMode = useInputModeStore((state) => state.isLocateMode);
+  const setInputMode = useInputModeStore((state) => state.setInputMode);
+  const setInputBuffer = useInputModeStore((state) => state.setInputBuffer);
+  const setIsLocateMode = useInputModeStore((state) => state.setIsLocateMode);
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
 
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -94,7 +96,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   }, [contents]);
   const contentIndexRef = useRef(contentIndex);
   const getLocateBuffer = useCallback((): string => {
-    return useAppStore.getState().inputBuffer;
+    return useInputModeStore.getState().inputBuffer;
   }, []);
   const setLocateBuffer = useCallback(
     (nextBuffer: string): void => {
@@ -174,7 +176,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
       isLocatingRef.current = true;
 
-      const latestContents = useAppStore.getState().contents;
+      const latestContents = useContentDataStore.getState().contents;
       const currentBuffer = idBuffer.getValue();
 
       try {
@@ -259,7 +261,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   performLocateRef.current = performLocate;
 
   const cancel = useCallback(() => {
-    if (useAppStore.getState().isLocateMode) {
+    if (useInputModeStore.getState().isLocateMode) {
       resetLocateState();
       callbacksRef.current?.onCancelled?.();
     }
@@ -276,27 +278,27 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
 
       const key = e.key;
-      const latestInputMode = useAppStore.getState().inputMode;
+      const latestInputMode = useInputModeStore.getState().inputMode;
 
       if (isDigitKey(key)) {
         if (latestInputMode === "combo") {
           return;
         }
 
-        if (!useAppStore.getState().isLocateMode && latestInputMode !== "normal") {
+        if (!useInputModeStore.getState().isLocateMode && latestInputMode !== "normal") {
           return;
         }
 
         e.preventDefault();
         e.stopPropagation();
 
-        if (!useAppStore.getState().isLocateMode) {
+        if (!useInputModeStore.getState().isLocateMode) {
           setIsLocateMode(true);
           setInputMode("locate");
         }
 
         const digit = DIGIT_KEY_MAP[key];
-        const shouldReplaceBuffer = useAppStore.getState().isLocateMode && locateStateRef.current === "not-found";
+        const shouldReplaceBuffer = useInputModeStore.getState().isLocateMode && locateStateRef.current === "not-found";
         const newBuffer = idBuffer.appendDigit(digit, { replace: shouldReplaceBuffer });
         setInputtingState(newBuffer);
         startDebounceTimer();
@@ -304,7 +306,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
 
       if (ARROW_KEYS.includes(key)) {
-        if (useAppStore.getState().isLocateMode) {
+        if (useInputModeStore.getState().isLocateMode) {
           e.preventDefault();
           stopGlobalKeydownDispatch(e);
         }
@@ -312,7 +314,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       }
 
       if (CANCEL_KEYS.includes(key)) {
-        if (useAppStore.getState().isLocateMode) {
+        if (useInputModeStore.getState().isLocateMode) {
           e.preventDefault();
           playSound("/sounds/cancel-2.mp3");
           cancel();
@@ -321,7 +323,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         return;
       }
 
-      if (key === BACKSPACE_KEY && useAppStore.getState().isLocateMode) {
+      if (key === BACKSPACE_KEY && useInputModeStore.getState().isLocateMode) {
         e.preventDefault();
         const currentBuffer = idBuffer.getValue();
 
@@ -335,7 +337,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         return;
       }
 
-      if (key === ENTER_KEY && useAppStore.getState().isLocateMode) {
+      if (key === ENTER_KEY && useInputModeStore.getState().isLocateMode) {
         e.preventDefault();
         if (isLocatingRef.current) {
           return;
@@ -354,8 +356,8 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     }
 
     lastLibraryIdRef.current = selectedLibraryId;
-    const latestState = useAppStore.getState();
-    if (latestState.isLocateMode || idBuffer.hasValue() || latestState.inputMode === "locate") {
+    const inputModeState = useInputModeStore.getState();
+    if (inputModeState.isLocateMode || idBuffer.hasValue() || inputModeState.inputMode === "locate") {
       resetLocateState();
     }
   }, [idBuffer, selectedLibraryId, resetLocateState]);
