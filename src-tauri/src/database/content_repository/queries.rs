@@ -4,6 +4,7 @@
 //! without modifying any records.
 
 use crate::database::*;
+use super::CONTENT_SELECT_COLUMNS;
 
 fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
     Ok(Content {
@@ -31,12 +32,12 @@ fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
 
 impl Database {
     pub fn get_contents(&self, library_id: i64) -> SqliteResult<Vec<Content>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {CONTENT_SELECT_COLUMNS}
              FROM contents
              WHERE library_id = ?1
-             ORDER BY position ASC, id ASC",
-        )?;
+             ORDER BY position ASC, id ASC"
+        ))?;
 
         let contents = stmt.query_map(params![library_id], |row| row_to_content(row))?;
 
@@ -77,7 +78,7 @@ impl Database {
 
         let placeholders = vec!["?"; library_ids.len()].join(", ");
         let sql = format!(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
+            "SELECT {CONTENT_SELECT_COLUMNS}
              FROM contents
              WHERE library_id IN ({})
              ORDER BY library_id ASC, position ASC, id ASC",
@@ -99,7 +100,7 @@ impl Database {
 
         let placeholders = vec!["?"; rapid_ids.len()].join(", ");
         let sql = format!(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
+            "SELECT {CONTENT_SELECT_COLUMNS}
              FROM contents
              WHERE rapid_id IN ({})
              ORDER BY rapid_id ASC, id ASC",
@@ -121,12 +122,12 @@ impl Database {
         library_id: i64,
         url_value: &str,
     ) -> SqliteResult<Option<Content>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {CONTENT_SELECT_COLUMNS}
              FROM contents
              WHERE library_id = ?1 AND content_type = ?2 AND url_value = ?3
-             ORDER BY id DESC LIMIT 1",
-        )?;
+             ORDER BY id DESC LIMIT 1"
+        ))?;
         let mut rows = stmt.query(params![library_id, ContentType::Url, url_value])?;
         match rows.next()? {
             Some(row) => Ok(Some(row_to_content(row)?)),
@@ -136,20 +137,19 @@ impl Database {
 
     pub fn get_content(&self, id: i64) -> SqliteResult<Content> {
         self.conn.query_row(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
-             FROM contents WHERE id = ?1",
+            &format!("SELECT {CONTENT_SELECT_COLUMNS} FROM contents WHERE id = ?1"),
             params![id],
             |row| row_to_content(row),
         )
     }
 
     pub fn get_contents_by_library(&self, library_id: i64) -> SqliteResult<Vec<Content>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {CONTENT_SELECT_COLUMNS}
              FROM contents
              WHERE library_id = ?1
-             ORDER BY position",
-        )?;
+             ORDER BY position"
+        ))?;
 
         let contents = stmt.query_map(params![library_id], |row| row_to_content(row))?;
 
