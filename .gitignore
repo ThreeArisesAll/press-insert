@@ -49,13 +49,17 @@
 **/coverage/
 
 # === IDE 与编辑器 ===
+
 **/.idea/
 **/*.iml
 **/*.ipr
 **/*.iws
 **/.devcontainer/
+**/.dbg/
 
 # === AI 工具 ===
+**/.workbuddy/
+**/.cline/
 **/.claude/worktrees/
 **/.serena/
 **/.sisyphus/
@@ -107,3 +111,4 @@
 
 # === 其他 ===
 **/ONBOARDING.md
+**/OVERVIEW.md
