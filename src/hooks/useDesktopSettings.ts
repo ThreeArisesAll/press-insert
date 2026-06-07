@@ -6,7 +6,8 @@ import {
   setSetting as setSettingApi,
 } from "../api/tauri";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
-import { applyThemeToDocument, useAppStore } from "../store";
+import { applyThemeToDocument } from "../store/useUiPreferencesStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import type { PasteHotkeyMode } from "../types";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 
@@ -53,9 +54,9 @@ function normalizeStoredBoolean(value: string | null | undefined, fallbackValue:
 }
 
 export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions): UseDesktopSettingsResult {
-  const autoAppendComboSpace = useAppStore((state) => state.autoAppendComboSpace);
-  const contentItemTooltipEnabled = useAppStore((state) => state.contentItemTooltipEnabled);
-  const setContentItemTooltipEnabled = useAppStore((state) => state.setContentItemTooltipEnabled);
+  const autoAppendComboSpace = useUiPreferencesStore((state) => state.autoAppendComboSpace);
+  const contentItemTooltipEnabled = useUiPreferencesStore((state) => state.contentItemTooltipEnabled);
+  const setContentItemTooltipEnabled = useUiPreferencesStore((state) => state.setContentItemTooltipEnabled);
   const [launchAtStartupEnabled, setLaunchAtStartupEnabled] = useState(() =>
     readStoredBoolean(LAUNCH_AT_STARTUP_CACHE_KEY, false),
   );
@@ -134,7 +135,7 @@ export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions)
     }
 
     let cancelled = false;
-    const fallbackEnabled = useAppStore.getState().contentItemTooltipEnabled;
+    const fallbackEnabled = useUiPreferencesStore.getState().contentItemTooltipEnabled;
 
     void getSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY)
       .then((value) => {
@@ -187,7 +188,7 @@ export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions)
 
   useEffect(() => {
     const handleSettingsSync = () => {
-      const state = useAppStore.getState();
+      const state = useUiPreferencesStore.getState();
       applyThemeToDocument(state.theme);
 
       if (!isTauriEnvironment()) {
@@ -219,7 +220,7 @@ export function useDesktopSettings({ showAppNotice }: UseDesktopSettingsOptions)
 
       void getSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY)
         .then((value) => {
-          const fallbackEnabled = useAppStore.getState().contentItemTooltipEnabled;
+          const fallbackEnabled = useUiPreferencesStore.getState().contentItemTooltipEnabled;
 
           if (value === null) {
             void setSettingApi(CONTENT_ITEM_TOOLTIP_SETTING_KEY, String(fallbackEnabled)).catch((error) => {

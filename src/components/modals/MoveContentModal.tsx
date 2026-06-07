@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useAppStore, useModalStore, useContentDataStore, useLibraryStore } from "../../store";
+import { useModalStore, useContentDataStore, useLibraryStore } from "../../store";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { playSound } from "../../utils/sound";
@@ -20,8 +20,7 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
   const { t } = useI18n();
   const { isMoveContentModalOpen, closeMoveContentModal, movingContentId, movingContentIds } = useModalStore();
   const contents = useContentDataStore((state) => state.contents);
-  const appLibraries = useAppStore((state) => state.libraries);
-  const libraryStoreLibraries = useLibraryStore((state) => state.libraries);
+  const libraries = useLibraryStore((state) => state.libraries);
   const [targetLibraryId, setTargetLibraryId] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -34,7 +33,6 @@ export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveConten
   const [previewAudioSrc, setPreviewAudioSrc] = useState("");
   const [mediaLoadFailed, setMediaLoadFailed] = useState(false);
 
-  const libraries = appLibraries.length > 0 ? appLibraries : libraryStoreLibraries;
   const resolvedMovingContentIds = useMemo(() => {
     if (movingContentIds.length > 0) {
       return movingContentIds;

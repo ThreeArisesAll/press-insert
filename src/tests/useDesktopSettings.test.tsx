@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getAutostartEnabled, getSetting, setAutostartEnabled, setSetting } from "../api/tauri";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { useDesktopSettings } from "../hooks/useDesktopSettings";
-import { useAppStore } from "../store";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 
 vi.mock("../api/tauri", () => ({
   getAutostartEnabled: vi.fn(),
@@ -19,7 +19,7 @@ describe("useDesktopSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useAppStore.setState({ autoAppendComboSpace: true, contentItemTooltipEnabled: false, theme: "system" });
+    useUiPreferencesStore.setState({ autoAppendComboSpace: true, contentItemTooltipEnabled: false, theme: "system" });
 
     vi.mocked(getAutostartEnabled).mockResolvedValue(false);
     vi.mocked(setAutostartEnabled).mockResolvedValue(false);
@@ -49,19 +49,19 @@ describe("useDesktopSettings", () => {
     renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
 
     await waitFor(() => {
-      expect(useAppStore.getState().contentItemTooltipEnabled).toBe(true);
+      expect(useUiPreferencesStore.getState().contentItemTooltipEnabled).toBe(true);
     });
   });
 
   it("seeds desktop settings from the current store when Content Tooltip has no backend value", async () => {
-    useAppStore.setState({ contentItemTooltipEnabled: true });
+    useUiPreferencesStore.setState({ contentItemTooltipEnabled: true });
 
     renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
 
     await waitFor(() => {
       expect(vi.mocked(setSetting)).toHaveBeenCalledWith(CONTENT_ITEM_TOOLTIP_SETTING_KEY, "true");
     });
-    expect(useAppStore.getState().contentItemTooltipEnabled).toBe(true);
+    expect(useUiPreferencesStore.getState().contentItemTooltipEnabled).toBe(true);
   });
 
   it("writes Content Tooltip changes back to desktop settings after initialization", async () => {
@@ -80,13 +80,13 @@ describe("useDesktopSettings", () => {
     renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
 
     await waitFor(() => {
-      expect(useAppStore.getState().contentItemTooltipEnabled).toBe(true);
+      expect(useUiPreferencesStore.getState().contentItemTooltipEnabled).toBe(true);
     });
 
     vi.mocked(setSetting).mockClear();
 
     act(() => {
-      useAppStore.getState().setContentItemTooltipEnabled(false);
+      useUiPreferencesStore.getState().setContentItemTooltipEnabled(false);
     });
 
     await waitFor(() => {
@@ -110,7 +110,7 @@ describe("useDesktopSettings", () => {
     renderHook(() => useDesktopSettings({ showAppNotice: vi.fn() }));
 
     await waitFor(() => {
-      expect(useAppStore.getState().contentItemTooltipEnabled).toBe(false);
+      expect(useUiPreferencesStore.getState().contentItemTooltipEnabled).toBe(false);
     });
 
     vi.mocked(getSetting).mockImplementation(async (key: string) => {
@@ -130,7 +130,7 @@ describe("useDesktopSettings", () => {
     });
 
     await waitFor(() => {
-      expect(useAppStore.getState().contentItemTooltipEnabled).toBe(true);
+      expect(useUiPreferencesStore.getState().contentItemTooltipEnabled).toBe(true);
     });
   });
 });

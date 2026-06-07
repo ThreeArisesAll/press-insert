@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useAppStore } from "../store/useAppStore";
+import { useLibraryStore } from "../store/useLibraryStore";
+import { useContentDataStore } from "../store/useContentDataStore";
 import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
 
 const mockInvoke = vi.fn();
@@ -39,7 +40,8 @@ describe("useLibraryRefresh", () => {
     vi.clearAllMocks();
     localStorage.clear();
 
-    useAppStore.setState({ libraries: [], contents: [], selectedLibraryId: null, selectedContentId: null });
+    useLibraryStore.setState({ libraries: [], selectedLibraryId: null });
+    useContentDataStore.setState({ contents: [] });
   });
 
   describe("syncLibrariesContents", () => {
@@ -65,7 +67,7 @@ describe("useLibraryRefresh", () => {
     });
 
     it("replaces contents for specified libraries while preserving others", async () => {
-      useAppStore.setState({ contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)] });
+      useContentDataStore.setState({ contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)] });
 
       const refreshedContent = createContent(100, 10);
       mockGetContentsBulk.mockResolvedValue([refreshedContent]);
@@ -76,7 +78,7 @@ describe("useLibraryRefresh", () => {
         await result.current.syncLibrariesContents([10]);
       });
 
-      const contents = useAppStore.getState().contents;
+      const contents = useContentDataStore.getState().contents;
       expect(contents.find((c) => c.id === 3)).toBeDefined();
       expect(contents.find((c) => c.id === 100)).toBeDefined();
       expect(contents.find((c) => c.id === 1)).toBeUndefined();
@@ -103,7 +105,7 @@ describe("useLibraryRefresh", () => {
 
   describe("replaceLibraryContents", () => {
     it("replaces all contents for a specific library", async () => {
-      useAppStore.setState({ contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)] });
+      useContentDataStore.setState({ contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)] });
 
       const newContents = [createContent(100, 10), createContent(101, 10)];
       const { result } = renderHook(() => useLibraryRefresh());
@@ -112,13 +114,13 @@ describe("useLibraryRefresh", () => {
         result.current.replaceLibraryContents(10, newContents);
       });
 
-      const contents = useAppStore.getState().contents;
+      const contents = useContentDataStore.getState().contents;
       expect(contents.filter((c) => c.library_id === 10).map((c) => c.id)).toEqual([100, 101]);
       expect(contents.filter((c) => c.library_id === 20).map((c) => c.id)).toEqual([3]);
     });
 
     it("handles replacing contents for a library with no existing contents", async () => {
-      useAppStore.setState({ contents: [createContent(1, 20)] });
+      useContentDataStore.setState({ contents: [createContent(1, 20)] });
 
       const newContents = [createContent(100, 10)];
       const { result } = renderHook(() => useLibraryRefresh());
@@ -127,7 +129,7 @@ describe("useLibraryRefresh", () => {
         result.current.replaceLibraryContents(10, newContents);
       });
 
-      const contents = useAppStore.getState().contents;
+      const contents = useContentDataStore.getState().contents;
       expect(contents.map((c) => c.id)).toEqual([1, 100]);
     });
   });
@@ -149,13 +151,13 @@ describe("useLibraryRefresh", () => {
         await result.current.reloadAllDataAfterImport();
       });
 
-      expect(useAppStore.getState().libraries.map((l) => l.id)).toEqual([10, 20]);
-      expect(useAppStore.getState().contents.map((c) => c.id)).toEqual([1, 2]);
-      expect(useAppStore.getState().selectedLibraryId).toBe(10);
+      expect(useLibraryStore.getState().libraries.map((l) => l.id)).toEqual([10, 20]);
+      expect(useContentDataStore.getState().contents.map((c) => c.id)).toEqual([1, 2]);
+      expect(useLibraryStore.getState().selectedLibraryId).toBe(10);
     });
 
     it("preserves selected library ID when it still exists after reload", async () => {
-      useAppStore.setState({ selectedLibraryId: 20 });
+      useLibraryStore.setState({ selectedLibraryId: 20 });
 
       const libraries = [createLibrary(10, LIBRARY_TYPE_CLIPBOARD), createLibrary(20, "custom")];
       mockInvoke.mockImplementation((command: string) => {
@@ -170,11 +172,11 @@ describe("useLibraryRefresh", () => {
         await result.current.reloadAllDataAfterImport();
       });
 
-      expect(useAppStore.getState().selectedLibraryId).toBe(20);
+      expect(useLibraryStore.getState().selectedLibraryId).toBe(20);
     });
 
     it("falls back to clipboard library when selected library no longer exists", async () => {
-      useAppStore.setState({ selectedLibraryId: 999 });
+      useLibraryStore.setState({ selectedLibraryId: 999 });
 
       const libraries = [createLibrary(10, LIBRARY_TYPE_CLIPBOARD), createLibrary(20, "custom")];
       mockInvoke.mockImplementation((command: string) => {
@@ -189,7 +191,7 @@ describe("useLibraryRefresh", () => {
         await result.current.reloadAllDataAfterImport();
       });
 
-      expect(useAppStore.getState().selectedLibraryId).toBe(10);
+      expect(useLibraryStore.getState().selectedLibraryId).toBe(10);
     });
 
     it("handles API errors gracefully", async () => {

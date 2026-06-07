@@ -89,13 +89,12 @@ describe("MoveContentModal", () => {
     mockModalState.movingContentId = 1;
     mockModalState.movingContentIds = [1];
     mockContentState.contents = [createContent({ id: 1, library_id: 1, text_value: "Text to move" })];
-    mockAppState.libraries = [createLibrary(1, "Library A"), createLibrary(2, "Library B")];
-    mockLibraryState.libraries = [];
+    mockLibraryState.libraries = [createLibrary(1, "Library A"), createLibrary(2, "Library B")];
   });
 
   it("moves content to selected library", async () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockAppState.libraries = [
+    mockLibraryState.libraries = [
       createLibrary(1, "Library A"),
       createLibrary(2, "Library B"),
       createLibrary(3, "Library C"),
@@ -139,7 +138,7 @@ describe("MoveContentModal", () => {
       createContent({ id: 2, rapid_id: 22, library_id: 1, text_value: "Second" }),
       createContent({ id: 3, rapid_id: 33, library_id: 2, text_value: "Third" }),
     ];
-    mockAppState.libraries = [
+    mockLibraryState.libraries = [
       createLibrary(1, "Library A"),
       createLibrary(2, "Library B"),
       createLibrary(3, "Library C"),
@@ -160,7 +159,7 @@ describe("MoveContentModal", () => {
 
   it("shows unavailable state when no other library exists", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockAppState.libraries = [createLibrary(1, "Only Library")];
+    mockLibraryState.libraries = [createLibrary(1, "Only Library")];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
@@ -176,7 +175,7 @@ describe("MoveContentModal", () => {
       createContent({ id: 3, library_id: 2, text_value: "B-2" }),
       createContent({ id: 4, library_id: 3, text_value: "C-1" }),
     ];
-    mockAppState.libraries = [
+    mockLibraryState.libraries = [
       createLibrary(1, "Library A"),
       createLibrary(2, "Library B"),
       createLibrary(3, "Library C"),
@@ -195,7 +194,7 @@ describe("MoveContentModal", () => {
 
   it("shows top and bottom gradient indicators when the target list is scrollable", async () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockAppState.libraries = [
+    mockLibraryState.libraries = [
       createLibrary(1, "Library A"),
       createLibrary(2, "Library B"),
       createLibrary(3, "Library C"),
@@ -358,7 +357,7 @@ describe("MoveContentModal", () => {
   it("does not crash when contents become empty after a move completes", async () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
     mockContentState.contents = [createContent({ id: 1, library_id: 1, text_value: "Move me" })];
-    mockAppState.libraries = [createLibrary(1, "Library A"), createLibrary(2, "Library B")];
+    mockLibraryState.libraries = [createLibrary(1, "Library A"), createLibrary(2, "Library B")];
 
     const { rerender } = render(<MoveContentModal onMoveContent={onMoveContent} />);
 

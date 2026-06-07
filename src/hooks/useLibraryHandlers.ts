@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useAppStore } from "../store/useAppStore";
+import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
 import {
@@ -31,13 +31,13 @@ export function useLibraryHandlers({
   openClearLibraryModal,
   openCreateContentModal,
 }: UseLibraryHandlersOptions) {
-  const setSelectedLibraryId = useAppStore((state) => state.setSelectedLibraryId);
+  const setSelectedLibraryId = useLibraryStore((state) => state.setSelectedLibraryId);
 
   const handleCreateLibrary = useCallback(
     async (name: string) => {
       try {
         const createdLibrary = await createLibraryApi(name, "custom");
-        useAppStore.getState().createLibrary(createdLibrary);
+        useLibraryStore.getState().createLibrary(createdLibrary);
         setSelectedLibraryId(createdLibrary.id);
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
@@ -52,7 +52,9 @@ export function useLibraryHandlers({
     async (id: number, name: string) => {
       try {
         const updatedLibrary = await updateLibraryApi(id, name);
-        useAppStore.getState().updateLibrary(id, { name: updatedLibrary.name, updated_at: updatedLibrary.updated_at });
+        useLibraryStore
+          .getState()
+          .updateLibrary(id, { name: updatedLibrary.name, updated_at: updatedLibrary.updated_at });
       } catch (error) {
         console.error("Failed to rename library:", error);
         const message = error instanceof Error ? error.message : String(error);
@@ -66,7 +68,7 @@ export function useLibraryHandlers({
     async (id: number) => {
       try {
         await deleteLibraryApi(id);
-        useAppStore.getState().deleteLibrary(id);
+        useLibraryStore.getState().deleteLibrary(id);
       } catch (error) {
         console.error("Failed to delete library:", error);
         const message = error instanceof Error ? error.message : String(error);
@@ -78,9 +80,9 @@ export function useLibraryHandlers({
 
   const handleClearLibrarySuccess = useCallback(() => {
     if (selectedLibraryId === null) return;
-    const appState = useAppStore.getState();
-    const remainingContents = appState.contents.filter((content) => content.library_id !== selectedLibraryId);
-    appState.setContents(remainingContents);
+    const contentState = useContentDataStore.getState();
+    const remainingContents = contentState.contents.filter((content) => content.library_id !== selectedLibraryId);
+    contentState.setContents(remainingContents);
   }, [selectedLibraryId]);
 
   const handleMoveContents = useCallback(async (contentIds: number[], toLibraryId: number) => {
@@ -102,8 +104,8 @@ export function useLibraryHandlers({
   const handleMoveLibraryLeft = useCallback(
     async (libraryId: string) => {
       const libraryIdNum = parseInt(libraryId, 10);
-      const appState = useAppStore.getState();
-      const librariesSnapshot = appState.libraries;
+      const libraryState = useLibraryStore.getState();
+      const librariesSnapshot = libraryState.libraries;
 
       const customLibraries = librariesSnapshot
         .filter((lib) => lib.library_type !== "clipboard")
@@ -122,7 +124,7 @@ export function useLibraryHandlers({
           const newIndex = reordered.findIndex((r) => r.id === lib.id);
           return { ...lib, position: newIndex };
         });
-        appState.setLibraries(updatedLibraries);
+        libraryState.setLibraries(updatedLibraries);
       } catch (error) {
         console.error("Failed to reorder libraries:", error);
         const message = error instanceof Error ? error.message : String(error);
@@ -135,8 +137,8 @@ export function useLibraryHandlers({
   const handleMoveLibraryRight = useCallback(
     async (libraryId: string) => {
       const libraryIdNum = parseInt(libraryId, 10);
-      const appState = useAppStore.getState();
-      const librariesSnapshot = appState.libraries;
+      const libraryState = useLibraryStore.getState();
+      const librariesSnapshot = libraryState.libraries;
 
       const customLibraries = librariesSnapshot
         .filter((lib) => lib.library_type !== "clipboard")
@@ -155,7 +157,7 @@ export function useLibraryHandlers({
           const newIndex = reordered.findIndex((r) => r.id === lib.id);
           return { ...lib, position: newIndex };
         });
-        appState.setLibraries(updatedLibraries);
+        libraryState.setLibraries(updatedLibraries);
       } catch (error) {
         console.error("Failed to reorder libraries:", error);
         const message = error instanceof Error ? error.message : String(error);

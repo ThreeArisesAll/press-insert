@@ -167,6 +167,15 @@
   - 同步更新 4 个测试文件的 store mock/引用（`useWindowBehaviorSync.test.tsx`、`useQuickInsertWindow.escape.test.tsx`、`LicenseManager.test.tsx`、`license-lifecycle.test.tsx`）
   - 全量测试通过：2142 tests passed
   - 剩余 19 个生产代码消费者 + 31 个测试文件消费者待迁移
+- **实际实现（第三批）：**
+  - 迁移 4 个生产代码消费者，直接使用子 Store 替代 `useAppStore`：
+    - `src/hooks/useDesktopSettings.ts`：3 个 `useAppStore` selector + 3 个 `getState()` → `useUiPreferencesStore`
+    - `src/hooks/useLibraryRefresh.ts`：2 个 selector + 4 个 `getState()` → `useLibraryStore` + `useContentDataStore`
+    - `src/hooks/useLibraryHandlers.ts`：1 个 selector + 6 个 `getState()` → `useLibraryStore` + `useContentDataStore`
+    - `src/components/modals/MoveContentModal.tsx`：`useAppStore(s => s.libraries)` → `useLibraryStore(s => s.libraries)`，移除冗余的 appLibraries/libraryStoreLibraries 双源合并逻辑
+  - 同步更新 3 个测试文件的 store 引用（`useDesktopSettings.test.tsx`、`useLibraryRefresh.test.tsx`、`MoveContentModal.test.tsx`）
+  - 全量测试通过：2142 tests passed
+  - 剩余 15 个生产代码消费者 + 28 个测试文件消费者待迁移
 
 ### [ ] 任务 7：App.tsx 状态提取下沉，消除 God Component
 
