@@ -1,3 +1,14 @@
+//! Shared state for the AI engine — thread-safe container that tracks running
+//! task cancellations, assigns sequential task IDs, and enforces per-instance
+//! concurrency limits.
+//!
+//! [`AiEngineState`] is the main public type (used as Tauri managed state).
+//! Internally it holds:
+//! * A `HashMap` of cancellation tokens (`Arc<AtomicBool>`) keyed by task ID.
+//! * A `HashMap` of [`InstanceLimiter`]s keyed by instance ID — each limiter
+//!   combines a [`Semaphore`] for concurrent request capping and a
+//!   `next_allowed_at` timestamp for rate-limit retry-after backoff.
+
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;

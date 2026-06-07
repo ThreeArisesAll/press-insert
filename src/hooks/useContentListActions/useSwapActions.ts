@@ -1,3 +1,23 @@
+/**
+ * ## useSwapActions
+ *
+ * Manages swap (reorder) interactions on content lists.
+ *
+ * Supports three movement modes:
+ * * **Single-item swap** — one item is repositioned within its library.
+ * * **Multi-item group move within a library** — selected items move to a new
+ *   position together.
+ * * **Cross-library move** — selected items move from one library to another,
+ *   with positions recalculated in both source and destination libraries.
+ *
+ * Swap mode is activated by clicking a swap button or pressing the swap
+ * keyboard shortcut. While active, clicking a target item executes the move.
+ * Swap state is synced with `sharedSwapContentIds` in the content UI store for
+ * coordination with the quick-insert panel.
+ *
+ * @param input - {@link UseSwapActionsInput}
+ * @returns {@link UseSwapActionsReturn}
+ */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Content } from "../../types";
 import { useContentDataStore } from "../../store/useContentDataStore";

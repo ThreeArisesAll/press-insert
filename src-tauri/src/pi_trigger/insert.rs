@@ -1,3 +1,15 @@
+//! Trigger execution: looks up content by rapid-ID from the database, resolves
+//! template variables (`{{variable_name}}`), builds the final insert payload,
+//! and hands it to the shortcut subsystem for clipboard copy + paste.
+//!
+//! Key functions:
+//! * [`execute_trigger_job`] — main entry point: look up content, resolve
+//!   templates, build parts, execute insert.
+//! * [`join_combo_text_parts`] — merges text fragments with an optional
+//!   auto-append space between them.
+//! * [`derive_direct_insert_target`] — builds a focus target identity from the
+//!   snapshot captured at trigger time.
+
 use std::collections::{HashMap, HashSet};
 use std::thread;
 use std::time::Duration;

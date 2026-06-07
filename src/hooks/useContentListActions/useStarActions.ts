@@ -1,3 +1,23 @@
+/**
+ * ## useStarActions
+ *
+ * Manages star (favorite) toggle with optimistic updates and position
+ * recalculation.
+ *
+ * When the user toggles a star on one or more content items:
+ * 1. Resolves the target content IDs (selected items or single-clicked item).
+ * 2. Orders them by their current visible position.
+ * 3. Optimistically flips `is_starred` and recalculates positions for all
+ *    affected items in each library.
+ * 4. Persists the changes to the backend.
+ * 5. On failure, refreshes the affected libraries to restore consistent state.
+ *
+ * Tracks which IDs are currently being updated (`updatingStarIds`) so the UI
+ * can show a pending state.
+ *
+ * @param input - {@link UseStarActionsInput}
+ * @returns {@link UseStarActionsReturn}
+ */
 import { useCallback, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";

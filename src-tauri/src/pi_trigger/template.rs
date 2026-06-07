@@ -1,3 +1,16 @@
+//! Direct-insert template variable resolution.
+//!
+//! When a trigger expression references template variables
+//! (`*-123 {{name}}`), the backend emits a
+//! [`pi://template_values_requested`](super::types::DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT)
+//! event and **blocks** the insert on an mpsc channel until the frontend
+//! responds with resolved values (or cancels / times out after
+//! 300 seconds).
+//!
+//! [`DirectInsertTemplateState`] is the shared state (behind a Tauri managed
+//! state) that coordinates in-flight requests via an atomic request-ID counter
+//! and a `HashMap` of pending senders.
+
 use std::collections::HashMap;
 use std::sync::{
     atomic::{AtomicU64, Ordering},

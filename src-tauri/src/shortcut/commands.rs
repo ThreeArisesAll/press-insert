@@ -1,3 +1,15 @@
+//! Tauri command handlers for the shortcut (insert) subsystem.
+//!
+//! Exposes the public IPC surface:
+//! * [`register_insert_shortcut`] / [`unregister_insert_shortcut`] — manage the
+//!   global Insert key hotkey.
+//! * [`show_insert_window`] / [`hide_insert_window`] — control the quick-insert
+//!   popup.
+//! * [`copy_and_paste_content`] — copy content to clipboard, paste into the
+//!   foreground app, and restore focus (single-insert flow).
+//! * [`combo_*`] commands — orchestrate the multi-part combo-insert flow
+//!   (write clipboard parts → simulate paste → restore focus).
+
 use crate::insert_session::{
     derive_focus_target, end_main_window_input_flow, ensure_insert_session_available,
     ForegroundWindowInfo, InsertSessionOwner, ShortcutGlobalState,

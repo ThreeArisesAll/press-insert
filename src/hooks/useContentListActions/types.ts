@@ -1,3 +1,8 @@
+/**
+ * Shared type definitions for the useContentListActions hook family.
+ *
+ * @module useContentListActions/types
+ */
 import type { Content } from "../../types";
 import type { NavigationDirection } from "../../components/ContentList/keyboardNavigation";
 

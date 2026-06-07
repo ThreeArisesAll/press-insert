@@ -1,3 +1,20 @@
+//! Shortcut subsystem: handles the end-to-end insert flow triggered by the global
+//! Insert key shortcut (or Ctrl+Alt+I fallback).
+//!
+//! # Architecture
+//!
+//! * [`clipboard_ops`] — low-level clipboard read/write and readiness polling.
+//! * [`commands`] — Tauri command handlers that register shortcuts and orchestrate
+//!   the copy-and-paste workflow.
+//! * [`foreground`] — platform-specific foreground-window tracking and focus
+//!   restoration (Win32 HWND / macOS AXObserver).
+//! * [`insert_flow`] — sequence planner (batching text, skipping unavailable media)
+//!   and the top-level [`execute_insert_sequence`] orchestrator.
+//! * [`paste`] — platform-specific keystroke simulation (Ctrl+V / Ctrl+Shift+V /
+//!   Alt+Tab).
+//! * [`types`] — shared enums, structs, constants, and helper functions used
+//!   across the subsystem.
+
 mod clipboard_ops;
 mod commands;
 mod foreground;

@@ -1,3 +1,22 @@
+/**
+ * ## useKeyboardNavigation
+ *
+ * Registers a global keydown handler (priority 5) for content-list keyboard
+ * navigation. Handles:
+ *
+ * * **Arrow keys** — move selection up/down; with Ctrl/Cmd move library focus.
+ * * **Home / End** — jump to first / last item.
+ * * **PageUp / PageDown** — jump by {@link PAGE_JUMP_SIZE} (10 items).
+ * * **Delete** — delete selected content.
+ * * **Escape** — cancel swap mode if active.
+ *
+ * Works identically in both "content-list" and "search-results" scopes by
+ * delegating to the caller-provided `navigateSelection` and `onSelectResult`
+ * callbacks via the shared {@link handleNavigationKey} pure function.
+ *
+ * @param input - {@link UseKeyboardNavigationInput}
+ * @returns {@link UseKeyboardNavigationReturn}
+ */
 import { useCallback } from "react";
 import { Content } from "../../types";
 import { useModalStore } from "../../store/useModalStore";

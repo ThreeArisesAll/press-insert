@@ -1,3 +1,16 @@
+//! Insert-flow orchestrator — the central conductor that ties clipboard
+//! operations, paste simulation, and focus management into a single
+//! end-to-end sequence.
+//!
+//! The pipeline:
+//! 1. [`plan_insert_sequence`] — pure planning: batch consecutive text parts,
+//!    skip unavailable media.
+//! 2. For each [`InsertStep`] in the plan: copy to clipboard, confirm it's
+//!    ready, paste, apply inter-part delay.
+//! 3. After the last part: restore focus to the previous foreground window.
+//!
+//! The public entry point is [`execute_insert_sequence`].
+
 use crate::insert_session::{
     begin_insert_session, derive_focus_target, end_main_window_input_flow,
     ensure_insert_session_available, set_main_window_visibility, ForegroundWindowInfo,

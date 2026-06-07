@@ -1,3 +1,14 @@
+//! Trigger-pattern parsing from raw keyboard input buffers.
+//!
+//! Given a character buffer (accumulated keystrokes), detects trigger
+//! expressions like `*-123+456` or `=-789` at the rightmost edge, parses
+//! the rapid-ID list, and returns the IDs with the token length consumed.
+//!
+//! * [`extract_trigger_from_buffer`] — the main entry point: find a trigger
+//!   prefix, parse the following expression.
+//! * [`append_buffer_char_with_limit`] — append a character while respecting
+//!   the max buffer length ([`PI_TRIGGER_MAX_BUFFER_LEN`]).
+
 use super::types::{PI_TRIGGER_MAX_BUFFER_LEN, TRIGGER_PREFIXES};
 
 pub(crate) fn extract_trigger_from_buffer(buffer: &str) -> Option<(Vec<i64>, usize)> {

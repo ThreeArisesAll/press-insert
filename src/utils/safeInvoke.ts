@@ -1,3 +1,13 @@
+/**
+ * Safe wrapper around Tauri's `invoke` with standardized error handling.
+ *
+ * Wraps every Tauri IPC call in try/catch and returns a discriminated union
+ * result so callers can handle errors with type-narrowing instead of
+ * try/catch at every call site.
+ *
+ * @module safeInvoke
+ */
+
 import { invoke } from "@tauri-apps/api/core";
 
 export type SafeInvokeSuccess<T> = { ok: true; data: T };

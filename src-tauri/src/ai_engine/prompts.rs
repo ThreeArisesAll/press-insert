@@ -1,3 +1,16 @@
+//! Prompt construction engine — builds system + user prompt pairs for each AI
+//! function type.
+//!
+//! Supported function types and their parameter inputs:
+//! * `"translation"` — [`TranslationParams`] (target languages priority, tone).
+//! * `"writing_improve"` — [`WritingImproveParams`] (tone).
+//! * `"prompt_optimize"` — [`PromptOptimizeParams`] (output format).
+//! * `"tiktok_script"` — [`TikTokScriptParams`] (topic, duration, tone).
+//! * `"x_post"` — [`XPostParams`] (tone, length).
+//!
+//! Each function type has its own [`default_*_system_prompt`] generator.
+//! Custom prompts (from user settings) take precedence when provided.
+
 use crate::ai_engine::types::{
     AiCustomPromptInput, FunctionParams, PromptOptimizeParams, TikTokScriptParams,
     TranslationParams, WritingImproveParams, XPostParams,

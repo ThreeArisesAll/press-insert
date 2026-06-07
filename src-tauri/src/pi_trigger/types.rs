@@ -1,3 +1,17 @@
+//! Shared constants, event names, and status types for the PI trigger system.
+//!
+//! Trigger prefixes:
+//! * `TRIGGER_PREFIX_ASTERISK` = `"*-"` — lookup by rapid-ID.
+//! * `TRIGGER_PREFIX_EQUALS` = `"=-"` — alternate trigger prefix.
+//!
+//! IPC event names (emitted by the backend, consumed by the frontend):
+//! * `pi://template_values_requested` — the trigger expression contains
+//!   `{{variable}}` placeholders; frontend shows a template-fill dialog.
+//! * `pi://insert_success` / `pi://lookup_failed` — outcome feedback.
+//!
+//! [`DirectInsertListenerStatus`] is the public status payload returned by
+//! [`get_direct_insert_listener_status`](super::get_direct_insert_listener_status).
+
 pub const AUTO_APPEND_COMBO_SPACE_SETTING_KEY: &str = "pi_auto_append_combo_space";
 pub const AUTO_APPEND_COMBO_SPACE_DEFAULT: bool = true;
 pub const TRIGGER_PREFIX_ASTERISK: &str = "*-";

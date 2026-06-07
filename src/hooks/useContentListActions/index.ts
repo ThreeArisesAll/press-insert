@@ -1,3 +1,25 @@
+/**
+ * ## useContentListActions
+ *
+ * Composition hook that wires together four sub-hooks to provide the complete
+ * interaction surface for a content list or search-results list:
+ *
+ * * **Star actions** — optimistic star/unstar with position recalculation.
+ * * **Swap actions** — single-item swap and multi-item group move (with
+ *   cross-library support).
+ * * **Keyboard navigation** — arrow keys, Home/End, PageUp/PageDown, Delete,
+ *   Escape-to-cancel-swap.
+ * * **Middle-click insert** — middle-click (mouse button 1) to insert content
+ *   into the foreground app.
+ *
+ * Also provides inline helpers for pruning stale selected IDs and clearing
+ * selection on background click.
+ *
+ * @param config - See {@link ContentListActionsConfig} for the full parameter
+ *   contract.
+ * @returns All handlers and state needed by a content list component.
+ *   See {@link ContentListActionsReturn}.
+ */
 import { useCallback } from "react";
 import { useContentUiStore } from "../../store/useContentStore";
 import { clearContentSelectionInStores, pruneSelectedContentIdsInStores } from "../../store/selectedContentSync";

@@ -1,3 +1,17 @@
+//! HTTP provider abstraction for communicating with AI model APIs.
+//!
+//! Sends chat-completion requests to both Anthropic (`/v1/messages`) and
+//! OpenAI-compatible (`/v1/chat/completions`) endpoints. Handles:
+//! * Request construction — model, max_tokens, temperature, streaming flag.
+//! * Authentication — `x-api-key` (Anthropic) or `Authorization: Bearer`
+//!   (OpenAI).
+//! * Response parsing — streaming delta extraction for both API formats
+//!   ([`extract_openai_delta`] / [`extract_anthropic_delta`]).
+//! * Error classification — [`classify_http_error`] maps status codes and
+//!   response bodies to structured [`AiTaskError`]s; [`parse_retry_after`]
+//!   respects standard `Retry-After` headers.
+//! * HTTP client creation — [`create_http_client`] with configurable timeout.
+
 use crate::ai_engine::types::{AiTaskError, AiTaskProviderConfig};
 use reqwest::{Client, StatusCode};
 use serde_json::{json, Value};

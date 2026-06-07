@@ -1,3 +1,15 @@
+//! macOS (and generic Unix) keyboard-hook implementation using the `rdev`
+//! crate.
+//!
+//! Spawns a background thread that listens for global key events, builds a
+//! character buffer, and detects PI trigger patterns (`*-` / `=-`). When a
+//! trigger is found, it spawns a [`TriggerJob`] for execution.
+//!
+//! The listener supports two modes:
+//! * **Grab** — actively intercepts keys (prevents them from reaching the
+//!   foreground app) while a trigger is being typed.
+//! * **Listen** (passive fallback) — only monitors keys without interception.
+
 use super::insert::execute_trigger_job;
 use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,

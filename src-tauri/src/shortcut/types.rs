@@ -1,3 +1,15 @@
+//! Shared types, enums, constants, and helper functions for the shortcut module.
+//!
+//! Key types:
+//! * [`InsertPart`] — a paste-able content unit (text, image, video, or audio).
+//! * [`FocusAnchorRect`] / [`FocusAnchorContext`] — window-geometry data for
+//!   positioning the quick-insert popup near the cursor.
+//! * [`InsertFlowThresholds`] — timeout and interval constants, split by text
+//!   vs. image flows, for clipboard polling and focus confirmation.
+//! * [`PasteHotkeyMode`] — Standard (Ctrl+V) or Ctrl+Shift+V paste.
+//! * [`CopyPasteResult`] — outcome payload returned to the frontend after a
+//!   copy-and-paste operation.
+
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use tauri::AppHandle;

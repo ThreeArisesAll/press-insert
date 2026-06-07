@@ -1,3 +1,28 @@
+/**
+ * ## useGlobalAppShortcuts
+ *
+ * Registers a single global keydown handler (priority 10) that manages
+ * application-wide keyboard shortcuts. These shortcuts work regardless of
+ * which element has focus (except when a modal is open or a text input is
+ * focused).
+ *
+ * Shortcut map:
+ * | Key              | Action                              |
+ * |------------------|-------------------------------------|
+ * | Escape           | Close license manager / clear selection |
+ * | Cmd/Ctrl+R       | Reload the page                     |
+ * | Cmd/Ctrl+Shift+N | Create a new library                |
+ * | Cmd/Ctrl+N       | Create new content                  |
+ * | Cmd/Ctrl+L       | Toggle libraries menu               |
+ * | Cmd/Ctrl+A       | Select all content                  |
+ * | Cmd/Ctrl+S       | Activate swap mode                  |
+ * | ArrowLeft/Right  | Switch libraries / move libraries   |
+ *
+ * Library switching with Arrow keys: with Ctrl/Cmd held, moves the library
+ * position instead of switching selection.
+ *
+ * @param options - {@link UseGlobalAppShortcutsOptions}
+ */
 import { useCallback } from "react";
 import { useGlobalKeydown, stopGlobalKeydownDispatch } from "./useGlobalKeydown";
 import { useModalStore, useContentDataStore, useLibraryStore } from "../store";

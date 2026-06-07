@@ -11,6 +11,15 @@ import { useLicenseStore } from "../store/useLicenseStore";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import { startClipboardMonitoring } from "../api/tauri";
 
+/**
+ * Initializes app-level subsystems on first mount:
+ * 1. Starts clipboard monitoring (if in Tauri environment).
+ * 2. Refreshes the license lifecycle.
+ *
+ * Uses a ref guard (`isInitializedRef`) to prevent duplicate initialization
+ * in React StrictMode, which double-invokes effects in development builds.
+ * Cleanup resets the guard so initialization can run again on remount.
+ */
 export function useAppInitialization() {
   // Use ref to track initialization state, avoid repeated initialization in React StrictMode
   const isInitializedRef = useRef(false);

@@ -1,3 +1,13 @@
+//! Foreground-window tracking and focus restoration.
+//!
+//! Captures the identity (title, process, window/focus handles) of the
+//! frontmost window *before* an insert so focus can be returned to it
+//! afterwards. Platform backends:
+//! * Windows — `GetForegroundWindow` / `GetWindowThreadProcessId` / HWND.
+//! * macOS — `CGWindowList` / `NSWorkspace` / AXObserver for focus-change
+//!   callbacks.
+//! * Linux — X11 `_NET_ACTIVE_WINDOW` query.
+
 use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
 use crate::shortcut::types::{FocusAnchorRect, APP_WINDOW_TITLE_SUBSTR};
 

@@ -1,3 +1,13 @@
+//! Platform-specific keystroke simulation for paste and window-switching.
+//!
+//! * Windows — [`SendInput`] with `VK_CONTROL` + `VK_V` (and optionally
+//!   `VK_SHIFT` for Ctrl+Shift+V). Alt+Tab uses `VK_MENU` + `VK_TAB`.
+//! * macOS — [`CGEvent`] (`CGEventCreateKeyboardEvent`) for Cmd+V and
+//!   Cmd+Shift+V.
+//!
+//! The public entry point is [`simulate_paste_for_app`], which reads the
+//! user's preferred paste mode from settings.
+
 use crate::shortcut::types::{load_paste_hotkey_mode_from_db, PasteHotkeyMode};
 use tauri::AppHandle;
 

@@ -1,3 +1,25 @@
+//! AI writing engine: provides the backend for AI-powered text transformation
+//! features (translation, writing improvement, prompt optimization, TikTok /
+//! X-post script generation).
+//!
+//! # Architecture
+//!
+//! * [`prompts`] — builds system + user prompt pairs for each function type.
+//! * [`provider`] — HTTP client abstraction: sends chat-completion requests to
+//!   Anthropic and OpenAI-compatible endpoints, parses streaming deltas, and
+//!   classifies HTTP errors.
+//! * [`state`] — shared state ([`AiEngineState`]) with task cancellation tokens
+//!   and per-instance concurrency limiting.
+//! * [`types`] — provider config, function parameters, streaming event payloads.
+//!
+//! # Tauri IPC
+//!
+//! * [`ai_start_task`] — spawns an async worker, streams token deltas via
+//!   `ai://stream` events.
+//! * [`ai_cancel_task`] — sets the cancellation token for a running task.
+//! * [`ai_validate_provider`] — sends a minimal test request to verify
+//!   connectivity.
+
 mod prompts;
 mod provider;
 mod state;

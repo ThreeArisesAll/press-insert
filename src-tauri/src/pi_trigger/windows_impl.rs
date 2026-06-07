@@ -1,3 +1,15 @@
+//! Windows keyboard-hook implementation using the Win32
+//! [`SetWindowsHookExW`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowshookexw)
+//! API with `WH_KEYBOARD_LL`.
+//!
+//! Runs a dedicated message-pump thread that intercepts low-level keyboard
+//! events, builds a character buffer, detects PI trigger patterns (`*-` /
+//! `=-`), and dispatches trigger jobs. Injected keystrokes (e.g. from
+//! `SendInput` during paste) are filtered out via the `LLKHF_INJECTED` flag.
+//!
+//! Keyboard modifier state (Shift, Ctrl, Alt) is tracked to avoid emitting
+//! extraneous keystrokes while modifiers are held.
+
 use super::insert::{derive_direct_insert_target, execute_trigger_job};
 use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,

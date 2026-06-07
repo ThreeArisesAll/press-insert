@@ -1,3 +1,20 @@
+//! Data types for the AI engine — provider configuration, function-specific
+//! parameters, task input/output shapes, and streaming event payloads.
+//!
+//! Key types:
+//! * [`AiTaskProviderConfig`] — API endpoint, key, model, max_tokens,
+//!   temperature, timeout, and optional instance_id.
+//! * [`AiStartTaskInput`] — the full task request (input text + provider +
+//!   function type + params).
+//! * Function parameter types — [`TranslationParams`],
+//!   [`WritingImproveParams`], [`PromptOptimizeParams`],
+//!   [`TikTokScriptParams`], [`XPostParams`] — each with
+//!   function-specific knobs (tone, output format, language priority, etc.).
+//! * Streaming event payloads — [`AiStreamEvent`],
+//!   [`AiCompletedEvent`], [`AiFailedEvent`] — emitted via Tauri IPC.
+//! * [`AiTaskError`] — error classification (rate-limited, auth, server error,
+//!   user abort).
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

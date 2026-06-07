@@ -1,3 +1,19 @@
+//! PI (Press-Insert) trigger system: captures global keyboard input, detects
+//! trigger patterns (`*-123` or `=-456`), and dispatches content-insert jobs
+//! without the quick-insert popup window.
+//!
+//! # Architecture
+//!
+//! * [`parsing`] — extracts trigger expressions from the character buffer.
+//! * [`insert`] — executes a trigger job: looks up content by rapid-ID, resolves
+//!   template variables, builds the insert payload.
+//! * [`template`] — manages in-flight template-value requests
+//!   (`{{variable_name}}`) with mpsc-based await and a 300s timeout.
+//! * Platform backends — [`unix_impl`] (macOS, `rdev` crate) and
+//!   [`windows_impl`] (Win32 `WH_KEYBOARD_LL` hook) provide the low-level
+//!   keyboard listener.
+//! * [`types`] — shared constants, event names, and status types.
+
 mod insert;
 mod parsing;
 mod template;

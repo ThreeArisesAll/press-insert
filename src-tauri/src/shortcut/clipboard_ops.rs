@@ -1,3 +1,13 @@
+//! Clipboard operations: writing text / images / file-lists and polling for
+//! clipboard readiness across platforms.
+//!
+//! The module provides synchronous write helpers ([`copy_to_clipboard_internal`],
+//! [`copy_image_to_clipboard_with_mode`], [`copy_media_file_to_clipboard_internal`])
+//! and readiness checkers ([`is_clipboard_ready_for_content`],
+//! [`wait_for_insert_part_clipboard_ready`]) used by the insert flow executor.
+//! [`ClipboardMonitoringPauseGuard`] is a RAII guard that pauses the clipboard
+//! watcher while the app owns the clipboard during an insert.
+
 use crate::shortcut::types::{ClipboardWriteMode, InsertPart};
 
 pub fn copy_to_clipboard_internal(text: &str) -> Result<(), String> {
