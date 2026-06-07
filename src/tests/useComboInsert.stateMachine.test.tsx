@@ -18,7 +18,9 @@
 import { act, renderHook } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useComboInsert } from "../hooks/useComboInsert";
-import { useAppStore } from "../store/useAppStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useInputModeStore } from "../store/useInputModeStore";
+import { useLibraryStore } from "../store/useLibraryStore";
 import { useComboStore } from "../store/useComboStore";
 import { useModalStore } from "../store/useModalStore";
 import type { Content } from "../types";
@@ -71,15 +73,15 @@ describe("useComboInsert complete state machine", () => {
     mockResolveTemplateValuesForText.mockResolvedValue({});
 
     act(() => {
-      useAppStore
+      useContentDataStore
         .getState()
         .setContents([
           createContent({ id: 1, rapid_id: 1, text_value: "Alpha" }),
           createContent({ id: 2, rapid_id: 2, text_value: "Beta" }),
           createContent({ id: 3, rapid_id: 3, text_value: "Gamma" }),
         ]);
-      useAppStore.getState().setInputMode("normal");
-      useAppStore.getState().setInputBuffer("");
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
       useComboStore.getState().resetComboState();
     });
   });
@@ -96,7 +98,7 @@ describe("useComboInsert complete state machine", () => {
         pressKey("-");
       });
 
-      expect(useAppStore.getState().inputMode).toBe("combo");
+      expect(useInputModeStore.getState().inputMode).toBe("combo");
       expect(useComboStore.getState().comboState).toBe("combo-input");
     });
 
@@ -114,7 +116,7 @@ describe("useComboInsert complete state machine", () => {
       renderHook(() => useComboInsert());
 
       act(() => {
-        useAppStore.getState().setInputMode("locate");
+        useInputModeStore.getState().setInputMode("locate");
         pressKey("-");
       });
 
@@ -127,7 +129,7 @@ describe("useComboInsert complete state machine", () => {
       // Directly set to assemble state (simulating prior combo flow)
       act(() => {
         useComboStore.getState().activateComboMode();
-        useAppStore.getState().setInputMode("combo");
+        useInputModeStore.getState().setInputMode("combo");
         useComboStore.getState().addSelectedId(1, createContent({ id: 1 }));
         useComboStore.getState().enterAssembleState();
       });
@@ -161,7 +163,7 @@ describe("useComboInsert complete state machine", () => {
         pressKey("-");
       });
 
-      expect(useAppStore.getState().inputMode).toBe("combo");
+      expect(useInputModeStore.getState().inputMode).toBe("combo");
     });
   });
 
@@ -261,7 +263,7 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.comboState).toBe("combo-input");
       expect(result.current.currentIdBuffer).toBe("99");
       expect(result.current.error).toBe("comboIndicator.notFound");
-      expect(useAppStore.getState().inputMode).toBe("combo");
+      expect(useInputModeStore.getState().inputMode).toBe("combo");
     });
 
     it("Backspace edits the invalid ID instead of leaving combo mode", () => {
@@ -281,7 +283,7 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.comboState).toBe("combo-input");
       expect(result.current.currentIdBuffer).toBe("9");
       expect(result.current.error).toBeNull();
-      expect(useAppStore.getState().inputMode).toBe("combo");
+      expect(useInputModeStore.getState().inputMode).toBe("combo");
     });
 
     it("Backspace trims the invalid trailing ID before touching confirmed selections", () => {
@@ -308,7 +310,7 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.currentIdBuffer).toBe("9");
       expect(result.current.error).toBeNull();
       expect(result.current.comboState).toBe("combo-input");
-      expect(useAppStore.getState().inputMode).toBe("combo");
+      expect(useInputModeStore.getState().inputMode).toBe("combo");
     });
 
     it("clears error when user starts typing new digit", () => {
@@ -355,7 +357,7 @@ describe("useComboInsert complete state machine", () => {
       expect(result.current.currentIdBuffer).toBe("1");
       expect(result.current.error).toBeNull();
       expect(result.current.comboState).toBe("combo-input");
-      expect(useAppStore.getState().inputMode).toBe("combo");
+      expect(useInputModeStore.getState().inputMode).toBe("combo");
     });
 
     it("removes last digit on backspace when buffer not empty", () => {
@@ -424,7 +426,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(result.current.selectedIds).toEqual([1]);
-      expect(useAppStore.getState().inputMode).toBe("combo");
+      expect(useInputModeStore.getState().inputMode).toBe("combo");
 
       act(() => {
         pressKey("Backspace");
@@ -432,14 +434,14 @@ describe("useComboInsert complete state machine", () => {
 
       expect(result.current.selectedIds).toEqual([]);
       expect(result.current.comboState).toBe("normal");
-      expect(useAppStore.getState().inputMode).toBe("normal");
+      expect(useInputModeStore.getState().inputMode).toBe("normal");
 
       act(() => {
         pressKey("-");
       });
 
       expect(result.current.comboState).toBe("combo-input");
-      expect(useAppStore.getState().inputMode).toBe("combo");
+      expect(useInputModeStore.getState().inputMode).toBe("combo");
     });
   });
 
@@ -515,7 +517,7 @@ describe("useComboInsert complete state machine", () => {
       expect(useComboStore.getState().comboState).toBe("combo-input");
       expect(useComboStore.getState().selectedIds).toEqual([1]);
       expect(useComboStore.getState().error).toBe("comboIndicator.notFound");
-      expect(useAppStore.getState().inputMode).toBe("combo");
+      expect(useInputModeStore.getState().inputMode).toBe("combo");
       expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
       expect(onAssemble).not.toHaveBeenCalled();
     });
@@ -584,7 +586,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(useComboStore.getState().comboState).toBe("normal");
-      expect(useAppStore.getState().inputMode).toBe("normal");
+      expect(useInputModeStore.getState().inputMode).toBe("normal");
     });
 
     it("keeps assemble state after insert failure for retry", async () => {
@@ -631,7 +633,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(useComboStore.getState().comboState).toBe("normal");
-      expect(useAppStore.getState().inputMode).toBe("normal");
+      expect(useInputModeStore.getState().inputMode).toBe("normal");
     });
 
     it("cancels combo mode on Escape in assemble state", () => {
@@ -750,13 +752,13 @@ describe("useComboInsert complete state machine", () => {
 
       // Change library
       act(() => {
-        useAppStore.getState().setSelectedLibraryId(2);
+        useLibraryStore.getState().setSelectedLibraryId(2);
       });
 
       rerender();
 
       expect(useComboStore.getState().comboState).toBe("normal");
-      expect(useAppStore.getState().inputMode).toBe("normal");
+      expect(useInputModeStore.getState().inputMode).toBe("normal");
     });
   });
 

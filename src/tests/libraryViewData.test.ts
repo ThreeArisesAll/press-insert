@@ -6,7 +6,7 @@
  * empty or selectedContentId may reference a moved item.
  */
 import { describe, it, expect } from "vitest";
-import { buildAppLibraryViewData } from "../store/useAppStore";
+import { buildAppLibraryViewData } from "../store/libraryViewData";
 import type { Library, Content } from "../types";
 
 // ---------------------------------------------------------------------------

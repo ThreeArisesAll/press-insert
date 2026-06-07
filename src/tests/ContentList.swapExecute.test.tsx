@@ -8,17 +8,17 @@
  * - Escape key clears swap mode
  * - registerExternalDialog effect for swap mode
  *
- * Uses real stores so that handleSwapExecute can read/write useAppStore.getState().
+ * Uses real stores so that handleSwapExecute can read/write useContentDataStore.getState().
  */
 
 import React from "react";
 import { act, render } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ContentList } from "../components/ContentList";
-import { useAppStore } from "../store/useAppStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import type { Content } from "../types";
 import type { VirtualizedRowProps } from "../components/ContentList/types";
@@ -121,8 +121,8 @@ function createContent(overrides: Partial<Content> = {}): Content {
 }
 
 function seedStores(contents: Content[], selectedContentId: number | null = null) {
-  useAppStore.setState({ contents, selectedContentId, inputMode: "normal" });
   useContentDataStore.setState({ contents, selectedContentId });
+  useInputModeStore.setState({ inputMode: "normal" });
   useSelectionStore.getState().clearSelection();
   useContentUiStore.getState().clearSharedSwapContentIds();
   useContentUiStore.getState().clearMoveState();
@@ -162,7 +162,7 @@ describe("ContentList swap execute", () => {
       });
 
       // Positions should be swapped in the store
-      const updatedContents = useAppStore.getState().contents;
+      const updatedContents = useContentDataStore.getState().contents;
       const item1 = updatedContents.find((c) => c.id === 1);
       const item3 = updatedContents.find((c) => c.id === 3);
       expect(item1?.position).toBe(2);
@@ -197,7 +197,7 @@ describe("ContentList swap execute", () => {
       });
 
       // Store should be rolled back to original positions
-      const finalContents = useAppStore.getState().contents;
+      const finalContents = useContentDataStore.getState().contents;
       const item1 = finalContents.find((c) => c.id === 1);
       const item2 = finalContents.find((c) => c.id === 2);
       expect(item1?.position).toBe(0);
@@ -223,7 +223,7 @@ describe("ContentList swap execute", () => {
       });
 
       // Nothing should change
-      const finalContents = useAppStore.getState().contents;
+      const finalContents = useContentDataStore.getState().contents;
       expect(finalContents.find((c) => c.id === 1)?.position).toBe(0);
       expect(mockUpdateContentsPositions).not.toHaveBeenCalled();
     });
@@ -260,7 +260,7 @@ describe("ContentList swap execute", () => {
       });
 
       // After group move: 3 should be first, then 4, then 1 and 2, then 5
-      const finalContents = useAppStore.getState().contents;
+      const finalContents = useContentDataStore.getState().contents;
       const sorted = [...finalContents].sort((a, b) => a.position - b.position);
       expect(sorted.map((c) => c.id)).toEqual([3, 4, 1, 2, 5]);
 
@@ -291,7 +291,7 @@ describe("ContentList swap execute", () => {
       });
 
       // Positions should be rolled back
-      const finalContents = useAppStore.getState().contents;
+      const finalContents = useContentDataStore.getState().contents;
       const item1 = finalContents.find((c) => c.id === 1);
       const item2 = finalContents.find((c) => c.id === 2);
       const item3 = finalContents.find((c) => c.id === 3);
@@ -323,7 +323,7 @@ describe("ContentList swap execute", () => {
       });
 
       // Library 2 contents should be untouched
-      const finalContents = useAppStore.getState().contents;
+      const finalContents = useContentDataStore.getState().contents;
       const lib2Contents = finalContents.filter((c) => c.library_id === 2);
       expect(lib2Contents.find((c) => c.id === 10)?.position).toBe(0);
       expect(lib2Contents.find((c) => c.id === 11)?.position).toBe(1);

@@ -10,7 +10,7 @@ import type { Content } from "../types";
 import { createTestContent as createContent } from "./helpers/searchTestData";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
 import { filterContentsForSearch } from "../utils/contentSearch";
-import { useAppStore, useContentDataStore, useModalStore } from "../store";
+import { useContentDataStore, useModalStore, useInputModeStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { selectSingleContentInStores, toggleCtrlSelectedContentInStores } from "../store/selectedContentSync";
 import { t } from "./i18n-test-utils";
@@ -35,7 +35,7 @@ describe("SearchResultsList", () => {
     vi.mocked(invoke).mockImplementation((command, args) => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
-        const currentContents = useAppStore.getState().contents;
+        const currentContents = useContentDataStore.getState().contents;
         const target = currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
         return Promise.resolve({ ...target, is_starred: input?.is_starred ?? !target.is_starred, updated_at: 2 });
       }
@@ -43,7 +43,8 @@ describe("SearchResultsList", () => {
       return Promise.resolve(undefined);
     });
     useModalStore.getState().closeAllModals();
-    useAppStore.setState({ contents: [], inputMode: "normal" });
+    useContentDataStore.setState({ contents: [] });
+    useInputModeStore.setState({ inputMode: "normal" });
     useContentDataStore.setState({ selectedContentId: null, contents: [] });
     useSelectionStore.getState().clearSelection();
   });
@@ -284,7 +285,8 @@ describe("SearchResultsList", () => {
     ];
 
     act(() => {
-      useAppStore.setState({ contents, inputMode: "normal" });
+      useContentDataStore.setState({ contents });
+      useInputModeStore.setState({ inputMode: "normal" });
       selectSingleContentInStores(52, "search-results");
       toggleCtrlSelectedContentInStores(51, "search-results");
     });
@@ -307,7 +309,7 @@ describe("SearchResultsList", () => {
     vi.mocked(invoke).mockImplementation((command, args) => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
-        const currentContents = useAppStore.getState().contents;
+        const currentContents = useContentDataStore.getState().contents;
         const target = currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
         return Promise.resolve({
           ...target,
@@ -330,7 +332,7 @@ describe("SearchResultsList", () => {
       });
     });
 
-    expect(useAppStore.getState().contents).toEqual([
+    expect(useContentDataStore.getState().contents).toEqual([
       expect.objectContaining({ id: 51, is_starred: true, position: 0 }),
       expect.objectContaining({ id: 52, is_starred: true, position: 1 }),
       expect.objectContaining({ id: 53, is_starred: false, position: 2 }),
@@ -338,7 +340,7 @@ describe("SearchResultsList", () => {
 
     expect(
       filterContentsForSearch(
-        useAppStore.getState().contents,
+        useContentDataStore.getState().contents,
         { query: "", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
         new Map([[1, "Library 1"]]),
       ).map((content) => content.id),
@@ -353,7 +355,8 @@ describe("SearchResultsList", () => {
     ];
 
     act(() => {
-      useAppStore.setState({ contents, inputMode: "normal" });
+      useContentDataStore.setState({ contents });
+      useInputModeStore.setState({ inputMode: "normal" });
       selectSingleContentInStores(62, "search-results");
       toggleCtrlSelectedContentInStores(61, "search-results");
     });
@@ -377,7 +380,7 @@ describe("SearchResultsList", () => {
     vi.mocked(invoke).mockImplementation((command, args) => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
-        const currentContents = useAppStore.getState().contents;
+        const currentContents = useContentDataStore.getState().contents;
         const target = currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
         return Promise.resolve({
           ...target,
@@ -402,7 +405,7 @@ describe("SearchResultsList", () => {
 
     expect(
       filterContentsForSearch(
-        useAppStore.getState().contents,
+        useContentDataStore.getState().contents,
         { query: "", scope: "current", contentTypes: [], selectedTags: [], selectedLibraryId: 1 },
         new Map([[1, "Library 1"]]),
       ).map((content) => content.id),
@@ -417,7 +420,8 @@ describe("SearchResultsList", () => {
     ];
 
     act(() => {
-      useAppStore.setState({ contents, inputMode: "normal" });
+      useContentDataStore.setState({ contents });
+      useInputModeStore.setState({ inputMode: "normal" });
       selectSingleContentInStores(72, "search-results");
       toggleCtrlSelectedContentInStores(71, "search-results");
     });
@@ -441,7 +445,7 @@ describe("SearchResultsList", () => {
     vi.mocked(invoke).mockImplementation((command, args) => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
-        const currentContents = useAppStore.getState().contents;
+        const currentContents = useContentDataStore.getState().contents;
         const target = currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
         return Promise.resolve({
           ...target,
@@ -517,7 +521,8 @@ describe("SearchResultsList", () => {
     ];
 
     act(() => {
-      useAppStore.setState({ contents, inputMode: "normal" });
+      useContentDataStore.setState({ contents });
+      useInputModeStore.setState({ inputMode: "normal" });
       selectSingleContentInStores(61, "search-results");
       toggleCtrlSelectedContentInStores(62, "search-results");
     });
@@ -1097,7 +1102,7 @@ describe("SearchResultsList", () => {
   });
 
   it("does not trigger quick insert on middle-click when input mode is not normal", () => {
-    useAppStore.setState({ inputMode: "locate" });
+    useInputModeStore.setState({ inputMode: "locate" });
     const content = createContent({ id: 42, rapid_id: 42, content_type: "text", text_value: "Non-normal mode row" });
 
     const { container } = render(
@@ -1236,7 +1241,7 @@ describe("SearchResultsList", () => {
     ];
 
     act(() => {
-      useAppStore.getState().setContents(contents);
+      useContentDataStore.getState().setContents(contents);
       useContentDataStore.getState().setSelectedContentId(null);
       useSelectionStore.getState().clearSelection();
     });
@@ -1304,7 +1309,7 @@ describe("SearchResultsList", () => {
     ];
 
     act(() => {
-      useAppStore.getState().setContents(contents);
+      useContentDataStore.getState().setContents(contents);
       selectSingleContentInStores(71, "search-results");
       toggleCtrlSelectedContentInStores(72, "search-results");
       toggleCtrlSelectedContentInStores(73, "search-results");

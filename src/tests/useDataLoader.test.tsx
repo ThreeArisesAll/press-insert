@@ -10,14 +10,6 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockLi
 
 type DataLoaderModules = {
   useDataLoader: () => { isLoading: boolean; error: string | null; refetch: () => Promise<void> };
-  useAppStore: {
-    getState: () => {
-      libraries: Array<{ id: number; library_type: "clipboard" | "custom" }>;
-      selectedLibraryId: number | null;
-      contents: Array<{ id: number; library_id: number }>;
-      setSelectedLibraryId: (id: number | null) => void;
-    };
-  };
   useContentUiStore: { getState: () => { lastAddedContentId: number | null } };
   useContentDataStore: {
     getState: () => { contents: Array<{ id: number; library_id: number }>; selectedContentId: number | null };
@@ -31,16 +23,14 @@ type DataLoaderModules = {
 };
 
 async function loadFreshModules(): Promise<DataLoaderModules> {
-  const [{ useDataLoader }, { useAppStore }, { useContentUiStore }, { useContentDataStore }, { useLibraryStore }] =
-    await Promise.all([
-      import("../hooks/useDataLoader"),
-      import("../store/useAppStore"),
-      import("../store/useContentStore"),
-      import("../store/useContentDataStore"),
-      import("../store/useLibraryStore"),
-    ]);
+  const [{ useDataLoader }, { useContentUiStore }, { useContentDataStore }, { useLibraryStore }] = await Promise.all([
+    import("../hooks/useDataLoader"),
+    import("../store/useContentStore"),
+    import("../store/useContentDataStore"),
+    import("../store/useLibraryStore"),
+  ]);
 
-  return { useDataLoader, useAppStore, useContentUiStore, useContentDataStore, useLibraryStore };
+  return { useDataLoader, useContentUiStore, useContentDataStore, useLibraryStore };
 }
 
 describe("useDataLoader", () => {
@@ -121,20 +111,19 @@ describe("useDataLoader", () => {
     });
     mockListen.mockResolvedValue(() => {});
 
-    const { useDataLoader, useAppStore, useContentDataStore, useLibraryStore } = await loadFreshModules();
+    const { useDataLoader, useContentDataStore, useLibraryStore } = await loadFreshModules();
     const { result } = renderHook(() => useDataLoader());
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
 
-    const appState = useAppStore.getState();
     const contentDataState = useContentDataStore.getState();
     const libraryState = useLibraryStore.getState();
 
-    expect(appState.libraries.map((library) => library.id)).toEqual([10, 20]);
-    expect(appState.contents.map((content) => content.id)).toEqual([1, 2]);
-    expect(appState.selectedLibraryId).toBe(10);
+    expect(libraryState.libraries.map((library) => library.id)).toEqual([10, 20]);
+    expect(contentDataState.contents.map((content) => content.id)).toEqual([1, 2]);
+    expect(libraryState.selectedLibraryId).toBe(10);
 
     expect(contentDataState.contents.map((content) => content.id)).toEqual([1, 2]);
     expect(libraryState.libraries.map((library) => library.id)).toEqual([10, 20]);
@@ -153,18 +142,17 @@ describe("useDataLoader", () => {
     });
     mockListen.mockResolvedValue(() => {});
 
-    const { useDataLoader, useAppStore, useLibraryStore } = await loadFreshModules();
+    const { useDataLoader, useLibraryStore } = await loadFreshModules();
     const { result } = renderHook(() => useDataLoader());
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
 
-    const appState = useAppStore.getState();
     const libraryState = useLibraryStore.getState();
 
-    expect(appState.libraries).toEqual([]);
-    expect(appState.selectedLibraryId).toBeNull();
+    expect(libraryState.libraries).toEqual([]);
+    expect(libraryState.selectedLibraryId).toBeNull();
     expect(libraryState.libraries).toEqual([]);
     expect(libraryState.selectedLibraryId).toBeNull();
   });
@@ -334,7 +322,7 @@ describe("useDataLoader", () => {
       return () => {};
     });
 
-    const { useDataLoader, useAppStore, useContentUiStore } = await loadFreshModules();
+    const { useDataLoader, useLibraryStore, useContentUiStore, useContentDataStore } = await loadFreshModules();
     renderHook(() => useDataLoader());
 
     await waitFor(() => {
@@ -342,7 +330,7 @@ describe("useDataLoader", () => {
     });
 
     act(() => {
-      useAppStore.getState().setSelectedLibraryId(20);
+      useLibraryStore.getState().setSelectedLibraryId(20);
     });
 
     await act(async () => {
@@ -350,14 +338,14 @@ describe("useDataLoader", () => {
     });
 
     await waitFor(() => {
-      const clipboardIds = useAppStore
+      const clipboardIds = useContentDataStore
         .getState()
         .contents.filter((content) => content.library_id === 10)
         .map((content) => content.id);
       expect(clipboardIds).toEqual([1, 2]);
     });
 
-    expect(useAppStore.getState().selectedLibraryId).toBe(20);
+    expect(useLibraryStore.getState().selectedLibraryId).toBe(20);
     expect(useContentUiStore.getState().lastAddedContentId).toBeNull();
   });
 
@@ -425,11 +413,11 @@ describe("useDataLoader", () => {
 
     mockListen.mockResolvedValue(() => {});
 
-    const { useDataLoader, useAppStore } = await loadFreshModules();
+    const { useDataLoader, useContentDataStore } = await loadFreshModules();
     renderHook(() => useDataLoader());
 
     await waitFor(() => {
-      expect(useAppStore.getState().contents.map((content) => content.id)).toEqual([1]);
+      expect(useContentDataStore.getState().contents.map((content) => content.id)).toEqual([1]);
     });
 
     act(() => {
@@ -438,7 +426,7 @@ describe("useDataLoader", () => {
 
     await waitFor(() => {
       expect(
-        useAppStore
+        useContentDataStore
           .getState()
           .contents.filter((content) => content.library_id === 10)
           .map((content) => content.id),
@@ -556,7 +544,7 @@ describe("useDataLoader", () => {
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1000);
 
     try {
-      const { useDataLoader, useAppStore } = await loadFreshModules();
+      const { useDataLoader, useContentDataStore } = await loadFreshModules();
       renderHook(() => useDataLoader());
 
       await waitFor(() => {
@@ -573,7 +561,7 @@ describe("useDataLoader", () => {
 
       await waitFor(() => {
         expect(
-          useAppStore
+          useContentDataStore
             .getState()
             .contents.filter((content) => content.library_id === 10)
             .map((content) => content.id),

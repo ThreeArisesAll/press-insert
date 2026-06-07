@@ -5,7 +5,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { ContentList } from "../components/ContentList";
 import type { Content } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
-import { useAppStore } from "../store/useAppStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useInputModeStore } from "../store/useInputModeStore";
+import { useLibraryStore } from "../store/useLibraryStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { useModalStore } from "../store/useModalStore";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
@@ -54,7 +56,7 @@ describe("ContentList multi-select", () => {
     vi.mocked(invoke).mockImplementation((command, args) => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
-        const currentContents = useAppStore.getState().contents;
+        const currentContents = useContentDataStore.getState().contents;
         const target = currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
         return Promise.resolve({ ...target, is_starred: input?.is_starred ?? !target.is_starred, updated_at: 2 });
       }
@@ -63,16 +65,15 @@ describe("ContentList multi-select", () => {
     });
     useSelectionStore.getState().clearSelection();
     useModalStore.getState().closeAllModals();
-    useAppStore.setState({ contents, selectedContentId: null, selectedLibraryId: 1, inputMode: "normal" });
+    useContentDataStore.setState({ contents, selectedContentId: null });
+    useLibraryStore.setState({ selectedLibraryId: 1 });
+    useInputModeStore.setState({ inputMode: "normal" });
   });
 
   function renderContentList(customContents = contents) {
-    useAppStore.setState({
-      contents: customContents,
-      selectedContentId: null,
-      selectedLibraryId: 1,
-      inputMode: "normal",
-    });
+    useContentDataStore.setState({ contents: customContents, selectedContentId: null });
+    useLibraryStore.setState({ selectedLibraryId: 1 });
+    useInputModeStore.setState({ inputMode: "normal" });
 
     return render(
       <ContentList contents={customContents} libraryId={1} height={360} aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG} />,
@@ -103,7 +104,7 @@ describe("ContentList multi-select", () => {
   function expectContentListSelectionPreserved() {
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2]);
     expect(useSelectionStore.getState().selectionScope).toBe("content-list");
-    expect(useAppStore.getState().selectedContentId).toBe(2);
+    expect(useContentDataStore.getState().selectedContentId).toBe(2);
   }
 
   function clickActionRow(actionRow: HTMLElement) {
@@ -122,13 +123,13 @@ describe("ContentList multi-select", () => {
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1]);
     expect(useSelectionStore.getState().selectionScope).toBe("content-list");
-    expect(useAppStore.getState().selectedContentId).toBe(1);
+    expect(useContentDataStore.getState().selectedContentId).toBe(1);
 
     fireEvent.click(firstRow as HTMLElement);
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
     expect(useSelectionStore.getState().selectionScope).toBeNull();
-    expect(useAppStore.getState().selectedContentId).toBeNull();
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
   });
 
   it("supports Ctrl multi-select in click order and collapses back to plain single-select", () => {
@@ -144,13 +145,13 @@ describe("ContentList multi-select", () => {
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2]);
     expect(useSelectionStore.getState().selectionScope).toBe("content-list");
-    expect(useAppStore.getState().selectedContentId).toBe(2);
+    expect(useContentDataStore.getState().selectedContentId).toBe(2);
 
     fireEvent.click(firstRow as HTMLElement);
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1]);
     expect(useSelectionStore.getState().selectionScope).toBe("content-list");
-    expect(useAppStore.getState().selectedContentId).toBe(1);
+    expect(useContentDataStore.getState().selectedContentId).toBe(1);
   });
 
   it("uses ordered insert when middle-clicking a selected row in a multi-selection", async () => {
@@ -203,12 +204,12 @@ describe("ContentList multi-select", () => {
     act(() => {
       useSelectionStore.getState().toggleWithCtrl(1, "content-list");
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
-      useAppStore.getState().setSelectedContentId(2);
+      useContentDataStore.getState().setSelectedContentId(2);
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([3]);
-    expect(useAppStore.getState().selectedContentId).toBe(3);
+    expect(useContentDataStore.getState().selectedContentId).toBe(3);
   });
 
   it("supports Home and End navigation while collapsing multi-selection to a single row", () => {
@@ -217,21 +218,21 @@ describe("ContentList multi-select", () => {
     act(() => {
       useSelectionStore.getState().toggleWithCtrl(1, "content-list");
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
-      useAppStore.getState().setSelectedContentId(2);
+      useContentDataStore.getState().setSelectedContentId(2);
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1]);
-    expect(useAppStore.getState().selectedContentId).toBe(1);
+    expect(useContentDataStore.getState().selectedContentId).toBe(1);
 
     act(() => {
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
-      useAppStore.getState().setSelectedContentId(2);
+      useContentDataStore.getState().setSelectedContentId(2);
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([3]);
-    expect(useAppStore.getState().selectedContentId).toBe(3);
+    expect(useContentDataStore.getState().selectedContentId).toBe(3);
   });
 
   it("supports PageUp and PageDown jump navigation from empty selection and clamps at boundaries", () => {
@@ -246,28 +247,28 @@ describe("ContentList multi-select", () => {
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([10]);
-    expect(useAppStore.getState().selectedContentId).toBe(10);
+    expect(useContentDataStore.getState().selectedContentId).toBe(10);
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([15]);
-    expect(useAppStore.getState().selectedContentId).toBe(15);
+    expect(useContentDataStore.getState().selectedContentId).toBe(15);
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([5]);
-    expect(useAppStore.getState().selectedContentId).toBe(5);
+    expect(useContentDataStore.getState().selectedContentId).toBe(5);
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1]);
-    expect(useAppStore.getState().selectedContentId).toBe(1);
+    expect(useContentDataStore.getState().selectedContentId).toBe(1);
   });
 
   it("collapses multi-selection to a single active item on PageDown navigation", () => {
@@ -280,12 +281,12 @@ describe("ContentList multi-select", () => {
     act(() => {
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
       useSelectionStore.getState().toggleWithCtrl(3, "content-list");
-      useAppStore.getState().setSelectedContentId(3);
+      useContentDataStore.getState().setSelectedContentId(3);
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true }));
     });
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([13]);
-    expect(useAppStore.getState().selectedContentId).toBe(13);
+    expect(useContentDataStore.getState().selectedContentId).toBe(13);
   });
 
   it("opens batch delete from a selected row's Delete button", () => {
@@ -335,7 +336,7 @@ describe("ContentList multi-select", () => {
       });
     });
 
-    expect(useAppStore.getState().contents).toEqual([
+    expect(useContentDataStore.getState().contents).toEqual([
       expect.objectContaining({ id: 1, is_starred: true, position: 0 }),
       expect.objectContaining({ id: 2, is_starred: true, position: 1 }),
       expect.objectContaining({ id: 3, is_starred: false, position: 2 }),
@@ -361,7 +362,7 @@ describe("ContentList multi-select", () => {
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2]);
     expect(useSelectionStore.getState().selectionScope).toBe("content-list");
-    expect(useAppStore.getState().selectedContentId).toBe(2);
+    expect(useContentDataStore.getState().selectedContentId).toBe(2);
   });
 
   it("switches an unselected row context menu to single selection without toggling it off", async () => {
@@ -385,7 +386,7 @@ describe("ContentList multi-select", () => {
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([3]);
     expect(useSelectionStore.getState().selectionScope).toBe("content-list");
-    expect(useAppStore.getState().selectedContentId).toBe(3);
+    expect(useContentDataStore.getState().selectedContentId).toBe(3);
   });
 
   it("keeps selection after invoking Move from a selected row context menu", async () => {
@@ -492,7 +493,7 @@ describe("ContentList multi-select", () => {
       useSelectionStore.getState().toggleWithCtrl(1, "content-list");
       useSelectionStore.getState().toggleWithCtrl(2, "content-list");
       useSelectionStore.getState().toggleWithCtrl(3, "content-list");
-      useAppStore.getState().setSelectedContentId(2);
+      useContentDataStore.getState().setSelectedContentId(2);
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
     });
 

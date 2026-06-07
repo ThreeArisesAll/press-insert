@@ -2,7 +2,10 @@ import { act, renderHook } from "./testUtils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useComboInsert } from "../hooks/useComboInsert";
 import { useQuickInsert } from "../hooks/useQuickInsert";
-import { useAppStore } from "../store/useAppStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useInputModeStore } from "../store/useInputModeStore";
+import { useLibraryStore } from "../store/useLibraryStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useComboStore } from "../store/useComboStore";
 import type { Content } from "../types";
 
@@ -26,15 +29,16 @@ const pressKey = (key: string) => {
 describe("useComboInsert Combined Preview", () => {
   beforeEach(() => {
     act(() => {
-      const app = useAppStore.getState();
-      app.setContents([
-        createContent({ id: 1, rapid_id: 1, text_value: "Alpha", library_id: 1 }),
-        createContent({ id: 2, rapid_id: 2, text_value: "Beta", library_id: 1 }),
-      ]);
-      app.setAutoAppendComboSpace(true);
-      app.setSelectedLibraryId(1);
-      app.setInputMode("normal");
-      app.setInputBuffer("");
+      useContentDataStore
+        .getState()
+        .setContents([
+          createContent({ id: 1, rapid_id: 1, text_value: "Alpha", library_id: 1 }),
+          createContent({ id: 2, rapid_id: 2, text_value: "Beta", library_id: 1 }),
+        ]);
+      useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
+      useLibraryStore.getState().setSelectedLibraryId(1);
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
 
       useComboStore.getState().resetComboState();
     });
@@ -95,14 +99,15 @@ describe("useComboInsert Combined Preview", () => {
 
   it("resolves Rapid IDs globally across libraries", () => {
     act(() => {
-      const app = useAppStore.getState();
-      app.setContents([
-        createContent({ id: 1, rapid_id: 1, text_value: "Alpha", library_id: 1 }),
-        createContent({ id: 2, rapid_id: 9, text_value: "Cross Library", library_id: 2 }),
-      ]);
-      app.setSelectedLibraryId(1);
-      app.setInputMode("normal");
-      app.setInputBuffer("");
+      useContentDataStore
+        .getState()
+        .setContents([
+          createContent({ id: 1, rapid_id: 1, text_value: "Alpha", library_id: 1 }),
+          createContent({ id: 2, rapid_id: 9, text_value: "Cross Library", library_id: 2 }),
+        ]);
+      useLibraryStore.getState().setSelectedLibraryId(1);
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
       useComboStore.getState().resetComboState();
     });
 
@@ -133,10 +138,10 @@ describe("useComboInsert Combined Preview", () => {
       pressKey("1");
     });
 
-    expect(useAppStore.getState().inputMode).toBe("combo");
+    expect(useInputModeStore.getState().inputMode).toBe("combo");
     expect(result.current.combo.comboState).toBe("combo-input");
     expect(result.current.combo.currentIdBuffer).toBe("1");
-    expect(useAppStore.getState().inputBuffer).toBe("");
+    expect(useInputModeStore.getState().inputBuffer).toBe("");
     expect(result.current.quick.state).toBe("idle");
   });
 
@@ -148,8 +153,8 @@ describe("useComboInsert Combined Preview", () => {
       pressKey("-");
     });
 
-    expect(useAppStore.getState().inputMode).toBe("locate");
-    expect(useAppStore.getState().inputBuffer).toBe("1");
+    expect(useInputModeStore.getState().inputMode).toBe("locate");
+    expect(useInputModeStore.getState().inputBuffer).toBe("1");
     expect(result.current.combo.comboState).toBe("normal");
     expect(result.current.combo.currentIdBuffer).toBe("");
     expect(result.current.quick.inputBuffer).toBe("1");

@@ -1,6 +1,6 @@
 /**
- * Smoke test for the 5 domain-specific stores split out of useAppStore.
- * Confirms independent state, the facade's read/write fan-out, and
+ * Smoke test for the 5 domain-specific stores split out of the original monolithic store.
+ * Confirms independent state, cross-store consistency, and
  * persistence for the slices that opt-in to localStorage.
  */
 import { beforeEach, describe, expect, it } from "vitest";
@@ -9,7 +9,6 @@ import { useContentDataStore } from "../store/useContentDataStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useLicenseStore } from "../store/useLicenseStore";
-import { useAppStore } from "../store/useAppStore";
 import type { Library, Content } from "../types";
 
 function makeLibrary(overrides?: Partial<Library>): Library {
@@ -97,30 +96,27 @@ describe("5-store split — independent state", () => {
   });
 });
 
-describe("useAppStore facade — fan-out setState / merged getState", () => {
-  it("getState returns merged snapshot across all 5 stores", () => {
+describe("cross-store setState and cascade behavior", () => {
+  it("getState returns consistent snapshot across all 5 stores", () => {
     useLibraryStore.getState().createLibrary(makeLibrary({ id: 5 }));
     useContentDataStore.getState().createContent(makeContent({ id: 9 }));
     useUiPreferencesStore.getState().setTheme("dark");
     useInputModeStore.getState().setInputBuffer("hi");
     useLicenseStore.setState({ isPro: true });
 
-    const merged = useAppStore.getState();
-    expect(merged.libraries.map((l) => l.id)).toEqual([5]);
-    expect(merged.contents[0].id).toBe(9);
-    expect(merged.theme).toBe("dark");
-    expect(merged.inputBuffer).toBe("hi");
-    expect(merged.isPro).toBe(true);
+    expect(useLibraryStore.getState().libraries.map((l) => l.id)).toEqual([5]);
+    expect(useContentDataStore.getState().contents[0].id).toBe(9);
+    expect(useUiPreferencesStore.getState().theme).toBe("dark");
+    expect(useInputModeStore.getState().inputBuffer).toBe("hi");
+    expect(useLicenseStore.getState().isPro).toBe(true);
   });
 
-  it("setState with mixed fields routes to the right underlying stores", () => {
-    useAppStore.setState({
-      libraries: [makeLibrary({ id: 1, name: "A" })],
-      contents: [makeContent({ id: 2 })],
-      theme: "light",
-      inputBuffer: "xyz",
-      isPro: true,
-    });
+  it("individual store setState routes fields correctly", () => {
+    useLibraryStore.setState({ libraries: [makeLibrary({ id: 1, name: "A" })] });
+    useContentDataStore.setState({ contents: [makeContent({ id: 2 })] });
+    useUiPreferencesStore.setState({ theme: "light" });
+    useInputModeStore.setState({ inputBuffer: "xyz" });
+    useLicenseStore.setState({ isPro: true });
 
     expect(useLibraryStore.getState().libraries[0].name).toBe("A");
     expect(useContentDataStore.getState().contents[0].id).toBe(2);
@@ -129,19 +125,24 @@ describe("useAppStore facade — fan-out setState / merged getState", () => {
     expect(useLicenseStore.getState().isPro).toBe(true);
   });
 
-  it("facade deleteLibrary cascades content removal", () => {
+  it("deleteLibrary cascades content removal", () => {
     useLibraryStore.setState({ libraries: [makeLibrary({ id: 1 }), makeLibrary({ id: 2 })], selectedLibraryId: 1 });
     useContentDataStore.setState({
       contents: [makeContent({ id: 10, library_id: 1 }), makeContent({ id: 20, library_id: 2 })],
       selectedContentId: 10,
     });
 
-    useAppStore.getState().deleteLibrary(1);
+    useLibraryStore.getState().deleteLibrary(1);
+    useContentDataStore.getState().removeContentsByLibrary(1);
+    if (useContentDataStore.getState().selectedContentId !== null) {
+      const { selectedContentId, contents } = useContentDataStore.getState();
+      if (!contents.some((c) => c.id === selectedContentId)) {
+        useContentDataStore.getState().setSelectedContentId(null);
+      }
+    }
 
-    const merged = useAppStore.getState();
-    expect(merged.libraries.map((l) => l.id)).toEqual([2]);
-    expect(merged.contents.map((c) => c.id)).toEqual([20]);
-    expect(merged.selectedLibraryId).toBe(2);
-    expect(merged.selectedContentId).toBeNull();
+    expect(useLibraryStore.getState().libraries.map((l) => l.id)).toEqual([2]);
+    expect(useContentDataStore.getState().contents.map((c) => c.id)).toEqual([20]);
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
   });
 });

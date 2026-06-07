@@ -6,7 +6,6 @@ import type { Content } from "../types";
 
 const closeEditContentModal = vi.fn();
 const updateContent = vi.fn();
-const updateAppContent = vi.fn();
 
 const mockModalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
 
@@ -57,17 +56,12 @@ const mockVideoContent: Content = {
 
 const mockContentState = { contents: [mockImageContent, mockTextContent, mockVideoContent], updateContent };
 
-const mockAppState = { updateContent: updateAppContent };
-
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn(() => mockModalState),
   useContentDataStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
     selector ? selector(mockContentState) : mockContentState,
-  ),
-  useAppStore: vi.fn((selector?: (state: typeof mockAppState) => unknown) =>
-    selector ? selector(mockAppState) : mockAppState,
   ),
 }));
 

@@ -15,10 +15,10 @@ import { act, fireEvent, render, screen } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ContentList } from "../components/ContentList";
 import { SearchResultsList } from "../components/SearchResultsList";
-import { useAppStore } from "../store/useAppStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
@@ -116,8 +116,8 @@ function createContent(overrides: Partial<Content> = {}): Content {
 }
 
 function seedStores(contents: Content[]) {
-  useAppStore.setState({ contents, selectedContentId: null, inputMode: "normal" });
   useContentDataStore.setState({ contents, selectedContentId: null });
+  useInputModeStore.setState({ inputMode: "normal" });
   useSelectionStore.getState().clearSelection();
   useContentUiStore.getState().clearSharedSwapContentIds();
   useModalStore.getState().closeAllModals();

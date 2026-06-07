@@ -10,7 +10,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { useAppStore } from "../store/useAppStore";
+import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore, moveContentsBetweenLibraries } from "../store/useContentStore";
 import type { Content } from "../types";
 
@@ -41,8 +41,8 @@ function createContent(overrides: Partial<Content> & { id: number; library_id: n
 }
 
 function seedAppStore(contents: Content[], selectedContentId: number | null = null) {
-  useAppStore.getState().setContents(contents);
-  useAppStore.getState().setSelectedContentId(selectedContentId);
+  useContentDataStore.getState().setContents(contents);
+  useContentDataStore.getState().setSelectedContentId(selectedContentId);
 }
 
 function getMoveState() {
@@ -122,7 +122,7 @@ describe("moveContentsBetweenLibraries", () => {
     const movePromise = moveContentsBetweenLibraries([1], 2);
 
     // At this point, the optimistic update should have happened
-    const optimisticContents = useAppStore.getState().contents;
+    const optimisticContents = useContentDataStore.getState().contents;
     expect(optimisticContents.find((c) => c.id === 1)?.library_id).toBe(2);
 
     resolveApi!({ ...content, library_id: 2, id: 10 });
@@ -187,22 +187,22 @@ describe("moveContentsBetweenLibraries", () => {
 
     await moveContentsBetweenLibraries([1], 2);
 
-    const finalContents = useAppStore.getState().contents;
+    const finalContents = useContentDataStore.getState().contents;
     expect(finalContents.find((c) => c.id === 1)?.library_id).toBe(2);
   });
 
   it("recovers original contents when API call fails", async () => {
     const content = createContent({ id: 1, library_id: 1, position: 0 });
     seedAppStore([content], 1);
-    mockMoveContentToLibrary.mockRejectedValue(new Error("API failure"));
+    mockMoveContentToLibrary.mockRejectedValue(new Error("API Failure"));
     mockGetContentsBulk.mockRejectedValue(new Error("Recovery also failed"));
 
     await moveContentsBetweenLibraries([1], 2);
 
     // Should fall back to originalContents when both API and recovery fail
-    const finalContents = useAppStore.getState().contents;
+    const finalContents = useContentDataStore.getState().contents;
     expect(finalContents.find((c) => c.id === 1)?.library_id).toBe(1);
-    expect(getMoveState().errorMessage).toBe("API failure");
+    expect(getMoveState().errorMessage).toBe("API Failure");
   });
 
   it("preserves selectedContentId when selected content was not moved", async () => {
@@ -215,7 +215,7 @@ describe("moveContentsBetweenLibraries", () => {
 
     await moveContentsBetweenLibraries([1], 2);
 
-    expect(useAppStore.getState().selectedContentId).toBe(2);
+    expect(useContentDataStore.getState().selectedContentId).toBe(2);
   });
 
   it("updates selectedContentId to new ID when selected content was moved", async () => {
@@ -229,7 +229,7 @@ describe("moveContentsBetweenLibraries", () => {
     await moveContentsBetweenLibraries([1], 2);
 
     // selectedContentId should be updated to the new ID
-    expect(useAppStore.getState().selectedContentId).toBe(100);
+    expect(useContentDataStore.getState().selectedContentId).toBe(100);
   });
 
   it("clears selectedContentId when recovery loses the selected content", async () => {
@@ -241,7 +241,7 @@ describe("moveContentsBetweenLibraries", () => {
 
     await moveContentsBetweenLibraries([1], 2);
 
-    expect(useAppStore.getState().selectedContentId).toBeNull();
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
   });
 
   it("filters out only movable contents (not already in target library)", async () => {

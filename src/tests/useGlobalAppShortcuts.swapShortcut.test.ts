@@ -13,7 +13,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, renderHook } from "./testUtils";
 import { useGlobalAppShortcuts } from "../hooks/useGlobalAppShortcuts";
-import { useAppStore } from "../store/useAppStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import { useModalStore } from "../store/useModalStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import type { Content } from "../types";
@@ -99,7 +100,8 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + S activates swap", () => {
     vi.clearAllMocks();
     globalKeydownHandler = null;
     capturedEventDetail = null;
-    useAppStore.setState({ contents: [], selectedContentId: null, inputMode: "normal" });
+    useContentDataStore.setState({ contents: [], selectedContentId: null });
+    useInputModeStore.setState({ inputMode: "normal" });
     useSelectionStore.getState().clearSelection();
     useModalStore.getState().closeAllModals();
 

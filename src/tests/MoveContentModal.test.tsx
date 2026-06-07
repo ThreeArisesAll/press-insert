@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { MoveContentModal } from "../components/modals/MoveContentModal";
 import type { Content, Library } from "../types";
 
-const { closeMoveContentModal, mockModalState, mockContentState, mockAppState, mockLibraryState } = vi.hoisted(() => {
+const { closeMoveContentModal, mockModalState, mockContentState, mockLibraryState } = vi.hoisted(() => {
   const closeMoveContentModal = vi.fn();
   return {
     closeMoveContentModal,
@@ -14,7 +14,6 @@ const { closeMoveContentModal, mockModalState, mockContentState, mockAppState, m
       movingContentIds: [1] as number[],
     },
     mockContentState: { contents: [] as Content[] },
-    mockAppState: { libraries: [] as Library[] },
     mockLibraryState: { libraries: [] as Library[] },
   };
 });
@@ -26,12 +25,6 @@ vi.mock("../store", () => ({
       return selector ? selector(mockContentState) : mockContentState;
     }),
     { getState: () => mockContentState, subscribe: vi.fn() },
-  ),
-  useAppStore: Object.assign(
-    vi.fn((selector?: (state: typeof mockAppState) => unknown) => {
-      return selector ? selector(mockAppState) : mockAppState;
-    }),
-    { getState: () => mockAppState, subscribe: vi.fn() },
   ),
   useLibraryStore: Object.assign(
     vi.fn((selector?: (state: typeof mockLibraryState) => unknown) => {

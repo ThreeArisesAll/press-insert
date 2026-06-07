@@ -136,7 +136,7 @@
 
 ## P1 — High：短期改进
 
-### [~] 任务 6：迁移 `useAppStore` 门面消费者，逐步废弃 God Store
+### [x] 任务 6：迁移 `useAppStore` 门面消费者，逐步废弃 God Store
 
 - **模块：** `src/store/` + `src/`
 - **代码位置：**
@@ -195,6 +195,19 @@
   - 修复 `store.performance.test.ts` 中不稳定的性能阈值（`contentCountByLibrary` p95 阈值从 2ms 调整为 5ms）
   - 全量测试通过：2142 tests passed
   - 剩余 ~20 个测试文件消费者待迁移（生产代码消费者已全部迁移完成，App.tsx 在任务 7 中一并处理）
+- **实际实现（第五批 — 最终）：**
+  - 提取 `buildAppLibraryViewData`、`getContentsByLibraryId`、`useAppLibraryViewData` 及相关类型到独立文件 `src/store/libraryViewData.ts`
+  - 迁移 35 个测试文件中的 `useAppStore` mock/引用为子 Store：
+    - App 测试（2 个）：`App.swapMoveSound.test.tsx`、`App.escape.test.tsx` — 拆分 `useAppStore.setState()` 为多个子 Store 调用
+    - EditContentModal 测试（7 个）：`tags`、`rapidId`、`focusRestoration`、`browser`、`shortcut`、`imagePreview`、`autofocus` — 从 `../store` barrel mock 中移除 `useAppStore`
+    - CreateContentModal 测试（3 个）：`tags`、`shortcut`、`previewSwitch` — 同上
+    - Hook/组件测试（12 个）：`MoveContentModal`、`useQuickInsertKeyHandler`（2 个）、`useQuickInsert.debounce`、`useDataLoader`、`SearchResultsList`（3 个）、`contentListSwapShortcut`、`ContentList.swapExecute`、`comboInsertKeyHandlers`、`storeSplit.smoke`
+    - 其他测试（11 个）：`useGlobalAppShortcuts.swapShortcut`、`ContentItemBody.rapidId`、`moveContentsBetweenLibraries`、`ContentList.previewOverlay`、`ContentList.multiSelect`、`useComboStore`、`useComboInsert.stateMachine`、`useComboInsert.preview`、`selectedContentSync`、`libraryViewData`、`useQuickInsert`
+  - 删除 3 个 `useAppStore` 自身测试文件：`useAppStore.core.test.ts`、`useAppStore.licenseLifecycle.test.ts`、`useAppStore.license-refresh.test.ts`
+  - 删除 `src/store/useAppStore.ts` 门面文件（469 行）
+  - 更新 `src/store/index.ts`：移除 `useAppStore` re-export，将 `buildAppLibraryViewData`/`getContentsByLibraryId`/`useAppLibraryViewData` 的导出源从 `useAppStore` 改为 `libraryViewData`
+  - 修复迁移引入的问题：`EditContentModal.tags.test.tsx` 缺少 `@tauri-apps/api/core` mock、`moveContentsBetweenLibraries.test.ts` 字符串大小写不匹配、`storeSplit.smoke.test.ts` deleteLibrary 不再级联删除 contents、`useDataLoader.test.tsx` 缺少 `useContentDataStore` 解构
+  - 全量测试通过：2097 tests passed
 
 ### [x] 任务 7：App.tsx 状态提取下沉，消除 God Component
 

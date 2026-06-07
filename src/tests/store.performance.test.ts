@@ -9,7 +9,9 @@
  * Run:  npx vitest run src/tests/store.performance.test.ts
  */
 import { describe, it, expect, beforeEach } from "vitest";
-import { useAppStore, buildAppLibraryViewData } from "../store/useAppStore";
+import { useLibraryStore } from "../store/useLibraryStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { buildAppLibraryViewData } from "../store/libraryViewData";
 import type { Library, Content } from "../types";
 
 // ---------------------------------------------------------------------------
@@ -65,16 +67,17 @@ function p95Ms(fn: () => void, iterations: number): number {
 
 describe("Store performance benchmarks", () => {
   beforeEach(() => {
-    useAppStore.setState({ libraries: [], contents: [], selectedLibraryId: null, selectedContentId: null });
+    useLibraryStore.setState({ libraries: [], selectedLibraryId: null });
+    useContentDataStore.setState({ contents: [], selectedContentId: null });
   });
 
   describe("setContents", () => {
     it("100 items: p95 < 5ms", () => {
       const contents = makeContents(100, 0);
-      useAppStore.getState().createLibrary(makeLibraries(1)[0]);
+      useLibraryStore.getState().createLibrary(makeLibraries(1)[0]);
 
       const ms = p95Ms(() => {
-        useAppStore.getState().setContents(contents);
+        useContentDataStore.getState().setContents(contents);
       }, 20);
 
       expect(ms).toBeLessThan(5);
@@ -82,10 +85,10 @@ describe("Store performance benchmarks", () => {
 
     it("500 items: p95 < 10ms", () => {
       const contents = makeContents(500, 0);
-      useAppStore.getState().createLibrary(makeLibraries(1)[0]);
+      useLibraryStore.getState().createLibrary(makeLibraries(1)[0]);
 
       const ms = p95Ms(() => {
-        useAppStore.getState().setContents(contents);
+        useContentDataStore.getState().setContents(contents);
       }, 20);
 
       expect(ms).toBeLessThan(10);
@@ -93,10 +96,10 @@ describe("Store performance benchmarks", () => {
 
     it("1000 items: p95 < 15ms", () => {
       const contents = makeContents(1000, 0);
-      useAppStore.getState().createLibrary(makeLibraries(1)[0]);
+      useLibraryStore.getState().createLibrary(makeLibraries(1)[0]);
 
       const ms = p95Ms(() => {
-        useAppStore.getState().setContents(contents);
+        useContentDataStore.getState().setContents(contents);
       }, 20);
 
       expect(ms).toBeLessThan(15);
@@ -107,14 +110,14 @@ describe("Store performance benchmarks", () => {
     it("single create at 100 libraries: p95 < 2ms", () => {
       const libs = makeLibraries(100);
       for (const lib of libs) {
-        useAppStore.getState().createLibrary(lib);
+        useLibraryStore.getState().createLibrary(lib);
       }
 
       const newLib = makeLibraries(1)[0];
       newLib.id = 100;
 
       const ms = p95Ms(() => {
-        useAppStore.getState().createLibrary(newLib);
+        useLibraryStore.getState().createLibrary(newLib);
       }, 20);
 
       expect(ms).toBeLessThan(2);
@@ -124,12 +127,12 @@ describe("Store performance benchmarks", () => {
   describe("selector performance", () => {
     it("reading contents by library at 1000 items: p95 < 5ms", () => {
       const lib0 = makeLibraries(1)[0];
-      useAppStore.getState().createLibrary(lib0);
-      useAppStore.getState().setContents(makeContents(1000, lib0.id));
+      useLibraryStore.getState().createLibrary(lib0);
+      useContentDataStore.getState().setContents(makeContents(1000, lib0.id));
 
       const ms = p95Ms(() => {
-        const state = useAppStore.getState();
-        state.contents.filter((c) => c.library_id === lib0.id);
+        const contents = useContentDataStore.getState().contents;
+        contents.filter((c) => c.library_id === lib0.id);
       }, 20);
 
       expect(ms).toBeLessThan(5);
@@ -137,14 +140,14 @@ describe("Store performance benchmarks", () => {
 
     it("reading contentCountByLibrary at 1000 items: p95 < 5ms", () => {
       const lib0 = makeLibraries(1)[0];
-      useAppStore.getState().createLibrary(lib0);
-      useAppStore.getState().setContents(makeContents(1000, lib0.id));
+      useLibraryStore.getState().createLibrary(lib0);
+      useContentDataStore.getState().setContents(makeContents(1000, lib0.id));
 
       const ms = p95Ms(() => {
         buildAppLibraryViewData(
-          useAppStore.getState().libraries,
-          useAppStore.getState().contents,
-          useAppStore.getState().selectedLibraryId,
+          useLibraryStore.getState().libraries,
+          useContentDataStore.getState().contents,
+          useLibraryStore.getState().selectedLibraryId,
         ).contentCountByLibrary;
       }, 20);
 
@@ -158,7 +161,8 @@ describe("Store performance benchmarks", () => {
       const contents = makeContents(1000, lib0.id);
 
       const ms = p95Ms(() => {
-        useAppStore.setState({ libraries: [lib0], contents, selectedLibraryId: lib0.id });
+        useLibraryStore.setState({ libraries: [lib0], selectedLibraryId: lib0.id });
+        useContentDataStore.setState({ contents });
       }, 20);
 
       expect(ms).toBeLessThan(10);

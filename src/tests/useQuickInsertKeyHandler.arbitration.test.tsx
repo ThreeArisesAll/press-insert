@@ -17,7 +17,7 @@ import { renderHook, act, waitFor } from "./testUtils";
 import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
 import { useComboInsert } from "../hooks/useComboInsert";
 import { useQuickInsert } from "../hooks/useQuickInsert";
-import { useAppStore } from "../store/useAppStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import { useComboStore } from "../store/useComboStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useSelectionStore } from "../store/useSelectionStore";
@@ -53,9 +53,9 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     mockInvoke.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
 
     act(() => {
-      useAppStore.getState().setInputMode("normal");
-      useAppStore.getState().setInputBuffer("");
-      useAppStore
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
+      useContentDataStore
         .getState()
         .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
       useContentDataStore.getState().setSelectedContentId(1);
@@ -263,9 +263,9 @@ describe("quick insert vs combo insert priority", () => {
     mockInvoke.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
 
     act(() => {
-      useAppStore.getState().setInputMode("normal");
-      useAppStore.getState().setInputBuffer("");
-      useAppStore
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
+      useContentDataStore
         .getState()
         .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
       useContentDataStore.getState().setSelectedContentId(null);
@@ -317,8 +317,8 @@ describe("defaultPrevented handoff", () => {
     mockInvoke.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
 
     act(() => {
-      useAppStore.getState().setInputMode("normal");
-      useAppStore
+      useInputModeStore.getState().setInputMode("normal");
+      useContentDataStore
         .getState()
         .setContents([createContent({ id: 1, rapid_id: 1 }), createContent({ id: 2, rapid_id: 2 })]);
       useContentDataStore.getState().setSelectedContentId(1);

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo } from "react";
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as tauriApi from "../api/tauri";
-import { useAppStore } from "../store/useAppStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
@@ -10,6 +9,8 @@ import { useComboStore } from "../store/useComboStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
+import { useInputModeStore } from "../store/useInputModeStore";
+import { useLicenseStore } from "../store/useLicenseStore";
 import { clearContentSelectionInStores } from "../store/selectedContentSync";
 import { useGlobalKeydown } from "../hooks/useGlobalKeydown";
 import { sortContentsForDisplay } from "../utils/contentReorder";
@@ -524,18 +525,10 @@ describe("App Escape handling", () => {
         renamingLibraryId: null,
         deletingLibraryId: null,
       });
-      useAppStore.setState({
-        theme: "light",
-        windowBehavior: "always-on-top",
-        autoAppendComboSpace: true,
-        libraries: [],
-        contents: [],
-        selectedLibraryId: null,
-        inputMode: "normal",
-        inputBuffer: "",
-        isPro: false,
-        license: null,
-      });
+      useUiPreferencesStore.setState({ theme: "light", windowBehavior: "always-on-top", autoAppendComboSpace: true });
+      useLibraryStore.setState({ libraries: [], selectedLibraryId: null });
+      useInputModeStore.setState({ inputMode: "normal", inputBuffer: "" });
+      useLicenseStore.setState({ isPro: false, license: null });
       useComboStore.setState({ selectedIds: [] });
       useContentDataStore.setState({ contents: [], selectedContentId: null });
       useContentUiStore.setState({
@@ -613,7 +606,7 @@ describe("App Escape handling", () => {
 
   it("handles left/right library navigation with one-step movement and wrap-around", () => {
     act(() => {
-      useAppStore.setState({
+      useLibraryStore.setState({
         libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2"), createLibrary(3, "Library 3")],
         selectedLibraryId: 1,
       });
@@ -632,25 +625,25 @@ describe("App Escape handling", () => {
       globalKeydownHandler?.(rightEvent);
     });
     expect(rightEvent.defaultPrevented).toBe(true);
-    expect(useAppStore.getState().selectedLibraryId).toBe(2);
+    expect(useLibraryStore.getState().selectedLibraryId).toBe(2);
     expect(useContentDataStore.getState().selectedContentId).toBeNull();
 
     const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
     act(() => {
       globalKeydownHandler?.(leftEvent);
     });
-    expect(useAppStore.getState().selectedLibraryId).toBe(1);
+    expect(useLibraryStore.getState().selectedLibraryId).toBe(1);
 
     const wrapLeftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
     act(() => {
       globalKeydownHandler?.(wrapLeftEvent);
     });
-    expect(useAppStore.getState().selectedLibraryId).toBe(3);
+    expect(useLibraryStore.getState().selectedLibraryId).toBe(3);
   });
 
   it("falls back to first/last library when selection is missing", () => {
     act(() => {
-      useAppStore.setState({
+      useLibraryStore.setState({
         libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2")],
         selectedLibraryId: null,
       });
@@ -667,22 +660,22 @@ describe("App Escape handling", () => {
     act(() => {
       globalKeydownHandler?.(rightEvent);
     });
-    expect(useAppStore.getState().selectedLibraryId).toBe(1);
+    expect(useLibraryStore.getState().selectedLibraryId).toBe(1);
 
     act(() => {
-      useAppStore.setState({ selectedLibraryId: null });
+      useLibraryStore.setState({ selectedLibraryId: null });
     });
 
     const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
     act(() => {
       globalKeydownHandler?.(leftEvent);
     });
-    expect(useAppStore.getState().selectedLibraryId).toBe(2);
+    expect(useLibraryStore.getState().selectedLibraryId).toBe(2);
   });
 
   it("keeps left/right navigation aligned with visual order when clipboard is not first in store array", () => {
     act(() => {
-      useAppStore.setState({
+      useLibraryStore.setState({
         libraries: [
           createLibrary(2, "Work"),
           createLibrary(1, "Clipboard History", "clipboard"),
@@ -705,11 +698,11 @@ describe("App Escape handling", () => {
       globalKeydownHandler?.(rightEvent);
     });
 
-    expect(useAppStore.getState().selectedLibraryId).toBe(2);
+    expect(useLibraryStore.getState().selectedLibraryId).toBe(2);
     expect(useContentDataStore.getState().selectedContentId).toBeNull();
 
     act(() => {
-      useAppStore.setState({ selectedLibraryId: 1 });
+      useLibraryStore.setState({ selectedLibraryId: 1 });
     });
 
     const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
@@ -717,12 +710,12 @@ describe("App Escape handling", () => {
       globalKeydownHandler?.(leftEvent);
     });
 
-    expect(useAppStore.getState().selectedLibraryId).toBe(3);
+    expect(useLibraryStore.getState().selectedLibraryId).toBe(3);
   });
 
   it("keeps floating Create Content button above content-list overlays via isolated stacking context", () => {
     act(() => {
-      useAppStore.setState({ libraries: [createLibrary(1, "Library 1")], selectedLibraryId: 1 });
+      useLibraryStore.setState({ libraries: [createLibrary(1, "Library 1")], selectedLibraryId: 1 });
     });
 
     render(<App />);
@@ -776,10 +769,9 @@ describe("App Escape handling", () => {
     });
 
     act(() => {
-      useAppStore.setState({
+      useLibraryStore.setState({
         libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2")],
         selectedLibraryId: 1,
-        selectedContentId: null,
       });
       useContentDataStore.setState({ selectedContentId: null });
     });
@@ -834,11 +826,7 @@ describe("App Escape handling", () => {
     });
 
     act(() => {
-      useAppStore.setState({
-        libraries: [createLibrary(1, "Library 1")],
-        selectedLibraryId: 1,
-        selectedContentId: null,
-      });
+      useLibraryStore.setState({ libraries: [createLibrary(1, "Library 1")], selectedLibraryId: 1 });
       useContentDataStore.setState({ selectedContentId: null });
     });
 
@@ -890,10 +878,9 @@ describe("App Escape handling", () => {
     });
 
     act(() => {
-      useAppStore.setState({
+      useLibraryStore.setState({
         libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2")],
         selectedLibraryId: 1,
-        selectedContentId: null,
       });
       useContentDataStore.setState({ selectedContentId: null });
     });
@@ -962,13 +949,8 @@ describe("App Escape handling", () => {
     });
 
     act(() => {
-      useAppStore.setState({
-        libraries: [createLibrary(1, "Library 1")],
-        selectedLibraryId: 1,
-        selectedContentId: null,
-        contentSortMode: "rapid-id",
-        contentSortDirection: "asc",
-      });
+      useLibraryStore.setState({ libraries: [createLibrary(1, "Library 1")], selectedLibraryId: 1 });
+      useUiPreferencesStore.setState({ contentSortMode: "rapid-id", contentSortDirection: "asc" });
       useContentDataStore.setState({ selectedContentId: null });
     });
 

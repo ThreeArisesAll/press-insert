@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "./testUtils";
 import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
 import { useComboInsert } from "../hooks/useComboInsert";
-import { useAppStore } from "../store/useAppStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import { useComboStore } from "../store/useComboStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useSelectionStore } from "../store/useSelectionStore";
@@ -30,9 +30,9 @@ describe("useQuickInsertKeyHandler", () => {
     });
 
     act(() => {
-      useAppStore.getState().setInputMode("normal");
-      useAppStore.getState().setInputBuffer("");
-      useAppStore
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
+      useContentDataStore
         .getState()
         .setContents([
           createContent({ id: 1, content_type: "image", text_value: null, image_path: "/tmp/mock-image.png" }),
@@ -162,7 +162,7 @@ describe("useQuickInsertKeyHandler", () => {
 
     await Promise.resolve();
 
-    expect(useAppStore.getState().inputMode).toBe("combo");
+    expect(useInputModeStore.getState().inputMode).toBe("combo");
     expect(useComboStore.getState().comboState).toBe("combo-input");
     expect(mockInvoke).not.toHaveBeenCalled();
   });

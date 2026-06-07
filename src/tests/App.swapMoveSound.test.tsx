@@ -10,7 +10,6 @@
 import React, { useCallback, useMemo } from "react";
 import { act, render } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useAppStore } from "../store/useAppStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore, moveContentsBetweenLibraries } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
@@ -18,6 +17,8 @@ import { useComboStore } from "../store/useComboStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
+import { useInputModeStore } from "../store/useInputModeStore";
+import { useLicenseStore } from "../store/useLicenseStore";
 import { useLibraryHandlers } from "../hooks/useLibraryHandlers";
 import { LibraryList } from "../components/LibraryList";
 import App from "../App";
@@ -332,18 +333,10 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
         renamingLibraryId: null,
         deletingLibraryId: null,
       });
-      useAppStore.setState({
-        theme: "light",
-        windowBehavior: "always-on-top",
-        autoAppendComboSpace: true,
-        libraries: [],
-        contents: [],
-        selectedLibraryId: null,
-        inputMode: "normal",
-        inputBuffer: "",
-        isPro: false,
-        license: null,
-      });
+      useUiPreferencesStore.setState({ theme: "light", windowBehavior: "always-on-top", autoAppendComboSpace: true });
+      useLibraryStore.setState({ libraries: [], selectedLibraryId: null });
+      useInputModeStore.setState({ inputMode: "normal", inputBuffer: "" });
+      useLicenseStore.setState({ isPro: false, license: null });
       useComboStore.setState({ selectedIds: [] });
       useContentDataStore.setState({ contents: [], selectedContentId: null });
       useContentUiStore.setState({

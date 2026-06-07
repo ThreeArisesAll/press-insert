@@ -5,7 +5,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { ContentList } from "../components/ContentList";
 import type { Content } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
-import { useAppStore } from "../store/useAppStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useInputModeStore } from "../store/useInputModeStore";
+import { useLibraryStore } from "../store/useLibraryStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { useModalStore } from "../store/useModalStore";
 
@@ -60,7 +62,7 @@ describe("ContentList preview overlay close preserves selection", () => {
     vi.mocked(invoke).mockImplementation((command, args) => {
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
-        const currentContents = useAppStore.getState().contents;
+        const currentContents = useContentDataStore.getState().contents;
         const target = currentContents.find((content) => content.id === input?.id) ?? currentContents[0];
         return Promise.resolve({ ...target, is_starred: input?.is_starred ?? !target.is_starred, updated_at: 2 });
       }
@@ -68,16 +70,15 @@ describe("ContentList preview overlay close preserves selection", () => {
     });
     useSelectionStore.getState().clearSelection();
     useModalStore.getState().closeAllModals();
-    useAppStore.setState({ contents: [], selectedContentId: null, selectedLibraryId: 1, inputMode: "normal" });
+    useContentDataStore.setState({ contents: [], selectedContentId: null });
+    useLibraryStore.setState({ selectedLibraryId: 1 });
+    useInputModeStore.setState({ inputMode: "normal" });
   });
 
   function renderContentList(customContents: Content[]) {
-    useAppStore.setState({
-      contents: customContents,
-      selectedContentId: null,
-      selectedLibraryId: 1,
-      inputMode: "normal",
-    });
+    useContentDataStore.setState({ contents: customContents, selectedContentId: null });
+    useLibraryStore.setState({ selectedLibraryId: 1 });
+    useInputModeStore.setState({ inputMode: "normal" });
 
     return render(
       <ContentList contents={customContents} libraryId={1} height={360} aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG} />,
@@ -128,7 +129,7 @@ describe("ContentList preview overlay close preserves selection", () => {
       const { container } = renderContentList([content, peer]);
 
       useSelectionStore.getState().selectSingle(content.id, "content-list");
-      useAppStore.getState().setSelectedContentId(content.id);
+      useContentDataStore.getState().setSelectedContentId(content.id);
       const expectedIds = [content.id];
 
       expect(useSelectionStore.getState().selectedContentIds).toEqual(expectedIds);
@@ -173,7 +174,7 @@ describe("ContentList preview overlay close preserves selection", () => {
       useSelectionStore.getState().selectSingle(content.id, "content-list");
       useSelectionStore.getState().toggleWithCtrl(peer1.id, "content-list");
       useSelectionStore.getState().toggleWithCtrl(peer2.id, "content-list");
-      useAppStore.getState().setSelectedContentId(peer2.id);
+      useContentDataStore.getState().setSelectedContentId(peer2.id);
       const expectedIds = [content.id, peer1.id, peer2.id];
 
       expect(useSelectionStore.getState().selectedContentIds).toEqual(expectedIds);
@@ -215,7 +216,7 @@ describe("ContentList preview overlay close preserves selection", () => {
     useSelectionStore.getState().selectSingle(imageContent.id, "content-list");
     useSelectionStore.getState().toggleWithCtrl(videoContent.id, "content-list");
     useSelectionStore.getState().toggleWithCtrl(audioContent.id, "content-list");
-    useAppStore.getState().setSelectedContentId(audioContent.id);
+    useContentDataStore.getState().setSelectedContentId(audioContent.id);
     const expectedIds = [imageContent.id, videoContent.id, audioContent.id];
 
     openPreviewAndCloseViaOverlay("Click to preview video", "Video Preview", container);
@@ -235,7 +236,7 @@ describe("ContentList preview overlay close preserves selection", () => {
 
     useSelectionStore.getState().selectSingle(content.id, "content-list");
     useSelectionStore.getState().toggleWithCtrl(peer.id, "content-list");
-    useAppStore.getState().setSelectedContentId(peer.id);
+    useContentDataStore.getState().setSelectedContentId(peer.id);
     const expectedIds = [content.id, peer.id];
 
     const previewButton = screen.getByRole("button", { name: "Click to preview image" });
@@ -263,7 +264,7 @@ describe("ContentList preview overlay close preserves selection", () => {
 
     useSelectionStore.getState().selectSingle(content1.id, "content-list");
     useSelectionStore.getState().toggleWithCtrl(content2.id, "content-list");
-    useAppStore.getState().setSelectedContentId(content2.id);
+    useContentDataStore.getState().setSelectedContentId(content2.id);
 
     expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2]);
 

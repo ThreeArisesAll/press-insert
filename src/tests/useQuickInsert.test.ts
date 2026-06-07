@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, beforeEach } from "vitest";
-import { useAppStore } from "../store/useAppStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import type { Content } from "../types";
 
 // ============================================================================
@@ -39,7 +39,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
 describe("Bug fix: Direct insert when Enter is pressed", () => {
   beforeEach(() => {
     // Reset store state before each test
-    const store = useAppStore.getState();
+    const store = useInputModeStore.getState();
     store.setInputMode("normal");
     store.setInputBuffer("");
   });
@@ -100,7 +100,7 @@ describe("Bug fix: Direct insert when Enter is pressed", () => {
   });
 
   it("should verify setInputMode function exists and is correctly defined", () => {
-    const store = useAppStore.getState();
+    const store = useInputModeStore.getState();
 
     // Verify setInputMode is a function
     expect(typeof store.setInputMode).toBe("function");
@@ -147,7 +147,7 @@ describe("User flow: Direct insert with one Enter press", () => {
 describe("Combo insert mode protection: Number keys should not activate locate mode", () => {
   beforeEach(() => {
     // Reset store state before each test
-    const store = useAppStore.getState();
+    const store = useInputModeStore.getState();
     store.setInputMode("normal");
     store.setInputBuffer("");
   });
@@ -161,7 +161,7 @@ describe("Combo insert mode protection: Number keys should not activate locate m
      * REASON: When in combo insert mode, number keys are handled by useComboInsert
      * to select content items for combo insert. Quick Insert should not interfere.
      */
-    const store = useAppStore.getState();
+    const store = useInputModeStore.getState();
 
     // Simulate combo insert mode being active
     store.setInputMode("combo");
@@ -179,7 +179,7 @@ describe("Combo insert mode protection: Number keys should not activate locate m
      *
      * REASON: Locate mode is already active, just append to the input buffer.
      */
-    const store = useAppStore.getState();
+    const store = useInputModeStore.getState();
 
     // Simulate locate mode being active
     store.setInputMode("locate");
@@ -197,7 +197,7 @@ describe("Combo insert mode protection: Number keys should not activate locate m
      * REASON: This is the intended behavior - number keys in normal mode
      * trigger Quick Insert to find content by ID.
      */
-    const store = useAppStore.getState();
+    const store = useInputModeStore.getState();
 
     // Ensure we start in normal mode
     expect(store.inputMode).toBe("normal");

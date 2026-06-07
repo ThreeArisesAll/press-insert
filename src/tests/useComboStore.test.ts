@@ -1,7 +1,8 @@
 import { act } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Content } from "../types";
-import { useAppStore } from "../store/useAppStore";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useComboStore } from "../store/useComboStore";
 
 const mockComboPerformInsertSequence = vi.fn();
@@ -35,7 +36,7 @@ describe("useComboStore", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     act(() => {
-      useAppStore.getState().setAutoAppendComboSpace(true);
+      useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
       useComboStore.getState().resetComboState();
     });
   });
@@ -105,7 +106,7 @@ describe("useComboStore", () => {
 
   it("does not inject spaces when Auto-Space in Combo Insert Mode is disabled", () => {
     act(() => {
-      useAppStore.getState().setAutoAppendComboSpace(false);
+      useUiPreferencesStore.getState().setAutoAppendComboSpace(false);
       const store = useComboStore.getState();
       store.addSelectedId(1, createContent({ id: 1, content_type: "text", text_value: "Alpha" }));
       store.addSelectedId(2, createContent({ id: 2, content_type: "text", text_value: "Beta" }));
@@ -297,10 +298,12 @@ describe("useComboStore", () => {
     });
 
     act(() => {
-      useAppStore.getState().setContents([staleImage]);
+      useContentDataStore.getState().setContents([staleImage]);
       const store = useComboStore.getState();
       store.addSelectedId(20, staleImage);
-      useAppStore.getState().updateContent(1, { content_type: "text", text_value: "Recovered", image_path: null });
+      useContentDataStore
+        .getState()
+        .updateContent(1, { content_type: "text", text_value: "Recovered", image_path: null });
       store.enterAssembleState();
     });
 
@@ -315,10 +318,10 @@ describe("useComboStore", () => {
     const staleText = createContent({ id: 1, rapid_id: 21, content_type: "text", text_value: "Old text" });
 
     act(() => {
-      useAppStore.getState().setContents([staleText]);
+      useContentDataStore.getState().setContents([staleText]);
       const store = useComboStore.getState();
       store.addSelectedId(21, staleText);
-      useAppStore.getState().updateContent(1, { content_type: "image", text_value: null, image_path: "   " });
+      useContentDataStore.getState().updateContent(1, { content_type: "image", text_value: null, image_path: "   " });
       store.enterAssembleState();
     });
 

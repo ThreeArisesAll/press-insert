@@ -26,7 +26,7 @@ import {
 } from "../hooks/comboInsertKeyHandlers";
 import type { RapidIdBufferController } from "../utils/rapidIdBuffer";
 import { useComboStore } from "../store/useComboStore";
-import { useAppStore } from "../store/useAppStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import type { ComboState } from "../store/useComboStore";
 
 const mockResolveTemplateValuesForText = vi.fn();
@@ -97,7 +97,7 @@ function makeEvent(overrides: Partial<KeyboardEvent> = {}): KeyboardEvent {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  useAppStore.getState().setInputMode("normal");
+  useInputModeStore.getState().setInputMode("normal");
   useComboStore.getState().resetComboState();
 });
 

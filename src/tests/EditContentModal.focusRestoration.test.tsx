@@ -37,8 +37,6 @@ const modalState = { isEditContentModalOpen: true, closeEditContentModal, editin
 
 const contentStoreState = { contents: [baseContent], updateContent };
 
-const appStoreState = {};
-
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
 vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
@@ -47,9 +45,6 @@ vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
   useContentDataStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
     selector ? selector(contentStoreState) : contentStoreState,
-  ),
-  useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
-    selector ? selector(appStoreState) : appStoreState,
   ),
   useNotificationStore: { getState: () => ({ enqueue: vi.fn() }) },
 }));

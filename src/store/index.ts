@@ -4,7 +4,6 @@ export type { MoveState } from "./useContentStore";
 export { useContentUiStore, useHoveredContentId, useMoveState, useLastAddedContentId } from "./useContentStore";
 export { useModalStore } from "./useModalStore";
 export type { LongTextEditSource } from "./useModalStore";
-export { useAppStore } from "./useAppStore";
 export { useNotificationStore } from "./useNotificationStore";
 export { useTemplateVariablesStore } from "./useTemplateVariablesStore";
 export { useSelectionStore } from "./useSelectionStore";
@@ -36,8 +35,8 @@ export type { InputModeStoreState } from "./useInputModeStore";
 export { useLicenseStore, useLicense, useIsPro, useLicenseActions } from "./useLicenseStore";
 export type { LicenseStoreState } from "./useLicenseStore";
 
-// App store selectors and actions (legacy compatibility surface)
-export { buildAppLibraryViewData, getContentsByLibraryId, useAppLibraryViewData } from "./useAppStore";
+export { buildAppLibraryViewData, getContentsByLibraryId, useAppLibraryViewData } from "./libraryViewData";
+export type { AppLibraryViewData, LibraryListDataItem } from "./libraryViewData";
 
 // Combo insert state management
 export {

@@ -29,7 +29,6 @@ const modalState = { isEditContentModalOpen: true, closeEditContentModal, editin
 
 const contentStoreState = { contents: [baseContent], updateContent };
 
-const appStoreState = {};
 const licenseStoreState = { isPro: true };
 
 const mockIsTauriEnvironment = vi.hoisted(() => vi.fn(() => true));
@@ -42,9 +41,6 @@ vi.mock("../store", () => ({
   useModalStore: vi.fn(() => modalState),
   useContentDataStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
     selector ? selector(contentStoreState) : contentStoreState,
-  ),
-  useAppStore: vi.fn((selector?: (state: typeof appStoreState) => unknown) =>
-    selector ? selector(appStoreState) : appStoreState,
   ),
   useNotificationStore: { getState: () => ({ enqueue: vi.fn() }) },
 }));

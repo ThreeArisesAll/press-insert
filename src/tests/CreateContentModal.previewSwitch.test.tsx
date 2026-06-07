@@ -7,7 +7,6 @@ const closeCreateContentModal = vi.fn();
 const addToContentStore = vi.fn();
 const setLastAddedContentId = vi.fn();
 const setSelectedContentId = vi.fn();
-const addToAppStore = vi.fn();
 
 const mockModalState = { isCreateContentModalOpen: true, closeCreateContentModal };
 
@@ -15,8 +14,6 @@ const mockLibraryState = { selectedLibraryId: 1 };
 
 const mockContentDataState = { contents: [], createContent: addToContentStore, setSelectedContentId };
 const mockContentUiState = { setLastAddedContentId };
-
-const mockAppState = { createContent: addToAppStore };
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -27,9 +24,6 @@ vi.mock("../store", () => ({
   ),
   useContentUiStore: vi.fn((selector?: (state: typeof mockContentUiState) => unknown) =>
     selector ? selector(mockContentUiState) : mockContentUiState,
-  ),
-  useAppStore: vi.fn((selector?: (state: typeof mockAppState) => unknown) =>
-    selector ? selector(mockAppState) : mockAppState,
   ),
   useLibraryStore: vi.fn((selector?: (state: typeof mockLibraryState) => unknown) =>
     selector ? selector(mockLibraryState) : mockLibraryState,

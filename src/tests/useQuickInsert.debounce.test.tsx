@@ -2,8 +2,9 @@ import { renderHook, act } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useQuickInsert } from "../hooks/useQuickInsert";
 import { useGlobalKeydown } from "../hooks/useGlobalKeydown";
-import { useAppStore } from "../store/useAppStore";
+import { useInputModeStore } from "../store/useInputModeStore";
 import { useContentDataStore } from "../store/useContentDataStore";
+import { useLibraryStore } from "../store/useLibraryStore";
 import { useNotificationStore } from "../store/useNotificationStore";
 import type { Content } from "../types";
 
@@ -37,11 +38,10 @@ describe("useQuickInsert debounce locate", () => {
     });
 
     act(() => {
-      const store = useAppStore.getState();
-      store.setContents([createContent({ id: 1, rapid_id: 1, library_id: 1 })]);
-      store.setSelectedLibraryId(1);
-      store.setInputMode("normal");
-      store.setInputBuffer("");
+      useContentDataStore.getState().setContents([createContent({ id: 1, rapid_id: 1, library_id: 1 })]);
+      useLibraryStore.getState().setSelectedLibraryId(1);
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
       useContentDataStore.getState().setSelectedContentId(null);
       useNotificationStore.getState().clear();
     });
@@ -62,7 +62,7 @@ describe("useQuickInsert debounce locate", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
 
-    expect(useAppStore.getState().inputBuffer).toBe("1");
+    expect(useInputModeStore.getState().inputBuffer).toBe("1");
 
     act(() => {
       vi.advanceTimersByTime(1500);
@@ -70,9 +70,9 @@ describe("useQuickInsert debounce locate", () => {
     await Promise.resolve();
 
     expect(mockInvoke).not.toHaveBeenCalled();
-    expect(useAppStore.getState().selectedContentId).toBe(1);
-    expect(useAppStore.getState().inputBuffer).toBe("1");
-    expect(useAppStore.getState().inputMode).toBe("locate");
+    expect(useContentDataStore.getState().selectedContentId).toBe(1);
+    expect(useInputModeStore.getState().inputBuffer).toBe("1");
+    expect(useInputModeStore.getState().inputMode).toBe("locate");
   });
 
   it("pastes only after Enter is pressed in locate mode", async () => {
@@ -96,8 +96,8 @@ describe("useQuickInsert debounce locate", () => {
     await Promise.resolve();
 
     expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: 1 });
-    expect(useAppStore.getState().inputBuffer).toBe("");
-    expect(useAppStore.getState().inputMode).toBe("normal");
+    expect(useInputModeStore.getState().inputBuffer).toBe("");
+    expect(useInputModeStore.getState().inputMode).toBe("normal");
   });
 
   it("enqueues a manual paste notice when Enter-confirmed locate falls back to clipboard only", async () => {
@@ -150,7 +150,7 @@ describe("useQuickInsert debounce locate", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "9", bubbles: true, cancelable: true }));
     });
 
-    expect(useAppStore.getState().inputBuffer).toBe("9");
+    expect(useInputModeStore.getState().inputBuffer).toBe("9");
 
     act(() => {
       vi.advanceTimersByTime(1500);
@@ -159,8 +159,8 @@ describe("useQuickInsert debounce locate", () => {
 
     expect(mockInvoke).not.toHaveBeenCalled();
     expect(useContentDataStore.getState().selectedContentId).toBeNull();
-    expect(useAppStore.getState().inputBuffer).toBe("9");
-    expect(useAppStore.getState().inputMode).toBe("locate");
+    expect(useInputModeStore.getState().inputBuffer).toBe("9");
+    expect(useInputModeStore.getState().inputMode).toBe("locate");
     expect(result.current.state).toBe("not-found");
     expect(result.current.isInvalid).toBe(false);
   });
@@ -178,20 +178,20 @@ describe("useQuickInsert debounce locate", () => {
     });
 
     expect(result.current.state).toBe("not-found");
-    expect(useAppStore.getState().inputBuffer).toBe("9");
+    expect(useInputModeStore.getState().inputBuffer).toBe("9");
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
 
-    expect(useAppStore.getState().inputBuffer).toBe("1");
+    expect(useInputModeStore.getState().inputBuffer).toBe("1");
     expect(result.current.state).toBe("inputting");
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true, cancelable: true }));
     });
 
-    expect(useAppStore.getState().inputBuffer).toBe("12");
+    expect(useInputModeStore.getState().inputBuffer).toBe("12");
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
@@ -200,14 +200,15 @@ describe("useQuickInsert debounce locate", () => {
 
   it("matches global Rapid ID even when content belongs to another library", async () => {
     act(() => {
-      const store = useAppStore.getState();
-      store.setContents([
-        createContent({ id: 1, rapid_id: 1, library_id: 1 }),
-        createContent({ id: 2, rapid_id: 9, library_id: 2 }),
-      ]);
-      store.setSelectedLibraryId(1);
-      store.setInputMode("normal");
-      store.setInputBuffer("");
+      useContentDataStore
+        .getState()
+        .setContents([
+          createContent({ id: 1, rapid_id: 1, library_id: 1 }),
+          createContent({ id: 2, rapid_id: 9, library_id: 2 }),
+        ]);
+      useLibraryStore.getState().setSelectedLibraryId(1);
+      useInputModeStore.getState().setInputMode("normal");
+      useInputModeStore.getState().setInputBuffer("");
       useContentDataStore.getState().setSelectedContentId(null);
     });
 
@@ -222,7 +223,7 @@ describe("useQuickInsert debounce locate", () => {
     });
     await Promise.resolve();
 
-    expect(useAppStore.getState().selectedContentId).toBe(2);
+    expect(useContentDataStore.getState().selectedContentId).toBe(2);
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
@@ -251,8 +252,8 @@ describe("useQuickInsert debounce locate", () => {
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
-    expect(useAppStore.getState().inputMode).toBe("locate");
-    expect(useAppStore.getState().inputBuffer).toBe("1");
+    expect(useInputModeStore.getState().inputMode).toBe("locate");
+    expect(useInputModeStore.getState().inputBuffer).toBe("1");
 
     const leftEvent = new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true });
     act(() => {
@@ -261,13 +262,13 @@ describe("useQuickInsert debounce locate", () => {
 
     expect(leftEvent.defaultPrevented).toBe(true);
     expect(downstreamKeys).toEqual([]);
-    expect(useAppStore.getState().inputMode).toBe("locate");
-    expect(useAppStore.getState().inputBuffer).toBe("1");
+    expect(useInputModeStore.getState().inputMode).toBe("locate");
+    expect(useInputModeStore.getState().inputBuffer).toBe("1");
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
     });
-    expect(useAppStore.getState().inputMode).toBe("locate");
+    expect(useInputModeStore.getState().inputMode).toBe("locate");
 
     const rightEvent = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
     act(() => {
@@ -276,7 +277,7 @@ describe("useQuickInsert debounce locate", () => {
 
     expect(rightEvent.defaultPrevented).toBe(true);
     expect(downstreamKeys).toEqual([]);
-    expect(useAppStore.getState().inputMode).toBe("locate");
-    expect(useAppStore.getState().inputBuffer).toBe("11");
+    expect(useInputModeStore.getState().inputMode).toBe("locate");
+    expect(useInputModeStore.getState().inputBuffer).toBe("11");
   });
 });

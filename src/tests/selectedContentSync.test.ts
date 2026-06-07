@@ -13,12 +13,12 @@ import {
   extendRangeContentInStores,
   selectAllContentInStores,
 } from "../store/selectedContentSync";
-import { useAppStore } from "../store/useAppStore";
+import { useContentDataStore } from "../store/useContentDataStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 
-vi.mock("../store/useAppStore", async () => {
+vi.mock("../store/useContentDataStore", async () => {
   const { create } = await import("zustand");
-  const actual = await vi.importActual<typeof import("../store/useAppStore")>("../store/useAppStore");
+  const actual = await vi.importActual<typeof import("../store/useContentDataStore")>("../store/useContentDataStore");
   return actual;
 });
 
@@ -30,18 +30,18 @@ vi.mock("../store/useSelectionStore", async () => {
 
 describe("selectedContentSync", () => {
   beforeEach(() => {
-    useAppStore.setState({ selectedContentId: null });
+    useContentDataStore.setState({ selectedContentId: null });
     useSelectionStore.getState().clearSelection();
   });
 
   describe("getSelectedContentIdFromStore", () => {
     it("returns selected content ID from store", () => {
-      useAppStore.setState({ selectedContentId: 42 });
+      useContentDataStore.setState({ selectedContentId: 42 });
       expect(getSelectedContentIdFromStore()).toBe(42);
     });
 
     it("returns null when no selection", () => {
-      useAppStore.setState({ selectedContentId: null });
+      useContentDataStore.setState({ selectedContentId: null });
       expect(getSelectedContentIdFromStore()).toBeNull();
     });
   });
@@ -51,19 +51,19 @@ describe("selectedContentSync", () => {
       useSelectionStore.getState().selectSingle(99, "content-list");
       setSelectedContentIdInStores(42);
       expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
-      expect(useAppStore.getState().selectedContentId).toBe(42);
+      expect(useContentDataStore.getState().selectedContentId).toBe(42);
     });
 
     it("preserves ordered selection when requested", () => {
       useSelectionStore.getState().selectSingle(99, "content-list");
       setSelectedContentIdInStores(42, { preserveOrderedSelection: true });
       expect(useSelectionStore.getState().selectedContentIds).toEqual([99]);
-      expect(useAppStore.getState().selectedContentId).toBe(42);
+      expect(useContentDataStore.getState().selectedContentId).toBe(42);
     });
 
     it("avoids redundant store writes", () => {
-      useAppStore.setState({ selectedContentId: 42 });
-      const spy = vi.spyOn(useAppStore.getState(), "setSelectedContentId");
+      useContentDataStore.setState({ selectedContentId: 42 });
+      const spy = vi.spyOn(useContentDataStore.getState(), "setSelectedContentId");
       setSelectedContentIdInStores(42);
       expect(spy).not.toHaveBeenCalled();
       spy.mockRestore();
@@ -72,19 +72,19 @@ describe("selectedContentSync", () => {
 
   describe("clearSelectedContentIdInStores", () => {
     it("clears the selected content ID", () => {
-      useAppStore.setState({ selectedContentId: 42 });
+      useContentDataStore.setState({ selectedContentId: 42 });
       clearSelectedContentIdInStores();
-      expect(useAppStore.getState().selectedContentId).toBeNull();
+      expect(useContentDataStore.getState().selectedContentId).toBeNull();
       expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
     });
   });
 
   describe("clearContentSelectionInStores", () => {
     it("clears all selections", () => {
-      useAppStore.setState({ selectedContentId: 42 });
+      useContentDataStore.setState({ selectedContentId: 42 });
       useSelectionStore.getState().selectSingle(42, "content-list");
       clearContentSelectionInStores();
-      expect(useAppStore.getState().selectedContentId).toBeNull();
+      expect(useContentDataStore.getState().selectedContentId).toBeNull();
       expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
     });
   });
@@ -93,45 +93,45 @@ describe("selectedContentSync", () => {
     it("selects single content with scope", () => {
       const result = selectSingleContentInStores(123, "content-list");
       expect(result).toEqual([123]);
-      expect(useAppStore.getState().selectedContentId).toBe(123);
+      expect(useContentDataStore.getState().selectedContentId).toBe(123);
     });
   });
 
   describe("toggleSingleContentInStores", () => {
     it("selects a different content item", () => {
-      useAppStore.setState({ selectedContentId: 123 });
+      useContentDataStore.setState({ selectedContentId: 123 });
       useSelectionStore.getState().selectSingle(123, "content-list");
 
       const result = toggleSingleContentInStores(456, "content-list");
 
       expect(result).toEqual([456]);
-      expect(useAppStore.getState().selectedContentId).toBe(456);
+      expect(useContentDataStore.getState().selectedContentId).toBe(456);
     });
 
     it("clears selection when toggling same ID", () => {
-      useAppStore.setState({ selectedContentId: 123 });
+      useContentDataStore.setState({ selectedContentId: 123 });
       useSelectionStore.getState().selectSingle(123, "content-list");
 
       const result = toggleSingleContentInStores(123, "content-list");
 
       expect(result).toEqual([]);
-      expect(useAppStore.getState().selectedContentId).toBeNull();
+      expect(useContentDataStore.getState().selectedContentId).toBeNull();
     });
   });
 
   describe("toggleCtrlSelectedContentInStores", () => {
     it("adds content to selection with ctrl", () => {
-      useAppStore.setState({ selectedContentId: 123 });
+      useContentDataStore.setState({ selectedContentId: 123 });
       useSelectionStore.getState().selectSingle(123, "content-list");
 
       const result = toggleCtrlSelectedContentInStores(456, "content-list");
 
       expect(result).toContain(456);
-      expect(useAppStore.getState().selectedContentId).toBe(456);
+      expect(useContentDataStore.getState().selectedContentId).toBe(456);
     });
 
     it("removes content from selection with ctrl", () => {
-      useAppStore.setState({ selectedContentId: 123 });
+      useContentDataStore.setState({ selectedContentId: 123 });
       useSelectionStore.getState().selectSingle(123, "content-list");
       toggleCtrlSelectedContentInStores(456, "content-list");
 
@@ -155,21 +155,21 @@ describe("selectedContentSync", () => {
 
   describe("toggleSelectedContentIdInStores", () => {
     it("toggles selected content ID on", () => {
-      useAppStore.setState({ selectedContentId: null });
+      useContentDataStore.setState({ selectedContentId: null });
 
       const result = toggleSelectedContentIdInStores(42);
 
       expect(result).toBe(42);
-      expect(useAppStore.getState().selectedContentId).toBe(42);
+      expect(useContentDataStore.getState().selectedContentId).toBe(42);
     });
 
     it("clears when toggling same ID", () => {
-      useAppStore.setState({ selectedContentId: 42 });
+      useContentDataStore.setState({ selectedContentId: 42 });
 
       const result = toggleSelectedContentIdInStores(42);
 
       expect(result).toBeNull();
-      expect(useAppStore.getState().selectedContentId).toBeNull();
+      expect(useContentDataStore.getState().selectedContentId).toBeNull();
     });
   });
 
@@ -177,37 +177,37 @@ describe("selectedContentSync", () => {
     const orderedIds = [10, 20, 30, 40, 50];
 
     it("selects range from anchor to target", () => {
-      useAppStore.setState({ selectedContentId: 20 });
+      useContentDataStore.setState({ selectedContentId: 20 });
       useSelectionStore.getState().selectSingle(20, "content-list");
 
       const result = selectRangeContentInStores(40, orderedIds, "content-list");
 
       expect(result).toEqual([20, 30, 40]);
-      expect(useAppStore.getState().selectedContentId).toBe(20);
+      expect(useContentDataStore.getState().selectedContentId).toBe(20);
       expect(useSelectionStore.getState().selectedContentIds).toEqual([20, 30, 40]);
     });
 
     it("falls back to selectSingle when no anchor exists", () => {
-      useAppStore.setState({ selectedContentId: null });
+      useContentDataStore.setState({ selectedContentId: null });
 
       const result = selectRangeContentInStores(30, orderedIds, "content-list");
 
       expect(result).toEqual([30]);
-      expect(useAppStore.getState().selectedContentId).toBe(30);
+      expect(useContentDataStore.getState().selectedContentId).toBe(30);
       expect(useSelectionStore.getState().selectedContentIds).toEqual([30]);
     });
 
     it("preserves anchor as the active content ID", () => {
-      useAppStore.setState({ selectedContentId: 10 });
+      useContentDataStore.setState({ selectedContentId: 10 });
       useSelectionStore.getState().selectSingle(10, "content-list");
 
       selectRangeContentInStores(50, orderedIds, "content-list");
 
-      expect(useAppStore.getState().selectedContentId).toBe(10);
+      expect(useContentDataStore.getState().selectedContentId).toBe(10);
     });
 
     it("replaces previous ordered selection with the range", () => {
-      useAppStore.setState({ selectedContentId: 20 });
+      useContentDataStore.setState({ selectedContentId: 20 });
       useSelectionStore.getState().selectSingle(20, "content-list");
       useSelectionStore.getState().toggleWithCtrl(30, "content-list");
 
@@ -221,27 +221,27 @@ describe("selectedContentSync", () => {
     const orderedIds = [10, 20, 30, 40, 50];
 
     it("extends existing selection by adding range", () => {
-      useAppStore.setState({ selectedContentId: 10 });
+      useContentDataStore.setState({ selectedContentId: 10 });
       useSelectionStore.getState().selectSingle(10, "content-list");
 
       const result = extendRangeContentInStores(40, orderedIds, "content-list");
 
       // 10 selected, range 10..40 = [10,20,30,40], merged with [10] = [10,20,30,40]
       expect(result).toEqual([10, 20, 30, 40]);
-      expect(useAppStore.getState().selectedContentId).toBe(10);
+      expect(useContentDataStore.getState().selectedContentId).toBe(10);
     });
 
     it("falls back to selectSingle when no anchor exists", () => {
-      useAppStore.setState({ selectedContentId: null });
+      useContentDataStore.setState({ selectedContentId: null });
 
       const result = extendRangeContentInStores(30, orderedIds, "content-list");
 
       expect(result).toEqual([30]);
-      expect(useAppStore.getState().selectedContentId).toBe(30);
+      expect(useContentDataStore.getState().selectedContentId).toBe(30);
     });
 
     it("merges range into existing multi-selection without duplicates", () => {
-      useAppStore.setState({ selectedContentId: 10 });
+      useContentDataStore.setState({ selectedContentId: 10 });
       useSelectionStore.getState().selectSingle(10, "content-list");
       useSelectionStore.getState().toggleWithCtrl(50, "content-list");
 
@@ -261,28 +261,28 @@ describe("selectedContentSync", () => {
       expect(result).toEqual([1, 2, 3, 4, 5]);
       expect(useSelectionStore.getState().selectedContentIds).toEqual([1, 2, 3, 4, 5]);
       expect(useSelectionStore.getState().selectionScope).toBe("content-list");
-      expect(useAppStore.getState().selectedContentId).toBe(1);
+      expect(useContentDataStore.getState().selectedContentId).toBe(1);
     });
 
     it("replaces existing selection", () => {
-      useAppStore.setState({ selectedContentId: 99 });
+      useContentDataStore.setState({ selectedContentId: 99 });
       useSelectionStore.getState().selectSingle(99, "content-list");
       useSelectionStore.getState().toggleWithCtrl(88, "content-list");
 
       const result = selectAllContentInStores([10, 20, 30], "content-list");
 
       expect(result).toEqual([10, 20, 30]);
-      expect(useAppStore.getState().selectedContentId).toBe(10);
+      expect(useContentDataStore.getState().selectedContentId).toBe(10);
     });
 
     it("clears selection when given empty array", () => {
-      useAppStore.setState({ selectedContentId: 99 });
+      useContentDataStore.setState({ selectedContentId: 99 });
       useSelectionStore.getState().selectSingle(99, "content-list");
 
       const result = selectAllContentInStores([], "content-list");
 
       expect(result).toEqual([]);
-      expect(useAppStore.getState().selectedContentId).toBeNull();
+      expect(useContentDataStore.getState().selectedContentId).toBeNull();
       expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
     });
 
@@ -293,19 +293,19 @@ describe("selectedContentSync", () => {
 
       expect(result).toEqual([101, 102, 103]);
       expect(useSelectionStore.getState().selectionScope).toBe("search-results");
-      expect(useAppStore.getState().selectedContentId).toBe(101);
+      expect(useContentDataStore.getState().selectedContentId).toBe(101);
     });
 
     it("clears selection when all items already selected (toggle off)", () => {
       useSelectionStore.getState().selectAll([1, 2, 3], "content-list");
-      useAppStore.setState({ selectedContentId: 1 });
+      useContentDataStore.setState({ selectedContentId: 1 });
 
       const result = selectAllContentInStores([1, 2, 3], "content-list");
 
       expect(result).toEqual([]);
       expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
       expect(useSelectionStore.getState().selectionScope).toBeNull();
-      expect(useAppStore.getState().selectedContentId).toBeNull();
+      expect(useContentDataStore.getState().selectedContentId).toBeNull();
     });
 
     it("selects all when not all items are selected (toggle on)", () => {
@@ -319,7 +319,7 @@ describe("selectedContentSync", () => {
 
     it("does not toggle off when scope is different", () => {
       useSelectionStore.getState().selectAll([1, 2, 3], "search-results");
-      useAppStore.setState({ selectedContentId: 1 });
+      useContentDataStore.setState({ selectedContentId: 1 });
 
       const result = selectAllContentInStores([1, 2, 3], "content-list");
 
@@ -329,7 +329,7 @@ describe("selectedContentSync", () => {
 
     it("toggles off when all items selected in same scope", () => {
       useSelectionStore.getState().selectAll([1, 2, 3], "content-list");
-      useAppStore.setState({ selectedContentId: 1 });
+      useContentDataStore.setState({ selectedContentId: 1 });
 
       const result = selectAllContentInStores([1, 2, 3], "content-list");
 

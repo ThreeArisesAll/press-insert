@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { BaseContentItemBody } from "../components/ContentList/ContentItemBody";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { Content } from "../types";
-import { useAppStore } from "../store/useAppStore";
+import { useLicenseStore } from "../store/useLicenseStore";
 import { useNotificationStore } from "../store";
 
 const mockInvoke = vi.hoisted(() => vi.fn());
@@ -80,7 +80,7 @@ function commonBodyProps() {
 describe("ContentItemBody Rapid ID inline editing", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAppStore.setState({ isPro: true });
+    useLicenseStore.setState({ isPro: true });
     useNotificationStore.setState({ notifications: [] });
   });
 
@@ -117,7 +117,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   });
 
   it("shows Pro feature notification when non-premium user clicks Rapid ID", () => {
-    useAppStore.setState({ isPro: false });
+    useLicenseStore.setState({ isPro: false });
 
     const { container } = render(
       <div data-content-id="1">
@@ -559,7 +559,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
   });
 
   it("non-premium user cannot enter edit mode", () => {
-    useAppStore.setState({ isPro: false });
+    useLicenseStore.setState({ isPro: false });
 
     const { container } = render(
       <div data-content-id="1">
