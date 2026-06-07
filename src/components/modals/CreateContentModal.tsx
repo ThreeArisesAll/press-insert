@@ -16,7 +16,7 @@ import { useContentForm } from "./shared/useContentForm";
 import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputBuilder";
 import type { Content } from "../../types";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
-import { getContents, setContentTags, updateContentThumbnail } from "../../api/tauri";
+import { getContents, setContentTags, updateContentThumbnail } from "../../api";
 import { playSound } from "../../utils/sound";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";

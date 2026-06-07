@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo } from "react";
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as tauriApi from "../api/tauri";
+import * as tauriApi from "../api";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
@@ -131,7 +131,7 @@ vi.mock("../AppShell", () => {
   };
 });
 
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   createLibrary: vi.fn(),
   getAiEngineConfig: vi.fn(async () => ({
     version: 1,

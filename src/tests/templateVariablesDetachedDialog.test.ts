@@ -62,7 +62,7 @@ vi.mock("@tauri-apps/api/dpi", () => ({
   },
 }));
 
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   getPreviousFocusAnchorContext: (...args: unknown[]) => mockGetPreviousFocusAnchorContext(...args),
 }));
 

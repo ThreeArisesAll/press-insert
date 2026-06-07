@@ -6,9 +6,7 @@ import { useLicenseStore } from "../store/useLicenseStore";
 const mockStartClipboardMonitoring = vi.fn();
 const mockRefreshLicenseLifecycle = vi.fn();
 
-vi.mock("../api/tauri", () => ({
-  startClipboardMonitoring: (...args: unknown[]) => mockStartClipboardMonitoring(...args),
-}));
+vi.mock("../api", () => ({ startClipboardMonitoring: (...args: unknown[]) => mockStartClipboardMonitoring(...args) }));
 
 vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
 

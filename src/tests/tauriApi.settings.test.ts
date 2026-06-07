@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getAiEngineConfig, setAiEngineConfig, setSetting } from "../api/tauri";
+import { getAiEngineConfig, setAiEngineConfig, setSetting } from "../api";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
 const mockInvoke = vi.fn();

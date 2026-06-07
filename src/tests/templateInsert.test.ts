@@ -5,11 +5,11 @@ import {
   EMPTY_TEMPLATE_VALUES,
   type TemplateValues,
 } from "../utils/templateInsert";
-import * as tauriApi from "../api/tauri";
+import * as tauriApi from "../api";
 import { useTemplateVariablesStore } from "../store";
 import { createContent } from "./helpers/contentFactory";
 
-vi.mock("../api/tauri", () => ({ extractTemplateVariables: vi.fn() }));
+vi.mock("../api", () => ({ extractTemplateVariables: vi.fn() }));
 
 vi.mock("../store", () => ({ useTemplateVariablesStore: { getState: vi.fn() } }));
 

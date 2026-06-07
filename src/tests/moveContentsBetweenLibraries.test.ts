@@ -19,7 +19,7 @@ import type { Content } from "../types";
 const mockMoveContentToLibrary = vi.fn();
 const mockGetContentsBulk = vi.fn();
 
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   getContentsBulk: (...args: unknown[]) => mockGetContentsBulk(...args),
   moveContentToLibrary: (...args: unknown[]) => mockMoveContentToLibrary(...args),
 }));

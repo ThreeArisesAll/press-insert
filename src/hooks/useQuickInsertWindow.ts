@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { showInsertWindow, hideInsertWindow, type ForegroundWindowInfo, type CopyPasteResult } from "../api/tauri";
+import { showInsertWindow, hideInsertWindow, type ForegroundWindowInfo, type CopyPasteResult } from "../api";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { executeContentInsert } from "../utils/insertExecution";

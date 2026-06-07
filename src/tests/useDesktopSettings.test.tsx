@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getAutostartEnabled, getSetting, setAutostartEnabled, setSetting } from "../api/tauri";
+import { getAutostartEnabled, getSetting, setAutostartEnabled, setSetting } from "../api";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { useDesktopSettings } from "../hooks/useDesktopSettings";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   getAutostartEnabled: vi.fn(),
   getSetting: vi.fn(),
   setAutostartEnabled: vi.fn(),

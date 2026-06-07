@@ -35,7 +35,7 @@ import {
 } from "../../store";
 import { selectSingleContentInStores, setSelectedContentIdInStores } from "../../store/selectedContentSync";
 import { useContentListActions } from "../../hooks/useContentListActions";
-import { createContent, getContents, updateContentsPositions as updateContentsPositionsApi } from "../../api/tauri";
+import { createContent, getContents, updateContentsPositions as updateContentsPositionsApi } from "../../api";
 import { sortContentsForDisplay } from "../../utils/contentReorder";
 import { executeOrderedContentInsert } from "../../utils/insertExecution";
 import { playSound } from "../../utils/sound";

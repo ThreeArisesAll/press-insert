@@ -30,7 +30,7 @@ const mockComboPerformInsertSequence = vi.fn();
 const mockResolveTemplateValuesForText = vi.fn();
 const mockPlaySound = vi.fn();
 
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   comboPerformInsertSequence: (...args: unknown[]) => mockComboPerformInsertSequence(...args),
 }));
 

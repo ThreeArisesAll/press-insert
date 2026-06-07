@@ -6,7 +6,7 @@ import {
   updateContent,
   setContentTags,
   updateContentsPositions,
-} from "../api/tauri";
+} from "../api";
 import { createTestContent } from "./helpers/searchTestData";
 
 const mockInvoke = vi.fn();

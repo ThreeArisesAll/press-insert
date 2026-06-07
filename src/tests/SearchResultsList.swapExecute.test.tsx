@@ -30,7 +30,7 @@ let capturedGlobalKeydownHandler: ((event: KeyboardEvent) => void) | null = null
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   getContents: vi.fn(),
   updateContentsPositions: (...args: unknown[]) => mockUpdateContentsPositions(...args),
 }));

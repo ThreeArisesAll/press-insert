@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { getClipboardMaxItems } from "../../api/tauri";
+import { getClipboardMaxItems } from "../../api";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, ModalFieldGroup } from "./common/ModalTemplate";
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";

@@ -21,16 +21,16 @@
 
 > 目标：消除明确的代码坏味道和边界违规，每项改动独立可验证，不涉及接口变更。
 
-### [ ] Q1: 按领域拆分 api/tauri.ts
+### [x] Q1: 按领域拆分 api/tauri.ts
 
 - **模块**：`src/api/`
-- **代码位置**：[src/api/tauri.ts](file:///Users/threeaa/Dev/press-insert/src/api/tauri.ts) (735 行)
+- **代码位置**：~~src/api/tauri.ts~~ (735 行，已删除) → 拆分为 12 个域文件
 - **问题描述**：11 个 API 域共处一文件，41+ 处被引用。后端命令签名变更时需在大文件中定位修改，无子领域划分。
 - **方案**：
   1. 拆分为以下文件：
      - `api/libraries.ts` — getLibraries, getLibrary, createLibrary, updateLibrary, deleteLibrary, reorderLibraries
-     - `api/contents.ts` — getContents, getContent, createContent, updateContent, deleteContent, toggleContentStar, searchContents, 等 12 个函数
-     - `api/clipboard.ts` — getClipboardText, setClipboardText, getClipboardImage, start/stopClipboardMonitoring
+     - `api/contents.ts` — getContents, getContent, createContent, updateContent, deleteContent, toggleContentStar, searchContents, 等 16 个函数
+     - `api/clipboard.ts` — getClipboardText, setClipboardText, getClipboardImage, start/stopClipboardMonitoring, isClipboardMonitoringEnabled, getClipboardMaxItems
      - `api/insert.ts` — registerGlobalShortcut, showInsertWindow, hideInsertWindow, copyAndPasteContent, combo 系列
      - `api/template.ts` — extractTemplateVariables, renderTemplateText, resolveDirectInsertTemplateValues
      - `api/license.ts` — activateLicense, validateLicense, getMachineCode, checkIsPro, getLicenseInfo
@@ -38,13 +38,15 @@
      - `api/ai.ts` — getAiEngineConfig, setAiEngineConfig, startAiTask, cancelAiTask, validateAiProvider
      - `api/window.ts` — showMainWindow, hideMainWindow, toggleAlwaysOnTop, setWindowBehavior
      - `api/dataExchange.ts` — export/import 系列, 格式检测
-     - `api/events.ts` — TauriEvent 联合类型
+     - `api/events.ts` — TauriEvent 联合类型, EventListener
      - `api/types.ts` — 共享类型（ContentPositionUpdateItem, ForegroundWindowInfo, ComboInsertPart 等）
   2. `api/index.ts` 统一 re-export，保持向后兼容
   3. 删除原 `api/tauri.ts`
-- **验证**：`npm run build` 通过 + 全量前端测试通过 + 所有消费者 import 路径不变（通过 index.ts re-export）
+  4. 更新所有消费者 import 路径（`"../api/tauri"` → `"../api"`，共 44 处生产代码 + 20+ 处测试 mock）
+- **验证**：`npm run build` 通过 ✅ + 全量 2337 测试通过 ✅ + 所有消费者 import 路径已更新（通过 index.ts re-export）
 - **风险**：极低（纯文件拆分 + re-export，无逻辑变更）
 - **优先级**：P0
+- **完成日期**：2026-06-07
 
 ---
 
@@ -486,7 +488,7 @@ Phase 3 (有依赖):
 
 ### Phase 1 完成标准
 
-- [ ] `api/tauri.ts` 已拆分为 11+ 个域文件，`api/index.ts` 统一 re-export
+- [x] `api/tauri.ts` 已拆分为 11+ 个域文件，`api/index.ts` 统一 re-export
 - [ ] `window.rs` 中无 copy-paste 重复代码
 - [x] 前端无绕过 API 层的直接 `invoke()` 调用（`src/api/` 除外）
 - [ ] Rust `library_type` 为枚举类型，无字符串字面量

@@ -71,7 +71,7 @@ vi.mock("../hooks/useGlobalKeydown", () => ({
   useGlobalKeydown: vi.fn(),
 }));
 
-vi.mock("../api/tauri", () => ({ createContent: vi.fn(), getContents: vi.fn(), updateContentsPositions: vi.fn() }));
+vi.mock("../api", () => ({ createContent: vi.fn(), getContents: vi.fn(), updateContentsPositions: vi.fn() }));
 
 vi.mock("../store", () => ({
   useContentDataStore: Object.assign(

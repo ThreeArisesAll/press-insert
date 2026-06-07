@@ -13,7 +13,7 @@
 import { useCallback } from "react";
 import { useContentDataStore, useInputModeStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
-import type { CopyPasteResult } from "../api/tauri";
+import type { CopyPasteResult } from "../api";
 import { executeContentInsert, executeOrderedContentInsert } from "../utils/insertExecution";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { useGlobalKeydown } from "./useGlobalKeydown";

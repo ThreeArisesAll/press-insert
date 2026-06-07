@@ -14,7 +14,7 @@ import {
   resolveInsertTargetContentIds,
   resolveMoveTargetContentIds,
 } from "../utils/moveSelection";
-import { updateContentsPositions } from "../api/tauri";
+import { updateContentsPositions } from "../api";
 import {
   useContentSortMode,
   useContentDataStore,

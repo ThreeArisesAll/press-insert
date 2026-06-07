@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Event } from "@tauri-apps/api/event";
 import { useI18n } from "../../i18n";
-import { cancelAiTask, startAiTask } from "../../api/tauri";
+import { cancelAiTask, startAiTask } from "../../api";
 import type { AiCompletedEvent, AiFailedEvent, AiStreamEvent } from "../../types";
 import { hasTauriEventBridge } from "../../utils/tauriEnvironment";
 import { blurAllFocusableElements } from "../../utils/domFocus";

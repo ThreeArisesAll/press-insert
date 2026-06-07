@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { searchContents } from "../api/tauri";
+import { searchContents } from "../api";
 import type { Content, Library } from "../types";
 import {
   createLibraryOrderById,

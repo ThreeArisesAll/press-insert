@@ -51,7 +51,7 @@ import {
   exportCustomLibrariesToFile,
   detectImportJsonFormat,
   importCustomLibrariesJson,
-} from "../api/tauri";
+} from "../api";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import type { ActivationResult } from "../types";
 

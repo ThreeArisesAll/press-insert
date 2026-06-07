@@ -15,7 +15,7 @@ const aiEventListeners = vi.hoisted(() => ({
   failed: [] as Array<(event: { payload: unknown }) => void>,
 }));
 
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   startAiTask: (...args: unknown[]) => startAiTaskMock(...args),
   cancelAiTask: vi.fn().mockResolvedValue(undefined),
   extractTemplateVariables: vi.fn(async (template: string) => {

@@ -17,7 +17,7 @@
  */
 
 import { create } from "zustand";
-import { getContentsBulk, moveContentToLibrary } from "../api/tauri";
+import { getContentsBulk, moveContentToLibrary } from "../api";
 import { useContentDataStore } from "./useContentDataStore";
 import type { Content } from "../types";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";

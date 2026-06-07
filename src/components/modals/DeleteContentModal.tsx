@@ -1,6 +1,6 @@
 import React, { useCallback } from "react";
 import { useModalStore, useContentDataStore } from "../../store";
-import { deleteContent } from "../../api/tauri";
+import { deleteContent } from "../../api";
 import { useI18n } from "../../i18n";
 import { getContentRapidId } from "../../utils/contentRapidId";
 import { playSound } from "../../utils/sound";

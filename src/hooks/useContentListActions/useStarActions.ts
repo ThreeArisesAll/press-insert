@@ -122,7 +122,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         try {
           let refreshedAppContents = useContentDataStore.getState().contents;
           for (const affectedLibraryId of libraryIds) {
-            const { getContents } = await import("../../api/tauri");
+            const { getContents } = await import("../../api");
             const refreshedContents = await getContents(affectedLibraryId);
             refreshedAppContents = mergeRefreshedLibrariesContents(refreshedAppContents, refreshedContents);
           }

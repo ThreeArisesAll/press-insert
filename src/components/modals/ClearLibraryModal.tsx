@@ -3,7 +3,7 @@ import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate
 import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { playSound } from "../../utils/sound";
-import { clearLibraryContents } from "../../api/tauri";
+import { clearLibraryContents } from "../../api";
 
 export interface ClearLibraryModalProps {
   isOpen: boolean;

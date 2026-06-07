@@ -36,7 +36,7 @@ vi.mock("../store", () => ({
 
 vi.mock("../store/useLicenseStore", () => ({ useIsPro: vi.fn(() => true) }));
 
-vi.mock("../api/tauri", () => ({ setContentTags: vi.fn(async () => ({ content: baseContent, truncated_tags: [] })) }));
+vi.mock("../api", () => ({ setContentTags: vi.fn(async () => ({ content: baseContent, truncated_tags: [] })) }));
 
 describe("EditContentModal focus restoration after Enter/Escape", () => {
   beforeEach(() => {

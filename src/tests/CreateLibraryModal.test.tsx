@@ -10,7 +10,7 @@ const { mockPlaySound, mockGetLastPlayedSoundPath, mockGetClipboardMaxItems } = 
 
 vi.mock("../utils/sound", () => ({ playSound: mockPlaySound, getLastPlayedSoundPath: mockGetLastPlayedSoundPath }));
 
-vi.mock("../api/tauri", () => ({ getClipboardMaxItems: mockGetClipboardMaxItems }));
+vi.mock("../api", () => ({ getClipboardMaxItems: mockGetClipboardMaxItems }));
 
 import { CreateLibraryModal } from "../components/modals/CreateLibraryModal";
 

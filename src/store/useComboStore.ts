@@ -12,7 +12,7 @@
 
 import { create } from "zustand";
 import type { Content } from "../types";
-import type { ComboInsertPart } from "../api/tauri";
+import type { ComboInsertPart } from "../api";
 import { createComboPreviewItem } from "../utils/insertExecution";
 
 // ============================================================================

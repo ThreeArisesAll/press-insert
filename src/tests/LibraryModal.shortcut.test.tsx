@@ -4,11 +4,11 @@ import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { CreateLibraryModal } from "../components/modals/CreateLibraryModal";
 import { RenameLibraryModal } from "../components/modals/RenameLibraryModal";
 import { DeleteLibraryModal } from "../components/modals/DeleteLibraryModal";
-import { getClipboardMaxItems } from "../api/tauri";
+import { getClipboardMaxItems } from "../api";
 import { openPurchasePage } from "../utils/externalLinks";
 import { t } from "./i18n-test-utils";
 
-vi.mock("../api/tauri", () => ({ getClipboardMaxItems: vi.fn() }));
+vi.mock("../api", () => ({ getClipboardMaxItems: vi.fn() }));
 
 vi.mock("../utils/externalLinks", () => ({ openPurchasePage: vi.fn() }));
 

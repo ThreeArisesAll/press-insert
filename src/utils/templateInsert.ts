@@ -1,5 +1,5 @@
 import type { Content } from "../types";
-import { extractTemplateVariables } from "../api/tauri";
+import { extractTemplateVariables } from "../api";
 import { useTemplateVariablesStore } from "../store";
 
 export type TemplateValues = Record<string, string>;

@@ -6,7 +6,7 @@ import { captureAndSavePageThumbnail } from "./captureAndSavePageThumbnail";
 import { getContentRapidId } from "../../../utils/contentRapidId";
 import { isTauriEnvironment } from "../../../utils/tauriEnvironment";
 import { validateMediaFile } from "../../../utils/contentImage";
-import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../../../api/tauri";
+import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../../../api";
 import { formatTagsInput } from "../../../utils/tags";
 import { useI18n } from "../../../i18n";
 import { MAX_TAG_LENGTH } from "../../../constants/limits";

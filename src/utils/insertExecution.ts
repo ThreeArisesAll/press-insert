@@ -1,9 +1,4 @@
-import {
-  comboPerformInsertSequence,
-  copyAndPasteContent,
-  type ComboInsertPart,
-  type CopyPasteResult,
-} from "../api/tauri";
+import { comboPerformInsertSequence, copyAndPasteContent, type ComboInsertPart, type CopyPasteResult } from "../api";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import type { Content } from "../types";

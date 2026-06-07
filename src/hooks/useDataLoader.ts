@@ -12,7 +12,7 @@ import { listen } from "@tauri-apps/api/event";
 import { Content } from "../types";
 import { useLibraryStore, useModalStore, useContentUiStore, useContentDataStore } from "../store";
 import { setSelectedContentIdInStores } from "../store/selectedContentSync";
-import { getLibraries, getContents, getContentsBulk, type TauriEvent } from "../api/tauri";
+import { getLibraries, getContents, getContentsBulk, type TauriEvent } from "../api";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";

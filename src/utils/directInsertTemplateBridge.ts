@@ -1,4 +1,4 @@
-import { resolveDirectInsertTemplateValues, type DirectInsertTemplateValuesRequest } from "../api/tauri";
+import { resolveDirectInsertTemplateValues, type DirectInsertTemplateValuesRequest } from "../api";
 import { useTemplateVariablesStore } from "../store";
 
 /**

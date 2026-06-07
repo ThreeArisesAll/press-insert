@@ -3,7 +3,7 @@ import {
   getAiEngineConfig as getAiEngineConfigApi,
   setAiEngineConfig as setAiEngineConfigApi,
   validateAiProvider as validateAiProviderApi,
-} from "../api/tauri";
+} from "../api";
 import type { AiEngineConfig, AiProviderConfig } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";

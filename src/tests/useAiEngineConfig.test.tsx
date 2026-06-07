@@ -1,11 +1,11 @@
-﻿import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useAiEngineConfig } from "../hooks/useAiEngineConfig";
-import * as tauriApi from "../api/tauri";
+import * as tauriApi from "../api";
 import * as tauriEnvironment from "../utils/tauriEnvironment";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
-vi.mock("../api/tauri");
+vi.mock("../api");
 vi.mock("../utils/tauriEnvironment");
 
 const mockGetAiEngineConfig = vi.mocked(tauriApi.getAiEngineConfig);

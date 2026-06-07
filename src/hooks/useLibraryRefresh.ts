@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { getContentsBulk as getContentsBulkApi } from "../api/tauri";
+import { getContentsBulk as getContentsBulkApi } from "../api";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { savePageThumbnail } from "../../../api/tauri";
+import { savePageThumbnail } from "../../../api";
 
 /**
  * Captures a page screenshot via the backend, wraps the PNG bytes into a

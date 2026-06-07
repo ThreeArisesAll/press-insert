@@ -1,7 +1,7 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../../i18n";
-import { cancelAiTask } from "../../api/tauri";
+import { cancelAiTask } from "../../api";
 import type { PendingResultAction } from "./types";
 import { ERROR_CODE_RESULT_ACTION } from "./constants";
 

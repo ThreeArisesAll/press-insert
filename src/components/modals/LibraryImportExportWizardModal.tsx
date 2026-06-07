@@ -14,7 +14,7 @@ import {
   type ImportFilePayload,
   type ImportCustomLibrariesJsonResult,
   type ImportMode,
-} from "../../api/tauri";
+} from "../../api";
 import { isTauriEnvironment } from "../../utils/tauriEnvironment";
 import { playSound } from "../../utils/sound";
 import { Folder, Upload } from "../icons";

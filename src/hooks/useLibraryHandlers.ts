@@ -39,7 +39,7 @@ import {
   updateLibrary as updateLibraryApi,
   deleteLibrary as deleteLibraryApi,
   reorderLibraries as reorderLibrariesApi,
-} from "../api/tauri";
+} from "../api";
 import { clearContentSelectionInStores } from "../store/selectedContentSync";
 import { playSound } from "../utils/sound";
 import { moveContentsBetweenLibraries } from "../store/useContentStore";

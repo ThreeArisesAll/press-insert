@@ -15,7 +15,7 @@ const mockComboPerformInsertSequence = vi.fn();
 const mockResolveTemplateValuesForContent = vi.fn();
 const mockResolveTemplateValuesForText = vi.fn();
 
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   copyAndPasteContent: (...args: unknown[]) => mockCopyAndPasteContent(...args),
   comboPerformInsertSequence: (...args: unknown[]) => mockComboPerformInsertSequence(...args),
 }));

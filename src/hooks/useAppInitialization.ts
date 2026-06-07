@@ -9,7 +9,7 @@
 import { useEffect, useRef } from "react";
 import { useLicenseStore } from "../store/useLicenseStore";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
-import { startClipboardMonitoring } from "../api/tauri";
+import { startClipboardMonitoring } from "../api";
 
 /**
  * Initializes app-level subsystems on first mount:

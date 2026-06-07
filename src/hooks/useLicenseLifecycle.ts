@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { validateLicense } from "../api/tauri";
+import { validateLicense } from "../api";
 import { useLicenseStore } from "../store/useLicenseStore";
 import type { LicenseInfo } from "../types";
 

@@ -11,7 +11,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
-import { setWindowBehavior } from "../api/tauri";
+import { setWindowBehavior } from "../api";
 import type { ThemeMode, WindowBehavior } from "../types";
 import type { SortMode, SortDirection } from "../utils/contentReorder";
 

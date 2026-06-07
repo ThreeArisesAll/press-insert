@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { moveContentsBetweenLibraries, useContentUiStore } from "../store/useContentStore";
 import { useContentDataStore } from "../store/useContentDataStore";
-import { moveContentToLibrary, getContentsBulk } from "../api/tauri";
+import { moveContentToLibrary, getContentsBulk } from "../api";
 import { createContent } from "./helpers/contentFactory";
 
-vi.mock("../api/tauri", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../api/tauri")>();
+vi.mock("../api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api")>();
   return { ...actual, moveContentToLibrary: vi.fn(), getContentsBulk: vi.fn() };
 });
 

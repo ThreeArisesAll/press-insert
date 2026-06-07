@@ -115,7 +115,7 @@ vi.mock("../AppShell", () => {
   };
 });
 
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   createLibrary: vi.fn(),
   getAiEngineConfig: vi.fn(async () => ({
     version: 1,

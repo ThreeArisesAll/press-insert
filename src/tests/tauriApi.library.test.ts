@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getLibraries, getLibrary, createLibrary, updateLibrary, deleteLibrary, reorderLibraries } from "../api/tauri";
+import { getLibraries, getLibrary, createLibrary, updateLibrary, deleteLibrary, reorderLibraries } from "../api";
 import { createTestLibrary } from "./helpers/searchTestData";
 
 const mockInvoke = vi.fn();

@@ -69,7 +69,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path:
 
 vi.mock("../hooks/useGlobalKeydown", () => ({ stopGlobalKeydownDispatch: vi.fn(), useGlobalKeydown: vi.fn() }));
 
-vi.mock("../api/tauri", () => ({ createContent: vi.fn(), getContents: vi.fn(), updateContentsPositions: vi.fn() }));
+vi.mock("../api", () => ({ createContent: vi.fn(), getContents: vi.fn(), updateContentsPositions: vi.fn() }));
 
 vi.mock("../store", () => ({
   useContentDataStore: Object.assign(

@@ -32,7 +32,7 @@ vi.mock("../store", () => ({
 
 vi.mock("../store/useLicenseStore", () => ({ useIsPro: vi.fn(() => licenseStoreState.isPro) }));
 
-vi.mock("../api/tauri", () => ({ setContentTags: vi.fn(async () => ({ content: baseContent, truncated_tags: [] })) }));
+vi.mock("../api", () => ({ setContentTags: vi.fn(async () => ({ content: baseContent, truncated_tags: [] })) }));
 
 describe("EditContentModal Rapid ID field", () => {
   beforeEach(() => {

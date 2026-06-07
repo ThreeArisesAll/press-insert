@@ -4,7 +4,7 @@ import {
   getSetting as getSettingApi,
   setAutostartEnabled as setAutostartEnabledApi,
   setSetting as setSettingApi,
-} from "../api/tauri";
+} from "../api";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { applyThemeToDocument } from "../store/useUiPreferencesStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";

@@ -1,10 +1,10 @@
 import { act } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resolveDirectInsertTemplateValues } from "../api/tauri";
+import { resolveDirectInsertTemplateValues } from "../api";
 import { useTemplateVariablesStore } from "../store";
 import { handleDirectInsertTemplateValuesRequest } from "../utils/directInsertTemplateBridge";
 
-vi.mock("../api/tauri", () => ({ resolveDirectInsertTemplateValues: vi.fn() }));
+vi.mock("../api", () => ({ resolveDirectInsertTemplateValues: vi.fn() }));
 
 const resetTemplateVariablesStore = () => {
   useTemplateVariablesStore.setState({

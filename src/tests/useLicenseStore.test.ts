@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLicenseStore } from "../store/useLicenseStore";
-import { validateLicense, getLicenseInfo, activateLicense } from "../api/tauri";
+import { validateLicense, getLicenseInfo, activateLicense } from "../api";
 import type { License, LicenseInfo } from "../types";
 
-vi.mock("../api/tauri", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../api/tauri")>();
+vi.mock("../api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api")>();
   return { ...actual, validateLicense: vi.fn(), getLicenseInfo: vi.fn(), activateLicense: vi.fn() };
 });
 

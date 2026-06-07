@@ -16,8 +16,8 @@ const mockRefreshLicenseLifecycle = vi.fn<() => Promise<void>>();
 let mockLicense: License | null = null;
 let mockIsPro = false;
 
-vi.mock("../api/tauri", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../api/tauri")>();
+vi.mock("../api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api")>();
   return {
     ...actual,
     getMachineCode: () => mockGetMachineCode(),

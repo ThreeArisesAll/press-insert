@@ -10,7 +10,7 @@ const { mockPlaySound, mockGetLastPlayedSoundPath, mockClearLibraryContents } = 
 
 vi.mock("../utils/sound", () => ({ playSound: mockPlaySound, getLastPlayedSoundPath: mockGetLastPlayedSoundPath }));
 
-vi.mock("../api/tauri", () => ({ clearLibraryContents: mockClearLibraryContents }));
+vi.mock("../api", () => ({ clearLibraryContents: mockClearLibraryContents }));
 
 import { ClearLibraryModal } from "../components/modals/ClearLibraryModal";
 

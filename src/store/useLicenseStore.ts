@@ -7,7 +7,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { validateLicense, getLicenseInfo, activateLicense } from "../api/tauri";
+import { validateLicense, getLicenseInfo, activateLicense } from "../api";
 import type { ActivationResult, License, LicenseInfo } from "../types";
 
 function mapLicenseInfoToStoreLicense(info: LicenseInfo): License {

@@ -13,7 +13,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockLi
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: (...args: unknown[]) => mockDialogSave(...args) }));
 
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   exportCustomLibrariesToFile: (...args: unknown[]) => mockExportCustomLibrariesToFile(...args),
   detectImportJsonFormat: (...args: unknown[]) => mockDetectImportJsonFormat(...args),
   importCustomLibrariesJson: (...args: unknown[]) => mockImportCustomLibrariesJson(...args),

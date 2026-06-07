@@ -24,7 +24,7 @@ const mockPlaySound = vi.fn();
 const mockMoveContentsBetweenLibraries = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   createLibrary: (...args: unknown[]) => mockCreateLibraryApi(...args),
   updateLibrary: (...args: unknown[]) => mockUpdateLibraryApi(...args),
   deleteLibrary: (...args: unknown[]) => mockDeleteLibraryApi(...args),

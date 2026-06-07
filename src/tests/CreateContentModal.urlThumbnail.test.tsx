@@ -15,7 +15,7 @@ const mockEnqueue = vi.fn();
 const mockConsoleError = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
-vi.mock("../api/tauri", () => ({
+vi.mock("../api", () => ({
   savePageThumbnail: (...args: unknown[]) => mockSavePageThumbnail(...args),
   updateContentThumbnail: (...args: unknown[]) => mockUpdateContentThumbnail(...args),
 }));

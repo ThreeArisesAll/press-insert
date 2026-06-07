@@ -1,7 +1,7 @@
 import {
   extractTemplateVariables as extractTemplateVariablesApi,
   renderTemplateText as renderTemplateTextApi,
-} from "../../api/tauri";
+} from "../../api";
 import { useTemplateVariablesStore } from "../../store/useTemplateVariablesStore";
 import type { CustomAiFunctionConfig } from "../../types";
 import { TEMPLATE_VARIABLE_PATTERN } from "./constants";

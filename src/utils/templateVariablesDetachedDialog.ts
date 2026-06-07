@@ -2,7 +2,7 @@ import { listen, TauriEvent } from "@tauri-apps/api/event";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { WindowOptions } from "@tauri-apps/api/window";
 import { PhysicalPosition } from "@tauri-apps/api/dpi";
-import { getPreviousFocusAnchorContext, type FocusAnchorContext } from "../api/tauri";
+import { getPreviousFocusAnchorContext, type FocusAnchorContext } from "../api";
 import type { TemplateValues } from "../store/useTemplateVariablesStore";
 import { isTauriEnvironment } from "./tauriEnvironment";
 
