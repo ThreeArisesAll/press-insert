@@ -28,6 +28,7 @@ fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
         updated_at: row.get(13)?,
         url_value: row.get(14)?,
         thumbnail_path: row.get(15)?,
+        file_path: None, // reserved for future Pdf support; column not yet in schema
     })
 }
 

@@ -1,59 +1,53 @@
 /**
  * Content Type Utilities
  *
- * Helper functions for working with content types, especially media placeholders.
+ * Helper functions for working with content types.
+ * The canonical source of content type metadata is contentTypeRegistry.
  */
 
 import type { Content } from "../types";
-import { CONTENT_TYPE } from "../constants/contentType";
+import { contentTypeRegistry } from "./contentTypeRegistry";
+
+// Re-export the registry and its types
+export { contentTypeRegistry } from "./contentTypeRegistry";
+export type { ContentTypeDefinition, ContentPreviewComponentProps } from "./contentTypeRegistry";
 
 // ============================================================================
 // Constants
 // ============================================================================
 
-/** Media type placeholders */
-export const MEDIA_PLACEHOLDERS = { IMAGE: "[Image]", VIDEO: "[Video]", AUDIO: "[Audio]", URL: "[URL]" } as const;
-
-/** Media content types */
-export const MEDIA_TYPES = [CONTENT_TYPE.IMAGE, CONTENT_TYPE.VIDEO, CONTENT_TYPE.AUDIO, CONTENT_TYPE.URL] as const;
-type MediaType = (typeof MEDIA_TYPES)[number];
-
-// ============================================================================
-// Helper Functions
-// ============================================================================
+/** Media type placeholders — derived from registry */
+export const MEDIA_PLACEHOLDERS = {
+  IMAGE: "[Image]",
+  VIDEO: "[Video]",
+  AUDIO: "[Audio]",
+  URL: "[URL]",
+  PDF: "[PDF]",
+} as const;
 
 /**
- * Get the placeholder text for a media content type
+ * Get the placeholder text for a content type.
+ * Uses the registry definition if available, falls back to a generic placeholder.
  */
 export function getMediaPlaceholder(contentType: string | undefined): string {
-  switch (contentType) {
-    case CONTENT_TYPE.VIDEO:
-      return MEDIA_PLACEHOLDERS.VIDEO;
-    case CONTENT_TYPE.AUDIO:
-      return MEDIA_PLACEHOLDERS.AUDIO;
-    case CONTENT_TYPE.URL:
-      return MEDIA_PLACEHOLDERS.URL;
-    case CONTENT_TYPE.IMAGE:
-    default:
-      return MEDIA_PLACEHOLDERS.IMAGE;
-  }
+  if (!contentType) return "[Image]";
+  const def = contentTypeRegistry.get(contentType);
+  if (def?.placeholder) return def.placeholder;
+  return "[Image]";
 }
 
 /**
- * Check if content is media (image, video, or audio)
+ * Check if content is media (image, video, audio, url, pdf, etc.)
  */
 export function isMediaContent(content: Content | null): boolean {
-  return Boolean(content) && isMediaType(content.content_type);
+  return Boolean(content) && contentTypeRegistry.isMedia(content.content_type);
 }
 
 /**
- * Check if a content type string is a media type
+ * Check if a content type string is a media type.
+ * Delegates to the registry.
  */
-export function isMediaType(contentType: Content["content_type"] | undefined): contentType is MediaType {
-  return (
-    contentType === CONTENT_TYPE.IMAGE ||
-    contentType === CONTENT_TYPE.VIDEO ||
-    contentType === CONTENT_TYPE.AUDIO ||
-    contentType === CONTENT_TYPE.URL
-  );
+export function isMediaType(contentType: Content["content_type"] | undefined): boolean {
+  if (!contentType) return false;
+  return contentTypeRegistry.isMedia(contentType);
 }

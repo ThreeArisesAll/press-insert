@@ -90,6 +90,15 @@ impl Database {
                         normalize_optional_non_empty_text("thumbnail_path", &input.thumbnail_path)?,
                     )
                 }
+                ContentType::Pdf => (
+                    None,
+                    None,
+                    None,
+                    None,
+                    normalize_optional_non_empty_text("note_text", &input.note_text)?,
+                    None,
+                    None,
+                ),
             };
         if let Some(ref note) = note_text {
             if note.chars().count() > MAX_TEXT_LENGTH {

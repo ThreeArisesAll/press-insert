@@ -161,6 +161,7 @@ fn detect_and_normalize_v1_tags() {
 #[test]
 fn payload_key_changes_when_tags_change() {
     let base = NormalizedContent {
+        file_path: None,
         content_type: ContentType::Text,
         text_value: Some("hello".to_string()),
         url_value: None,
@@ -189,6 +190,7 @@ fn payload_key_changes_when_tags_change() {
 #[test]
 fn payload_key_changes_when_note_text_changes_for_text_content() {
     let base = NormalizedContent {
+        file_path: None,
         content_type: ContentType::Text,
         text_value: Some("hello".to_string()),
         url_value: None,
@@ -293,6 +295,7 @@ fn validate_payload_rejects_text_note_text_exceeding_max_length() {
             created_at: Some(1),
             updated_at: Some(1),
             contents: vec![NormalizedContent {
+                file_path: None,
                 content_type: ContentType::Text,
                 text_value: Some("hello".to_string()),
                 url_value: None,
@@ -1176,6 +1179,7 @@ mod validate_payload_tests {
 
     fn make_text_content(text: &str) -> NormalizedContent {
         NormalizedContent {
+            file_path: None,
             content_type: ContentType::Text,
             text_value: Some(text.to_string()),
             url_value: None,
@@ -1194,6 +1198,7 @@ mod validate_payload_tests {
 
     fn make_image_content(image: NormalizedImage) -> NormalizedContent {
         NormalizedContent {
+            file_path: None,
             content_type: ContentType::Image,
             text_value: None,
             url_value: None,
@@ -1212,6 +1217,7 @@ mod validate_payload_tests {
 
     fn make_video_content(video: NormalizedImage) -> NormalizedContent {
         NormalizedContent {
+            file_path: None,
             content_type: ContentType::Video,
             text_value: None,
             url_value: None,
@@ -1230,6 +1236,7 @@ mod validate_payload_tests {
 
     fn make_audio_content(audio: NormalizedImage) -> NormalizedContent {
         NormalizedContent {
+            file_path: None,
             content_type: ContentType::Audio,
             text_value: None,
             url_value: None,
@@ -1301,6 +1308,7 @@ mod validate_payload_tests {
             .map(|i| format!("tag{}", i))
             .collect();
         let content = NormalizedContent {
+            file_path: None,
             content_type: ContentType::Text,
             text_value: Some("hello".to_string()),
             url_value: None,
@@ -1328,6 +1336,7 @@ mod validate_payload_tests {
     fn validate_payload_rejects_tag_too_long() {
         let long_tag = "a".repeat(crate::database::MAX_TAG_LENGTH + 1);
         let content = NormalizedContent {
+            file_path: None,
             content_type: ContentType::Text,
             text_value: Some("hello".to_string()),
             url_value: None,
@@ -1367,6 +1376,7 @@ mod validate_payload_tests {
     #[test]
     fn validate_payload_rejects_image_content_missing_payload() {
         let content = NormalizedContent {
+            file_path: None,
             content_type: ContentType::Image,
             text_value: None,
             url_value: None,
@@ -1408,6 +1418,7 @@ mod validate_payload_tests {
         let image = make_normalized_image(1);
         let long_note = "a".repeat(MAX_TEXT_LENGTH + 1);
         let content = NormalizedContent {
+            file_path: None,
             content_type: ContentType::Image,
             text_value: None,
             url_value: None,
@@ -1434,6 +1445,7 @@ mod validate_payload_tests {
     #[test]
     fn validate_payload_rejects_video_content_missing_payload() {
         let content = NormalizedContent {
+            file_path: None,
             content_type: ContentType::Video,
             text_value: None,
             url_value: None,
@@ -1475,6 +1487,7 @@ mod validate_payload_tests {
         let video = make_normalized_image(1);
         let long_note = "a".repeat(MAX_TEXT_LENGTH + 1);
         let content = NormalizedContent {
+            file_path: None,
             content_type: ContentType::Video,
             text_value: None,
             url_value: None,
@@ -1501,6 +1514,7 @@ mod validate_payload_tests {
     #[test]
     fn validate_payload_rejects_audio_content_missing_payload() {
         let content = NormalizedContent {
+            file_path: None,
             content_type: ContentType::Audio,
             text_value: None,
             url_value: None,
@@ -1542,6 +1556,7 @@ mod validate_payload_tests {
         let audio = make_normalized_image(1);
         let long_note = "a".repeat(MAX_TEXT_LENGTH + 1);
         let content = NormalizedContent {
+            file_path: None,
             content_type: ContentType::Audio,
             text_value: None,
             url_value: None,
@@ -1570,6 +1585,7 @@ mod validate_payload_tests {
         // ContentType::Url maps to "url" which is not handled by validate_payload,
         // so it falls into the `other` catch-all arm.
         let content = NormalizedContent {
+            file_path: None,
             content_type: ContentType::Url,
             text_value: None,
             url_value: Some("https://example.com".to_string()),
@@ -2182,6 +2198,7 @@ mod fingerprint_tests {
     fn compute_payload_key_text_content() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
+            file_path: None,
             text_value: Some("hello"),
             image_path: None,
             video_path: None,
@@ -2198,6 +2215,7 @@ mod fingerprint_tests {
     fn compute_payload_key_text_content_with_none_fields() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
+            file_path: None,
             text_value: None,
             image_path: None,
             video_path: None,
@@ -2219,6 +2237,7 @@ mod fingerprint_tests {
 
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
+            file_path: None,
             text_value: None,
             image_path: Some(&path_str),
             video_path: None,
@@ -2236,6 +2255,7 @@ mod fingerprint_tests {
     fn compute_payload_key_image_content_without_path() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
+            file_path: None,
             text_value: None,
             image_path: None,
             video_path: None,
@@ -2257,6 +2277,7 @@ mod fingerprint_tests {
 
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
+            file_path: None,
             text_value: None,
             image_path: None,
             video_path: Some(&path_str),
@@ -2274,6 +2295,7 @@ mod fingerprint_tests {
     fn compute_payload_key_video_content_without_path() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
+            file_path: None,
             text_value: None,
             image_path: None,
             video_path: None,
@@ -2295,6 +2317,7 @@ mod fingerprint_tests {
 
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
+            file_path: None,
             text_value: None,
             image_path: None,
             video_path: None,
@@ -2312,6 +2335,7 @@ mod fingerprint_tests {
     fn compute_payload_key_audio_content_without_path() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
+            file_path: None,
             text_value: None,
             image_path: None,
             video_path: None,
@@ -2328,6 +2352,7 @@ mod fingerprint_tests {
     fn compute_payload_key_url_content() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
+            file_path: None,
             text_value: None,
             image_path: None,
             video_path: None,
@@ -2344,6 +2369,7 @@ mod fingerprint_tests {
     fn compute_payload_key_trims_whitespace() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
+            file_path: None,
             text_value: Some("  hello  "),
             image_path: None,
             video_path: None,
@@ -2360,6 +2386,7 @@ mod fingerprint_tests {
     fn compute_payload_key_parses_tags_json() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
+            file_path: None,
             text_value: Some("text"),
             image_path: None,
             video_path: None,

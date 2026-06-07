@@ -61,6 +61,15 @@ pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedCont
                 .to_string();
             format!("{}|{}|{}", url_part, note_text_part, tags_part)
         }
+        ContentType::Pdf => {
+            let file_part = content
+                .file_path
+                .as_deref()
+                .unwrap_or_default()
+                .trim()
+                .to_string();
+            format!("{}|{}|{}", file_part, note_text_part, tags_part)
+        }
     }
 }
 
@@ -192,6 +201,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                         note_text: note_text.as_deref(),
                         tags_json: tags.as_deref(),
                         url_value: url_value.as_deref(),
+                        file_path: None,
                     },
                 );
                 let computed = build_content_fingerprint(ct, &payload_key);
@@ -216,6 +226,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                     note_text: note_text.as_deref(),
                     tags_json: tags.as_deref(),
                     url_value: url_value.as_deref(),
+                    file_path: None,
                 },
             );
             let computed = build_content_fingerprint(ct, &payload_key);

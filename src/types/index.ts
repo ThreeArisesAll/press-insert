@@ -30,7 +30,7 @@ export interface Content {
   rapid_id?: number;
   /** ID of the library this content belongs to */
   library_id: number;
-  /** Content type: text, image, video, audio or url */
+  /** Content type: text, image, video, audio, url, or pdf */
   content_type: (typeof CONTENT_TYPE)[keyof typeof CONTENT_TYPE];
   /** Text content (used when content_type is 'text') */
   text_value: string | null;
@@ -44,6 +44,8 @@ export interface Content {
   url_value?: string | null;
   /** Page thumbnail path (used when content_type is 'url') */
   thumbnail_path?: string | null;
+  /** File path (used when content_type is 'pdf') */
+  file_path?: string | null;
   /** Text note for image/video/audio/url content (optional) */
   note_text?: string | null;
   /** Content tags for search/filtering */

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 /// Represents the type of content stored in the database.
 ///
 /// # Serialization
-/// - JSON: serializes to lowercase strings ("text", "image", "video", "audio")
+/// - JSON: serializes to lowercase strings ("text", "image", "video", "audio", "url", "pdf")
 /// - SQLite: stored as TEXT, converted transparently via FromSql/ToSql
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -16,6 +16,7 @@ pub enum ContentType {
     Video,
     Audio,
     Url,
+    Pdf,
 }
 
 impl ContentType {
@@ -27,6 +28,7 @@ impl ContentType {
             Self::Video => "video",
             Self::Audio => "audio",
             Self::Url => "url",
+            Self::Pdf => "pdf",
         }
     }
 
@@ -38,8 +40,9 @@ impl ContentType {
             "video" => Ok(Self::Video),
             "audio" => Ok(Self::Audio),
             "url" => Ok(Self::Url),
+            "pdf" => Ok(Self::Pdf),
             other => Err(format!(
-                "Invalid content_type '{}'. Supported values: text, image, video, audio, url",
+                "Invalid content_type '{}'. Supported values: text, image, video, audio, url, pdf",
                 other
             )),
         }
@@ -50,9 +53,48 @@ impl ContentType {
         self == Self::Text
     }
 
-    /// Check if this is a media content type (image, video, audio, or url).
+    /// Check if this is a media content type (image, video, audio, url, or pdf).
     pub fn is_media(self) -> bool {
-        matches!(self, Self::Image | Self::Video | Self::Audio | Self::Url)
+        matches!(self, Self::Image | Self::Video | Self::Audio | Self::Url | Self::Pdf)
+    }
+
+    /// Check if this type carries a text-like display value (Text or Url).
+    pub fn is_text_like(self) -> bool {
+        matches!(self, Self::Text | Self::Url)
+    }
+
+    /// Get the database column name for this type's media file path.
+    /// Returns None for types that don't store files (Text, Url).
+    pub fn media_column_name(self) -> Option<&'static str> {
+        match self {
+            Self::Image => Some("image_path"),
+            Self::Video => Some("video_path"),
+            Self::Audio => Some("audio_path"),
+            Self::Pdf => Some("file_path"),
+            Self::Text | Self::Url => None,
+        }
+    }
+
+    /// Get the database column name for this type's primary text value.
+    /// Returns None for file-based media types.
+    pub fn value_column_name(self) -> Option<&'static str> {
+        match self {
+            Self::Text => Some("text_value"),
+            Self::Url => Some("url_value"),
+            Self::Image | Self::Video | Self::Audio | Self::Pdf => None,
+        }
+    }
+
+    /// Get the default file extension for this media type.
+    /// Returns None for non-file types.
+    pub fn default_file_extension(self) -> Option<&'static str> {
+        match self {
+            Self::Image => Some("png"),
+            Self::Video => Some("mp4"),
+            Self::Audio => Some("wav"),
+            Self::Pdf => Some("pdf"),
+            Self::Text | Self::Url => None,
+        }
     }
 }
 

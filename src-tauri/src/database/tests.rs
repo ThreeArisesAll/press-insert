@@ -55,6 +55,7 @@ fn get_contents_bulk_returns_rows_for_multiple_libraries() {
 
     let a1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library_a.id,
             content_type: "text".to_string(),
             text_value: Some("a1".to_string()),
@@ -68,6 +69,7 @@ fn get_contents_bulk_returns_rows_for_multiple_libraries() {
         .expect("first content for library A should be created");
     let a2 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library_a.id,
             content_type: "text".to_string(),
             text_value: Some("a2".to_string()),
@@ -81,6 +83,7 @@ fn get_contents_bulk_returns_rows_for_multiple_libraries() {
         .expect("second content for library A should be created");
     let b1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library_b.id,
             content_type: "text".to_string(),
             text_value: Some("b1".to_string()),
@@ -150,6 +153,7 @@ fn migrate_to_v6_invalidates_existing_content_fingerprints() {
         .expect("custom library should be created");
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("migration text".to_string()),
@@ -343,6 +347,7 @@ fn create_content_is_concurrency_safe_for_rapid_id_position_and_count() {
             let db = open_file_test_db(&db_path);
             barrier.wait();
             db.create_content(CreateContentInput {
+                file_path: None,
                 library_id: library.id,
                 content_type: "text".to_string(),
                 text_value: Some(format!("concurrent-content-{i}")),
@@ -415,6 +420,7 @@ fn create_content_inserts_newest_non_starred_at_top() {
 
     let first = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
@@ -428,6 +434,7 @@ fn create_content_inserts_newest_non_starred_at_top() {
         .expect("first content should be created");
     let second = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("second".to_string()),
@@ -464,6 +471,7 @@ fn create_text_content_replacing_duplicates_keeps_only_latest_text() {
         .expect("clipboard library should be created");
 
     db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("same".to_string()),
@@ -476,6 +484,7 @@ fn create_text_content_replacing_duplicates_keeps_only_latest_text() {
     })
     .expect("first matching text should be created");
     db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("same".to_string()),
@@ -521,6 +530,7 @@ fn create_text_content_replacing_duplicates_is_concurrency_safe() {
         .expect("clipboard library should be created");
     setup_db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("same".to_string()),
@@ -662,6 +672,7 @@ fn create_content_rejects_invalid_type_or_payload() {
         .expect("clipboard library should be created");
 
     let invalid_type = db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "unknown".to_string(),
         text_value: None,
@@ -675,6 +686,7 @@ fn create_content_rejects_invalid_type_or_payload() {
     assert!(invalid_type.is_err());
 
     let missing_text = db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("   ".to_string()),
@@ -688,6 +700,7 @@ fn create_content_rejects_invalid_type_or_payload() {
     assert!(missing_text.is_err());
 
     let missing_image_path = db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "image".to_string(),
         text_value: None,
@@ -701,6 +714,7 @@ fn create_content_rejects_invalid_type_or_payload() {
     assert!(missing_image_path.is_err());
 
     let missing_video_path = db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "video".to_string(),
         text_value: None,
@@ -714,6 +728,7 @@ fn create_content_rejects_invalid_type_or_payload() {
     assert!(missing_video_path.is_err());
 
     let missing_audio_path = db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "audio".to_string(),
         text_value: None,
@@ -739,6 +754,7 @@ fn update_content_rejects_text_value_exceeding_max_length() {
 
     let text_content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("short".to_string()),
@@ -753,6 +769,7 @@ fn update_content_rejects_text_value_exceeding_max_length() {
 
     let oversized_text = "a".repeat(MAX_TEXT_LENGTH + 1);
     let result = db.update_content(UpdateContentInput {
+        file_path: None,
         id: text_content.id,
         text_value: Some(oversized_text),
         image_path: None,
@@ -769,6 +786,7 @@ fn update_content_rejects_text_value_exceeding_max_length() {
 
     let at_limit_text = "a".repeat(MAX_TEXT_LENGTH);
     let result = db.update_content(UpdateContentInput {
+        file_path: None,
         id: text_content.id,
         text_value: Some(at_limit_text),
         image_path: None,
@@ -833,6 +851,7 @@ fn enforce_library_item_limit_with_cleanup_trims_oldest_custom_content() {
     for idx in 0..=MAX_LIBRARY_CONTENT_ITEMS {
         let content = db
             .create_content(CreateContentInput {
+                file_path: None,
                 library_id: library.id,
                 content_type: "text".to_string(),
                 text_value: Some(format!("item-{idx}")),
@@ -889,6 +908,7 @@ fn create_and_update_content_notes_follow_type_rules() {
 
     let text_content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
@@ -904,6 +924,7 @@ fn create_and_update_content_notes_follow_type_rules() {
 
     let image_content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "image".to_string(),
             text_value: None,
@@ -919,6 +940,7 @@ fn create_and_update_content_notes_follow_type_rules() {
 
     let video_content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "video".to_string(),
             text_value: None,
@@ -933,6 +955,7 @@ fn create_and_update_content_notes_follow_type_rules() {
     assert_eq!(video_content.note_text.as_deref(), Some("video note"));
 
     let blank_image_note = db.update_content(UpdateContentInput {
+        file_path: None,
         id: image_content.id,
         text_value: None,
         image_path: Some("C:/tmp/main-image.png".to_string()),
@@ -945,6 +968,7 @@ fn create_and_update_content_notes_follow_type_rules() {
     assert!(blank_image_note.is_err());
 
     let blank_video_note = db.update_content(UpdateContentInput {
+        file_path: None,
         id: video_content.id,
         text_value: None,
         image_path: None,
@@ -968,6 +992,7 @@ fn set_content_tags_normalizes_and_persists() {
         .expect("clipboard library should be created");
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
@@ -1009,6 +1034,7 @@ fn set_content_tags_invalidates_content_fingerprint() {
         .expect("clipboard library should be created");
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
@@ -1056,6 +1082,7 @@ fn update_content_invalidates_content_fingerprint() {
         .expect("clipboard library should be created");
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
@@ -1076,6 +1103,7 @@ fn update_content_invalidates_content_fingerprint() {
         .expect("should seed fingerprint");
 
     db.update_content(UpdateContentInput {
+        file_path: None,
         id: content.id,
         text_value: Some("hello updated".to_string()),
         image_path: None,
@@ -1109,6 +1137,7 @@ fn update_content_rejects_payload_mismatch_for_existing_type() {
         .expect("clipboard library should be created");
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
@@ -1122,6 +1151,7 @@ fn update_content_rejects_payload_mismatch_for_existing_type() {
         .expect("text content should be created");
 
     let result = db.update_content(UpdateContentInput {
+        file_path: None,
         id: content.id,
         text_value: None,
         image_path: Some("C:/tmp/a.png".to_string()),
@@ -1152,6 +1182,7 @@ fn update_contents_positions_is_atomic_when_input_crosses_libraries() {
 
     let a1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library_a.id,
             content_type: "text".to_string(),
             text_value: Some("a1".to_string()),
@@ -1165,6 +1196,7 @@ fn update_contents_positions_is_atomic_when_input_crosses_libraries() {
         .expect("content a1 should be created");
     let b1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library_b.id,
             content_type: "text".to_string(),
             text_value: Some("b1".to_string()),
@@ -1210,6 +1242,7 @@ fn position_only_updates_preserve_content_updated_at() {
         .expect("library should be created");
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("content".to_string()),
@@ -1264,6 +1297,7 @@ fn create_content_position_shift_preserves_existing_updated_at() {
         .expect("library should be created");
     let existing = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("existing".to_string()),
@@ -1284,6 +1318,7 @@ fn create_content_position_shift_preserves_existing_updated_at() {
         .expect("timestamp should be pinned");
 
     db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("new".to_string()),
@@ -1368,6 +1403,7 @@ fn remove_content_image_file_if_unreferenced_deletes_file() {
 
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "image".to_string(),
             text_value: None,
@@ -1410,6 +1446,7 @@ fn remove_content_image_file_if_unreferenced_keeps_shared_file() {
 
     let first = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "image".to_string(),
             text_value: None,
@@ -1423,6 +1460,7 @@ fn remove_content_image_file_if_unreferenced_keeps_shared_file() {
         .expect("first image content should be created");
     let second = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "image".to_string(),
             text_value: None,
@@ -1472,6 +1510,7 @@ fn update_content_with_image_cleanup_deletes_old_image_file() {
 
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "image".to_string(),
             text_value: None,
@@ -1487,6 +1526,7 @@ fn update_content_with_image_cleanup_deletes_old_image_file() {
     let updated = db
         .update_content_with_image_cleanup(
             UpdateContentInput {
+                file_path: None,
                 id: content.id,
                 text_value: None,
                 image_path: Some(new_image_path.to_string_lossy().to_string()),
@@ -1564,6 +1604,7 @@ fn move_content_to_custom_library_relocates_clipboard_media_files() {
 
         let content = db
             .create_content(CreateContentInput {
+                file_path: None,
                 library_id: clipboard.id,
                 content_type: content_type.to_string(),
                 text_value: None,
@@ -1675,6 +1716,7 @@ fn move_content_to_clipboard_library_relocates_custom_media_files() {
 
         let content = db
             .create_content(CreateContentInput {
+                file_path: None,
                 library_id: custom.id,
                 content_type: content_type.to_string(),
                 text_value: None,
@@ -1759,6 +1801,7 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
         .expect("library B should be created");
 
     db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library_a.id,
         content_type: "image".to_string(),
         text_value: None,
@@ -1772,6 +1815,7 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
     .expect("image content in library A should be created");
 
     db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library_a.id,
         content_type: "text".to_string(),
         text_value: Some("note owner".to_string()),
@@ -1785,6 +1829,7 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
     .expect("text content in library A should be created");
 
     db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library_a.id,
         content_type: "image".to_string(),
         text_value: None,
@@ -1798,6 +1843,7 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
     .expect("shared image content in library A should be created");
 
     db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library_b.id,
         content_type: "image".to_string(),
         text_value: None,
@@ -1866,6 +1912,7 @@ fn create_content_rejects_text_value_exceeding_max_length() {
 
     let oversized_text = "a".repeat(MAX_TEXT_LENGTH + 1);
     let result = db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some(oversized_text),
@@ -1883,6 +1930,7 @@ fn create_content_rejects_text_value_exceeding_max_length() {
 
     let at_limit_text = "a".repeat(MAX_TEXT_LENGTH);
     let result = db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some(at_limit_text),
@@ -1911,6 +1959,7 @@ fn create_content_rejects_note_text_exceeding_max_length() {
 
     let oversized_note = "a".repeat(MAX_TEXT_LENGTH + 1);
     let result = db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("short".to_string()),
@@ -1928,6 +1977,7 @@ fn create_content_rejects_note_text_exceeding_max_length() {
 
     let at_limit_note = "a".repeat(MAX_TEXT_LENGTH);
     let result = db.create_content(CreateContentInput {
+        file_path: None,
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("short".to_string()),
@@ -1956,6 +2006,7 @@ fn update_content_rejects_note_text_exceeding_max_length() {
 
     let text_content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("short".to_string()),
@@ -1970,6 +2021,7 @@ fn update_content_rejects_note_text_exceeding_max_length() {
 
     let oversized_note = "a".repeat(MAX_TEXT_LENGTH + 1);
     let result = db.update_content(UpdateContentInput {
+        file_path: None,
         id: text_content.id,
         text_value: Some("short".to_string()),
         image_path: None,
@@ -1986,6 +2038,7 @@ fn update_content_rejects_note_text_exceeding_max_length() {
 
     let at_limit_note = "a".repeat(MAX_TEXT_LENGTH);
     let result = db.update_content(UpdateContentInput {
+        file_path: None,
         id: text_content.id,
         text_value: Some("short".to_string()),
         image_path: None,
@@ -2013,6 +2066,7 @@ fn set_content_tags_rejects_exceeding_max_tags() {
 
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
@@ -2147,6 +2201,7 @@ fn update_content_rapid_id_succeeds_with_valid_unique_id() {
 
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
@@ -2181,6 +2236,7 @@ fn update_content_rapid_id_rejects_duplicate() {
 
     let first = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
@@ -2195,6 +2251,7 @@ fn update_content_rapid_id_rejects_duplicate() {
 
     let _second = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("second".to_string()),
@@ -2240,6 +2297,7 @@ fn update_content_rapid_id_accepts_minimum_valid_value() {
 
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
@@ -2274,6 +2332,7 @@ fn update_content_rapid_id_accepts_max_boundary_value() {
 
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
@@ -2319,6 +2378,7 @@ fn update_content_rapid_id_allows_setting_same_rapid_id_for_same_content() {
 
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
@@ -2353,6 +2413,7 @@ fn update_content_rapid_id_updates_updated_at_timestamp() {
 
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
@@ -2389,6 +2450,7 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_zero_rapid_id() {
 
     let c1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
@@ -2437,6 +2499,7 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_negative_rapid_id() {
 
     let c1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
@@ -2485,6 +2548,7 @@ fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
 
     let c1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
@@ -2499,6 +2563,7 @@ fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
 
     let c2 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("second".to_string()),
@@ -2562,6 +2627,7 @@ fn ensure_content_rapid_ids_keeps_existing_valid_rapid_ids_unchanged() {
 
     let c1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
@@ -2616,6 +2682,7 @@ fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
 
     let c1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
@@ -2630,6 +2697,7 @@ fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
 
     let c2 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("second".to_string()),
@@ -2689,6 +2757,7 @@ fn ensure_content_rapid_ids_returns_error_when_space_exhausted() {
 
     let c1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
@@ -2765,6 +2834,7 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
 
     let c1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("valid".to_string()),
@@ -2779,6 +2849,7 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
 
     let c2 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("over max".to_string()),
@@ -2843,6 +2914,7 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_duplicates() {
 
     let c1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
@@ -2857,6 +2929,7 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_duplicates() {
 
     let c2 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("second".to_string()),
@@ -2913,6 +2986,7 @@ fn create_content_wraps_rapid_id_when_exceeding_max() {
 
     let c1 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("valid".to_string()),
@@ -2934,6 +3008,7 @@ fn create_content_wraps_rapid_id_when_exceeding_max() {
 
     let c2 = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("wrapped".to_string()),

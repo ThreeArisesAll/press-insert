@@ -1,6 +1,7 @@
 import { CONTENT_TYPE } from "../../../constants/contentType";
 import type { Content } from "../../../types";
 import { saveContentMediaFile, replaceContentMediaFile } from "../../../utils/contentImage";
+import { contentTypeRegistry } from "../../../utils/contentTypeRegistry";
 
 type ContentType = Content["content_type"];
 
@@ -16,6 +17,22 @@ export type ContentInputBase = {
   thumbnail_path: string | null;
 };
 
+/**
+ * Map a Content mediaPathField to the corresponding PersistedMediaPaths key.
+ */
+function getPersistedPathKey(mediaPathField: string): keyof PersistedMediaPaths | null {
+  switch (mediaPathField) {
+    case "image_path":
+      return "imagePath";
+    case "video_path":
+      return "videoPath";
+    case "audio_path":
+      return "audioPath";
+    default:
+      return null;
+  }
+}
+
 export function buildContentInputBase(
   contentType: ContentType,
   textContent: string,
@@ -24,59 +41,38 @@ export function buildContentInputBase(
   urlFields?: { urlValue: string | null; thumbnailPath: string | null },
 ): ContentInputBase {
   const trimmedNoteText = noteText.trim() || null;
+  const def = contentTypeRegistry.get(contentType);
 
-  switch (contentType) {
-    case CONTENT_TYPE.TEXT:
-      return {
-        text_value: textContent,
-        image_path: null,
-        video_path: null,
-        audio_path: null,
-        note_text: trimmedNoteText,
-        url_value: null,
-        thumbnail_path: null,
-      };
-    case CONTENT_TYPE.IMAGE:
-      return {
-        text_value: null,
-        image_path: persistedPaths.imagePath,
-        video_path: null,
-        audio_path: null,
-        note_text: trimmedNoteText,
-        url_value: null,
-        thumbnail_path: null,
-      };
-    case CONTENT_TYPE.VIDEO:
-      return {
-        text_value: null,
-        image_path: null,
-        video_path: persistedPaths.videoPath,
-        audio_path: null,
-        note_text: trimmedNoteText,
-        url_value: null,
-        thumbnail_path: null,
-      };
-    case CONTENT_TYPE.AUDIO:
-      return {
-        text_value: null,
-        image_path: null,
-        video_path: null,
-        audio_path: persistedPaths.audioPath,
-        note_text: trimmedNoteText,
-        url_value: null,
-        thumbnail_path: null,
-      };
-    case CONTENT_TYPE.URL:
-      return {
-        text_value: null,
-        image_path: null,
-        video_path: null,
-        audio_path: null,
-        note_text: trimmedNoteText,
-        url_value: urlFields?.urlValue ?? null,
-        thumbnail_path: urlFields?.thumbnailPath ?? null,
-      };
+  // Default: all null
+  const base: ContentInputBase = {
+    text_value: null,
+    image_path: null,
+    video_path: null,
+    audio_path: null,
+    note_text: trimmedNoteText,
+    url_value: null,
+    thumbnail_path: null,
+  };
+
+  // Fill the display value field (text_value for TEXT, url_value for URL)
+  if (def?.displayValueField === "text_value") {
+    base.text_value = textContent;
+  } else if (def?.displayValueField === "url_value") {
+    base.url_value = urlFields?.urlValue ?? null;
+    base.thumbnail_path = urlFields?.thumbnailPath ?? null;
   }
+
+  // Fill the media path field from persisted paths
+  if (def?.mediaPathField) {
+    const pathKey = getPersistedPathKey(def.mediaPathField);
+    if (pathKey) {
+      const pathValue = persistedPaths[pathKey];
+      // Use type assertion to assign to the correct ContentInputBase field
+      (base as Record<string, string | null>)[def.mediaPathField] = pathValue;
+    }
+  }
+
+  return base;
 }
 
 type PersistMediaFilesParams = {
@@ -105,6 +101,8 @@ export async function persistMediaFiles(params: PersistMediaFilesParams): Promis
       { ...params.existingPaths }
     : { imagePath: null, videoPath: null, audioPath: null };
 
+  // Only persist files for types with file picker support (image, video, audio).
+  // Other media types (url, pdf) don't use the file picker flow.
   if (contentType !== CONTENT_TYPE.IMAGE && contentType !== CONTENT_TYPE.VIDEO && contentType !== CONTENT_TYPE.AUDIO) {
     return result;
   }

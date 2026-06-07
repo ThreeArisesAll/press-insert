@@ -33,6 +33,7 @@ pub struct Content {
     pub updated_at: i64,
     pub url_value: Option<String>,
     pub thumbnail_path: Option<String>,
+    pub file_path: Option<String>,
 }
 
 /// Lightweight content ID for deletion operations.
@@ -94,6 +95,7 @@ pub struct CreateContentInput {
     pub note_text: Option<String>,
     pub url_value: Option<String>,
     pub thumbnail_path: Option<String>,
+    pub file_path: Option<String>,
 }
 
 /// Input type for updating content
@@ -107,6 +109,7 @@ pub struct UpdateContentInput {
     pub note_text: Option<String>,
     pub url_value: Option<String>,
     pub thumbnail_path: Option<String>,
+    pub file_path: Option<String>,
 }
 
 /// Input type for updating content tags

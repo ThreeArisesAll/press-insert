@@ -23,6 +23,7 @@ fn make_content(
     audio_path: Option<&str>,
 ) -> crate::database::Content {
     crate::database::Content {
+        file_path: None,
         id: rapid_id,
         rapid_id,
         library_id: 1,

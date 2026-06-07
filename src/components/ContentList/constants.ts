@@ -9,7 +9,7 @@
  */
 
 import { Content } from "../../types";
-import { CONTENT_TYPE } from "../../constants/contentType";
+import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
 
 // ============================================================
 // 行高常量
@@ -57,21 +57,8 @@ export const SORT_MODE_SELECTOR_HEIGHT = 40;
  * - 其他：使用文本行高
  */
 export const getContentRowHeight = (content: Content): number => {
-  if (content.content_type === CONTENT_TYPE.IMAGE) {
+  if (contentTypeRegistry.hasFullHeightPreview(content)) {
     return IMAGE_ROW_HEIGHT;
   }
-
-  if (content.content_type === CONTENT_TYPE.VIDEO && content.video_path) {
-    return IMAGE_ROW_HEIGHT;
-  }
-
-  if (content.content_type === CONTENT_TYPE.AUDIO && content.audio_path) {
-    return IMAGE_ROW_HEIGHT;
-  }
-
-  if (content.content_type === CONTENT_TYPE.URL) {
-    return IMAGE_ROW_HEIGHT;
-  }
-
   return TEXT_ROW_HEIGHT;
 };

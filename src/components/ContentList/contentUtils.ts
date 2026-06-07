@@ -11,7 +11,7 @@
  */
 
 import { Content } from "../../types";
-import { CONTENT_TYPE } from "../../constants/contentType";
+import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
 
 // ============================================================
 // 内容预览
@@ -20,23 +20,9 @@ import { CONTENT_TYPE } from "../../constants/contentType";
 /**
  * 获取内容预览文本
  *
- * 根据内容类型返回预览文本：
- * - text: 返回 text_value
- * - video/audio: 返回空字符串（预览由笔记文本提供）
- * - image: 返回 "[Image]"
+ * Uses the ContentTypeRegistry to resolve the display value
+ * for any registered content type.
  */
 export const getContentPreview = (content: Content): string => {
-  if (content.content_type === CONTENT_TYPE.TEXT) {
-    return content.text_value || "";
-  }
-  if (content.content_type === CONTENT_TYPE.VIDEO) {
-    return "";
-  }
-  if (content.content_type === CONTENT_TYPE.AUDIO) {
-    return "";
-  }
-  if (content.content_type === CONTENT_TYPE.URL) {
-    return content.url_value || "";
-  }
-  return "[Image]";
+  return contentTypeRegistry.getDisplayValue(content);
 };

@@ -16,11 +16,11 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::clipboard::content::{
     ClipboardContent, CLIPBOARD_AUDIOS_DIR, CLIPBOARD_IMAGES_DIR, CLIPBOARD_LIBRARY_NAME,
-    CLIPBOARD_VIDEOS_DIR, CONTENT_TYPE_AUDIO, CONTENT_TYPE_IMAGE,
-    CONTENT_TYPE_VIDEO,
+    CLIPBOARD_VIDEOS_DIR,
 };
 use crate::database::{
-    CreateContentInput, Database, LibraryType, SavePageThumbnailInput, UpdateContentThumbnailInput,
+    ContentType, CreateContentInput, Database, LibraryType, SavePageThumbnailInput,
+    UpdateContentThumbnailInput,
 };
 use crate::screenshot::{self, CapturePageScreenshotInput};
 use crate::ErrorContext;
@@ -168,7 +168,7 @@ pub fn save_content_static(
                 fs::write(&file_path, data).context("Failed to write image")?;
 
                 (
-                    CONTENT_TYPE_IMAGE.to_string(),
+                    ContentType::Image.to_string(),
                     None,
                     Some(file_path.to_string_lossy().to_string()),
                     None,
@@ -186,7 +186,7 @@ pub fn save_content_static(
                 fs::write(&file_path, data).context("Failed to write video")?;
 
                 (
-                    CONTENT_TYPE_VIDEO.to_string(),
+                    ContentType::Video.to_string(),
                     None,
                     None,
                     Some(file_path.to_string_lossy().to_string()),
@@ -204,7 +204,7 @@ pub fn save_content_static(
                 fs::write(&file_path, data).context("Failed to write audio")?;
 
                 (
-                    CONTENT_TYPE_AUDIO.to_string(),
+                    ContentType::Audio.to_string(),
                     None,
                     None,
                     None,
@@ -219,7 +219,7 @@ pub fn save_content_static(
                 fs::write(&file_path, data).context("Failed to write GIF")?;
 
                 (
-                    CONTENT_TYPE_IMAGE.to_string(),
+                    ContentType::Image.to_string(),
                     None,
                     Some(file_path.to_string_lossy().to_string()),
                     None,
@@ -238,6 +238,7 @@ pub fn save_content_static(
             note_text: None,
             url_value: None,
             thumbnail_path: None,
+            file_path: None,
         };
 
         if db.create_content(input).is_ok() {

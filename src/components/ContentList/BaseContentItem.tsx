@@ -12,16 +12,13 @@ import React from "react";
 import type { BaseContentItemProps, ContainerProps } from "./types";
 import { BaseContentItemBody } from "./ContentItemBody";
 import { Content } from "../../types";
-import { CONTENT_TYPE } from "../../constants/contentType";
+import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
 
 const getDefaultContainerClassName = (isSelected: boolean, contentType: Content["content_type"]): string => {
   const base = "relative flex items-center rounded-l-lg rounded-r-none perfect-flat";
-  const typeBorder =
-    contentType === CONTENT_TYPE.TEXT ? "border-l-4 border-primary"
-    : contentType === CONTENT_TYPE.IMAGE ? "border-l-4 border-tertiary"
-    : contentType === CONTENT_TYPE.VIDEO ? "border-l-4 border-tertiary"
-    : contentType === CONTENT_TYPE.AUDIO ? "border-l-4 border-tertiary"
-    : "border-l-4 border-tertiary";
+  const def = contentTypeRegistry.get(contentType);
+  const borderColor = def?.borderColor ?? "tertiary";
+  const typeBorder = `border-l-4 border-${borderColor}`;
   const surfaceState = isSelected ? "bg-secondary text-foreground" : "bg-surface";
   return `${base} ${typeBorder} ${surfaceState}`.trim();
 };

@@ -246,6 +246,7 @@ fn image_thresholds_are_larger_than_text() {
 #[test]
 fn prepare_url_insert_part_from_content() {
     let content = crate::database::Content {
+        file_path: None,
         id: 1,
         rapid_id: 1,
         library_id: 1,
@@ -275,6 +276,7 @@ fn prepare_url_insert_part_from_content() {
 #[test]
 fn prepare_url_insert_part_renders_template() {
     let content = crate::database::Content {
+        file_path: None,
         id: 1,
         rapid_id: 1,
         library_id: 1,
@@ -305,6 +307,7 @@ fn prepare_url_insert_part_renders_template() {
 #[test]
 fn reject_url_insert_part_without_url_value() {
     let content = crate::database::Content {
+        file_path: None,
         id: 1,
         rapid_id: 1,
         library_id: 1,
@@ -325,7 +328,7 @@ fn reject_url_insert_part_without_url_value() {
     let template_values = HashMap::new();
     let error = prepare_insert_part_from_content(&content, &template_values)
         .expect_err("missing URL should fail");
-    assert!(error.contains("no URL value"));
+    assert!(error.contains("no url value"), "got: {}", error);
 }
 
 // -------------------------------------------------------------------

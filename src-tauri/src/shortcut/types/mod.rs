@@ -315,38 +315,50 @@ pub(crate) fn prepare_insert_part_from_content(
     content: &crate::database::Content,
     template_values: &HashMap<String, String>,
 ) -> Result<InsertPart, String> {
+    use crate::database::ContentType;
+
+    // Text-like types (Text, Url): render template and return as text insert
+    if content.content_type.is_text_like() {
+        let value = match content.content_type {
+            ContentType::Url => content.url_value.as_deref(),
+            _ => content.text_value.as_deref(),
+        };
+        let value = value.ok_or_else(|| {
+            format!("Content has no {} value", content.content_type.as_str())
+        })?;
+        let rendered = render_template_text(value, template_values)?;
+        return Ok(InsertPart::Text(rendered));
+    }
+
+    // File-based types: use media_column_name metadata for dispatch
     match content.content_type {
-        crate::database::ContentType::Text => {
-            let text = content
-                .text_value
-                .as_deref()
-                .ok_or_else(|| "Content has no text value".to_string())?;
-            let rendered_text = render_template_text(text, template_values)?;
-            Ok(InsertPart::Text(rendered_text))
-        }
-        crate::database::ContentType::Url => {
-            let url = content
-                .url_value
-                .as_deref()
-                .ok_or_else(|| "Content has no URL value".to_string())?;
-            let rendered_url = render_template_text(url, template_values)?;
-            Ok(InsertPart::Text(rendered_url))
-        }
-        crate::database::ContentType::Image => content
+        ContentType::Image => content
             .image_path
             .clone()
             .map(InsertPart::ImagePath)
             .ok_or_else(|| "Content has no image path".to_string()),
-        crate::database::ContentType::Video => content
+        ContentType::Video => content
             .video_path
             .clone()
             .map(InsertPart::VideoPath)
             .ok_or_else(|| "Content has no video path".to_string()),
-        crate::database::ContentType::Audio => content
+        ContentType::Audio => content
             .audio_path
             .clone()
             .map(InsertPart::AudioPath)
             .ok_or_else(|| "Content has no audio path".to_string()),
+        // New/custom types: insert the file path as text (e.g., Pdf)
+        _ => {
+            let col = content
+                .content_type
+                .media_column_name()
+                .unwrap_or("file_path");
+            Err(format!(
+                "Insert not yet implemented for content type '{}' (column: {})",
+                content.content_type.as_str(),
+                col
+            ))
+        }
     }
 }
 

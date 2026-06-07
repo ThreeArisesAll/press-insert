@@ -161,7 +161,8 @@ fn build_direct_insert_parts_from_contents(
             }
             crate::database::ContentType::Image
             | crate::database::ContentType::Video
-            | crate::database::ContentType::Audio => {
+            | crate::database::ContentType::Audio
+            | crate::database::ContentType::Pdf => {
                 flush_pending_text_parts(
                     &mut pending_text_parts,
                     auto_append_space,

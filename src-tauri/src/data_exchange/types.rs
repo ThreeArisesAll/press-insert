@@ -10,6 +10,7 @@ pub(super) struct DbContentRowRefs<'a> {
     pub note_text: Option<&'a str>,
     pub tags_json: Option<&'a str>,
     pub url_value: Option<&'a str>,
+    pub file_path: Option<&'a str>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -306,6 +307,7 @@ pub(super) struct NormalizedContent {
     pub image: Option<NormalizedImage>,
     pub video: Option<NormalizedImage>,
     pub audio: Option<NormalizedImage>,
+    pub file_path: Option<String>,
     pub thumbnail_path: Option<String>,
     pub is_starred: bool,
     pub position: i64,

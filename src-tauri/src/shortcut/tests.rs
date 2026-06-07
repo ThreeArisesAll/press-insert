@@ -66,6 +66,7 @@ fn make_content(
     audio_path: Option<&str>,
 ) -> Content {
     Content {
+        file_path: None,
         id: 1,
         rapid_id: 1,
         library_id: 1,

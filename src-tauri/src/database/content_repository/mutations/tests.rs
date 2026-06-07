@@ -14,6 +14,7 @@ fn setup_test_db() -> Database {
 
 fn make_text_input(library_id: i64, text: &str) -> CreateContentInput {
     CreateContentInput {
+        file_path: None,
         library_id,
         content_type: "text".to_string(),
         text_value: Some(text.to_string()),
@@ -28,6 +29,7 @@ fn make_text_input(library_id: i64, text: &str) -> CreateContentInput {
 
 fn make_url_input(library_id: i64, url: &str) -> CreateContentInput {
     CreateContentInput {
+        file_path: None,
         library_id,
         content_type: "url".to_string(),
         text_value: None,
@@ -399,6 +401,7 @@ fn update_content_url_type_updates_url_value() {
 
     let updated = db
         .update_content(UpdateContentInput {
+            file_path: None,
             id: content.id,
             text_value: None,
             image_path: None,
@@ -430,6 +433,7 @@ fn update_content_url_type_rejects_invalid_url() {
         .expect("URL content should be created");
 
     let result = db.update_content(UpdateContentInput {
+        file_path: None,
         id: content.id,
         text_value: None,
         image_path: None,
@@ -455,6 +459,7 @@ fn update_content_image_type_updates_image_path() {
         .expect("library should be created");
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "image".to_string(),
             text_value: None,
@@ -469,6 +474,7 @@ fn update_content_image_type_updates_image_path() {
 
     let updated = db
         .update_content(UpdateContentInput {
+            file_path: None,
             id: content.id,
             text_value: None,
             image_path: Some("/new/image.png".to_string()),
@@ -497,6 +503,7 @@ fn update_content_video_type_updates_video_path() {
         .expect("library should be created");
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "video".to_string(),
             text_value: None,
@@ -511,6 +518,7 @@ fn update_content_video_type_updates_video_path() {
 
     let updated = db
         .update_content(UpdateContentInput {
+            file_path: None,
             id: content.id,
             text_value: None,
             image_path: None,
@@ -539,6 +547,7 @@ fn update_content_audio_type_updates_audio_path() {
         .expect("library should be created");
     let content = db
         .create_content(CreateContentInput {
+            file_path: None,
             library_id: library.id,
             content_type: "audio".to_string(),
             text_value: None,
@@ -553,6 +562,7 @@ fn update_content_audio_type_updates_audio_path() {
 
     let updated = db
         .update_content(UpdateContentInput {
+            file_path: None,
             id: content.id,
             text_value: None,
             image_path: None,
@@ -615,6 +625,7 @@ fn update_content_clears_content_fingerprint() {
         .expect("should seed fingerprint");
 
     db.update_content(UpdateContentInput {
+        file_path: None,
         id: content.id,
         text_value: Some("updated".to_string()),
         image_path: None,
