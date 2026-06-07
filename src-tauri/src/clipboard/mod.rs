@@ -10,6 +10,9 @@
 //! | [`monitor`] | MonitorCadence adaptive sleep interval |
 //! | [`persistence`] | Disk + database persistence for clipboard entries |
 //! | [`manager`] | ClipboardManager lifecycle, content reading, platform monitoring |
+//! | [`manager::core`] | ClipboardManager struct, lifecycle, content dedup, content selection, cross-platform reading |
+//! | [`manager::macos`] | macOS-specific monitoring loop, pasteboard reading, GIF detection |
+//! | [`manager::windows`] | Windows-specific monitoring loop, image fallback readers, HDROP file reading |
 
 pub mod content;
 pub mod image;
@@ -174,6 +177,8 @@ mod tests {
     use crate::clipboard::manager::ClipboardManager;
     use crate::clipboard::monitor::MonitorCadence;
     #[cfg(target_os = "windows")]
+    use crate::clipboard::manager::windows;
+    #[cfg(target_os = "windows")]
     use std::path::Path;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
@@ -300,34 +305,34 @@ mod tests {
     #[cfg(target_os = "windows")]
     #[test]
     fn supported_image_file_extensions_include_common_formats() {
-        assert!(ClipboardManager::is_supported_image_file(Path::new(
+        assert!(windows::is_supported_image_file(Path::new(
             "C:/tmp/a.png"
         )));
-        assert!(ClipboardManager::is_supported_image_file(Path::new(
+        assert!(windows::is_supported_image_file(Path::new(
             "C:/tmp/a.jpg"
         )));
-        assert!(ClipboardManager::is_supported_image_file(Path::new(
+        assert!(windows::is_supported_image_file(Path::new(
             "C:/tmp/a.jpeg"
         )));
-        assert!(ClipboardManager::is_supported_image_file(Path::new(
+        assert!(windows::is_supported_image_file(Path::new(
             "C:/tmp/a.gif"
         )));
-        assert!(ClipboardManager::is_supported_image_file(Path::new(
+        assert!(windows::is_supported_image_file(Path::new(
             "C:/tmp/a.webp"
         )));
-        assert!(ClipboardManager::is_supported_image_file(Path::new(
+        assert!(windows::is_supported_image_file(Path::new(
             "C:/tmp/a.WEBP"
         )));
-        assert!(ClipboardManager::is_supported_image_file(Path::new(
+        assert!(windows::is_supported_image_file(Path::new(
             "C:/tmp/a.bmp"
         )));
-        assert!(ClipboardManager::is_supported_image_file(Path::new(
+        assert!(windows::is_supported_image_file(Path::new(
             "C:/tmp/a.tif"
         )));
-        assert!(ClipboardManager::is_supported_image_file(Path::new(
+        assert!(windows::is_supported_image_file(Path::new(
             "C:/tmp/a.tiff"
         )));
-        assert!(!ClipboardManager::is_supported_image_file(Path::new(
+        assert!(!windows::is_supported_image_file(Path::new(
             "C:/tmp/a.txt"
         )));
     }
@@ -335,40 +340,40 @@ mod tests {
     #[cfg(target_os = "windows")]
     #[test]
     fn supported_video_file_extensions_include_common_formats() {
-        assert!(ClipboardManager::is_supported_video_file(Path::new(
+        assert!(windows::is_supported_video_file(Path::new(
             "C:/tmp/a.mp4"
         )));
-        assert!(ClipboardManager::is_supported_video_file(Path::new(
+        assert!(windows::is_supported_video_file(Path::new(
             "C:/tmp/a.mov"
         )));
-        assert!(ClipboardManager::is_supported_video_file(Path::new(
+        assert!(windows::is_supported_video_file(Path::new(
             "C:/tmp/a.mkv"
         )));
-        assert!(ClipboardManager::is_supported_video_file(Path::new(
+        assert!(windows::is_supported_video_file(Path::new(
             "C:/tmp/a.avi"
         )));
-        assert!(ClipboardManager::is_supported_video_file(Path::new(
+        assert!(windows::is_supported_video_file(Path::new(
             "C:/tmp/a.webm"
         )));
-        assert!(ClipboardManager::is_supported_video_file(Path::new(
+        assert!(windows::is_supported_video_file(Path::new(
             "C:/tmp/a.m4v"
         )));
-        assert!(ClipboardManager::is_supported_video_file(Path::new(
+        assert!(windows::is_supported_video_file(Path::new(
             "C:/tmp/a.wmv"
         )));
-        assert!(ClipboardManager::is_supported_video_file(Path::new(
+        assert!(windows::is_supported_video_file(Path::new(
             "C:/tmp/a.flv"
         )));
-        assert!(ClipboardManager::is_supported_video_file(Path::new(
+        assert!(windows::is_supported_video_file(Path::new(
             "C:/tmp/a.mpeg"
         )));
-        assert!(ClipboardManager::is_supported_video_file(Path::new(
+        assert!(windows::is_supported_video_file(Path::new(
             "C:/tmp/a.mpg"
         )));
-        assert!(ClipboardManager::is_supported_video_file(Path::new(
+        assert!(windows::is_supported_video_file(Path::new(
             "C:/tmp/a.ts"
         )));
-        assert!(!ClipboardManager::is_supported_video_file(Path::new(
+        assert!(!windows::is_supported_video_file(Path::new(
             "C:/tmp/a.png"
         )));
     }
@@ -376,31 +381,31 @@ mod tests {
     #[cfg(target_os = "windows")]
     #[test]
     fn supported_audio_file_extensions_include_common_formats() {
-        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+        assert!(windows::is_supported_audio_file(Path::new(
             "C:/tmp/a.mp3"
         )));
-        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+        assert!(windows::is_supported_audio_file(Path::new(
             "C:/tmp/a.wav"
         )));
-        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+        assert!(windows::is_supported_audio_file(Path::new(
             "C:/tmp/a.m4a"
         )));
-        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+        assert!(windows::is_supported_audio_file(Path::new(
             "C:/tmp/a.flac"
         )));
-        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+        assert!(windows::is_supported_audio_file(Path::new(
             "C:/tmp/a.ogg"
         )));
-        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+        assert!(windows::is_supported_audio_file(Path::new(
             "C:/tmp/a.aac"
         )));
-        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+        assert!(windows::is_supported_audio_file(Path::new(
             "C:/tmp/a.opus"
         )));
-        assert!(ClipboardManager::is_supported_audio_file(Path::new(
+        assert!(windows::is_supported_audio_file(Path::new(
             "C:/tmp/a.wma"
         )));
-        assert!(!ClipboardManager::is_supported_audio_file(Path::new(
+        assert!(!windows::is_supported_audio_file(Path::new(
             "C:/tmp/a.png"
         )));
     }
@@ -439,7 +444,7 @@ mod tests {
     #[cfg(target_os = "windows")]
     #[test]
     fn wrap_dib_with_bitmap_header_rejects_short_payload() {
-        let wrapped = ClipboardManager::wrap_dib_with_bitmap_file_header(&[1, 2, 3]);
+        let wrapped = windows::wrap_dib_with_bitmap_file_header(&[1, 2, 3]);
         assert!(wrapped.is_none());
     }
 
@@ -455,7 +460,7 @@ mod tests {
         dib[20..24].copy_from_slice(&4u32.to_le_bytes()); // image size (1 row padded to 4 bytes)
 
         let wrapped =
-            ClipboardManager::wrap_dib_with_bitmap_file_header(&dib).expect("DIB should wrap");
+            windows::wrap_dib_with_bitmap_file_header(&dib).expect("DIB should wrap");
         assert!(wrapped.starts_with(b"BM"));
         assert_eq!(wrapped.len(), 58);
     }

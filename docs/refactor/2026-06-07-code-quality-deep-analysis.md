@@ -241,7 +241,7 @@
   - 跨模块引用调整：`super::super::media` 替代原 `super::media`，`super::rapid_id::MAX_RAPID_ID` 替代本地常量
   - 全量测试通过：Rust 16 单元测试 + 2 e2e 测试 + 前端 2142 测试
 
-### [ ] 任务 9：拆分 `manager.rs` 按平台隔离
+### [x] 任务 9：拆分 `manager.rs` 按平台隔离
 
 - **模块：** `src-tauri/src/clipboard/`
 - **代码位置：** `src-tauri/src/clipboard/manager.rs`（1148 行）
@@ -251,6 +251,15 @@
   2. 提取 `manager_macos.rs`：macOS 特定的剪贴板读取、监控、pasteboard 操作
   3. 提取 `manager_windows.rs`：Windows 特定的剪贴板读取、监控
   4. `mod.rs` 保留跨平台接口和条件编译的 re-exports
+- **实际实现：**
+  - 将 `manager.rs`（1148 行）拆分为 `manager/` 目录，包含 3 个子模块 + `mod.rs`：
+    - `core.rs`（~210 行）：`ClipboardManager` 结构体、生命周期方法（new/is_running/start/stop）、内容去重（`save_if_content_changed`）、内容选择（`choose_content_from_candidates`）、跨平台内容读取调度（`read_clipboard_content`）、通用监控循环（`run_monitoring_loop`）、平台分发（`start_platform_monitoring` 委托到 macos/windows 子模块）
+    - `macos.rs`（~240 行）：macOS 监控循环（`start_platform_monitoring`，使用 `NSPasteboard.changeCount` 变更检测）、pasteboard 文件内容读取（`read_macos_pasteboard_file_content`）、图像回退读取（`read_macos_image_fallback_content`、TIFF/PNG）、GIF 检测（`check_macos_for_gif`）
+    - `windows.rs`（~290 行）：Windows 监控循环（`start_platform_monitoring`，使用 `GetClipboardSequenceNumber` 变更检测）、图像回退读取（PNG/WebP/DIB/Bitmap）、GIF 检测（`check_for_gif`）、HDROP 文件读取（`read_windows_hdrop_file_content`）、DIB 转换（`wrap_dib_with_bitmap_file_header`）、文件类型判断（`is_supported_image_file`/`is_supported_video_file`/`is_supported_audio_file`）
+    - `mod.rs`（~100 行）：子模块声明 + `ClipboardManager` re-export + 单元测试（从原文件迁移）
+  - 跨模块引用调整：`core.rs` 中 `sync_last_hash_with_clipboard` 和 `read_clipboard_content` 通过 `super::macos::`/`super::windows::` 调用平台函数；`start_platform_monitoring` 通过条件编译委托到对应平台子模块
+  - `clipboard/mod.rs` 测试更新：Windows 特定测试改为引用 `manager::windows::` 而非 `ClipboardManager::` 方法
+  - 全量测试通过：Rust 424 tests passed，Frontend 2093 tests passed
 
 ### [x] 任务 10：合并 `contentImage.ts` 三个 save 函数
 
