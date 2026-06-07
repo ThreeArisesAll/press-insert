@@ -12,7 +12,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook } from "./testUtils";
 import { handleNavigationKey, KEY_TO_DIRECTION } from "../hooks/useContentListActions/useKeyboardNavigation";
 import type { NavigationDirection } from "../components/ContentList/keyboardNavigation";
-import type { Content } from "../types";
+import { createContent } from "./helpers/contentFactory";
 import { I18nProvider } from "../i18n/I18nProvider";
 import React from "react";
 
@@ -33,27 +33,6 @@ vi.mock("../utils/sound", () => ({
 // ============================================================
 // Test helpers
 // ============================================================
-
-function createContent(overrides?: Partial<Content>): Content {
-  return {
-    id: overrides?.id ?? 1,
-    library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? "text",
-    text_value: overrides?.text_value ?? "Hello",
-    image_path: overrides?.image_path ?? null,
-    video_path: overrides?.video_path ?? null,
-    audio_path: overrides?.audio_path ?? null,
-    note_text: overrides?.note_text ?? null,
-    rapid_id: overrides?.rapid_id ?? 1,
-    tags: overrides?.tags ?? [],
-    position: overrides?.position ?? 0,
-    is_starred: overrides?.is_starred ?? false,
-    created_at: overrides?.created_at ?? Date.now(),
-    updated_at: overrides?.updated_at ?? Date.now(),
-    url_value: overrides?.url_value ?? null,
-    thumbnail_path: overrides?.thumbnail_path ?? null,
-  };
-}
 
 function createKeyboardEvent(key: string, overrides?: Partial<KeyboardEventInit>): KeyboardEvent {
   return new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...overrides });

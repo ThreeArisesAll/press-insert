@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "./testUtils";
 import { InputIndicator } from "../components/InputIndicator";
 import type { LocateResult } from "../hooks/useQuickInsert";
-import type { Content } from "../types";
+import { createContent } from "./helpers/contentFactory";
 
 const buildLocateResult = (
   overrides: Partial<LocateResult & { cancel?: () => void }> = {},
@@ -43,22 +43,12 @@ describe("InputIndicator", () => {
   });
 
   it("renders content preview with the same titled surface layout as combo preview", () => {
-    const matchedContent: Content = {
-      id: 1,
+    const matchedContent = createContent({
       rapid_id: 12,
-      library_id: 1,
-      content_type: "text",
       text_value: "Alpha preview text",
-      image_path: null,
-      video_path: null,
-      audio_path: null,
-      note_text: null,
-      tags: [],
-      is_starred: false,
-      position: 0,
       created_at: 0,
       updated_at: 0,
-    };
+    });
 
     render(<InputIndicator locateResult={buildLocateResult({ matchedContent })} contents={[matchedContent]} />);
 

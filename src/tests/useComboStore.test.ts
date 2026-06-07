@@ -1,6 +1,6 @@
 import { act } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Content } from "../types";
+import { createContent } from "./helpers/contentFactory";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useComboStore } from "../store/useComboStore";
@@ -16,21 +16,6 @@ vi.mock("../utils/sound", () => ({
   playSound: (...args: unknown[]) => mockPlaySound(...args),
   getLastPlayedSoundPath: vi.fn().mockReturnValue(null),
 }));
-
-function createContent(overrides?: Partial<Content>): Content {
-  return {
-    id: overrides?.id ?? 1,
-    rapid_id: overrides?.rapid_id ?? overrides?.id ?? 1,
-    library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? "text",
-    text_value: overrides?.text_value ?? "Hello",
-    image_path: overrides?.image_path ?? null,
-    position: overrides?.position ?? 0,
-    is_starred: overrides?.is_starred ?? false,
-    created_at: overrides?.created_at ?? Date.now(),
-    updated_at: overrides?.updated_at ?? Date.now(),
-  };
-}
 
 describe("useComboStore", () => {
   beforeEach(() => {

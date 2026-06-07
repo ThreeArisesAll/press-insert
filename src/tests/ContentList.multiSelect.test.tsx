@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { ContentList } from "../components/ContentList";
-import type { Content } from "../types";
+import { createContent } from "./helpers/contentFactory";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useInputModeStore } from "../store/useInputModeStore";
@@ -24,25 +24,6 @@ vi.mock("../utils/insertExecution", async () => {
     executeOrderedContentInsert: vi.fn().mockResolvedValue(null),
   };
 });
-
-function createContent(overrides?: Partial<Content>): Content {
-  return {
-    id: overrides?.id ?? 1,
-    rapid_id: overrides?.rapid_id ?? overrides?.id ?? 1,
-    library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? "text",
-    text_value: overrides?.text_value ?? "Example",
-    image_path: overrides?.image_path ?? null,
-    video_path: overrides?.video_path ?? null,
-    audio_path: overrides?.audio_path ?? null,
-    note_text: overrides?.note_text ?? null,
-    tags: overrides?.tags ?? [],
-    is_starred: overrides?.is_starred ?? false,
-    position: overrides?.position ?? 0,
-    created_at: overrides?.created_at ?? 1,
-    updated_at: overrides?.updated_at ?? 1,
-  };
-}
 
 describe("ContentList multi-select", () => {
   const contents = [

@@ -15,6 +15,7 @@ import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, act } from "./testUtils";
 import { BaseContentItemBody } from "../components/ContentList/ContentItemBody";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+import { createContent } from "./helpers/contentFactory";
 import type { Content } from "../types";
 
 // ============================================================================
@@ -48,27 +49,6 @@ vi.mock("../components/AiActions", async () => {
 // ============================================================================
 // Test Helpers
 // ============================================================================
-
-function createContent(overrides?: Partial<Content>): Content {
-  const now = Date.now();
-  return {
-    id: overrides?.id ?? 1,
-    library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? "text",
-    text_value: overrides?.text_value ?? "Hello world",
-    image_path: overrides?.image_path ?? null,
-    note_text: overrides?.note_text ?? null,
-    video_path: overrides?.video_path ?? null,
-    audio_path: overrides?.audio_path ?? null,
-    url_value: overrides?.url_value ?? undefined,
-    thumbnail_path: overrides?.thumbnail_path ?? undefined,
-    is_starred: overrides?.is_starred ?? false,
-    position: overrides?.position ?? 0,
-    created_at: overrides?.created_at ?? now,
-    updated_at: overrides?.updated_at ?? now,
-    tags: overrides?.tags,
-  };
-}
 
 /** Common props for rendering BaseContentItemBody in tooltip tests */
 function commonBodyProps() {
@@ -121,7 +101,10 @@ describe("ContentItemBody tooltip tags", () => {
     it("shows tags line in tooltip when content has tags", async () => {
       const { container } = render(
         <div data-content-id="1">
-          <BaseContentItemBody content={createContent({ tags: ["tag1", "tag2", "tag3"] })} {...commonBodyProps()} />
+          <BaseContentItemBody
+            content={createContent({ text_value: "Hello world", tags: ["tag1", "tag2", "tag3"] })}
+            {...commonBodyProps()}
+          />
         </div>,
       );
 
@@ -202,7 +185,7 @@ describe("ContentItemBody tooltip tags", () => {
     it("shows only text in tooltip when tags is undefined", async () => {
       const { container } = render(
         <div data-content-id="1">
-          <BaseContentItemBody content={createContent()} {...commonBodyProps()} />
+          <BaseContentItemBody content={createContent({ text_value: "Hello world" })} {...commonBodyProps()} />
         </div>,
       );
 
@@ -224,7 +207,10 @@ describe("ContentItemBody tooltip tags", () => {
     it("shows only text in tooltip when tags is empty array", async () => {
       const { container } = render(
         <div data-content-id="1">
-          <BaseContentItemBody content={createContent({ tags: [] })} {...commonBodyProps()} />
+          <BaseContentItemBody
+            content={createContent({ text_value: "Hello world", tags: [] })}
+            {...commonBodyProps()}
+          />
         </div>,
       );
 
@@ -243,7 +229,10 @@ describe("ContentItemBody tooltip tags", () => {
     it("filters out empty-string tags and behaves as no tags", async () => {
       const { container } = render(
         <div data-content-id="1">
-          <BaseContentItemBody content={createContent({ tags: [""] })} {...commonBodyProps()} />
+          <BaseContentItemBody
+            content={createContent({ text_value: "Hello world", tags: [""] })}
+            {...commonBodyProps()}
+          />
         </div>,
       );
 

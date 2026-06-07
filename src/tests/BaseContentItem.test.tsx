@@ -3,6 +3,7 @@ import { render, screen } from "./testUtils";
 import { BaseContentItem } from "../components/ContentList/BaseContentItem";
 import type { BaseContentItemProps } from "../components/ContentList/types";
 import type { Content, AiEngineConfig } from "../types";
+import { createContent } from "./helpers/contentFactory";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
 // Mock ContentItemBody since it has heavy Tauri/store dependencies
@@ -14,22 +15,12 @@ vi.mock("../components/ContentList/ContentItemBody", () => ({
   ),
 }));
 
-const mockContent: Content = {
-  id: 1,
+const mockContent = createContent({
   library_id: 10,
-  content_type: "text",
   text_value: "Hello world",
-  image_path: null,
-  video_path: null,
-  audio_path: null,
-  url_value: null,
-  thumbnail_path: null,
-  note_text: null,
-  is_starred: false,
-  position: 0,
   created_at: Date.now(),
   updated_at: Date.now(),
-};
+});
 
 const mockActions: BaseContentItemProps["actions"] = {
   onToggleStar: vi.fn(),

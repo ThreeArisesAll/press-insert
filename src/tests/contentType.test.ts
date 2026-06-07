@@ -1,18 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Content } from "../types";
 import { getMediaPlaceholder, isMediaContent, isMediaType } from "../utils/contentType";
-
-const createContent = (contentType: Content["content_type"]): Content => ({
-  id: 1,
-  library_id: 1,
-  content_type: contentType,
-  text_value: contentType === "text" ? "test" : null,
-  image_path: contentType === "image" ? "/path/to/image.png" : null,
-  is_starred: false,
-  position: 0,
-  created_at: Date.now(),
-  updated_at: Date.now(),
-});
+import { createContent } from "./helpers/contentFactory";
 
 describe("contentType utils", () => {
   describe("getMediaPlaceholder", () => {
@@ -65,19 +54,19 @@ describe("contentType utils", () => {
 
   describe("isMediaContent", () => {
     it("returns true for image content", () => {
-      expect(isMediaContent(createContent("image"))).toBe(true);
+      expect(isMediaContent(createContent({ content_type: "image" }))).toBe(true);
     });
 
     it("returns true for video content", () => {
-      expect(isMediaContent(createContent("video"))).toBe(true);
+      expect(isMediaContent(createContent({ content_type: "video" }))).toBe(true);
     });
 
     it("returns true for audio content", () => {
-      expect(isMediaContent(createContent("audio"))).toBe(true);
+      expect(isMediaContent(createContent({ content_type: "audio" }))).toBe(true);
     });
 
     it("returns false for text content", () => {
-      expect(isMediaContent(createContent("text"))).toBe(false);
+      expect(isMediaContent(createContent({ content_type: "text" }))).toBe(false);
     });
 
     it("returns false for null", () => {

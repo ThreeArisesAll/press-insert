@@ -16,23 +16,8 @@ import {
   compareContentRapidId,
   compareContentTextValue,
 } from "../utils/contentReorder";
+import { createContent } from "./helpers/contentFactory";
 import type { Content } from "../types";
-
-function createContent(overrides: Partial<Content> & { id: number; position: number }): Content {
-  return {
-    library_id: 1,
-    content_type: "text",
-    text_value: `content-${overrides.id}`,
-    image_path: null,
-    video_path: null,
-    audio_path: null,
-    note_text: null,
-    is_starred: false,
-    created_at: Date.now(),
-    updated_at: Date.now(),
-    ...overrides,
-  };
-}
 
 describe("computeSingleItemSwap", () => {
   it("swaps positions of two content items by ID", () => {
@@ -229,7 +214,7 @@ describe("compareContentRapidId", () => {
 
   it("treats null rapid_id as Infinity (sorted last)", () => {
     const withRapidId = createContent({ id: 1, position: 0, rapid_id: 1 });
-    const withoutRapidId = createContent({ id: 2, position: 0 });
+    const withoutRapidId = { ...createContent({ id: 2, position: 0 }), rapid_id: null };
 
     expect(compareContentRapidId(withRapidId, withoutRapidId)).toBeLessThan(0);
   });
@@ -242,8 +227,8 @@ describe("compareContentRapidId", () => {
   });
 
   it("both null rapid_ids fall back to id comparison", () => {
-    const a = createContent({ id: 3, position: 0 });
-    const b = createContent({ id: 1, position: 0 });
+    const a = { ...createContent({ id: 3, position: 0 }), rapid_id: null };
+    const b = { ...createContent({ id: 1, position: 0 }), rapid_id: null };
 
     expect(compareContentRapidId(a, b)).toBeGreaterThan(0);
   });
@@ -397,7 +382,7 @@ describe("sortContentsForDisplay", () => {
 
     it("places items without rapid_id at the end", () => {
       const contents = [
-        createContent({ id: 1, position: 0 }),
+        { ...createContent({ id: 1, position: 0 }), rapid_id: null },
         createContent({ id: 2, position: 1, rapid_id: 5 }),
         createContent({ id: 3, position: 2, rapid_id: 1 }),
       ];

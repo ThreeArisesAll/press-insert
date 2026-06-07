@@ -9,34 +9,7 @@ import { useContentDataStore } from "../store/useContentDataStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useLicenseStore } from "../store/useLicenseStore";
-import type { Library, Content } from "../types";
-
-function makeLibrary(overrides?: Partial<Library>): Library {
-  return {
-    id: 1,
-    name: "Test Library",
-    library_type: "custom",
-    position: 0,
-    created_at: 0,
-    updated_at: 0,
-    ...overrides,
-  };
-}
-
-function makeContent(overrides?: Partial<Content>): Content {
-  return {
-    id: 1,
-    library_id: 1,
-    content_type: "text",
-    text_value: "Hello",
-    image_path: null,
-    position: 0,
-    is_starred: false,
-    created_at: 0,
-    updated_at: 0,
-    ...overrides,
-  };
-}
+import { createContent, createLibrary } from "./helpers/contentFactory";
 
 beforeEach(() => {
   localStorage.clear();
@@ -57,7 +30,7 @@ beforeEach(() => {
 
 describe("5-store split — independent state", () => {
   it("useLibraryStore tracks libraries and selectedLibraryId", () => {
-    const lib = makeLibrary({ id: 7 });
+    const lib = createLibrary({ id: 7 });
     useLibraryStore.getState().createLibrary(lib);
     useLibraryStore.getState().setSelectedLibraryId(7);
 
@@ -66,7 +39,7 @@ describe("5-store split — independent state", () => {
   });
 
   it("useContentDataStore tracks contents and selection", () => {
-    useContentDataStore.getState().createContent(makeContent({ id: 100 }));
+    useContentDataStore.getState().createContent(createContent({ id: 100 }));
     useContentDataStore.getState().setSelectedContentId(100);
 
     expect(useContentDataStore.getState().contents[0].id).toBe(100);
@@ -98,8 +71,8 @@ describe("5-store split — independent state", () => {
 
 describe("cross-store setState and cascade behavior", () => {
   it("getState returns consistent snapshot across all 5 stores", () => {
-    useLibraryStore.getState().createLibrary(makeLibrary({ id: 5 }));
-    useContentDataStore.getState().createContent(makeContent({ id: 9 }));
+    useLibraryStore.getState().createLibrary(createLibrary({ id: 5 }));
+    useContentDataStore.getState().createContent(createContent({ id: 9 }));
     useUiPreferencesStore.getState().setTheme("dark");
     useInputModeStore.getState().setInputBuffer("hi");
     useLicenseStore.setState({ isPro: true });
@@ -112,8 +85,8 @@ describe("cross-store setState and cascade behavior", () => {
   });
 
   it("individual store setState routes fields correctly", () => {
-    useLibraryStore.setState({ libraries: [makeLibrary({ id: 1, name: "A" })] });
-    useContentDataStore.setState({ contents: [makeContent({ id: 2 })] });
+    useLibraryStore.setState({ libraries: [createLibrary({ id: 1, name: "A" })] });
+    useContentDataStore.setState({ contents: [createContent({ id: 2 })] });
     useUiPreferencesStore.setState({ theme: "light" });
     useInputModeStore.setState({ inputBuffer: "xyz" });
     useLicenseStore.setState({ isPro: true });
@@ -126,9 +99,9 @@ describe("cross-store setState and cascade behavior", () => {
   });
 
   it("deleteLibrary cascades content removal", () => {
-    useLibraryStore.setState({ libraries: [makeLibrary({ id: 1 }), makeLibrary({ id: 2 })], selectedLibraryId: 1 });
+    useLibraryStore.setState({ libraries: [createLibrary({ id: 1 }), createLibrary({ id: 2 })], selectedLibraryId: 1 });
     useContentDataStore.setState({
-      contents: [makeContent({ id: 10, library_id: 1 }), makeContent({ id: 20, library_id: 2 })],
+      contents: [createContent({ id: 10, library_id: 1 }), createContent({ id: 20, library_id: 2 })],
       selectedContentId: 10,
     });
 

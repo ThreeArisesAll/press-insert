@@ -13,7 +13,7 @@
 | -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
 | 🔴 P0 Critical | 5      | 5    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
 | 🟡 P1 High     | 6      | 6    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
-| 🔵 P2 Medium   | 6      | 0    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
+| 🔵 P2 Medium   | 6      | 1    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
 
 ---
 
@@ -314,26 +314,49 @@
 
 ## P2 — Medium：中期优化
 
-### [ ] 任务 12：统一测试工厂函数
+### [x] 任务 12：统一测试工厂函数
 
 - **模块：** `src/tests/`
 - **代码位置：** 30 个测试文件各自定义 `createContent`/`makeContent` 工厂函数 + 11 个测试文件各自定义 `createLibrary`/`makeLibrary` 工厂函数
 - **问题描述：** 30 个测试文件各自定义了结构几乎相同的 `createContent` 工厂函数（每个约 5 行），11 个文件各自定义了 `createLibrary` 工厂函数。总计约 205 行重复代码。每次 Content/Library 类型变更需同步修改 30+ 个文件，极易遗漏。
 - **方案：** 在 `src/tests/helpers/` 下创建 `contentFactory.ts`，导出 `createContent(overrides?: Partial<Content>): Content` 和 `createLibrary(overrides?: Partial<Library>): Library`。逐个迁移测试文件使用共享工厂。预计消除 ~205 行重复代码。
+- **实际实现：**
+  - 新增 `src/tests/helpers/contentFactory.ts`，导出 `createContent` 和 `createLibrary`，包含所有 Content/Library 字段的完整默认值
+  - 更新 `src/tests/helpers/searchTestData.ts`：`createTestContent`/`createTestLibrary` 改为从 `contentFactory` re-export
+  - 迁移 53 个测试文件：移除本地 `createContent`/`makeContent`/`createLibrary`/`makeLibrary` 工厂函数定义，改为导入共享工厂
+  - 处理工厂变体：位置参数工厂（如 `createContent(id, library_id)`）改为对象覆盖模式（`createContent({ id, library_id })`）；`baseContent`/`mockTextContent` 等常量改为 `createContent({...})` 调用；批量工厂（`makeContents`）保留但内部改用 `createContent`
+  - 已知限制：`??` 运算符无法表达 `null` 覆盖（`null ?? "example"` 返回 `"example"`），需 `null` 值的测试使用展开覆盖模式 `{ ...createContent(), text_value: null }`
+  - 新增 7 个测试用例覆盖 `createContent` 和 `createLibrary` 的默认值、覆盖、`rapid_id` 回退、`??` 语义
+  - 净减少 ~846 行代码（+311/-1157）
+  - 全量测试通过：2123 tests passed（+7 新增）
 
-### [ ] 任务 13：提取 Rust SELECT 列列表常量
+### [x] 任务 13：提取 Rust SELECT 列列表常量
 
 - **模块：** `src-tauri/src/database/content_repository/`
-- **代码位置：** `src-tauri/src/database/content_repository/queries.rs`（6 处重复，L35、L80、L102、L125、L139、L148）
-- **问题描述：** `SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path` 这个完整的列列表在 6 个查询方法中逐字重复（~6 行 × 6 = 36 行）。已有 `row_to_content` 函数来统一行映射，但列列表本身未提取为常量。每次新增字段需同步修改 6 处。
-- **方案：** 提取 `const CONTENT_SELECT_COLUMNS: &str = "id, rapid_id, ...";` 常量，6 个查询方法改为使用该常量拼接 SQL。
+- **代码位置：** `src-tauri/src/database/content_repository/queries.rs`（6 处重复，L35、L80、L102、L125、L139、L148）+ `content_move.rs`（1 处重复，L158）
+- **问题描述：** `SELECT id, rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path` 这个完整的列列表在 7 个查询方法中逐字重复（~6 行 × 7 = 42 行）。已有 `row_to_content` 函数来统一行映射，但列列表本身未提取为常量。每次新增字段需同步修改 7 处。
+- **方案：** 提取 `const CONTENT_SELECT_COLUMNS: &str = "id, rapid_id, ...";` 常量，7 个查询方法改为使用该常量拼接 SQL。
+- **实际实现：**
+  - 在 `content_repository/mod.rs` 新增 `pub(super) const CONTENT_SELECT_COLUMNS` 常量，包含完整列列表
+  - `queries.rs`：6 处重复列列表替换为 `format!("SELECT {CONTENT_SELECT_COLUMNS} ...")` 引用
+  - `content_move.rs`：1 处重复列列表替换为 `format!("SELECT {CONTENT_SELECT_COLUMNS} ...")` 引用
+  - 净减少 ~17 行代码（+25/-42）
+  - 全量测试通过：Rust 381 tests passed，Frontend 2116 tests passed
 
-### [ ] 任务 14：提取导出媒体跳过逻辑
+### [x] 任务 14：提取导出媒体跳过逻辑
 
 - **模块：** `src-tauri/src/data_exchange/export/`
 - **代码位置：** `src-tauri/src/data_exchange/export/bundle.rs` L233-286
 - **问题描述：** `resolved_image`/`resolved_video`/`resolved_audio` 三个变量的 Skip 处理逻辑完全相同（~50 行重复 3 次）：`if let Some(ExportMediaAssetResolution::Skip(warning)) = resolved_xxx.as_ref() { skipped_xxx_count += 1; push_export_warning(&mut warnings, warning.clone()); processed_contents += 1; emit_progress(...); continue; }`。每次修改 Skip 处理逻辑需同步修改 3 处。
 - **方案：** 提取 `fn handle_skip_or_include(resolution: Option<ExportMediaAssetResolution>, ...) -> Result<Option<ExportMediaAsset>, SkipResult>` 函数，3 处重复代码替换为该函数调用。预计消除 ~50 行重复代码。
+- **实际实现：**
+  - 新增 `should_skip_media()` 函数：核心 Skip 检测逻辑，检查 resolution 是否为 Skip，递增 skipped_count，推送 warning，递增 processed_contents，返回 bool。不依赖 AppHandle，便于单元测试
+  - 新增 `handle_media_skip()` 函数：在 `should_skip_media` 基础上增加 `emit_progress` 调用，作为导出循环中的完整 Skip 处理入口
+  - 新增 `write_included_media_to_zip()` 函数：提取 Include 分支逻辑，从 resolution 中提取 asset，递增 included_count，写入 ZIP，返回 `Option<ExportImage>`。同时消除了 3 处 Include 处理的重复代码
+  - 导出循环中 3 处 Skip 块 + 3 处 Include 块替换为 3 行 `handle_media_skip` + 3 行 `write_included_media_to_zip` 调用
+  - 净减少 ~50 行重复代码（+296/-81，含 10 个新增测试）
+  - 新增 10 个单元测试：`should_skip_media`（5 个：Skip 返回 true、None 返回 false、Include 返回 false、累积计数、warning 上限）+ `write_included_media_to_zip`（5 个：Include 返回 Some、None 返回 None、Skip 返回 None、相同 asset 去重、不同 asset 独立计数）
+  - 全量测试通过：Rust 391 tests passed（+10 新增），Frontend 2116 tests passed
 
 ### [ ] 任务 15：为关键 Rust 模块补充测试
 

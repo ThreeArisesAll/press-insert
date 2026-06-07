@@ -12,6 +12,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore, moveContentsBetweenLibraries } from "../store/useContentStore";
+import { createContent } from "./helpers/contentFactory";
 import type { Content } from "../types";
 
 // --- API mocks ---
@@ -24,21 +25,6 @@ vi.mock("../api/tauri", () => ({
 }));
 
 // --- helpers ---
-
-function createContent(overrides: Partial<Content> & { id: number; library_id: number; position: number }): Content {
-  return {
-    content_type: "text",
-    text_value: `content-${overrides.id}`,
-    image_path: null,
-    video_path: null,
-    audio_path: null,
-    note_text: null,
-    is_starred: false,
-    created_at: Date.now(),
-    updated_at: Date.now(),
-    ...overrides,
-  };
-}
 
 function seedAppStore(contents: Content[], selectedContentId: number | null = null) {
   useContentDataStore.getState().setContents(contents);

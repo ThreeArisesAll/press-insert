@@ -1,17 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLibraryStore } from "../store/useLibraryStore";
-import type { Library } from "../types";
-
-function createLibrary(overrides?: Partial<Library>): Library {
-  return {
-    id: overrides?.id ?? 1,
-    name: overrides?.name ?? "Library",
-    library_type: overrides?.library_type ?? "custom",
-    position: overrides?.position ?? 0,
-    created_at: overrides?.created_at ?? Date.now(),
-    updated_at: overrides?.updated_at ?? Date.now(),
-  };
-}
+import { createLibrary } from "./helpers/contentFactory";
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { BaseContentItemBody } from "../components/ContentList/ContentItemBody";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+import { createContent } from "./helpers/contentFactory";
 import type { Content } from "../types";
 import { useLicenseStore } from "../store/useLicenseStore";
 import { useNotificationStore } from "../store";
@@ -31,25 +32,6 @@ vi.mock("../components/AiActions", async () => {
     ],
   };
 });
-
-function createContent(overrides?: Partial<Content>): Content {
-  const now = Date.now();
-  return {
-    id: overrides?.id ?? 1,
-    library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? "text",
-    text_value: overrides?.text_value ?? "Hello world",
-    image_path: overrides?.image_path ?? null,
-    note_text: overrides?.note_text ?? null,
-    video_path: overrides?.video_path ?? null,
-    audio_path: overrides?.audio_path ?? null,
-    is_starred: overrides?.is_starred ?? false,
-    position: overrides?.position ?? 0,
-    created_at: overrides?.created_at ?? now,
-    updated_at: overrides?.updated_at ?? now,
-    rapid_id: overrides?.rapid_id ?? 1,
-  };
-}
 
 function commonBodyProps() {
   return {

@@ -3,26 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { invoke } from "@tauri-apps/api/core";
 import { EditContentModal } from "../components/modals/EditContentModal";
-import type { Content } from "../types";
+import { createContent } from "./helpers/contentFactory";
 
 const closeEditContentModal = vi.fn();
 const updateContent = vi.fn();
 
-const mockTextContent: Content = {
-  id: 7,
-  rapid_id: 7,
-  library_id: 1,
-  content_type: "text",
-  text_value: "hello",
-  image_path: null,
-  video_path: null,
-  audio_path: null,
-  note_text: null,
-  is_starred: false,
-  position: 7,
-  created_at: 1,
-  updated_at: 1,
-};
+const mockTextContent = createContent({ id: 7, text_value: "hello", position: 7 });
 
 const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
 

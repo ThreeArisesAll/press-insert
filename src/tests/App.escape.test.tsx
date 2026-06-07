@@ -20,6 +20,7 @@ import { SearchResultsList } from "../components/SearchResultsList";
 import { LicenseManager } from "../components";
 import { SettingsCenterModal } from "../components/modals";
 import { CreateContentButton } from "../components/CreateContentButton";
+import { createLibrary } from "./helpers/contentFactory";
 import App from "../App";
 
 let globalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
@@ -459,15 +460,6 @@ describe("App Escape handling", () => {
     return { promise, resolve, reject };
   }
 
-  const createLibrary = (id: number, name: string, libraryType: "clipboard" | "custom" = "custom") => ({
-    id,
-    name,
-    library_type: libraryType,
-    position: id - 1,
-    created_at: id,
-    updated_at: id,
-  });
-
   beforeEach(() => {
     localStorage.clear();
     vi.useFakeTimers();
@@ -607,7 +599,11 @@ describe("App Escape handling", () => {
   it("handles left/right library navigation with one-step movement and wrap-around", () => {
     act(() => {
       useLibraryStore.setState({
-        libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2"), createLibrary(3, "Library 3")],
+        libraries: [
+          createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
+          createLibrary({ id: 2, name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
+          createLibrary({ id: 3, name: "Library 3", position: 2, created_at: 3, updated_at: 3 }),
+        ],
         selectedLibraryId: 1,
       });
       useContentDataStore.setState({ selectedContentId: 42 });
@@ -644,7 +640,10 @@ describe("App Escape handling", () => {
   it("falls back to first/last library when selection is missing", () => {
     act(() => {
       useLibraryStore.setState({
-        libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2")],
+        libraries: [
+          createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
+          createLibrary({ id: 2, name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
+        ],
         selectedLibraryId: null,
       });
     });
@@ -677,9 +676,16 @@ describe("App Escape handling", () => {
     act(() => {
       useLibraryStore.setState({
         libraries: [
-          createLibrary(2, "Work"),
-          createLibrary(1, "Clipboard History", "clipboard"),
-          createLibrary(3, "Personal"),
+          createLibrary({ id: 2, name: "Work", position: 1, created_at: 2, updated_at: 2 }),
+          createLibrary({
+            id: 1,
+            name: "Clipboard History",
+            library_type: "clipboard",
+            position: 0,
+            created_at: 1,
+            updated_at: 1,
+          }),
+          createLibrary({ id: 3, name: "Personal", position: 2, created_at: 3, updated_at: 3 }),
         ],
         selectedLibraryId: 1,
       });
@@ -715,7 +721,10 @@ describe("App Escape handling", () => {
 
   it("keeps floating Create Content button above content-list overlays via isolated stacking context", () => {
     act(() => {
-      useLibraryStore.setState({ libraries: [createLibrary(1, "Library 1")], selectedLibraryId: 1 });
+      useLibraryStore.setState({
+        libraries: [createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
+        selectedLibraryId: 1,
+      });
     });
 
     render(<App />);
@@ -770,7 +779,10 @@ describe("App Escape handling", () => {
 
     act(() => {
       useLibraryStore.setState({
-        libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2")],
+        libraries: [
+          createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
+          createLibrary({ id: 2, name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
+        ],
         selectedLibraryId: 1,
       });
       useContentDataStore.setState({ selectedContentId: null });
@@ -826,7 +838,10 @@ describe("App Escape handling", () => {
     });
 
     act(() => {
-      useLibraryStore.setState({ libraries: [createLibrary(1, "Library 1")], selectedLibraryId: 1 });
+      useLibraryStore.setState({
+        libraries: [createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
+        selectedLibraryId: 1,
+      });
       useContentDataStore.setState({ selectedContentId: null });
     });
 
@@ -879,7 +894,10 @@ describe("App Escape handling", () => {
 
     act(() => {
       useLibraryStore.setState({
-        libraries: [createLibrary(1, "Library 1"), createLibrary(2, "Library 2")],
+        libraries: [
+          createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
+          createLibrary({ id: 2, name: "Library 2", position: 1, created_at: 2, updated_at: 2 }),
+        ],
         selectedLibraryId: 1,
       });
       useContentDataStore.setState({ selectedContentId: null });
@@ -949,7 +967,10 @@ describe("App Escape handling", () => {
     });
 
     act(() => {
-      useLibraryStore.setState({ libraries: [createLibrary(1, "Library 1")], selectedLibraryId: 1 });
+      useLibraryStore.setState({
+        libraries: [createLibrary({ id: 1, name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
+        selectedLibraryId: 1,
+      });
       useUiPreferencesStore.setState({ contentSortMode: "rapid-id", contentSortDirection: "asc" });
       useContentDataStore.setState({ selectedContentId: null });
     });

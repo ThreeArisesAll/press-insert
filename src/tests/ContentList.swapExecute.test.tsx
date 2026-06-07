@@ -20,6 +20,7 @@ import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useSelectionStore } from "../store/useSelectionStore";
+import { createContent } from "./helpers/contentFactory";
 import type { Content } from "../types";
 import type { VirtualizedRowProps } from "../components/ContentList/types";
 
@@ -100,25 +101,6 @@ vi.mock("react-window", async () => {
 });
 
 // --- helpers ---
-
-function createContent(overrides: Partial<Content> = {}): Content {
-  return {
-    id: overrides.id ?? 1,
-    rapid_id: overrides.rapid_id ?? overrides.id ?? 1,
-    library_id: overrides.library_id ?? 1,
-    content_type: overrides.content_type ?? "text",
-    text_value: overrides.text_value ?? `content-${overrides.id ?? 1}`,
-    image_path: overrides.image_path ?? null,
-    video_path: overrides.video_path ?? null,
-    audio_path: overrides.audio_path ?? null,
-    note_text: overrides.note_text ?? null,
-    tags: overrides.tags ?? [],
-    is_starred: overrides.is_starred ?? false,
-    position: overrides.position ?? 0,
-    created_at: overrides.created_at ?? 1,
-    updated_at: overrides.updated_at ?? 1,
-  };
-}
 
 function seedStores(contents: Content[], selectedContentId: number | null = null) {
   useContentDataStore.setState({ contents, selectedContentId });

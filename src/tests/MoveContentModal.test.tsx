@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { MoveContentModal } from "../components/modals/MoveContentModal";
 import type { Content, Library } from "../types";
+import { createContent, createLibrary } from "./helpers/contentFactory";
 
 const { closeMoveContentModal, mockModalState, mockContentState, mockLibraryState } = vi.hoisted(() => {
   const closeMoveContentModal = vi.fn();
@@ -51,30 +52,6 @@ vi.mock("../components/modals/AudioPreviewDialog", () => ({
     isOpen ? <div data-testid="audio-preview-dialog" data-src={audioSrc} /> : null,
 }));
 
-const createLibrary = (id: number, name: string): Library => ({
-  id,
-  name,
-  library_type: id === 0 ? "clipboard" : "custom",
-  position: id,
-  created_at: Date.now(),
-  updated_at: Date.now(),
-});
-
-const createContent = (overrides: Partial<Content> = {}): Content => ({
-  id: overrides.id ?? 1,
-  rapid_id: overrides.rapid_id ?? 10,
-  library_id: overrides.library_id ?? 1,
-  content_type: overrides.content_type ?? "text",
-  text_value: overrides.text_value ?? "Move me",
-  image_path: overrides.image_path ?? null,
-  video_path: overrides.video_path ?? null,
-  audio_path: overrides.audio_path ?? null,
-  is_starred: overrides.is_starred ?? false,
-  position: overrides.position ?? 0,
-  created_at: overrides.created_at ?? Date.now(),
-  updated_at: overrides.updated_at ?? Date.now(),
-});
-
 describe("MoveContentModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -82,15 +59,18 @@ describe("MoveContentModal", () => {
     mockModalState.movingContentId = 1;
     mockModalState.movingContentIds = [1];
     mockContentState.contents = [createContent({ id: 1, library_id: 1, text_value: "Text to move" })];
-    mockLibraryState.libraries = [createLibrary(1, "Library A"), createLibrary(2, "Library B")];
+    mockLibraryState.libraries = [
+      createLibrary({ id: 1, name: "Library A", position: 1 }),
+      createLibrary({ id: 2, name: "Library B", position: 2 }),
+    ];
   });
 
   it("moves content to selected library", async () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
     mockLibraryState.libraries = [
-      createLibrary(1, "Library A"),
-      createLibrary(2, "Library B"),
-      createLibrary(3, "Library C"),
+      createLibrary({ id: 1, name: "Library A", position: 1 }),
+      createLibrary({ id: 2, name: "Library B", position: 2 }),
+      createLibrary({ id: 3, name: "Library C", position: 3 }),
     ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
@@ -132,9 +112,9 @@ describe("MoveContentModal", () => {
       createContent({ id: 3, rapid_id: 33, library_id: 2, text_value: "Third" }),
     ];
     mockLibraryState.libraries = [
-      createLibrary(1, "Library A"),
-      createLibrary(2, "Library B"),
-      createLibrary(3, "Library C"),
+      createLibrary({ id: 1, name: "Library A", position: 1 }),
+      createLibrary({ id: 2, name: "Library B", position: 2 }),
+      createLibrary({ id: 3, name: "Library C", position: 3 }),
     ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
@@ -152,7 +132,7 @@ describe("MoveContentModal", () => {
 
   it("shows unavailable state when no other library exists", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockLibraryState.libraries = [createLibrary(1, "Only Library")];
+    mockLibraryState.libraries = [createLibrary({ id: 1, name: "Only Library", position: 1 })];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
@@ -169,9 +149,9 @@ describe("MoveContentModal", () => {
       createContent({ id: 4, library_id: 3, text_value: "C-1" }),
     ];
     mockLibraryState.libraries = [
-      createLibrary(1, "Library A"),
-      createLibrary(2, "Library B"),
-      createLibrary(3, "Library C"),
+      createLibrary({ id: 1, name: "Library A", position: 1 }),
+      createLibrary({ id: 2, name: "Library B", position: 2 }),
+      createLibrary({ id: 3, name: "Library C", position: 3 }),
     ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
@@ -188,16 +168,16 @@ describe("MoveContentModal", () => {
   it("shows top and bottom gradient indicators when the target list is scrollable", async () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
     mockLibraryState.libraries = [
-      createLibrary(1, "Library A"),
-      createLibrary(2, "Library B"),
-      createLibrary(3, "Library C"),
-      createLibrary(4, "Library D"),
-      createLibrary(5, "Library E"),
-      createLibrary(6, "Library F"),
-      createLibrary(7, "Library G"),
-      createLibrary(8, "Library H"),
-      createLibrary(9, "Library I"),
-      createLibrary(10, "Library J"),
+      createLibrary({ id: 1, name: "Library A", position: 1 }),
+      createLibrary({ id: 2, name: "Library B", position: 2 }),
+      createLibrary({ id: 3, name: "Library C", position: 3 }),
+      createLibrary({ id: 4, name: "Library D", position: 4 }),
+      createLibrary({ id: 5, name: "Library E", position: 5 }),
+      createLibrary({ id: 6, name: "Library F", position: 6 }),
+      createLibrary({ id: 7, name: "Library G", position: 7 }),
+      createLibrary({ id: 8, name: "Library H", position: 8 }),
+      createLibrary({ id: 9, name: "Library I", position: 9 }),
+      createLibrary({ id: 10, name: "Library J", position: 10 }),
     ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
@@ -350,7 +330,10 @@ describe("MoveContentModal", () => {
   it("does not crash when contents become empty after a move completes", async () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
     mockContentState.contents = [createContent({ id: 1, library_id: 1, text_value: "Move me" })];
-    mockLibraryState.libraries = [createLibrary(1, "Library A"), createLibrary(2, "Library B")];
+    mockLibraryState.libraries = [
+      createLibrary({ id: 1, name: "Library A", position: 1 }),
+      createLibrary({ id: 2, name: "Library B", position: 2 }),
+    ];
 
     const { rerender } = render(<MoveContentModal onMoveContent={onMoveContent} />);
 

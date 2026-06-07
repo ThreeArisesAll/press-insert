@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { moveContentsBetweenLibraries, useContentUiStore } from "../store/useContentStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { moveContentToLibrary, getContentsBulk } from "../api/tauri";
-import type { Content } from "../types";
+import { createContent } from "./helpers/contentFactory";
 
 vi.mock("../api/tauri", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/tauri")>();
@@ -11,20 +11,6 @@ vi.mock("../api/tauri", async (importOriginal) => {
 
 const mockMoveContentToLibrary = vi.mocked(moveContentToLibrary);
 const mockGetContentsBulk = vi.mocked(getContentsBulk);
-
-function createContent(overrides?: Partial<Content>): Content {
-  return {
-    id: overrides?.id ?? 1,
-    library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? "text",
-    text_value: overrides?.text_value ?? "Content",
-    image_path: overrides?.image_path ?? null,
-    position: overrides?.position ?? 0,
-    is_starred: overrides?.is_starred ?? false,
-    created_at: overrides?.created_at ?? Date.now(),
-    updated_at: overrides?.updated_at ?? Date.now(),
-  };
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

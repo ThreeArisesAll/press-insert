@@ -1,5 +1,4 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import type { Content } from "../types";
 import {
   resolveTemplateValuesForText,
   resolveTemplateValuesForContent,
@@ -8,6 +7,7 @@ import {
 } from "../utils/templateInsert";
 import * as tauriApi from "../api/tauri";
 import { useTemplateVariablesStore } from "../store";
+import { createContent } from "./helpers/contentFactory";
 
 vi.mock("../api/tauri", () => ({ extractTemplateVariables: vi.fn() }));
 
@@ -29,23 +29,6 @@ function mockStore(requestVariables: (variables: string[]) => Promise<TemplateVa
     confirm: vi.fn(),
     cancel: vi.fn(),
   });
-}
-
-const now = Date.now();
-
-function makeContent(overrides: Partial<Content> = {}): Content {
-  return {
-    id: 1,
-    library_id: 1,
-    content_type: "text",
-    text_value: null,
-    image_path: null,
-    is_starred: false,
-    position: 0,
-    created_at: now,
-    updated_at: now,
-    ...overrides,
-  };
 }
 
 describe("templateInsert", () => {
@@ -92,13 +75,13 @@ describe("templateInsert", () => {
 
     it("returns empty values for non-text content", async () => {
       const result = await resolveTemplateValuesForContent(
-        makeContent({ content_type: "image", image_path: "/test/image.png" }),
+        createContent({ content_type: "image", image_path: "/test/image.png" }),
       );
       expect(result).toEqual(EMPTY_TEMPLATE_VALUES);
     });
 
     it("returns empty values for text content with no text value", async () => {
-      const result = await resolveTemplateValuesForContent(makeContent({ text_value: null }));
+      const result = await resolveTemplateValuesForContent({ ...createContent(), text_value: null });
       expect(result).toEqual(EMPTY_TEMPLATE_VALUES);
     });
 
@@ -109,7 +92,7 @@ describe("templateInsert", () => {
       const mockRequestVariables = vi.fn().mockResolvedValue(mockResult);
       mockStore(mockRequestVariables);
 
-      const result = await resolveTemplateValuesForContent(makeContent({ text_value: "Hello, {{name}}!" }));
+      const result = await resolveTemplateValuesForContent(createContent({ text_value: "Hello, {{name}}!" }));
 
       expect(result).toEqual(mockResult);
       expect(extractTemplateVariablesSpy).toHaveBeenCalledWith("Hello, {{name}}!");

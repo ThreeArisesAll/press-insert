@@ -1,20 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useContentDataStore } from "../store/useContentDataStore";
-import type { Content } from "../types";
-
-function createContent(overrides?: Partial<Content>): Content {
-  return {
-    id: overrides?.id ?? 1,
-    library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? "text",
-    text_value: overrides?.text_value ?? "Content",
-    image_path: overrides?.image_path ?? null,
-    position: overrides?.position ?? 0,
-    is_starred: overrides?.is_starred ?? false,
-    created_at: overrides?.created_at ?? Date.now(),
-    updated_at: overrides?.updated_at ?? Date.now(),
-  };
-}
+import { createContent } from "./helpers/contentFactory";
 
 beforeEach(() => {
   useContentDataStore.setState({ contents: [], selectedContentId: null, focusContentId: null });

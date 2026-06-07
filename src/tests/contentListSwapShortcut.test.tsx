@@ -21,6 +21,7 @@ import { useModalStore } from "../store/useModalStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+import { createContent } from "./helpers/contentFactory";
 import type { Content } from "../types";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
@@ -96,25 +97,6 @@ vi.mock("react-window", async () => {
   return { List };
 });
 
-function createContent(overrides: Partial<Content> = {}): Content {
-  return {
-    id: overrides.id ?? 1,
-    rapid_id: overrides.rapid_id ?? overrides.id ?? 1,
-    library_id: overrides.library_id ?? 1,
-    content_type: overrides.content_type ?? "text",
-    text_value: overrides.text_value ?? `content-${overrides.id ?? 1}`,
-    image_path: overrides.image_path ?? null,
-    video_path: overrides.video_path ?? null,
-    audio_path: overrides.audio_path ?? null,
-    note_text: overrides.note_text ?? null,
-    tags: overrides.tags ?? [],
-    is_starred: overrides.is_starred ?? false,
-    position: overrides.position ?? 0,
-    created_at: overrides.created_at ?? 1,
-    updated_at: overrides.updated_at ?? 1,
-  };
-}
-
 function seedStores(contents: Content[]) {
   useContentDataStore.setState({ contents, selectedContentId: null });
   useInputModeStore.setState({ inputMode: "normal" });
@@ -137,7 +119,10 @@ describe("Cmd/Ctrl + S activates swap position mode", () => {
 
   describe("ContentList", () => {
     it("activates swap for a single selected item when the event scope matches", () => {
-      const contents = [createContent({ id: 1, position: 0 }), createContent({ id: 2, position: 1 })];
+      const contents = [
+        createContent({ id: 1, position: 0, text_value: "content-1" }),
+        createContent({ id: 2, position: 1, text_value: "content-2" }),
+      ];
       seedStores(contents);
 
       // Select item 1
@@ -156,9 +141,9 @@ describe("Cmd/Ctrl + S activates swap position mode", () => {
 
     it("uses the entire multi-selection as the swap source group", () => {
       const contents = [
-        createContent({ id: 1, position: 0 }),
-        createContent({ id: 2, position: 1 }),
-        createContent({ id: 3, position: 2 }),
+        createContent({ id: 1, position: 0, text_value: "content-1" }),
+        createContent({ id: 2, position: 1, text_value: "content-2" }),
+        createContent({ id: 3, position: 2, text_value: "content-3" }),
       ];
       seedStores(contents);
 
@@ -176,7 +161,10 @@ describe("Cmd/Ctrl + S activates swap position mode", () => {
     });
 
     it("ignores events whose scope does not match the current view", () => {
-      const contents = [createContent({ id: 1, position: 0 }), createContent({ id: 2, position: 1 })];
+      const contents = [
+        createContent({ id: 1, position: 0, text_value: "content-1" }),
+        createContent({ id: 2, position: 1, text_value: "content-2" }),
+      ];
       seedStores(contents);
 
       useSelectionStore.getState().selectSingle(1, "content-list");
@@ -190,7 +178,10 @@ describe("Cmd/Ctrl + S activates swap position mode", () => {
     });
 
     it("toggles swap mode off when invoked twice with the same selection", () => {
-      const contents = [createContent({ id: 1, position: 0 }), createContent({ id: 2, position: 1 })];
+      const contents = [
+        createContent({ id: 1, position: 0, text_value: "content-1" }),
+        createContent({ id: 2, position: 1, text_value: "content-2" }),
+      ];
       seedStores(contents);
 
       useSelectionStore.getState().selectSingle(1, "content-list");

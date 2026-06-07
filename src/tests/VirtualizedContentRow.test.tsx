@@ -3,6 +3,7 @@ import { render, screen } from "./testUtils";
 import { VirtualizedContentRow } from "../components/ContentList/VirtualizedContentRow";
 import type { VirtualizedRowProps } from "../components/ContentList/types";
 import type { Content } from "../types";
+import { createContent } from "./helpers/contentFactory";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
 // Mock BaseContentItem to avoid deep dependency chain
@@ -18,22 +19,12 @@ vi.mock("../utils/sound", () => ({ playSound: vi.fn() }));
 // Mock notification store
 vi.mock("../store", () => ({ useNotificationStore: { getState: vi.fn(() => ({ enqueue: vi.fn() })) } }));
 
-const mockContent: Content = {
+const mockContent = createContent({
   id: 42,
-  library_id: 1,
-  content_type: "text",
   text_value: "Virtualized row content",
-  image_path: null,
-  video_path: null,
-  audio_path: null,
-  url_value: null,
-  thumbnail_path: null,
-  note_text: null,
-  is_starred: false,
-  position: 0,
   created_at: Date.now(),
   updated_at: Date.now(),
-};
+});
 
 const defaultRowData: VirtualizedRowProps = {
   sortedContents: [mockContent],

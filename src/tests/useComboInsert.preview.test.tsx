@@ -7,20 +7,7 @@ import { useInputModeStore } from "../store/useInputModeStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useComboStore } from "../store/useComboStore";
-import type { Content } from "../types";
-
-const createContent = (overrides: Partial<Content> = {}): Content => ({
-  id: overrides.id ?? 1,
-  rapid_id: overrides.rapid_id,
-  library_id: overrides.library_id ?? 1,
-  content_type: overrides.content_type ?? "text",
-  text_value: overrides.text_value ?? "Test content",
-  image_path: overrides.image_path ?? null,
-  is_starred: overrides.is_starred ?? false,
-  position: overrides.position ?? 0,
-  created_at: overrides.created_at ?? 1,
-  updated_at: overrides.updated_at ?? 1,
-});
+import { createContent } from "./helpers/contentFactory";
 
 const pressKey = (key: string) => {
   window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));

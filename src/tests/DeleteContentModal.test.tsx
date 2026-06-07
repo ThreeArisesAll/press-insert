@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { invoke } from "@tauri-apps/api/core";
 import { DeleteContentModal } from "../components/modals/DeleteContentModal";
 import type { Content } from "../types";
+import { createContent } from "./helpers/contentFactory";
 
 const closeDeleteContentModal = vi.fn();
 
@@ -45,28 +46,13 @@ vi.mock("../store", () => ({
   ),
 }));
 
-const createContent = (overrides: Partial<Content> = {}): Content => ({
-  id: overrides.id ?? 1,
-  rapid_id: overrides.rapid_id ?? 10,
-  library_id: overrides.library_id ?? 1,
-  content_type: overrides.content_type ?? "text",
-  text_value: overrides.text_value ?? "Delete me",
-  image_path: overrides.image_path ?? null,
-  video_path: overrides.video_path ?? null,
-  audio_path: overrides.audio_path ?? null,
-  is_starred: overrides.is_starred ?? false,
-  position: overrides.position ?? 0,
-  created_at: overrides.created_at ?? Date.now(),
-  updated_at: overrides.updated_at ?? Date.now(),
-});
-
 describe("DeleteContentModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockModalState.isDeleteContentModalOpen = true;
     mockModalState.deletingContentId = 1;
     mockModalState.deletingContentIds = [1];
-    mockContentState.contents = [createContent()];
+    mockContentState.contents = [createContent({ rapid_id: 10 })];
     vi.mocked(invoke).mockResolvedValue(undefined);
   });
 

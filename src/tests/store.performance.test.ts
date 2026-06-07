@@ -12,35 +12,22 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { buildAppLibraryViewData } from "../store/libraryViewData";
-import type { Library, Content } from "../types";
+import { createContent, createLibrary } from "./helpers/contentFactory";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function makeLibraries(count: number): Library[] {
-  return Array.from({ length: count }, (_, i) => ({
-    id: i,
-    name: `Library ${i}`,
-    library_type: i === 0 ? "clipboard" : "custom",
-    position: i,
-    created_at: Date.now(),
-    updated_at: Date.now(),
-  }));
+function makeLibraries(count: number) {
+  return Array.from({ length: count }, (_, i) =>
+    createLibrary({ id: i, name: `Library ${i}`, library_type: i === 0 ? "clipboard" : "custom", position: i }),
+  );
 }
 
-function makeContents(count: number, libraryId: number): Content[] {
-  return Array.from({ length: count }, (_, i) => ({
-    id: i,
-    library_id: libraryId,
-    content_type: "text" as const,
-    text_value: `Body text for content ${i}`.repeat(5),
-    image_path: null,
-    is_starred: false,
-    position: i,
-    created_at: Date.now(),
-    updated_at: Date.now(),
-  }));
+function makeContents(count: number, libraryId: number) {
+  return Array.from({ length: count }, (_, i) =>
+    createContent({ id: i, library_id: libraryId, text_value: `Body text for content ${i}`.repeat(5), position: i }),
+  );
 }
 
 /** Measure wall-clock time of a synchronous operation in ms. */

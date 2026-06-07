@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
+import { createContent, createLibrary } from "./helpers/contentFactory";
 
 const mockInvoke = vi.fn();
 const mockGetContentsBulk = vi.fn();
@@ -12,28 +13,6 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInv
 vi.mock("../api/tauri", () => ({ getContentsBulk: (...args: unknown[]) => mockGetContentsBulk(...args) }));
 
 import { useLibraryRefresh } from "../hooks/useLibraryRefresh";
-
-function createLibrary(id: number, library_type: "clipboard" | "custom" = "custom") {
-  return { id, name: `Library ${id}`, library_type, position: 0, created_at: Date.now(), updated_at: Date.now() };
-}
-
-function createContent(id: number, library_id: number) {
-  return {
-    id,
-    library_id,
-    content_type: "text" as const,
-    text_value: `Content ${id}`,
-    image_path: null,
-    video_path: null,
-    audio_path: null,
-    note_text: null,
-    position: 0,
-    is_starred: false,
-    tags: [],
-    created_at: Date.now(),
-    updated_at: Date.now(),
-  };
-}
 
 describe("useLibraryRefresh", () => {
   beforeEach(() => {
@@ -67,9 +46,15 @@ describe("useLibraryRefresh", () => {
     });
 
     it("replaces contents for specified libraries while preserving others", async () => {
-      useContentDataStore.setState({ contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)] });
+      useContentDataStore.setState({
+        contents: [
+          createContent({ id: 1, library_id: 10 }),
+          createContent({ id: 2, library_id: 10 }),
+          createContent({ id: 3, library_id: 20 }),
+        ],
+      });
 
-      const refreshedContent = createContent(100, 10);
+      const refreshedContent = createContent({ id: 100, library_id: 10 });
       mockGetContentsBulk.mockResolvedValue([refreshedContent]);
 
       const { result } = renderHook(() => useLibraryRefresh());
@@ -105,9 +90,15 @@ describe("useLibraryRefresh", () => {
 
   describe("replaceLibraryContents", () => {
     it("replaces all contents for a specific library", async () => {
-      useContentDataStore.setState({ contents: [createContent(1, 10), createContent(2, 10), createContent(3, 20)] });
+      useContentDataStore.setState({
+        contents: [
+          createContent({ id: 1, library_id: 10 }),
+          createContent({ id: 2, library_id: 10 }),
+          createContent({ id: 3, library_id: 20 }),
+        ],
+      });
 
-      const newContents = [createContent(100, 10), createContent(101, 10)];
+      const newContents = [createContent({ id: 100, library_id: 10 }), createContent({ id: 101, library_id: 10 })];
       const { result } = renderHook(() => useLibraryRefresh());
 
       act(() => {
@@ -120,9 +111,9 @@ describe("useLibraryRefresh", () => {
     });
 
     it("handles replacing contents for a library with no existing contents", async () => {
-      useContentDataStore.setState({ contents: [createContent(1, 20)] });
+      useContentDataStore.setState({ contents: [createContent({ id: 1, library_id: 20 })] });
 
-      const newContents = [createContent(100, 10)];
+      const newContents = [createContent({ id: 100, library_id: 10 })];
       const { result } = renderHook(() => useLibraryRefresh());
 
       act(() => {
@@ -136,8 +127,11 @@ describe("useLibraryRefresh", () => {
 
   describe("reloadAllDataAfterImport", () => {
     it("reloads libraries, contents, and updates selected library ID", async () => {
-      const libraries = [createLibrary(10, LIBRARY_TYPE_CLIPBOARD), createLibrary(20, "custom")];
-      const contents = [createContent(1, 10), createContent(2, 20)];
+      const libraries = [
+        createLibrary({ id: 10, library_type: LIBRARY_TYPE_CLIPBOARD }),
+        createLibrary({ id: 20, library_type: "custom" }),
+      ];
+      const contents = [createContent({ id: 1, library_id: 10 }), createContent({ id: 2, library_id: 20 })];
 
       mockInvoke.mockImplementation((command: string) => {
         if (command === "get_libraries") return Promise.resolve(libraries);
@@ -159,7 +153,10 @@ describe("useLibraryRefresh", () => {
     it("preserves selected library ID when it still exists after reload", async () => {
       useLibraryStore.setState({ selectedLibraryId: 20 });
 
-      const libraries = [createLibrary(10, LIBRARY_TYPE_CLIPBOARD), createLibrary(20, "custom")];
+      const libraries = [
+        createLibrary({ id: 10, library_type: LIBRARY_TYPE_CLIPBOARD }),
+        createLibrary({ id: 20, library_type: "custom" }),
+      ];
       mockInvoke.mockImplementation((command: string) => {
         if (command === "get_libraries") return Promise.resolve(libraries);
         return Promise.resolve([]);
@@ -178,7 +175,10 @@ describe("useLibraryRefresh", () => {
     it("falls back to clipboard library when selected library no longer exists", async () => {
       useLibraryStore.setState({ selectedLibraryId: 999 });
 
-      const libraries = [createLibrary(10, LIBRARY_TYPE_CLIPBOARD), createLibrary(20, "custom")];
+      const libraries = [
+        createLibrary({ id: 10, library_type: LIBRARY_TYPE_CLIPBOARD }),
+        createLibrary({ id: 20, library_type: "custom" }),
+      ];
       mockInvoke.mockImplementation((command: string) => {
         if (command === "get_libraries") return Promise.resolve(libraries);
         return Promise.resolve([]);

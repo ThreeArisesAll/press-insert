@@ -12,26 +12,7 @@
 import { describe, it, expect } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useContentRapidIdIndex } from "../hooks/useContentRapidIdIndex";
-import type { Content } from "../types";
-
-function createContent(overrides?: Partial<Content>): Content {
-  return {
-    id: overrides?.id ?? 1,
-    rapid_id: overrides?.rapid_id ?? 1,
-    library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? "text",
-    text_value: overrides?.text_value ?? "Test",
-    image_path: overrides?.image_path ?? null,
-    video_path: overrides?.video_path ?? null,
-    audio_path: overrides?.audio_path ?? null,
-    note_text: overrides?.note_text ?? null,
-    tags: overrides?.tags ?? [],
-    position: overrides?.position ?? 0,
-    is_starred: overrides?.is_starred ?? false,
-    created_at: overrides?.created_at ?? Date.now(),
-    updated_at: overrides?.updated_at ?? Date.now(),
-  };
-}
+import { createContent } from "./helpers/contentFactory";
 
 describe("useContentRapidIdIndex", () => {
   it("returns a Map indexing content by rapid_id", () => {

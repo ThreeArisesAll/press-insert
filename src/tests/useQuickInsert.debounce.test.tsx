@@ -6,25 +6,12 @@ import { useInputModeStore } from "../store/useInputModeStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useNotificationStore } from "../store/useNotificationStore";
-import type { Content } from "../types";
+import { createContent } from "./helpers/contentFactory";
 
 const mockInvoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
 vi.mock("../utils/templateInsert", () => ({ resolveTemplateValuesForContent: vi.fn(async () => ({})) }));
-
-const createContent = (overrides: Partial<Content> = {}): Content => ({
-  id: overrides.id ?? 1,
-  rapid_id: overrides.rapid_id ?? overrides.id ?? 1,
-  library_id: overrides.library_id ?? 1,
-  content_type: overrides.content_type ?? "text",
-  text_value: overrides.text_value ?? "Test content",
-  image_path: overrides.image_path ?? null,
-  is_starred: overrides.is_starred ?? false,
-  position: overrides.position ?? 0,
-  created_at: overrides.created_at ?? 1,
-  updated_at: overrides.updated_at ?? 1,
-});
 
 describe("useQuickInsert debounce locate", () => {
   beforeEach(() => {

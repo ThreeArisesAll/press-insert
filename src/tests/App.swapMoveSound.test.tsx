@@ -269,15 +269,6 @@ function MockAppShell() {
 mockAppShellRef.current = MockAppShell;
 
 describe("App handleMoveToLibrary cross-library move sound", () => {
-  const createLibrary = (id: number, name: string, libraryType: "clipboard" | "custom" = "custom") => ({
-    id,
-    name,
-    library_type: libraryType,
-    position: id - 1,
-    created_at: id,
-    updated_at: id,
-  });
-
   beforeEach(() => {
     localStorage.clear();
     vi.useFakeTimers();

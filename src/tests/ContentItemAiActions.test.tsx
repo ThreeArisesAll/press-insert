@@ -2,6 +2,7 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AiActions, resolveOverlayDirection } from "../components/AiActions";
+import { createContent as makeContent } from "./helpers/contentFactory";
 import type { AiEngineConfig, Content } from "../types";
 import { useTemplateVariablesStore } from "../store/useTemplateVariablesStore";
 
@@ -89,26 +90,6 @@ async function waitForAiCompletedListener() {
   await waitFor(() => {
     expect(aiEventListeners.completed.length).toBeGreaterThan(0);
   });
-}
-
-function makeContent(overrides: Partial<Content> = {}): Content {
-  return {
-    id: 1,
-    rapid_id: 1,
-    library_id: 1,
-    content_type: "video",
-    text_value: null,
-    image_path: null,
-    video_path: "/tmp/video.mp4",
-    audio_path: null,
-    note_text: null,
-    tags: [],
-    is_starred: false,
-    position: 0,
-    created_at: 1,
-    updated_at: 1,
-    ...overrides,
-  };
 }
 
 const config: AiEngineConfig = {

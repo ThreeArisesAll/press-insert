@@ -14,30 +14,14 @@ import {
   type NavigationDirection,
 } from "../components/ContentList/keyboardNavigation";
 import type { Content } from "../types";
+import { createContent } from "./helpers/contentFactory";
 
 const PAGE_JUMP_SIZE = 10;
 
-function makeContent(id: number): Content {
-  return {
-    id,
-    rapid_id: id,
-    library_id: 1,
-    content_type: "text",
-    text_value: `text-${id}`,
-    image_path: null,
-    video_path: null,
-    audio_path: null,
-    note_text: null,
-    tags: [],
-    is_starred: false,
-    position: id,
-    created_at: 1,
-    updated_at: 1,
-  };
-}
-
 function makeContents(count: number): Content[] {
-  return Array.from({ length: count }, (_, index) => makeContent(index + 1));
+  return Array.from({ length: count }, (_, index) =>
+    createContent({ id: index + 1, rapid_id: index + 1, position: index + 1, text_value: `text-${index + 1}` }),
+  );
 }
 
 function makeMap(contents: Content[]): ReadonlyMap<number, number> {

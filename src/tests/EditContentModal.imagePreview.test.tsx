@@ -2,57 +2,32 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { EditContentModal } from "../components/modals/EditContentModal";
-import type { Content } from "../types";
+import { createContent } from "./helpers/contentFactory";
 
 const closeEditContentModal = vi.fn();
 const updateContent = vi.fn();
 
 const mockModalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
 
-const mockImageContent: Content = {
+const mockImageContent = createContent({
   id: 7,
-  rapid_id: 7,
-  library_id: 1,
   content_type: "image",
   text_value: null,
   image_path: "C:/tmp/dog.png",
-  video_path: null,
   note_text: "doggy",
-  is_starred: false,
   position: 7,
-  created_at: 1,
-  updated_at: 1,
-};
+});
 
-const mockTextContent: Content = {
-  id: 8,
-  rapid_id: 8,
-  library_id: 1,
-  content_type: "text",
-  text_value: "hello",
-  image_path: null,
-  video_path: null,
-  note_text: null,
-  is_starred: false,
-  position: 8,
-  created_at: 1,
-  updated_at: 1,
-};
+const mockTextContent = createContent({ id: 8, text_value: "hello", position: 8 });
 
-const mockVideoContent: Content = {
+const mockVideoContent = createContent({
   id: 9,
-  rapid_id: 9,
-  library_id: 1,
   content_type: "video",
   text_value: null,
-  image_path: null,
   video_path: "C:/tmp/video-edit-preview.mp4",
   note_text: "video note",
-  is_starred: false,
   position: 9,
-  created_at: 1,
-  updated_at: 1,
-};
+});
 
 const mockContentState = { contents: [mockImageContent, mockTextContent, mockVideoContent], updateContent };
 

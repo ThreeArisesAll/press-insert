@@ -16,6 +16,7 @@ import React from "react";
 import { BaseContentItemBody } from "../components/ContentList/ContentItemBody";
 import { useI18n } from "../i18n";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+import { createContent } from "./helpers/contentFactory";
 import type { Content } from "../types";
 import type { ContentItemActions } from "../components/ContentList/types";
 
@@ -39,25 +40,6 @@ vi.mock("../components/AiActions", async () => {
     ],
   };
 });
-
-function createContent(overrides?: Partial<Content>): Content {
-  const now = Date.now();
-  return {
-    id: overrides?.id ?? 1,
-    library_id: overrides?.library_id ?? 1,
-    content_type: overrides?.content_type ?? "text",
-    text_value: overrides?.text_value ?? "Hello world",
-    image_path: overrides?.image_path ?? null,
-    note_text: overrides?.note_text ?? null,
-    video_path: overrides?.video_path ?? null,
-    audio_path: overrides?.audio_path ?? null,
-    is_starred: overrides?.is_starred ?? false,
-    position: overrides?.position ?? 0,
-    created_at: overrides?.created_at ?? now,
-    updated_at: overrides?.updated_at ?? now,
-    tags: overrides?.tags,
-  };
-}
 
 function createActions(): ContentItemActions {
   return {
