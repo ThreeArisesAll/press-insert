@@ -1,0 +1,188 @@
+import { useCallback, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useI18n } from "../../i18n";
+import { Content } from "../../types";
+import { useAppStore } from "../../store/useAppStore";
+import { playSound } from "../../utils/sound";
+import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
+import {
+  getStarToggleActionLabel,
+  orderStarToggleTargetContentIds,
+  repositionContentsAfterStarToggles,
+  resolveStarToggleTargetContentIds,
+} from "../../utils/starToggle";
+
+export interface UseStarActionsInput {
+  scope: "content-list" | "search-results";
+  contentById: Map<number, Content>;
+  orderedSelectedContentIdsRef: React.RefObject<number[]>;
+  orderedVisibleContentIdsRef: React.RefObject<number[]>;
+  orderStarToggleUpdates?: (contents: Content[]) => Content[];
+  persistPositionsByLibrary: (changes: Map<number, Array<{ id: number; position: number }>>) => Promise<void>;
+}
+
+export interface UseStarActionsReturn {
+  handleToggleStar: (contentId: number, e: React.MouseEvent, contentIds?: number[]) => Promise<void>;
+  resolveStarActionLabel: (contentIds: number[]) => string;
+  updatingStarIds: Set<number>;
+}
+
+export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn {
+  const {
+    scope,
+    contentById,
+    orderedSelectedContentIdsRef,
+    orderedVisibleContentIdsRef,
+    orderStarToggleUpdates,
+    persistPositionsByLibrary,
+  } = input;
+  const { t } = useI18n();
+  const [updatingStarIds, setUpdatingStarIds] = useState<Set<number>>(new Set());
+
+  const resolveStarActionLabel = useCallback(
+    (contentIds: number[]) => {
+      const targetContents = contentIds
+        .map((id) => contentById.get(id))
+        .filter((content): content is Content => Boolean(content));
+
+      return getStarToggleActionLabel(targetContents, t);
+    },
+    [contentById, t],
+  );
+
+  const handleToggleStar = useCallback(
+    async (contentId: number, e: React.MouseEvent, contentIds?: number[]) => {
+      e.stopPropagation();
+
+      const targetContentIds = orderStarToggleTargetContentIds(
+        contentIds?.length ?
+          [...contentIds]
+        : resolveStarToggleTargetContentIds(contentId, orderedSelectedContentIdsRef.current),
+        orderedVisibleContentIdsRef.current,
+      );
+
+      let shouldProceed = false;
+      setUpdatingStarIds((previous) => {
+        if (targetContentIds.some((id) => previous.has(id))) {
+          return previous;
+        }
+        const next = new Set(previous);
+        targetContentIds.forEach((id) => next.add(id));
+        shouldProceed = true;
+        return next;
+      });
+
+      if (!shouldProceed) {
+        return;
+      }
+
+      const appState = useAppStore.getState();
+      const currentContents = appState.contents;
+      const currentContentById = new Map(currentContents.map((content) => [content.id, content]));
+      const targetContents = targetContentIds
+        .map((id) => currentContentById.get(id))
+        .filter((content): content is Content => Boolean(content));
+
+      // Apply search-specific ordering if provided
+      const targetContentsForUpdate = orderStarToggleUpdates ? orderStarToggleUpdates(targetContents) : targetContents;
+
+      if (targetContents.length === 0) {
+        setUpdatingStarIds((previous) => {
+          const next = new Set(previous);
+          targetContentIds.forEach((id) => next.delete(id));
+          return next;
+        });
+        return;
+      }
+
+      const refreshAffectedLibraries = async (libraryIds: number[]) => {
+        if (libraryIds.length === 0) {
+          return false;
+        }
+
+        try {
+          let refreshedAppContents = useAppStore.getState().contents;
+          for (const affectedLibraryId of libraryIds) {
+            const { getContents } = await import("../../api/tauri");
+            const refreshedContents = await getContents(affectedLibraryId);
+            refreshedAppContents = mergeRefreshedLibrariesContents(refreshedAppContents, refreshedContents);
+          }
+          useAppStore.getState().setContents(refreshedAppContents);
+          return true;
+        } catch (refreshError) {
+          console.error(`Failed to recover libraries after ${scope} star reorder failure:`, refreshError);
+          return false;
+        }
+      };
+
+      try {
+        const updatedContents: Content[] = [];
+
+        for (const targetContent of targetContentsForUpdate) {
+          const updated = await invoke<Content>("update_content_starred", {
+            input: { id: targetContent.id, is_starred: !targetContent.is_starred },
+          });
+          updatedContents.push(updated);
+        }
+
+        const nextContents = repositionContentsAfterStarToggles(
+          currentContents,
+          updatedContents,
+          targetContents.map((content) => content.id),
+        );
+        const affectedLibraryIds = [...new Set(updatedContents.map((content) => content.library_id))];
+        const changedPositionsByLibrary = new Map<number, Array<{ id: number; position: number }>>();
+
+        for (const affectedLibraryId of affectedLibraryIds) {
+          const currentLibraryContents = currentContents.filter((item) => item.library_id === affectedLibraryId);
+          const currentPositionById = new Map(currentLibraryContents.map((item) => [item.id, item.position]));
+          const nextLibraryContents = nextContents.filter((item) => item.library_id === affectedLibraryId);
+          const changedPositions = nextLibraryContents
+            .filter((item) => currentPositionById.get(item.id) !== item.position)
+            .map((item) => ({ id: item.id, position: item.position }));
+
+          if (changedPositions.length > 0) {
+            changedPositionsByLibrary.set(affectedLibraryId, changedPositions);
+          }
+        }
+
+        appState.setContents(nextContents);
+        playSound("/sounds/success-3.mp3");
+
+        if (changedPositionsByLibrary.size > 0) {
+          try {
+            await persistPositionsByLibrary(changedPositionsByLibrary);
+          } catch (positionError) {
+            console.error(`Failed to persist ${scope} star reorder:`, positionError);
+            const recovered = await refreshAffectedLibraries(affectedLibraryIds);
+            if (!recovered) {
+              appState.setContents(currentContents);
+            }
+          }
+        }
+      } catch (error) {
+        const successfulLibraryIds = [...new Set(targetContents.map((content) => content.library_id))];
+        const recovered = await refreshAffectedLibraries(successfulLibraryIds);
+        if (!recovered) {
+          appState.setContents(currentContents);
+        }
+        console.error(`Failed to toggle star from ${scope}:`, error);
+      } finally {
+        setUpdatingStarIds((previous) => {
+          const next = new Set(previous);
+          targetContentIds.forEach((id) => next.delete(id));
+          return next;
+        });
+      }
+    },
+    [
+      scope,
+      orderedSelectedContentIdsRef,
+      orderedVisibleContentIdsRef,
+      orderStarToggleUpdates,
+      persistPositionsByLibrary,
+    ],
+  );
+
+  return { handleToggleStar, resolveStarActionLabel, updatingStarIds };
+}

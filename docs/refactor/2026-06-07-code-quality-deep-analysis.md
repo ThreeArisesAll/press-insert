@@ -11,8 +11,8 @@
 
 | 优先级         | 任务数 | 完成 | 工作量 | 关键影响                                               |
 | -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
-| 🔴 P0 Critical | 5      | 1    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
-| 🟡 P1 High     | 6      | 0    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
+| 🔴 P0 Critical | 5      | 3    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
+| 🟡 P1 High     | 6      | 1    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
 | 🔵 P2 Medium   | 6      | 0    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
 
 ---
@@ -28,7 +28,7 @@
 - **问题描述：** 两个 Modal 中 image/video/audio 三种 MediaContentField 的 `renderPreviewTrigger` 回调几乎逐行对应。包括：视频预览的 play icon SVG（`<polygon points="6.5,4.5 19.5,12 6.5,19.5" />`）在两个文件中各出现 2 次（共 4 次）；音频预览的唱片样式 CSS（`bg-gradient-to-br from-black via-neutral-500 to-black`，多层 span）在两个文件中各出现 1 次（共 2 次）；`renderPreviewTrigger` 回调结构完全一致。每次新增媒体类型或修改预览 UI 需改两处，极易遗漏。
 - **方案：** 提取 `MediaPreviewTrigger` 组件（或通过 `contentType` 参数化统一组件），接收 `contentType`、`src`、`onOpenPreview` 等 props。两个 Modal 的 MediaContentField 渲染区改为使用该组件。预计消除 ~140 行重复代码。
 
-### [ ] 任务 2：提取 `buildContentInputBase()` + `persistMediaFiles()`，消除 Modal 表单逻辑重复
+### [x] 任务 2：提取 `buildContentInputBase()` + `persistMediaFiles()`，消除 Modal 表单逻辑重复
 
 - **模块：** `src/components/modals/`
 - **代码位置：**
@@ -39,8 +39,15 @@
   1. 提取 `buildContentInputBase(contentType, textContent, noteText, persistedPaths, urlFields)` 函数，两个 Modal 各自只负责附加 `id`/`library_id`/`content_type`
   2. 提取 `persistMediaFiles(contentType, files, mode: "create" | "edit", contentId?)` 函数，内部根据 mode 选择调用 `saveContentMediaFile` 或 `replaceContentMediaFile`
   3. 预计消除 ~95 行重复代码
+- **实际实现：**
+  - 新增 `src/components/modals/shared/contentInputBuilder.ts`，导出 `buildContentInputBase()` 和 `persistMediaFiles()`
+  - 新增 `saveContentMediaFile(file, mediaType)` 参数化函数到 `src/utils/contentImage.ts`，三个原函数保留为轻量包装器（同时完成了任务 10 的部分工作）
+  - `CreateContentModal.tsx`：`buildCreateInput` 改为调用 `buildContentInputBase` + 附加 `library_id`/`content_type`；媒体持久化改为调用 `persistMediaFiles({ mode: "create" })`
+  - `EditContentModal.tsx`：`buildUpdateInput` 改为调用 `buildContentInputBase` + 附加 `id`；媒体持久化改为调用 `persistMediaFiles({ mode: "edit" })`
+  - 净减少 ~120 行代码（+116/-236）
+  - 新增 29 个测试用例覆盖 `buildContentInputBase` 和 `persistMediaFiles`，新增 4 个测试用例覆盖 `saveContentMediaFile`
 
-### [ ] 任务 3：拆分 `useContentListActions` 为独立 hooks
+### [x] 任务 3：拆分 `useContentListActions` 为独立 hooks
 
 - **模块：** `src/hooks/`
 - **代码位置：** `src/hooks/useContentListActions.ts`（851 行）
@@ -56,6 +63,18 @@
   4. 提取 `useMiddleClickInsert` hook：封装中键插入逻辑
   5. 提取共享的乐观更新工具函数 `withOptimisticUpdate(state, optimisticMutations, asyncAction, rollbackMutations)`
   6. 原 hook 保留为轻量组合层
+- **实际实现：**
+  - 新增 `src/hooks/useContentListActions/` 目录，包含 5 个文件：
+    - `types.ts`：共享类型定义（ContentListActionsConfig, ContentListActionsReturn, NavigationDirection）
+    - `useStarActions.ts`：封装 handleToggleStar、resolveStarActionLabel、updatingStarIds
+    - `useSwapActions.ts`：封装 handleSwapActivate、handleSwapExecute、swapSourceContentIds + 状态同步 effects（sort mode 清理、sharedSwapContentIds 同步、activate-swap 事件监听）
+    - `useKeyboardNavigation.ts`：封装 handleGlobalKeyDown，提取 `handleNavigationKey` 纯函数 + `KEY_TO_DIRECTION` 映射表，复用 `resolveNavigationTarget` 消除 ContentList/SearchResultsList 重复的 switch 块
+    - `useMiddleClickInsert.ts`：封装 handleMiddleClickInsert
+    - `index.ts`：轻量组合层，组合 4 个子 hook + handleListBackgroundMouseDown + pruneSelectedContentIds
+  - 删除原 `src/hooks/useContentListActions.ts` 单文件（851 行）
+  - 消费者（ContentList.tsx、SearchResultsList.tsx）无需修改，import 路径自动解析到 `index.ts`
+  - `withOptimisticUpdate` 评估后跳过：handleToggleStar 和 handleSwapExecute 的乐观更新模式差异较大（前者有 refreshAffectedLibraries 回退，后者直接 rollback），强行抽象会增加复杂度而非简化
+  - 新增 25 个测试用例覆盖 handleNavigationKey 纯函数、KEY_TO_DIRECTION 映射、useStarActions、useSwapActions、useMiddleClickInsert
 
 ### [ ] 任务 4：为 `mutations.rs` 补充测试和文档
 
@@ -140,12 +159,13 @@
   3. 提取 `manager_windows.rs`：Windows 特定的剪贴板读取、监控
   4. `mod.rs` 保留跨平台接口和条件编译的 re-exports
 
-### [ ] 任务 10：合并 `contentImage.ts` 三个 save 函数
+### [x] 任务 10：合并 `contentImage.ts` 三个 save 函数
 
 - **模块：** `src/utils/`
 - **代码位置：** `src/utils/contentImage.ts` L79-116
 - **问题描述：** `saveContentImageFile`、`saveContentVideoFile`、`saveContentAudioFile` 三个函数结构完全相同：调用 `validateMediaFile(file, mediaType)` → `file.arrayBuffer()` → `Array.from(new Uint8Array(buffer))` → `invoke<string>(commandName, { input: { file_name, bytes } })`。唯一区别是 invoke 的命令名（`save_content_image`/`save_content_video`/`save_content_audio`）和 mediaType 参数。`replaceContentMediaFile` 已经采用了参数化模式，三个 save 函数应保持一致。
 - **方案：** 提取 `saveContentMediaFile(file: File, mediaType: "image" | "video" | "audio"): Promise<string>`，内部根据 mediaType 映射到 Tauri 命令名。三个原函数保留为轻量包装器或直接替换调用方。预计消除 ~35 行重复代码。
+- **实际实现：** 已在任务 2 中一并完成。新增 `saveContentMediaFile()` 参数化函数，三个原函数改为调用该函数的轻量包装器。新增 4 个测试用例。
 
 ### [ ] 任务 11：提取 `useQuickInsert` / `useComboInsert` 共享逻辑
 
