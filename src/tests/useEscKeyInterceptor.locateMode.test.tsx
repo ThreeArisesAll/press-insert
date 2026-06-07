@@ -345,7 +345,14 @@ describe("useEscKeyInterceptor combo mode passthrough", () => {
         created_at: Date.now(),
         updated_at: Date.now(),
       });
-    useComboStore.getState().enterAssembleState();
+    useComboStore
+      .getState()
+      .enterAssembleState({
+        text: "Test",
+        templateText: "Test",
+        contentIds: [1],
+        parts: [{ kind: "text", text: "Test" }],
+      });
 
     renderHook(() => useEscKeyInterceptor());
 
@@ -379,7 +386,14 @@ describe("useEscKeyInterceptor combo mode passthrough", () => {
         created_at: Date.now(),
         updated_at: Date.now(),
       });
-    useComboStore.getState().enterAssembleState();
+    useComboStore
+      .getState()
+      .enterAssembleState({
+        text: "Test",
+        templateText: "Test",
+        contentIds: [1],
+        parts: [{ kind: "text", text: "Test" }],
+      });
     useComboStore.getState().enterInsertState();
 
     renderHook(() => useEscKeyInterceptor());

@@ -350,7 +350,7 @@ macro_rules! db_command {
 
 ---
 
-### [ ] 任务 12：降低 useComboStore 内部耦合度
+### [x] 任务 12：降低 useComboStore 内部耦合度
 
 **模块**：`src/store/`
 
@@ -366,6 +366,21 @@ macro_rules! db_command {
 3. 评估是否需要进一步拆分为 `useComboStateStore` + `useComboSequenceStore`
 
 **工作量**：小 (0.5-1 天)
+
+**完成情况**（2026-06-07）：
+
+- 将 `performInsert` 执行逻辑从 `useComboStore` 移入 `useComboInsert.ts` hook，新增 `performComboInsert` 回调，包含：isInserting 防重入守卫、comboResult 验证、空 parts 静默成功、executeOrderedInsertPayload 调用、success/needs_manual_paste/error 三路结果处理、playSound 调用、manual paste 错误 3 秒自动清除
+- 将 `buildComboResultFromItems` 组装逻辑从 `useComboStore` 移入 `useComboInsert.ts`，hook 中新增 `enterAssembleState` 包装函数：先通过 `buildComboResultFromItems(comboItems)` 构建 comboResult，再调用 store 的 `enterAssembleState(comboResult)`
+- `useComboStore` 的 `enterAssembleState` 签名变更为接受 `comboResult: ComboResult` 参数，store 仅做 comboItems 非空验证和状态设置
+- 从 `useComboStore` 移除 7 个外部模块 import（`buildContentRapidIdIndex`、`findContentByRapidIdIndexed`、`useContentDataStore`、`EMPTY_TEMPLATE_VALUES`、`isMediaContent`、`buildOrderedContentInsertPayload`、`executeOrderedInsertPayload`、`playSound`），仅保留 `createComboPreviewItem`（用于 addSelectedId 的 ComboItem 构建）
+- 从 `useComboStore` 移除 `assembleContent`、`generatePreview`、`performInsert` 三个方法及 `ComboStore` 接口中的对应声明
+- 移除 store 内部的 `scheduleComboErrorClear`、`clearComboErrorTimer`、`comboErrorClearTimer`、`comboErrorClearToken` 等错误定时器代码（错误自动清除逻辑已随 performInsert 移至 hook，由 hook 的 setTimeout 实现）
+- `useComboStore` 从 544 行精简为 ~370 行，外部模块依赖从 7 个降至 1 个（`createComboPreviewItem`）
+- 评估结论：不需要进一步拆分为 `useComboStateStore` + `useComboSequenceStore`，当前状态（comboState、selectedIds、comboItems、comboResult、isInserting、error）均属于同一 combo insert 流程，拆分会增加跨 store 同步复杂度而无实际收益
+- 重写 `useComboStore.test.ts`（20 个测试）：覆盖状态转换（7 个）、ID 管理（9 个）、工具方法（3 个）、错误处理（1 个）
+- 新增 12 个 insert execution 测试到 `useComboInsert.stateMachine.test.tsx`：覆盖成功插入/成功音效/失败无音效/manual paste 消息暂留/失败保留 assemble 状态重试/image-only combo/空 media 静默成功/内容变更后重新解析/文本变不可用 media 丢弃/image+text 混合/自动空格/禁用自动空格
+- 更新 `useEscKeyInterceptor.locateMode.test.tsx` 中 2 处 `enterAssembleState()` 调用为传入 comboResult 参数
+- 全部 2298 个前端测试通过，零回归
 
 ---
 

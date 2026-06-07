@@ -23,6 +23,7 @@ import { useInputModeStore } from "../store/useInputModeStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useComboStore } from "../store/useComboStore";
 import { useModalStore } from "../store/useModalStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { createContent } from "./helpers/contentFactory";
 
 const mockComboPerformInsertSequence = vi.fn();
@@ -112,7 +113,9 @@ describe("useComboInsert complete state machine", () => {
         useComboStore.getState().activateComboMode();
         useInputModeStore.getState().setInputMode("combo");
         useComboStore.getState().addSelectedId(1, createContent({ id: 1 }));
-        useComboStore.getState().enterAssembleState();
+        useComboStore
+          .getState()
+          .enterAssembleState({ text: "A", templateText: "A", contentIds: [1], parts: [{ kind: "text", text: "A" }] });
       });
 
       expect(useComboStore.getState().comboState).toBe("assemble");
@@ -805,6 +808,355 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(result.current.currentIdBuffer).toBe("");
+    });
+  });
+
+  // ========================================================================
+  // Insert Execution (moved from useComboStore)
+  // ========================================================================
+
+  describe("insert execution", () => {
+    it("resets combo flow after successful insert", async () => {
+      mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+      });
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      const state = useComboStore.getState();
+      expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Alpha" }], {});
+      expect(state.comboState).toBe("normal");
+      expect(state.selectedIds).toEqual([]);
+      expect(state.comboItems).toEqual([]);
+      expect(state.comboResult).toBeNull();
+      expect(state.error).toBeNull();
+    });
+
+    it("plays success-2.mp3 on successful combo insert", async () => {
+      mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+      });
+
+      mockPlaySound.mockClear();
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      expect(mockPlaySound).toHaveBeenCalledTimes(1);
+      expect(mockPlaySound).toHaveBeenCalledWith(expect.stringContaining("success-2.mp3"));
+    });
+
+    it("does not play success sound when combo insert fails", async () => {
+      mockComboPerformInsertSequence.mockResolvedValue({
+        success: false,
+        message: "Insert operation failed",
+        needs_manual_paste: false,
+      });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+      });
+
+      mockPlaySound.mockClear();
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      expect(mockPlaySound).not.toHaveBeenCalled();
+    });
+
+    it("keeps manual paste message temporarily when backend requests manual paste", async () => {
+      vi.useFakeTimers();
+      mockComboPerformInsertSequence.mockResolvedValue({
+        success: false,
+        message: "Content copied to clipboard - please paste manually (Ctrl+V)",
+        needs_manual_paste: true,
+      });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+      });
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      expect(useComboStore.getState().error).toBe("Content copied to clipboard - please paste manually (Ctrl+V)");
+
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+
+      expect(useComboStore.getState().error).toBeNull();
+
+      vi.useRealTimers();
+    });
+
+    it("reports insertion error and keeps assemble state for retry", async () => {
+      mockComboPerformInsertSequence.mockResolvedValue({
+        success: false,
+        message: "Insert operation failed",
+        needs_manual_paste: false,
+      });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+      });
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      const state = useComboStore.getState();
+      expect(state.comboState).toBe("assemble");
+      expect(state.isInserting).toBe(false);
+      expect(state.error).toBe("Insert operation failed");
+    });
+
+    it("inserts image-only combo as sequence payload", async () => {
+      mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+
+      act(() => {
+        useContentDataStore
+          .getState()
+          .setContents([
+            createContent({
+              id: 1,
+              rapid_id: 1,
+              content_type: "image",
+              text_value: null,
+              image_path: "/tmp/only-image.png",
+            }),
+          ]);
+      });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+      });
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
+        [{ kind: "image", imagePath: "/tmp/only-image.png" }],
+        {},
+      );
+      expect(useComboStore.getState().error).toBeNull();
+    });
+
+    it("treats empty assembled media payload as silent success", async () => {
+      act(() => {
+        useContentDataStore
+          .getState()
+          .setContents([
+            createContent({ id: 1, rapid_id: 1, content_type: "image", text_value: null, image_path: "   " }),
+          ]);
+      });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+      });
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      const state = useComboStore.getState();
+      expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
+      expect(state.comboState).toBe("normal");
+      expect(state.selectedIds).toEqual([]);
+      expect(state.comboItems).toEqual([]);
+      expect(state.comboResult).toBeNull();
+      expect(state.error).toBeNull();
+    });
+
+    it("re-resolves selected media to latest text content before assemble", async () => {
+      mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+
+      const staleImage = createContent({
+        id: 1,
+        rapid_id: 1,
+        content_type: "image",
+        text_value: null,
+        image_path: "   ",
+      });
+
+      act(() => {
+        useContentDataStore.getState().setContents([staleImage]);
+      });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+      });
+
+      // Update content to text type
+      act(() => {
+        useContentDataStore
+          .getState()
+          .updateContent(1, { content_type: "text", text_value: "Recovered", image_path: null });
+      });
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Recovered" }], {});
+    });
+
+    it("drops a selected text item when latest content turns into unavailable media", async () => {
+      const staleText = createContent({ id: 1, rapid_id: 1, content_type: "text", text_value: "Old text" });
+
+      act(() => {
+        useContentDataStore.getState().setContents([staleText]);
+      });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+      });
+
+      // Update content to image with blank path
+      act(() => {
+        useContentDataStore.getState().updateContent(1, { content_type: "image", text_value: null, image_path: "   " });
+      });
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      const state = useComboStore.getState();
+      expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
+      expect(state.comboState).toBe("normal");
+      expect(state.error).toBeNull();
+    });
+
+    it("builds combo result with image parts included", async () => {
+      mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+
+      act(() => {
+        useContentDataStore
+          .getState()
+          .setContents([
+            createContent({ id: 1, rapid_id: 1, content_type: "text", text_value: "A" }),
+            createContent({
+              id: 2,
+              rapid_id: 2,
+              content_type: "image",
+              text_value: null,
+              image_path: "/tmp/image.png",
+            }),
+          ]);
+      });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+        pressKey("2");
+        pressKey("+");
+      });
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
+        [
+          { kind: "text", text: "A" },
+          { kind: "image", imagePath: "/tmp/image.png" },
+        ],
+        {},
+      );
+    });
+
+    it("adds spaces between text items when auto-space is enabled", async () => {
+      mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+        pressKey("2");
+        pressKey("+");
+      });
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Alpha Beta" }], {});
+    });
+
+    it("does not inject spaces when auto-space is disabled", async () => {
+      mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
+
+      act(() => {
+        useUiPreferencesStore.getState().setAutoAppendComboSpace(false);
+      });
+
+      renderHook(() => useComboInsert());
+
+      act(() => {
+        pressKey("-");
+        pressKey("1");
+        pressKey("+");
+        pressKey("2");
+        pressKey("+");
+      });
+
+      await act(async () => {
+        pressKey("Enter");
+      });
+
+      expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "AlphaBeta" }], {});
     });
   });
 });

@@ -1,27 +1,15 @@
 import { act } from "./testUtils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createContent } from "./helpers/contentFactory";
-import { useContentDataStore } from "../store/useContentDataStore";
-import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
-import { useComboStore } from "../store/useComboStore";
+import { useComboStore, type ComboResult } from "../store/useComboStore";
 
-const mockComboPerformInsertSequence = vi.fn();
-const mockPlaySound = vi.fn();
-
-vi.mock("../api/tauri", () => ({
-  comboPerformInsertSequence: (...args: unknown[]) => mockComboPerformInsertSequence(...args),
-}));
-
-vi.mock("../utils/sound", () => ({
-  playSound: (...args: unknown[]) => mockPlaySound(...args),
-  getLastPlayedSoundPath: vi.fn().mockReturnValue(null),
-}));
+function makeComboResult(overrides: Partial<ComboResult> = {}): ComboResult {
+  return { text: "test", templateText: "test", contentIds: [1], parts: [{ kind: "text", text: "test" }], ...overrides };
+}
 
 describe("useComboStore", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     act(() => {
-      useUiPreferencesStore.getState().setAutoAppendComboSpace(true);
       useComboStore.getState().resetComboState();
     });
   });
@@ -30,293 +18,307 @@ describe("useComboStore", () => {
     vi.useRealTimers();
   });
 
-  it("shows validation error when entering assemble state without selection", () => {
-    act(() => {
-      useComboStore.getState().enterAssembleState();
+  // ========================================================================
+  // State Transitions
+  // ========================================================================
+
+  describe("state transitions", () => {
+    it("activates combo mode", () => {
+      act(() => {
+        useComboStore.getState().activateComboMode();
+      });
+
+      expect(useComboStore.getState().comboState).toBe("combo-input");
+      expect(useComboStore.getState().selectedIds).toEqual([]);
+      expect(useComboStore.getState().comboItems).toEqual([]);
+      expect(useComboStore.getState().comboResult).toBeNull();
+      expect(useComboStore.getState().error).toBeNull();
     });
 
-    const state = useComboStore.getState();
-    expect(state.comboState).toBe("normal");
-    expect(state.error).toBe("comboIndicator.notFound");
+    it("exits combo mode and resets all state", () => {
+      act(() => {
+        const store = useComboStore.getState();
+        store.activateComboMode();
+        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
+      });
+
+      act(() => {
+        useComboStore.getState().exitComboMode();
+      });
+
+      const state = useComboStore.getState();
+      expect(state.comboState).toBe("normal");
+      expect(state.selectedIds).toEqual([]);
+      expect(state.comboItems).toEqual([]);
+      expect(state.comboResult).toBeNull();
+      expect(state.error).toBeNull();
+    });
+
+    it("enters assemble state with a pre-built combo result", () => {
+      const comboResult = makeComboResult({ text: "Alpha Beta", contentIds: [1, 2] });
+
+      act(() => {
+        const store = useComboStore.getState();
+        store.addSelectedId(1, createContent({ id: 1, text_value: "Alpha" }));
+        store.addSelectedId(2, createContent({ id: 2, text_value: "Beta" }));
+        store.enterAssembleState(comboResult);
+      });
+
+      const state = useComboStore.getState();
+      expect(state.comboState).toBe("assemble");
+      expect(state.comboResult).toBe(comboResult);
+      expect(state.isInserting).toBe(false);
+      expect(state.error).toBeNull();
+    });
+
+    it("shows validation error when entering assemble state without selection", () => {
+      act(() => {
+        useComboStore.getState().enterAssembleState(makeComboResult());
+      });
+
+      const state = useComboStore.getState();
+      expect(state.comboState).toBe("normal");
+      expect(state.error).toBe("comboIndicator.notFound");
+    });
+
+    it("enters insert state", () => {
+      act(() => {
+        useComboStore.getState().activateComboMode();
+      });
+
+      act(() => {
+        useComboStore.getState().enterInsertState();
+      });
+
+      expect(useComboStore.getState().comboState).toBe("insert");
+      expect(useComboStore.getState().isInserting).toBe(true);
+      expect(useComboStore.getState().error).toBeNull();
+    });
+
+    it("returns to normal state", () => {
+      act(() => {
+        useComboStore.getState().activateComboMode();
+      });
+
+      act(() => {
+        useComboStore.getState().returnToNormal();
+      });
+
+      expect(useComboStore.getState().comboState).toBe("normal");
+    });
+
+    it("returns to combo input from assemble state", () => {
+      const comboResult = makeComboResult();
+
+      act(() => {
+        const store = useComboStore.getState();
+        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
+        store.enterAssembleState(comboResult);
+      });
+
+      act(() => {
+        useComboStore.getState().returnToComboInput();
+      });
+
+      const state = useComboStore.getState();
+      expect(state.comboState).toBe("combo-input");
+      expect(state.isInserting).toBe(false);
+      expect(state.error).toBeNull();
+    });
   });
 
-  it("builds combo result with image parts included", () => {
-    act(() => {
-      const store = useComboStore.getState();
-      store.addSelectedId(1, createContent({ id: 1, content_type: "text", text_value: "A" }));
-      store.addSelectedId(
-        2,
-        createContent({ id: 2, content_type: "image", text_value: null, image_path: "/tmp/image.png" }),
-      );
-      store.enterAssembleState();
+  // ========================================================================
+  // ID Management
+  // ========================================================================
+
+  describe("ID management", () => {
+    it("adds selected ID with content", () => {
+      act(() => {
+        useComboStore.getState().addSelectedId(1, createContent({ id: 1, text_value: "Hello" }));
+      });
+
+      const state = useComboStore.getState();
+      expect(state.selectedIds).toEqual([1]);
+      expect(state.comboItems).toHaveLength(1);
+      expect(state.comboItems[0].id).toBe(1);
+      expect(state.comboItems[0].preview).toBe("Hello");
+      expect(state.comboItems[0].isImage).toBe(false);
+      expect(state.comboState).toBe("combo-input");
+      expect(state.error).toBeNull();
     });
 
-    const state = useComboStore.getState();
-    expect(state.comboState).toBe("assemble");
-    expect(state.comboResult).toEqual({
-      text: "A[Image]",
-      templateText: "A",
-      contentIds: [1, 2],
-      parts: [
-        { kind: "text", text: "A" },
-        { kind: "image", imagePath: "/tmp/image.png" },
-      ],
+    it("adds selected ID without content", () => {
+      act(() => {
+        useComboStore.getState().addSelectedId(5);
+      });
+
+      const state = useComboStore.getState();
+      expect(state.selectedIds).toEqual([5]);
+      expect(state.comboItems[0].content).toBeNull();
+      expect(state.comboItems[0].isImage).toBe(false);
+      expect(state.comboItems[0].preview).toBe("");
     });
-    expect(state.error).toBeNull();
+
+    it("adds image content as isImage=true", () => {
+      act(() => {
+        useComboStore
+          .getState()
+          .addSelectedId(
+            1,
+            createContent({ id: 1, content_type: "image", text_value: null, image_path: "/tmp/img.png" }),
+          );
+      });
+
+      expect(useComboStore.getState().comboItems[0].isImage).toBe(true);
+      expect(useComboStore.getState().comboItems[0].preview).toBe("[Image]");
+    });
+
+    it("removes last selected ID", () => {
+      act(() => {
+        const store = useComboStore.getState();
+        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
+        store.addSelectedId(2, createContent({ id: 2, text_value: "B" }));
+      });
+
+      act(() => {
+        useComboStore.getState().removeLastSelectedId();
+      });
+
+      const state = useComboStore.getState();
+      expect(state.selectedIds).toEqual([1]);
+      expect(state.comboItems).toHaveLength(1);
+      expect(state.error).toBeNull();
+    });
+
+    it("removes specified ID by value", () => {
+      act(() => {
+        const store = useComboStore.getState();
+        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
+        store.addSelectedId(2, createContent({ id: 2, text_value: "B" }));
+        store.addSelectedId(3, createContent({ id: 3, text_value: "C" }));
+      });
+
+      act(() => {
+        useComboStore.getState().removeSelectedId(2);
+      });
+
+      const state = useComboStore.getState();
+      expect(state.selectedIds).toEqual([1, 3]);
+      expect(state.comboItems).toHaveLength(2);
+      expect(state.error).toBeNull();
+    });
+
+    it("returns to normal state when the last selected id is removed", () => {
+      act(() => {
+        const store = useComboStore.getState();
+        store.addSelectedId(1, createContent({ id: 1 }));
+        store.removeSelectedId(1);
+      });
+
+      const state = useComboStore.getState();
+      expect(state.selectedIds).toEqual([]);
+      expect(state.comboItems).toEqual([]);
+      expect(state.comboState).toBe("normal");
+    });
+
+    it("clears all selected IDs", () => {
+      act(() => {
+        const store = useComboStore.getState();
+        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
+        store.addSelectedId(2, createContent({ id: 2, text_value: "B" }));
+      });
+
+      act(() => {
+        useComboStore.getState().clearSelectedIds();
+      });
+
+      const state = useComboStore.getState();
+      expect(state.selectedIds).toEqual([]);
+      expect(state.comboItems).toEqual([]);
+      expect(state.comboResult).toBeNull();
+      expect(state.isInserting).toBe(false);
+      expect(state.error).toBeNull();
+    });
+
+    it("checks if ID is selected", () => {
+      act(() => {
+        useComboStore.getState().addSelectedId(1, createContent({ id: 1 }));
+      });
+
+      expect(useComboStore.getState().isIdSelected(1)).toBe(true);
+      expect(useComboStore.getState().isIdSelected(2)).toBe(false);
+    });
+
+    it("gets last selected ID", () => {
+      act(() => {
+        const store = useComboStore.getState();
+        store.addSelectedId(1, createContent({ id: 1 }));
+        store.addSelectedId(2, createContent({ id: 2 }));
+      });
+
+      expect(useComboStore.getState().getLastSelectedId()).toBe(2);
+    });
+
+    it("returns null for last selected ID when empty", () => {
+      expect(useComboStore.getState().getLastSelectedId()).toBeNull();
+    });
   });
 
-  it("adds spaces between text items without appending punctuation", () => {
-    act(() => {
-      const store = useComboStore.getState();
-      store.addSelectedId(1, createContent({ id: 1, content_type: "text", text_value: "Alpha" }));
-      store.addSelectedId(2, createContent({ id: 2, content_type: "text", text_value: "Beta" }));
-      store.enterAssembleState();
+  // ========================================================================
+  // Utility Methods
+  // ========================================================================
+
+  describe("utility methods", () => {
+    it("resets combo state completely", () => {
+      act(() => {
+        const store = useComboStore.getState();
+        store.activateComboMode();
+        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
+        store.enterAssembleState(makeComboResult());
+      });
+
+      act(() => {
+        useComboStore.getState().resetComboState();
+      });
+
+      const state = useComboStore.getState();
+      expect(state.comboState).toBe("normal");
+      expect(state.selectedIds).toEqual([]);
+      expect(state.comboItems).toEqual([]);
+      expect(state.comboResult).toBeNull();
+      expect(state.isInserting).toBe(false);
+      expect(state.error).toBeNull();
     });
 
-    const state = useComboStore.getState();
-    expect(state.comboResult?.text).toBe("Alpha Beta");
-  });
+    it("sets and clears error", () => {
+      act(() => {
+        useComboStore.getState().setError("test error");
+      });
 
-  it("keeps source punctuation and uses space separator", () => {
-    act(() => {
-      const store = useComboStore.getState();
-      store.addSelectedId(1, createContent({ id: 1, content_type: "text", text_value: "Alpha!" }));
-      store.addSelectedId(2, createContent({ id: 2, content_type: "text", text_value: "Beta" }));
-      store.enterAssembleState();
+      expect(useComboStore.getState().error).toBe("test error");
+      expect(useComboStore.getState().isInserting).toBe(false);
+
+      act(() => {
+        useComboStore.getState().setError(null);
+      });
+
+      expect(useComboStore.getState().error).toBeNull();
     });
 
-    const state = useComboStore.getState();
-    expect(state.comboResult?.text).toBe("Alpha! Beta");
-  });
+    it("counts combo items by type", () => {
+      act(() => {
+        const store = useComboStore.getState();
+        store.addSelectedId(1, createContent({ id: 1, text_value: "A" }));
+        store.addSelectedId(
+          2,
+          createContent({ id: 2, content_type: "image", text_value: null, image_path: "/tmp/img.png" }),
+        );
+        store.addSelectedId(3, createContent({ id: 3, text_value: "B" }));
+      });
 
-  it("does not inject spaces when Auto-Space in Combo Insert Mode is disabled", () => {
-    act(() => {
-      useUiPreferencesStore.getState().setAutoAppendComboSpace(false);
-      const store = useComboStore.getState();
-      store.addSelectedId(1, createContent({ id: 1, content_type: "text", text_value: "Alpha" }));
-      store.addSelectedId(2, createContent({ id: 2, content_type: "text", text_value: "Beta" }));
-      store.enterAssembleState();
+      expect(useComboStore.getState().getComboItemCount()).toBe(3);
+      expect(useComboStore.getState().getTextItemCount()).toBe(2);
+      expect(useComboStore.getState().getImageItemCount()).toBe(1);
     });
-
-    const state = useComboStore.getState();
-    expect(state.comboResult?.text).toBe("AlphaBeta");
-  });
-
-  it("returns to normal state when the last selected id is removed", () => {
-    act(() => {
-      const store = useComboStore.getState();
-      store.addSelectedId(1, createContent({ id: 1 }));
-      store.removeSelectedId(1);
-    });
-
-    const state = useComboStore.getState();
-    expect(state.selectedIds).toEqual([]);
-    expect(state.comboItems).toEqual([]);
-    expect(state.comboState).toBe("normal");
-  });
-
-  it("resets combo flow after successful insert", async () => {
-    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
-
-    act(() => {
-      const store = useComboStore.getState();
-      store.addSelectedId(1, createContent({ id: 1, text_value: "Hello" }));
-      store.enterAssembleState();
-    });
-
-    await act(async () => {
-      await useComboStore.getState().performInsert();
-    });
-
-    const state = useComboStore.getState();
-    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Hello" }], {});
-    expect(state.comboState).toBe("normal");
-    expect(state.selectedIds).toEqual([]);
-    expect(state.comboItems).toEqual([]);
-    expect(state.comboResult).toBeNull();
-    expect(state.error).toBeNull();
-  });
-
-  it("plays success-2.mp3 on successful combo insert", async () => {
-    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
-
-    act(() => {
-      const store = useComboStore.getState();
-      store.addSelectedId(1, createContent({ id: 1, text_value: "Hello" }));
-      store.enterAssembleState();
-    });
-
-    mockPlaySound.mockClear();
-
-    await act(async () => {
-      await useComboStore.getState().performInsert();
-    });
-
-    expect(mockPlaySound).toHaveBeenCalledTimes(1);
-    expect(mockPlaySound).toHaveBeenCalledWith(expect.stringContaining("success-2.mp3"));
-  });
-
-  it("does not play success sound when combo insert fails", async () => {
-    mockComboPerformInsertSequence.mockResolvedValue({
-      success: false,
-      message: "Insert operation failed",
-      needs_manual_paste: false,
-    });
-
-    act(() => {
-      const store = useComboStore.getState();
-      store.addSelectedId(1, createContent({ id: 1, text_value: "Retry me" }));
-      store.enterAssembleState();
-    });
-
-    mockPlaySound.mockClear();
-
-    await act(async () => {
-      await useComboStore.getState().performInsert();
-    });
-
-    expect(mockPlaySound).not.toHaveBeenCalled();
-  });
-
-  it("keeps manual paste message temporarily when backend requests manual paste", async () => {
-    vi.useFakeTimers();
-    mockComboPerformInsertSequence.mockResolvedValue({
-      success: false,
-      message: "Content copied to clipboard - please paste manually (Ctrl+V)",
-      needs_manual_paste: true,
-    });
-
-    act(() => {
-      const store = useComboStore.getState();
-      store.addSelectedId(1, createContent({ id: 1, text_value: "Paste me" }));
-      store.enterAssembleState();
-    });
-
-    await act(async () => {
-      await useComboStore.getState().performInsert();
-    });
-
-    expect(useComboStore.getState().error).toBe("Content copied to clipboard - please paste manually (Ctrl+V)");
-
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
-
-    expect(useComboStore.getState().error).toBeNull();
-  });
-
-  it("reports insertion error and keeps assemble state for retry", async () => {
-    mockComboPerformInsertSequence.mockResolvedValue({
-      success: false,
-      message: "Insert operation failed",
-      needs_manual_paste: false,
-    });
-
-    act(() => {
-      const store = useComboStore.getState();
-      store.addSelectedId(1, createContent({ id: 1, text_value: "Retry me" }));
-      store.enterAssembleState();
-    });
-
-    await act(async () => {
-      await useComboStore.getState().performInsert();
-    });
-
-    const state = useComboStore.getState();
-    expect(state.comboState).toBe("assemble");
-    expect(state.isInserting).toBe(false);
-    expect(state.error).toBe("Insert operation failed");
-  });
-
-  it("inserts image-only combo as sequence payload", async () => {
-    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
-
-    act(() => {
-      const store = useComboStore.getState();
-      store.addSelectedId(
-        1,
-        createContent({ id: 1, content_type: "image", text_value: null, image_path: "/tmp/only-image.png" }),
-      );
-      store.enterAssembleState();
-    });
-
-    await act(async () => {
-      await useComboStore.getState().performInsert();
-    });
-
-    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
-      [{ kind: "image", imagePath: "/tmp/only-image.png" }],
-      {},
-    );
-    expect(useComboStore.getState().error).toBeNull();
-  });
-
-  it("treats empty assembled media payload as silent success", async () => {
-    act(() => {
-      const store = useComboStore.getState();
-      store.addSelectedId(1, createContent({ id: 1, content_type: "image", text_value: null, image_path: "   " }));
-      store.enterAssembleState();
-    });
-
-    await act(async () => {
-      await useComboStore.getState().performInsert();
-    });
-
-    const state = useComboStore.getState();
-    expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
-    expect(state.comboState).toBe("normal");
-    expect(state.selectedIds).toEqual([]);
-    expect(state.comboItems).toEqual([]);
-    expect(state.comboResult).toBeNull();
-    expect(state.error).toBeNull();
-  });
-
-  it("re-resolves selected media to latest text content before assemble", async () => {
-    mockComboPerformInsertSequence.mockResolvedValue({ success: true, message: "ok", needs_manual_paste: false });
-
-    const staleImage = createContent({
-      id: 1,
-      rapid_id: 20,
-      content_type: "image",
-      text_value: null,
-      image_path: "   ",
-    });
-
-    act(() => {
-      useContentDataStore.getState().setContents([staleImage]);
-      const store = useComboStore.getState();
-      store.addSelectedId(20, staleImage);
-      useContentDataStore
-        .getState()
-        .updateContent(1, { content_type: "text", text_value: "Recovered", image_path: null });
-      store.enterAssembleState();
-    });
-
-    await act(async () => {
-      await useComboStore.getState().performInsert();
-    });
-
-    expect(mockComboPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Recovered" }], {});
-  });
-
-  it("drops a selected text item when latest content turns into unavailable media", async () => {
-    const staleText = createContent({ id: 1, rapid_id: 21, content_type: "text", text_value: "Old text" });
-
-    act(() => {
-      useContentDataStore.getState().setContents([staleText]);
-      const store = useComboStore.getState();
-      store.addSelectedId(21, staleText);
-      useContentDataStore.getState().updateContent(1, { content_type: "image", text_value: null, image_path: "   " });
-      store.enterAssembleState();
-    });
-
-    await act(async () => {
-      await useComboStore.getState().performInsert();
-    });
-
-    const state = useComboStore.getState();
-    expect(mockComboPerformInsertSequence).not.toHaveBeenCalled();
-    expect(state.comboState).toBe("normal");
-    expect(state.error).toBeNull();
   });
 });

@@ -4,15 +4,17 @@ import { useContentDataStore } from "../store/useContentDataStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
-import { useComboStore, type ComboItem } from "../store/useComboStore";
+import { useComboStore, type ComboItem, type ComboResult } from "../store/useComboStore";
 import { joinComboTextParts } from "../utils/comboInsertText";
-import { findContentByRapidIdIndexed } from "../utils/contentRapidId";
+import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
 import { isDigitKey } from "../utils/digitKeys";
 import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
-import type { TemplateValues } from "../utils/templateInsert";
+import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { isComboSeparatorKey, isPlusKey } from "../utils/comboInsertKeys";
 import { getMediaPlaceholder, isMediaContent } from "../utils/contentType";
+import { buildOrderedContentInsertPayload, executeOrderedInsertPayload } from "../utils/insertExecution";
+import { playSound } from "../utils/sound";
 import {
   buildComboKeyContext,
   handleArrowKey,
@@ -39,6 +41,16 @@ function createComboPreviewItem(id: number, content: Content): ComboItem {
     isImage: isMediaContent(content),
     preview: content.content_type === "text" ? content.text_value || "" : getMediaPlaceholder(content.content_type),
   };
+}
+
+function buildComboResultFromItems(comboItems: ComboItem[]): ComboResult {
+  const { contents } = useContentDataStore.getState();
+  const contentIndex = buildContentRapidIdIndex(contents);
+  const orderedContents = comboItems
+    .map((item) => findContentByRapidIdIndexed(contentIndex, contents, item.id) ?? item.content)
+    .filter((content): content is Content => Boolean(content));
+
+  return buildOrderedContentInsertPayload(orderedContents);
 }
 
 function buildPreviewTextFromItems(comboItems: ComboItem[], autoAppendSpace: boolean): string {
@@ -105,12 +117,17 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
   const activateComboMode = useComboStore((state) => state.activateComboMode);
   const exitComboMode = useComboStore((state) => state.exitComboMode);
-  const enterAssembleState = useComboStore((state) => state.enterAssembleState);
+  const enterAssembleStateStore = useComboStore((state) => state.enterAssembleState);
   const returnToNormal = useComboStore((state) => state.returnToNormal);
   const returnToComboInput = useComboStore((state) => state.returnToComboInput);
 
   const removeLastSelectedId = useComboStore((state) => state.removeLastSelectedId);
-  const performInsert = useComboStore((state) => state.performInsert);
+
+  const enterAssembleState = useCallback(() => {
+    const { comboItems } = useComboStore.getState();
+    const comboResult = buildComboResultFromItems(comboItems);
+    enterAssembleStateStore(comboResult);
+  }, [enterAssembleStateStore]);
 
   const [currentIdBuffer, setCurrentIdBuffer] = useState("");
   const currentIdBufferRef = useRef("");
@@ -174,12 +191,68 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     callbacksRef.current?.onCancelled?.();
   }, [clearIdBuffer, exitComboMode, setInputMode]);
 
-  const performInsertWithTemplateValues = useCallback(
-    async (templateValues: TemplateValues) => {
-      return performInsert(templateValues);
-    },
-    [performInsert],
-  );
+  const performComboInsert = useCallback(async (templateValues?: TemplateValues): Promise<void> => {
+    const store = useComboStore.getState();
+
+    if (store.isInserting) {
+      return;
+    }
+
+    if (!store.comboResult) {
+      store.setError("No content selected for insertion");
+      return;
+    }
+
+    const { parts } = store.comboResult;
+
+    if (parts.length === 0) {
+      if (store.comboItems.length > 0) {
+        store.resetComboState();
+        return;
+      }
+      store.setError("Assembled content is empty");
+      return;
+    }
+
+    try {
+      useComboStore.setState({ isInserting: true, error: null });
+
+      const result = await executeOrderedInsertPayload(
+        {
+          text: store.comboResult.text,
+          templateText: store.comboResult.templateText,
+          contentIds: store.comboResult.contentIds,
+          parts,
+        },
+        { cancelledResult: null, templateValues: templateValues ?? EMPTY_TEMPLATE_VALUES },
+      );
+
+      if (!result) {
+        store.resetComboState();
+        return;
+      }
+
+      if (result.success) {
+        playSound("/sounds/success-2.mp3");
+        store.resetComboState();
+      } else if (result.needs_manual_paste) {
+        store.exitComboMode();
+        useComboStore.setState({ error: result.message });
+        // Schedule error clear after 3 seconds
+        setTimeout(() => {
+          const current = useComboStore.getState();
+          if (current.error === result.message) {
+            useComboStore.setState({ error: null });
+          }
+        }, 3000);
+      } else {
+        store.setError(result.message || "Insert operation failed");
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to insert content";
+      store.setError(errorMessage);
+    }
+  }, []);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -215,7 +288,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
         enterAssembleState,
         returnToComboInput,
         setInputMode,
-        performInsert: performInsertWithTemplateValues,
+        performInsert: performComboInsert,
         shouldSkipAction,
       });
 
@@ -233,7 +306,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       enterAssembleState,
       returnToComboInput,
       removeLastSelectedId,
-      performInsertWithTemplateValues,
+      performComboInsert,
       flushIdBuffer,
       idBuffer,
       cancelCombo,
