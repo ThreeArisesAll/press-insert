@@ -13,7 +13,7 @@
 | -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
 | 🔴 P0 Critical | 5      | 5    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
 | 🟡 P1 High     | 6      | 6    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
-| 🔵 P2 Medium   | 6      | 2    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
+| 🔵 P2 Medium   | 6      | 3    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
 
 ---
 
@@ -385,20 +385,39 @@
   - 新增 61 个测试用例
   - 全量测试通过：Rust 452 tests passed，Frontend 2122 passed（1 个预存性能测试波动）
 
-### [ ] 任务 16：为前端关键 hooks 补充测试
+### [x] 任务 16：为前端关键 hooks 补充测试
 
-- **模块：** `src/hooks/`
+- **模块：** `src/hooks/` + `src/utils/`
 - **代码位置：**
-  - `src/hooks/useContentListActions.ts`（0 测试，核心 CRUD 操作）
-  - `src/hooks/useLibraryHandlers.ts`（0 测试，Library 操作）
-  - `src/hooks/useAppInitialization.ts`（0 测试，应用启动入口）
-  - `src/utils/safeInvoke.ts`（0 测试，所有 Tauri API 调用的底层通道）
-- **问题描述：** 这 4 个模块是前端核心业务逻辑，但零测试覆盖。`useContentListActions` 包含 star toggle、swap、keyboard navigation 等关键操作；`safeInvoke.ts` 是所有 Tauri API 调用的底层通道，错误处理逻辑需验证。
+  - `src/hooks/useContentListActions.ts` — 已由任务 3 的子 hook 测试覆盖（25 个测试用例）
+  - `src/hooks/useLibraryHandlers.ts`（原 0 测试）
+  - `src/hooks/useAppInitialization.ts` — 已由任务 6 补充 5 个测试用例
+  - `src/utils/safeInvoke.ts`（原 0 测试）
+- **问题描述：** 这 4 个模块是前端核心业务逻辑，但零测试覆盖。`useLibraryHandlers` 包含 Library 的 CRUD、跨库移动、重新排序等关键操作；`safeInvoke.ts` 是所有 Tauri API 调用的底层通道，错误处理逻辑需验证。
 - **方案：**
-  1. `useContentListActions`：在任务 3 拆分后，为各子 hook 分别编写测试
+  1. `useContentListActions`：在任务 3 拆分后，为各子 hook 分别编写测试 ✅（25 个测试用例）
   2. `useLibraryHandlers`：mock API 调用，验证 CRUD 操作和错误处理
-  3. `useAppInitialization`：验证初始化流程和错误恢复
-  4. `safeInvoke.ts`：验证错误包装、重试逻辑和 Tauri 环境检测
+  3. `useAppInitialization`：验证初始化流程和错误恢复 ✅（5 个测试用例）
+  4. `safeInvoke.ts`：验证错误包装和 Tauri 环境检测
+- **实际实现：**
+  - 新增 `src/tests/safeInvoke.test.ts`（9 个测试用例），覆盖：
+    - 成功路径返回 `{ ok: true, data }`
+    - 类型化返回值
+    - Error throw 时的错误消息提取
+    - 非 Error 异常（string/object/number/null）的字符串化
+    - args 参数透传
+  - 新增 `src/tests/useLibraryHandlers.test.tsx`（21 个测试用例），覆盖全部 12 个 handler：
+    - `handleCreateLibrary`：成功创建+store 写入+selected ID 更新、API 失败抛出异常
+    - `handleRenameLibrary`：成功重命名+store 更新、API 失败显示 app notice
+    - `handleDeleteLibrary`：成功删除+store 清理、API 失败显示 app notice
+    - `handleClearLibrarySuccess`：选中库内容过滤、selectedLibraryId=null 跳过
+    - `handleMoveContents`：跨库移动+清除选中状态
+    - `handleMoveToLibrary`：swap 内容移动+swap 清除+音效、空 swap 跳过
+    - `handleMoveLibraryLeft`：左移+API 调用+position 更新、最左跳过、clipboard 库过滤、API 失败 app notice
+    - `handleMoveLibraryRight`：右移+API 调用+position 更新、最右跳过
+    - 模态框处理器：`handleRenameLibraryClick`、`handleDeleteLibraryClick`、`handleClearLibrary`、`handleCreateContent`
+  - 使用动态 `import()` 模式（同 useContentListActions.test.ts），避免含 `importOriginal` 的 `vi.mock` 与静态 import 的冲突
+  - 全量测试通过：2153 tests passed（+30 新增）
 
 ### [ ] 任务 17：补充 Rust 模块级文档和前端 JSDoc
 
