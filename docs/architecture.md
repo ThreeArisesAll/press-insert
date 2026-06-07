@@ -16,7 +16,14 @@ dist/          Build output
 
 ## Frontend Architecture (`src/`)
 
-### Store Layer (Zustand)
+### Store Layer (Zustand v5)
+
+所有 store 基于 zustand v5 + `persist` 中间件。选择器返回对象时**必须**用 `useShallow` 包裹，否则会导致无限渲染循环（页面白屏），详见 AGENTS.md / CLAUDE.md「关键规则」。
+
+```typescript
+import { useShallow } from "zustand/react/shallow";
+useStore(useShallow((state) => ({ a: state.a, b: state.b })));
+```
 
 | Store                      | Responsibility                                             |
 | -------------------------- | ---------------------------------------------------------- |
