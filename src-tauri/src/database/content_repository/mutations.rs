@@ -7,6 +7,9 @@ use super::media::{collect_content_image_paths, validate_content_media_paths};
 use crate::database::*;
 use rusqlite::OptionalExtension;
 
+/// Maximum valid value for rapid_id. Equivalent to `Number.MAX_SAFE_INTEGER` in JavaScript.
+const MAX_RAPID_ID: i64 = 9_007_199_254_740_991;
+
 impl Database {
     pub fn create_content(&self, input: CreateContentInput) -> SqliteResult<Content> {
         let normalized_content_type = ContentType::from_str(&input.content_type)
@@ -72,58 +75,9 @@ impl Database {
         self.conn.execute_batch("BEGIN IMMEDIATE TRANSACTION")?;
 
         let operation_result: SqliteResult<i64> = (|| {
-            let first_non_starred_position: Option<i64> = self.conn.query_row(
-                "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
-                params![input.library_id],
-                |row| row.get(0),
-            )?;
-            let insertion_position: i64 = match first_non_starred_position {
-                Some(position) => position,
-                None => self.conn.query_row(
-                    "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
-                    params![input.library_id],
-                    |row| row.get(0),
-                )?,
-            };
-
-            self.conn.execute(
-                "UPDATE contents
-                 SET position = position + 1
-                 WHERE library_id = ?1 AND position >= ?2",
-                params![input.library_id, insertion_position],
-            )?;
-
-            const MAX_RAPID_ID: i64 = 9_007_199_254_740_991;
-
-            let mut next_rapid_id: i64 = self.conn.query_row(
-                "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
-                [],
-                |row| row.get(0),
-            )?;
-
-            if next_rapid_id > MAX_RAPID_ID {
-                let mut candidate: i64 = 1;
-                loop {
-                    let exists: Option<i64> = self
-                        .conn
-                        .query_row(
-                            "SELECT id FROM contents WHERE rapid_id = ?1",
-                            params![candidate],
-                            |row| row.get(0),
-                        )
-                        .optional()?;
-                    if exists.is_none() {
-                        next_rapid_id = candidate;
-                        break;
-                    }
-                    candidate += 1;
-                    if candidate > MAX_RAPID_ID {
-                        return Err(rusqlite::Error::InvalidParameterName(
-                            "Rapid ID space exhausted".to_string(),
-                        ));
-                    }
-                }
-            }
+            let insertion_position = self.compute_insertion_position(input.library_id)?;
+            self.shift_positions_for_insert(input.library_id, insertion_position)?;
+            let next_rapid_id = self.allocate_next_rapid_id()?;
 
             self.conn.execute(
                 "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
@@ -285,42 +239,14 @@ impl Database {
                     .map_err(|e| e.to_string())?;
             }
 
-            let first_non_starred_position: Option<i64> = self
-                .conn
-                .query_row(
-                    "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
-                    params![library_id],
-                    |row| row.get(0),
-                )
+            let insertion_position: i64 = self
+                .compute_insertion_position(library_id)
                 .map_err(|e| e.to_string())?;
-            let insertion_position: i64 = match first_non_starred_position {
-                Some(position) => position,
-                None => self
-                    .conn
-                    .query_row(
-                        "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
-                        params![library_id],
-                        |row| row.get(0),
-                    )
-                    .map_err(|e| e.to_string())?,
-            };
-
-            self.conn
-                .execute(
-                    "UPDATE contents
-                     SET position = position + 1
-                     WHERE library_id = ?1 AND position >= ?2",
-                    params![library_id, insertion_position],
-                )
+            self.shift_positions_for_insert(library_id, insertion_position)
                 .map_err(|e| e.to_string())?;
 
             let next_rapid_id: i64 = self
-                .conn
-                .query_row(
-                    "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
-                    [],
-                    |row| row.get(0),
-                )
+                .allocate_next_rapid_id()
                 .map_err(|e| e.to_string())?;
 
             let text_value_for_insert: Option<&str> = match content_type {
@@ -579,7 +505,6 @@ impl Database {
             ));
         }
 
-        const MAX_RAPID_ID: i64 = 9_007_199_254_740_991;
         if input.rapid_id > MAX_RAPID_ID {
             return Err(rusqlite::Error::InvalidParameterName(format!(
                 "Rapid ID must not exceed {}",
@@ -711,18 +636,16 @@ impl Database {
             max_rapid_id + 1
         };
 
-        const ENSURE_MAX_RAPID_ID: i64 = 9_007_199_254_740_991;
-
         for content_id in pending_assignments {
             while seen_rapid_ids.contains(&next_rapid_id) {
                 next_rapid_id += 1;
             }
-            if next_rapid_id > ENSURE_MAX_RAPID_ID {
+            if next_rapid_id > MAX_RAPID_ID {
                 next_rapid_id = 1;
                 while seen_rapid_ids.contains(&next_rapid_id) {
                     next_rapid_id += 1;
                 }
-                if next_rapid_id > ENSURE_MAX_RAPID_ID {
+                if next_rapid_id > MAX_RAPID_ID {
                     return Err(rusqlite::Error::InvalidParameterName(
                         "Rapid ID space exhausted".to_string(),
                     ));
@@ -742,7 +665,6 @@ impl Database {
     pub(in crate::database) fn repair_out_of_range_and_duplicate_rapid_ids(
         &self,
     ) -> SqliteResult<()> {
-        const MAX_RAPID_ID: i64 = 9_007_199_254_740_991;
 
         let mut row_stmt = self.conn.prepare(
             "SELECT id, rapid_id
@@ -798,6 +720,78 @@ impl Database {
         }
 
         Ok(())
+    }
+
+    /// Compute the insertion position for a new content item in the given library.
+    ///
+    /// Returns the position of the first non-starred item (so the new item is
+    /// inserted before it), or `MAX(position) + 1` if all items are starred.
+    fn compute_insertion_position(&self, library_id: i64) -> SqliteResult<i64> {
+        let first_non_starred_position: Option<i64> = self.conn.query_row(
+            "SELECT MIN(position) FROM contents WHERE library_id = ?1 AND is_starred = 0",
+            params![library_id],
+            |row| row.get(0),
+        )?;
+        match first_non_starred_position {
+            Some(position) => Ok(position),
+            None => self.conn.query_row(
+                "SELECT COALESCE(MAX(position), -1) + 1 FROM contents WHERE library_id = ?1",
+                params![library_id],
+                |row| row.get(0),
+            ),
+        }
+    }
+
+    /// Shift positions of existing content items to make room for a new insertion.
+    ///
+    /// Increments `position` by 1 for all items in the library at or after the
+    /// insertion position.
+    fn shift_positions_for_insert(&self, library_id: i64, insertion_position: i64) -> SqliteResult<()> {
+        self.conn.execute(
+            "UPDATE contents
+             SET position = position + 1
+             WHERE library_id = ?1 AND position >= ?2",
+            params![library_id, insertion_position],
+        )?;
+        Ok(())
+    }
+
+    /// Allocate the next available rapid_id for a new content record.
+    ///
+    /// Returns `MAX(rapid_id) + 1`. If that exceeds `MAX_RAPID_ID`, performs a
+    /// linear scan from 1 to find the first unused slot.
+    fn allocate_next_rapid_id(&self) -> SqliteResult<i64> {
+        let mut next_rapid_id: i64 = self.conn.query_row(
+            "SELECT COALESCE(MAX(rapid_id), 0) + 1 FROM contents",
+            [],
+            |row| row.get(0),
+        )?;
+
+        if next_rapid_id > MAX_RAPID_ID {
+            let mut candidate: i64 = 1;
+            loop {
+                let exists: Option<i64> = self
+                    .conn
+                    .query_row(
+                        "SELECT id FROM contents WHERE rapid_id = ?1",
+                        params![candidate],
+                        |row| row.get(0),
+                    )
+                    .optional()?;
+                if exists.is_none() {
+                    next_rapid_id = candidate;
+                    break;
+                }
+                candidate += 1;
+                if candidate > MAX_RAPID_ID {
+                    return Err(rusqlite::Error::InvalidParameterName(
+                        "Rapid ID space exhausted".to_string(),
+                    ));
+                }
+            }
+        }
+
+        Ok(next_rapid_id)
     }
 
     pub(in crate::database) fn create_content_indexes(&self) -> SqliteResult<()> {

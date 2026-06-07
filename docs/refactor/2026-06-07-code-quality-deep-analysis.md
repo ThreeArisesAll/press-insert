@@ -11,7 +11,7 @@
 
 | 优先级         | 任务数 | 完成 | 工作量 | 关键影响                                               |
 | -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
-| 🔴 P0 Critical | 5      | 3    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
+| 🔴 P0 Critical | 5      | 4    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
 | 🟡 P1 High     | 6      | 1    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
 | 🔵 P2 Medium   | 6      | 0    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
 
@@ -91,10 +91,11 @@
      - `repair_out_of_range_and_duplicate_rapid_ids`：越界修复、重复修复
   3. 测试需使用内存 SQLite 数据库（参考 `database/tests.rs` 的 `setup_test_db` 模式）
 
-### [ ] 任务 5：提取 Rust Rapid ID 分配逻辑和插入位置计算为独立函数
+### [x] 任务 5：提取 Rust Rapid ID 分配逻辑和插入位置计算为独立函数
 
 - **模块：** `src-tauri/src/database/content_repository/`
-- **代码位置：** `src-tauri/src/database/content_repository/mutations.rs`
+- **代码位置：**
+  - `src-tauri/src/database/content_repository/mutations.rs`
   - `MAX_RAPID_ID` 常量定义了 3 次（L96、L582、L714、L745）
   - 插入位置计算 SQL 重复 2 次（L75-94 `create_content` 中 + L288-315 `create_content_replacing_duplicates` 中）
   - Rapid ID 分配逻辑重复 4 次（L96-126 `create_content` + L317-324 `create_content_replacing_duplicates` + L683-740 `ensure_content_rapid_ids` + L742-801 `repair_out_of_range_and_duplicate_rapid_ids`）
@@ -103,9 +104,19 @@
 - **方案：**
   1. 提取 `const MAX_RAPID_ID: i64 = 9_007_199_254_740_991;` 为模块级常量
   2. 提取 `fn compute_insertion_position(&self, library_id: i64) -> Result<i64, rusqlite::Error>` 方法
-  3. 提取 `fn allocate_next_rapid_id(&self, library_id: i64) -> Result<i64, rusqlite::Error>` 方法
+  3. 提取 `fn allocate_next_rapid_id(&self) -> Result<i64, rusqlite::Error>` 方法
   4. 提取 `fn insert_content_record(&self, params: ContentInsertParams) -> SqliteResult<i64>` 方法
   5. 预计消除 ~105 行重复代码
+- **实际实现：**
+  - 提取 `MAX_RAPID_ID` 为模块级常量，消除 4 处重复定义（L96、L582、L714 `ENSURE_MAX_RAPID_ID`、L745）
+  - 提取 `compute_insertion_position(&self, library_id: i64) -> SqliteResult<i64>`：查找首个非置顶位置，若无则取 MAX+1
+  - 提取 `shift_positions_for_insert(&self, library_id: i64, insertion_position: i64) -> SqliteResult<()>`：位移后续记录
+  - 提取 `allocate_next_rapid_id(&self) -> SqliteResult<i64>`：分配下一个可用 rapid_id，溢出时线性扫描空位
+  - `create_content` 和 `create_content_replacing_duplicates` 改为调用这三个提取方法
+  - `ensure_content_rapid_ids` 和 `repair_out_of_range_and_duplicate_rapid_ids` 中的 `MAX_RAPID_ID` 引用改为使用模块级常量
+  - INSERT 语句因两个调用点的参数结构差异较大（create 版本使用验证后的局部变量，replacing_duplicates 版本使用 content_type 匹配的临时变量），强行抽象会增加复杂度，保持原样
+  - 净减少 ~55 行代码（+73/-128）
+  - 全量测试通过：Rust 404 tests passed，Frontend 2137 tests passed
 
 ---
 
