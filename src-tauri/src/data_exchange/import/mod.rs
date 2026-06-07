@@ -15,6 +15,9 @@ use super::{
 
 mod db_ops;
 mod decode;
+#[cfg(test)]
+pub(in crate::data_exchange) use decode::*;
+
 mod media_fs;
 mod normalize;
 mod validate;

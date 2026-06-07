@@ -20,7 +20,7 @@ pub(in crate::data_exchange) fn push_export_warning(warnings: &mut Vec<String>, 
     }
 }
 
-fn validate_export_media_path(path: &str, app_data_dir: &Path) -> Result<String, String> {
+pub(in crate::data_exchange) fn validate_export_media_path(path: &str, app_data_dir: &Path) -> Result<String, String> {
     let media_path = Path::new(path);
     if !media_path.is_absolute() {
         return Err("Media path must be absolute".to_string());

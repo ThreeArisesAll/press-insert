@@ -68,7 +68,7 @@
 
 ---
 
-### [ ] 任务 4：为 data_exchange 模块补充测试
+### [x] 任务 4：为 data_exchange 模块补充测试
 
 **模块**：`src-tauri/src/data_exchange/`
 
@@ -90,6 +90,19 @@
 5. 为 `export/bundle.rs` 已有的 `export_custom_libraries_to_file_internal` 补充更多边界场景
 
 **工作量**：大 (3-5 天)
+
+**完成情况**（2026-06-07）：
+
+- 新增 `mod validate_payload_tests`（22 个测试）：覆盖库数量/名称/重复校验、内容数量/类型/大小限制、标签数量/长度限制、text/image/video/audio 各类型的缺失载荷/超限/note_text 超长、不支持的内容类型、统计计数器正确性、空白名称校验
+- 新增 `mod decode_tests`（23 个测试）：覆盖 `decode_binary_bytes`（空数据/超限/SHA256 匹配与不匹配/空字符串跳过/None 跳过/mime+restore_path 透传）、`decode_binary_payload`（有效 base64/空/空白/超限近似/无效 base64）、`decode_binary_bundle_file`（从 assets 读取/缺失 bundle/缺失文件）、`decode_media_payload`（base64 分发/file 分发/两者皆无/原始路径透传）、类型特定包装器的字节限制验证
+- 新增 `mod fingerprint_tests`（15 个测试）：覆盖 `build_content_fingerprint`（确定性/内容类型差异/payload key 差异/十六进制输出）、`compute_payload_key_from_db_row`（Text 全字段/None 字段、Image/Video/Audio 有路径与无路径、Url 内容、空白修剪、tags JSON 解析）
+- 新增 `mod export_media_tests`（16 个测试）：覆盖 `push_export_warning`（添加/上限截断）、`validate_export_media_path`（相对路径/空文件名/非法目录/合法目录/不存在文件）、`resolve_export_media_content`（Strict/BestEffort 对缺失路径和无效路径的处理/有效文件/超限文件）、`resolve_export_media_asset`（有效文件/缺失路径）
+- 新增 `mod zip_tests`（16 个测试）：覆盖 `looks_like_zip_payload`（3 种 ZIP 魔数/非 ZIP/空/短数据）、`ensure_supported_import_file_extension`（.zip 接受/大小写不敏感/.json 拒绝/None 和空接受）、`normalize_bundle_entry_key`（反斜杠转换/空名拒绝/绝对路径拒绝/父目录拒绝/正常路径接受）
+- 新增 `mod normalize_tests`（20 个测试）：覆盖 `detect_and_normalize_import_input`（空 base64/空白 base64/无效 base64/非 ZIP 内容/无输入）、`detect_and_normalize_payload_with_assets`（版本过低/非 custom 库类型/无效 JSON/非对象 JSON/不支持格式/URL 内容/base64 图片/base64 音频/legacy 文本/legacy 图片 base64 回退/legacy 非 custom 类型/legacy is_starred 默认值/legacy position 默认值/is_starred 保留/position 保留）
+- 新增 `mod bundle_tests`（6 个测试）：覆盖 `build_bundle_media_entry_path`（png/jpeg/无 mime 扩展名）、`write_export_media_asset_to_zip`（创建条目/去重/不同资产分别写入）
+- 辅助变更：`import/mod.rs` 新增 `#[cfg(test)] pub(in crate::data_exchange) use decode::*;` 以支持测试访问、`export/media.rs` 将 `validate_export_media_path` 可见性提升为 `pub(in crate::data_exchange)`、`export/mod.rs` 新增 `#[cfg(test)]` 门控的 media 函数重导出
+- 全部 577 个 Rust 测试通过（从 502 增至 577，新增 75 个 data_exchange 测试），零回归
+- `cargo check --lib` 0 错误 0 警告
 
 ---
 
