@@ -7,8 +7,8 @@
  * - Early return when no shared swap content ids exist
  */
 
-import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "./testUtils";
+import React, { useCallback, useMemo } from "react";
+import { act, render } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAppStore } from "../store/useAppStore";
 import { useContentDataStore } from "../store/useContentDataStore";
@@ -16,21 +16,22 @@ import { useContentUiStore, moveContentsBetweenLibraries } from "../store/useCon
 import { useModalStore } from "../store/useModalStore";
 import { useComboStore } from "../store/useComboStore";
 import { useSelectionStore } from "../store/useSelectionStore";
+import { useLibraryStore } from "../store/useLibraryStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
+import { useLibraryHandlers } from "../hooks/useLibraryHandlers";
+import { LibraryList } from "../components/LibraryList";
 import App from "../App";
 
-let globalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
 let capturedLibraryListProps: Record<string, unknown> | null = null;
 const mockUseContentSearch = vi.fn();
 const mockPlaySound = vi.fn();
 
+// Use vi.hoisted to create a ref that the vi.mock factory can reference.
+const { mockAppShellRef } = vi.hoisted(() => ({ mockAppShellRef: { current: null as React.ComponentType | null } }));
+
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
-vi.mock("../hooks/useGlobalKeydown", () => ({
-  useGlobalKeydown: (handler: (event: KeyboardEvent) => void) => {
-    globalKeydownHandler = handler;
-  },
-  stopGlobalKeydownDispatch: vi.fn(),
-}));
+vi.mock("../hooks/useGlobalKeydown", () => ({ useGlobalKeydown: () => {}, stopGlobalKeydownDispatch: vi.fn() }));
 
 vi.mock("../hooks/useQuickInsert", () => ({ useQuickInsert: () => ({}) }));
 vi.mock("../hooks/useComboInsert", () => ({ useComboInsert: () => ({}) }));
@@ -98,8 +99,19 @@ vi.mock("../hooks/useLibraryRefresh", () => ({
   }),
 }));
 
-vi.mock("../hooks/useGlobalAppShortcuts", async () => {
-  return await vi.importActual("../hooks/useGlobalAppShortcuts");
+vi.mock("../hooks/useEscKeyInterceptor", () => ({ useEscKeyInterceptor: () => {} }));
+vi.mock("../hooks/useGlobalAppShortcuts", () => ({ useGlobalAppShortcuts: () => {} }));
+vi.mock("../hooks/useTauriEventListener", () => ({ useTauriEventListener: () => {} }));
+
+// Mock AppShell with a lightweight wrapper that delegates to mockAppShellRef.current.
+vi.mock("../AppShell", () => {
+  const React = require("react");
+  return {
+    AppShell: (props: any) => {
+      if (!mockAppShellRef.current) return null;
+      return React.createElement(mockAppShellRef.current, props);
+    },
+  };
 });
 
 vi.mock("../api/tauri", () => ({
@@ -137,11 +149,8 @@ vi.mock("../api/tauri", () => ({
 vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 
 vi.mock("../components/NavBar", () => ({ NavBar: () => null }));
-
 vi.mock("../components/ContentList", () => ({ ContentList: () => null }));
-
 vi.mock("../components/SearchResultsList", () => ({ SearchResultsList: () => null }));
-
 vi.mock("../components/UserGuideModal", () => ({ UserGuideModal: () => null }));
 
 vi.mock("../components/LibraryList", () => ({
@@ -172,13 +181,91 @@ vi.mock("../components/ComboIndicator", () => ({ ComboIndicator: () => null }));
 
 vi.mock("../components", () => ({
   ContentList: () => null,
-  LicenseManager: () => <div data-testid="license-manager">License Manager</div>,
+  LicenseManager: () => null,
   NotificationCenter: () => null,
   Plus: () => <span>+</span>,
 }));
 
 vi.mock("../components/EmptyState", () => ({ EmptyState: () => null }));
 vi.mock("../components/LoadingState", () => ({ LoadingState: () => <div>Loading</div> }));
+vi.mock("../components/SearchPanel", () => ({ SearchPanel: () => null }));
+vi.mock("../components/ContentList/SortModeSelector", () => ({ SortModeSelector: () => null }));
+vi.mock("../components/ContentList/SortDirectionToggle", () => ({ SortDirectionToggle: () => null }));
+vi.mock("../components/ErrorBoundary", () => ({
+  ErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock("../components/CreateContentButton", () => ({ CreateContentButton: () => null }));
+
+// ---------------------------------------------------------------------------
+// MockAppShell — uses real useLibraryHandlers to test handleMoveToLibrary
+// ---------------------------------------------------------------------------
+
+function MockAppShell() {
+  // Non-persist stores via hooks
+  const openRenameLibraryModal = useModalStore((s) => s.openRenameLibraryModal);
+  const openDeleteLibraryModal = useModalStore((s) => s.openDeleteLibraryModal);
+  const openClearLibraryModal = useModalStore((s) => s.openClearLibraryModal);
+  const openCreateContentModal = useModalStore((s) => s.openCreateContentModal);
+  const openCreateLibraryModal = useModalStore((s) => s.openCreateLibraryModal);
+
+  // Persist stores via getState() to avoid re-render loops with fake timers
+  const libraries = useLibraryStore.getState().libraries;
+  const selectedLibraryId = useLibraryStore.getState().selectedLibraryId;
+
+  const libraryById = useMemo(() => {
+    const map = new Map<number, (typeof libraries)[number]>();
+    for (const lib of libraries) {
+      map.set(lib.id, lib);
+    }
+    return map;
+  }, [libraries]);
+
+  const showAppNotice = useCallback(() => {}, []);
+
+  // Use the real useLibraryHandlers to test handleMoveToLibrary
+  const { handleMoveToLibrary } = useLibraryHandlers({
+    showAppNotice,
+    libraryById,
+    selectedLibraryId,
+    openRenameLibraryModal,
+    openDeleteLibraryModal,
+    openClearLibraryModal,
+    openCreateContentModal,
+  });
+
+  const libraryListData = useMemo(() => {
+    const clipboardLibs = libraries.filter((l: any) => l.library_type === "clipboard");
+    const customLibs = libraries
+      .filter((l: any) => l.library_type !== "clipboard")
+      .sort((a: any, b: any) => a.position - b.position);
+    return [...clipboardLibs, ...customLibs].map((l: any) => ({
+      id: l.id.toString(),
+      name: l.name,
+      libraryType: l.library_type,
+    }));
+  }, [libraries]);
+
+  return (
+    <div>
+      <LibraryList
+        libraries={libraryListData}
+        selectedLibraryId={selectedLibraryId?.toString() || ""}
+        onSelectLibrary={() => {}}
+        onCreateLibrary={openCreateLibraryModal}
+        onLibraryContextMenu={() => {}}
+        onRenameLibrary={() => {}}
+        onDeleteLibrary={() => {}}
+        onClearLibrary={() => {}}
+        onMoveLibraryLeft={() => {}}
+        onMoveLibraryRight={() => {}}
+        onMoveToLibrary={handleMoveToLibrary}
+      />
+    </div>
+  );
+}
+
+// Wire up the mock ref
+mockAppShellRef.current = MockAppShell;
 
 describe("App handleMoveToLibrary cross-library move sound", () => {
   const createLibrary = (id: number, name: string, libraryType: "clipboard" | "custom" = "custom") => ({
@@ -191,8 +278,8 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
   });
 
   beforeEach(() => {
+    localStorage.clear();
     vi.useFakeTimers();
-    globalKeydownHandler = null;
     capturedLibraryListProps = null;
     mockPlaySound.mockClear();
     useSelectionStore.getState().clearSelection();
@@ -294,7 +381,6 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
     // Trigger the cross-library move
     await act(async () => {
       onMoveToLibrary("10");
-      // Allow the async move and then chain to settle
       await Promise.resolve();
     });
 
@@ -332,7 +418,6 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
   });
 
   it("clears shared swap state after move completes even when moveContentsBetweenLibraries resolves", async () => {
-    // Set up swap state
     act(() => {
       useContentUiStore.setState({ sharedSwapContentIds: [1, 2], sharedSwapSourceLibraryId: 5 });
     });

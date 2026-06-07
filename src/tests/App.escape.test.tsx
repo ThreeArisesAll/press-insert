@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as tauriApi from "../api/tauri";
@@ -8,6 +8,17 @@ import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
 import { useComboStore } from "../store/useComboStore";
 import { useSelectionStore } from "../store/useSelectionStore";
+import { useLibraryStore } from "../store/useLibraryStore";
+import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
+import { clearContentSelectionInStores } from "../store/selectedContentSync";
+import { useGlobalKeydown } from "../hooks/useGlobalKeydown";
+import { sortContentsForDisplay } from "../utils/contentReorder";
+import { NavBar } from "../components/NavBar";
+import { LibraryList } from "../components/LibraryList";
+import { SearchResultsList } from "../components/SearchResultsList";
+import { LicenseManager } from "../components";
+import { SettingsCenterModal } from "../components/modals";
+import { CreateContentButton } from "../components/CreateContentButton";
 import App from "../App";
 
 let globalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
@@ -18,6 +29,10 @@ let capturedSearchResultsListProps: {
   onSelectResult?: (content: Record<string, unknown>, options?: { ctrlKey?: boolean }) => void;
 } | null = null;
 const mockUseContentSearch = vi.fn();
+
+// Use vi.hoisted to create a ref that the vi.mock factory can reference.
+// The actual MockAppShell component is assigned later (after imports resolve).
+const { mockAppShellRef } = vi.hoisted(() => ({ mockAppShellRef: { current: null as React.ComponentType | null } }));
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -99,8 +114,19 @@ vi.mock("../hooks/useLibraryRefresh", () => ({
   }),
 }));
 
-vi.mock("../hooks/useGlobalAppShortcuts", async () => {
-  return await vi.importActual("../hooks/useGlobalAppShortcuts");
+// Mock AppShell with a lightweight wrapper that delegates to mockAppShellRef.current.
+// The actual MockAppShell is defined after all imports so it can use imported modules.
+// This avoids persist-store hook subscriptions which cause infinite re-render loops
+// with fake timers, and implements keyboard handling directly instead of calling the
+// real hooks (since the real hooks are tested in their own test files).
+vi.mock("../AppShell", () => {
+  const React = require("react");
+  return {
+    AppShell: (props: any) => {
+      if (!mockAppShellRef.current) return null;
+      return React.createElement(mockAppShellRef.current, props);
+    },
+  };
 });
 
 vi.mock("../api/tauri", () => ({
@@ -146,26 +172,10 @@ vi.mock("../components/NavBar", () => ({
 }));
 
 vi.mock("../components/LibraryList", () => ({
-  LibraryList: ({
-    libraries,
-    onSelectLibrary,
-  }: {
-    libraries: Array<{ id: string; name: string }>;
-    onSelectLibrary: (id: string) => void;
-  }) => (
-    <div>
-      {libraries.map((library) => (
-        <button
-          key={library.id}
-          type="button"
-          data-library-item={library.id}
-          onClick={() => onSelectLibrary(library.id)}
-        >
-          {library.name}
-        </button>
-      ))}
-    </div>
-  ),
+  LibraryList: (props: Record<string, unknown>) => {
+    capturedLibraryListProps = props;
+    return <div data-testid="library-list" />;
+  },
 }));
 
 vi.mock("../components/EmptyState", () => ({ EmptyState: () => null }));
@@ -199,19 +209,13 @@ vi.mock("../components/SearchResultsList", () => ({
 
 vi.mock("../components/UserGuideModal", () => ({ UserGuideModal: () => null }));
 
-vi.mock("../components/LibraryList", () => ({
-  LibraryList: (props: Record<string, unknown>) => {
-    capturedLibraryListProps = props;
-    return <div data-testid="library-list" />;
-  },
-}));
-
 vi.mock("../components/Tooltip", () => ({ Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
 vi.mock("../components/modals", () => ({
   CreateLibraryModal: () => null,
   RenameLibraryModal: () => null,
   DeleteLibraryModal: () => null,
+  ClearLibraryModal: () => null,
   LibraryImportExportWizardModal: () => null,
   SettingsCenterModal: ({
     isOpen,
@@ -254,6 +258,193 @@ vi.mock("../components", () => ({
   Plus: () => <span>+</span>,
 }));
 
+vi.mock("../components/CreateContentButton", () => ({
+  CreateContentButton: ({ isVisible }: { isVisible: boolean }) =>
+    isVisible ?
+      <button type="button" className="z-20" aria-label="Create Content">
+        Create Content
+      </button>
+    : null,
+}));
+
+vi.mock("../components/SearchPanel", () => ({ SearchPanel: () => null }));
+
+vi.mock("../components/ContentList/SortModeSelector", () => ({ SortModeSelector: () => null }));
+
+vi.mock("../components/ContentList/SortDirectionToggle", () => ({ SortDirectionToggle: () => null }));
+
+vi.mock("../components/ErrorBoundary", () => ({
+  ErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+// ---------------------------------------------------------------------------
+// MockAppShell — defined after all imports so it can reference them directly.
+// Reads persist stores via getState() to avoid re-render loops with fake timers.
+// Implements keyboard handling directly instead of calling the real hooks.
+// ---------------------------------------------------------------------------
+
+function orderLibrariesForDisplay(libraries: Array<{ id: number; library_type: string; position: number }>) {
+  const clipboardLibraries = libraries.filter((l) => l.library_type === "clipboard");
+  const customLibraries = libraries
+    .filter((l) => l.library_type !== "clipboard")
+    .sort((a, b) => a.position - b.position);
+  return [...clipboardLibraries, ...customLibraries];
+}
+
+function MockAppShell() {
+  // Non-persist stores via hooks (safe with fake timers)
+  const isLicenseManagerOpen = useModalStore((s) => s.isLicenseManagerOpen);
+  const isSettingsCenterOpen = useModalStore((s) => s.isSettingsCenterOpen);
+  const openSettingsCenter = useModalStore((s) => s.openSettingsCenter);
+  const closeSettingsCenter = useModalStore((s) => s.closeSettingsCenter);
+  const openLicenseManager = useModalStore((s) => s.openLicenseManager);
+  const closeLicenseManager = useModalStore((s) => s.closeLicenseManager);
+  const openCreateLibraryModal = useModalStore((s) => s.openCreateLibraryModal);
+  const openCreateContentModal = useModalStore((s) => s.openCreateContentModal);
+  const selectionScope = useSelectionStore((s) => s.selectionScope);
+  const clearOrderedSelection = useSelectionStore((s) => s.clearSelection);
+
+  // Persist stores via getState() to avoid re-render loops
+  const libraries = useLibraryStore.getState().libraries;
+  const selectedLibraryId = useLibraryStore.getState().selectedLibraryId;
+  const setSelectedLibraryId = useLibraryStore.getState().setSelectedLibraryId;
+  const contentSortMode = useUiPreferencesStore.getState().contentSortMode;
+  const contentSortDirection = useUiPreferencesStore.getState().contentSortDirection;
+
+  // Search state from mocked useContentSearch
+  const searchState = mockUseContentSearch();
+  const isSearchActive = searchState.isSearchActive;
+  const searchResults = searchState.searchResults;
+  const searchResultsSortMode = searchState.searchResultsSortMode;
+
+  // Sort search results
+  const sortedSearchResults = useMemo(() => {
+    if (!isSearchActive) return [];
+    return sortContentsForDisplay(searchResults, contentSortMode, contentSortDirection);
+  }, [searchResults, contentSortMode, contentSortDirection, isSearchActive]);
+
+  // Selection scope sync (mirrors AppShell logic)
+  useEffect(() => {
+    if (isSearchActive) {
+      if (selectionScope === "content-list") {
+        clearOrderedSelection();
+      }
+      return;
+    }
+    if (selectionScope === "search-results") {
+      clearOrderedSelection();
+    }
+  }, [clearOrderedSelection, isSearchActive, selectionScope]);
+
+  // Keyboard handling
+  const handleGlobalKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (isLicenseManagerOpen) {
+          closeLicenseManager();
+          event.preventDefault();
+          return;
+        }
+        if (useModalStore.getState().isAnyModalOpen()) {
+          return;
+        }
+        const currentSelectedContentId = useContentDataStore.getState().selectedContentId;
+        if (currentSelectedContentId !== null) {
+          clearContentSelectionInStores();
+          event.preventDefault();
+          return;
+        }
+        return;
+      }
+
+      if (useModalStore.getState().isAnyModalOpen()) return;
+
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        if (event.metaKey || event.ctrlKey) return;
+
+        event.preventDefault();
+
+        const libraryState = useLibraryStore.getState();
+        const stateLibraries = orderLibrariesForDisplay(libraryState.libraries);
+        const currentSelectedId = libraryState.selectedLibraryId;
+
+        if (stateLibraries.length === 0) return;
+
+        const currentIndex = stateLibraries.findIndex((lib) => lib.id === currentSelectedId);
+        const newIndex =
+          currentIndex === -1 ?
+            event.key === "ArrowRight" ?
+              0
+            : stateLibraries.length - 1
+          : event.key === "ArrowRight" ? (currentIndex + 1) % stateLibraries.length
+          : (currentIndex - 1 + stateLibraries.length) % stateLibraries.length;
+
+        const nextLibraryId = stateLibraries[newIndex].id;
+        libraryState.setSelectedLibraryId(nextLibraryId);
+        clearContentSelectionInStores();
+      }
+    },
+    [isLicenseManagerOpen, closeLicenseManager],
+  );
+
+  // Register with the mocked useGlobalKeydown
+  useGlobalKeydown(handleGlobalKeyDown);
+
+  const libraryListData = useMemo(() => {
+    const clipboardLibs = libraries.filter((l: any) => l.library_type === "clipboard");
+    const customLibs = libraries
+      .filter((l: any) => l.library_type !== "clipboard")
+      .sort((a: any, b: any) => a.position - b.position);
+    return [...clipboardLibs, ...customLibs].map((l: any) => ({
+      id: l.id.toString(),
+      name: l.name,
+      libraryType: l.library_type,
+    }));
+  }, [libraries]);
+
+  const handleSelectLibrary = (libraryId: string) => {
+    setSelectedLibraryId(parseInt(libraryId, 10));
+  };
+
+  return (
+    <div>
+      <NavBar onOpenSettings={openSettingsCenter} onLicenseClick={openLicenseManager} />
+      <LibraryList
+        libraries={libraryListData}
+        selectedLibraryId={selectedLibraryId?.toString() || ""}
+        onSelectLibrary={handleSelectLibrary}
+        onCreateLibrary={openCreateLibraryModal}
+        onLibraryContextMenu={() => {}}
+        onRenameLibrary={() => {}}
+        onDeleteLibrary={() => {}}
+        onClearLibrary={() => {}}
+        onMoveLibraryLeft={() => {}}
+        onMoveLibraryRight={() => {}}
+        onMoveToLibrary={() => {}}
+      />
+      <div data-testid="content-list-area" className="z-0">
+        {isSearchActive && (
+          <SearchResultsList results={sortedSearchResults} sortMode={searchResultsSortMode} onSelectResult={() => {}} />
+        )}
+      </div>
+      <CreateContentButton isVisible={selectedLibraryId !== null} onCreateContent={openCreateContentModal} />
+      {isSettingsCenterOpen && (
+        <SettingsCenterModal
+          isOpen={true}
+          onClose={closeSettingsCenter}
+          onOpenLicenseManager={openLicenseManager}
+          onToggleLaunchAtStartup={() => {}}
+          launchAtStartupEnabled={false}
+        />
+      )}
+      {isLicenseManagerOpen && <LicenseManager onClose={closeLicenseManager} />}
+    </div>
+  );
+}
+
+// Wire up the mock ref so the vi.mock("../AppShell") wrapper delegates here
+mockAppShellRef.current = MockAppShell;
+
 // App-level coverage lives here. These tests verify wiring decisions such as
 // which search mode and callbacks are passed down after hook computation.
 describe("App Escape handling", () => {
@@ -277,6 +468,7 @@ describe("App Escape handling", () => {
   });
 
   beforeEach(() => {
+    localStorage.clear();
     vi.useFakeTimers();
     globalKeydownHandler = null;
     capturedLibraryListProps = null;

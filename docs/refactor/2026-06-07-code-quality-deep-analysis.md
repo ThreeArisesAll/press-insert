@@ -12,7 +12,7 @@
 | 优先级         | 任务数 | 完成 | 工作量 | 关键影响                                               |
 | -------------- | ------ | ---- | ------ | ------------------------------------------------------ |
 | 🔴 P0 Critical | 5      | 5    | ~22h   | Modal 大面积重复、Rust 数据层零测试、God Hook 未拆分   |
-| 🟡 P1 High     | 6      | 4    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
+| 🟡 P1 High     | 6      | 6    | ~30h   | useAppStore 门面迁移、App.tsx God Component、Rust 拆分 |
 | 🔵 P2 Medium   | 6      | 0    | ~34h   | 测试工厂统一、文档补齐、Store CRUD 抽象                |
 
 ---
@@ -194,9 +194,9 @@
   - 同步更新 6 个测试文件的 store mock（`EditContentModal.rapidId.test.tsx`、`EditContentModal.tags.test.tsx`、`EditContentModal.browser.test.tsx`、`EditContentModal.focusRestoration.test.tsx`、`ContentList.selectionScroll.test.tsx`、`ContentList.swapStateSync.test.tsx`）
   - 修复 `store.performance.test.ts` 中不稳定的性能阈值（`contentCountByLibrary` p95 阈值从 2ms 调整为 5ms）
   - 全量测试通过：2142 tests passed
-  - 剩余 1 个生产代码消费者（`App.tsx`，与任务 7 协调）+ ~20 个测试文件消费者待迁移
+  - 剩余 ~20 个测试文件消费者待迁移（生产代码消费者已全部迁移完成，App.tsx 在任务 7 中一并处理）
 
-### [ ] 任务 7：App.tsx 状态提取下沉，消除 God Component
+### [x] 任务 7：App.tsx 状态提取下沉，消除 God Component
 
 - **模块：** `src/`
 - **代码位置：** `src/App.tsx`（7 个 Store 直接访问，~38 个 selector 调用）
@@ -206,6 +206,18 @@
   2. AppShell 改为直接使用 Store hooks，而非通过 props 接收 ~80 个属性
   3. App.tsx 仅保留初始化逻辑和全局事件监听
   4. 需与任务 6 协调，避免在迁移 useAppStore 的同时重构 App.tsx
+- **实际实现：**
+  - **App.tsx**：从 ~580 行缩减至 72 行，移除所有 Store selector、handler 定义和 prop 传递。仅保留初始化逻辑（`useAppInitialization`、`useDataLoader`）和全局副作用（主题应用、右键菜单拦截）
+  - **AppShell.tsx**：从纯展示组件（~80 个 props）改为自给自足组件（无 props），直接读取 Store hooks（`useLibraryStore`、`useContentDataStore`、`useUiPreferencesStore`、`useModalStore`、`useSelectionStore`、`useTemplateVariablesStore`、`useNotificationStore`、`useContentUiStore`），定义所有 handler（`handleSelectLibrary`、`handleSelectSearchResult`、`handleThemeChange`、`handleWindowBehaviorChange`、`handleLibraryContextMenu`、`handleGoHome`），调用所有业务 hooks（`useContentSearch`、`useQuickInsert`、`useComboInsert`、`useAiEngineConfig`、`useDesktopSettings`、`useLibraryRefresh`、`useUserGuidePreference`、`useQuickInsertKeyHandler`、`useWindowBehaviorSync`、`useInsertTimingLog`、`useTauriEventListener`、`useLibraryHandlers`）
+  - **AppShortcuts.tsx**：删除，其功能（`useEscKeyInterceptor` + `useGlobalAppShortcuts`）由 AppShell 直接调用
+  - **AppShortcuts.test.tsx**：删除，测试已无对应组件
+  - **App.escape.test.tsx**：完全重写，采用 `vi.hoisted()` + MockAppShell 模式，MockAppShell 通过 `getState()` 读取 persist stores（避免 fake timers 下 persist rehydration 导致的无限重渲染），通过 hooks 读取非 persist stores，直接实现键盘处理逻辑
+  - **App.swapMoveSound.test.tsx**：完全重写，采用 MockAppShell 模式，使用真实的 `useLibraryHandlers` hook 测试跨库移动音效
+  - 遇到的问题及解决方案：
+    - React.lazy import 顺序错误：`React.lazy(...)` 调用在 `import React` 之前，修复为 `import React, { Suspense, ... } from "react"`
+    - Zustand persist + fake timers 无限重渲染：真实 AppShell 读取 persist stores 时，fake timers 导致异步 rehydration 与 React 渲染循环冲突，解决方案为 MockAppShell 中 persist stores 使用 `getState()` 而非 hooks
+    - `vi.mock` 工厂中无法使用 `require()` 解析 ESM 模块：采用 `vi.hoisted()` 模式，在 hoisted 中创建 ref，在 mock 工厂中使用 ref，在模块级别赋值实际组件
+  - 全量测试通过：Frontend 2138 tests passed，Rust 381 tests passed
 
 ### [x] 任务 8：拆分 `mutations.rs` 为子模块
 

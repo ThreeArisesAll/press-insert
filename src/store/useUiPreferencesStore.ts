@@ -10,6 +10,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { shallow } from "zustand/shallow";
 import { invoke } from "@tauri-apps/api/core";
 import type { ThemeMode, WindowBehavior } from "../types";
 import type { SortMode, SortDirection } from "../utils/contentReorder";
@@ -165,12 +166,15 @@ export const useContentSortMode = () => useUiPreferencesStore((state) => state.c
 export const useContentSortDirection = () => useUiPreferencesStore((state) => state.contentSortDirection);
 
 export const useUIActions = () =>
-  useUiPreferencesStore((state) => ({
-    setTheme: state.setTheme,
-    setWindowBehavior: state.setWindowBehavior,
-    setAutoAppendComboSpace: state.setAutoAppendComboSpace,
-    setContentItemTooltipEnabled: state.setContentItemTooltipEnabled,
-    setSoundEnabled: state.setSoundEnabled,
-    setContentSortMode: state.setContentSortMode,
-    setContentSortDirection: state.setContentSortDirection,
-  }));
+  useUiPreferencesStore(
+    (state) => ({
+      setTheme: state.setTheme,
+      setWindowBehavior: state.setWindowBehavior,
+      setAutoAppendComboSpace: state.setAutoAppendComboSpace,
+      setContentItemTooltipEnabled: state.setContentItemTooltipEnabled,
+      setSoundEnabled: state.setSoundEnabled,
+      setContentSortMode: state.setContentSortMode,
+      setContentSortDirection: state.setContentSortDirection,
+    }),
+    shallow,
+  );
