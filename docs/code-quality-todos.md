@@ -36,7 +36,7 @@
 
 ---
 
-### [ ] 任务 3：为 insert_flow.rs 补充测试并拆分
+### [x] 任务 3：为 insert_flow.rs 补充测试并拆分
 
 **模块**：`src-tauri/src/shortcut/`
 
@@ -53,6 +53,18 @@
 4. `insert_flow.rs` 仅保留流程编排
 
 **工作量**：大 (3-4 天)
+
+**完成情况**（2026-06-07）：
+
+- 新增 `insert_step.rs` 独立模块，包含 `InsertStep` 枚举（Paste/Skip 两个变体）和 `plan_insert_sequence` 纯函数规划器
+- 新增 `focus_restore.rs` 独立模块，包含 `build_focus_restore_plan` 函数，按 InsertFlowKind/WindowBehaviorMode/has_file_payload 生成 FocusRestorePlan
+- `insert_flow.rs` 从 870 行精简为 ~550 行，仅保留流程编排：窗口过渡、焦点管理、粘贴序列执行
+- `mod.rs` 新增 `mod insert_step` 和 `mod focus_restore` 模块声明，移除已迁移的 24 个测试用例
+- 迁移 14 个 `plan_insert_sequence` 测试到 `insert_step.rs`：覆盖空输入、单文本、文本合并（含 auto_space）、text/image/text 混合、skip 不可用 media（image/video/audio）、flush 前 skip、尾部 flush、混合含 skip
+- 迁移 3 个 collapse_sequence_parts 测试到 `insert_step.rs`
+- 迁移 5 个 `build_focus_restore_plan` 测试到 `focus_restore.rs`：覆盖 Single/Combo/AlwaysOnTop/Minimize/Normal/File 组合
+- 全部 502 个 Rust 测试通过（459 lib + 8 main + 35 integration），零回归
+- `cargo check --lib` 0 错误 0 警告
 
 ---
 

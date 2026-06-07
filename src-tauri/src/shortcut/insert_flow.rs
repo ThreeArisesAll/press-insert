@@ -3,10 +3,9 @@
 //! end-to-end sequence.
 //!
 //! The pipeline:
-//! 1. [`plan_insert_sequence`] — pure planning: batch consecutive text parts,
-//!    skip unavailable media.
-//! 2. For each [`InsertStep`] in the plan: copy to clipboard, confirm it's
-//!    ready, paste, apply inter-part delay.
+//! 1. [`crate::shortcut::insert_step::plan_insert_sequence`] — pure planning.
+//! 2. For each [`crate::shortcut::insert_step::InsertStep`] in the plan: copy
+//!    to clipboard, confirm it's ready, paste, apply inter-part delay.
 //! 3. After the last part: restore focus to the previous foreground window.
 //!
 //! The public entry point is [`execute_insert_sequence`].
@@ -24,123 +23,14 @@ use crate::shortcut::foreground::{
 };
 use crate::shortcut::paste::{simulate_alt_tab_internal, simulate_paste_for_app};
 use crate::shortcut::types::{
-    detect_skippable_media_payload_error, format_insert_sequence_part_error,
-    get_insert_flow_thresholds, should_skip_insert_part_copy_error, ClipboardWriteMode,
-    FocusPreparationOptions, FocusRestorePlan, InsertFlowKind, InsertFlowThresholds, InsertPart,
-    INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
+    format_insert_sequence_part_error, get_insert_flow_thresholds,
+    ClipboardWriteMode, FocusPreparationOptions, FocusRestorePlan, InsertFlowKind,
+    InsertFlowThresholds, InsertPart, INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
 };
+use super::focus_restore::build_focus_restore_plan;
+use super::insert_step::{InsertStep, plan_insert_sequence};
 use tauri::{AppHandle, Manager};
 use crate::ErrorContext;
-
-// ---------------------------------------------------------------------------
-// Insert sequence planning (pure logic, no IO)
-// ---------------------------------------------------------------------------
-
-/// A single step in the planned insert sequence.
-///
-/// The planner batches consecutive text parts into a single [`InsertStep::Paste`]
-/// and replaces media parts whose payloads are unavailable with
-/// [`InsertStep::Skip`]. The executor iterates over these steps, applying
-/// inter-part delays between consecutive [`InsertStep::Paste`] steps.
-#[derive(Debug, PartialEq)]
-pub(crate) enum InsertStep {
-    /// Paste this part (may be a merged-text part or a media part).
-    Paste {
-        part: InsertPart,
-        /// 1-based index of the first original part this step covers.
-        part_index: usize,
-    },
-    /// Skip this part because its media payload is unavailable.
-    Skip {
-        /// 1-based index of the skipped part.
-        part_index: usize,
-    },
-}
-
-/// Pure-function planner for [`execute_insert_sequence`].
-///
-/// Walks `sequence_parts` and produces an ordered list of [`InsertStep`]
-/// values that describe what the executor should do:
-///
-/// - Consecutive `InsertPart::Text` parts are merged into a single
-///   `InsertStep::Paste` whose `part` is the joined text (via
-///   [`crate::pi_trigger::join_combo_text_parts`]).
-/// - Media parts whose payloads are unavailable (as determined by
-///   [`detect_skippable_media_payload_error`] and
-///   [`should_skip_insert_part_copy_error`]) become `InsertStep::Skip`.
-/// - All other parts become `InsertStep::Paste`.
-///
-/// This function has no side effects and is fully unit-testable.
-pub(crate) fn plan_insert_sequence(
-    sequence_parts: &[InsertPart],
-    auto_append_space: bool,
-) -> Vec<InsertStep> {
-    let mut steps: Vec<InsertStep> = Vec::new();
-    let mut pending_text_parts: Vec<String> = Vec::new();
-    let mut pending_text_start_index: Option<usize> = None;
-
-    let flush_pending_text = |steps: &mut Vec<InsertStep>,
-                              pending_text_parts: &mut Vec<String>,
-                              pending_text_start_index: &mut Option<usize>,
-                              auto_append_space: bool| {
-        if pending_text_parts.is_empty() {
-            return;
-        }
-        let flush_index = pending_text_start_index.unwrap_or(0);
-        let merged = crate::pi_trigger::join_combo_text_parts(pending_text_parts, auto_append_space);
-        steps.push(InsertStep::Paste {
-            part: InsertPart::Text(merged),
-            part_index: flush_index,
-        });
-        pending_text_parts.clear();
-        *pending_text_start_index = None;
-    };
-
-    for (index, part) in sequence_parts.iter().enumerate() {
-        let part_index = index + 1;
-
-        if let InsertPart::Text(text) = part {
-            if pending_text_start_index.is_none() {
-                pending_text_start_index = Some(part_index);
-            }
-            pending_text_parts.push(text.clone());
-            continue;
-        }
-
-        if let Some(error) = detect_skippable_media_payload_error(part) {
-            if should_skip_insert_part_copy_error(part, &error) {
-                flush_pending_text(
-                    &mut steps,
-                    &mut pending_text_parts,
-                    &mut pending_text_start_index,
-                    auto_append_space,
-                );
-                steps.push(InsertStep::Skip { part_index });
-                continue;
-            }
-        }
-
-        flush_pending_text(
-            &mut steps,
-            &mut pending_text_parts,
-            &mut pending_text_start_index,
-            auto_append_space,
-        );
-        steps.push(InsertStep::Paste {
-            part: part.clone(),
-            part_index,
-        });
-    }
-
-    flush_pending_text(
-        &mut steps,
-        &mut pending_text_parts,
-        &mut pending_text_start_index,
-        auto_append_space,
-    );
-
-    steps
-}
 
 // ---------------------------------------------------------------------------
 // Window transition helpers
@@ -432,49 +322,6 @@ fn resolve_insert_window_context(
         .ok_or("Main window not found")?;
 
     Ok((behavior_mode, window))
-}
-
-/// Determine the focus-restore plan based on insert flow kind, window behavior
-/// mode, and whether the payload includes a file.
-///
-/// - **Single insert**: no transition wait, no focus restore after transition,
-///   but optionally restores focus for file payloads.
-/// - **Combo + AlwaysOnTop**: waits after hiding, restores focus, waits for
-///   stabilization, then optionally restores focus for file payloads.
-/// - **Combo + other modes**: waits after transition without immediate focus
-///   restore, optionally restores focus for file payloads.
-pub(crate) fn build_focus_restore_plan(
-    flow_kind: InsertFlowKind,
-    behavior_mode: &crate::window::WindowBehaviorMode,
-    has_file_payload: bool,
-) -> FocusRestorePlan {
-    match flow_kind {
-        InsertFlowKind::Single => FocusRestorePlan {
-            transition_wait_ms: 0,
-            restore_focus_after_transition: false,
-            post_restore_wait_ms: 0,
-            restore_focus_for_file_payload: has_file_payload,
-        },
-        InsertFlowKind::Combo
-            if matches!(
-                behavior_mode,
-                crate::window::WindowBehaviorMode::AlwaysOnTop
-            ) =>
-        {
-            FocusRestorePlan {
-                transition_wait_ms: crate::shortcut::types::COMBO_AOT_HIDE_WAIT_MS,
-                restore_focus_after_transition: true,
-                post_restore_wait_ms: crate::shortcut::types::COMBO_FOCUS_STABILIZE_WAIT_MS,
-                restore_focus_for_file_payload: has_file_payload,
-            }
-        }
-        InsertFlowKind::Combo => FocusRestorePlan {
-            transition_wait_ms: crate::shortcut::types::COMBO_TRANSITION_WAIT_MS,
-            restore_focus_after_transition: false,
-            post_restore_wait_ms: 0,
-            restore_focus_for_file_payload: has_file_payload,
-        },
-    }
 }
 
 async fn wait_for_focus_stability(
