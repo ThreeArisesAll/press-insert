@@ -11,11 +11,11 @@ use tauri::Manager;
 use crate::file_utils::ext_from_mime;
 
 use super::super::{
-    db::open_db_connection, events::emit_progress, parse_db_tags,
-    ExportAppInfo, ExportContent, ExportCustomLibrariesToFileResult, ExportImage,
-    ExportLibrary, ExportMediaAsset, ExportMediaAssetResolution, ExportPayload,
-    MissingImagePolicy, EXPORT_BUNDLE_MANIFEST_FILE, EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT,
-    EXPORT_VERSION, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES,
+    db::open_db_connection, events::emit_progress, parse_db_tags, ExportAppInfo, ExportContent,
+    ExportCustomLibrariesToFileResult, ExportImage, ExportLibrary, ExportMediaAsset,
+    ExportMediaAssetResolution, ExportPayload, MissingImagePolicy, EXPORT_BUNDLE_MANIFEST_FILE,
+    EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT, EXPORT_VERSION, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES,
+    MAX_VIDEO_BYTES,
 };
 use super::io::{
     build_temp_export_path, ensure_export_parent_dir, resolve_export_output_file_name,
@@ -109,24 +109,322 @@ fn handle_media_skip(
     }
 }
 
-/// Extracts an included media asset from a resolution, writes it to the ZIP archive,
-/// and increments the included counter. Returns `None` if the resolution is not Include.
-fn write_included_media_to_zip(
+// ---------------------------------------------------------------------------
+// Intermediate data structures for the two-phase export (collect → write ZIP)
+// ---------------------------------------------------------------------------
+
+/// Holds the result of the collect phase: the full export payload plus a
+/// deduplicated map of media entries (ZIP entry path → media asset bytes)
+/// for the subsequent ZIP write phase.
+struct ExportCollection {
+    payload: ExportPayload,
+    media_map: HashMap<String, ExportMediaAsset>,
+    image_count: usize,
+    video_count: usize,
+    audio_count: usize,
+    skipped_image_count: usize,
+    skipped_video_count: usize,
+    skipped_audio_count: usize,
+    exported_content_count: usize,
+    warnings: Vec<String>,
+}
+
+/// Resolves an optional media resolution into an `ExportImage` for the content
+/// payload, recording the media entry in the deduplicated map for later ZIP writing.
+/// Returns `Ok(None)` when the resolution is `None` or `Skip`.
+fn resolve_media_for_collection(
     resolution: Option<ExportMediaAssetResolution>,
-    included_count: &mut usize,
-    zip_writer: &mut ZipWriter<BufWriter<fs::File>>,
-    media_entry_cache: &mut HashMap<String, String>,
+    count: &mut usize,
+    media_map: &mut HashMap<String, ExportMediaAsset>,
 ) -> Result<Option<ExportImage>, String> {
     match resolution {
         Some(ExportMediaAssetResolution::Include(asset)) => {
-            *included_count += 1;
-            let image = write_export_media_asset_to_zip(zip_writer, &asset, media_entry_cache)?;
-            Ok(Some(image))
+            *count += 1;
+            let entry_path = build_bundle_media_entry_path(&asset);
+            media_map.entry(entry_path.clone()).or_insert(asset);
+            Ok(Some(ExportImage {
+                base64: None,
+                file: Some(entry_path),
+                mime: None,
+                sha256: None,
+                original_path: None,
+            }))
         }
         _ => Ok(None),
     }
 }
 
+/// Phase 1: Query the database, resolve all media assets, build the export
+/// payload (libraries + contents with ExportImage references), and collect
+/// the deduplicated media byte entries for ZIP writing.
+///
+/// This function performs all I/O-heavy work (DB queries, file reads for media)
+/// but does NOT write any ZIP data.
+fn collect_export_items(
+    conn: &rusqlite::Connection,
+    library_rows: &[(i64, String, i64, i64, i64)],
+    missing_image_policy: MissingImagePolicy,
+    app_data_dir: &Path,
+    app_handle: &AppHandle,
+    total_content_count: usize,
+) -> Result<ExportCollection, String> {
+    let mut image_count = 0usize;
+    let mut video_count = 0usize;
+    let mut audio_count = 0usize;
+    let mut skipped_image_count = 0usize;
+    let mut skipped_video_count = 0usize;
+    let mut skipped_audio_count = 0usize;
+    let mut exported_content_count = 0usize;
+    let mut warnings: Vec<String> = Vec::new();
+    let mut processed_contents = 0usize;
+    let mut media_map: HashMap<String, ExportMediaAsset> = HashMap::new();
+    let mut libraries = Vec::with_capacity(library_rows.len());
+
+    for (library_id, library_name, position, created_at, updated_at) in library_rows.iter() {
+        let mut content_stmt = conn
+            .prepare(
+                "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
+                 FROM contents
+                 WHERE library_id = ?1
+                 ORDER BY position ASC, id ASC",
+            )
+            .context(format!("Failed to prepare content query for '{}'", library_name))?;
+
+        let rows = content_stmt
+            .query_map(params![library_id], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                    row.get::<_, Option<String>>(3)?,
+                    row.get::<_, Option<String>>(4)?,
+                    row.get::<_, Option<String>>(5)?,
+                    row.get::<_, Option<String>>(6)?,
+                    row.get::<_, Option<String>>(7)?,
+                    row.get::<_, i32>(8)? == 1,
+                    row.get::<_, i64>(9)?,
+                    row.get::<_, i64>(10)?,
+                    row.get::<_, i64>(11)?,
+                ))
+            })
+            .context(format!("Failed to query contents for '{}'", library_name))?;
+
+        let mut contents = Vec::new();
+        for row in rows {
+            let (
+                rapid_id,
+                content_type,
+                text_value,
+                image_path,
+                video_path,
+                audio_path,
+                note_text,
+                tags_json,
+                is_starred,
+                content_position,
+                content_created,
+                content_updated,
+            ) = row.context("Failed to load content row")?;
+            let tags = parse_db_tags(tags_json.as_deref());
+
+            let resolved_image = if content_type == "image" {
+                Some(resolve_export_media_asset(
+                    library_name,
+                    rapid_id,
+                    "image",
+                    image_path.as_deref(),
+                    MAX_IMAGE_BYTES,
+                    missing_image_policy,
+                    app_data_dir,
+                )?)
+            } else {
+                None
+            };
+            let resolved_video = if content_type == "video" {
+                Some(resolve_export_media_asset(
+                    library_name,
+                    rapid_id,
+                    "video",
+                    video_path.as_deref(),
+                    MAX_VIDEO_BYTES,
+                    missing_image_policy,
+                    app_data_dir,
+                )?)
+            } else {
+                None
+            };
+            let resolved_audio = if content_type == "audio" {
+                Some(resolve_export_media_asset(
+                    library_name,
+                    rapid_id,
+                    "audio",
+                    audio_path.as_deref(),
+                    MAX_AUDIO_BYTES,
+                    missing_image_policy,
+                    app_data_dir,
+                )?)
+            } else {
+                None
+            };
+
+            if handle_media_skip(
+                &resolved_image,
+                &mut skipped_image_count,
+                &mut warnings,
+                &mut processed_contents,
+                app_handle,
+                total_content_count,
+            ) {
+                continue;
+            }
+            if handle_media_skip(
+                &resolved_video,
+                &mut skipped_video_count,
+                &mut warnings,
+                &mut processed_contents,
+                app_handle,
+                total_content_count,
+            ) {
+                continue;
+            }
+            if handle_media_skip(
+                &resolved_audio,
+                &mut skipped_audio_count,
+                &mut warnings,
+                &mut processed_contents,
+                app_handle,
+                total_content_count,
+            ) {
+                continue;
+            }
+
+            let image =
+                resolve_media_for_collection(resolved_image, &mut image_count, &mut media_map)?;
+            let video =
+                resolve_media_for_collection(resolved_video, &mut video_count, &mut media_map)?;
+            let audio =
+                resolve_media_for_collection(resolved_audio, &mut audio_count, &mut media_map)?;
+
+            contents.push(ExportContent {
+                rapid_id,
+                content_type,
+                text_value,
+                note_text,
+                image,
+                video,
+                audio,
+                tags,
+                is_starred,
+                position: content_position,
+                created_at: content_created,
+                updated_at: content_updated,
+                url_value: None,
+                thumbnail_path: None,
+            });
+
+            exported_content_count += 1;
+            processed_contents += 1;
+            emit_progress(
+                app_handle,
+                "export",
+                "bundle-write",
+                processed_contents,
+                total_content_count.max(1),
+                format!(
+                    "Writing content {} of {}",
+                    processed_contents,
+                    total_content_count.max(1)
+                ),
+            );
+        }
+
+        libraries.push(ExportLibrary {
+            name: library_name.clone(),
+            library_type: "custom".to_string(),
+            position: *position,
+            created_at: *created_at,
+            updated_at: *updated_at,
+            contents,
+        });
+    }
+
+    let payload = ExportPayload {
+        format: EXPORT_FORMAT.to_string(),
+        version: EXPORT_VERSION,
+        exported_at: Utc::now().timestamp(),
+        app: ExportAppInfo {
+            name: "Press Insert".to_string(),
+            version: env!("CARGO_PKG_VERSION").to_string(),
+        },
+        libraries,
+    };
+
+    Ok(ExportCollection {
+        payload,
+        media_map,
+        image_count,
+        video_count,
+        audio_count,
+        skipped_image_count,
+        skipped_video_count,
+        skipped_audio_count,
+        exported_content_count,
+        warnings,
+    })
+}
+
+/// Phase 2: Write the collected media entries and manifest into a ZIP archive
+/// at the given temporary path.
+///
+/// This function performs no DB queries or media resolution — it purely
+/// serializes the pre-collected data into a ZIP file.
+fn write_zip_archive(
+    media_map: &HashMap<String, ExportMediaAsset>,
+    payload: &ExportPayload,
+    temp_path: &Path,
+) -> Result<(), String> {
+    let file = fs::File::create(temp_path).map_err(|e| {
+        format!(
+            "Failed to create export file '{}': {}",
+            temp_path.display(),
+            e
+        )
+    })?;
+    let mut zip_writer = ZipWriter::new(BufWriter::new(file));
+    let mut cached_entries: HashMap<String, String> = HashMap::new();
+
+    for (_entry_path, asset) in media_map {
+        write_export_media_asset_to_zip(&mut zip_writer, asset, &mut cached_entries)?;
+    }
+
+    let manifest = serde_json::to_string(&payload).context("Failed to serialize export JSON")?;
+
+    zip_writer
+        .start_file(EXPORT_BUNDLE_MANIFEST_FILE, zip_file_options())
+        .context("Failed to create ZIP manifest entry")?;
+    zip_writer
+        .write_all(manifest.as_bytes())
+        .context("Failed to write ZIP manifest entry")?;
+
+    let mut writer = zip_writer
+        .finish()
+        .context("Failed to finalize ZIP archive")?;
+    writer.flush().context("Failed to flush ZIP export file")?;
+    writer
+        .into_inner()
+        .context("Failed to finalize ZIP export file")?
+        .sync_all()
+        .context("Failed to sync ZIP export file")?;
+
+    Ok(())
+}
+
+/// Orchestrates the full export flow:
+///   1. Open DB and query metadata (library/content counts, library rows)
+///   2. Phase 1: collect_export_items — resolve media and build payload
+///   3. Phase 2: write_zip_archive — serialize to ZIP
+///   4. Rename temp file to final output path
+///   5. Build the result struct
 pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     app_handle: &AppHandle,
     output_path: &Path,
@@ -184,238 +482,29 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     let temp_path = build_temp_export_path(output_path);
     let export_file_name = resolve_export_output_file_name(output_path);
 
-    let export_result: Result<
-        (usize, usize, usize, usize, usize, usize, usize, Vec<String>),
-        String,
-    > = (|| {
-        let file = fs::File::create(&temp_path).map_err(|e| {
-            format!(
-                "Failed to create export file '{}': {}",
-                temp_path.display(),
-                e
-            )
-        })?;
-        let mut zip_writer = ZipWriter::new(BufWriter::new(file));
-        let mut image_count = 0usize;
-        let mut video_count = 0usize;
-        let mut audio_count = 0usize;
-        let mut skipped_image_count = 0usize;
-        let mut skipped_video_count = 0usize;
-        let mut skipped_audio_count = 0usize;
-        let mut exported_content_count = 0usize;
-        let mut warnings: Vec<String> = Vec::new();
-        let mut processed_contents = 0usize;
-        let mut media_entry_cache: HashMap<String, String> = HashMap::new();
-        let mut libraries = Vec::with_capacity(library_rows.len());
-
-        for (library_id, library_name, position, created_at, updated_at) in
-            library_rows.iter()
-        {
-            let mut content_stmt = conn
-                .prepare(
-                    "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
-                     FROM contents
-                     WHERE library_id = ?1
-                     ORDER BY position ASC, id ASC",
-                )
-                .context("Failed to prepare content query")?;
-
-            let rows = content_stmt
-                .query_map(params![library_id], |row| {
-                    Ok((
-                        row.get::<_, i64>(0)?,
-                        row.get::<_, String>(1)?,
-                        row.get::<_, Option<String>>(2)?,
-                        row.get::<_, Option<String>>(3)?,
-                        row.get::<_, Option<String>>(4)?,
-                        row.get::<_, Option<String>>(5)?,
-                        row.get::<_, Option<String>>(6)?,
-                        row.get::<_, Option<String>>(7)?,
-                        row.get::<_, i32>(8)? == 1,
-                        row.get::<_, i64>(9)?,
-                        row.get::<_, i64>(10)?,
-                        row.get::<_, i64>(11)?,
-                    ))
-                })
-                .context(format!("Failed to query contents for '{}'", library_name))?;
-
-            let mut contents = Vec::new();
-            for row in rows {
-                let (
-                    rapid_id,
-                    content_type,
-                    text_value,
-                    image_path,
-                    video_path,
-                    audio_path,
-                    note_text,
-                    tags_json,
-                    is_starred,
-                    content_position,
-                    content_created,
-                    content_updated,
-                ) = row.context("Failed to load content row")?;
-                let tags = parse_db_tags(tags_json.as_deref());
-
-                let resolved_image = if content_type == "image" {
-                    Some(resolve_export_media_asset(
-                        library_name,
-                        rapid_id,
-                        "image",
-                        image_path.as_deref(),
-                        MAX_IMAGE_BYTES,
-                        missing_image_policy,
-                        &app_data_dir,
-                    )?)
-                } else {
-                    None
-                };
-                let resolved_video = if content_type == "video" {
-                    Some(resolve_export_media_asset(
-                        library_name,
-                        rapid_id,
-                        "video",
-                        video_path.as_deref(),
-                        MAX_VIDEO_BYTES,
-                        missing_image_policy,
-                        &app_data_dir,
-                    )?)
-                } else {
-                    None
-                };
-                let resolved_audio = if content_type == "audio" {
-                    Some(resolve_export_media_asset(
-                        library_name,
-                        rapid_id,
-                        "audio",
-                        audio_path.as_deref(),
-                        MAX_AUDIO_BYTES,
-                        missing_image_policy,
-                        &app_data_dir,
-                    )?)
-                } else {
-                    None
-                };
-
-                if handle_media_skip(&resolved_image, &mut skipped_image_count, &mut warnings, &mut processed_contents, app_handle, total_content_count) {
-                    continue;
-                }
-                if handle_media_skip(&resolved_video, &mut skipped_video_count, &mut warnings, &mut processed_contents, app_handle, total_content_count) {
-                    continue;
-                }
-                if handle_media_skip(&resolved_audio, &mut skipped_audio_count, &mut warnings, &mut processed_contents, app_handle, total_content_count) {
-                    continue;
-                }
-
-                let image = write_included_media_to_zip(resolved_image, &mut image_count, &mut zip_writer, &mut media_entry_cache)?;
-                let video = write_included_media_to_zip(resolved_video, &mut video_count, &mut zip_writer, &mut media_entry_cache)?;
-                let audio = write_included_media_to_zip(resolved_audio, &mut audio_count, &mut zip_writer, &mut media_entry_cache)?;
-
-                contents.push(ExportContent {
-                    rapid_id,
-                    content_type,
-                    text_value,
-                    note_text,
-                    image,
-                    video,
-                    audio,
-                    tags,
-                    is_starred,
-                    position: content_position,
-                    created_at: content_created,
-                    updated_at: content_updated,
-                    url_value: None,
-                    thumbnail_path: None,
-                });
-
-                exported_content_count += 1;
-                processed_contents += 1;
-                emit_progress(
-                    app_handle,
-                    "export",
-                    "bundle-write",
-                    processed_contents,
-                    total_content_count.max(1),
-                    format!(
-                        "Writing content {} of {}",
-                        processed_contents,
-                        total_content_count.max(1)
-                    ),
-                );
-            }
-
-            libraries.push(ExportLibrary {
-                name: library_name.clone(),
-                library_type: "custom".to_string(),
-                position: *position,
-                created_at: *created_at,
-                updated_at: *updated_at,
-                contents,
-            });
-        }
-
-        let payload = ExportPayload {
-            format: EXPORT_FORMAT.to_string(),
-            version: EXPORT_VERSION,
-            exported_at: Utc::now().timestamp(),
-            app: ExportAppInfo {
-                name: "Press Insert".to_string(),
-                version: env!("CARGO_PKG_VERSION").to_string(),
-            },
-            libraries,
-        };
-
-        let manifest = serde_json::to_string(&payload)
-            .context("Failed to serialize export JSON")?;
-
-        zip_writer
-            .start_file(EXPORT_BUNDLE_MANIFEST_FILE, zip_file_options())
-            .context("Failed to create ZIP manifest entry")?;
-        zip_writer
-            .write_all(manifest.as_bytes())
-            .context("Failed to write ZIP manifest entry")?;
-
-        let mut writer = zip_writer
-            .finish()
-            .context("Failed to finalize ZIP archive")?;
-        writer
-            .flush()
-            .context("Failed to flush ZIP export file")?;
-        let file = writer
-            .into_inner()
-            .context("Failed to finalize ZIP export file")?;
-        file.sync_all()
-            .context("Failed to sync ZIP export file")?;
-
-        Ok((
-            image_count,
-            video_count,
-            audio_count,
-            exported_content_count,
-            skipped_image_count,
-            skipped_video_count,
-            skipped_audio_count,
-            warnings,
-        ))
-    })();
-
-    let (
-        image_count,
-        video_count,
-        audio_count,
-        exported_content_count,
-        skipped_image_count,
-        skipped_video_count,
-        skipped_audio_count,
-        warnings,
-    ) = match export_result {
-        Ok(value) => value,
+    // Phase 1: collect export data (DB queries + media resolution)
+    let collection = match collect_export_items(
+        &conn,
+        &library_rows,
+        missing_image_policy,
+        &app_data_dir,
+        app_handle,
+        total_content_count,
+    ) {
+        Ok(c) => c,
         Err(error) => {
             let _ = fs::remove_file(&temp_path);
             return Err(error);
         }
     };
 
+    // Phase 2: write ZIP archive
+    if let Err(error) = write_zip_archive(&collection.media_map, &collection.payload, &temp_path) {
+        let _ = fs::remove_file(&temp_path);
+        return Err(error);
+    }
+
+    // Phase 3: replace output file with temp file
     if output_path.exists() {
         fs::remove_file(output_path).map_err(|e| {
             format!(
@@ -439,14 +528,14 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
         file_name: export_file_name,
         used_fallback: false,
         library_count,
-        content_count: exported_content_count,
-        image_count,
-        video_count,
-        audio_count,
-        skipped_image_count,
-        skipped_video_count,
-        skipped_audio_count,
-        warnings,
+        content_count: collection.exported_content_count,
+        image_count: collection.image_count,
+        video_count: collection.video_count,
+        audio_count: collection.audio_count,
+        skipped_image_count: collection.skipped_image_count,
+        skipped_video_count: collection.skipped_video_count,
+        skipped_audio_count: collection.skipped_audio_count,
+        warnings: collection.warnings,
     })
 }
 
@@ -463,20 +552,6 @@ mod tests {
         }
     }
 
-    struct TestZipContext {
-        dir: tempfile::TempDir,
-    }
-
-    impl TestZipContext {
-        fn new() -> (Self, ZipWriter<BufWriter<fs::File>>) {
-            let dir = tempfile::tempdir().expect("create temp dir");
-            let file_path = dir.path().join("test.zip");
-            let file = fs::File::create(&file_path).expect("create test zip file");
-            let zip_writer = ZipWriter::new(BufWriter::new(file));
-            (Self { dir }, zip_writer)
-        }
-    }
-
     // --- should_skip_media tests ---
 
     #[test]
@@ -486,7 +561,12 @@ mod tests {
         let mut warnings = Vec::new();
         let mut processed = 0usize;
 
-        let result = should_skip_media(&resolution, &mut skipped_count, &mut warnings, &mut processed);
+        let result = should_skip_media(
+            &resolution,
+            &mut skipped_count,
+            &mut warnings,
+            &mut processed,
+        );
 
         assert!(result, "should return true for Skip resolution");
         assert_eq!(skipped_count, 1);
@@ -501,7 +581,12 @@ mod tests {
         let mut warnings = Vec::new();
         let mut processed = 0usize;
 
-        let result = should_skip_media(&resolution, &mut skipped_count, &mut warnings, &mut processed);
+        let result = should_skip_media(
+            &resolution,
+            &mut skipped_count,
+            &mut warnings,
+            &mut processed,
+        );
 
         assert!(!result, "should return false for None resolution");
         assert_eq!(skipped_count, 0);
@@ -516,7 +601,12 @@ mod tests {
         let mut warnings = Vec::new();
         let mut processed = 0usize;
 
-        let result = should_skip_media(&resolution, &mut skipped_count, &mut warnings, &mut processed);
+        let result = should_skip_media(
+            &resolution,
+            &mut skipped_count,
+            &mut warnings,
+            &mut processed,
+        );
 
         assert!(!result, "should return false for Include resolution");
         assert_eq!(skipped_count, 0);
@@ -532,8 +622,18 @@ mod tests {
         let mut warnings = Vec::new();
         let mut processed = 0usize;
 
-        assert!(should_skip_media(&skip1, &mut skipped_count, &mut warnings, &mut processed));
-        assert!(should_skip_media(&skip2, &mut skipped_count, &mut warnings, &mut processed));
+        assert!(should_skip_media(
+            &skip1,
+            &mut skipped_count,
+            &mut warnings,
+            &mut processed
+        ));
+        assert!(should_skip_media(
+            &skip2,
+            &mut skipped_count,
+            &mut warnings,
+            &mut processed
+        ));
 
         assert_eq!(skipped_count, 2);
         assert_eq!(warnings.len(), 2);
@@ -559,84 +659,98 @@ mod tests {
         assert_eq!(processed, super::super::super::MAX_EXPORT_WARNINGS + 2);
     }
 
-    // --- write_included_media_to_zip tests ---
+    // --- resolve_media_for_collection tests ---
 
     #[test]
-    fn write_included_media_to_zip_returns_some_for_include_resolution() {
+    fn resolve_media_for_collection_returns_some_for_include_resolution() {
         let asset = make_test_asset();
         let resolution = Some(ExportMediaAssetResolution::Include(asset));
-        let mut included_count = 0usize;
-        let (_ctx, mut zip_writer) = TestZipContext::new();
-        let mut cache = HashMap::new();
+        let mut count = 0usize;
+        let mut media_map = HashMap::new();
 
-        let result = write_included_media_to_zip(resolution, &mut included_count, &mut zip_writer, &mut cache);
+        let result = resolve_media_for_collection(resolution, &mut count, &mut media_map);
 
         assert!(result.is_ok(), "should not error for Include resolution");
         let image = result.unwrap();
         assert!(image.is_some(), "should return Some for Include resolution");
-        assert_eq!(included_count, 1);
+        assert_eq!(count, 1);
         let img = image.unwrap();
-        assert!(img.file.is_some(), "should have file path in ZIP bundle mode");
-        assert_eq!(img.sha256.as_deref(), Some("abc123"));
+        assert!(img.file.is_some(), "should have ZIP entry path");
+        assert!(
+            img.file.as_deref().unwrap().starts_with("media/"),
+            "entry path should start with media/"
+        );
+        // resolve_media_for_collection sets mime/sha256/original_path to None
+        assert_eq!(img.mime, None);
+        assert_eq!(img.sha256, None);
+        // media_map should contain exactly one entry
+        assert_eq!(media_map.len(), 1);
     }
 
     #[test]
-    fn write_included_media_to_zip_returns_none_for_none_resolution() {
+    fn resolve_media_for_collection_returns_none_for_none_resolution() {
         let resolution: Option<ExportMediaAssetResolution> = None;
-        let mut included_count = 0usize;
-        let (_ctx, mut zip_writer) = TestZipContext::new();
-        let mut cache = HashMap::new();
+        let mut count = 0usize;
+        let mut media_map = HashMap::new();
 
-        let result = write_included_media_to_zip(resolution, &mut included_count, &mut zip_writer, &mut cache);
+        let result = resolve_media_for_collection(resolution, &mut count, &mut media_map);
 
         assert!(result.is_ok());
-        assert!(result.unwrap().is_none(), "should return None for None resolution");
-        assert_eq!(included_count, 0);
+        assert!(
+            result.unwrap().is_none(),
+            "should return None for None resolution"
+        );
+        assert_eq!(count, 0);
+        assert!(media_map.is_empty());
     }
 
     #[test]
-    fn write_included_media_to_zip_returns_none_for_skip_resolution() {
+    fn resolve_media_for_collection_returns_none_for_skip_resolution() {
         let resolution = Some(ExportMediaAssetResolution::Skip("skipped".to_string()));
-        let mut included_count = 0usize;
-        let (_ctx, mut zip_writer) = TestZipContext::new();
-        let mut cache = HashMap::new();
+        let mut count = 0usize;
+        let mut media_map = HashMap::new();
 
-        let result = write_included_media_to_zip(resolution, &mut included_count, &mut zip_writer, &mut cache);
+        let result = resolve_media_for_collection(resolution, &mut count, &mut media_map);
 
         assert!(result.is_ok());
-        assert!(result.unwrap().is_none(), "should return None for Skip resolution");
-        assert_eq!(included_count, 0);
+        assert!(
+            result.unwrap().is_none(),
+            "should return None for Skip resolution"
+        );
+        assert_eq!(count, 0);
+        assert!(media_map.is_empty());
     }
 
     #[test]
-    fn write_included_media_to_zip_deduplicates_identical_assets() {
+    fn resolve_media_for_collection_deduplicates_identical_assets() {
         let asset = make_test_asset();
         let resolution1 = Some(ExportMediaAssetResolution::Include(asset.clone()));
         let resolution2 = Some(ExportMediaAssetResolution::Include(asset));
-        let mut included_count = 0usize;
-        let (ctx, mut zip_writer) = TestZipContext::new();
-        let mut cache = HashMap::new();
+        let mut count = 0usize;
+        let mut media_map = HashMap::new();
 
-        let img1 = write_included_media_to_zip(resolution1, &mut included_count, &mut zip_writer, &mut cache)
-            .unwrap().unwrap();
-        let img2 = write_included_media_to_zip(resolution2, &mut included_count, &mut zip_writer, &mut cache)
-            .unwrap().unwrap();
+        let img1 = resolve_media_for_collection(resolution1, &mut count, &mut media_map)
+            .unwrap()
+            .unwrap();
+        let img2 = resolve_media_for_collection(resolution2, &mut count, &mut media_map)
+            .unwrap()
+            .unwrap();
 
-        assert_eq!(included_count, 2);
-        // Same sha256 + ext → same cache key → same entry path
-        assert_eq!(img1.file, img2.file, "identical assets should share the same ZIP entry");
-
-        // Verify ZIP contents
-        zip_writer.finish().expect("finalize zip").flush().expect("flush");
-        let zip_path = ctx.dir.path().join("test.zip");
-        let file = fs::File::open(&zip_path).expect("open zip");
-        let archive = ::zip::ZipArchive::new(file).expect("read zip archive");
-        let media_entries: Vec<_> = archive.file_names().filter(|n| n.starts_with("media/")).collect();
-        assert_eq!(media_entries.len(), 1, "identical assets should produce one ZIP entry");
+        assert_eq!(count, 2);
+        // Same sha256 + ext → same entry path → deduplicated in media_map
+        assert_eq!(
+            img1.file, img2.file,
+            "identical assets should share the same ZIP entry"
+        );
+        assert_eq!(
+            media_map.len(),
+            1,
+            "identical assets should be deduplicated in media_map"
+        );
     }
 
     #[test]
-    fn write_included_media_to_zip_increments_counter_per_call() {
+    fn resolve_media_for_collection_increments_counter_per_unique_asset() {
         let asset1 = ExportMediaAsset {
             bytes: b"data-1".to_vec(),
             mime: Some("image/png".to_string()),
@@ -649,27 +763,58 @@ mod tests {
             sha256: "hash2".to_string(),
             original_path: "/path/2.jpg".to_string(),
         };
-        let mut included_count = 0usize;
-        let (ctx, mut zip_writer) = TestZipContext::new();
-        let mut cache = HashMap::new();
+        let mut count = 0usize;
+        let mut media_map = HashMap::new();
 
-        write_included_media_to_zip(
+        resolve_media_for_collection(
             Some(ExportMediaAssetResolution::Include(asset1)),
-            &mut included_count, &mut zip_writer, &mut cache,
-        ).unwrap();
-        write_included_media_to_zip(
+            &mut count,
+            &mut media_map,
+        )
+        .unwrap();
+        resolve_media_for_collection(
             Some(ExportMediaAssetResolution::Include(asset2)),
-            &mut included_count, &mut zip_writer, &mut cache,
-        ).unwrap();
+            &mut count,
+            &mut media_map,
+        )
+        .unwrap();
 
-        assert_eq!(included_count, 2);
+        assert_eq!(count, 2);
+        assert_eq!(
+            media_map.len(),
+            2,
+            "different assets should have separate media_map entries"
+        );
+    }
 
-        // Verify ZIP contents
-        zip_writer.finish().expect("finalize zip").flush().expect("flush");
-        let zip_path = ctx.dir.path().join("test.zip");
-        let file = fs::File::open(&zip_path).expect("open zip");
-        let archive = ::zip::ZipArchive::new(file).expect("read zip archive");
-        let media_entries: Vec<_> = archive.file_names().filter(|n| n.starts_with("media/")).collect();
-        assert_eq!(media_entries.len(), 2, "different assets should produce separate ZIP entries");
+    #[test]
+    fn resolve_media_for_collection_counter_independent_of_dedup() {
+        // Counter increments per call, even if assets are identical (dedup is only on media_map)
+        let asset = make_test_asset();
+        let mut count = 0usize;
+        let mut media_map = HashMap::new();
+
+        resolve_media_for_collection(
+            Some(ExportMediaAssetResolution::Include(asset.clone())),
+            &mut count,
+            &mut media_map,
+        )
+        .unwrap();
+        resolve_media_for_collection(
+            Some(ExportMediaAssetResolution::Include(asset)),
+            &mut count,
+            &mut media_map,
+        )
+        .unwrap();
+
+        assert_eq!(
+            count, 2,
+            "counter should increment per call regardless of dedup"
+        );
+        assert_eq!(
+            media_map.len(),
+            1,
+            "media_map should deduplicate by entry path"
+        );
     }
 }

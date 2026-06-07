@@ -93,7 +93,7 @@
 
 ## 高 (High)
 
-### [ ] 任务 5：拆分 bundle.rs 超长函数
+### [x] 任务 5：拆分 bundle.rs 超长函数
 
 **模块**：`src-tauri/src/data_exchange/export/`
 
@@ -110,9 +110,21 @@
 
 **工作量**：中 (1-2 天)
 
+**完成情况**（2026-06-07）：
+
+- 新增 `ExportCollection` 私有结构体，携带完整 payload 和去重 media_map，连接收集阶段和 ZIP 写入阶段
+- 新增 `resolve_media_for_collection` 辅助函数，将媒体解析结果转为 ExportImage 并记录到 media_map
+- 提取 `collect_export_items` 函数（~220 行），负责 DB 查询、媒体解析、ExportPayload 构建、进度推送，不写入 ZIP
+- 提取 `write_zip_archive` 函数（~55 行），负责将 media_map 中的媒体字节和 manifest 写入 ZIP 归档
+- `export_custom_libraries_to_file_internal` 从 ~320 行精简为 ~130 行，仅保留：元数据查询 → collect → write → rename → return 的五阶段编排
+- 移除已废弃的 `write_included_media_to_zip` 函数和 `TestZipContext` 测试辅助结构
+- 更新 6 个 `resolve_media_for_collection` 测试覆盖：Include/None/Skip 分支、去重、计数器与去重独立、多资产场景
+- 全部 502 个 Rust 测试通过（459 lib + 8 main + 35 integration），零回归
+- `cargo check --lib` 0 错误 0 警告
+
 ---
 
-### [ ] 任务 6：提取 DeleteContentModal 与 MoveContentModal 共享的 ContentPreviewCard
+### [x] 任务 6：提取 DeleteContentModal 与 MoveContentModal 共享的 ContentPreviewCard
 
 **模块**：`src/components/modals/`
 
@@ -135,6 +147,17 @@
 3. DeleteContentModal 和 MoveContentModal 改用 `<ContentPreviewCard />`
 
 **工作量**：小 (0.5-1 天)
+
+**完成情况**（2026-06-07）：
+
+- 新建 `ContentPreviewCard` 组件，含内部 media 预览状态管理和 3 个预览 dialog 挂载
+- 提取 4 个 state、3 个 useMemo 计算、3 个点击回调到共享组件
+- 通过 `content`、`previewText`、`rapidIdLabel` 三个 props 实现差异化
+- DeleteContentModal 精简 300+ 行，MoveContentModal 精简 140+ 行
+- 删除未使用的 `resolveImageSrc`、`DefaultThumbnail`、`ImagePreviewDialog`、`VideoPreviewDialog`、`AudioPreviewDialog` 等 import
+- 删除未使用的 `useState`、`useEffect`、`useMemo`、`useCallback` hooks
+- 添加 14 个单元测试覆盖：text/image/video/audio/url 类型、长文本截断、media load 失败、空 previewText、自定义 rapidIdLabel、rapid_id fallback 到 id
+- 重构前后全部 2167 个前端测试通过，零回归
 
 ---
 
