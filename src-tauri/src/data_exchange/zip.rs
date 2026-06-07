@@ -7,6 +7,7 @@ use super::{
     EXPORT_BUNDLE_MANIFEST_FILE, FALLBACK_ZIP_MEMORY_LIMIT_BYTES, MAX_IMPORT_SIZE,
     ZIP_MEMORY_LIMIT_RATIO_DENOMINATOR, ZIP_MEMORY_LIMIT_RATIO_NUMERATOR, ZIP_READ_CHUNK_BYTES,
 };
+use crate::ErrorContext;
 
 pub(super) fn looks_like_zip_payload(bytes: &[u8]) -> bool {
     matches!(
@@ -130,7 +131,7 @@ fn read_zip_entry_with_total_limit<R: Read>(
     loop {
         let read = reader
             .read(&mut chunk)
-            .map_err(|e| format!("Failed to read ZIP entry '{}': {}", entry_name, e))?;
+            .context(format!("Failed to read ZIP entry '{}'", entry_name))?;
         if read == 0 {
             break;
         }
@@ -155,7 +156,7 @@ pub(super) fn parse_zip_bundle_payload_with_limit(
     max_total_uncompressed: usize,
 ) -> Result<(String, HashMap<String, Vec<u8>>), String> {
     let cursor = Cursor::new(bytes);
-    let mut archive = ZipArchive::new(cursor).map_err(|e| format!("Invalid ZIP archive: {}", e))?;
+    let mut archive = ZipArchive::new(cursor).context("Invalid ZIP archive")?;
     let mut manifest_json: Option<String> = None;
     let mut assets: HashMap<String, Vec<u8>> = HashMap::new();
     let mut total_uncompressed = 0usize;
@@ -163,7 +164,7 @@ pub(super) fn parse_zip_bundle_payload_with_limit(
     for index in 0..archive.len() {
         let mut entry = archive
             .by_index(index)
-            .map_err(|e| format!("Failed to read ZIP entry {}: {}", index, e))?;
+            .context(format!("Failed to read ZIP entry {}", index))?;
         if entry.is_dir() {
             continue;
         }

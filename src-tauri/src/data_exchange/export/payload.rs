@@ -12,6 +12,7 @@ use super::media::{
     push_export_warning, resolve_export_audio_content, resolve_export_image_content,
     resolve_export_video_content,
 };
+use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn build_export_payload(
     app_handle: &AppHandle,
@@ -21,7 +22,7 @@ pub(in crate::data_exchange) fn build_export_payload(
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+        .context("Failed to get app data directory")?;
     let conn = open_db_connection(app_handle)?;
 
     let library_count: usize = conn
@@ -30,7 +31,7 @@ pub(in crate::data_exchange) fn build_export_payload(
             [],
             |row| row.get(0),
         )
-        .map_err(|e| format!("Failed to count custom libraries: {}", e))?;
+        .context("Failed to count custom libraries")?;
 
     let total_content_count: usize = conn
         .query_row(
@@ -41,7 +42,7 @@ pub(in crate::data_exchange) fn build_export_payload(
             [],
             |row| row.get(0),
         )
-        .map_err(|e| format!("Failed to count custom contents: {}", e))?;
+        .context("Failed to count custom contents")?;
 
     let mut library_stmt = conn
         .prepare(
@@ -50,7 +51,7 @@ pub(in crate::data_exchange) fn build_export_payload(
              WHERE library_type = 'custom'
              ORDER BY position ASC, id ASC",
         )
-        .map_err(|e| format!("Failed to prepare custom library query: {}", e))?;
+        .context("Failed to prepare custom library query")?;
 
     let library_rows = library_stmt
         .query_map([], |row| {
@@ -62,9 +63,9 @@ pub(in crate::data_exchange) fn build_export_payload(
                 row.get::<_, i64>(4)?,
             ))
         })
-        .map_err(|e| format!("Failed to query custom libraries: {}", e))?
+        .context("Failed to query custom libraries")?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| format!("Failed to load custom libraries: {}", e))?;
+        .context("Failed to load custom libraries")?;
 
     let mut libraries = Vec::with_capacity(library_rows.len());
     let mut image_count = 0usize;
@@ -85,7 +86,7 @@ pub(in crate::data_exchange) fn build_export_payload(
                  WHERE library_id = ?1
                  ORDER BY position ASC, id ASC",
             )
-            .map_err(|e| format!("Failed to prepare content query: {}", e))?;
+            .context("Failed to prepare content query")?;
 
         let rows = content_stmt
             .query_map(params![library_id], |row| {
@@ -106,9 +107,9 @@ pub(in crate::data_exchange) fn build_export_payload(
                     row.get::<_, Option<String>>(13)?,
                 ))
             })
-            .map_err(|e| format!("Failed to query contents for '{}': {}", library_name, e))?
+            .context(format!("Failed to query contents for '{}'", library_name))?
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| format!("Failed to load contents for '{}': {}", library_name, e))?;
+            .context(format!("Failed to load contents for '{}'", library_name))?;
 
         let mut contents = Vec::with_capacity(rows.len());
         for (
@@ -291,7 +292,7 @@ pub(in crate::data_exchange) fn build_export_payload(
     } else {
         serde_json::to_string(&payload)
     }
-    .map_err(|e| format!("Failed to serialize export JSON: {}", e))?;
+    .context("Failed to serialize export JSON")?;
 
     Ok(ExportCustomLibrariesJsonResult {
         json_data,

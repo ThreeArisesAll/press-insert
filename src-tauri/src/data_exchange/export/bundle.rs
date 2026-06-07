@@ -21,6 +21,7 @@ use super::io::{
     build_temp_export_path, ensure_export_parent_dir, resolve_export_output_file_name,
 };
 use super::media::{push_export_warning, resolve_export_media_asset};
+use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn build_bundle_media_entry_path(asset: &ExportMediaAsset) -> String {
     let ext = ext_from_mime(asset.mime.as_deref());
@@ -43,10 +44,10 @@ pub(in crate::data_exchange) fn write_export_media_asset_to_zip(
         let next_entry = build_bundle_media_entry_path(asset);
         zip_writer
             .start_file(next_entry.clone(), zip_file_options())
-            .map_err(|e| format!("Failed to create ZIP entry '{}': {}", next_entry, e))?;
+            .context(format!("Failed to create ZIP entry '{}'", next_entry))?;
         zip_writer
             .write_all(&asset.bytes)
-            .map_err(|e| format!("Failed to write ZIP entry '{}': {}", next_entry, e))?;
+            .context(format!("Failed to write ZIP entry '{}'", next_entry))?;
         cached_entries.insert(cache_key, next_entry.clone());
         next_entry
     };
@@ -134,7 +135,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+        .context("Failed to get app data directory")?;
     let conn = open_db_connection(app_handle)?;
 
     let library_count: usize = conn
@@ -143,7 +144,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
             [],
             |row| row.get(0),
         )
-        .map_err(|e| format!("Failed to count custom libraries: {}", e))?;
+        .context("Failed to count custom libraries")?;
 
     let total_content_count: usize = conn
         .query_row(
@@ -154,7 +155,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
             [],
             |row| row.get(0),
         )
-        .map_err(|e| format!("Failed to count custom contents: {}", e))?;
+        .context("Failed to count custom contents")?;
 
     let mut library_stmt = conn
         .prepare(
@@ -163,7 +164,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
              WHERE library_type = 'custom'
              ORDER BY position ASC, id ASC",
         )
-        .map_err(|e| format!("Failed to prepare custom library query: {}", e))?;
+        .context("Failed to prepare custom library query")?;
 
     let library_rows = library_stmt
         .query_map([], |row| {
@@ -175,9 +176,9 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
                 row.get::<_, i64>(4)?,
             ))
         })
-        .map_err(|e| format!("Failed to query custom libraries: {}", e))?
+        .context("Failed to query custom libraries")?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| format!("Failed to load custom libraries: {}", e))?;
+        .context("Failed to load custom libraries")?;
 
     ensure_export_parent_dir(output_path)?;
     let temp_path = build_temp_export_path(output_path);
@@ -217,7 +218,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
                      WHERE library_id = ?1
                      ORDER BY position ASC, id ASC",
                 )
-                .map_err(|e| format!("Failed to prepare content query: {}", e))?;
+                .context("Failed to prepare content query")?;
 
             let rows = content_stmt
                 .query_map(params![library_id], |row| {
@@ -236,7 +237,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
                         row.get::<_, i64>(11)?,
                     ))
                 })
-                .map_err(|e| format!("Failed to query contents for '{}': {}", library_name, e))?;
+                .context(format!("Failed to query contents for '{}'", library_name))?;
 
             let mut contents = Vec::new();
             for row in rows {
@@ -253,7 +254,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
                     content_position,
                     content_created,
                     content_updated,
-                ) = row.map_err(|e| format!("Failed to load content row: {}", e))?;
+                ) = row.context("Failed to load content row")?;
                 let tags = parse_db_tags(tags_json.as_deref());
 
                 let resolved_image = if content_type == "image" {
@@ -365,26 +366,26 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
         };
 
         let manifest = serde_json::to_string(&payload)
-            .map_err(|e| format!("Failed to serialize export JSON: {}", e))?;
+            .context("Failed to serialize export JSON")?;
 
         zip_writer
             .start_file(EXPORT_BUNDLE_MANIFEST_FILE, zip_file_options())
-            .map_err(|e| format!("Failed to create ZIP manifest entry: {}", e))?;
+            .context("Failed to create ZIP manifest entry")?;
         zip_writer
             .write_all(manifest.as_bytes())
-            .map_err(|e| format!("Failed to write ZIP manifest entry: {}", e))?;
+            .context("Failed to write ZIP manifest entry")?;
 
         let mut writer = zip_writer
             .finish()
-            .map_err(|e| format!("Failed to finalize ZIP archive: {}", e))?;
+            .context("Failed to finalize ZIP archive")?;
         writer
             .flush()
-            .map_err(|e| format!("Failed to flush ZIP export file: {}", e))?;
+            .context("Failed to flush ZIP export file")?;
         let file = writer
             .into_inner()
-            .map_err(|e| format!("Failed to finalize ZIP export file: {}", e))?;
+            .context("Failed to finalize ZIP export file")?;
         file.sync_all()
-            .map_err(|e| format!("Failed to sync ZIP export file: {}", e))?;
+            .context("Failed to sync ZIP export file")?;
 
         Ok((
             image_count,

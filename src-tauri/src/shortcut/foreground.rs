@@ -10,13 +10,14 @@
 
 use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
 use crate::shortcut::types::{FocusAnchorRect, APP_WINDOW_TITLE_SUBSTR};
+use crate::ErrorContext;
 
 #[cfg(windows)]
 fn parse_window_handle_to_hwnd(
     window_handle: &str,
 ) -> Result<windows::Win32::Foundation::HWND, String> {
     let hwnd_value = usize::from_str_radix(window_handle.trim_start_matches("0x"), 16)
-        .map_err(|e| format!("Failed to parse window handle: {}", e))?;
+        .context("Failed to parse window handle")?;
     Ok(windows::Win32::Foundation::HWND(hwnd_value as *mut _))
 }
 
@@ -147,7 +148,7 @@ pub(crate) fn update_previous_window_from_observed(
     let mut previous_window_guard = state
         .previous_window
         .lock()
-        .map_err(|e| format!("Failed to lock previous window: {}", e))?;
+        .context("Failed to lock previous window")?;
 
     if is_foreground_window_owned_by_app(&observed) {
         if let Some(existing) = previous_window_guard.clone() {
@@ -831,7 +832,7 @@ pub(crate) fn previous_window_snapshot(
     Ok(state
         .previous_window
         .lock()
-        .map_err(|e| format!("Failed to lock previous_window: {}", e))?
+        .context("Failed to lock previous_window")?
         .clone())
 }
 
@@ -839,7 +840,7 @@ pub(crate) fn ensure_focus_on_previous_window(state: &ShortcutGlobalState, log_p
     if let Ok(previous_window) = state
         .previous_window
         .lock()
-        .map_err(|e| format!("Failed to lock previous_window: {}", e))
+        .context("Failed to lock previous_window")
     {
         let previous_window = previous_window.clone();
         if let Some(prev_win) = previous_window {

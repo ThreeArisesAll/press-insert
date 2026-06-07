@@ -15,6 +15,7 @@ use crate::clipboard::content::{is_url_text, ClipboardContent};
 use crate::clipboard::image;
 use crate::clipboard::monitor::MonitorCadence;
 use crate::clipboard::persistence;
+use crate::ErrorContext;
 
 // ============================================================================
 // Clipboard Manager
@@ -48,7 +49,7 @@ impl ClipboardManager {
         let mut running = self
             .is_running
             .lock()
-            .map_err(|e| format!("Failed to acquire running lock: {}", e))?;
+            .context("Failed to acquire running lock")?;
         if *running {
             return Ok(());
         }
@@ -65,7 +66,7 @@ impl ClipboardManager {
         let mut running = self
             .is_running
             .lock()
-            .map_err(|e| format!("Failed to stop clipboard monitoring: {}", e))?;
+            .context("Failed to stop clipboard monitoring")?;
         *running = false;
         // Invalidate any in-flight worker to prevent stale worker overlap after quick restart.
         self.monitor_epoch.fetch_add(1, Ordering::SeqCst);

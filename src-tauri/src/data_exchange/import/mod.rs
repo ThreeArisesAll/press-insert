@@ -23,6 +23,7 @@ pub(in crate::data_exchange) use db_ops::*;
 pub(in crate::data_exchange) use media_fs::*;
 pub(in crate::data_exchange) use normalize::*;
 pub(in crate::data_exchange) use validate::*;
+use crate::ErrorContext;
 
 fn resolve_media_path_for_type(
     media: &NormalizedImage,
@@ -136,7 +137,7 @@ pub(in crate::data_exchange) fn run_import(
     let conn = open_db_connection(app_handle)?;
     let tx = conn
         .unchecked_transaction()
-        .map_err(|e| format!("Failed to start import transaction: {}", e))?;
+        .context("Failed to start import transaction")?;
 
     let mut counters = ImportCounters::default();
     let mut processed_contents = 0usize;
@@ -166,10 +167,10 @@ pub(in crate::data_exchange) fn run_import(
                 )",
                 [],
             )
-            .map_err(|e| format!("Failed to clear custom contents: {}", e))?;
+            .context("Failed to clear custom contents")?;
 
             tx.execute("DELETE FROM libraries WHERE library_type = 'custom'", [])
-                .map_err(|e| format!("Failed to clear custom libraries: {}", e))?;
+                .context("Failed to clear custom libraries")?;
         }
 
         let total_libraries = libraries.len().max(1);
@@ -216,7 +217,7 @@ pub(in crate::data_exchange) fn run_import(
                         |row| row.get(0),
                     )
                     .optional()
-                    .map_err(|e| format!("Failed to query custom library '{}': {}", library_name, e))?;
+                    .context(format!("Failed to query custom library '{}'", library_name))?;
 
                 if let Some(value) = existing_id {
                     value
@@ -227,14 +228,14 @@ pub(in crate::data_exchange) fn run_import(
                             [],
                             |row| row.get(0),
                         )
-                        .map_err(|e| format!("Failed to determine next library position: {}", e))?;
+                        .context("Failed to determine next library position")?;
 
                     tx.execute(
                         "INSERT INTO libraries (name, library_type, position, created_at, updated_at)
                          VALUES (?1, 'custom', ?2, ?3, ?4)",
                         params![library_name, next_position, now, now],
                     )
-                    .map_err(|e| format!("Failed to create custom library '{}': {}", library_name, e))?;
+                    .context(format!("Failed to create custom library '{}'", library_name))?;
 
                     tx.last_insert_rowid()
                 }
@@ -248,7 +249,7 @@ pub(in crate::data_exchange) fn run_import(
                     [],
                     |row| row.get(0),
                 )
-                .map_err(|e| format!("Failed to get next rapid_id: {}", e))?;
+                .context("Failed to get next rapid_id")?;
 
             let mut next_position: i64 = tx
                 .query_row(
@@ -256,7 +257,7 @@ pub(in crate::data_exchange) fn run_import(
                     params![library_id],
                     |row| row.get(0),
                 )
-                .map_err(|e| format!("Failed to get next content position: {}", e))?;
+                .context("Failed to get next content position")?;
 
             let mut fingerprints: HashMap<String, ExistingFingerprintRecord> = HashMap::new();
             if matches!(mode, ImportMode::Incremental) {
@@ -344,17 +345,15 @@ pub(in crate::data_exchange) fn run_import(
                                 } else {
                                     None
                                 },
-                                serde_json::to_string(&content.tags).map_err(|e| format!(
-                                    "Failed to serialize content tags: {}",
-                                    e
-                                ))?,
+                                serde_json::to_string(&content.tags)
+                                    .context("Failed to serialize content tags")?,
                                 fingerprint,
                                 if content.is_starred { 1 } else { 0 },
                                 now,
                                 existing.id,
                             ],
                         )
-                        .map_err(|e| format!("Failed to update existing content: {}", e))?;
+                        .context("Failed to update existing content")?;
 
                         counters.contents_updated += 1;
                     } else {
@@ -450,7 +449,7 @@ pub(in crate::data_exchange) fn run_import(
     }
 
     tx.commit()
-        .map_err(|e| format!("Failed to commit import transaction: {}", e))?;
+        .context("Failed to commit import transaction")?;
 
     let should_full_sweep = matches!(mode, ImportMode::Overwrite)
         || stale_image_candidates.len() > IMPORT_IMAGE_FULL_SWEEP_THRESHOLD;

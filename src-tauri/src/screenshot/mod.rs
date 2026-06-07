@@ -21,6 +21,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tokio::sync::{oneshot, Semaphore};
+use crate::ErrorContext;
 
 #[cfg(target_os = "macos")]
 mod macos_impl;
@@ -112,7 +113,7 @@ fn is_private_ip(ip: IpAddr) -> bool {
 /// DNS rebinding within the resolution window).
 async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
     let parsed =
-        tauri::Url::parse(url_str).map_err(|e| format!("Invalid URL '{}': {}", url_str, e))?;
+        tauri::Url::parse(url_str).context(format!("Invalid URL '{}'", url_str))?;
     let host = parsed
         .host_str()
         .ok_or_else(|| "URL has no host component".to_string())?;
@@ -220,13 +221,13 @@ pub async fn capture_page_screenshot(
     let _permit = screenshot_semaphore()
         .acquire()
         .await
-        .map_err(|e| format!("Failed to acquire screenshot semaphore: {}", e))?;
+        .context("Failed to acquire screenshot semaphore")?;
 
     let width = input.width.unwrap_or(SCREENSHOT_WIDTH);
     let height = input.height.unwrap_or(SCREENSHOT_HEIGHT);
 
     let webview_url = WebviewUrl::External(
-        tauri::Url::parse(&url).map_err(|e| format!("Invalid URL '{}': {}", url, e))?,
+        tauri::Url::parse(&url).context(format!("Invalid URL '{}'", url))?,
     );
 
     // SSRF mitigation: resolve the hostname and verify that none of the
@@ -243,7 +244,7 @@ pub async fn capture_page_screenshot(
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(URL_CHECK_TIMEOUT_SECS))
         .build()
-        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+        .context("Failed to create HTTP client")?;
 
     let head_result = client.head(&url).send().await;
     match &head_result {
@@ -400,7 +401,7 @@ pub async fn capture_page_screenshot(
             }
         })
         .build()
-        .map_err(|e| format!("Failed to create screenshot webview: {}", e))?;
+        .context("Failed to create screenshot webview")?;
 
     // RAII guard: destroys the webview window when this scope exits,
     // regardless of success, error, or timeout.
@@ -417,8 +418,8 @@ pub async fn capture_page_screenshot(
                 total_timeout_secs
             )
         })?
-        .map_err(|e| format!("Screenshot channel dropped: {}", e))?
-        .map_err(|e| format!("Screenshot failed: {}", e));
+        .context("Screenshot channel dropped")?
+        .context("Screenshot failed");
 
     let png_bytes = result?;
 

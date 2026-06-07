@@ -12,6 +12,7 @@ use tauri::image::Image;
 use tauri::menu::{MenuBuilder, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle};
+use crate::ErrorContext;
 
 // ============================================================================
 // Constants
@@ -76,11 +77,11 @@ pub fn init(app: &App) -> Result<(), String> {
 
     // Create menu items
     let show_item = MenuItem::with_id(app, MENU_ITEM_SHOW, "Show Window", true, None::<&str>)
-        .map_err(|e| format!("Failed to create show menu item: {}", e))?;
+        .context("Failed to create show menu item")?;
 
     let mode_normal_item =
         MenuItem::with_id(app, MENU_ITEM_MODE_NORMAL, "Normal", true, None::<&str>)
-            .map_err(|e| format!("Failed to create normal mode item: {}", e))?;
+            .context("Failed to create normal mode item")?;
 
     #[cfg(not(target_os = "macos"))]
     let mode_minimize_item = MenuItem::with_id(
@@ -90,7 +91,7 @@ pub fn init(app: &App) -> Result<(), String> {
         true,
         None::<&str>,
     )
-    .map_err(|e| format!("Failed to create minimize mode item: {}", e))?;
+    .context("Failed to create minimize mode item")?;
 
     let mode_always_on_top_item = MenuItem::with_id(
         app,
@@ -99,10 +100,10 @@ pub fn init(app: &App) -> Result<(), String> {
         true,
         None::<&str>,
     )
-    .map_err(|e| format!("Failed to create always on top mode item: {}", e))?;
+    .context("Failed to create always on top mode item")?;
 
     let quit_item = MenuItem::with_id(app, MENU_ITEM_QUIT, "Quit", true, None::<&str>)
-        .map_err(|e| format!("Failed to create quit menu item: {}", e))?;
+        .context("Failed to create quit menu item")?;
 
     // macOS: minimize-to-tray has no meaningful effect, so hide it from the menu
     #[cfg(target_os = "macos")]
@@ -114,7 +115,7 @@ pub fn init(app: &App) -> Result<(), String> {
         .separator()
         .item(&quit_item)
         .build()
-        .map_err(|e| format!("Failed to build menu: {}", e))?;
+        .context("Failed to build menu")?;
 
     #[cfg(not(target_os = "macos"))]
     let menu = MenuBuilder::new(app)
@@ -126,12 +127,12 @@ pub fn init(app: &App) -> Result<(), String> {
         .separator()
         .item(&quit_item)
         .build()
-        .map_err(|e| format!("Failed to build menu: {}", e))?;
+        .context("Failed to build menu")?;
 
     // Load the tray icon using include_bytes! for compile-time embedding
     let icon_bytes = include_bytes!("../icons/32x32.png");
     let icon = Image::from_bytes(icon_bytes)
-        .map_err(|e| format!("Failed to create icon from bytes: {}", e))?;
+        .context("Failed to create icon from bytes")?;
 
     // Get app_handle for menu event handler
     let app_handle = app.handle().clone();
@@ -144,7 +145,7 @@ pub fn init(app: &App) -> Result<(), String> {
         .on_menu_event(move |app, event| handle_menu_event(app, event, app_handle.clone()))
         .on_tray_icon_event(handle_tray_icon_event)
         .build(app)
-        .map_err(|e| format!("Failed to create tray icon: {}", e))?;
+        .context("Failed to create tray icon")?;
 
     Ok(())
 }

@@ -13,6 +13,7 @@ use super::super::{
     MIN_SUPPORTED_EXPORT_VERSION,
 };
 use super::decode::{decode_audio_payload, decode_image_payload, decode_video_payload};
+use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn detect_and_normalize_import_input(
     json_data: Option<&str>,
@@ -37,7 +38,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_import_input(
 
         let bytes = BASE64_ENGINE
             .decode(trimmed.as_bytes())
-            .map_err(|e| format!("Invalid import file base64 content: {}", e))?;
+            .context("Invalid import file base64 content")?;
 
         if looks_like_zip_payload(&bytes) {
             let (json_text, assets) = parse_zip_bundle_payload(&bytes)?;
@@ -70,7 +71,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
     }
 
     let value: Value = serde_json::from_str(json_data)
-        .map_err(|e| format!("Invalid JSON file. Parse error: {}", e))?;
+        .context("Invalid JSON file. Parse error")?;
     let object = value
         .as_object()
         .ok_or_else(|| "Invalid JSON format: expected top-level object".to_string())?;
@@ -87,7 +88,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
 
     if format == EXPORT_FORMAT {
         let parsed: ExportPayload = serde_json::from_value(value)
-            .map_err(|e| format!("Invalid {} payload: {}", EXPORT_FORMAT, e))?;
+            .context(format!("Invalid {} payload", EXPORT_FORMAT))?;
         if parsed.version < MIN_SUPPORTED_EXPORT_VERSION || parsed.version > EXPORT_VERSION {
             return Err(format!(
                 "Unsupported JSON version: {}. Supported versions are {}-{}",
@@ -236,7 +237,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
 
     if object.contains_key("libraries") {
         let parsed: LegacyPayload = serde_json::from_value(value)
-            .map_err(|e| format!("Unsupported legacy import structure: {}", e))?;
+            .context("Unsupported legacy import structure")?;
 
         let mut libraries = Vec::with_capacity(parsed.libraries.len());
         for (lib_idx, library) in parsed.libraries.into_iter().enumerate() {

@@ -23,6 +23,7 @@ use crate::database::{
     CreateContentInput, Database, SavePageThumbnailInput, UpdateContentThumbnailInput,
 };
 use crate::screenshot::{self, CapturePageScreenshotInput};
+use crate::ErrorContext;
 
 /// Maximum length of a single text entry. Uses the shared constant from database layer.
 const MAX_TEXT_LENGTH: usize = crate::database::MAX_TEXT_LENGTH;
@@ -53,7 +54,7 @@ pub fn build_clipboard_filename(extension: &str) -> String {
 pub fn ensure_media_dir(app_data_dir: &Path, sub_dir: &str) -> Result<PathBuf, String> {
     let dir = app_data_dir.join(sub_dir);
     fs::create_dir_all(&dir)
-        .map_err(|e| format!("Failed to create media directory {}: {}", sub_dir, e))?;
+        .context(format!("Failed to create media directory {}", sub_dir))?;
     Ok(dir)
 }
 
@@ -69,7 +70,7 @@ fn get_clipboard_library_id(db: &Database) -> Result<i64, String> {
 
     let libraries = db
         .get_libraries()
-        .map_err(|e| format!("Failed to get libraries: {}", e))?;
+        .context("Failed to get libraries")?;
 
     if let Some(lib) = libraries
         .iter()
@@ -87,13 +88,13 @@ fn get_clipboard_library_id(db: &Database) -> Result<i64, String> {
 
     let library = db
         .create_library(input)
-        .map_err(|e| format!("Failed to create clipboard library: {}", e))?;
+        .context("Failed to create clipboard library")?;
 
     db.update_library_position(crate::database::UpdateLibraryPositionInput {
         id: library.id,
         position: 0,
     })
-    .map_err(|e| format!("Failed to update library position: {}", e))?;
+    .context("Failed to update library position")?;
 
     let _ = CLIPBOARD_LIBRARY_ID.set(library.id);
     Ok(library.id)
@@ -113,7 +114,7 @@ pub fn save_content_static(
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+        .context("Failed to get app data directory")?;
     let saved_library_id = crate::database::with_database(app_handle, |db| {
         let lib_id = get_clipboard_library_id(db)?;
 
@@ -124,7 +125,7 @@ pub fn save_content_static(
                 }
                 let text = crate::database::truncate_at_char_boundary(text, MAX_TEXT_LENGTH);
                 db.create_text_content_replacing_duplicates(lib_id, &text, &app_data_dir)
-                    .map_err(|e| format!("Failed to save deduplicated clipboard text: {}", e))?;
+                    .context("Failed to save deduplicated clipboard text")?;
                 crate::database::enforce_library_item_limit_with_cleanup(
                     db,
                     lib_id,
@@ -137,7 +138,7 @@ pub fn save_content_static(
                 let url = crate::database::truncate_at_char_boundary(url, MAX_TEXT_LENGTH);
                 let _content = db
                     .create_url_content_replacing_duplicates(lib_id, &url, &app_data_dir)
-                    .map_err(|e| format!("Failed to save deduplicated clipboard URL: {}", e))?;
+                    .context("Failed to save deduplicated clipboard URL")?;
                 crate::database::enforce_library_item_limit_with_cleanup(
                     db,
                     lib_id,
@@ -164,7 +165,7 @@ pub fn save_content_static(
                 let filename = build_clipboard_filename("png");
                 let file_path = images_dir.join(&filename);
 
-                fs::write(&file_path, data).map_err(|e| format!("Failed to write image: {}", e))?;
+                fs::write(&file_path, data).context("Failed to write image")?;
 
                 (
                     CONTENT_TYPE_IMAGE.to_string(),
@@ -182,7 +183,7 @@ pub fn save_content_static(
                 let filename = build_clipboard_filename(extension);
                 let file_path = videos_dir.join(&filename);
 
-                fs::write(&file_path, data).map_err(|e| format!("Failed to write video: {}", e))?;
+                fs::write(&file_path, data).context("Failed to write video")?;
 
                 (
                     CONTENT_TYPE_VIDEO.to_string(),
@@ -200,7 +201,7 @@ pub fn save_content_static(
                 let filename = build_clipboard_filename(extension);
                 let file_path = audios_dir.join(&filename);
 
-                fs::write(&file_path, data).map_err(|e| format!("Failed to write audio: {}", e))?;
+                fs::write(&file_path, data).context("Failed to write audio")?;
 
                 (
                     CONTENT_TYPE_AUDIO.to_string(),
@@ -215,7 +216,7 @@ pub fn save_content_static(
                 let filename = build_clipboard_filename("gif");
                 let file_path = images_dir.join(&filename);
 
-                fs::write(&file_path, data).map_err(|e| format!("Failed to write GIF: {}", e))?;
+                fs::write(&file_path, data).context("Failed to write GIF")?;
 
                 (
                     CONTENT_TYPE_IMAGE.to_string(),

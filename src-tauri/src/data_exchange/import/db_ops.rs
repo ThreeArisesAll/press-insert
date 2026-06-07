@@ -8,6 +8,7 @@ use super::super::{
     InsertContentRowMeta, NormalizedContent, MISSING_AUDIO_SENTINEL, MISSING_IMAGE_SENTINEL,
     MISSING_VIDEO_SENTINEL,
 };
+use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedContent) -> String {
     let tags_part = content.tags.join(",");
@@ -71,7 +72,7 @@ pub(in crate::data_exchange) fn insert_content_row(
     paths: ContentMediaPaths,
 ) -> Result<(), String> {
     let tags_json = serde_json::to_string(&content.tags)
-        .map_err(|e| format!("Failed to serialize content tags: {}", e))?;
+        .context("Failed to serialize content tags")?;
     tx.execute(
         "INSERT INTO contents (
             rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, content_fingerprint,
@@ -124,7 +125,7 @@ pub(in crate::data_exchange) fn insert_content_row(
             },
         ],
     )
-    .map_err(|e| format!("Failed to insert imported content: {}", e))?;
+    .context("Failed to insert imported content")?;
 
     Ok(())
 }
@@ -140,7 +141,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
              FROM contents
              WHERE library_id = ?1",
         )
-        .map_err(|e| format!("Failed to prepare existing content query: {}", e))?;
+        .context("Failed to prepare existing content query")?;
 
     let rows = stmt
         .query_map(params![library_id], |row| {
@@ -157,9 +158,9 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                 row.get::<_, Option<String>>(9)?,
             ))
         })
-        .map_err(|e| format!("Failed to query existing contents: {}", e))?
+        .context("Failed to query existing contents")?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| format!("Failed to load existing contents: {}", e))?;
+        .context("Failed to load existing contents")?;
 
     let mut fingerprints = std::collections::HashMap::new();
     for (
@@ -176,7 +177,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
     ) in rows
     {
         let ct = ContentType::from_str(&content_type)
-            .map_err(|e| format!("Invalid content_type in database: {}", e))?;
+            .context("Invalid content_type in database")?;
         let fingerprint = if let Some(value) = content_fingerprint {
             let trimmed = value.trim();
             if trimmed.is_empty() {
@@ -198,7 +199,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                     "UPDATE contents SET content_fingerprint = ?1 WHERE id = ?2",
                     params![computed, id],
                 )
-                .map_err(|e| format!("Failed to persist missing content fingerprint: {}", e))?;
+                .context("Failed to persist missing content fingerprint")?;
                 computed
             } else {
                 trimmed.to_string()
@@ -222,7 +223,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                 "UPDATE contents SET content_fingerprint = ?1 WHERE id = ?2",
                 params![computed, id],
             )
-            .map_err(|e| format!("Failed to persist content fingerprint: {}", e))?;
+            .context("Failed to persist content fingerprint")?;
             computed
         };
         fingerprints

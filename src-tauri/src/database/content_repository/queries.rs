@@ -5,6 +5,7 @@
 
 use crate::database::*;
 use super::CONTENT_SELECT_COLUMNS;
+use crate::ErrorContext;
 
 fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
     Ok(Content {
@@ -188,7 +189,7 @@ pub fn find_url_content(
 ) -> Result<Option<Content>, String> {
     crate::database::with_database(app_handle, |db| {
         db.find_url_content(library_id, url_value)
-            .map_err(|e| format!("Failed to find URL content: {}", e))
+            .context("Failed to find URL content")
     })
 }
 

@@ -5,6 +5,7 @@
 
 use crate::database::*;
 use std::path::PathBuf;
+use crate::ErrorContext;
 
 pub(super) fn insert_non_empty_path(set: &mut HashSet<String>, path: &Option<String>) {
     if let Some(p) = path {
@@ -31,7 +32,7 @@ pub(super) fn validate_media_path(path: &str, app_data_dir: &Path) -> Result<Str
     }
 
     let canonical_path =
-        fs::canonicalize(path).map_err(|e| format!("Failed to resolve media path: {}", e))?;
+        fs::canonicalize(path).context("Failed to resolve media path")?;
     let canonical_app_data =
         fs::canonicalize(app_data_dir).unwrap_or_else(|_| app_data_dir.to_path_buf());
 
@@ -528,7 +529,7 @@ impl Database {
         // 3. Ensure the media directory exists
         let media_dir = app_data_dir.join(dir_name);
         fs::create_dir_all(&media_dir)
-            .map_err(|e| format!("Failed to create {} directory: {}", dir_name, e))?;
+            .context(format!("Failed to create {} directory", dir_name))?;
 
         // 4. Generate filenames (temp + final)
         let extension = extension_fn(file_name);
@@ -572,7 +573,7 @@ impl Database {
             // 6a. Read old content to get the current media path
             let old_content = self
                 .get_content(content_id)
-                .map_err(|e| format!("Failed to read content {}: {}", content_id, e))?;
+                .context(format!("Failed to read content {}", content_id))?;
 
             let old_path: Option<String> = match media_type {
                 "image" => old_content.image_path.clone(),
@@ -597,7 +598,7 @@ impl Database {
                          WHERE id = ?3",
                             params![final_path_str, now, content_id],
                         )
-                        .map_err(|e| format!("Failed to update content image_path: {}", e))?;
+                        .context("Failed to update content image_path")?;
                 }
                 "video" => {
                     self.conn
@@ -609,7 +610,7 @@ impl Database {
                          WHERE id = ?3",
                             params![final_path_str, now, content_id],
                         )
-                        .map_err(|e| format!("Failed to update content video_path: {}", e))?;
+                        .context("Failed to update content video_path")?;
                 }
                 "audio" => {
                     self.conn
@@ -621,7 +622,7 @@ impl Database {
                          WHERE id = ?3",
                             params![final_path_str, now, content_id],
                         )
-                        .map_err(|e| format!("Failed to update content audio_path: {}", e))?;
+                        .context("Failed to update content audio_path")?;
                 }
                 "thumbnail" => {
                     self.conn
@@ -633,7 +634,7 @@ impl Database {
                          WHERE id = ?3",
                             params![final_path_str, now, content_id],
                         )
-                        .map_err(|e| format!("Failed to update content thumbnail_path: {}", e))?;
+                        .context("Failed to update content thumbnail_path")?;
                 }
                 _ => unreachable!(),
             }
@@ -670,7 +671,7 @@ impl Database {
             // 6e. Commit the transaction
             self.conn
                 .execute_batch("COMMIT")
-                .map_err(|e| format!("Failed to commit transaction: {}", e))?;
+                .context("Failed to commit transaction")?;
 
             Ok(final_path_str)
         })();

@@ -1,0 +1,413 @@
+# 代码质量改进与重构待办清单
+
+> 基于 2026-06-07 代码库深度分析报告生成，按优先级排序。
+
+---
+
+## 严重 (Critical)
+
+### [ ] 任务 1：拆分 AiActions/index.tsx 巨型组件
+
+**模块**：`src/components/AiActions/`
+
+**代码位置**：[src/components/AiActions/index.tsx](file:///Users/threeaa/Dev/press-insert/src/components/AiActions/index.tsx)
+
+**问题描述**：
+该文件 918 行，包含 27 个 useState/useEffect，估计圈复杂度 30+。AI 参数面板、触发逻辑、结果渲染、错误处理全部堆在一个组件中，状态管理异常复杂，任何改动都容易引入回归。是前端代码库中复杂度最高的单一文件。
+
+**方案**：
+
+1. 提取 `AiParamsPanel` 子组件 -- AI 参数配置表单 (provider 选择、model、prompt 等)
+2. 提取 `AiResultRenderer` 子组件 -- AI 生成结果的展示与交互
+3. 提取 `useAiActions` hook -- 将 27 个 state 中的执行逻辑拆分为独立 hook
+4. 提取 `AiActionTrigger` 子组件 -- 触发按钮与快捷键绑定
+
+**工作量**：大 (3-5 天)
+
+---
+
+### [ ] 任务 2：拆分 Rust license.rs 许可证验证模块
+
+**模块**：`src-tauri/src/`
+
+**代码位置**：[src-tauri/src/license.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/license.rs)
+
+**问题描述**：
+929 行，圈复杂度估计 25+。包含离线验证、在线验证、密钥状态机、设备绑定等多条验证路径，且是安全关键路径。超长函数 + 多重分支 + 正则解析混合在一起，修改验证逻辑风险极高。
+
+**方案**：
+
+1. 提取 `offline_verifier.rs` -- 离线签名验证逻辑
+2. 提取 `online_verifier.rs` -- 在线 API 验证逻辑
+3. 提取 `key_state_machine.rs` -- 许可密钥生命周期状态机
+4. `license.rs` 仅保留顶层编排与 Tauri 命令注册
+
+**工作量**：中 (1-2 天)
+
+---
+
+### [ ] 任务 3：为 insert_flow.rs 补充测试并拆分
+
+**模块**：`src-tauri/src/shortcut/`
+
+**代码位置**：[src-tauri/src/shortcut/insert_flow.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/shortcut/insert_flow.rs)
+
+**问题描述**：
+870 行，圈复杂度 20+，是核心插入流程的编排器。包含 FocusRestorePlan、InsertStep 等多个状态机分支，且 **完全没有测试覆盖**。这是快捷键插入功能的核心路径，任何回归都会直接影响用户的日常操作体验。
+
+**方案**：
+
+1. 先补充单元测试，覆盖主要分支（单内容插入、combo 插入、焦点恢复）
+2. 将 `FocusRestorePlan` 相关逻辑提取为独立模块 `focus_restore.rs`
+3. 将 `InsertStep` 状态机提取为独立枚举模块
+4. `insert_flow.rs` 仅保留流程编排
+
+**工作量**：大 (3-4 天)
+
+---
+
+### [ ] 任务 4：为 data_exchange 模块补充测试
+
+**模块**：`src-tauri/src/data_exchange/`
+
+**代码位置**：
+
+- [src-tauri/src/data_exchange/export/](file:///Users/threeaa/Dev/press-insert/src-tauri/src/data_exchange/export/) (6 文件)
+- [src-tauri/src/data_exchange/import/](file:///Users/threeaa/Dev/press-insert/src-tauri/src/data_exchange/import/) (6 文件)
+- [src-tauri/src/data_exchange/](file:///Users/threeaa/Dev/press-insert/src-tauri/src/data_exchange/) 顶层文件 (9 文件)
+
+**问题描述**：
+21 个源文件中仅 2 个有测试（`tests.rs` 和 `export/bundle.rs`），覆盖率 9.5%。导入导出是数据完整性的关键路径，其核心逻辑（ZIP 打包、媒体序列化、JSON 序列化、指纹校验、导入验证）均无专门测试。
+
+**方案**：
+
+1. 为 `import/validate.rs` 补充校验逻辑的单元测试 (最重要)
+2. 为 `import/normalize.rs` 补充数据规范化测试
+3. 为 `export/media.rs` 补充媒体导出路径解析测试
+4. 为 `export/fingerprint.rs` 补充指纹计算测试
+5. 为 `export/bundle.rs` 已有的 `export_custom_libraries_to_file_internal` 补充更多边界场景
+
+**工作量**：大 (3-5 天)
+
+---
+
+## 高 (High)
+
+### [ ] 任务 5：拆分 bundle.rs 超长函数
+
+**模块**：`src-tauri/src/data_exchange/export/`
+
+**代码位置**：[src-tauri/src/data_exchange/export/bundle.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/data_exchange/export/bundle.rs)
+
+**问题描述**：
+`export_custom_libraries_to_file_internal` 函数约 320 行，圈复杂度 18+。深层嵌套结构：闭包内 for + for + 3 路 if + match 错误处理，是 Rust 端圈复杂度最高的单一函数。
+
+**方案**：
+
+1. 提取 `collect_export_items` -- 收集所有待导出的库/内容/媒体文件清单
+2. 提取 `write_zip_archive` -- ZIP 文件写入逻辑
+3. `export_custom_libraries_to_file_internal` 仅保留流程编排
+
+**工作量**：中 (1-2 天)
+
+---
+
+### [ ] 任务 6：提取 DeleteContentModal 与 MoveContentModal 共享的 ContentPreviewCard
+
+**模块**：`src/components/modals/`
+
+**代码位置**：
+
+- [src/components/modals/DeleteContentModal.tsx](file:///Users/threeaa/Dev/press-insert/src/components/modals/DeleteContentModal.tsx)
+- [src/components/modals/MoveContentModal.tsx](file:///Users/threeaa/Dev/press-insert/src/components/modals/MoveContentModal.tsx)
+
+**问题描述**：
+两个 modal 中存在约 130 行完全相同的代码：4 个共用 state、3 个 media 预览回调、6 层条件渲染的内容预览 JSX、底部 info 区域。任何内容预览逻辑的修改都需要在两个文件中同步调整。
+
+**方案**：
+
+1. 新建 `src/components/modals/shared/ContentPreviewCard.tsx`
+2. 将以下内容移入新组件：
+   - 4 个 media 预览相关的 state (`isImagePreviewOpen`、`isVideoPreviewOpen`、`isAudioPreviewOpen`、`mediaLoadFailed`)
+   - `handleOpenImagePreview`、`handleOpenVideoPreview`、`handleOpenAudioPreview` 回调
+   - 6 层条件渲染的 content preview JSX
+   - 底部 truncated text + Rapid ID 显示区域
+3. DeleteContentModal 和 MoveContentModal 改用 `<ContentPreviewCard />`
+
+**工作量**：小 (0.5-1 天)
+
+---
+
+### [x] 任务 7：统一 Rust 错误上下文处理
+
+**模块**：全局 `src-tauri/src/`
+
+**代码位置**：分布在全项目 27 个文件、179 处
+
+**问题描述**：
+所有 `.map_err(|e| format!("Failed to xxx: {}", e))` 的重复模式散落在整个 Rust 后端中，包括 [clipboard_ops.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/shortcut/clipboard_ops.rs) (12 处)、[bundle.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/data_exchange/export/bundle.rs) (18 处)、[media.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/database/content_repository/media.rs) (8 处) 等。
+
+**方案**：
+
+1. 定义 `ErrorContext` trait：
+
+```rust
+pub(crate) trait ErrorContext<T> {
+    fn context(self, message: impl std::fmt::Display) -> Result<T, String>;
+}
+impl<T, E: std::fmt::Display> ErrorContext<T> for Result<T, E> {
+    fn context(self, message: impl std::fmt::Display) -> Result<T, String> {
+        self.map_err(|e| format!("{}: {}", message, e))
+    }
+}
+```
+
+2. 全局替换 179 处 `.map_err(|e| format!(...))` 为 `.context(...)`
+
+**完成情况**（2026-06-07）：
+
+- 在 `src-tauri/src/lib.rs` 中定义 `ErrorContext` trait（`pub(crate)`），支持静态字符串和动态 `format!()` 消息
+- 全局替换 179 处 `.map_err(|e| format!("...: {}", e))` 为 `.context("...")`（含 4 处带动态参数的复杂模式）
+- 已预编译 179 处替换后的模式，清除所有 `cargo check --lib` 警告（0 错误 0 警告）
+- 已添加 6 个单元测试覆盖：Ok 透传、Err 加前缀、动态 format! 消息、链式调用、String 错误类型、整数错误类型
+- 全部 458 个 Rust 测试通过（含新增 6 个）
+- 不影响前端构建或测试
+
+**工作量**：小（已完成）
+
+---
+
+### [ ] 任务 8：拆分 ContentPreview.tsx
+
+**模块**：`src/components/ContentList/`
+
+**代码位置**：[src/components/ContentList/ContentPreview.tsx](file:///Users/threeaa/Dev/press-insert/src/components/ContentList/ContentPreview.tsx)
+
+**问题描述**：
+707 行，23 个 hooks (useState/useEffect)，是内容预览的核心组件。根据内容类型 (image/video/audio/text/link) 需要渲染完全不同的预览界面，所有逻辑挤在一个文件中。
+
+**方案**：
+
+1. 提取 `ImagePreview.tsx` -- 图片预览 (包含缩放、全屏)
+2. 提取 `VideoPreview.tsx` -- 视频预览
+3. 提取 `AudioPreview.tsx` -- 音频预览
+4. 提取 `TextPreview.tsx` -- 文本/链接预览
+5. `ContentPreview.tsx` 仅保留类型分发逻辑
+
+**工作量**：中 (1-2 天)
+
+---
+
+### [ ] 任务 9：为 shortcut 模块核心文件补充测试
+
+**模块**：`src-tauri/src/shortcut/`
+
+**代码位置**：
+
+- [src-tauri/src/shortcut/commands.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/shortcut/commands.rs) (726 行)
+- [src-tauri/src/shortcut/foreground.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/shortcut/foreground.rs)
+- [src-tauri/src/shortcut/paste.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/shortcut/paste.rs)
+
+**问题描述**：
+shortcut 模块 7 个文件仅 `mod.rs` 有测试 (14.3% 覆盖率)，但 `commands.rs` 726 行是快捷键命令注册中心，`foreground.rs` 和 `paste.rs` 是核心粘贴逻辑，均缺失测试。
+
+**方案**：
+
+1. 为 `commands.rs` 中的 `copy_and_paste_content` (~170 行) 和 `combo_perform_insert` (~90 行) 补充单元测试
+2. 为 `paste.rs` 补充粘贴策略测试
+3. 为 `foreground.rs` 补充前台应用检测测试
+
+**工作量**：中 (1-2 天)
+
+---
+
+### [ ] 任务 10：拆分 EditContentModal.tsx
+
+**模块**：`src/components/modals/`
+
+**代码位置**：[src/components/modals/EditContentModal.tsx](file:///Users/threeaa/Dev/press-insert/src/components/modals/EditContentModal.tsx)
+
+**问题描述**：
+827 行，9 个 hooks，2 个 switch 语句。编辑不同类型内容 (text/image/video/audio/link) 的表单字段差异大，所有字段的渲染和验证逻辑挤在同一文件中。
+
+**方案**：
+
+1. 提取 `useEditContentForm` hook -- 表单状态管理与提交逻辑
+2. 按内容类型拆分子表单组件 (`TextContentForm`、`MediaContentForm` 等)
+3. 复用 `contentInputBuilder` (已提取的共享逻辑) 减少重复
+
+**工作量**：中 (1-2 天)
+
+---
+
+## 中 (Medium)
+
+### [ ] 任务 11：宏化 Tauri 命令转发样板
+
+**模块**：`src-tauri/src/database/`
+
+**代码位置**：[src-tauri/src/database/commands.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/database/commands.rs)
+
+**问题描述**：
+30+ 个 `#[tauri::command]` 函数都是相同的薄转发模式：接收 `AppHandle`，调用对应的 repository 方法，返回 `Result<T, String>`。每个函数 3 行样板代码，维护成本低但阅读时会干扰对核心逻辑的关注。
+
+**方案**：
+定义声明宏来消除样板：
+
+```rust
+macro_rules! db_command {
+    ($name:ident, $input:ty, $output:ty, $repo_fn:path) => {
+        #[tauri::command]
+        pub async fn $name(app_handle: AppHandle, input: $input) -> Result<$output, String> {
+            $repo_fn(app_handle, input).await
+        }
+    };
+}
+```
+
+**工作量**：小 (0.5-1 天)
+
+---
+
+### [ ] 任务 12：降低 useComboStore 内部耦合度
+
+**模块**：`src/store/`
+
+**代码位置**：[src/store/useComboStore.ts](file:///Users/threeaa/Dev/press-insert/src/store/useComboStore.ts)
+
+**问题描述**：
+单个 store 文件 import 了 7 个外部模块（1 api + 5 utils + 1 store），同时承担状态管理和组装/执行逻辑，职责混杂。
+
+**方案**：
+
+1. 将执行逻辑 (`executeContentInsert`、`executeOrderedContentInsert` 相关调用) 移入 `useComboInsert.ts` hook
+2. `useComboStore` 仅保留 combo 状态 (序列、位置、模式) 的读写
+3. 评估是否需要进一步拆分为 `useComboStateStore` + `useComboSequenceStore`
+
+**工作量**：小 (0.5-1 天)
+
+---
+
+### [ ] 任务 13：拆分 AppShell.tsx 的初始化逻辑
+
+**模块**：`src/`
+
+**代码位置**：[src/AppShell.tsx](file:///Users/threeaa/Dev/press-insert/src/AppShell.tsx)
+
+**问题描述**：
+722 行，import 约 35 个模块，集成了数据加载、快捷键注册、窗口行为同步、modal 管理、许可检查等所有初始化逻辑。作为顶层集成组件角色合理，但体量过大难以一眼看清初始化流程。
+
+**方案**：
+
+1. 提取 `<AppInitializer>` Provider -- 封装 `useDataLoader`、`useLicenseLifecycle`、`useWindowBehaviorSync` 等初始化 hooks
+2. 提取 `<ShortcutProvider>` -- 封装 `useGlobalAppShortcuts`、`useQuickInsertKeyHandler`
+3. 提取 `<ModalManager>` -- 封装 13 个 lazy modal 的挂载管理
+4. `AppShell.tsx` 仅保留布局结构
+
+**工作量**：中 (1-2 天)
+
+---
+
+### [ ] 任务 14：按领域拆分 api/tauri.ts
+
+**模块**：`src/api/`
+
+**代码位置**：[src/api/tauri.ts](file:///Users/threeaa/Dev/press-insert/src/api/tauri.ts)
+
+**问题描述**：
+所有 `invoke()` 调用集中在一个文件中，41+ 处被引用。当后端命令签名变更时，需在一个大文件中定位修改。无子领域划分，不利于按功能模块独立维护。
+
+**方案**：
+
+1. 拆分为 `api/libraries.ts` -- `createLibrary`、`getLibraries`、`deleteLibrary` 等
+2. 拆分为 `api/contents.ts` -- `createContent`、`getContents`、`updateContent`、`deleteContent` 等
+3. 拆分为 `api/settings.ts` -- `getSetting`、`setSetting` 等
+4. 拆分为 `api/ai.ts` -- AI 相关 API
+5. `api/index.ts` 汇总导出 (保持向后兼容)
+
+**工作量**：中 (1 天)
+
+---
+
+### [ ] 任务 15：提取 TagsInput 与 NoteInput 共用基组件
+
+**模块**：`src/components/modals/shared/`
+
+**代码位置**：
+
+- [src/components/modals/shared/TagsInput.tsx](file:///Users/threeaa/Dev/press-insert/src/components/modals/shared/TagsInput.tsx)
+- [src/components/modals/shared/NoteInput.tsx](file:///Users/threeaa/Dev/press-insert/src/components/modals/shared/NoteInput.tsx)
+
+**问题描述**：
+两个组件的 JSX 结构高度相似：label + input + warning 文本的三段式布局几乎完全相同，唯一的差异是 NoteInput 多了 `blurOnEnter` 键盘处理和 `maxLength` 属性。
+
+**方案**：
+
+1. 提取 `LabeledInput` 基组件，接收 `label`、`warning`、`className`、`children` props
+2. TagsInput 和 NoteInput 基于 `LabeledInput` 构建，仅实现各自的差异逻辑
+3. 同时将重复的 `INPUT_BASE_CLASS` className 字符串定义为共享常量
+
+**工作量**：小 (0.5 天)
+
+---
+
+### [ ] 任务 16：为缺失 JSDoc 的 26 个前端组件补充文档
+
+**模块**：`src/components/`
+
+**代码位置**（部分关键文件）：
+
+- [src/components/modals/CreateContentModal.tsx](file:///Users/threeaa/Dev/press-insert/src/components/modals/CreateContentModal.tsx)
+- [src/components/modals/EditContentModal.tsx](file:///Users/threeaa/Dev/press-insert/src/components/modals/EditContentModal.tsx)
+- [src/components/AiActions/index.tsx](file:///Users/threeaa/Dev/press-insert/src/components/AiActions/index.tsx)
+- [src/components/modals/MoveContentModal.tsx](file:///Users/threeaa/Dev/press-insert/src/components/modals/MoveContentModal.tsx)
+- [src/components/ContentList/ContentPreview.tsx](file:///Users/threeaa/Dev/press-insert/src/components/ContentList/ContentPreview.tsx)
+- [src/components/ContentList/ContentItemContextMenu.tsx](file:///Users/threeaa/Dev/press-insert/src/components/ContentList/ContentItemContextMenu.tsx)
+- [src/components/modals/LibraryImportExportWizardModal.tsx](file:///Users/threeaa/Dev/press-insert/src/components/modals/LibraryImportExportWizardModal.tsx)
+
+**问题描述**：
+61 个 .tsx 组件文件中 26 个缺少 JSDoc，覆盖率为 57%. 对于关键的大型组件 (modal、内容列表子组件等)，缺少文档说明其职责、props 和依赖关系，依赖代码本身去理解意图。
+
+**方案**：
+为每个缺失的组件文件添加顶层的 `/** */` JSDoc 模块注释，包含组件用途、主要 props 列表和使用场景。优先处理上述 7 个关键文件。
+
+**工作量**：小 (0.5-1 天)
+
+---
+
+## 低 (Low) -- 持续改进
+
+### [ ] 任务 17：全局提升 Rust 测试覆盖率至 50%+
+
+**模块**：`src-tauri/src/` 全局
+
+**当前状态**：22.2% (20/90 文件有测试)
+
+**方案**：按照 Phase 3-4 的计划，逐步为 `database` (8.7%)、`data_exchange` (9.5%)、`shortcut` (14.3%)、`ai_engine` (20%) 模块补充测试。此项为长期目标，无需一次完成。
+
+---
+
+### [ ] 任务 18：为 data_exchange 和顶层无文档 Rust 文件补充模块文档
+
+**代码位置**：
+
+- `src-tauri/src/data_exchange/export/io.rs`、`zip.rs`、`media.rs`、`payload.rs`
+- `src-tauri/src/data_exchange/import/` 所有 6 个文件
+- `src-tauri/src/autostart.rs`、`secure_storage.rs`、`trackpad_gesture.rs`
+
+**方案**：为每个模块添加 `//!` 模块级文档，说明模块职责和主要公开 API。为公开函数添加 `///` 文档注释。
+
+**工作量**：小 (0.5 天)
+
+---
+
+## 已完成的重构 (参考)
+
+以下工作已在本次分析前完成，记录于此作为技术背景：
+
+- `useContentListActions.ts` (原 851 行) → 拆分为 5 个独立 hooks (useStarActions、useSwapActions、useKeyboardNavigation、useMiddleClickInsert)
+- `ContentItemBody.tsx` (原 1433 行) → 拆分为 RapidIdInlineEditor、ContentItemContextMenu、ContentPreview
+- `database.rs` (原 3814 行) → 拆分为 8 个子模块
+- `data_exchange.rs` (原 1670 行) → 拆分为 6 个子模块
+- CreateContentModal 和 EditContentModal 的共享逻辑 → 提取到 useContentForm / contentInputBuilder
+- Rust 模块级文档 → 已补充 46 个文件的 `//!` 文档

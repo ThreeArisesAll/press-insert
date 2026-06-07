@@ -9,14 +9,15 @@
 //! watcher while the app owns the clipboard during an insert.
 
 use crate::shortcut::types::{ClipboardWriteMode, InsertPart};
+use crate::ErrorContext;
 
 pub fn copy_to_clipboard_internal(text: &str) -> Result<(), String> {
     let mut clipboard =
-        arboard::Clipboard::new().map_err(|e| format!("Failed to access clipboard: {}", e))?;
+        arboard::Clipboard::new().context("Failed to access clipboard")?;
 
     clipboard
         .set_text(text)
-        .map_err(|e| format!("Failed to set clipboard text: {}", e))?;
+        .context("Failed to set clipboard text")?;
 
     Ok(())
 }
@@ -46,9 +47,9 @@ pub(crate) fn copy_image_to_clipboard_with_mode(
 
     let image_result = (|| -> Result<(), String> {
         let image = image::ImageReader::open(path)
-            .map_err(|e| format!("Failed to open image file: {}", e))?
+            .context("Failed to open image file")?
             .decode()
-            .map_err(|e| format!("Failed to decode image file: {}", e))?;
+            .context("Failed to decode image file")?;
 
         let width = image.width();
         let height = image.height();
@@ -58,14 +59,14 @@ pub(crate) fn copy_image_to_clipboard_with_mode(
 
         let rgba = image.to_rgba8();
         let mut clipboard =
-            arboard::Clipboard::new().map_err(|e| format!("Failed to access clipboard: {}", e))?;
+            arboard::Clipboard::new().context("Failed to access clipboard")?;
         clipboard
             .set_image(arboard::ImageData {
                 width: width as usize,
                 height: height as usize,
                 bytes: Cow::Owned(rgba.into_raw()),
             })
-            .map_err(|e| format!("Failed to set clipboard image: {}", e))?;
+            .context("Failed to set clipboard image")?;
         Ok(())
     })();
 
@@ -159,7 +160,7 @@ fn canonicalize_clipboard_file_path(file_path: &str) -> Result<std::path::PathBu
         return Err(format!("File not found: {}", file_path));
     }
 
-    std::fs::canonicalize(source_path).map_err(|e| format!("Failed to resolve file path: {}", e))
+    std::fs::canonicalize(source_path).context("Failed to resolve file path")
 }
 
 #[cfg(not(windows))]
@@ -169,11 +170,11 @@ fn copy_file_path_to_file_list_clipboard_arboard(
     let file_list = [canonical_path];
 
     let mut clipboard =
-        arboard::Clipboard::new().map_err(|e| format!("Failed to access clipboard: {}", e))?;
+        arboard::Clipboard::new().context("Failed to access clipboard")?;
     clipboard
         .set()
         .file_list(&file_list)
-        .map_err(|e| format!("Failed to set file-list clipboard data: {}", e))
+        .context("Failed to set file-list clipboard data")
 }
 
 #[cfg(target_os = "macos")]
@@ -228,15 +229,15 @@ pub(crate) fn copy_file_path_to_file_list_clipboard_windows(file_path: &str) -> 
     }
 
     let canonical_path = std::fs::canonicalize(source_path)
-        .map_err(|e| format!("Failed to resolve file path: {}", e))?;
+        .context("Failed to resolve file path")?;
     let canonical = canonical_path.to_string_lossy().to_string();
     let file_list = [canonical.as_str()];
 
     let _clipboard = clipboard_win::Clipboard::new_attempts(10)
-        .map_err(|e| format!("Failed to open Windows clipboard: {}", e))?;
+        .context("Failed to open Windows clipboard")?;
 
     clipboard_win::raw::set_file_list_with(&file_list, clipboard_win::options::DoClear)
-        .map_err(|e| format!("Failed to set CF_HDROP clipboard data: {}", e))?;
+        .context("Failed to set CF_HDROP clipboard data")?;
 
     Ok(())
 }

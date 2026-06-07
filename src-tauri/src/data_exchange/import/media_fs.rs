@@ -10,6 +10,7 @@ use crate::file_utils::{ext_from_mime, normalize_path_key};
 use super::super::{
     FileHashCache, NormalizedImage, ALLOWED_RESTORE_MEDIA_DIR_NAMES, IMPORTED_MEDIA_DIR_NAME,
 };
+use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn cleanup_written_files(paths: &[PathBuf]) {
     for path in paths {
@@ -23,7 +24,7 @@ pub(in crate::data_exchange) fn resolve_import_image_dir(
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|e| format!("Failed to resolve app data directory: {}", e))?;
+        .context("Failed to resolve app data directory")?;
     Ok(app_data_dir.join(IMPORTED_MEDIA_DIR_NAME))
 }
 
@@ -32,7 +33,7 @@ pub(in crate::data_exchange) fn ensure_import_image_dir(
 ) -> Result<PathBuf, String> {
     let image_dir = resolve_import_image_dir(app_handle)?;
     fs::create_dir_all(&image_dir)
-        .map_err(|e| format!("Failed to create import image directory: {}", e))?;
+        .context("Failed to create import image directory")?;
     Ok(image_dir)
 }
 
@@ -92,7 +93,7 @@ pub(in crate::data_exchange) fn collect_referenced_image_paths(
              FROM contents
              WHERE image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL",
         )
-        .map_err(|e| format!("Failed to prepare image path query: {}", e))?;
+        .context("Failed to prepare image path query")?;
     let rows = stmt
         .query_map([], |row| {
             Ok((
@@ -101,12 +102,12 @@ pub(in crate::data_exchange) fn collect_referenced_image_paths(
                 row.get::<_, Option<String>>(2)?,
             ))
         })
-        .map_err(|e| format!("Failed to query image paths: {}", e))?;
+        .context("Failed to query image paths")?;
 
     let mut referenced = HashSet::new();
     for row in rows {
         let (image_path, video_path, audio_path) =
-            row.map_err(|e| format!("Failed to read image path row: {}", e))?;
+            row.context("Failed to read image path row")?;
         if let Some(path) = image_path {
             referenced.insert(normalize_path_key(Path::new(&path)));
         }
@@ -132,7 +133,7 @@ pub(in crate::data_exchange) fn collect_custom_library_image_paths(
              WHERE l.library_type = 'custom'
                AND (c.image_path IS NOT NULL OR c.video_path IS NOT NULL OR c.audio_path IS NOT NULL)",
         )
-        .map_err(|e| format!("Failed to prepare custom image path query: {}", e))?;
+        .context("Failed to prepare custom image path query")?;
     let rows = stmt
         .query_map([], |row| {
             Ok((
@@ -141,12 +142,12 @@ pub(in crate::data_exchange) fn collect_custom_library_image_paths(
                 row.get::<_, Option<String>>(2)?,
             ))
         })
-        .map_err(|e| format!("Failed to query custom image paths: {}", e))?;
+        .context("Failed to query custom image paths")?;
 
     let mut paths = HashSet::new();
     for row in rows {
         let (image_path, video_path, audio_path) =
-            row.map_err(|e| format!("Failed to read custom image path row: {}", e))?;
+            row.context("Failed to read custom image path row")?;
         if let Some(path) = image_path {
             paths.insert(path);
         }
@@ -170,10 +171,10 @@ pub(in crate::data_exchange) fn remove_unreferenced_files(
     }
 
     let entries = fs::read_dir(image_dir)
-        .map_err(|e| format!("Failed to read import image directory: {}", e))?;
+        .context("Failed to read import image directory")?;
     for entry in entries {
         let entry =
-            entry.map_err(|e| format!("Failed to enumerate import image directory: {}", e))?;
+            entry.context("Failed to enumerate import image directory")?;
         let path = entry.path();
         if !path.is_file() {
             continue;

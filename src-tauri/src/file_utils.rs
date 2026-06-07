@@ -7,6 +7,7 @@ use image::{imageops, GenericImageView, ImageReader};
 use std::fs;
 use std::io::Cursor;
 use std::path::Path;
+use crate::ErrorContext;
 
 // ============================================================================
 // Image Extension Handling
@@ -633,11 +634,11 @@ pub fn compress_and_resize_image(
 ) -> Result<Vec<u8>, String> {
     let reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
-        .map_err(|e| format!("Failed to detect image format: {}", e))?;
+        .context("Failed to detect image format")?;
 
     let img = reader
         .decode()
-        .map_err(|e| format!("Failed to decode image: {}", e))?;
+        .context("Failed to decode image")?;
 
     let (original_width, original_height) = img.dimensions();
 
@@ -652,7 +653,7 @@ pub fn compress_and_resize_image(
     let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut cursor, quality);
     resized_img
         .write_with_encoder(encoder)
-        .map_err(|e| format!("Failed to write compressed image: {}", e))?;
+        .context("Failed to write compressed image")?;
 
     Ok(buffer)
 }
@@ -668,11 +669,11 @@ pub fn compress_and_resize_image(
 pub fn compress_png(bytes: &[u8], _quality: u8) -> Result<Vec<u8>, String> {
     let reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
-        .map_err(|e| format!("Failed to detect image format: {}", e))?;
+        .context("Failed to detect image format")?;
 
     let img = reader
         .decode()
-        .map_err(|e| format!("Failed to decode image: {}", e))?;
+        .context("Failed to decode image")?;
 
     let mut buffer = Vec::new();
     let mut cursor = Cursor::new(&mut buffer);
@@ -684,7 +685,7 @@ pub fn compress_png(bytes: &[u8], _quality: u8) -> Result<Vec<u8>, String> {
     );
 
     img.write_with_encoder(encoder)
-        .map_err(|e| format!("Failed to write compressed PNG: {}", e))?;
+        .context("Failed to write compressed PNG")?;
 
     Ok(buffer)
 }

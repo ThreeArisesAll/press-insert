@@ -4,6 +4,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow};
 
 use crate::insert_session::{end_main_window_input_flow, ShortcutGlobalState};
+use crate::ErrorContext;
 
 // ============================================================================
 // Data Models
@@ -391,7 +392,7 @@ pub fn get_stored_window_behavior(app_handle: &AppHandle) -> Result<WindowBehavi
     let mode = state
         .behavior_mode
         .lock()
-        .map_err(|e| format!("Failed to lock window state: {}", e))?;
+        .context("Failed to lock window state")?;
     Ok(mode.clone())
 }
 
@@ -405,7 +406,7 @@ pub fn set_window_behavior_mode(
         let mut current_mode = state
             .behavior_mode
             .lock()
-            .map_err(|e| format!("Failed to lock window state: {}", e))?;
+            .context("Failed to lock window state")?;
         *current_mode = mode.clone();
     }
 
@@ -538,7 +539,7 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
         let mut current_mode = state
             .behavior_mode
             .lock()
-            .map_err(|e| format!("Failed to lock window state: {}", e))?;
+            .context("Failed to lock window state")?;
         *current_mode = saved_mode.clone();
     }
 

@@ -26,6 +26,8 @@ pub use manager::ClipboardManager;
 
 use std::sync::OnceLock;
 use tauri::AppHandle;
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+use crate::ErrorContext;
 
 // Global clipboard manager instance
 static CLIPBOARD_MANAGER: OnceLock<ClipboardManager> = OnceLock::new();
@@ -116,9 +118,9 @@ pub async fn get_clipboard_text() -> Result<String, String> {
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let mut ctx =
-            arboard::Clipboard::new().map_err(|e| format!("Clipboard read failed: {}", e))?;
+            arboard::Clipboard::new().context("Clipboard read failed")?;
         ctx.get_text()
-            .map_err(|e| format!("Clipboard read failed: {}", e))
+            .context("Clipboard read failed")
     }
 }
 
@@ -151,9 +153,9 @@ pub async fn set_clipboard_text(text: String) -> Result<(), String> {
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let mut ctx =
-            arboard::Clipboard::new().map_err(|e| format!("Clipboard write failed: {}", e))?;
+            arboard::Clipboard::new().context("Clipboard write failed")?;
         ctx.set_text(&text)
-            .map_err(|e| format!("Clipboard write failed: {}", e))
+            .context("Clipboard write failed")
     }
 }
 

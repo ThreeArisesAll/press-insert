@@ -4,31 +4,32 @@ use tauri::{AppHandle, Manager};
 
 use super::events;
 use super::DATA_TRANSFER_LICENSE_REQUIRED_MESSAGE;
+use crate::ErrorContext;
 
 pub(super) fn open_db_connection(app_handle: &AppHandle) -> Result<Connection, String> {
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|e| format!("Failed to resolve app data directory: {}", e))?;
+        .context("Failed to resolve app data directory")?;
     std::fs::create_dir_all(&app_data_dir)
-        .map_err(|e| format!("Failed to create app data directory: {}", e))?;
+        .context("Failed to create app data directory")?;
 
     let db_path = app_data_dir.join("press_insert.db");
     let conn = Connection::open(&db_path)
-        .map_err(|e| format!("Failed to open database ({}): {}", db_path.display(), e))?;
+        .context(format!("Failed to open database ({})", db_path.display()))?;
     configure_data_exchange_connection(&conn)?;
     Ok(conn)
 }
 
 pub(super) fn is_license_activated_for_data_transfer(conn: &Connection) -> Result<bool, String> {
     conn.execute("INSERT OR IGNORE INTO license (id) VALUES (1)", [])
-        .map_err(|e| format!("Failed to initialize license state: {}", e))?;
+        .context("Failed to initialize license state")?;
 
     let is_active: i64 = conn
         .query_row("SELECT is_active FROM license WHERE id = 1", [], |row| {
             row.get(0)
         })
-        .map_err(|e| format!("Failed to read license state: {}", e))?;
+        .context("Failed to read license state")?;
 
     Ok(is_active == 1)
 }
@@ -64,9 +65,9 @@ pub(super) fn ensure_data_transfer_license_active(
 
 fn configure_data_exchange_connection(conn: &Connection) -> Result<(), String> {
     conn.execute("PRAGMA foreign_keys = ON", [])
-        .map_err(|e| format!("Failed to enable foreign keys: {}", e))?;
+        .context("Failed to enable foreign keys")?;
     conn.busy_timeout(Duration::from_secs(5))
-        .map_err(|e| format!("Failed to configure database busy timeout: {}", e))?;
+        .context("Failed to configure database busy timeout")?;
 
     match conn.query_row("PRAGMA journal_mode = WAL", [], |row| {
         row.get::<_, String>(0)

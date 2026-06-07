@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
+use crate::ErrorContext;
 
 pub(crate) const DIRECT_INSERT_CONFLICT_MESSAGE: &str =
     "Main window input flow is active. Finish or cancel it, then re-enter the *- or =- trigger.";
@@ -160,7 +161,7 @@ fn lock_active_session(
     state
         .active_insert_session
         .lock()
-        .map_err(|e| format!("Failed to lock insert session: {}", e))
+        .context("Failed to lock insert session")
 }
 
 pub(crate) fn active_insert_session(
@@ -196,7 +197,7 @@ pub(crate) fn set_main_window_visibility(
     *state
         .is_window_visible
         .lock()
-        .map_err(|e| format!("Failed to lock is_window_visible: {}", e))? = visible;
+        .context("Failed to lock is_window_visible")? = visible;
     Ok(())
 }
 
@@ -291,7 +292,7 @@ pub(crate) fn previous_window_has_strong_target(
     let guard = state
         .previous_window
         .lock()
-        .map_err(|e| format!("Failed to lock previous window: {}", e))?;
+        .context("Failed to lock previous window")?;
     Ok(guard
         .as_ref()
         .and_then(derive_focus_target)

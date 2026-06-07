@@ -30,6 +30,7 @@ use crate::shortcut::types::{
     INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
 };
 use tauri::{AppHandle, Manager};
+use crate::ErrorContext;
 
 // ---------------------------------------------------------------------------
 // Insert sequence planning (pure logic, no IO)
@@ -171,19 +172,19 @@ pub(crate) fn apply_pre_insert_window_transition(
             );
             window
                 .hide()
-                .map_err(|e| format!("Failed to hide window: {}", e))?;
+                .context("Failed to hide window")?;
             eprintln!("{} Window hidden", log_prefix);
         }
         crate::window::WindowBehaviorMode::Normal => {
             window
                 .minimize()
-                .map_err(|e| format!("Failed to minimize window: {}", e))?;
+                .context("Failed to minimize window")?;
             eprintln!("{} Window minimized to taskbar", log_prefix);
         }
         crate::window::WindowBehaviorMode::Minimize => {
             window
                 .hide()
-                .map_err(|e| format!("Failed to hide window: {}", e))?;
+                .context("Failed to hide window")?;
             eprintln!("{} Window hidden to tray", log_prefix);
         }
     }
@@ -406,7 +407,7 @@ async fn restore_post_insert_window_if_needed(
     if let Ok(mut guard) = state
         .is_window_visible
         .lock()
-        .map_err(|e| format!("Failed to lock is_window_visible: {}", e))
+        .context("Failed to lock is_window_visible")
     {
         *guard = true;
     }
@@ -422,7 +423,7 @@ fn resolve_insert_window_context(
     let behavior_mode = window_state
         .behavior_mode
         .lock()
-        .map_err(|e| format!("Failed to lock window state: {}", e))?
+        .context("Failed to lock window state")?
         .clone();
     eprintln!("{} Behavior mode: {:?}", log_prefix, behavior_mode);
 

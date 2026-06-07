@@ -34,6 +34,7 @@ use crate::shortcut::types::{
 use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use crate::ErrorContext;
 
 /// Ctrl+Alt+I shortcut (macOS: Ctrl+Option+I, Windows: Ctrl+Alt+I)
 /// Provides an alternative trigger for devices without an Insert key (e.g. MacBook keyboards).
@@ -67,7 +68,7 @@ pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, Str
                     }
                 }
             })
-            .map_err(|e| format!("Failed to register Insert shortcut: {}", e))?;
+            .context("Failed to register Insert shortcut")?;
         eprintln!("[Shortcut] Insert key shortcut registered successfully");
     }
 
@@ -84,7 +85,7 @@ pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, Str
                     }
                 }
             })
-            .map_err(|e| format!("Failed to register Ctrl+Alt+I shortcut: {}", e))?;
+            .context("Failed to register Ctrl+Alt+I shortcut")?;
         eprintln!("[Shortcut] Ctrl+Alt+I shortcut registered successfully");
     }
 
@@ -98,14 +99,14 @@ pub async fn unregister_insert_shortcut(app_handle: AppHandle) -> Result<bool, S
 
     shortcut_manager
         .unregister(insert_key_shortcut())
-        .map_err(|e| format!("Failed to unregister Insert shortcut: {}", e))?;
+        .context("Failed to unregister Insert shortcut")?;
 
     // Best-effort unregistration — may not have been registered on all platforms
     let ctrl_alt_i = ctrl_alt_i_shortcut();
     if shortcut_manager.is_registered(ctrl_alt_i) {
         shortcut_manager
             .unregister(ctrl_alt_i)
-            .map_err(|e| format!("Failed to unregister Ctrl+Alt+I shortcut: {}", e))?;
+            .context("Failed to unregister Ctrl+Alt+I shortcut")?;
         eprintln!("[Shortcut] Ctrl+Alt+I shortcut unregistered");
     }
 
@@ -136,7 +137,7 @@ pub async fn show_insert_window(
         let behavior_mode = window_state
             .behavior_mode
             .lock()
-            .map_err(|e| format!("Failed to lock window state: {}", e))?;
+            .context("Failed to lock window state")?;
         let is_always_on_top = matches!(
             *behavior_mode,
             crate::window::WindowBehaviorMode::AlwaysOnTop
@@ -160,7 +161,7 @@ pub async fn show_insert_window(
             if should_always_on_top {
                 window
                     .set_always_on_top(true)
-                    .map_err(|e| format!("Failed to set always on top: {}", e))?;
+                    .context("Failed to set always on top")?;
             }
 
             Ok(())
@@ -186,7 +187,7 @@ pub async fn hide_insert_window(
     let behavior_mode = window_state
         .behavior_mode
         .lock()
-        .map_err(|e| format!("Failed to lock window state: {}", e))?
+        .context("Failed to lock window state")?
         .clone();
 
     eprintln!(
@@ -211,14 +212,14 @@ pub async fn hide_insert_window(
             eprintln!("[hide_insert_window] Minimizing window to taskbar...");
             window
                 .minimize()
-                .map_err(|e| format!("Failed to minimize window: {}", e))?;
+                .context("Failed to minimize window")?;
             eprintln!("[hide_insert_window] Window minimized to taskbar!");
         }
         crate::window::WindowBehaviorMode::Minimize => {
             eprintln!("[hide_insert_window] Hiding window to tray...");
             window
                 .hide()
-                .map_err(|e| format!("Failed to hide window: {}", e))?;
+                .context("Failed to hide window")?;
             eprintln!("[hide_insert_window] Window hidden to tray!");
         }
         crate::window::WindowBehaviorMode::AlwaysOnTop => {
@@ -428,7 +429,7 @@ pub async fn copy_and_paste_content(
 
     let content = crate::database::with_database(&app_handle, |db| {
         db.get_content(content_id)
-            .map_err(|e| format!("Failed to get content: {}", e))
+            .context("Failed to get content")
     })?;
 
     let template_values = template_values.unwrap_or_default();

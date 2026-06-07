@@ -4,6 +4,7 @@
 //! PNG-encoded bytes, with safety limits on pixel count and raw memory size
 //! to prevent resource exhaustion from large clipboard images.
 
+use crate::ErrorContext;
 /// Hard cap for decoded image pixels to avoid OOM on very large screenshots.
 pub const MAX_CLIPBOARD_IMAGE_PIXELS: u64 = 32 * 1024 * 1024;
 
@@ -53,7 +54,7 @@ pub fn encode_rgba_as_png(rgba_bytes: &[u8], width: u32, height: u32) -> Result<
         let encoder = ::image::codecs::png::PngEncoder::new(&mut cursor);
         encoder
             .write_image(rgba_bytes, width, height, ::image::ExtendedColorType::Rgba8)
-            .map_err(|e| format!("Failed to encode PNG: {}", e))?;
+            .context("Failed to encode PNG")?;
     }
     Ok(png_bytes)
 }

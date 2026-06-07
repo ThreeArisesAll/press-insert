@@ -2,15 +2,16 @@ use super::*;
 use rusqlite::OptionalExtension;
 use std::fs;
 use std::path::PathBuf;
+use crate::ErrorContext;
 
 impl Database {
     fn get_db_path(app_handle: &AppHandle) -> Result<PathBuf, String> {
         let app_data_dir = app_handle
             .path()
             .app_data_dir()
-            .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+            .context("Failed to get app data directory")?;
         fs::create_dir_all(&app_data_dir)
-            .map_err(|e| format!("Failed to create app data directory: {}", e))?;
+            .context("Failed to create app data directory")?;
         Ok(app_data_dir.join("press_insert.db"))
     }
 

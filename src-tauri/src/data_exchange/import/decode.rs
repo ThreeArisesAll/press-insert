@@ -5,6 +5,7 @@ use super::super::zip::normalize_bundle_entry_key;
 use super::super::{
     hash_hex, ExportImage, NormalizedImage, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES,
 };
+use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn decode_binary_bytes(
     bytes: Vec<u8>,
@@ -64,7 +65,7 @@ pub(in crate::data_exchange) fn decode_binary_payload(
 
     let bytes = BASE64_ENGINE
         .decode(base64_data.as_bytes())
-        .map_err(|e| format!("Invalid {} base64 content: {}", kind, e))?;
+        .context(format!("Invalid {} base64 content", kind))?;
 
     decode_binary_bytes(bytes, expected_sha, mime, max_bytes, kind, restore_path)
 }

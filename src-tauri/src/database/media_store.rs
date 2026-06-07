@@ -3,6 +3,7 @@ use crate::file_utils;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine as _;
 use std::sync::atomic::Ordering;
+use crate::ErrorContext;
 
 pub(super) fn is_allowed_content_image_path(canonical_path: &Path, app_data_dir: &Path) -> bool {
     let allowed_dirs = [
@@ -51,18 +52,18 @@ pub async fn save_content_image(
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+        .context("Failed to get app data directory")?;
     let images_dir = app_data_dir.join(CONTENT_IMAGE_DIR_NAME);
 
     fs::create_dir_all(&images_dir)
-        .map_err(|e| format!("Failed to create content image directory: {}", e))?;
+        .context("Failed to create content image directory")?;
 
     let extension = file_utils::normalize_image_extension(input.file_name.as_deref());
     let file_name = build_content_media_filename("content_", extension);
     let file_path = images_dir.join(file_name);
 
     fs::write(&file_path, &input.bytes)
-        .map_err(|e| format!("Failed to write content image file: {}", e))?;
+        .context("Failed to write content image file")?;
 
     Ok(file_path.to_string_lossy().to_string())
 }
@@ -78,21 +79,21 @@ pub async fn save_content_video(
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+        .context("Failed to get app data directory")?;
     let videos_dir = app_data_dir.join(CONTENT_VIDEO_DIR_NAME);
 
     fs::create_dir_all(&videos_dir)
-        .map_err(|e| format!("Failed to create content video directory: {}", e))?;
+        .context("Failed to create content video directory")?;
 
     let extension = file_utils::normalize_video_extension(input.file_name.as_deref());
     let file_name = build_content_media_filename("content_video_", extension);
     let file_path = videos_dir.join(file_name);
 
     fs::write(&file_path, &input.bytes)
-        .map_err(|e| format!("Failed to write content video file: {}", e))?;
+        .context("Failed to write content video file")?;
 
     let metadata = fs::metadata(&file_path)
-        .map_err(|e| format!("Failed to read persisted video metadata: {}", e))?;
+        .context("Failed to read persisted video metadata")?;
     if metadata.len() > MAX_VIDEO_FILE_BYTES {
         let _ = fs::remove_file(&file_path);
         return Err(format!(
@@ -116,21 +117,21 @@ pub async fn save_content_audio(
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+        .context("Failed to get app data directory")?;
     let audios_dir = app_data_dir.join(CONTENT_AUDIO_DIR_NAME);
 
     fs::create_dir_all(&audios_dir)
-        .map_err(|e| format!("Failed to create content audio directory: {}", e))?;
+        .context("Failed to create content audio directory")?;
 
     let extension = file_utils::normalize_audio_extension(input.file_name.as_deref());
     let file_name = build_content_media_filename("content_audio_", extension);
     let file_path = audios_dir.join(file_name);
 
     fs::write(&file_path, &input.bytes)
-        .map_err(|e| format!("Failed to write content audio file: {}", e))?;
+        .context("Failed to write content audio file")?;
 
     let metadata = fs::metadata(&file_path)
-        .map_err(|e| format!("Failed to read persisted audio metadata: {}", e))?;
+        .context("Failed to read persisted audio metadata")?;
     if metadata.len() > MAX_AUDIO_FILE_BYTES {
         let _ = fs::remove_file(&file_path);
         return Err(format!(
@@ -155,18 +156,18 @@ pub async fn read_content_image_data_url(
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+        .context("Failed to get app data directory")?;
     let canonical_app_data_dir = fs::canonicalize(&app_data_dir).unwrap_or(app_data_dir);
 
     let canonical_image_path =
-        fs::canonicalize(raw_path).map_err(|e| format!("Failed to resolve image path: {}", e))?;
+        fs::canonicalize(raw_path).context("Failed to resolve image path")?;
 
     if !is_allowed_content_image_path(&canonical_image_path, &canonical_app_data_dir) {
         return Err("Image path is outside allowed directories".to_string());
     }
 
     let metadata = fs::metadata(&canonical_image_path)
-        .map_err(|e| format!("Failed to read image metadata: {}", e))?;
+        .context("Failed to read image metadata")?;
     if metadata.len() > MAX_IMAGE_DATA_URL_FILE_BYTES {
         return Err(format!(
             "Image is too large for data URL fallback ({} bytes > {} bytes)",
@@ -176,7 +177,7 @@ pub async fn read_content_image_data_url(
     }
 
     let bytes =
-        fs::read(&canonical_image_path).map_err(|e| format!("Failed to read image file: {}", e))?;
+        fs::read(&canonical_image_path).context("Failed to read image file")?;
     let mime_type = infer_image_mime_type(&canonical_image_path);
     let encoded = BASE64_STANDARD.encode(bytes);
 
@@ -197,7 +198,7 @@ pub async fn save_page_thumbnail(
         THUMBNAIL_MAX_HEIGHT,
         THUMBNAIL_JPEG_QUALITY,
     )
-    .map_err(|e| format!("Failed to compress thumbnail: {}", e))?;
+    .context("Failed to compress thumbnail")?;
 
     if compressed_bytes.len() as u64 > MAX_THUMBNAIL_FILE_BYTES {
         return Err(format!(
@@ -210,18 +211,18 @@ pub async fn save_page_thumbnail(
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+        .context("Failed to get app data directory")?;
     let thumbnails_dir = app_data_dir.join(PAGE_THUMBNAILS_DIR_NAME);
 
     fs::create_dir_all(&thumbnails_dir)
-        .map_err(|e| format!("Failed to create page thumbnails directory: {}", e))?;
+        .context("Failed to create page thumbnails directory")?;
 
     let extension = "jpg"; // Always use JPEG for compressed thumbnails
     let file_name = build_content_media_filename("page_thumb_", extension);
     let file_path = thumbnails_dir.join(file_name);
 
     fs::write(&file_path, &compressed_bytes)
-        .map_err(|e| format!("Failed to write page thumbnail file: {}", e))?;
+        .context("Failed to write page thumbnail file")?;
 
     Ok(file_path.to_string_lossy().to_string())
 }
