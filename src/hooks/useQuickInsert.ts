@@ -2,22 +2,18 @@ import { useEffect, useCallback, useMemo, useRef, useState } from "react";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useLibraryStore } from "../store/useLibraryStore";
-import { useModalStore } from "../store/useModalStore";
 import { useNotificationStore } from "../store/useNotificationStore";
 import { setSelectedContentIdInStores } from "../store/selectedContentSync";
 import type { Content } from "../types";
-import {
-  buildContentRapidIdIndex,
-  findContentByRapidId,
-  findContentByRapidIdIndexed,
-  getContentRapidId,
-} from "../utils/contentRapidId";
+import { findContentByRapidId, findContentByRapidIdIndexed, getContentRapidId } from "../utils/contentRapidId";
 import { DIGIT_KEY_MAP, isDigitKey } from "../utils/digitKeys";
 import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
 import { executeContentInsert } from "../utils/insertExecution";
-import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
+import { useContentRapidIdIndex } from "./useContentRapidIdIndex";
+import { useKeyboardInputGuard } from "./useKeyboardInputGuard";
+import { useLibraryChangeReset } from "./useLibraryChangeReset";
 
 // ============================================================================
 // Type Definitions
@@ -82,18 +78,17 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const setIsLocateMode = useInputModeStore((state) => state.setIsLocateMode);
   const enqueueNotification = useNotificationStore((state) => state.enqueue);
 
+  const shouldSkipKeyEvent = useKeyboardInputGuard();
+
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isLocatingRef = useRef(false);
-  const lastLibraryIdRef = useRef<number | null>(selectedLibraryId);
   const performLocateRef = useRef<(shouldInsert: boolean) => Promise<void>>(async () => {});
   const callbacksRef = useRef(callbacks);
   const [locateState, setLocateState] = useState<LocateState>("idle");
   const [matchedContentState, setMatchedContentState] = useState<Content | null>(null);
   const [isInvalidState, setIsInvalidState] = useState(false);
   const locateStateRef = useRef<LocateState>("idle");
-  const contentIndex = useMemo(() => {
-    return buildContentRapidIdIndex(contents);
-  }, [contents]);
+  const contentIndex = useContentRapidIdIndex(contents);
   const contentIndexRef = useRef(contentIndex);
   const getLocateBuffer = useCallback((): string => {
     return useInputModeStore.getState().inputBuffer;
@@ -269,11 +264,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (useModalStore.getState().isAnyModalOpen()) {
-        return;
-      }
-
-      if (shouldIgnoreKeyboardTarget(e.target)) {
+      if (shouldSkipKeyEvent(e)) {
         return;
       }
 
@@ -345,22 +336,28 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
         void performLocate(true);
       }
     },
-    [idBuffer, setInputMode, setInputtingState, performLocate, startDebounceTimer, cancel, setIsLocateMode],
+    [
+      idBuffer,
+      setInputMode,
+      setInputtingState,
+      performLocate,
+      startDebounceTimer,
+      cancel,
+      setIsLocateMode,
+      shouldSkipKeyEvent,
+    ],
   );
 
   useGlobalKeydown(handleKeyDown, { priority: 60 });
 
-  useEffect(() => {
-    if (lastLibraryIdRef.current === selectedLibraryId) {
-      return;
-    }
-
-    lastLibraryIdRef.current = selectedLibraryId;
+  const handleLibraryChange = useCallback(() => {
     const inputModeState = useInputModeStore.getState();
     if (inputModeState.isLocateMode || idBuffer.hasValue() || inputModeState.inputMode === "locate") {
       resetLocateState();
     }
-  }, [idBuffer, selectedLibraryId, resetLocateState]);
+  }, [idBuffer, resetLocateState]);
+
+  useLibraryChangeReset(selectedLibraryId, handleLibraryChange);
 
   useEffect(() => {
     return () => {

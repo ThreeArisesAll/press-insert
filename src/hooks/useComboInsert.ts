@@ -5,12 +5,10 @@ import { useLibraryStore } from "../store/useLibraryStore";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useComboStore, type ComboItem } from "../store/useComboStore";
-import { useModalStore } from "../store/useModalStore";
 import { joinComboTextParts } from "../utils/comboInsertText";
-import { buildContentRapidIdIndex, findContentByRapidIdIndexed } from "../utils/contentRapidId";
+import { findContentByRapidIdIndexed } from "../utils/contentRapidId";
 import { isDigitKey } from "../utils/digitKeys";
 import { createRapidIdBufferController } from "../utils/rapidIdBuffer";
-import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import type { TemplateValues } from "../utils/templateInsert";
 import { useGlobalKeydown } from "./useGlobalKeydown";
 import { isComboSeparatorKey, isPlusKey } from "../utils/comboInsertKeys";
@@ -28,6 +26,9 @@ import {
   type AppInputMode,
   type ComboInsertCallbacks,
 } from "./comboInsertKeyHandlers";
+import { useContentRapidIdIndex } from "./useContentRapidIdIndex";
+import { useKeyboardInputGuard } from "./useKeyboardInputGuard";
+import { useLibraryChangeReset } from "./useLibraryChangeReset";
 
 export type { ComboInsertCallbacks } from "./comboInsertKeyHandlers";
 
@@ -96,9 +97,8 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   const setInputMode = useInputModeStore((state) => state.setInputMode);
   const autoAppendComboSpace = useUiPreferencesStore((state) => state.autoAppendComboSpace);
 
-  const contentIndex = useMemo(() => {
-    return buildContentRapidIdIndex(contents);
-  }, [contents]);
+  const contentIndex = useContentRapidIdIndex(contents);
+  const shouldSkipKeyEvent = useKeyboardInputGuard();
 
   const comboState = useComboStore((state) => state.comboState);
   const comboError = useComboStore((state) => state.error);
@@ -115,7 +115,6 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
   const [currentIdBuffer, setCurrentIdBuffer] = useState("");
   const currentIdBufferRef = useRef("");
   const isHandlingActionRef = useRef(false);
-  const lastLibraryIdRef = useRef<number | null>(selectedLibraryId);
   const getCurrentIdBuffer = useCallback((): string => {
     return currentIdBufferRef.current;
   }, []);
@@ -184,11 +183,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (useModalStore.getState().isAnyModalOpen()) {
-        return;
-      }
-
-      if (shouldIgnoreKeyboardTarget(e.target)) {
+      if (shouldSkipKeyEvent(e)) {
         return;
       }
 
@@ -244,6 +239,7 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
       cancelCombo,
       clearIdBuffer,
       shouldSkipAction,
+      shouldSkipKeyEvent,
     ],
   );
 
@@ -260,21 +256,18 @@ export function useComboInsert(callbacks?: ComboInsertCallbacks) {
     }
   }, [clearIdBuffer, comboState, setInputMode]);
 
-  useEffect(() => {
-    if (lastLibraryIdRef.current === selectedLibraryId) {
-      return;
-    }
-
-    lastLibraryIdRef.current = selectedLibraryId;
+  const handleLibraryChange = useCallback(() => {
     isHandlingActionRef.current = false;
     clearIdBuffer();
 
-    if (comboState !== "normal") {
+    if (useComboStore.getState().comboState !== "normal") {
       returnToNormal();
       setInputMode("normal");
       callbacksRef.current?.onCancelled?.();
     }
-  }, [selectedLibraryId, comboState, returnToNormal, setInputMode, clearIdBuffer]);
+  }, [clearIdBuffer, returnToNormal, setInputMode]);
+
+  useLibraryChangeReset(selectedLibraryId, handleLibraryChange);
 
   const selectedIds = useComboStore((state) => state.selectedIds);
   const comboItems = useComboStore((state) => state.comboItems);

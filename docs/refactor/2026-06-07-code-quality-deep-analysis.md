@@ -282,7 +282,7 @@
 - **方案：** 提取 `saveContentMediaFile(file: File, mediaType: "image" | "video" | "audio"): Promise<string>`，内部根据 mediaType 映射到 Tauri 命令名。三个原函数保留为轻量包装器或直接替换调用方。预计消除 ~35 行重复代码。
 - **实际实现：** 已在任务 2 中一并完成。新增 `saveContentMediaFile()` 参数化函数，三个原函数改为调用该函数的轻量包装器。新增 4 个测试用例。
 
-### [ ] 任务 11：提取 `useQuickInsert` / `useComboInsert` 共享逻辑
+### [x] 任务 11：提取 `useQuickInsert` / `useComboInsert` 共享逻辑
 
 - **模块：** `src/hooks/`
 - **代码位置：**
@@ -300,6 +300,15 @@
   3. 提取 `useLibraryChangeReset(callback)` hook：封装 library 切换重置逻辑
   4. 提取 `useContentRapidIdIndex()` hook：封装索引构建
   5. 预计消除 ~60 行重复代码
+- **实际实现：**
+  - 新增 `src/hooks/useContentRapidIdIndex.ts`：封装 `useMemo(() => buildContentRapidIdIndex(contents), [contents])`，消除两个 hook 中的重复索引构建
+  - 新增 `src/hooks/useKeyboardInputGuard.ts`：返回守卫函数，检查 `isAnyModalOpen()` + `shouldIgnoreKeyboardTarget(e.target)`，消除两个 hook 中 `handleKeyDown` 顶部的重复守卫代码
+  - 新增 `src/hooks/useLibraryChangeReset.ts`：封装 `lastLibraryIdRef` + library 变化检测 effect，消除两个 hook 中的重复 ref/effect 模式
+  - `useRapidIdBuffer` 评估后跳过：两个 hook 的缓冲区后端存储根本不同（`useQuickInsert` 使用 `useInputModeStore.inputBuffer` 作为后端，`useComboInsert` 使用本地 `useState` + `useRef`），强行抽象会增加间接层而非简化
+  - `useQuickInsert.ts`：移除 `useModalStore`/`shouldIgnoreKeyboardTarget`/`buildContentRapidIdIndex` 导入，改用 `useContentRapidIdIndex`/`useKeyboardInputGuard`/`useLibraryChangeReset`；移除 `lastLibraryIdRef`；修复 `findContentByRapidId` 缺失导入的预存问题
+  - `useComboInsert.ts`：移除 `useModalStore`/`shouldIgnoreKeyboardTarget`/`buildContentRapidIdIndex` 导入，改用 `useContentRapidIdIndex`/`useKeyboardInputGuard`/`useLibraryChangeReset`；移除 `lastLibraryIdRef`
+  - 新增 18 个测试用例：`useContentRapidIdIndex`（4 个）、`useKeyboardInputGuard`（7 个）、`useLibraryChangeReset`（7 个）
+  - 全量测试通过：2116 tests passed（+18 新增）
 
 ---
 
