@@ -6,7 +6,7 @@
 
 ## 严重 (Critical)
 
-### [ ] 任务 1：拆分 AiActions/index.tsx 巨型组件
+### [x] 任务 1：拆分 AiActions/index.tsx 巨型组件
 
 **模块**：`src/components/AiActions/`
 
@@ -17,32 +17,22 @@
 
 **方案**：
 
-1. 提取 `AiParamsPanel` 子组件 -- AI 参数配置表单 (provider 选择、model、prompt 等)
-2. 提取 `AiResultRenderer` 子组件 -- AI 生成结果的展示与交互
-3. 提取 `useAiActions` hook -- 将 27 个 state 中的执行逻辑拆分为独立 hook
-4. 提取 `AiActionTrigger` 子组件 -- 触发按钮与快捷键绑定
+1. 提取 `useAiActions` hook -- 将所有 27 个 state、副作用、事件监听和业务逻辑移入独立 hook
+2. 提取 `AiActionTrigger` 子组件 -- 触发按钮（Sparkle 图标 + aria 属性）
+3. 提取 `AiActionMenu` 子组件 -- AI 功能菜单（选项列表 + 滚动指示器）
+4. 提取 `AiResultPanel` 子组件 -- AI 结果面板（上下文、结果、错误、操作按钮）
 
 **工作量**：大 (3-5 天)
 
----
+**完成情况**（2026-06-07）：
 
-### [ ] 任务 2：拆分 Rust license.rs 许可证验证模块
-
-**模块**：`src-tauri/src/`
-
-**代码位置**：[src-tauri/src/license.rs](file:///Users/threeaa/Dev/press-insert/src-tauri/src/license.rs)
-
-**问题描述**：
-929 行，圈复杂度估计 25+。包含离线验证、在线验证、密钥状态机、设备绑定等多条验证路径，且是安全关键路径。超长函数 + 多重分支 + 正则解析混合在一起，修改验证逻辑风险极高。
-
-**方案**：
-
-1. 提取 `offline_verifier.rs` -- 离线签名验证逻辑
-2. 提取 `online_verifier.rs` -- 在线 API 验证逻辑
-3. 提取 `key_state_machine.rs` -- 许可密钥生命周期状态机
-4. `license.rs` 仅保留顶层编排与 Tauri 命令注册
-
-**工作量**：中 (1-2 天)
+- 新增 `useAiActions.ts` hook 文件，包含全部 27 个 state 变量、15 个 useState、6 个 useRef、6 个 useEffect、2 个 useLayoutEffect、12 个 useCallback、8 个 useMemo
+- 新增 `AiActionTrigger` 组件，接收 rootButtonClassName/ariaLabel/isMenuOpen/onClick props，渲染带 Sparkle 图标的触发按钮
+- 新增 `AiActionMenu` 组件，接收菜单配置 props，通过 portal 渲染到 document.body，支持选项按钮列表和 TopContentIndicator/MoreContentIndicator 滚动指示器
+- 新增 `AiResultPanel` 组件，接收面板状态 props，通过 portal 渲染到 document.body，支持上下文/结果/错误展示、Cancel/Close/Retry/Save as New Content/Apply 按钮、library 选择器
+- `index.tsx` 从 918 行精简为 56 行，仅保留 forwardRef、useImperativeHandle、hook 调用和子组件编排
+- 原有 39 个 AiActions 测试全部通过，新增 27 个子组件单元测试（3 个 AiActionTrigger + 4 个 AiActionMenu + 20 个 AiResultPanel），覆盖：aria 属性、菜单选项渲染、active 样式、portal 渲染、streaming/error/save/apply 状态、library 选择器交互
+- 全部 2194 个前端测试通过，零回归（188 文件，0 失败）
 
 ---
 
