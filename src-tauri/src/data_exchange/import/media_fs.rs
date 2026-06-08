@@ -305,10 +305,10 @@ pub(in crate::data_exchange) fn write_import_image(
         if let Some(resolved) = resolve_allowed_restore_path(restore_path, image_dir) {
             target_path = Some(resolved);
         } else {
-            eprintln!(
-                "[data_exchange] Unsafe original_path '{}' is outside allowed media directories; falling back to '{}'",
-                restore_path,
-                image_dir.display()
+            tracing::warn!(
+                path = restore_path,
+                fallback = %image_dir.display(),
+                "Unsafe original_path outside allowed media directories, falling back"
             );
         }
     }

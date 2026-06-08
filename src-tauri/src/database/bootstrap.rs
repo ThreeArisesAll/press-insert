@@ -21,25 +21,22 @@ impl Database {
     fn configure_connection(conn: &Connection) -> SqliteResult<()> {
         conn.busy_timeout(SQLITE_BUSY_TIMEOUT)?;
         if let Err(error) = conn.execute_batch("PRAGMA foreign_keys = ON") {
-            eprintln!("[database] Failed to enable foreign keys: {}", error);
+            tracing::error!(error = %error, "Failed to enable foreign keys");
         }
         match conn.query_row("PRAGMA journal_mode = WAL", [], |row| {
             row.get::<_, String>(0)
         }) {
             Ok(mode) => {
                 if !mode.eq_ignore_ascii_case("wal") {
-                    eprintln!(
-                        "[database] WAL mode not active, current journal_mode={}",
-                        mode
-                    );
+                    tracing::warn!(journal_mode = %mode, "WAL mode not active");
                 }
             }
             Err(error) => {
-                eprintln!("[database] Failed to enable WAL mode: {}", error);
+                tracing::error!(error = %error, "Failed to enable WAL mode");
             }
         }
         if let Err(error) = conn.execute("PRAGMA synchronous = NORMAL", []) {
-            eprintln!("[database] Failed to set synchronous NORMAL: {}", error);
+            tracing::error!(error = %error, "Failed to set synchronous NORMAL");
         }
         Ok(())
     }
@@ -402,9 +399,10 @@ impl Database {
         self.create_content_indexes().map_err(PressInsertError::Database)?;
 
         if schema_version > CURRENT_SCHEMA_VERSION {
-            eprintln!(
-                "[database] Database schema version ({}) is newer than supported ({})",
-                schema_version, CURRENT_SCHEMA_VERSION
+            tracing::warn!(
+                db_version = schema_version,
+                supported_version = CURRENT_SCHEMA_VERSION,
+                "Database schema version is newer than supported"
             );
         }
 

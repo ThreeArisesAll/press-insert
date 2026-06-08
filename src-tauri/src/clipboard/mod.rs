@@ -31,7 +31,7 @@ use crate::ErrorContext;
 /// Initialize the clipboard manager as Tauri managed state.
 pub fn init_clipboard_manager(app_handle: &AppHandle) {
     if app_handle.try_state::<ClipboardManager>().is_some() {
-        eprintln!("[Clipboard] Clipboard manager is already initialized");
+        tracing::warn!("Clipboard manager is already initialized");
         return;
     }
     app_handle.manage(ClipboardManager::new(app_handle.clone()));

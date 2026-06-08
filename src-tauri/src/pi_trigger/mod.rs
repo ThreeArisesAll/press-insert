@@ -36,25 +36,19 @@ pub use template::init_direct_insert_template_state;
 pub use types::DirectInsertListenerStatus;
 
 fn emit_lookup_failed_event(app_handle: &AppHandle, message: String) {
-    eprintln!("[pi_trigger] lookup_failed: {}", message);
+    tracing::warn!(message = %message, "lookup_failed");
     if should_suppress_lookup_failed_event(&message) {
         return;
     }
     if let Err(error) = app_handle.emit(LOOKUP_FAILED_EVENT, message.clone()) {
-        eprintln!(
-            "[pi_trigger] Failed to emit {} event ({}): {}",
-            LOOKUP_FAILED_EVENT, message, error
-        );
+        tracing::error!(event = LOOKUP_FAILED_EVENT, error = %error, "Failed to emit event");
     }
 }
 
 pub(crate) fn emit_insert_success_event(app_handle: &AppHandle) {
-    eprintln!("[pi_trigger] insert_success");
+    tracing::info!("insert_success");
     if let Err(error) = app_handle.emit(INSERT_SUCCESS_EVENT, ()) {
-        eprintln!(
-            "[pi_trigger] Failed to emit {} event: {}",
-            INSERT_SUCCESS_EVENT, error
-        );
+        tracing::error!(event = INSERT_SUCCESS_EVENT, error = %error, "Failed to emit event");
     }
 }
 

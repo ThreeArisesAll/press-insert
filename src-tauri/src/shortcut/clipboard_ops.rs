@@ -74,10 +74,7 @@ pub(crate) fn copy_image_to_clipboard_with_mode(
     match image_result {
         Ok(()) => Ok(ClipboardWriteMode::ImageData),
         Err(error) => {
-            eprintln!(
-                "[copy_image_to_clipboard_internal] Falling back to file-list clipboard: {}",
-                error
-            );
+            tracing::warn!(error = %error, "Falling back to file-list clipboard");
 
             #[cfg(windows)]
             copy_file_path_to_file_list_clipboard_windows(image_path)?;
@@ -139,10 +136,7 @@ fn copy_file_path_to_file_list_clipboard_cross_platform(file_path: &str) -> Resu
         match copy_file_path_to_file_list_clipboard_macos_native(&canonical_path) {
             Ok(()) => return Ok(()),
             Err(error) => {
-                eprintln!(
-                    "[copy_file_path_to_file_list_clipboard_cross_platform] macOS native pasteboard fallback to arboard: {}",
-                    error
-                );
+                tracing::warn!(error = %error, "macOS native pasteboard fallback to arboard");
             }
         }
     }
@@ -390,24 +384,15 @@ impl ClipboardMonitoringPauseGuard {
                 match manager.stop() {
                     Ok(_) => {
                         resume_needed = true;
-                        eprintln!(
-                            "{} Clipboard monitoring paused for quick insert",
-                            log_prefix
-                        );
+                        tracing::debug!(context = log_prefix, "Clipboard monitoring paused");
                     }
                     Err(error) => {
-                        eprintln!(
-                            "{} Failed to pause clipboard monitoring: {}",
-                            log_prefix, error
-                        );
+                        tracing::error!(context = log_prefix, error = %error, "Failed to pause clipboard monitoring");
                     }
                 }
             }
         } else {
-            eprintln!(
-                "{} Clipboard manager unavailable while pausing monitor: {}",
-                log_prefix, "not initialized"
-            );
+            tracing::warn!(context = log_prefix, "Clipboard manager unavailable while pausing monitor");
         }
 
         Self {
@@ -429,18 +414,12 @@ impl Drop for ClipboardMonitoringPauseGuard {
             manager.sync_last_hash_with_clipboard();
 
             if let Err(error) = manager.start() {
-                eprintln!(
-                    "{} Failed to resume clipboard monitoring: {}",
-                    self.log_prefix, error
-                );
+                tracing::error!(context = %self.log_prefix, error = %error, "Failed to resume clipboard monitoring");
             } else {
-                eprintln!("{} Clipboard monitoring resumed", self.log_prefix);
+                tracing::debug!(context = %self.log_prefix, "Clipboard monitoring resumed");
             }
         } else {
-            eprintln!(
-                "{} Clipboard manager unavailable while resuming monitor: {}",
-                self.log_prefix, "not initialized"
-            );
+            tracing::warn!(context = %self.log_prefix, "Clipboard manager unavailable while resuming monitor");
         }
     }
 }

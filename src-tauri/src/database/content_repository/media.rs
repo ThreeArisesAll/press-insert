@@ -262,10 +262,10 @@ pub(super) fn rollback_media_relocation(actions: &[MediaRelocationRollbackAction
             MediaRelocationRollbackAction::DeleteCopiedPath { copied_path } => {
                 if let Err(err) = fs::remove_file(copied_path) {
                     if err.kind() != std::io::ErrorKind::NotFound {
-                        eprintln!(
-                            "[move_content_to_library] Failed to rollback copied media '{}': {}",
-                            copied_path.display(),
-                            err
+                        tracing::error!(
+                            path = %copied_path.display(),
+                            error = %err,
+                            "Failed to rollback copied media"
                         );
                     }
                 }
@@ -279,20 +279,20 @@ pub(super) fn rollback_media_relocation(actions: &[MediaRelocationRollbackAction
                 }
                 if let Some(parent_dir) = original_path.parent() {
                     if let Err(err) = fs::create_dir_all(parent_dir) {
-                        eprintln!(
-                            "[move_content_to_library] Failed to recreate rollback directory '{}': {}",
-                            parent_dir.display(),
-                            err
+                        tracing::error!(
+                            path = %parent_dir.display(),
+                            error = %err,
+                            "Failed to recreate rollback directory"
                         );
                         continue;
                     }
                 }
                 if let Err(err) = move_file_with_fallback(moved_path, original_path) {
-                    eprintln!(
-                        "[move_content_to_library] Failed to rollback moved media '{}' -> '{}': {}",
-                        moved_path.display(),
-                        original_path.display(),
-                        err
+                    tracing::error!(
+                        from = %moved_path.display(),
+                        to = %original_path.display(),
+                        error = %err,
+                        "Failed to rollback moved media"
                     );
                 }
             }
@@ -440,9 +440,11 @@ impl Database {
     ) {
         for path in candidate_paths {
             if let Err(err) = remove_content_image_file_if_unreferenced(self, &path, app_data_dir) {
-                eprintln!(
-                    "[{}] Failed to cleanup image file for id {}: {}",
-                    operation, target_id, err
+                tracing::error!(
+                    operation = operation,
+                    content_id = target_id,
+                    error = %err,
+                    "Failed to cleanup image file"
                 );
             }
         }
@@ -537,10 +539,10 @@ impl Database {
         let cleanup_temp = || {
             if temp_path.exists() {
                 if let Err(e) = fs::remove_file(&temp_path) {
-                    eprintln!(
-                        "[replace_content_media] Failed to clean up temp file '{}': {}",
-                        temp_path.display(),
-                        e
+                    tracing::error!(
+                        path = %temp_path.display(),
+                        error = %e,
+                        "Failed to clean up temp file"
                     );
                 }
             }
@@ -631,10 +633,11 @@ impl Database {
                     if let Err(err) =
                         remove_content_image_file_if_unreferenced(self, trimmed, app_data_dir)
                     {
-                        eprintln!(
-                            "[replace_content_media] Warning: failed to clean up old media \
-                             file '{}' for content {}: {}",
-                            trimmed, content_id, err
+                        tracing::warn!(
+                            path = trimmed,
+                            content_id = content_id,
+                            error = %err,
+                            "Failed to clean up old media file"
                         );
                     }
                 }

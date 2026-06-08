@@ -319,10 +319,7 @@ where
                     &current_fg,
                 );
                 if !is_focused {
-                    eprintln!(
-                        "[pi_trigger] macOS: focus not on target before backspace, restoring to {}",
-                        handle
-                    );
+                    tracing::warn!(handle = %handle, "macOS: focus not on target before backspace, restoring");
                     let _ = crate::shortcut::restore_focus_to_previous_window(
                         handle,
                         prev_window.focus_handle.as_deref(),

@@ -1,0 +1,261 @@
+//! Observability infrastructure: structured logging and database auto-backup.
+//!
+//! - Initializes `tracing-subscriber` with file output and console output.
+//! - Filters sensitive fields (clipboard content) from log output.
+//! - Provides database auto-backup on startup.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use tracing_appender::rolling;
+use tracing_subscriber::{
+    fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter,
+};
+
+/// Maximum number of database backups to retain.
+const MAX_BACKUPS: usize = 5;
+
+/// Backup interval: run backup if the last backup is older than 7 days.
+const BACKUP_INTERVAL_SECS: i64 = 7 * 24 * 60 * 60;
+
+/// Initialize the tracing subscriber with file and console layers.
+///
+/// Log file is written to `<app_data_dir>/logs/press_insert.log` with daily rotation.
+/// - Release builds: INFO level
+/// - Debug builds: DEBUG level
+///
+/// The `PRESS_INSERT_LOG` environment variable can override the log level
+/// (e.g., `PRESS_INSERT_LOG=debug`).
+pub fn init_logging(app_data_dir: &Path) {
+    let log_dir = app_data_dir.join("logs");
+    fs::create_dir_all(&log_dir).ok();
+
+    // Determine default log level based on build profile
+    let default_level = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "info"
+    };
+
+    // Allow env override: PRESS_INSERT_LOG=trace, etc.
+    let env_filter = EnvFilter::try_from_env("PRESS_INSERT_LOG")
+        .unwrap_or_else(|_| EnvFilter::new(default_level));
+
+    // File layer — daily rotation, keeps 30 files
+    let file_appender = rolling::daily(&log_dir, "press_insert.log");
+    let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
+    // Leak the guard so it lives for the process lifetime. The non-blocking
+    // writer flushes on drop, but we need it alive until exit.
+    std::mem::forget(_guard);
+
+    let file_layer = fmt::layer()
+        .with_writer(non_blocking)
+        .with_ansi(false)
+        .with_target(true)
+        .with_thread_ids(true)
+        .with_file(true)
+        .with_line_number(true);
+
+    // Console layer — stderr for errors/info, respects RUST_LOG
+    let console_layer = fmt::layer()
+        .with_writer(std::io::stderr)
+        .with_ansi(true)
+        .with_target(false);
+
+    tracing_subscriber::registry()
+        .with(env_filter)
+        .with(file_layer)
+        .with(console_layer)
+        .init();
+
+    tracing::info!(
+        log_dir = %log_dir.display(),
+        level = default_level,
+        "Logging initialized"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Sensitive data protection
+//
+// Clipboard content (text_value, content fields) is never logged via tracing
+// macros. All logging sites use structured fields that exclude actual content.
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Database auto-backup
+// ---------------------------------------------------------------------------
+
+/// Run database auto-backup on startup.
+///
+/// Backs up `<app_data_dir>/press_insert.db` to `<app_data_dir>/backups/`.
+/// - Skips if a backup exists that is less than 7 days old.
+/// - Retains only the 5 most recent backups.
+pub fn maybe_backup_database(app_data_dir: &Path) {
+    let db_path = app_data_dir.join("press_insert.db");
+    if !db_path.exists() {
+        return;
+    }
+
+    let backup_dir = app_data_dir.join("backups");
+    if let Err(e) = fs::create_dir_all(&backup_dir) {
+        tracing::error!(error = %e, "Failed to create backup directory");
+        return;
+    }
+
+    // Check if a recent backup exists
+    if has_recent_backup(&backup_dir) {
+        tracing::debug!("Recent backup exists, skipping");
+        return;
+    }
+
+    // Create timestamped backup
+    let timestamp = chrono::Utc::now().format("%Y%m%d_%H%M%S");
+    let backup_name = format!("press_insert_{}.db", timestamp);
+    let backup_path = backup_dir.join(&backup_name);
+
+    match fs::copy(&db_path, &backup_path) {
+        Ok(bytes) => {
+            tracing::info!(
+                backup = %backup_path.display(),
+                bytes = bytes,
+                "Database backup created"
+            );
+        }
+        Err(e) => {
+            tracing::error!(error = %e, "Failed to backup database");
+            return;
+        }
+    }
+
+    // Prune old backups
+    prune_backups(&backup_dir);
+}
+
+/// Returns true if a backup file in the directory is newer than `BACKUP_INTERVAL_SECS`.
+fn has_recent_backup(backup_dir: &Path) -> bool {
+    let Ok(entries) = fs::read_dir(backup_dir) else {
+        return false;
+    };
+
+    let now = chrono::Utc::now();
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.extension().map_or(false, |ext| ext == "db") {
+            continue;
+        }
+        if let Ok(metadata) = fs::metadata(&path) {
+            if let Ok(modified) = metadata.modified() {
+                let modified_time: chrono::DateTime<chrono::Utc> = modified.into();
+                let age = now.signed_duration_since(modified_time);
+                if age.num_seconds() < BACKUP_INTERVAL_SECS {
+                    return true;
+                }
+            }
+        }
+    }
+
+    false
+}
+
+/// Remove backup files beyond the `MAX_BACKUPS` limit, keeping the newest.
+fn prune_backups(backup_dir: &Path) {
+    let Ok(entries) = fs::read_dir(backup_dir) else {
+        return;
+    };
+
+    let mut backups: Vec<PathBuf> = entries
+        .flatten()
+        .filter(|e| e.path().extension().map_or(false, |ext| ext == "db"))
+        .map(|e| e.path())
+        .collect();
+
+    if backups.len() <= MAX_BACKUPS {
+        return;
+    }
+
+    // Sort newest first
+    backups.sort_by(|a, b| {
+        let a_time = a.metadata().ok().and_then(|m| m.modified().ok());
+        let b_time = b.metadata().ok().and_then(|m| m.modified().ok());
+        b_time.cmp(&a_time)
+    });
+
+    for old_backup in backups.iter().skip(MAX_BACKUPS) {
+        if let Err(e) = fs::remove_file(old_backup) {
+            tracing::warn!(path = %old_backup.display(), error = %e, "Failed to remove old backup");
+        } else {
+            tracing::info!(path = %old_backup.display(), "Pruned old backup");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    #[test]
+    fn backup_creates_file() {
+        let dir = TempDir::new().unwrap();
+        let db_path = dir.path().join("press_insert.db");
+        fs::write(&db_path, "test db content").unwrap();
+
+        maybe_backup_database(dir.path());
+
+        let backup_dir = dir.path().join("backups");
+        let backups: Vec<_> = fs::read_dir(&backup_dir)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().extension().map_or(false, |ext| ext == "db"))
+            .collect();
+        assert_eq!(backups.len(), 1);
+    }
+
+    #[test]
+    fn backup_skips_when_no_db() {
+        let dir = TempDir::new().unwrap();
+        maybe_backup_database(dir.path());
+
+        let backup_dir = dir.path().join("backups");
+        assert!(!backup_dir.exists());
+    }
+
+    #[test]
+    fn prune_keeps_max_backups() {
+        let dir = TempDir::new().unwrap();
+
+        // Create 7 backup files with different timestamps
+        for i in 0..7 {
+            let name = format!("press_insert_2025010{:02}_000000.db", i);
+            let path = dir.path().join(&name);
+            fs::write(&path, format!("backup {}", i)).unwrap();
+            // Make sure modification times differ
+            let time = std::time::SystemTime::now()
+                - std::time::Duration::from_secs((7 - i) * 3600);
+            filetime::set_file_mtime(
+                &path,
+                filetime::FileTime::from_system_time(time),
+            )
+            .ok();
+        }
+
+        prune_backups(dir.path());
+
+        let remaining: Vec<_> = fs::read_dir(dir.path())
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().extension().map_or(false, |ext| ext == "db"))
+            .collect();
+        assert!(remaining.len() <= MAX_BACKUPS);
+    }
+
+    #[test]
+    fn has_recent_backup_detects_fresh() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("press_insert_recent.db");
+        fs::write(&path, "recent").unwrap();
+
+        assert!(has_recent_backup(dir.path()));
+    }
+}

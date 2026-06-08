@@ -439,15 +439,9 @@ pub fn restore_focus_to_previous_window(
 
     if let Some(target) = parse_macos_application_handle(window_handle) {
         if let Err(error) = activate_macos_application(&target) {
-            eprintln!(
-                "[restore_focus] Native macOS activation failed for {}: {}",
-                window_handle, error
-            );
+            tracing::error!(handle = %window_handle, error = %error, "Native macOS activation failed");
         } else {
-            eprintln!(
-                "[restore_focus] Restored focus using native macOS activation for {}",
-                window_handle
-            );
+            tracing::info!(handle = %window_handle, "Restored focus using native macOS activation");
             return Ok(());
         }
     }
@@ -504,7 +498,7 @@ pub(crate) fn has_previous_window_focus(
     let previous_window = match state.previous_window.lock() {
         Ok(guard) => guard.clone(),
         Err(e) => {
-            eprintln!("Failed to lock previous_window: {}", e);
+            tracing::error!(error = %e, "Failed to lock previous_window");
             return false;
         }
     };

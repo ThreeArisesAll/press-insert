@@ -101,6 +101,7 @@ pub mod insert_session;
 pub mod insert_types;
 pub mod license;
 pub mod machine_id;
+pub mod observability;
 pub mod performance;
 pub mod pi_trigger;
 pub mod screenshot;

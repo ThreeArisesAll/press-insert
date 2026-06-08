@@ -39,10 +39,14 @@ keyring = "3.6.3"
 getrandom = "0.3"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+tracing-appender = "0.2"
 
 # Test dependencies
 [dev-dependencies]
 tempfile = "3"
+filetime = "0.2"
 
 # Clipboard and system dependencies - platform specific
 [target.'cfg(windows)'.dependencies]
