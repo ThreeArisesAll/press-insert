@@ -9,6 +9,7 @@ import { useEscKeyInterceptor } from "../hooks/useEscKeyInterceptor";
 import { useGlobalAppShortcuts } from "../hooks/useGlobalAppShortcuts";
 import { useQuickInsertKeyHandler } from "../hooks/useQuickInsertKeyHandler";
 import { useModalStore } from "../store/useModalStore";
+import type { ModalId } from "../constants/modalRegistry";
 import { useDesktopSettings } from "../hooks/useDesktopSettings";
 import { useLibraryRefresh } from "../hooks/useLibraryRefresh";
 import { AppInitializer } from "../AppInitializer";
@@ -382,14 +383,14 @@ describe("ModalManager", () => {
   });
 
   // Helper: open a modal by setting the Map-based openModals
-  function openModal(modalId: string, params?: Record<string, any>) {
+  function openModal(modalId: ModalId, params?: Record<string, any>) {
     const current = useModalStore.getState().openModals;
     const next = new Map(current);
     next.set(modalId, { isOpen: true, params });
     useModalStore.setState({ openModals: next });
   }
 
-  function closeModal(modalId: string) {
+  function closeModal(modalId: ModalId) {
     const current = useModalStore.getState().openModals;
     const next = new Map(current);
     next.delete(modalId);
