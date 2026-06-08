@@ -24,7 +24,7 @@ use crate::insert_session::{
     set_main_window_visibility, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
     InsertTargetIdentity, InsertTargetStrength, ShortcutGlobalState,
 };
-use crate::pi_trigger::DirectInsertListenerStatus;
+use crate::insert_types::DirectInsertListenerStatus;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;

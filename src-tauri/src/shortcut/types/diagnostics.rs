@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::core::PasteHotkeyMode;
-use crate::pi_trigger::DirectInsertListenerStatus;
+use crate::insert_types::DirectInsertListenerStatus;
 
 #[cfg(test)]
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -96,6 +96,7 @@ pub mod database;
 pub mod services;
 pub mod file_utils;
 pub mod insert_session;
+pub mod insert_types;
 pub mod license;
 pub mod machine_id;
 pub mod performance;

@@ -116,32 +116,8 @@ impl PasteHotkeyMode {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct InsertPartInput {
-    pub kind: String,
-    pub text: Option<String>,
-    pub image_path: Option<String>,
-    pub video_path: Option<String>,
-    pub audio_path: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum InsertPart {
-    Text(String),
-    ImagePath(String),
-    VideoPath(String),
-    AudioPath(String),
-}
-
-impl InsertPart {
-    pub fn is_file(&self) -> bool {
-        matches!(
-            self,
-            InsertPart::ImagePath(_) | InsertPart::VideoPath(_) | InsertPart::AudioPath(_)
-        )
-    }
-}
+// Re-exported from the shared `insert_types` module.
+pub use crate::insert_types::{InsertFlowKind, InsertPart, InsertPartInput};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ClipboardWriteMode {
@@ -167,11 +143,7 @@ pub struct InsertFlowThresholds {
     pub post_paste_restore_delay_ms: u64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InsertFlowKind {
-    Single,
-    Combo,
-}
+// InsertFlowKind is re-exported from crate::insert_types at the top of this file.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct FocusRestorePlan {

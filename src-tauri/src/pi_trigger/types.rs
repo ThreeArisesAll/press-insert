@@ -28,12 +28,8 @@ pub const FOCUS_CHANGED_ERROR_MESSAGE: &str =
     "Focus changed before insertion finished. Re-enter the *- or =- trigger.";
 pub const PI_TRIGGER_MAX_BUFFER_LEN: usize = 128;
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct DirectInsertListenerStatus {
-    pub ready: bool,
-    pub mode: String,
-    pub detail: Option<String>,
-}
+// Re-exported from the shared `insert_types` module.
+pub use crate::insert_types::DirectInsertListenerStatus;
 
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -50,7 +46,7 @@ pub struct ResolveDirectInsertTemplateValuesInput {
     pub error: Option<String>,
 }
 
-pub(crate) type DirectInsertPart = crate::shortcut::InsertPart;
+pub(crate) use crate::insert_types::InsertPart as DirectInsertPart;
 
 pub(crate) fn parse_bool_setting(raw_value: Option<String>, default_value: bool) -> bool {
     match raw_value.as_deref().map(str::trim) {
