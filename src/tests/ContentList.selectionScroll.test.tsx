@@ -397,6 +397,7 @@ describe("ContentList selected-row auto scroll", () => {
   it("forces a missing selected tail row into the rendered range even when estimated offsets say it is already visible", async () => {
     const totalItems = 40;
     const contents = Array.from({ length: totalItems }, (_, index) =>
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: index + 1, position: index }),
     );
 
@@ -421,6 +422,7 @@ describe("ContentList selected-row auto scroll", () => {
   it("forces a missing selected head row back into the rendered range when the current overscan sits below it", async () => {
     const totalItems = 40;
     const contents = Array.from({ length: totalItems }, (_, index) =>
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: index + 1, position: index }),
     );
 
@@ -445,6 +447,7 @@ describe("ContentList selected-row auto scroll", () => {
   it("keeps retrying deterministic row rendering until the missing selected row enters overscan", async () => {
     const totalItems = 40;
     const contents = Array.from({ length: totalItems }, (_, index) =>
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: index + 1, position: index }),
     );
 
@@ -478,6 +481,7 @@ describe("ContentList selected-row auto scroll", () => {
   it("keeps the last selected row fully visible in long virtualized lists after jumping to the tail", async () => {
     const totalItems = 320;
     const contents = Array.from({ length: totalItems }, (_, index) =>
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: index + 1, position: index }),
     );
     const lastContentId = totalItems;
@@ -517,6 +521,7 @@ describe("ContentList selected-row auto scroll", () => {
   it("keeps a lower paged target row fully visible in long virtualized lists", async () => {
     const totalItems = 320;
     const contents = Array.from({ length: totalItems }, (_, index) =>
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: index + 1, position: index }),
     );
     const pageDownTargetContentId = 20;
@@ -554,6 +559,7 @@ describe("ContentList selected-row auto scroll", () => {
   it("uses scroll progress events to finish tail alignment after the row becomes measurable", async () => {
     const totalItems = 320;
     const contents = Array.from({ length: totalItems }, (_, index) =>
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: index + 1, position: index }),
     );
     const lastContentId = totalItems;

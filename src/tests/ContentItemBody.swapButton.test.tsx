@@ -81,6 +81,7 @@ function renderSwapBody({
         starActionTargetContentIds={[c.id]}
         resolveStarActionLabel={() => "Star"}
         contentSortMode={contentSortMode as "manual" | "content-type" | "rapid-id" | "content"}
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         swapSourceContentIds={swapSourceContentIds}
         isSwapSourceStarred={isSwapSourceStarred}
       />

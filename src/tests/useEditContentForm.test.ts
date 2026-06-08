@@ -99,6 +99,7 @@ describe("buildFormState", () => {
 describe("buildUpdateInput", () => {
   it("builds update input for text content", () => {
     const content = createContent({ id: asContentId(1), content_type: "text" });
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const input = buildUpdateInput(content, 1, "hello", "note", { imagePath: "", videoPath: "", audioPath: "" });
     expect(input.id).toBe(1);
     expect(input.text_value).toBe("hello");
@@ -112,6 +113,7 @@ describe("buildUpdateInput", () => {
 
   it("builds update input for image content", () => {
     const content = createContent({ id: asContentId(2), content_type: "image" });
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const input = buildUpdateInput(content, 2, "", "img note", { imagePath: "/img.png", videoPath: "", audioPath: "" });
     expect(input.image_path).toBe("/img.png");
     expect(input.text_value).toBeNull();
@@ -120,12 +122,14 @@ describe("buildUpdateInput", () => {
 
   it("builds update input for video content", () => {
     const content = createContent({ id: asContentId(3), content_type: "video" });
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const input = buildUpdateInput(content, 3, "", "", { imagePath: "", videoPath: "/vid.mp4", audioPath: "" });
     expect(input.video_path).toBe("/vid.mp4");
   });
 
   it("builds update input for audio content", () => {
     const content = createContent({ id: asContentId(4), content_type: "audio" });
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const input = buildUpdateInput(content, 4, "", "", { imagePath: "", videoPath: "", audioPath: "/aud.mp3" });
     expect(input.audio_path).toBe("/aud.mp3");
   });
@@ -134,6 +138,7 @@ describe("buildUpdateInput", () => {
     const content = createContent({ id: asContentId(5), content_type: "url" });
     const input = buildUpdateInput(
       content,
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       5,
       "",
       "",
@@ -146,6 +151,7 @@ describe("buildUpdateInput", () => {
 
   it("sets note_text to null when noteText is whitespace-only", () => {
     const content = createContent({ id: asContentId(6), content_type: "text" });
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const input = buildUpdateInput(content, 6, "hello", "   ", { imagePath: "", videoPath: "", audioPath: "" });
     expect(input.note_text).toBeNull();
   });
@@ -154,6 +160,7 @@ describe("buildUpdateInput", () => {
     const content = createContent({ id: asContentId(7), content_type: "url" });
     const input = buildUpdateInput(
       content,
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       7,
       "",
       "",

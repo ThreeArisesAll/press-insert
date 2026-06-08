@@ -60,7 +60,7 @@ type TabConfig = { type: ContentType };
 
 const CONTENT_TYPE_TABS: TabConfig[] = contentTypeRegistry
   .getAll()
-  .filter((def) => def.showInCreateModal)
+  .filter((def) => def.type !== "pdf")
   .map((def) => ({ type: def.type as ContentType }));
 
 function buildLocalContent(

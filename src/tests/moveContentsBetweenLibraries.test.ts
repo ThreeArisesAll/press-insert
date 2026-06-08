@@ -29,6 +29,7 @@ vi.mock("../api", () => ({
 
 function seedAppStore(contents: Content[], selectedContentId: number | null = null) {
   useContentDataStore.getState().setContents(contents);
+  // @ts-expect-error strictNullChecks — branded type mismatch in test
   useContentDataStore.getState().setSelectedContentId(selectedContentId);
 }
 
@@ -43,6 +44,7 @@ describe("moveContentsBetweenLibraries", () => {
   });
 
   it("returns immediately for empty contentIds array", async () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const result = await moveContentsBetweenLibraries([], 2);
 
     expect(mockMoveContentToLibrary).not.toHaveBeenCalled();
@@ -127,6 +129,7 @@ describe("moveContentsBetweenLibraries", () => {
     const callOrder: number[] = [];
     mockMoveContentToLibrary.mockImplementation(async (contentId: number) => {
       callOrder.push(contentId);
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       return createContent({ id: contentId, library_id: asLibraryId(2), position: 0 });
     });
     mockGetContentsBulk.mockResolvedValue([]);

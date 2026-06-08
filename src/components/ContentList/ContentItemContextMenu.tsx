@@ -11,14 +11,14 @@ const CONTEXT_MENU_FALLBACK_HEIGHT_PX = 180;
 
 interface ContentItemContextMenuProps {
   content: Content;
-  contextMenuAnchorRef: React.RefObject<HTMLDivElement>;
+  contextMenuAnchorRef: React.RefObject<HTMLDivElement | null>;
   showActionButtons: boolean;
   onContextMenuOpen?: (contentId: ContentId) => ContentId[];
   actions: Pick<ContentItemActions, "onToggleStar" | "onEdit" | "onInsert" | "onMove" | "onDelete">;
   starActionTargetContentIds: ContentId[];
   resolveStarActionLabel: (contentIds: ContentId[]) => string;
   aiEngineConfig: AiEngineConfig;
-  aiActionsRef: React.RefObject<AiActionsHandle>;
+  aiActionsRef: React.RefObject<AiActionsHandle | null>;
 }
 
 export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({

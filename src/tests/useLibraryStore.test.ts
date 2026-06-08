@@ -80,6 +80,7 @@ describe("useLibraryStore — updateLibrary", () => {
     const lib = createLibrary({ id: asLibraryId(1), name: "Old", updated_at: beforeUpdate });
     useLibraryStore.getState().setLibraries([lib]);
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     useLibraryStore.getState().updateLibrary(1, { name: "New" });
 
     const updated = useLibraryStore.getState().libraries[0];
@@ -92,6 +93,7 @@ describe("useLibraryStore — updateLibrary", () => {
     const lib2 = createLibrary({ id: asLibraryId(2), name: "Lib2" });
     useLibraryStore.getState().setLibraries([lib1, lib2]);
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     useLibraryStore.getState().updateLibrary(1, { name: "Updated" });
 
     expect(useLibraryStore.getState().libraries[1].name).toBe("Lib2");

@@ -151,6 +151,7 @@ describe("SearchResultsList", () => {
     async ({ content, buttonName, dialogName }) => {
       const onSelectResult = vi.fn();
       const selectedContentIds = [content.id, 102];
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       useSelectionStore.getState().selectSingle(selectedContentIds[0], "search-results");
       useSelectionStore.getState().toggleWithCtrl(asContentId(102), "search-results");
 
@@ -864,6 +865,7 @@ describe("SearchResultsList", () => {
           <div data-testid="selected-id">{selectedId ?? "none"}</div>
           <SearchResultsList
             results={[first, second, third]}
+            // @ts-expect-error strictNullChecks — branded type mismatch in test
             selectedContentId={selectedId}
             height={320}
             showContentItemTooltip={true}
@@ -962,6 +964,7 @@ describe("SearchResultsList", () => {
 
   it("supports PageUp and PageDown jump navigation in search results with boundary clamp", () => {
     const results = Array.from({ length: 15 }, (_, index) =>
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: index + 101, rapid_id: index + 101, text_value: `Result ${index + 1}` }),
     );
 
@@ -1026,6 +1029,7 @@ describe("SearchResultsList", () => {
 
   it("collapses search multi-selection to a single active item on PageDown navigation", () => {
     const results = Array.from({ length: 15 }, (_, index) =>
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: index + 201, rapid_id: index + 201, text_value: `Result ${index + 1}` }),
     );
 

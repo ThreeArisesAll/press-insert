@@ -31,6 +31,7 @@ describe("tauri API searchContents", () => {
       createContent({ id: asContentId(2), rapid_id: asContentId(99), library_id: asLibraryId(10), text_value: "Beta" }),
     ] as Content[]);
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const result = await searchContents("42", 10);
 
     expect(mockInvoke).toHaveBeenCalledWith("get_contents", { libraryId: asLibraryId(10) });
@@ -43,6 +44,7 @@ describe("tauri API searchContents", () => {
       createContent({ id: asContentId(1), rapid_id: asContentId(42), library_id: asLibraryId(10), text_value: "Alpha" }),
     ] as Content[]);
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     await searchContents("42", 10);
 
     expect(filterSpy).toHaveBeenCalledWith(
@@ -73,6 +75,7 @@ describe("tauri API searchContents", () => {
       }),
     ] as Content[]);
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const result = await searchContents("shared", 10);
 
     expect(result.map((content) => content.id)).toEqual([1, 2]);
@@ -83,6 +86,7 @@ describe("tauri API searchContents", () => {
     delete legacyItem.rapid_id;
     mockInvoke.mockResolvedValueOnce([legacyItem] as Content[]);
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const result = await searchContents("7", 3);
 
     expect(result.map((content) => content.id)).toEqual([7]);

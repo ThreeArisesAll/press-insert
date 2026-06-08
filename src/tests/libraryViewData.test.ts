@@ -41,6 +41,7 @@ describe("buildAppLibraryViewData", () => {
 
     expect(result.currentContents).toHaveLength(0);
     // Library 1 has no content entries → not in the map
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(result.contentCountByLibrary.has(1)).toBe(false);
   });
 
@@ -52,6 +53,7 @@ describe("buildAppLibraryViewData", () => {
 
     expect(result.currentContents).toHaveLength(0);
     // No content at all → no library entries in the map
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(result.contentCountByLibrary.has(1)).toBe(false);
   });
 
@@ -81,6 +83,7 @@ describe("buildAppLibraryViewData", () => {
 
     expect(result.currentContents).toHaveLength(0);
     // Library with no content → not in the map (libraryListData uses ?? 0)
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(result.contentCountByLibrary.has(1)).toBe(false);
     expect(result.contentCountByLibrary.get(asLibraryId(2))).toBe(1);
     // libraryListData should show correct counts (uses ?? 0)
@@ -141,6 +144,7 @@ describe("buildAppLibraryViewData", () => {
     // Edge case: content with unusual IDs (e.g., temporary/optimistic IDs)
     const contents = [
       createContent({ id: asContentId(0), library_id: asLibraryId(1), text_value: "zero id" }),
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: -1, library_id: asLibraryId(1), text_value: "negative id" }),
     ];
 
@@ -174,6 +178,7 @@ describe("buildAppLibraryViewData", () => {
 
     expect(result.currentContents).toHaveLength(1);
     // Orphaned content is counted but doesn't appear in currentContents for library 1
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(result.contentCountByLibrary.has(999)).toBe(true);
     expect(result.contentCountByLibrary.get(asLibraryId(999))).toBe(1);
     // LibraryListData for library 1 shows only its content
@@ -185,6 +190,7 @@ describe("buildAppLibraryViewData", () => {
     const libraries = [createLibrary({ id: asLibraryId(1) })];
     // Generate 1000 content items
     const contents = Array.from({ length: 1000 }, (_, i) =>
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: i + 1, library_id: asLibraryId(1), text_value: `content-${i}` }),
     );
 

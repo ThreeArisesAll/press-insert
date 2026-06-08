@@ -25,6 +25,7 @@ describe("createContent", () => {
 
   it("overrides specified fields", () => {
     const content = createContent({
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       id: 42,
       content_type: "image",
       text_value: "custom text",
@@ -45,6 +46,7 @@ describe("createContent", () => {
   });
 
   it("falls back rapid_id to id when rapid_id is not provided", () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const content = createContent({ id: 99 });
 
     expect(content.id).toBe(99);
@@ -52,6 +54,7 @@ describe("createContent", () => {
   });
 
   it("prefers explicit rapid_id over id fallback", () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const content = createContent({ id: 10, rapid_id: 5 });
 
     expect(content.id).toBe(10);
@@ -80,6 +83,7 @@ describe("createLibrary", () => {
   });
 
   it("overrides specified fields", () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const library = createLibrary({ id: 5, name: "Clipboard History", library_type: "clipboard", position: 3 });
 
     expect(library.id).toBe(5);

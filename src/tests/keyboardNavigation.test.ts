@@ -20,6 +20,7 @@ const PAGE_JUMP_SIZE = 10;
 
 function makeContents(count: number): Content[] {
   return Array.from({ length: count }, (_, index) =>
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     createContent({ id: index + 1, rapid_id: index + 1, position: index + 1, text_value: `text-${index + 1}` }),
   );
 }

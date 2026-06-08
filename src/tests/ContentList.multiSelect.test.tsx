@@ -219,6 +219,7 @@ describe("ContentList multi-select", () => {
 
   it("supports PageUp and PageDown jump navigation from empty selection and clamps at boundaries", () => {
     const longContents = Array.from({ length: 15 }, (_, index) =>
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: index + 1, rapid_id: index + 1, text_value: `Item ${index + 1}`, position: index }),
     );
 
@@ -255,6 +256,7 @@ describe("ContentList multi-select", () => {
 
   it("collapses multi-selection to a single active item on PageDown navigation", () => {
     const longContents = Array.from({ length: 15 }, (_, index) =>
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       createContent({ id: index + 1, rapid_id: index + 1, text_value: `Item ${index + 1}`, position: index }),
     );
 

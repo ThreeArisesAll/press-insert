@@ -89,6 +89,8 @@ export function buildFormState(content: Content): EditFormState {
         thumbnailPath: content.thumbnail_path || "",
       };
     }
+    default:
+      return baseState;
   }
 }
 
@@ -125,8 +127,8 @@ export type UseEditContentFormReturn = {
   thumbnailPath: string;
   setThumbnailPath: React.Dispatch<React.SetStateAction<string>>;
   isFetchingThumbnail: boolean;
-  rapidIdInputRef: React.RefObject<HTMLInputElement>;
-  thumbnailInputRef: React.RefObject<HTMLInputElement>;
+  rapidIdInputRef: React.RefObject<HTMLInputElement | null>;
+  thumbnailInputRef: React.RefObject<HTMLInputElement | null>;
   handleRapidIdBlur: () => void;
   handleThumbnailSelect: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
   handleFetchThumbnail: () => Promise<void>;
@@ -166,6 +168,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
   } = media;
 
   const handleRapidIdBlur = useCallback(() => {
+    if (!editingContent) return;
     const parsed = parseInt(rapidIdInput.trim(), 10);
     const currentRapidId = getContentRapidId(editingContent);
     if (!rapidIdInput.trim() || isNaN(parsed) || parsed <= 0 || parsed > MAX_RAPID_ID) {
@@ -274,6 +277,8 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
         selectedFiles: { image: selectedImageFile, video: selectedVideoFile, audio: selectedAudioFile },
         previewUrls: { image: imagePreviewUrl, video: videoPreviewUrl, audio: audioPreviewUrl },
       });
+
+      if (!persistedPaths) return;
 
       const updateInput = buildUpdateInput(
         editingContent,

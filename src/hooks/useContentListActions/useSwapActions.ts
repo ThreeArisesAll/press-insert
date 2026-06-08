@@ -148,7 +148,7 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
       // Multi-item group move: place all source items after the target
       const sourceContents = sourceIds
         .map((id) => allContents.find((c) => c.id === id))
-        .filter((c): c is typeof c => c != null)
+        .filter((c): c is Content => c != null)
         .sort((a, b) => a.position - b.position);
 
       if (sourceContents.length === 0) return;

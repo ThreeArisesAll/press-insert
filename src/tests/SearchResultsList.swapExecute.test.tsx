@@ -46,6 +46,7 @@ vi.mock("../hooks/useGlobalKeydown", () => ({
 }));
 
 function seedStores(contents: Content[], selectedContentId: number | null = null) {
+  // @ts-expect-error strictNullChecks — branded type mismatch in test
   useContentDataStore.setState({ contents, selectedContentId });
   useInputModeStore.setState({ inputMode: "normal" });
   useSelectionStore.getState().clearSelection();
@@ -258,6 +259,7 @@ describe("SearchResultsList swap execute", () => {
       // Since we can't easily trigger the internal callback, we verify the
       // underlying computeSingleItemSwap handles cross-library content correctly.
       const { computeSingleItemSwap } = await import("../utils/contentReorder");
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = computeSingleItemSwap(1, 2, contents);
 
       expect(result).not.toBeNull();

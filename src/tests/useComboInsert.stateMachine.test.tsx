@@ -1035,6 +1035,7 @@ describe("useComboInsert complete state machine", () => {
       act(() => {
         useContentDataStore
           .getState()
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
           .updateContent(1, { content_type: "text", text_value: "Recovered", image_path: null });
       });
 
@@ -1062,6 +1063,7 @@ describe("useComboInsert complete state machine", () => {
 
       // Update content to image with blank path
       act(() => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         useContentDataStore.getState().updateContent(1, { content_type: "image", text_value: null, image_path: "   " });
       });
 

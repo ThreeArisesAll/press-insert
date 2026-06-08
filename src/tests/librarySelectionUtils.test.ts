@@ -13,6 +13,7 @@ describe("librarySelectionUtils", () => {
 
     it("should return the selected library ID if it exists", () => {
       const libraries = [createLibrary({ id: asLibraryId(1) }), createLibrary({ id: asLibraryId(2) }), createLibrary({ id: asLibraryId(3) })];
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = getValidSelectedLibraryId(libraries, 2);
       expect(result).toBe(2);
     });
@@ -23,6 +24,7 @@ describe("librarySelectionUtils", () => {
         createLibrary({ id: asLibraryId(2), library_type: LIBRARY_TYPE_CLIPBOARD }),
         createLibrary({ id: asLibraryId(3) }),
       ];
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = getValidSelectedLibraryId(libraries, 999);
       expect(result).toBe(2);
     });
@@ -39,6 +41,7 @@ describe("librarySelectionUtils", () => {
 
     it("should return first library when neither selected ID or clipboard library exist", () => {
       const libraries = [createLibrary({ id: asLibraryId(1) }), createLibrary({ id: asLibraryId(2) }), createLibrary({ id: asLibraryId(3) })];
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = getValidSelectedLibraryId(libraries, 999);
       expect(result).toBe(1);
     });

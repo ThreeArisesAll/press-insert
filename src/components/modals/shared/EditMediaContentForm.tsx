@@ -9,7 +9,7 @@ type MediaKind = typeof CONTENT_TYPE.IMAGE | typeof CONTENT_TYPE.VIDEO | typeof 
 type EditMediaContentFormProps = {
   kind: MediaKind;
   contentId: number;
-  inputRef: React.RefObject<HTMLInputElement>;
+  inputRef: React.RefObject<HTMLInputElement | null>;
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   hasPreview: boolean;
   previewSrc: string;

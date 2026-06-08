@@ -40,7 +40,7 @@ export function getMediaPlaceholder(contentType: string | undefined): string {
  * Check if content is media (image, video, audio, url, pdf, etc.)
  */
 export function isMediaContent(content: Content | null): boolean {
-  return Boolean(content) && contentTypeRegistry.isMedia(content.content_type);
+  return content != null && contentTypeRegistry.isMedia(content.content_type);
 }
 
 /**

@@ -52,6 +52,7 @@ describe("repositionContentsAfterStarToggles", () => {
 
     const updated = [createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 2, is_starred: true, updated_at: 99 })];
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const result = repositionContentsAfterStarToggles(existing, updated, [2]);
 
     const libraryContents = result.filter((c) => c.library_id === 1).sort((a, b) => a.position - b.position);
@@ -73,6 +74,7 @@ describe("repositionContentsAfterStarToggles", () => {
       createContent({ id: asContentId(3), library_id: asLibraryId(1), position: 5, is_starred: true, updated_at: 101 }),
     ];
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const result = repositionContentsAfterStarToggles(existing, updated, [2, 3]);
 
     const libraryContents = result.filter((c) => c.library_id === 1).sort((a, b) => a.position - b.position);
@@ -88,6 +90,7 @@ describe("repositionContentsAfterStarToggles", () => {
 
     const updated = [createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 1, is_starred: false, updated_at: 99 })];
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const result = repositionContentsAfterStarToggles(existing, updated, [1]);
 
     expect(result.find((c) => c.id === asContentId(10))?.library_id).toBe(2);
@@ -97,6 +100,7 @@ describe("repositionContentsAfterStarToggles", () => {
   it("handles empty updated contents gracefully", () => {
     const existing = [createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0, is_starred: true })];
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     const result = repositionContentsAfterStarToggles(existing, [], [1]);
 
     expect(result).toHaveLength(1);

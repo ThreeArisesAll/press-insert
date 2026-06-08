@@ -23,9 +23,9 @@ export type UseContentFormReturn = {
   showTextTruncationWarning: boolean;
   showNoteTruncationWarning: boolean;
 
-  fileInputRef: React.RefObject<HTMLInputElement>;
-  videoInputRef: React.RefObject<HTMLInputElement>;
-  audioInputRef: React.RefObject<HTMLInputElement>;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
+  videoInputRef: React.RefObject<HTMLInputElement | null>;
+  audioInputRef: React.RefObject<HTMLInputElement | null>;
 
   media: ReturnType<typeof useContentFormMediaState>;
 
@@ -113,6 +113,8 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
         }
         return !urlValue.trim();
       }
+      default:
+        return true;
     }
   })();
 

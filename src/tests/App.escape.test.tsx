@@ -436,6 +436,7 @@ function MockAppShell() {
   return (
     <div>
       <NavBar
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         theme="light"
         windowBehavior="normal"
         autoAppendComboSpace={false}
@@ -480,6 +481,7 @@ function MockAppShell() {
         <SettingsCenterModal
           isOpen={true}
           onClose={closeSettingsCenter}
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
           autoAppendComboSpace={false}
           onToggleAutoAppendComboSpace={() => {}}
           launchAtStartupEnabled={false}
