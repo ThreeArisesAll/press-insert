@@ -1,8 +1,12 @@
 use super::*;
 use crate::error::PressInsertError;
+use crate::secure_storage::{KeyringSecretStore, SecretStore};
 use rusqlite::OptionalExtension;
 use std::fs;
 use std::path::PathBuf;
+
+const KEYRING_SERVICE: &str = "press-insert";
+const KEYRING_ACCOUNT_DB_KEY: &str = "db-encryption-key";
 
 impl Database {
     fn get_db_path(app_handle: &AppHandle) -> Result<PathBuf, PressInsertError> {
@@ -40,14 +44,124 @@ impl Database {
         Ok(())
     }
 
-    /// Initialize runtime database connection.
+    /// Get or create the database encryption key from OS keyring.
+    fn get_or_create_encryption_key() -> Result<String, String> {
+        let store = KeyringSecretStore;
+        match store
+            .get_secret(KEYRING_SERVICE, KEYRING_ACCOUNT_DB_KEY)
+            .map_err(|e| format!("Failed to read encryption key from keyring: {}", e))?
+        {
+            Some(key) => Ok(key),
+            None => {
+                let key = Self::generate_random_key();
+                store
+                    .set_secret(KEYRING_SERVICE, KEYRING_ACCOUNT_DB_KEY, &key)
+                    .map_err(|e| format!("Failed to store encryption key in keyring: {}", e))?;
+                Ok(key)
+            }
+        }
+    }
+
+    /// Generate a 32-byte random hex key for SQLCipher using the OS CSPRNG.
+    fn generate_random_key() -> String {
+        let mut bytes = [0u8; 32];
+        getrandom::fill(&mut bytes).expect("failed to get random bytes from OS CSPRNG");
+        bytes.iter().map(|b| format!("{:02x}", b)).collect()
+    }
+
+    /// Check if the database file at `db_path` is a plaintext (unencrypted) SQLite database.
     ///
-    /// This method only opens and configures a connection for command handling.
-    /// Schema bootstrap/migration runs in `bootstrap`.
+    /// SQLCipher databases start with a different header than standard SQLite.
+    /// A standard SQLite file begins with "SQLite format 3\000".
+    fn is_plaintext_database(db_path: &Path) -> bool {
+        let header = match fs::read(db_path) {
+            Ok(data) if data.len() >= 16 => data[..16].to_vec(),
+            _ => return false,
+        };
+        header.starts_with(b"SQLite format 3\0")
+    }
+
+    /// Encrypt an existing plaintext database using SQLCipher's `sqlcipher_export`.
+    ///
+    /// Strategy:
+    /// 1. Copy the plaintext file to a `.bak` backup
+    /// 2. Remove the original
+    /// 3. Create a new encrypted database at the original path
+    /// 4. Attach the plaintext backup and copy all data via `sqlcipher_export`
+    fn encrypt_existing_database(db_path: &Path, key: &str) -> Result<(), PressInsertError> {
+        let backup_path = db_path.with_extension("db.bak");
+
+        // Backup the original file
+        fs::copy(db_path, &backup_path)
+            .map_err(|e| PressInsertError::Internal(format!("Failed to backup database: {}", e)))?;
+
+        // Remove the original so we can replace it with an encrypted version
+        fs::remove_file(db_path)
+            .map_err(|e| PressInsertError::Internal(format!("Failed to remove original database: {}", e)))?;
+
+        // Create a new encrypted database at the original path
+        let conn = Connection::open(db_path)
+            .map_err(|e| PressInsertError::Database(e))?;
+
+        // Set the encryption key
+        conn.execute_batch(&format!("PRAGMA key = '{}'", key.replace('\'', "''")))
+            .map_err(|e| PressInsertError::Database(e))?;
+
+        // Attach the plaintext backup as an external database (empty key = no encryption)
+        let backup_path_str = backup_path.to_string_lossy().replace('\'', "''");
+        conn.execute_batch(&format!(
+            "ATTACH DATABASE '{}' AS plaintext KEY ''",
+            backup_path_str
+        ))
+        .map_err(|e| PressInsertError::Database(e))?;
+
+        // Export all data from the attached plaintext database to the encrypted main database.
+        {
+            let mut stmt = conn
+                .prepare("SELECT sqlcipher_export('main', 'plaintext')")
+                .map_err(|e| PressInsertError::Database(e))?;
+            let _ = stmt
+                .query_row([], |row| row.get::<_, String>(0))
+                .map_err(|e| PressInsertError::Database(e))?;
+        }
+
+        // Detach the plaintext backup
+        conn.execute_batch("DETACH DATABASE plaintext")
+            .map_err(|e| PressInsertError::Database(e))?;
+
+        drop(conn);
+
+        // Remove the backup file
+        let _ = fs::remove_file(&backup_path);
+
+        Ok(())
+    }
+
+    /// Initialize runtime database connection with SQLCipher encryption.
+    ///
+    /// This method:
+    /// 1. Gets or creates an encryption key from the OS keyring
+    /// 2. Detects if the database is plaintext and encrypts it if needed
+    /// 3. Opens the database with the encryption key
+    /// 4. Configures connection pragmas
     pub fn init(app_handle: &AppHandle) -> Result<Self, PressInsertError> {
         let db_path = Self::get_db_path(app_handle)?;
+        let key = Self::get_or_create_encryption_key()
+            .map_err(|e| PressInsertError::Internal(e))?;
+
+        // If the file exists and is plaintext, encrypt it first
+        if db_path.exists() && Self::is_plaintext_database(&db_path) {
+            Self::encrypt_existing_database(&db_path, &key)?;
+        }
+
         let conn = Connection::open(&db_path)?;
+
+        // Apply encryption key (must be first pragma after open)
+        conn.execute_batch(&format!("PRAGMA key = '{}'", key.replace('\'', "''")))
+            .map_err(|e| PressInsertError::Database(e))?;
+
         Self::configure_connection(&conn).map_err(PressInsertError::Database)?;
+
         Ok(Database { conn })
     }
 
