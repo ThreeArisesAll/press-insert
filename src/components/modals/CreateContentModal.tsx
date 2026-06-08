@@ -1,5 +1,4 @@
 import React, { useState, useCallback, useEffect } from "react";
-import type { ContentId } from "../../types";
 import { safeInvoke } from "../../utils/safeInvoke";
 import { useModalStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
 import { setSelectedContentIdInStores } from "../../store/selectedContentSync";
