@@ -58,10 +58,16 @@ function buildCreateInput(
 
 type TabConfig = { type: ContentType };
 
-const CONTENT_TYPE_TABS: TabConfig[] = contentTypeRegistry
-  .getAll()
-  .filter((def) => def.type !== "pdf")
-  .map((def) => ({ type: def.type as ContentType }));
+// Custom tab order: Text → URL → Image → Video → Audio
+const TAB_ORDER: ContentType[] = [
+  CONTENT_TYPE.TEXT,
+  CONTENT_TYPE.URL,
+  CONTENT_TYPE.IMAGE,
+  CONTENT_TYPE.VIDEO,
+  CONTENT_TYPE.AUDIO,
+];
+
+const CONTENT_TYPE_TABS: TabConfig[] = TAB_ORDER.map((type) => ({ type }));
 
 function buildLocalContent(
   localId: number,
@@ -362,14 +368,13 @@ export function CreateContentModal(): React.JSX.Element {
     );
   } else if (contentType === CONTENT_TYPE.URL) {
     contentFields = (
-      <div className="space-y-4">
-        <input
-          type="url"
+      <div className="space-y-2.5">
+        <textarea
           value={urlValue}
           onChange={(e) => setUrlValue(e.target.value)}
           placeholder={t("createContent.urlPlaceholder")}
           autoFocus
-          className="w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant perfect-flat"
+          className="h-40 w-full p-4 rounded-xl bg-surface text-sm text-foreground placeholder:text-foreground-variant resize-none perfect-flat"
         />
         <NoteInput
           value={noteText}
