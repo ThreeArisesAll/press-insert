@@ -7,6 +7,7 @@ use tauri::AppHandle;
 
 use crate::database;
 use crate::database::{License, SaveLicenseWithInstanceInput, UpdateLicenseValidationInput};
+use crate::error::PressInsertError;
 
 /// Maximum consecutive validation failures before the offline grace is revoked.
 const LICENSE_MAX_CONSECUTIVE_FAILURES: i32 = 30;
@@ -26,8 +27,9 @@ fn is_dev_super_license_key(license_key: &str) -> bool {
 /// (the database is expected to always have row id=1 after initialization).
 pub fn get_license(app_handle: &AppHandle) -> Result<License, String> {
     database::with_database(app_handle, |db| {
-        db.get_license().map_err(|error| error.to_string())
+        db.get_license().map_err(PressInsertError::Database)
     })
+    .map_err(|e| e.to_string())
 }
 
 /// Check whether the current installation holds a valid premium entitlement.
@@ -111,8 +113,9 @@ pub fn save_license_with_instance(
     database::with_database(app_handle, |db| {
         db.save_license_with_instance(input)
             .map(|_| ())
-            .map_err(|error| error.to_string())
+            .map_err(PressInsertError::Database)
     })
+    .map_err(|e| e.to_string())
 }
 
 /// Update the stored instance ID for the current license.
@@ -123,8 +126,9 @@ pub fn update_license_instance_id(
     database::with_database(app_handle, |db| {
         db.update_license_instance_id(instance_id)
             .map(|_| ())
-            .map_err(|error| error.to_string())
+            .map_err(PressInsertError::Database)
     })
+    .map_err(|e| e.to_string())
 }
 
 /// Update the validation status and timestamp of the current license.
@@ -139,8 +143,9 @@ pub fn update_license_validation(
             last_validated_at,
         })
         .map(|_| ())
-        .map_err(|error| error.to_string())
+        .map_err(PressInsertError::Database)
     })
+    .map_err(|e| e.to_string())
 }
 
 /// Record a failed online validation attempt.
@@ -151,6 +156,7 @@ pub fn record_license_validation_failure(
     database::with_database(app_handle, |db| {
         db.record_license_validation_failure(last_failure_at)
             .map(|_| ())
-            .map_err(|error| error.to_string())
+            .map_err(PressInsertError::Database)
     })
+    .map_err(|e| e.to_string())
 }

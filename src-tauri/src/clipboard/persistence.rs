@@ -235,7 +235,8 @@ async fn fetch_clipboard_url_thumbnail(
             bytes: screenshot.png_bytes,
         },
     )
-    .await?;
+    .await
+    .map_err(|e| e.to_string())?;
 
     crate::database::update_content_thumbnail(
         app_handle,
@@ -244,7 +245,8 @@ async fn fetch_clipboard_url_thumbnail(
             thumbnail_path: Some(thumbnail_path),
         },
     )
-    .await?;
+    .await
+    .map_err(|e| e.to_string())?;
 
     Ok(())
 }

@@ -12,7 +12,9 @@ pub async fn refresh_url_thumbnail(
     app_handle: AppHandle,
     content_id: ContentId,
 ) -> Result<Content, String> {
-    let content = content_repository::get_content(app_handle.clone(), content_id).await?;
+    let content = content_repository::get_content(app_handle.clone(), content_id)
+        .await
+        .map_err(|e| e.to_string())?;
     if content.content_type != database::ContentType::Url {
         return Err("Refresh thumbnail is only supported for URL content".to_string());
     }
@@ -38,7 +40,8 @@ pub async fn refresh_url_thumbnail(
             bytes: screenshot.png_bytes,
         },
     )
-    .await?;
+    .await
+    .map_err(|e| e.to_string())?;
 
     content_repository::update_content_thumbnail(
         app_handle,
@@ -48,4 +51,5 @@ pub async fn refresh_url_thumbnail(
         },
     )
     .await
+    .map_err(|e| e.to_string())
 }

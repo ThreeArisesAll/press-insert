@@ -443,7 +443,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     // Phase 1: collect export data via the shared database connection
     let (library_count, collection) = crate::database::with_database(
         app_handle,
-        |db| {
+        |db| -> Result<_, crate::error::PressInsertError> {
             let conn = db.conn();
 
             let library_count: usize = conn
@@ -503,7 +503,8 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
 
             Ok((library_count, collection))
         },
-    )?;
+    )
+    .map_err(|e| e.to_string())?;
 
     // Phase 2: write ZIP archive
     if let Err(error) = write_zip_archive(&collection.media_map, &collection.payload, &temp_path) {

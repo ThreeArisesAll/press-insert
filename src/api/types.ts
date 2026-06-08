@@ -4,6 +4,35 @@
 
 import type { ContentId } from "../types";
 
+// ── Structured error types (mirrors Rust PressInsertError) ───────────────
+
+/** Error kind discriminator from the Rust `PressInsertError` enum. */
+export type PressInsertErrorKind =
+  | "Database"
+  | "Io"
+  | "Validation"
+  | "NotFound"
+  | "PermissionDenied"
+  | "Internal";
+
+/** Structured error object returned by Tauri commands. */
+export interface PressInsertErrorPayload {
+  kind: PressInsertErrorKind;
+  message: string;
+}
+
+/** Type guard for structured error payloads from Tauri commands. */
+export function isPressInsertError(
+  value: unknown,
+): value is PressInsertErrorPayload {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "kind" in value &&
+    "message" in value
+  );
+}
+
 export interface ContentPositionUpdateItem {
   id: ContentId;
   position: number;

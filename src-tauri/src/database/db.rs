@@ -4,6 +4,7 @@ use std::sync::{Mutex, MutexGuard};
 use tauri::{AppHandle, Manager};
 
 use super::constants::*;
+use crate::error::PressInsertError;
 
 pub struct Database {
     pub(super) conn: Connection,
@@ -20,32 +21,30 @@ impl Database {
 }
 
 impl DatabaseState {
-    pub fn new(app_handle: &AppHandle) -> Result<Self, String> {
-        let database = Database::init(app_handle).map_err(|error| error.to_string())?;
-        database
-            .create_tables()
-            .and_then(|_| database.run_migrations())
-            .map_err(|error| error.to_string())?;
+    pub fn new(app_handle: &AppHandle) -> Result<Self, PressInsertError> {
+        let database = Database::init(app_handle)?;
+        database.create_tables()?;
+        database.run_migrations()?;
 
         Ok(Self {
             database: Mutex::new(database),
         })
     }
 
-    fn lock(&self) -> Result<MutexGuard<'_, Database>, String> {
+    fn lock(&self) -> Result<MutexGuard<'_, Database>, PressInsertError> {
         self.database
             .lock()
-            .map_err(|_| "Database state lock poisoned".to_string())
+            .map_err(|_| PressInsertError::Internal("Database state lock poisoned".to_string()))
     }
 }
 
-pub fn with_database<T, F>(app_handle: &AppHandle, operation: F) -> Result<T, String>
+pub fn with_database<T, F>(app_handle: &AppHandle, operation: F) -> Result<T, PressInsertError>
 where
-    F: FnOnce(&Database) -> Result<T, String>,
+    F: FnOnce(&Database) -> Result<T, PressInsertError>,
 {
     let state = app_handle
         .try_state::<DatabaseState>()
-        .ok_or_else(|| "Database state is not initialized".to_string())?;
+        .ok_or_else(|| PressInsertError::Internal("Database state is not initialized".to_string()))?;
     let database = state.lock()?;
     operation(&database)
 }
@@ -60,17 +59,17 @@ pub(crate) fn enforce_library_item_limit_with_cleanup(
     db: &Database,
     library_id: i64,
     app_data_dir: &Path,
-) -> Result<(), String> {
+) -> Result<(), PressInsertError> {
     let library = db
         .get_library(library_id)
-        .map_err(|error| format!("Failed to get library {}: {}", library_id, error))?;
+        .map_err(PressInsertError::Database)?;
     let Some(limit) = capped_library_item_limit(library.library_type) else {
         return Ok(());
     };
 
     let content_count =
         db.count_contents(library_id)
-            .map_err(|error| format!("Failed to count contents: {}", error))? as usize;
+            .map_err(PressInsertError::Database)? as usize;
     if content_count <= limit {
         return Ok(());
     }
@@ -78,7 +77,7 @@ pub(crate) fn enforce_library_item_limit_with_cleanup(
     let count_to_delete = content_count - limit;
     let oldest_content_ids = db
         .get_oldest_content_ids(library_id, count_to_delete)
-        .map_err(|error| format!("Failed to get oldest content IDs: {}", error))?;
+        .map_err(PressInsertError::Database)?;
 
     for content_id in oldest_content_ids {
         db.delete_content_with_image_cleanup(content_id, app_data_dir)?;

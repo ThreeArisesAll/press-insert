@@ -8,6 +8,7 @@ use tauri::AppHandle;
 
 use crate::database;
 use crate::database::{Content, CreateContentInput, LibraryType};
+use crate::error::PressInsertError;
 
 /// Name of the clipboard-history library.
 const CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
@@ -20,10 +21,10 @@ const CLIPBOARD_LIBRARY_NAME: &str = "Clipboard History";
 /// optional create+position steps.
 fn get_or_create_clipboard_library(
     db: &database::Database,
-) -> Result<i64, String> {
+) -> Result<i64, PressInsertError> {
     let libraries = db
         .get_libraries()
-        .map_err(|e| format!("Failed to get libraries: {}", e))?;
+        .map_err(PressInsertError::Database)?;
 
     if let Some(lib) = libraries
         .iter()
@@ -40,13 +41,13 @@ fn get_or_create_clipboard_library(
             },
             /* is_premium */ false,
         )
-        .map_err(|e| format!("Failed to create clipboard library: {}", e))?;
+        .map_err(PressInsertError::from)?;
 
     db.update_library_position(database::UpdateLibraryPositionInput {
         id: library.id,
         position: 0,
     })
-    .map_err(|e| format!("Failed to update library position: {}", e))?;
+    .map_err(PressInsertError::Database)?;
 
     Ok(library.id)
 }
@@ -74,11 +75,11 @@ pub fn create_clipboard_text_content(
     database::with_database(app_handle, |db| {
         let lib_id = get_or_create_clipboard_library(db)?;
         db.create_text_content_replacing_duplicates(lib_id, text, app_data_dir)
-            .map_err(|e| format!("Failed to save deduplicated clipboard text: {}", e))?;
-        database::enforce_library_item_limit_with_cleanup(db, lib_id, app_data_dir)
-            .map_err(|e| format!("Failed to enforce library item limit: {}", e))?;
+            .map_err(PressInsertError::Internal)?;
+        database::enforce_library_item_limit_with_cleanup(db, lib_id, app_data_dir)?;
         Ok(Some(lib_id))
     })
+    .map_err(|e| e.to_string())
 }
 
 /// Persist clipboard URL content with deduplication.
@@ -98,11 +99,11 @@ pub fn create_clipboard_url_content(
     database::with_database(app_handle, |db| {
         let lib_id = get_or_create_clipboard_library(db)?;
         db.create_url_content_replacing_duplicates(lib_id, url, app_data_dir)
-            .map_err(|e| format!("Failed to save deduplicated clipboard URL: {}", e))?;
-        database::enforce_library_item_limit_with_cleanup(db, lib_id, app_data_dir)
-            .map_err(|e| format!("Failed to enforce library item limit: {}", e))?;
+            .map_err(PressInsertError::Internal)?;
+        database::enforce_library_item_limit_with_cleanup(db, lib_id, app_data_dir)?;
         Ok(Some(lib_id))
     })
+    .map_err(|e| e.to_string())
 }
 
 /// Persist clipboard media content (image, video, audio, GIF).
@@ -121,13 +122,13 @@ pub fn create_content_with_limit(
     database::with_database(app_handle, |db| {
         let lib_id = input.library_id;
         if db.create_content(input).is_ok() {
-            database::enforce_library_item_limit_with_cleanup(db, lib_id, app_data_dir)
-                .map_err(|e| format!("Failed to enforce library item limit: {}", e))?;
+            database::enforce_library_item_limit_with_cleanup(db, lib_id, app_data_dir)?;
             Ok(Some(lib_id))
         } else {
             Ok(None)
         }
     })
+    .map_err(|e| e.to_string())
 }
 
 /// Expose the clipboard library lookup for callers that need `lib_id` before
@@ -137,6 +138,7 @@ pub fn create_content_with_limit(
 /// the clipboard module.
 pub fn find_or_create_clipboard_library(app_handle: &AppHandle) -> Result<i64, String> {
     database::with_database(app_handle, |db| get_or_create_clipboard_library(db))
+        .map_err(|e| e.to_string())
 }
 
 /// Find a URL content in the clipboard library by its URL value.
@@ -150,6 +152,7 @@ pub fn find_url_content(
 ) -> Result<Option<Content>, String> {
     database::with_database(app_handle, |db| {
         db.find_url_content(library_id, url_value)
-            .map_err(|e| format!("Failed to find URL content: {}", e))
+            .map_err(PressInsertError::Database)
     })
+    .map_err(|e| e.to_string())
 }

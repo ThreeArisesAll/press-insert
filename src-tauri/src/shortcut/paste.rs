@@ -18,7 +18,7 @@ use tauri::AppHandle;
 pub(crate) fn load_paste_hotkey_mode_from_db(app_handle: &AppHandle) -> PasteHotkeyMode {
     let raw_value = crate::database::with_database(app_handle, |db| {
         db.get_setting(PASTE_HOTKEY_MODE_SETTING_KEY)
-            .map_err(|error| error.to_string())
+            .map_err(crate::error::PressInsertError::Database)
     })
     .ok()
     .flatten();

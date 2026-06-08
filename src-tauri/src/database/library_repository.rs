@@ -1,5 +1,6 @@
 use super::*;
 use super::types::LibraryId;
+use crate::error::PressInsertError;
 
 impl Database {
     /// Create a new library.
@@ -165,11 +166,11 @@ impl Database {
         &self,
         id: i64,
         app_data_dir: &Path,
-    ) -> Result<(), String> {
+    ) -> Result<(), PressInsertError> {
         let candidate_paths = self
             .collect_library_image_paths(id)
-            .map_err(|e| e.to_string())?;
-        self.delete_library(id).map_err(|e| e.to_string())?;
+            .map_err(PressInsertError::Database)?;
+        self.delete_library(id).map_err(PressInsertError::Database)?;
         self.cleanup_candidate_image_paths(id, "delete_library", candidate_paths, app_data_dir);
         Ok(())
     }
@@ -179,57 +180,47 @@ pub async fn create_library(
     app_handle: AppHandle,
     input: CreateLibraryInput,
     is_premium: bool,
-) -> Result<Library, String> {
+) -> Result<Library, PressInsertError> {
     crate::database::with_database(&app_handle, |db| {
-        db.create_library(input, is_premium).map_err(|e| match e {
-            LibraryError::LimitExceeded => {
-                "Library limit exceeded. Free users can create only one custom library.".to_string()
-            }
-            LibraryError::InvalidInput(message) => message,
-            LibraryError::Database(db_err) => format!("Failed to create library: {}", db_err),
-        })
+        db.create_library(input, is_premium).map_err(Into::into)
     })
 }
 
-pub async fn get_libraries(app_handle: AppHandle) -> Result<Vec<Library>, String> {
+pub async fn get_libraries(app_handle: AppHandle) -> Result<Vec<Library>, PressInsertError> {
     crate::database::with_database(&app_handle, |db| {
-        db.get_libraries()
-            .map_err(|error| format!("Failed to get libraries: {}", error))
+        db.get_libraries().map_err(PressInsertError::Database)
     })
 }
 
-pub async fn get_library(app_handle: AppHandle, id: LibraryId) -> Result<Library, String> {
+pub async fn get_library(app_handle: AppHandle, id: LibraryId) -> Result<Library, PressInsertError> {
     crate::database::with_database(&app_handle, |db| {
-        db.get_library(id)
-            .map_err(|error| format!("Failed to get library {}: {}", id, error))
+        db.get_library(id).map_err(PressInsertError::Database)
     })
 }
 
 pub async fn update_library(
     app_handle: AppHandle,
     input: UpdateLibraryInput,
-) -> Result<Library, String> {
+) -> Result<Library, PressInsertError> {
     crate::database::with_database(&app_handle, |db| {
-        db.update_library(input)
-            .map_err(|error| format!("Failed to update library: {}", error))
+        db.update_library(input).map_err(Into::into)
     })
 }
 
 pub async fn update_library_position(
     app_handle: AppHandle,
     input: UpdateLibraryPositionInput,
-) -> Result<(), String> {
+) -> Result<(), PressInsertError> {
     crate::database::with_database(&app_handle, |db| {
-        db.update_library_position(input)
-            .map_err(|error| format!("Failed to update library position: {}", error))
+        db.update_library_position(input).map_err(PressInsertError::Database)
     })
 }
 
-pub async fn delete_library(app_handle: AppHandle, id: LibraryId) -> Result<(), String> {
+pub async fn delete_library(app_handle: AppHandle, id: LibraryId) -> Result<(), PressInsertError> {
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|error| format!("Failed to get app data directory: {}", error))?;
+        .map_err(|error| PressInsertError::Internal(format!("Failed to get app data directory: {}", error)))?;
     crate::database::with_database(&app_handle, |db| {
         db.delete_library_with_image_cleanup(id, &app_data_dir)
     })

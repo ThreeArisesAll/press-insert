@@ -7,6 +7,7 @@
 use tauri::AppHandle;
 
 use crate::database;
+use crate::error::PressInsertError;
 
 /// Retrieve a setting value by its key.
 ///
@@ -14,8 +15,9 @@ use crate::database;
 pub fn get_setting(app_handle: &AppHandle, key: &str) -> Result<Option<String>, String> {
     database::with_database(app_handle, |db| {
         db.get_setting(key)
-            .map_err(|error| format!("Failed to get setting '{}': {}", key, error))
+            .map_err(PressInsertError::Database)
     })
+    .map_err(|e| e.to_string())
 }
 
 /// Persist a key-value setting.
@@ -27,6 +29,7 @@ pub fn set_setting(app_handle: &AppHandle, key: &str, value: &str) -> Result<(),
             key: key.to_string(),
             value: value.to_string(),
         })
-        .map_err(|error| format!("Failed to set setting '{}': {}", key, error))
+        .map_err(PressInsertError::Database)
     })
+    .map_err(|e| e.to_string())
 }

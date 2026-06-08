@@ -137,7 +137,7 @@ pub(in crate::data_exchange) fn run_import(
     mode: ImportMode,
     stats: &PayloadStats,
 ) -> Result<ImportCounters, String> {
-    crate::database::with_database(app_handle, |db| {
+    crate::database::with_database(app_handle, |db| -> Result<ImportCounters, crate::error::PressInsertError> {
         let conn = db.conn();
     let tx = conn
         .unchecked_transaction()
@@ -449,7 +449,7 @@ pub(in crate::data_exchange) fn run_import(
     if let Err(error) = import_result {
         let _ = tx.rollback();
         cleanup_written_files(&written_files);
-        return Err(error);
+        return Err(crate::error::PressInsertError::Internal(error));
     }
 
     tx.commit()
@@ -471,4 +471,5 @@ pub(in crate::data_exchange) fn run_import(
 
     Ok(counters)
     })
+    .map_err(|e| e.to_string())
 }

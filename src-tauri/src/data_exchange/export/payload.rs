@@ -25,7 +25,7 @@ pub(in crate::data_exchange) fn build_export_payload(
         .app_data_dir()
         .context("Failed to get app data directory")?;
 
-    crate::database::with_database(app_handle, |db| {
+    crate::database::with_database(app_handle, |db| -> Result<_, crate::error::PressInsertError> {
         let conn = db.conn();
 
         let library_count: usize = conn
@@ -311,4 +311,5 @@ pub(in crate::data_exchange) fn build_export_payload(
         warnings,
     })
 })
+.map_err(|e| e.to_string())
 }

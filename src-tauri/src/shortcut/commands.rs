@@ -429,8 +429,9 @@ pub async fn copy_and_paste_content(
 
     let content = crate::database::with_database(&app_handle, |db| {
         db.get_content(content_id)
-            .context("Failed to get content")
-    })?;
+            .map_err(crate::error::PressInsertError::Database)
+    })
+    .map_err(|e| e.to_string())?;
 
     let template_values = template_values.unwrap_or_default();
     eprintln!(
