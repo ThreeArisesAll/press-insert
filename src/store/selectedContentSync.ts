@@ -1,6 +1,7 @@
 import type { ContentId } from "../types";
 import { useContentDataStore } from "./useContentDataStore";
 import { useSelectionStore, type SelectionScope } from "./useSelectionStore";
+import { useSelectionSyncStore } from "./useSelectionSyncStore";
 
 /**
  * Reactive sync: subscribe to selectedContentId changes in useContentDataStore
@@ -10,18 +11,16 @@ import { useSelectionStore, type SelectionScope } from "./useSelectionStore";
  * imperative helpers below).
  *
  * Uses a plain subscribe (no subscribeWithSelector middleware needed) by
- * tracking the previous selectedContentId manually.
+ * tracking the previous selectedContentId in useSelectionSyncStore.
  */
-let _suppressReactiveClear = false;
-let _prevSelectedContentId: ContentId | null = null;
-
 useContentDataStore.subscribe((state) => {
+  const syncState = useSelectionSyncStore.getState();
   const selectedContentId = state.selectedContentId;
-  if (selectedContentId === _prevSelectedContentId) return;
-  const previousSelectedContentId = _prevSelectedContentId;
-  _prevSelectedContentId = selectedContentId;
+  if (selectedContentId === syncState.prevSelectedContentId) return;
+  const previousSelectedContentId = syncState.prevSelectedContentId;
+  syncState.setPrevSelectedContentId(selectedContentId);
 
-  if (_suppressReactiveClear) return;
+  if (syncState.suppressReactiveClear) return;
 
   const { selectedContentIds } = useSelectionStore.getState();
   if (selectedContentIds.length === 0) return;
@@ -65,12 +64,13 @@ export function setSelectedContentIdInStores(id: ContentId | null, options: SetS
 
   // Suppress reactive sync when the caller explicitly wants to preserve ordered selection,
   // since the reactive listener would otherwise clear it.
+  const syncStore = useSelectionSyncStore.getState();
   if (options.preserveOrderedSelection) {
-    _suppressReactiveClear = true;
+    syncStore.setSuppressReactiveClear(true);
   }
   store.setSelectedContentId(id);
   if (options.preserveOrderedSelection) {
-    _suppressReactiveClear = false;
+    syncStore.setSuppressReactiveClear(false);
   }
 }
 
