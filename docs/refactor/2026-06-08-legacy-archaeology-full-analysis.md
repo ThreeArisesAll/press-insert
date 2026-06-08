@@ -99,6 +99,7 @@ Press Insert 是一个架构基础扎实的 Tauri v2 桌面应用，经过从单
 ```
 
 **关键依赖路径**：
+
 - `database` 是被依赖最多的模块（被 8 个模块直接依赖）
 - `insert_session` 是 `shortcut`、`pi_trigger`、`window` 的共享状态契约
 - `services` 层正确地隔离了业务模块与数据库直接访问
@@ -150,12 +151,14 @@ import { clearContentSelectionInStores, ... } from "./store/selectedContentSync"
 ```
 
 **为什么属于 God Object**：
+
 1. 它是所有 store 数据的汇聚点，任何 store 变更都可能影响它
 2. 它创建了大量内联回调（`handleSelectLibrary`、`handleSelectSearchResult`、`handleGoHome` 等），这些回调依赖多个 store 的组合状态
 3. 它同时负责布局渲染、事件处理、和模态框 props 传递
 4. `ModalManager` 的 `getModalProps()` 返回 `Record<string, any>`，AppShell 传递的 props 完全失去类型安全
 
 **应该拆成哪些模块**：
+
 - `AppShellDataProvider` — 纯数据聚合，不渲染 UI
 - `AppShellLayout` — 纯布局渲染，通过 props 接收数据
 - `AppShellHandlers` — 事件处理逻辑，可提取为自定义 hooks
@@ -248,11 +251,13 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 ```
 
 **影响范围**：
+
 - 两个模块无法独立编译和测试
 - 修改 `shortcut::types` 可能影响 `pi_trigger`，反之亦然
 - 阻碍未来将 `pi_trigger` 独立为可复用模块
 
 **拆解方案**：
+
 1. 将 `InsertPart`、`InsertFlowKind` 等共享类型提取到独立的 `insert_types` 模块
 2. 将 `simulate_paste_for_app` 提取到独立的 `paste_engine` 模块
 3. `shortcut` 和 `pi_trigger` 都依赖 `insert_types` 和 `paste_engine`，消除直接依赖
@@ -272,6 +277,7 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **共 8 处 `with_database` 直接调用绕过了 services 层**。
 
 **影响**：
+
 - 业务逻辑（如 premium 检查、去重）在多处重复
 - 数据库 schema 变更需要修改多个调用方
 - 无法统一添加缓存、日志、或权限检查
@@ -351,12 +357,14 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **风险**：低（仅迁移位置，不修改判断逻辑）
 **工作量**：2-3 天
 **涉及文件**：
+
 - `src-tauri/src/services/license_service.rs` — 新增 `is_premium_entitled()`
 - `src-tauri/src/data_exchange/db.rs` — 删除 `is_license_activated_for_data_transfer()`
 - `src-tauri/src/database/library_repository.rs` — 移除内联 license 查询
 - `src-tauri/src/database/commands.rs` — 调用 license_service
 
 **验收标准**：
+
 - `grep -rn "is_license_activated_for_data_transfer" src-tauri/src/` 返回 0 结果
 - `cargo test` 全量通过
 
@@ -366,11 +374,13 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **风险**：低（删除未使用的类型定义）
 **工作量**：1-2 天
 **涉及文件**：
+
 - `src/api/events.ts` — 删除 12 个幽灵事件名，补充 2 个缺失事件
 - `src-tauri/src/events.rs` — 新建，集中定义事件名常量
 - 多个后端文件 — 替换内联字符串为常量
 
 **验收标准**：
+
 - `TauriEvent` 每个成员都有对应的后端 `emit()` 调用
 - `npm run test` + `cargo test` 全量通过
 
@@ -380,11 +390,13 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **风险**：低（纯类型提取，无逻辑变更）
 **工作量**：1-2 天
 **涉及文件**：
+
 - `src-tauri/src/insert_types.rs` — 新建，包含 `InsertPart`、`InsertFlowKind` 等
 - `src-tauri/src/shortcut/types/` — 改为引用 `insert_types`
 - `src-tauri/src/pi_trigger/` — 改为引用 `insert_types`
 
 **验收标准**：
+
 - `pi_trigger` 不再直接 import `shortcut` 的任何类型
 - `cargo test` 全量通过
 
@@ -394,11 +406,13 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **风险**：低（纯常量迁移）
 **工作量**：1 天
 **涉及文件**：
+
 - `src-tauri/src/settings_keys.rs` — 确认已存在并完整
 - `src/constants/settingsKeys.ts` — 新建，与后端保持同步
 - 前端所有引用硬编码 setting key 的文件
 
 **验收标准**：
+
 - 前端无硬编码 setting key 字符串
 - 前后端 setting key 列表完全一致
 
@@ -410,18 +424,21 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **风险**：中（需要仔细保持 props 传递正确）
 **工作量**：1-2 周
 **涉及文件**：
+
 - `src/AppShell.tsx` — 拆分为 3-4 个子组件
 - `src/AppShellDataProvider.tsx` — 新建，纯数据聚合
 - `src/AppShellLayout.tsx` — 新建，纯布局渲染
 - `src/AppShellHandlers.tsx` — 新建，事件处理 hooks
 
 **执行流程**：
+
 1. 提取 `useAppShellData()` hook — 聚合所有 store 读取
 2. 提取 `useAppShellHandlers()` hook — 聚合所有事件处理
 3. `AppShell` 变为纯布局组件，通过 props 接收数据和 handlers
 4. 验证所有功能正常
 
 **验收标准**：
+
 - `AppShell.tsx` 降至 200 行以下
 - 每个子组件可独立测试
 - `npm run test` 全量通过
@@ -432,17 +449,20 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **风险**：中（需要为每个 modal 定义 props 类型）
 **工作量**：1 周
 **涉及文件**：
+
 - `src/ModalManager.tsx` — 重写 `getModalProps()` 为类型安全版本
 - `src/constants/modalRegistry.ts` — 扩展 registry 支持 props 类型
 - 各 modal 组件 — 添加 props 接口定义
 
 **执行流程**：
+
 1. 为每个 modal 定义 `XxxModalProps` 接口
 2. 扩展 `ModalRegistry` 支持 `PropsFactory<ModalId>` 类型映射
 3. 用泛型 `getModalProps<T extends ModalId>(id: T): ModalPropsMap[T]` 替换 `Record<string, any>`
 4. 各 modal 从 store 自读数据，减少外部 props 传递
 
 **验收标准**：
+
 - `getModalProps()` 返回类型不再是 `Record<string, any>`
 - 编译时捕获 props 不匹配
 
@@ -452,11 +472,13 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **风险**：低（纯重命名）
 **工作量**：3-5 天
 **涉及文件**：
+
 - `src-tauri/src/events.rs` — 新建，集中定义所有事件名
 - `src/api/events.ts` — 与后端保持同步
 - 所有 emit/listen 调用点
 
 **验收标准**：
+
 - 后端所有 `emit()` 引用 `events.rs` 常量
 - 前端所有 `listen()` 引用 `TauriEvent` 类型或常量
 
@@ -466,6 +488,7 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **风险**：中（需要确保业务逻辑不丢失）
 **工作量**：1-2 周
 **涉及文件**：
+
 - `src-tauri/src/services/content_service.rs` — 扩展 API
 - `src-tauri/src/services/settings_service.rs` — 扩展 API
 - `src-tauri/src/shortcut/commands.rs` — 改用 services
@@ -473,6 +496,7 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 - `src-tauri/src/screenshot/mod.rs` — 改用 services
 
 **验收标准**：
+
 - `grep -rn "with_database" src-tauri/src/` 仅在 `services/` 和 `database/` 中出现
 - `cargo test` 全量通过
 
@@ -482,17 +506,20 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **风险**：中（跨 store 协调逻辑复杂）
 **工作量**：1 周
 **涉及文件**：
+
 - `src/store/selectedContentSync.ts` — 重构为 Zustand middleware 或合并到 store
 - `src/store/useContentDataStore.ts` — 可能需要扩展
 - `src/store/useSelectionStore.ts` — 可能需要扩展
 
 **执行流程**：
+
 1. 分析 `_suppressReactiveClear` 的所有使用场景
 2. 将跨 store 协调逻辑封装为 Zustand middleware
 3. 消除模块级可变状态
 4. 验证选择功能（单选、多选、范围选、全选）正常
 
 **验收标准**：
+
 - `selectedContentSync.ts` 中无模块级 `let` 变量
 - 选择功能回归测试全部通过
 
@@ -502,16 +529,19 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **风险**：中（可能需要修复大量类型错误）
 **工作量**：2-4 周（渐进式）
 **涉及文件**：
+
 - `tsconfig.json` — 修改 strict 设置
 - 所有 `.ts`/`.tsx` 文件 — 修复类型错误
 
 **执行流程**：
+
 1. 第一周：启用 `strictNullChecks`，修复所有错误
 2. 第二周：启用 `strictFunctionTypes`，修复所有错误
 3. 第三周：启用 `strictBindCallApply`，修复所有错误
 4. 第四周：启用全量 `strict`，修复剩余错误
 
 **验收标准**：
+
 - `tsc --noEmit` 在 strict 模式下零错误
 - `npm run test` 全量通过
 
@@ -523,6 +553,7 @@ pi_trigger::insert ──使用──► shortcut::types::InsertPart
 **风险**：中高（需要重构内容类型分发逻辑）
 **工作量**：2-3 周
 **涉及文件**：
+
 - `src/types/contentTypeRegistry.ts` — 新建，定义 `ContentTypeHandler` 接口
 - `src/utils/contentTypeRegistry.tsx` — 重构为注册表
 - `src/components/ContentItemBody.tsx` — 使用注册表分发
@@ -546,6 +577,7 @@ interface ContentTypeHandler {
 ```
 
 **验收标准**：
+
 - 添加新内容类型只需：(1) 实现 `ContentTypeHandler` (2) 调用 `registerContentType(handler)`
 - 现有 5 种内容类型功能无回归
 
@@ -555,10 +587,12 @@ interface ContentTypeHandler {
 **风险**：中（需要确保写操作的原子性）
 **工作量**：1-2 周
 **涉及文件**：
+
 - `src-tauri/src/database/db.rs` — `Mutex<Database>` → `RwLock<Database>`
 - 所有 `with_database` 调用点 — 区分读/写操作
 
 **验收标准**：
+
 - 读操作不阻塞其他读操作
 - 写操作保持原子性
 - `cargo test` 全量通过
@@ -569,12 +603,14 @@ interface ContentTypeHandler {
 **风险**：低中（需要定义错误枚举）
 **工作量**：1-2 周
 **涉及文件**：
+
 - `src-tauri/Cargo.toml` — 添加 `thiserror` 依赖
 - `src-tauri/src/lib.rs` — 定义 `PressInsertError` 枚举
 - 所有 `#[tauri::command]` 函数 — 返回 `Result<T, PressInsertError>`
 - `src/api/types.ts` — 定义对应的前端错误类型
 
 **验收标准**：
+
 - 前端能区分：网络错误、验证错误、权限错误、内部错误
 - 错误消息支持 i18n
 
@@ -584,18 +620,21 @@ interface ContentTypeHandler {
 **风险**：中高（需要数据迁移策略）
 **工作量**：2-3 周
 **涉及文件**：
+
 - `src-tauri/Cargo.toml` — 添加 SQLCipher 依赖
 - `src-tauri/src/database/db.rs` — 使用加密连接
 - `src-tauri/src/secure_storage.rs` — 管理加密密钥
 - `src-tauri/src/database/bootstrap.rs` — 添加加密迁移逻辑
 
 **执行流程**：
+
 1. 集成 SQLCipher rusqlite 扩展
 2. 密钥通过 OS keyring 管理
 3. 启动时检测：已加密 → 解密打开；未加密 → 加密迁移
 4. 提供手动备份/恢复入口
 
 **验收标准**：
+
 - 数据库文件无法被外部工具直接读取
 - 现有数据自动迁移到加密格式
 - 性能影响 <20%
@@ -606,12 +645,14 @@ interface ContentTypeHandler {
 **风险**：低中（需要处理隐私问题）
 **工作量**：1-2 周
 **涉及文件**：
+
 - `src-tauri/Cargo.toml` — 添加 `sentry-rust` 或 `tracing`
 - `src-tauri/src/main.rs` — 配置错误上报
 - `src/main.jsx` — 添加前端错误边界上报
 - `src-tauri/src/database/` — 自动备份机制
 
 **验收标准**：
+
 - 生产崩溃自动上报，包含堆栈和非敏感上下文
 - 剪贴板内容等敏感数据被过滤
 - 应用启动时自动创建数据库备份
@@ -622,11 +663,13 @@ interface ContentTypeHandler {
 **风险**：中（需要迁移所有翻译键）
 **工作量**：2-3 周
 **涉及文件**：
+
 - `src/i18n/` — 重构为 react-i18next 格式
 - 所有使用 `useTranslation()` 的组件
 - `package.json` — 添加 react-i18next 依赖
 
 **验收标准**：
+
 - 所有现有翻译功能正常
 - 支持 ICU 消息语法
 - 支持 lazy loading 语言包
