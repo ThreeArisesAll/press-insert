@@ -186,7 +186,7 @@ pub fn save_content_static(
     };
 
     if let Some(_lib_id) = saved_library_id {
-        let _ = app_handle.emit("clipboard://new", ());
+        let _ = app_handle.emit(crate::events::CLIPBOARD_NEW, ());
     }
 
     Ok(())

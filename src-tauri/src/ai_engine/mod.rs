@@ -41,9 +41,9 @@ pub use types::{
     AiStartTaskInput, AiStartTaskResult, AiTaskProviderConfig, AiValidateProviderResult,
 };
 
-const AI_STREAM_EVENT: &str = "ai://stream";
-const AI_COMPLETED_EVENT: &str = "ai://completed";
-const AI_FAILED_EVENT: &str = "ai://failed";
+use crate::events::{
+    AI_COMPLETED as AI_COMPLETED_EVENT, AI_FAILED as AI_FAILED_EVENT, AI_STREAM as AI_STREAM_EVENT,
+};
 
 /// Start an AI task. Spawns an async worker that streams events back to the frontend.
 #[tauri::command]

@@ -398,7 +398,7 @@ fn handle_scroll_event(event: *mut c_void) {
     // ---- Emit Tauri event ----
     // Both scroll-up and scroll-down with Cmd show the window
     // (same event as Insert key).
-    if let Err(e) = state.app_handle.emit("insert_key_pressed", ()) {
+    if let Err(e) = state.app_handle.emit(crate::events::INSERT_KEY_PRESSED, ()) {
         eprintln!(
             "[trackpad_gesture] Failed to emit insert_key_pressed: {}",
             e

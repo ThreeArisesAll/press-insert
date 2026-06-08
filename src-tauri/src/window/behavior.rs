@@ -150,7 +150,7 @@ pub fn set_window_behavior_mode(
     crate::tray::update_tray_tooltip(app_handle, &mode);
 
     app_handle
-        .emit("window-behavior-changed", mode.as_str())
+        .emit(crate::events::WINDOW_BEHAVIOR_CHANGED, mode.as_str())
         .map_err(|e| e.to_string())?;
 
     Ok(())

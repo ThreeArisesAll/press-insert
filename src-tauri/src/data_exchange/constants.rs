@@ -1,9 +1,7 @@
 pub(super) const EXPORT_FORMAT: &str = "press-insert";
 pub(super) const EXPORT_VERSION: u32 = 2;
 pub(super) const MIN_SUPPORTED_EXPORT_VERSION: u32 = 1;
-pub(super) const PROGRESS_EVENT: &str = "data-transfer://progress";
-pub(super) const COMPLETED_EVENT: &str = "data-transfer://completed";
-pub(super) const FAILED_EVENT: &str = "data-transfer://failed";
+pub(super) use crate::events::{DATA_TRANSFER_COMPLETED as COMPLETED_EVENT, DATA_TRANSFER_FAILED as FAILED_EVENT, DATA_TRANSFER_PROGRESS as PROGRESS_EVENT};
 
 pub(super) const MISSING_IMAGE_SENTINEL: &str = "missing-image";
 pub(super) const MISSING_VIDEO_SENTINEL: &str = "missing-video";

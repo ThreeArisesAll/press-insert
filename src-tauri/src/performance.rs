@@ -305,7 +305,7 @@ impl InsertTimingCollector {
 /// Emit a structured insert timing event to all frontend listeners.
 /// The event name is `performance://insert-timing`.
 pub fn emit_insert_timing(app_handle: &AppHandle, event: InsertTimingEvent) {
-    if let Err(e) = app_handle.emit("performance://insert-timing", &event) {
+    if let Err(e) = app_handle.emit(crate::events::PERFORMANCE_INSERT_TIMING, &event) {
         eprintln!("[performance] Failed to emit insert timing event: {}", e);
     }
 }

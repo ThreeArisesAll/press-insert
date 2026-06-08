@@ -17,9 +17,7 @@ pub const AUTO_APPEND_COMBO_SPACE_DEFAULT: bool = true;
 pub const TRIGGER_PREFIX_ASTERISK: &str = "*-";
 pub const TRIGGER_PREFIX_EQUALS: &str = "=-";
 pub const TRIGGER_PREFIXES: &[&str] = &[TRIGGER_PREFIX_ASTERISK, TRIGGER_PREFIX_EQUALS];
-pub const DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT: &str = "pi://template_values_requested";
-pub const LOOKUP_FAILED_EVENT: &str = "pi://lookup_failed";
-pub const INSERT_SUCCESS_EVENT: &str = "pi://insert_success";
+pub(crate) use crate::events::{PI_INSERT_SUCCESS as INSERT_SUCCESS_EVENT, PI_LOOKUP_FAILED as LOOKUP_FAILED_EVENT, PI_TEMPLATE_VALUES_REQUESTED as DIRECT_INSERT_TEMPLATE_VALUES_REQUEST_EVENT};
 pub const DIRECT_INSERT_TEMPLATE_VALUES_CANCELLED_MESSAGE: &str =
     "Direct Insert template input was cancelled.";
 pub const DIRECT_INSERT_TEMPLATE_VALUES_TIMEOUT: std::time::Duration =
