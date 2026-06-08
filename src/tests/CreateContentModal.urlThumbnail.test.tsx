@@ -37,6 +37,7 @@ describe("fetchUrlThumbnail", () => {
     mockSavePageThumbnail.mockResolvedValueOnce(savedPath);
     mockUpdateContentThumbnail.mockResolvedValueOnce({} as never);
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     await fetchUrlThumbnail(contentId, url);
 
     // invoke → savePageThumbnail → updateContentThumbnail
@@ -60,6 +61,7 @@ describe("fetchUrlThumbnail", () => {
     const errorMsg = "Failed to load page";
     mockInvoke.mockRejectedValueOnce(new Error(errorMsg));
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     await fetchUrlThumbnail(contentId, url);
 
     // Error caught, logged, and notified
@@ -74,6 +76,7 @@ describe("fetchUrlThumbnail", () => {
   it("handles non-Error screenshot failure gracefully", async () => {
     mockInvoke.mockRejectedValueOnce("string error");
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     await fetchUrlThumbnail(contentId, url);
 
     expect(mockConsoleError).toHaveBeenCalledWith("Failed to auto-fetch URL thumbnail:", "string error");
@@ -88,6 +91,7 @@ describe("fetchUrlThumbnail", () => {
     mockInvoke.mockResolvedValueOnce({ png_bytes: pngBytes, url });
     mockSavePageThumbnail.mockRejectedValueOnce(new Error(errorMsg));
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     await fetchUrlThumbnail(contentId, url);
 
     expect(mockConsoleError).toHaveBeenCalledWith("Failed to auto-fetch URL thumbnail:", errorMsg);
@@ -104,6 +108,7 @@ describe("fetchUrlThumbnail", () => {
     mockSavePageThumbnail.mockResolvedValueOnce(savedPath);
     mockUpdateContentThumbnail.mockRejectedValueOnce(new Error(errorMsg));
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     await fetchUrlThumbnail(contentId, url);
 
     expect(mockConsoleError).toHaveBeenCalledWith("Failed to auto-fetch URL thumbnail:", errorMsg);

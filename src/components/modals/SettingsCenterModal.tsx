@@ -10,7 +10,7 @@
  * @component
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import type { ThemeMode, WindowBehavior } from "../../types";
+import type { ThemeMode, WindowBehavior, AiEngineConfig } from "../../types";
 import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
 import { UserGuide, KeyIcon, CrownIcon, Folder } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";

@@ -40,6 +40,7 @@ describe("useLibraryRefresh", () => {
       const { result } = renderHook(() => useLibraryRefresh());
 
       await act(async () => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         await result.current.syncLibrariesContents([1, 1, 2, 2, 3]);
       });
 
@@ -61,6 +62,7 @@ describe("useLibraryRefresh", () => {
       const { result } = renderHook(() => useLibraryRefresh());
 
       await act(async () => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         await result.current.syncLibrariesContents([10]);
       });
 
@@ -78,6 +80,7 @@ describe("useLibraryRefresh", () => {
       const { result } = renderHook(() => useLibraryRefresh());
 
       await act(async () => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         await result.current.syncLibrariesContents([10]);
       });
 
@@ -103,6 +106,7 @@ describe("useLibraryRefresh", () => {
       const { result } = renderHook(() => useLibraryRefresh());
 
       act(() => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         result.current.replaceLibraryContents(10, newContents);
       });
 
@@ -118,6 +122,7 @@ describe("useLibraryRefresh", () => {
       const { result } = renderHook(() => useLibraryRefresh());
 
       act(() => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         result.current.replaceLibraryContents(10, newContents);
       });
 

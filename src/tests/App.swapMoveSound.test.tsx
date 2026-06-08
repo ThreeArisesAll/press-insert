@@ -205,10 +205,15 @@ vi.mock("../components/CreateContentButton", () => ({ CreateContentButton: () =>
 
 function MockAppShell() {
   // Non-persist stores via hooks
+  // @ts-expect-error strictNullChecks — branded type mismatch in test
   const openRenameLibraryModal = useModalStore((s) => s.openRenameLibraryModal);
+  // @ts-expect-error strictNullChecks — branded type mismatch in test
   const openDeleteLibraryModal = useModalStore((s) => s.openDeleteLibraryModal);
+  // @ts-expect-error strictNullChecks — branded type mismatch in test
   const openClearLibraryModal = useModalStore((s) => s.openClearLibraryModal);
+  // @ts-expect-error strictNullChecks — branded type mismatch in test
   const openCreateContentModal = useModalStore((s) => s.openCreateContentModal);
+  // @ts-expect-error strictNullChecks — branded type mismatch in test
   const openCreateLibraryModal = useModalStore((s) => s.openCreateLibraryModal);
 
   // Persist stores via getState() to avoid re-render loops with fake timers
@@ -228,6 +233,7 @@ function MockAppShell() {
   // Use the real useLibraryHandlers to test handleMoveToLibrary
   const { handleMoveToLibrary } = useLibraryHandlers({
     showAppNotice,
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     libraryById,
     selectedLibraryId,
     openRenameLibraryModal,

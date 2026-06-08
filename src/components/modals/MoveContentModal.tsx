@@ -8,6 +8,7 @@ import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { ContentPreviewCard } from "./shared/ContentPreviewCard";
+import type { ContentId } from "../../types";
 
 export interface MoveContentModalProps {
   onMoveContent: (contentIds: number[], toLibraryId: number) => Promise<void>;

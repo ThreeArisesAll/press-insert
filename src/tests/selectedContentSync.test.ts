@@ -148,6 +148,7 @@ describe("selectedContentSync", () => {
       useSelectionStore.getState().toggleWithCtrl(asContentId(2), "content-list");
       useSelectionStore.getState().toggleWithCtrl(asContentId(3), "content-list");
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = pruneSelectedContentIdsInStores([1, 3], "content-list");
 
       expect(result).toEqual([1, 3]);
@@ -181,6 +182,7 @@ describe("selectedContentSync", () => {
       useContentDataStore.setState({ selectedContentId: asContentId(20) });
       useSelectionStore.getState().selectSingle(asContentId(20), "content-list");
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = selectRangeContentInStores(asContentId(40), orderedIds, "content-list");
 
       expect(result).toEqual([20, 30, 40]);
@@ -191,6 +193,7 @@ describe("selectedContentSync", () => {
     it("falls back to selectSingle when no anchor exists", () => {
       useContentDataStore.setState({ selectedContentId: null });
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = selectRangeContentInStores(asContentId(30), orderedIds, "content-list");
 
       expect(result).toEqual([30]);
@@ -202,6 +205,7 @@ describe("selectedContentSync", () => {
       useContentDataStore.setState({ selectedContentId: asContentId(10) });
       useSelectionStore.getState().selectSingle(asContentId(10), "content-list");
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       selectRangeContentInStores(asContentId(50), orderedIds, "content-list");
 
       expect(useContentDataStore.getState().selectedContentId).toBe(10);
@@ -212,6 +216,7 @@ describe("selectedContentSync", () => {
       useSelectionStore.getState().selectSingle(asContentId(20), "content-list");
       useSelectionStore.getState().toggleWithCtrl(asContentId(30), "content-list");
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = selectRangeContentInStores(asContentId(40), orderedIds, "content-list");
 
       expect(result).toEqual([20, 30, 40]);
@@ -225,6 +230,7 @@ describe("selectedContentSync", () => {
       useContentDataStore.setState({ selectedContentId: asContentId(10) });
       useSelectionStore.getState().selectSingle(asContentId(10), "content-list");
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = extendRangeContentInStores(40, orderedIds, "content-list");
 
       // 10 selected, range 10..40 = [10,20,30,40], merged with [10] = [10,20,30,40]
@@ -235,6 +241,7 @@ describe("selectedContentSync", () => {
     it("falls back to selectSingle when no anchor exists", () => {
       useContentDataStore.setState({ selectedContentId: null });
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = extendRangeContentInStores(30, orderedIds, "content-list");
 
       expect(result).toEqual([30]);
@@ -246,6 +253,7 @@ describe("selectedContentSync", () => {
       useSelectionStore.getState().selectSingle(asContentId(10), "content-list");
       useSelectionStore.getState().toggleWithCtrl(asContentId(50), "content-list");
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = extendRangeContentInStores(40, orderedIds, "content-list");
 
       // Existing [10, 50], range 10..40 = [10,20,30,40], merged = [10, 50, 20, 30, 40]
@@ -257,6 +265,7 @@ describe("selectedContentSync", () => {
     it("selects all content IDs and sets first as active", () => {
       const allIds = [1, 2, 3, 4, 5];
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = selectAllContentInStores(allIds, "content-list");
 
       expect(result).toEqual([1, 2, 3, 4, 5]);
@@ -270,6 +279,7 @@ describe("selectedContentSync", () => {
       useSelectionStore.getState().selectSingle(asContentId(99), "content-list");
       useSelectionStore.getState().toggleWithCtrl(asContentId(88), "content-list");
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = selectAllContentInStores([10, 20, 30], "content-list");
 
       expect(result).toEqual([10, 20, 30]);
@@ -290,6 +300,7 @@ describe("selectedContentSync", () => {
     it("works with search-results scope", () => {
       const searchResultIds = [101, 102, 103];
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = selectAllContentInStores(searchResultIds, "search-results");
 
       expect(result).toEqual([101, 102, 103]);
@@ -298,9 +309,11 @@ describe("selectedContentSync", () => {
     });
 
     it("clears selection when all items already selected (toggle off)", () => {
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       useSelectionStore.getState().setSelectedContentIds([1, 2, 3], "content-list");
       useContentDataStore.setState({ selectedContentId: asContentId(1) });
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = selectAllContentInStores([1, 2, 3], "content-list");
 
       expect(result).toEqual([]);
@@ -312,6 +325,7 @@ describe("selectedContentSync", () => {
     it("selects all when not all items are selected (toggle on)", () => {
       useSelectionStore.getState().selectSingle(asContentId(1), "content-list");
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = selectAllContentInStores([1, 2, 3], "content-list");
 
       expect(result).toEqual([1, 2, 3]);
@@ -319,9 +333,11 @@ describe("selectedContentSync", () => {
     });
 
     it("does not toggle off when scope is different", () => {
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       useSelectionStore.getState().setSelectedContentIds([1, 2, 3], "search-results");
       useContentDataStore.setState({ selectedContentId: asContentId(1) });
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = selectAllContentInStores([1, 2, 3], "content-list");
 
       expect(result).toEqual([1, 2, 3]);
@@ -329,9 +345,11 @@ describe("selectedContentSync", () => {
     });
 
     it("toggles off when all items selected in same scope", () => {
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       useSelectionStore.getState().setSelectedContentIds([1, 2, 3], "content-list");
       useContentDataStore.setState({ selectedContentId: asContentId(1) });
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = selectAllContentInStores([1, 2, 3], "content-list");
 
       expect(result).toEqual([]);

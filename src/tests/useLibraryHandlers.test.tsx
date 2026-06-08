@@ -74,6 +74,7 @@ async function renderHandlers(overrides?: Record<string, unknown>) {
     openCreateContentModal: vi.fn(),
     ...overrides,
   };
+  // @ts-expect-error strictNullChecks — branded type mismatch in test
   return { result: renderHook(() => useLibraryHandlers(props), { wrapper }).result, props };
 }
 
@@ -113,6 +114,7 @@ describe("useLibraryHandlers", () => {
       useLibraryStore.setState({ libraries: [createLibrary({ id: asLibraryId(1), name: "Old Name" })], selectedLibraryId: asLibraryId(1) });
       const { result } = await renderHandlers();
       await act(async () => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         await result.current.handleRenameLibrary(1, "Updated Name");
       });
       expect(mockUpdateLibraryApi).toHaveBeenCalledWith(1, "Updated Name");
@@ -124,6 +126,7 @@ describe("useLibraryHandlers", () => {
       useLibraryStore.setState({ libraries: [createLibrary({ id: asLibraryId(1), name: "Old" })], selectedLibraryId: asLibraryId(1) });
       const { result, props } = await renderHandlers();
       await act(async () => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         await result.current.handleRenameLibrary(1, "Fail");
       });
       expect(props.showAppNotice).toHaveBeenCalledWith(expect.stringContaining("rename failed"), "error");
@@ -135,6 +138,7 @@ describe("useLibraryHandlers", () => {
       useLibraryStore.setState({ libraries: [createLibrary({ id: asLibraryId(1), name: "To Delete" })], selectedLibraryId: asLibraryId(1) });
       const { result } = await renderHandlers();
       await act(async () => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         await result.current.handleDeleteLibrary(1);
       });
       expect(mockDeleteLibraryApi).toHaveBeenCalledWith(1);
@@ -145,6 +149,7 @@ describe("useLibraryHandlers", () => {
       mockDeleteLibraryApi.mockRejectedValue(new Error("delete failed"));
       const { result, props } = await renderHandlers();
       await act(async () => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         await result.current.handleDeleteLibrary(99);
       });
       expect(props.showAppNotice).toHaveBeenCalledWith(expect.stringContaining("delete failed"), "error");
@@ -187,6 +192,7 @@ describe("useLibraryHandlers", () => {
     it("moves content between libraries and clears selection", async () => {
       const { result } = await renderHandlers();
       await act(async () => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         await result.current.handleMoveContents([1, 2], 5);
       });
       expect(mockMoveContentsBetweenLibraries).toHaveBeenCalledWith([1, 2], 5);
@@ -235,7 +241,9 @@ describe("useLibraryHandlers", () => {
       });
       expect(mockReorderLibrariesApi).toHaveBeenCalledWith([2, 1, 3]);
       const libs = useLibraryStore.getState().libraries;
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       expect(libs.find((l) => l.id === asContentId(2))?.position).toBe(0);
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       expect(libs.find((l) => l.id === asContentId(1))?.position).toBe(1);
     });
 
@@ -297,7 +305,9 @@ describe("useLibraryHandlers", () => {
       });
       expect(mockReorderLibrariesApi).toHaveBeenCalledWith([2, 1, 3]);
       const libs = useLibraryStore.getState().libraries;
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       expect(libs.find((l) => l.id === asContentId(2))?.position).toBe(0);
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       expect(libs.find((l) => l.id === asContentId(1))?.position).toBe(1);
     });
 

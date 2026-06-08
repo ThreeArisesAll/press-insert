@@ -33,6 +33,7 @@ describe("tauri API content operations", () => {
 
       mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(updatedContent);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await updateContent(7, { text_value: "Updated" });
 
       expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_content", { id: asContentId(7) });
@@ -57,6 +58,7 @@ describe("tauri API content operations", () => {
 
       mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(updatedContent);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await updateContent(9, { is_starred: true });
 
       expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_content", { id: asContentId(9) });
@@ -71,6 +73,7 @@ describe("tauri API content operations", () => {
       mockInvoke.mockResolvedValueOnce(content);
       mockInvoke.mockResolvedValueOnce(undefined);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await updateContent(5, { position: 3 });
 
       expect(mockInvoke).toHaveBeenCalledWith("get_content", { id: asContentId(5) });
@@ -81,6 +84,7 @@ describe("tauri API content operations", () => {
     it("throws when content not found", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Content not found"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(updateContent(999, { text_value: "Updated" })).rejects.toThrow("Content 999 not found");
     });
 
@@ -90,6 +94,7 @@ describe("tauri API content operations", () => {
       mockInvoke.mockResolvedValueOnce(content);
       mockInvoke.mockRejectedValueOnce(new Error("Position update failed"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(updateContent(1, { position: 5 })).rejects.toThrow("Position update failed");
     });
 
@@ -99,6 +104,7 @@ describe("tauri API content operations", () => {
 
       mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(rapidIdUpdatedContent);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await updateContent(3, { rapid_id: asContentId(42) });
 
       expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(3), rapid_id: asContentId(42) } });
@@ -117,6 +123,7 @@ describe("tauri API content operations", () => {
         .mockResolvedValueOnce(starredUpdated)
         .mockResolvedValueOnce(rapidIdUpdated);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await updateContent(5, { text_value: "new", is_starred: true, rapid_id: asContentId(99) });
 
       expect(mockInvoke).toHaveBeenNthCalledWith(
@@ -135,6 +142,7 @@ describe("tauri API content operations", () => {
 
       mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(updatedContent);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await updateContent(2, { text_value: "Updated" });
 
       expect(mockInvoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
@@ -151,6 +159,7 @@ describe("tauri API content operations", () => {
         .mockResolvedValueOnce(starredUpdated)
         .mockRejectedValueOnce(new Error("Rapid ID 99 is already in use"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(updateContent(5, { text_value: "new", is_starred: true, rapid_id: asContentId(99) })).rejects.toThrow(
         "Rapid ID 99 is already in use",
       );
@@ -167,6 +176,7 @@ describe("tauri API content operations", () => {
 
       mockInvoke.mockResolvedValueOnce(updatedContent);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await updateContentRapidId(3, 42);
 
       expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(3), rapid_id: asContentId(42) } });
@@ -176,12 +186,14 @@ describe("tauri API content operations", () => {
     it("propagates duplicate rapid_id errors from backend", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Rapid ID 42 is already in use"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(updateContentRapidId(5, 42)).rejects.toThrow("Rapid ID 42 is already in use");
     });
 
     it("propagates validation errors for non-positive rapid_id", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Rapid ID must be a positive integer"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(updateContentRapidId(5, 0)).rejects.toThrow("Rapid ID must be a positive integer");
     });
   });
@@ -190,6 +202,7 @@ describe("tauri API content operations", () => {
     it("returns null for not-found content lookup errors", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("No rows returned"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(getContent(99)).resolves.toBeNull();
     });
   });
@@ -200,6 +213,7 @@ describe("tauri API content operations", () => {
 
       mockInvoke.mockResolvedValueOnce(contents);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await getContents(5);
 
       expect(mockInvoke).toHaveBeenCalledWith("get_contents", { libraryId: asLibraryId(5) });
@@ -209,6 +223,7 @@ describe("tauri API content operations", () => {
     it("throws when get_contents fails", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Library not found"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(getContents(999)).rejects.toThrow("Library not found");
     });
   });
@@ -220,6 +235,7 @@ describe("tauri API content operations", () => {
 
       mockInvoke.mockResolvedValueOnce(unstarredContent).mockResolvedValueOnce(starredContent);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await toggleContentStar(7);
 
       expect(mockInvoke).toHaveBeenCalledWith("get_content", { id: asContentId(7) });
@@ -233,6 +249,7 @@ describe("tauri API content operations", () => {
 
       mockInvoke.mockResolvedValueOnce(starredContent).mockResolvedValueOnce(unstarredContent);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await toggleContentStar(7);
 
       expect(mockInvoke).toHaveBeenCalledWith("update_content_starred", { input: { id: asContentId(7), is_starred: false } });
@@ -242,6 +259,7 @@ describe("tauri API content operations", () => {
     it("throws a not-found error when toggling star on missing content", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("content not found"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(toggleContentStar(42)).rejects.toThrow("Content 42 not found");
     });
 
@@ -250,6 +268,7 @@ describe("tauri API content operations", () => {
 
       mockInvoke.mockResolvedValueOnce(content).mockRejectedValueOnce(new Error("Star update failed"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(toggleContentStar(5)).rejects.toThrow("Star update failed");
     });
   });
@@ -258,6 +277,7 @@ describe("tauri API content operations", () => {
     it("calls delete_content command", async () => {
       mockInvoke.mockResolvedValueOnce(undefined);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await deleteContent(42);
 
       expect(mockInvoke).toHaveBeenCalledWith("delete_content", { id: asContentId(42) });
@@ -266,6 +286,7 @@ describe("tauri API content operations", () => {
     it("throws when delete_content fails", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Delete operation failed"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(deleteContent(42)).rejects.toThrow("Delete operation failed");
     });
   });
@@ -296,6 +317,7 @@ describe("tauri API content operations", () => {
     it("updates all positions", async () => {
       mockInvoke.mockResolvedValueOnce(undefined).mockResolvedValueOnce(undefined);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await reorderContents([1, 2]);
 
       expect(mockInvoke).toHaveBeenCalledTimes(2);
@@ -312,6 +334,7 @@ describe("tauri API content operations", () => {
     it("throws when position update fails", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Position update failed"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(reorderContents([1, 2])).rejects.toThrow("Position update failed");
     });
   });

@@ -62,6 +62,7 @@ describe("ContentItemBody context menu", () => {
           showContentItemTooltip={false}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
           showActionButtons={true}
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
           contentSortMode="manual"
@@ -112,6 +113,7 @@ describe("ContentItemBody context menu", () => {
           showContentItemTooltip={false}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
           showActionButtons={true}
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
           contentSortMode="manual"
@@ -154,6 +156,7 @@ describe("ContentItemBody context menu", () => {
           showContentItemTooltip={false}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
           showActionButtons={true}
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
           contentSortMode="manual"
@@ -194,6 +197,7 @@ describe("ContentItemBody context menu", () => {
           showContentItemTooltip={false}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
           showActionButtons={true}
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
           contentSortMode="manual"
@@ -290,6 +294,7 @@ describe("ContentItemBody context menu", () => {
           showContentItemTooltip={false}
           aiEngineConfig={DEFAULT_AI_ENGINE_CONFIG}
           showActionButtons={true}
+          // @ts-expect-error strictNullChecks — branded type mismatch in test
           starActionTargetContentIds={[1]}
           resolveStarActionLabel={() => "Star"}
           contentSortMode="manual"

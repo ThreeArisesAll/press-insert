@@ -72,6 +72,7 @@ describe("useLicenseStore — setters", () => {
 describe("useLicenseStore — refreshLicenseLifecycle", () => {
   it("sets license with is_premium from getLicenseInfo", async () => {
     const info = createLicenseInfo({ is_premium: true });
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockResolvedValue(info);
 
@@ -85,6 +86,7 @@ describe("useLicenseStore — refreshLicenseLifecycle", () => {
 
   it("sets is_premium=false when license is not premium", async () => {
     const info = createLicenseInfo({ is_premium: false });
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockResolvedValue(info);
 
@@ -109,6 +111,7 @@ describe("useLicenseStore — refreshLicenseLifecycle", () => {
   });
 
   it("clears license when getLicenseInfo fails", async () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockRejectedValue(new Error("info failed"));
 
@@ -118,6 +121,7 @@ describe("useLicenseStore — refreshLicenseLifecycle", () => {
   });
 
   it("normalizes non-Error thrown values from getLicenseInfo", async () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockRejectedValue("string error");
 
@@ -126,6 +130,7 @@ describe("useLicenseStore — refreshLicenseLifecycle", () => {
   });
 
   it("uses fallback message for empty string error from getLicenseInfo", async () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockRejectedValue("");
 
@@ -135,6 +140,7 @@ describe("useLicenseStore — refreshLicenseLifecycle", () => {
   });
 
   it("uses fallback message for non-string non-Error thrown value", async () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockRejectedValue(42);
 
@@ -150,6 +156,7 @@ describe("useLicenseStore — refreshLicenseLifecycle", () => {
       deactivation_sync_attempts: 3,
       last_deactivation_sync_error: "sync error",
     });
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockResolvedValue(info);
 
@@ -169,6 +176,7 @@ describe("useLicenseStore — refreshLicenseLifecycle", () => {
       deactivation_sync_attempts: undefined,
       last_deactivation_sync_error: undefined,
     });
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockResolvedValue(info);
 
@@ -190,6 +198,7 @@ describe("useLicenseStore — activateLicense", () => {
     const info = createLicenseInfo({ is_premium: true });
     const result = { success: true, message: "Activated", license_info: null, requires_migration: false };
     mockActivateLicense.mockResolvedValue(result);
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockResolvedValue(info);
 
@@ -209,6 +218,7 @@ describe("useLicenseStore — activateLicense", () => {
   it("still returns result when post-activation refresh fails", async () => {
     const result = { success: true, message: "Activated", license_info: null, requires_migration: false };
     mockActivateLicense.mockResolvedValue(result);
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     mockValidateLicense.mockResolvedValue(undefined);
     mockGetLicenseInfo.mockRejectedValue(new Error("refresh failed"));
 

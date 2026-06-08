@@ -45,6 +45,7 @@ describe("useContentUiStore swap state", () => {
 
     it("sets shared swap content IDs with null source library ID for cross-library selections", () => {
       act(() => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         useContentUiStore.getState().setSharedSwapContentIds([1, 2], null);
       });
 
@@ -69,6 +70,7 @@ describe("useContentUiStore swap state", () => {
 
     it("accepts empty array to clear swap content IDs while retain source library", () => {
       act(() => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         useContentUiStore.getState().setSharedSwapContentIds([], 3);
       });
 

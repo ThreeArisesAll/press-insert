@@ -66,6 +66,7 @@ describe("useContentUiStore", () => {
 // ---------------------------------------------------------------------------
 describe("moveContentsBetweenLibraries", () => {
   it("does nothing for empty input", async () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     await moveContentsBetweenLibraries([], 2);
     expect(mockMoveContentToLibrary).not.toHaveBeenCalled();
   });

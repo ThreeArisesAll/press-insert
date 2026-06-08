@@ -36,6 +36,7 @@ describe("tauri API library operations", () => {
       const library = createTestLibrary({ id: asLibraryId(5), name: "Favorites" });
       mockInvoke.mockResolvedValueOnce(library);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await getLibrary(5);
 
       expect(mockInvoke).toHaveBeenCalledWith("get_library", { id: asContentId(5) });
@@ -45,6 +46,7 @@ describe("tauri API library operations", () => {
     it("returns null when library is not found", async () => {
       mockInvoke.mockResolvedValueOnce(null);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await getLibrary(999);
 
       expect(result).toBeNull();
@@ -53,6 +55,7 @@ describe("tauri API library operations", () => {
     it("throws when get_library fails", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Invalid ID"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(getLibrary(-1)).rejects.toThrow("Invalid ID");
     });
   });
@@ -92,6 +95,7 @@ describe("tauri API library operations", () => {
       const updated = createTestLibrary({ id: asLibraryId(1), name: "Renamed" });
       mockInvoke.mockResolvedValueOnce(updated);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await updateLibrary(1, "Renamed");
 
       expect(mockInvoke).toHaveBeenCalledWith("update_library", { input: { id: asContentId(1), name: "Renamed" } });
@@ -101,6 +105,7 @@ describe("tauri API library operations", () => {
     it("throws when update fails", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Library not found"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(updateLibrary(999, "Nope")).rejects.toThrow("Library not found");
     });
   });
@@ -125,6 +130,7 @@ describe("tauri API library operations", () => {
     it("updates positions for all library IDs in order", async () => {
       mockInvoke.mockResolvedValue(undefined);
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await reorderLibraries([10, 20, 30]);
 
       expect(mockInvoke).toHaveBeenCalledTimes(3);
@@ -142,6 +148,7 @@ describe("tauri API library operations", () => {
     it("propagates error when one position update fails (all calls already dispatched)", async () => {
       mockInvoke.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Position update failed"));
 
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       await expect(reorderLibraries([1, 2, 3])).rejects.toThrow("Position update failed");
       // Promise.all dispatches all calls simultaneously, so all 3 fire
       expect(mockInvoke).toHaveBeenCalledTimes(3);

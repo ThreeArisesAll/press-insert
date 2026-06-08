@@ -40,9 +40,9 @@ export type ContentFormMediaActions = {
    * file is NOT stored and `fileTypeError` is set.
    */
   selectFile: (kind: ContentMediaKind, file: File) => string | null;
-  clearFileInput: (ref: React.RefObject<HTMLInputElement>) => void;
+  clearFileInput: (ref: React.RefObject<HTMLInputElement | null>) => void;
   clearSelectedFiles: () => void;
-  clearAllFileInputs: (...refs: React.RefObject<HTMLInputElement>[]) => void;
+  clearAllFileInputs: (...refs: React.RefObject<HTMLInputElement | null>[]) => void;
   closeAllPreviewDialogs: () => void;
   setFileTypeError: (message: string) => void;
   openImagePreview: (src: string) => void;
@@ -91,7 +91,7 @@ const EMPTY_MEDIA_STATE: ContentFormMediaState = {
   previewAudioSrc: "",
 };
 
-function clearFileInputValue(ref: React.RefObject<HTMLInputElement>): void {
+function clearFileInputValue(ref: React.RefObject<HTMLInputElement | null>): void {
   if (ref.current) {
     ref.current.value = "";
   }
@@ -191,7 +191,7 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
     clearFileInputValue(ref);
   }, []);
 
-  const clearAllFileInputs = useCallback((...refs: React.RefObject<HTMLInputElement>[]) => {
+  const clearAllFileInputs = useCallback((...refs: React.RefObject<HTMLInputElement | null>[]) => {
     for (const ref of refs) clearFileInputValue(ref);
   }, []);
 

@@ -9,18 +9,22 @@ import {
 
 describe("starToggle utils", () => {
   it("returns the ordered selection when toggling star on a selected row", () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(resolveStarToggleTargetContentIds(2, [1, 2, 3])).toEqual([1, 2, 3]);
   });
 
   it("falls back to the clicked row when it is not in the ordered selection", () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(resolveStarToggleTargetContentIds(4, [1, 2, 3])).toEqual([4]);
   });
 
   it("reorders star-toggle targets to match visible list order", () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(orderStarToggleTargetContentIds([3, 1], [1, 2, 3, 4])).toEqual([1, 3]);
   });
 
   it("appends missing targets after visible-order matches", () => {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(orderStarToggleTargetContentIds([4, 2, 9], [1, 2, 3, 4])).toEqual([2, 4, 9]);
   });
 

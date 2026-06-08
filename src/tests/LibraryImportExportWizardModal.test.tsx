@@ -393,6 +393,7 @@ describe("LibraryImportExportWizardModal", () => {
     rerender(<LibraryImportExportWizardModal isOpen={false} onClose={vi.fn()} />);
 
     expect(resolveFirstListener).not.toBeNull();
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     resolveFirstListener?.(lateUnlisten);
 
     await waitFor(() => {

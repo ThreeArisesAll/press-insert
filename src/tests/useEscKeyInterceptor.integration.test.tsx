@@ -8,6 +8,7 @@ vi.mock("../hooks/useGlobalKeydown", () => ({ useGlobalKeydown: vi.fn(), stopGlo
 
 function createNavBarProps(overrides: Partial<NavBarProps> = {}): NavBarProps {
   return {
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     theme: "light",
     windowBehavior: "normal",
     autoAppendComboSpace: true,

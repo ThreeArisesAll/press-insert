@@ -32,6 +32,8 @@ function getContentTypeMeta(contentType: Content["content_type"]): { icon: typeo
       return { icon: AudioIcon, label: "Audio" };
     case CONTENT_TYPE.URL:
       return { icon: GlobeIcon, label: "URL" };
+    default:
+      return { icon: Type, label: "Text" };
   }
 }
 

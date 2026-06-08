@@ -5,7 +5,7 @@ import { MAX_TEXT_LENGTH } from "../../../constants/limits";
 
 type MediaContentFieldProps = {
   inputId: string;
-  inputRef: React.RefObject<HTMLInputElement>;
+  inputRef: React.RefObject<HTMLInputElement | null>;
   accept: string;
   onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   hasPreview: boolean;

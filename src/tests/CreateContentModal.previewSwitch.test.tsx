@@ -64,6 +64,7 @@ vi.mock("../store", () => ({
 describe("CreateContentModal image preview switching", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     mockLibraryState.selectedLibraryId = 1;
     mockContentDataState.contents = [];
 

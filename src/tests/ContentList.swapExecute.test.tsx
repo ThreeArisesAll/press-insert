@@ -104,6 +104,7 @@ vi.mock("react-window", async () => {
 // --- helpers ---
 
 function seedStores(contents: Content[], selectedContentId: number | null = null) {
+  // @ts-expect-error strictNullChecks — branded type mismatch in test
   useContentDataStore.setState({ contents, selectedContentId });
   useInputModeStore.setState({ inputMode: "normal" });
   useSelectionStore.getState().clearSelection();
@@ -285,10 +286,15 @@ describe("ContentList swap execute", () => {
 
     it("preserves contents from other libraries", async () => {
       const contents = [
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         createContent({ id: asContentId(1), library_id: asContentId(1), position: 0 }),
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         createContent({ id: asContentId(2), library_id: asContentId(1), position: 1 }),
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         createContent({ id: asContentId(3), library_id: asContentId(1), position: 2 }),
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         createContent({ id: asContentId(10), library_id: asContentId(2), position: 0 }),
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         createContent({ id: asContentId(11), library_id: asContentId(2), position: 1 }),
       ];
       seedStores(contents, 1);

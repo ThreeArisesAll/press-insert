@@ -10,6 +10,7 @@ import ModalAlert from "./common/ModalAlert";
 import { ContentPreviewCard } from "./shared/ContentPreviewCard";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "../../hooks/useGlobalKeydown";
 import { clearContentSelectionInStores } from "../../store/selectedContentSync";
+import type { ContentId } from "../../types";
 
 /**
  * DeleteContentModal Component

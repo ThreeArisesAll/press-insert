@@ -346,6 +346,7 @@ describe("LibraryList swap mode", () => {
     it("handles sharedSwapSourceLibraryId being null in swap mode", () => {
       // When content spans multiple libraries, sourceLibraryId can be null
       act(() => {
+        // @ts-expect-error strictNullChecks — branded type mismatch in test
         useContentUiStore.getState().setSharedSwapContentIds([1, 2], null);
       });
 

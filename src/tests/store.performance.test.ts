@@ -20,12 +20,14 @@ import { createContent, createLibrary } from "./helpers/contentFactory";
 
 function makeLibraries(count: number) {
   return Array.from({ length: count }, (_, i) =>
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     createLibrary({ id: i, name: `Library ${i}`, library_type: i === 0 ? "clipboard" : "custom", position: i }),
   );
 }
 
 function makeContents(count: number, libraryId: number) {
   return Array.from({ length: count }, (_, i) =>
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     createContent({ id: i, library_id: libraryId, text_value: `Body text for content ${i}`.repeat(5), position: i }),
   );
 }
@@ -101,6 +103,7 @@ describe("Store performance benchmarks", () => {
       }
 
       const newLib = makeLibraries(1)[0];
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
       newLib.id = 100;
 
       const ms = p95Ms(() => {

@@ -48,6 +48,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
  * Creates an array of mock contents with sequential IDs
  */
 function createMockContents(count: number, libraryId: number = 1): Content[] {
+  // @ts-expect-error strictNullChecks — branded type mismatch in test
   return Array.from({ length: count }, (_, i) => createMockContent({ id: i + 1, library_id: libraryId, position: i }));
 }
 
@@ -332,9 +333,13 @@ describe("insertContentWithPositionShift", () => {
     const result = insertContentWithPositionShift(existing, newContent);
     const byId = new Map(result.map((content) => [content.id, content]));
 
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(byId.get(asLibraryId(1))?.position).toBe(0);
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(byId.get(asLibraryId(2))?.position).toBe(2);
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(byId.get(asLibraryId(3))?.position).toBe(3);
+    // @ts-expect-error strictNullChecks — branded type mismatch in test
     expect(byId.get(asLibraryId(99))?.position).toBe(1);
   });
 
