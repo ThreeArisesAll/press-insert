@@ -4,6 +4,51 @@
 > **分析范围**：全栈（前端 React + TypeScript / 后端 Rust + Tauri）
 > **前置文档**：[2026-06-07-modularization-review-and-roadmap.md](./2026-06-07-modularization-review-and-roadmap.md)（Phase 1 已全部完成，Phase 2 M1 已完成）
 > **执行原则**：遵循 [AGENTS.md](../../AGENTS.md) 的"外科手术式变更"原则
+> **执行方法**：Fan-Out Subagent + Git Worktree 并行协作（详见 [执行规则](#执行规则agent-并行协作worktree-fan-out)）
+
+---
+
+## 执行规则：Agent 并行协作（Worktree Fan-Out）
+
+> **核心机制**：利用 Git Worktree 隔离 + Subagent 并行，最大化吞吐量。
+
+### 规则总览
+
+| 规则 | 说明 |
+|------|------|
+| **R1: Fan-Out 并行** | 同一 Phase 内无依赖关系的任务，必须通过 subagent 并行执行，而非串行 |
+| **R2: Worktree 隔离** | 每个 subagent 在独立的 Git Worktree 中工作，避免文件冲突和编译干扰 |
+| **R3: 任务完成即提交** | 每个任务完成后，subagent 必须在 worktree 内 `git add` + `git commit`，提交信息遵循 Conventional Commits |
+| **R4: 验证后合并** | 提交后运行 `cargo test` / `npm run test` 验证，通过后合并回 main 分支 |
+| **R5: Worktree 清理** | 合并完成后立即删除 worktree（`git worktree remove`），保持工作区干净 |
+| **R6: 冲突处理** | 若合并时产生冲突，由主 agent 手动解决，不自动覆盖 |
+
+### 执行流程
+
+```
+对每个可并行任务：
+  1. git worktree add ../press-insert-<task-id> -b refactor/<task-id>
+  2. Agent({ isolation: "worktree", prompt: "执行 <task-id>..." })
+  3. Subagent: 修改代码 → 运行测试 → git commit
+  4. 主 agent: git merge --no-ff → git worktree remove → git branch -d
+```
+
+### Commit 规范
+
+```
+<type>(<scope>): <task-id> - <description>
+
+[验收标准 checklist]
+[关联文件列表]
+```
+
+### 失败回滚
+
+| 场景 | 处理 |
+|------|------|
+| 测试失败 | 不合并，保留 worktree 供调试 |
+| 合并冲突 | 主 agent 手动解决 |
+| 部分完成 | commit 标注 `[partial]`，创建后续任务 |
 
 ---
 
