@@ -22,7 +22,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, o
         <Folder className="w-12 h-12 text-foreground" />
       </div>
       <h3 className="text-xl font-semibold text-foreground mb-2">{t("emptyState.noLibrariesTitle")}</h3>
-      <p className="text-foreground-variant mb-6 max-w-xs">{t("emptyState.noLibrariesDesc")}</p>
+      <p className="text-foreground-variant mb-6 max-w-sm">{t("emptyState.noLibrariesDesc")}</p>
       {onCreateLibrary && (
         <button
           onClick={onCreateLibrary}
@@ -41,7 +41,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ type, onCreateLibrary, o
         <Clipboard className="w-12 h-12 text-foreground" />
       </div>
       <h3 className="text-xl font-semibold text-foreground mb-2">{t("emptyState.noContentsTitle")}</h3>
-      <p className="text-foreground-variant mb-6 max-w-xs">{t("emptyState.noContentsDesc")}</p>
+      <p className="text-foreground-variant mb-6 max-w-sm">{t("emptyState.noContentsDesc")}</p>
       {onCreateContent && (
         <button
           onClick={onCreateContent}
