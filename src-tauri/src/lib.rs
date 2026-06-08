@@ -92,6 +92,7 @@ pub mod autostart;
 pub mod clipboard;
 pub mod constants;
 pub mod data_exchange;
+pub mod error;
 pub mod events;
 pub mod database;
 pub mod services;

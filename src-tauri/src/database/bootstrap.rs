@@ -1,17 +1,16 @@
 use super::*;
+use crate::error::PressInsertError;
 use rusqlite::OptionalExtension;
 use std::fs;
 use std::path::PathBuf;
-use crate::ErrorContext;
 
 impl Database {
-    fn get_db_path(app_handle: &AppHandle) -> Result<PathBuf, String> {
+    fn get_db_path(app_handle: &AppHandle) -> Result<PathBuf, PressInsertError> {
         let app_data_dir = app_handle
             .path()
             .app_data_dir()
-            .context("Failed to get app data directory")?;
-        fs::create_dir_all(&app_data_dir)
-            .context("Failed to create app data directory")?;
+            .map_err(|e| PressInsertError::Internal(format!("Failed to get app data directory: {}", e)))?;
+        fs::create_dir_all(&app_data_dir)?;
         Ok(app_data_dir.join("press_insert.db"))
     }
 
@@ -45,11 +44,10 @@ impl Database {
     ///
     /// This method only opens and configures a connection for command handling.
     /// Schema bootstrap/migration runs in `bootstrap`.
-    pub fn init(app_handle: &AppHandle) -> SqliteResult<Self> {
-        let db_path =
-            Self::get_db_path(app_handle).map_err(|e| rusqlite::Error::InvalidPath(e.into()))?;
-        let conn = Connection::open(db_path)?;
-        Self::configure_connection(&conn)?;
+    pub fn init(app_handle: &AppHandle) -> Result<Self, PressInsertError> {
+        let db_path = Self::get_db_path(app_handle)?;
+        let conn = Connection::open(&db_path)?;
+        Self::configure_connection(&conn).map_err(PressInsertError::Database)?;
         Ok(Database { conn })
     }
 
@@ -135,14 +133,14 @@ impl Database {
         Ok(())
     }
 
-    pub(super) fn create_tables(&self) -> SqliteResult<()> {
-        self.ensure_schema_tables()?;
-        self.ensure_license_singleton()?;
+    pub(super) fn create_tables(&self) -> Result<(), PressInsertError> {
+        self.ensure_schema_tables().map_err(PressInsertError::Database)?;
+        self.ensure_license_singleton().map_err(PressInsertError::Database)?;
         self.ensure_default_clipboard_library()?;
         Ok(())
     }
 
-    pub(super) fn ensure_default_clipboard_library(&self) -> SqliteResult<()> {
+    pub(super) fn ensure_default_clipboard_library(&self) -> Result<(), PressInsertError> {
         let existing_clipboard_id = self
             .conn
             .query_row(
@@ -154,22 +152,24 @@ impl Database {
                 params![LibraryType::Clipboard],
                 |row| row.get::<_, i64>(0),
             )
-            .optional()?;
+            .optional()
+            .map_err(PressInsertError::Database)?;
 
         if existing_clipboard_id.is_some() {
             return Ok(());
         }
 
         let now = chrono::Utc::now().timestamp();
-        self.conn.execute_batch("BEGIN IMMEDIATE TRANSACTION")?;
+        self.conn.execute_batch("BEGIN IMMEDIATE TRANSACTION")
+            .map_err(PressInsertError::Database)?;
 
-        let operation_result: SqliteResult<()> = (|| {
+        let operation_result: Result<(), PressInsertError> = (|| {
             self.conn.execute(
                 "UPDATE libraries
                  SET position = position + 1,
                      updated_at = ?1",
                 params![now],
-            )?;
+            ).map_err(PressInsertError::Database)?;
 
             self.conn.execute(
                 "INSERT INTO libraries (name, library_type, position, created_at, updated_at)
@@ -180,14 +180,14 @@ impl Database {
                     now,
                     now
                 ],
-            )?;
+            ).map_err(PressInsertError::Database)?;
 
             Ok(())
         })();
 
         match operation_result {
             Ok(()) => {
-                self.conn.execute_batch("COMMIT")?;
+                self.conn.execute_batch("COMMIT").map_err(PressInsertError::Database)?;
                 Ok(())
             }
             Err(error) => {
@@ -220,72 +220,72 @@ impl Database {
         Ok(())
     }
 
-    pub(super) fn run_migrations(&self) -> SqliteResult<()> {
-        let mut schema_version = self.get_schema_version()?;
+    pub(super) fn run_migrations(&self) -> Result<(), PressInsertError> {
+        let mut schema_version = self.get_schema_version().map_err(PressInsertError::Database)?;
         if schema_version < 1 {
-            self.migrate_license_table()?;
-            self.migrate_contents_rapid_id_column()?;
-            self.ensure_content_rapid_ids()?;
-            self.set_schema_version(1)?;
+            self.migrate_license_table().map_err(PressInsertError::Database)?;
+            self.migrate_contents_rapid_id_column().map_err(PressInsertError::Database)?;
+            self.ensure_content_rapid_ids().map_err(PressInsertError::Database)?;
+            self.set_schema_version(1).map_err(PressInsertError::Database)?;
             schema_version = 1;
         }
 
         if schema_version < 2 {
-            self.migrate_contents_fingerprint_column()?;
-            self.set_schema_version(2)?;
+            self.migrate_contents_fingerprint_column().map_err(PressInsertError::Database)?;
+            self.set_schema_version(2).map_err(PressInsertError::Database)?;
             schema_version = 2;
         }
 
         if schema_version < 3 {
-            self.migrate_contents_note_columns()?;
-            self.set_schema_version(3)?;
+            self.migrate_contents_note_columns().map_err(PressInsertError::Database)?;
+            self.set_schema_version(3).map_err(PressInsertError::Database)?;
             schema_version = 3;
         }
 
         if schema_version < 4 {
-            self.migrate_contents_video_column()?;
-            self.set_schema_version(4)?;
+            self.migrate_contents_video_column().map_err(PressInsertError::Database)?;
+            self.set_schema_version(4).map_err(PressInsertError::Database)?;
             schema_version = 4;
         }
 
         if schema_version < 5 {
-            self.migrate_contents_audio_column()?;
-            self.set_schema_version(5)?;
+            self.migrate_contents_audio_column().map_err(PressInsertError::Database)?;
+            self.set_schema_version(5).map_err(PressInsertError::Database)?;
             schema_version = 5;
         }
 
         if schema_version < 6 {
-            self.migrate_contents_tags_column()?;
-            self.set_schema_version(6)?;
+            self.migrate_contents_tags_column().map_err(PressInsertError::Database)?;
+            self.set_schema_version(6).map_err(PressInsertError::Database)?;
             schema_version = 6;
         }
 
         if schema_version < 7 {
-            self.ensure_content_rapid_ids()?;
-            self.set_schema_version(7)?;
+            self.ensure_content_rapid_ids().map_err(PressInsertError::Database)?;
+            self.set_schema_version(7).map_err(PressInsertError::Database)?;
             schema_version = 7;
         }
 
         if schema_version < 8 {
-            self.migrate_contents_rapid_id_column()?;
-            self.ensure_content_rapid_ids()?;
-            self.set_schema_version(8)?;
+            self.migrate_contents_rapid_id_column().map_err(PressInsertError::Database)?;
+            self.ensure_content_rapid_ids().map_err(PressInsertError::Database)?;
+            self.set_schema_version(8).map_err(PressInsertError::Database)?;
             schema_version = 8;
         }
 
         if schema_version < 9 {
-            self.repair_out_of_range_and_duplicate_rapid_ids()?;
-            self.set_schema_version(9)?;
+            self.repair_out_of_range_and_duplicate_rapid_ids().map_err(PressInsertError::Database)?;
+            self.set_schema_version(9).map_err(PressInsertError::Database)?;
             schema_version = 9;
         }
 
         if schema_version < 10 {
-            self.migrate_contents_url_columns()?;
-            self.set_schema_version(10)?;
+            self.migrate_contents_url_columns().map_err(PressInsertError::Database)?;
+            self.set_schema_version(10).map_err(PressInsertError::Database)?;
             schema_version = 10;
         }
 
-        self.create_content_indexes()?;
+        self.create_content_indexes().map_err(PressInsertError::Database)?;
 
         if schema_version > CURRENT_SCHEMA_VERSION {
             eprintln!(
@@ -600,22 +600,28 @@ impl Database {
         tx.execute("INSERT OR IGNORE INTO license (id) VALUES (1)", [])?;
 
         tx.commit()?;
-        self.ensure_default_clipboard_library()?;
+        self.ensure_default_clipboard_library()
+            .map_err(|e| match e {
+                PressInsertError::Database(e) => e,
+                other => rusqlite::Error::InvalidPath(std::path::PathBuf::from(other.to_string())),
+            })?;
 
         Ok(())
     }
 }
 
-pub async fn reset_database(_app_handle: AppHandle) -> Result<(), String> {
+pub async fn reset_database(_app_handle: AppHandle) -> Result<(), PressInsertError> {
     #[cfg(debug_assertions)]
     {
         crate::database::with_database_write(&_app_handle, |db| {
-            db.reset_database().map_err(|error| error.to_string())
+            db.reset_database().map_err(PressInsertError::Database)
         })
     }
 
     #[cfg(not(debug_assertions))]
     {
-        Err("Database reset is only available in development builds".to_string())
+        Err(PressInsertError::PermissionDenied(
+            "Database reset is only available in development builds".to_string(),
+        ))
     }
 }

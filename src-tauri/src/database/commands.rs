@@ -2,6 +2,7 @@ use tauri::AppHandle;
 
 use super::models::*;
 use super::types::{ContentId, LibraryId};
+use crate::error::PressInsertError;
 
 /// Macro to eliminate boilerplate for Tauri command functions that simply
 /// forward their arguments to a repository function.
@@ -31,7 +32,7 @@ macro_rules! db_command {
      $name:ident() -> $output:ty => $repo_fn:path) => {
         $(#[$meta])*
         #[tauri::command]
-        pub async fn $name(app_handle: AppHandle) -> Result<$output, String> {
+        pub async fn $name(app_handle: AppHandle) -> Result<$output, PressInsertError> {
             $repo_fn(app_handle).await
         }
     };
@@ -40,7 +41,7 @@ macro_rules! db_command {
      $name:ident($input:ty) -> $output:ty => $repo_fn:path) => {
         $(#[$meta])*
         #[tauri::command]
-        pub async fn $name(app_handle: AppHandle, input: $input) -> Result<$output, String> {
+        pub async fn $name(app_handle: AppHandle, input: $input) -> Result<$output, PressInsertError> {
             $repo_fn(app_handle, input).await
         }
     };
@@ -49,7 +50,7 @@ macro_rules! db_command {
      $name:ident($arg_name:ident : $arg_type:ty) -> $output:ty => $repo_fn:path) => {
         $(#[$meta])*
         #[tauri::command]
-        pub async fn $name(app_handle: AppHandle, $arg_name: $arg_type) -> Result<$output, String> {
+        pub async fn $name(app_handle: AppHandle, $arg_name: $arg_type) -> Result<$output, PressInsertError> {
             $repo_fn(app_handle, $arg_name).await
         }
     };
@@ -71,7 +72,7 @@ db_command!(
 pub async fn create_library(
     app_handle: AppHandle,
     input: CreateLibraryInput,
-) -> Result<Library, String> {
+) -> Result<Library, PressInsertError> {
     let is_premium = crate::services::is_premium_entitled(&app_handle);
     super::library_repository::create_library(app_handle, input, is_premium).await
 }

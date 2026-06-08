@@ -1,4 +1,5 @@
 use super::*;
+use crate::error::PressInsertError;
 use rusqlite::OptionalExtension;
 
 impl Database {
@@ -19,16 +20,16 @@ impl Database {
     }
 }
 
-pub async fn get_setting(app_handle: AppHandle, key: String) -> Result<Option<String>, String> {
+pub async fn get_setting(app_handle: AppHandle, key: String) -> Result<Option<String>, PressInsertError> {
     crate::database::with_database_read(&app_handle, |db| {
         db.get_setting(&key)
-            .map_err(|error| format!("Failed to get setting '{}': {}", key, error))
+            .map_err(PressInsertError::Database)
     })
 }
 
-pub async fn set_setting(app_handle: AppHandle, input: SetSettingInput) -> Result<(), String> {
+pub async fn set_setting(app_handle: AppHandle, input: SetSettingInput) -> Result<(), PressInsertError> {
     crate::database::with_database(&app_handle, |db| {
         db.set_setting(input)
-            .map_err(|error| format!("Failed to set setting: {}", error))
+            .map_err(PressInsertError::Database)
     })
 }

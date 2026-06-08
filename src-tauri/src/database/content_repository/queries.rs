@@ -4,6 +4,7 @@
 //! without modifying any records.
 
 use crate::database::*;
+use crate::error::PressInsertError;
 use super::CONTENT_SELECT_COLUMNS;
 use crate::database::types::{ContentId, LibraryId};
 
@@ -262,30 +263,24 @@ impl Database {
     }
 }
 
-pub async fn get_contents(app_handle: AppHandle, library_id: LibraryId) -> Result<Vec<Content>, String> {
+pub async fn get_contents(app_handle: AppHandle, library_id: LibraryId) -> Result<Vec<Content>, PressInsertError> {
     crate::database::with_database_read(&app_handle, |db| {
-        db.get_contents(library_id).map_err(|error| {
-            format!(
-                "Failed to get contents for library {}: {}",
-                library_id, error
-            )
-        })
+        db.get_contents(library_id).map_err(PressInsertError::Database)
     })
 }
 
 pub async fn get_contents_bulk(
     app_handle: AppHandle,
     input: GetContentsBulkInput,
-) -> Result<Vec<Content>, String> {
+) -> Result<Vec<Content>, PressInsertError> {
     crate::database::with_database_read(&app_handle, |db| {
         db.get_contents_bulk(&input.library_ids)
-            .map_err(|error| format!("Failed to get contents in bulk: {}", error))
+            .map_err(PressInsertError::Database)
     })
 }
 
-pub async fn get_content(app_handle: AppHandle, id: ContentId) -> Result<Content, String> {
+pub async fn get_content(app_handle: AppHandle, id: ContentId) -> Result<Content, PressInsertError> {
     crate::database::with_database_read(&app_handle, |db| {
-        db.get_content(id)
-            .map_err(|error| format!("Failed to get content {}: {}", id, error))
+        db.get_content(id).map_err(PressInsertError::Database)
     })
 }

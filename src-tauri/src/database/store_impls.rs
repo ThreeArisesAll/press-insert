@@ -158,6 +158,7 @@ impl LibraryStore for Database {
         app_data_dir: &Path,
     ) -> Result<(), String> {
         self.delete_library_with_image_cleanup(id, app_data_dir)
+            .map_err(|e| e.to_string())
     }
 }
 

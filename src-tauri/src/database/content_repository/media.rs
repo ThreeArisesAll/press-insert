@@ -4,8 +4,8 @@
 //! media file paths (images, videos, audio, thumbnails) associated with content.
 
 use crate::database::*;
+use crate::error::PressInsertError;
 use std::path::PathBuf;
-use crate::ErrorContext;
 
 pub(super) fn insert_non_empty_path(set: &mut HashSet<String>, path: &Option<String>) {
     if let Some(p) = path {
@@ -25,19 +25,18 @@ pub(super) fn collect_content_image_paths(content: &Content) -> HashSet<String> 
     paths
 }
 
-pub(super) fn validate_media_path(path: &str, app_data_dir: &Path) -> Result<String, String> {
+pub(super) fn validate_media_path(path: &str, app_data_dir: &Path) -> Result<String, PressInsertError> {
     let path = path.trim();
     if path.is_empty() {
-        return Err("Media path is empty".to_string());
+        return Err(PressInsertError::Validation { message: "Media path is empty".to_string() });
     }
 
-    let canonical_path =
-        fs::canonicalize(path).context("Failed to resolve media path")?;
+    let canonical_path = fs::canonicalize(path)?;
     let canonical_app_data =
         fs::canonicalize(app_data_dir).unwrap_or_else(|_| app_data_dir.to_path_buf());
 
     if !crate::database::media_store::is_allowed_content_image_path(&canonical_path, &canonical_app_data) {
-        return Err("Media path is outside allowed directories".to_string());
+        return Err(PressInsertError::PermissionDenied("Media path is outside allowed directories".to_string()));
     }
 
     Ok(canonical_path.to_string_lossy().to_string())
@@ -46,7 +45,7 @@ pub(super) fn validate_media_path(path: &str, app_data_dir: &Path) -> Result<Str
 pub(super) fn validate_content_media_paths(
     input: &CreateContentInput,
     app_data_dir: &Path,
-) -> Result<(), String> {
+) -> Result<(), PressInsertError> {
     match ContentType::from_str(&input.content_type) {
         Ok(ContentType::Image) => {
             if let Some(ref path) = input.image_path {
@@ -453,19 +452,6 @@ impl Database {
     ///
     /// This method combines file write, database update, and old file cleanup
     /// into a single SQLite transaction to prevent orphan files and data inconsistency.
-    ///
-    /// # Flow
-    /// 1. Validate file size and media type
-    /// 2. Write new file to a temporary location
-    /// 3. Begin SQLite transaction (BEGIN IMMEDIATE)
-    /// 4. Read old content and collect old media path
-    /// 5. Update the database row with the new media path
-    /// 6. Delete the old media file if it has no other references
-    /// 7. Atomically rename the temp file to the final location
-    /// 8. Commit the transaction
-    ///
-    /// On any failure after step 3, the transaction is rolled back and the temp
-    /// file is cleaned up.
     pub fn replace_content_media(
         &self,
         content_id: i64,
@@ -528,7 +514,7 @@ impl Database {
         // 3. Ensure the media directory exists
         let media_dir = app_data_dir.join(dir_name);
         fs::create_dir_all(&media_dir)
-            .context(format!("Failed to create {} directory", dir_name))?;
+            .map_err(|e| format!("Failed to create {} directory: {}", dir_name, e))?;
 
         // 4. Generate filenames (temp + final)
         let extension = extension_fn(file_name);
@@ -572,7 +558,7 @@ impl Database {
             // 6a. Read old content to get the current media path
             let old_content = self
                 .get_content(content_id)
-                .context(format!("Failed to read content {}", content_id))?;
+                .map_err(|e| format!("Failed to read content {}: {}", content_id, e))?;
 
             let old_path: Option<String> = match media_type {
                 "image" => old_content.image_path.clone(),
@@ -597,7 +583,7 @@ impl Database {
                          WHERE id = ?3",
                             params![final_path_str, now, content_id],
                         )
-                        .context("Failed to update content image_path")?;
+                        .map_err(|e| format!("Failed to update content image_path: {}", e))?;
                 }
                 "video" => {
                     self.conn
@@ -609,7 +595,7 @@ impl Database {
                          WHERE id = ?3",
                             params![final_path_str, now, content_id],
                         )
-                        .context("Failed to update content video_path")?;
+                        .map_err(|e| format!("Failed to update content video_path: {}", e))?;
                 }
                 "audio" => {
                     self.conn
@@ -621,7 +607,7 @@ impl Database {
                          WHERE id = ?3",
                             params![final_path_str, now, content_id],
                         )
-                        .context("Failed to update content audio_path")?;
+                        .map_err(|e| format!("Failed to update content audio_path: {}", e))?;
                 }
                 "thumbnail" => {
                     self.conn
@@ -633,15 +619,12 @@ impl Database {
                          WHERE id = ?3",
                             params![final_path_str, now, content_id],
                         )
-                        .context("Failed to update content thumbnail_path")?;
+                        .map_err(|e| format!("Failed to update content thumbnail_path: {}", e))?;
                 }
                 _ => unreachable!(),
             }
 
             // 6c. Clean up old file if it exists and has no other references.
-            // This is best-effort: if it fails we log a warning but don't roll back,
-            // since the old file is already unreferenced in the database and the new
-            // file is in place.
             if let Some(ref old_path_str) = old_path {
                 let trimmed = old_path_str.trim();
                 if !trimmed.is_empty() {
@@ -670,7 +653,7 @@ impl Database {
             // 6e. Commit the transaction
             self.conn
                 .execute_batch("COMMIT")
-                .context("Failed to commit transaction")?;
+                .map_err(|e| format!("Failed to commit transaction: {}", e))?;
 
             Ok(final_path_str)
         })();
@@ -691,11 +674,11 @@ impl Database {
 pub async fn replace_content_media(
     app_handle: AppHandle,
     input: crate::database::ReplaceContentMediaInput,
-) -> Result<String, String> {
+) -> Result<String, PressInsertError> {
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|error| format!("Failed to get app data directory: {}", error))?;
+        .map_err(|error| PressInsertError::Internal(format!("Failed to get app data directory: {}", error)))?;
     crate::database::with_database_write(&app_handle, |db| {
         db.replace_content_media(
             input.content_id,
@@ -704,5 +687,6 @@ pub async fn replace_content_media(
             &input.media_type,
             &app_data_dir,
         )
+        .map_err(PressInsertError::Internal)
     })
 }

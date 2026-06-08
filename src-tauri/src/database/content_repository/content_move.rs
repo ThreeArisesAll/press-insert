@@ -8,6 +8,7 @@ use super::media::{
 };
 use super::CONTENT_SELECT_COLUMNS;
 use crate::database::*;
+use crate::error::PressInsertError;
 
 impl Database {
     pub fn move_content_to_library(
@@ -203,35 +204,39 @@ fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
 pub async fn move_content_to_library(
     app_handle: AppHandle,
     input: MoveContentInput,
-) -> Result<Content, String> {
+) -> Result<Content, PressInsertError> {
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|error| format!("Failed to get app data directory: {}", error))?;
+        .map_err(|error| PressInsertError::Internal(format!("Failed to get app data directory: {}", error)))?;
     crate::database::with_database_write(&app_handle, |db| {
-        let moved_content = db.move_content_to_library(input, &app_data_dir)?;
+        let moved_content = db.move_content_to_library(input, &app_data_dir)
+            .map_err(PressInsertError::Internal)?;
         crate::database::enforce_library_item_limit_with_cleanup(
             db,
             moved_content.library_id,
             &app_data_dir,
         )?;
         db.get_content(moved_content.id)
-            .map_err(|error| format!("Failed to read moved content: {}", error))
+            .map_err(PressInsertError::Database)
     })
 }
 
 pub async fn update_content_thumbnail(
     app_handle: AppHandle,
     input: crate::database::UpdateContentThumbnailInput,
-) -> Result<Content, String> {
+) -> Result<Content, PressInsertError> {
     let app_data_dir = app_handle
         .path()
         .app_data_dir()
-        .map_err(|error| format!("Failed to get app data directory: {}", error))?;
+        .map_err(|error| PressInsertError::Internal(format!("Failed to get app data directory: {}", error)))?;
     crate::database::with_database_write(&app_handle, |db| {
-        let existing = db.get_content(input.id).map_err(|e| e.to_string())?;
+        let existing = db.get_content(input.id)
+            .map_err(PressInsertError::Database)?;
         if existing.content_type != ContentType::Url {
-            return Err("Content is not a URL type".to_string());
+            return Err(PressInsertError::Validation {
+                message: "Content is not a URL type".to_string(),
+            });
         }
         let candidate_paths = {
             let mut paths = HashSet::new();
@@ -242,13 +247,13 @@ pub async fn update_content_thumbnail(
         db.conn.execute(
             "UPDATE contents SET thumbnail_path = ?1, content_fingerprint = NULL, updated_at = ?2 WHERE id = ?3",
             rusqlite::params![input.thumbnail_path, now, input.id],
-        ).map_err(|e| e.to_string())?;
+        ).map_err(PressInsertError::Database)?;
         db.cleanup_candidate_image_paths(
             input.id,
             "update_content_thumbnail",
             candidate_paths,
             &app_data_dir,
         );
-        db.get_content(input.id).map_err(|e| e.to_string())
+        db.get_content(input.id).map_err(PressInsertError::Database)
     })
 }

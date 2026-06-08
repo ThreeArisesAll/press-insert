@@ -470,4 +470,5 @@ pub(in crate::data_exchange) fn run_import(
 
     Ok(counters)
     })
+    .map_err(|e| e.to_string())
 }

@@ -37,6 +37,7 @@ tauri-plugin-single-instance = "2.4.0"
 image = "0.25"
 keyring = "3.6.3"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+thiserror = "2"
 
 # Test dependencies
 [dev-dependencies]
