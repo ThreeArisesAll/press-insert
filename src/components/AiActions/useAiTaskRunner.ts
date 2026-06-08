@@ -7,13 +7,15 @@ import { useNotificationStore } from "../../store/useNotificationStore";
 import { useTauriEventListener } from "../../hooks/useTauriEventListener";
 import {
   MIN_TRIGGER_INTERVAL_MS,
-  AI_EVENT_STREAM,
-  AI_EVENT_COMPLETED,
-  AI_EVENT_FAILED,
   ERROR_CODE_INVALID_CONFIG,
   ERROR_CODE_INVALID_INPUT,
   ERROR_CODE_REQUEST,
 } from "./constants";
+import {
+  EVENT_AI_STREAM,
+  EVENT_AI_COMPLETED,
+  EVENT_AI_FAILED,
+} from "../../constants/tauriEvents";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { resolveOptionProvider, getUnboundProviderMessage } from "./menuOptions";
 import {
@@ -107,15 +109,15 @@ export function useAiTaskRunner({
     console.error("[AiActions] Failed to register ai listeners:", error);
   }, []);
 
-  useTauriEventListener<AiStreamEvent>(AI_EVENT_STREAM, handleAiStreamEvent, {
+  useTauriEventListener<AiStreamEvent>(EVENT_AI_STREAM, handleAiStreamEvent, {
     enabled: aiListenerEnabled,
     onError: handleAiListenerError,
   });
-  useTauriEventListener<AiCompletedEvent>(AI_EVENT_COMPLETED, handleAiCompletedEvent, {
+  useTauriEventListener<AiCompletedEvent>(EVENT_AI_COMPLETED, handleAiCompletedEvent, {
     enabled: aiListenerEnabled,
     onError: handleAiListenerError,
   });
-  useTauriEventListener<AiFailedEvent>(AI_EVENT_FAILED, handleAiFailedEvent, {
+  useTauriEventListener<AiFailedEvent>(EVENT_AI_FAILED, handleAiFailedEvent, {
     enabled: aiListenerEnabled,
     onError: handleAiListenerError,
   });

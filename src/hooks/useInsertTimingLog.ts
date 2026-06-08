@@ -6,6 +6,7 @@
  */
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import { useTauriEventListener } from "./useTauriEventListener";
+import { EVENT_PERFORMANCE_INSERT_TIMING } from "../constants/tauriEvents";
 
 interface InsertTimingEvent {
   flow_kind: "single" | "combo";
@@ -23,7 +24,7 @@ interface InsertTimingEvent {
 
 export function useInsertTimingLog() {
   useTauriEventListener<InsertTimingEvent>(
-    "performance://insert-timing",
+    EVENT_PERFORMANCE_INSERT_TIMING,
     (event) => {
       const t = event.payload;
       const stages: string[] = [];

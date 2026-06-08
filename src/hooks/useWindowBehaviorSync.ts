@@ -13,10 +13,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import { useTauriEventListener } from "./useTauriEventListener";
+import { EVENT_WINDOW_BEHAVIOR_CHANGED } from "../constants/tauriEvents";
 import type { WindowBehavior } from "../types";
 
 // Constants
-const WINDOW_BEHAVIOR_EVENT = "window-behavior-changed";
 const WINDOW_BEHAVIOR_CMD = "get_window_behavior";
 const VALID_WINDOW_BEHAVIORS = ["normal", "minimize", "always-on-top"] as const;
 
@@ -61,7 +61,7 @@ export function useWindowBehaviorSync(): void {
   const isInitializedRef = useRef(false);
 
   useTauriEventListener<WindowBehavior>(
-    WINDOW_BEHAVIOR_EVENT,
+    EVENT_WINDOW_BEHAVIOR_CHANGED,
     (event) => {
       updateWindowBehavior(event.payload);
     },

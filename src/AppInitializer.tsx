@@ -15,6 +15,11 @@ import { clearContentSelectionInStores } from "./store/selectedContentSync";
 import { hasTauriEventBridge } from "./utils/tauriEnvironment";
 import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
 import { playSound } from "./utils/sound";
+import {
+  EVENT_PI_LOOKUP_FAILED,
+  EVENT_PI_TEMPLATE_VALUES_REQUESTED,
+  EVENT_PI_INSERT_SUCCESS,
+} from "./constants/tauriEvents";
 
 interface AppInitializerProps {
   children: React.ReactNode;
@@ -51,7 +56,7 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
 
   // Tauri event listeners
   useTauriEventListener<string>(
-    "pi://lookup_failed",
+    EVENT_PI_LOOKUP_FAILED,
     (event) => {
       const message =
         typeof event.payload === "string" && event.payload.trim().length > 0 ?
@@ -62,33 +67,33 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
     {
       enabled: hasTauriEventBridge(),
       onError: (error) => {
-        console.error("[AppInitializer] Failed to listen for pi://lookup_failed:", error);
+        console.error("[AppInitializer] Failed to listen for EVENT_PI_LOOKUP_FAILED:", error);
       },
     },
   );
 
   useTauriEventListener<{ requestId: string; variables: string[] }>(
-    "pi://template_values_requested",
+    EVENT_PI_TEMPLATE_VALUES_REQUESTED,
     (event) => {
       void handleDirectInsertTemplateValuesRequest(event.payload);
     },
     {
       enabled: hasTauriEventBridge(),
       onError: (error) => {
-        console.error("[AppInitializer] Failed to listen for pi://template_values_requested:", error);
+        console.error("[AppInitializer] Failed to listen for EVENT_PI_TEMPLATE_VALUES_REQUESTED:", error);
       },
     },
   );
 
   useTauriEventListener(
-    "pi://insert_success",
+    EVENT_PI_INSERT_SUCCESS,
     () => {
       playSound("/sounds/success-2.mp3");
     },
     {
       enabled: hasTauriEventBridge(),
       onError: (error) => {
-        console.error("[AppInitializer] Failed to listen for pi://insert_success:", error);
+        console.error("[AppInitializer] Failed to listen for EVENT_PI_INSERT_SUCCESS:", error);
       },
     },
   );

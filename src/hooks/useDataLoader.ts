@@ -12,13 +12,11 @@ import { listen } from "@tauri-apps/api/event";
 import { Content, LibraryId } from "../types";
 import { useLibraryStore, useModalStore, useContentUiStore, useContentDataStore } from "../store";
 import { setSelectedContentIdInStores } from "../store/selectedContentSync";
-import { getLibraries, getContents, getContentsBulk, type TauriEvent } from "../api";
+import { getLibraries, getContents, getContentsBulk } from "../api";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
 import { isTauriEnvironment } from "../utils/tauriEnvironment";
 import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
-
-// Constants
-const CLIPBOARD_EVENT_NAME: TauriEvent = "clipboard://new";
+import { EVENT_CLIPBOARD_NEW } from "../constants/tauriEvents";
 
 // Global variables to track data loading status, prevent repeated loading caused by React StrictMode
 let globalDataLoaded = false;
@@ -260,7 +258,7 @@ export function useDataLoader(): UseDataLoaderReturn {
     let disposed = false;
     const setupClipboardListener = async () => {
       try {
-        const unlisten = await listen(CLIPBOARD_EVENT_NAME, async () => {
+        const unlisten = await listen(EVENT_CLIPBOARD_NEW, async () => {
           await reloadClipboardLibrary();
         });
         if (disposed) {
