@@ -22,10 +22,6 @@ export const PANEL_FALLBACK_WIDTH_PX = 448;
 
 export const TEMPLATE_VARIABLE_PATTERN = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
 
-export const AI_EVENT_STREAM = "ai://stream";
-export const AI_EVENT_COMPLETED = "ai://completed";
-export const AI_EVENT_FAILED = "ai://failed";
-
 export const ERROR_CODE_TIMEOUT = "timeout";
 export const ERROR_CODE_RATE_LIMIT = "rate_limit";
 export const ERROR_CODE_AUTH = "auth";
