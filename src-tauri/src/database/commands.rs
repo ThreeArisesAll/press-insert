@@ -105,23 +105,13 @@ db_command!(
 // ── Media store commands ──────────────────────────────────────────────────
 
 db_command!(
-    /// Save an image file to the media store and return its relative path.
-    save_content_image(SaveContentImageInput) -> String => super::media_store::save_content_image
+    /// Save a file to the media store and return its path.
+    save_content_file(SaveContentFileInput) -> String => super::media_store::save_content_file
 );
 
 db_command!(
-    /// Save a video file to the media store and return its relative path.
-    save_content_video(SaveContentVideoInput) -> String => super::media_store::save_content_video
-);
-
-db_command!(
-    /// Save an audio file to the media store and return its relative path.
-    save_content_audio(SaveContentAudioInput) -> String => super::media_store::save_content_audio
-);
-
-db_command!(
-    /// Read a content image from the media store as a base64 data URL.
-    read_content_image_data_url(ReadContentImageDataUrlInput) -> String => super::media_store::read_content_image_data_url
+    /// Read a content file from the media store as a base64 data URL.
+    read_content_file_data_url(ReadContentFileDataUrlInput) -> String => super::media_store::read_content_file_data_url
 );
 
 db_command!(

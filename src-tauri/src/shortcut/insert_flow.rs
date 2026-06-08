@@ -628,7 +628,6 @@ async fn paste_sequence_part(
 
     let clipboard_strategy = match clipboard_mode {
         ClipboardWriteMode::Text => "text clipboard",
-        ClipboardWriteMode::ImageData => "image clipboard",
         ClipboardWriteMode::FileList => "file-list clipboard",
     };
     tracing::debug!(

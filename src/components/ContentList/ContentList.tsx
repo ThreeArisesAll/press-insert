@@ -335,13 +335,16 @@ export const ContentList: React.FC<ContentListProps> = ({
         updateContentsPositionsApi(libraryId, positions),
       [],
     ),
-    persistPositionsByLibrary: useCallback(async (changes: Map<LibraryId, Array<{ id: ContentId; position: number }>>) => {
-      await Promise.all(
-        [...changes.entries()].map(([affectedLibraryId, changedPositions]) =>
-          updateContentsPositionsApi(affectedLibraryId, changedPositions),
-        ),
-      );
-    }, []),
+    persistPositionsByLibrary: useCallback(
+      async (changes: Map<LibraryId, Array<{ id: ContentId; position: number }>>) => {
+        await Promise.all(
+          [...changes.entries()].map(([affectedLibraryId, changedPositions]) =>
+            updateContentsPositionsApi(affectedLibraryId, changedPositions),
+          ),
+        );
+      },
+      [],
+    ),
     navigateSelection: moveSelection,
     blurOnBackgroundClick: true,
   });
@@ -435,9 +438,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         input: {
           id: contentId,
           text_value: nextTextValue,
-          image_path: target.image_path ?? null,
-          video_path: target.video_path ?? null,
-          audio_path: target.audio_path ?? null,
+          file_path: target.file_path ?? null,
           note_text: nextNoteText,
         },
       });

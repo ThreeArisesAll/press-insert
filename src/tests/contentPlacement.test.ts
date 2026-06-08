@@ -36,7 +36,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
     library_id: overrides?.library_id ?? asLibraryId(1),
     content_type: overrides?.content_type ?? "text",
     text_value: overrides?.text_value ?? "Test text",
-    image_path: overrides?.image_path ?? null,
+    file_path: overrides?.file_path ?? null,
     position: overrides?.position ?? 0,
     is_starred: overrides?.is_starred ?? false,
     created_at: overrides?.created_at ?? Date.now(),
@@ -70,7 +70,11 @@ describe("calculateNewContentId", () => {
   });
 
   it("should handle non-sequential IDs", () => {
-    const contents = [createMockContent({ id: asContentId(1) }), createMockContent({ id: asContentId(5) }), createMockContent({ id: asContentId(10) })];
+    const contents = [
+      createMockContent({ id: asContentId(1) }),
+      createMockContent({ id: asContentId(5) }),
+      createMockContent({ id: asContentId(10) }),
+    ];
     const result = calculateNewContentId(contents);
     expect(result).toBe(11);
   });
@@ -111,7 +115,11 @@ describe("isContentIdUnique", () => {
   });
 
   it("should return false when ID exists at any position", () => {
-    const contents = [createMockContent({ id: asContentId(5) }), createMockContent({ id: asContentId(1) }), createMockContent({ id: asContentId(3) })];
+    const contents = [
+      createMockContent({ id: asContentId(5) }),
+      createMockContent({ id: asContentId(1) }),
+      createMockContent({ id: asContentId(3) }),
+    ];
     const result = isContentIdUnique(3, contents);
     expect(result).toBe(false);
   });
@@ -202,7 +210,10 @@ describe("shiftPositions", () => {
   });
 
   it("should handle shifting from position 0", () => {
-    const contents = [createMockContent({ id: asContentId(1), position: 0 }), createMockContent({ id: asContentId(2), position: 1 })];
+    const contents = [
+      createMockContent({ id: asContentId(1), position: 0 }),
+      createMockContent({ id: asContentId(2), position: 1 }),
+    ];
     const result = shiftPositions(contents, 0);
     expect(result).toEqual([
       expect.objectContaining({ id: asContentId(1), position: 1 }),
@@ -216,7 +227,10 @@ describe("shiftPositions", () => {
   });
 
   it("should not shift when fromPosition is beyond all positions", () => {
-    const contents = [createMockContent({ id: asContentId(1), position: 0 }), createMockContent({ id: asContentId(2), position: 1 })];
+    const contents = [
+      createMockContent({ id: asContentId(1), position: 0 }),
+      createMockContent({ id: asContentId(2), position: 1 }),
+    ];
     const result = shiftPositions(contents, 5);
     expect(result).toEqual([
       expect.objectContaining({ id: asContentId(1), position: 0 }),
@@ -328,7 +342,12 @@ describe("insertContentWithPositionShift", () => {
       createMockContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1, is_starred: false }),
       createMockContent({ id: asContentId(3), library_id: asLibraryId(1), position: 2, is_starred: false }),
     ];
-    const newContent = createMockContent({ id: asContentId(99), library_id: asLibraryId(1), position: 1, is_starred: false });
+    const newContent = createMockContent({
+      id: asContentId(99),
+      library_id: asLibraryId(1),
+      position: 1,
+      is_starred: false,
+    });
 
     const result = insertContentWithPositionShift(existing, newContent);
     const byId = new Map(result.map((content) => [content.id, content]));
@@ -378,7 +397,13 @@ describe("repositionContentsAfterStarToggle", () => {
       createMockContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1, is_starred: true }),
       createMockContent({ id: asContentId(3), library_id: asLibraryId(1), position: 2, is_starred: false }),
     ];
-    const updated = createMockContent({ id: asContentId(3), library_id: asLibraryId(1), position: 2, is_starred: true, updated_at: 99 });
+    const updated = createMockContent({
+      id: asContentId(3),
+      library_id: asLibraryId(1),
+      position: 2,
+      is_starred: true,
+      updated_at: 99,
+    });
 
     const result = repositionContentsAfterStarToggle(existing, updated)
       .filter((content) => content.library_id === 1)
@@ -395,7 +420,13 @@ describe("repositionContentsAfterStarToggle", () => {
       createMockContent({ id: asContentId(3), library_id: asLibraryId(1), position: 2, is_starred: false }),
       createMockContent({ id: asContentId(9), library_id: asLibraryId(2), position: 0, is_starred: false }),
     ];
-    const updated = createMockContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1, is_starred: false, updated_at: 99 });
+    const updated = createMockContent({
+      id: asContentId(2),
+      library_id: asLibraryId(1),
+      position: 1,
+      is_starred: false,
+      updated_at: 99,
+    });
 
     const result = repositionContentsAfterStarToggle(existing, updated);
     const libraryOneContents = result

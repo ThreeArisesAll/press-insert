@@ -19,7 +19,7 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
   closeAriaLabel: closeAriaLabelProp,
 }) => {
   const { t } = useI18n();
-  const title = titleProp ?? t("previewDialog.videoTitle");
+  const title = titleProp ?? t("previewDialog.fileTitle");
   const closeAriaLabel = closeAriaLabelProp ?? t("previewDialog.closePreview");
   const [showCoverPlayIcon, setShowCoverPlayIcon] = useState(true);
 
@@ -65,7 +65,7 @@ export const VideoPreviewDialog: React.FC<VideoPreviewDialogProps> = ({
           }}
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
-          <Dialog.Description className="sr-only">{t("previewDialog.videoDesc")}</Dialog.Description>
+          <Dialog.Description className="sr-only">{t("previewDialog.fileDesc")}</Dialog.Description>
 
           <Dialog.Close asChild>
             <button

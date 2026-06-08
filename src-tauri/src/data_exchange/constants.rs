@@ -6,9 +6,7 @@ pub(super) use crate::events::{
     DATA_TRANSFER_PROGRESS as PROGRESS_EVENT,
 };
 
-pub(super) const MISSING_IMAGE_SENTINEL: &str = "missing-image";
-pub(super) const MISSING_VIDEO_SENTINEL: &str = "missing-video";
-pub(super) const MISSING_AUDIO_SENTINEL: &str = "missing-audio";
+pub(super) const MISSING_FILE_SENTINEL: &str = "missing-file";
 pub(super) const EXPORT_BUNDLE_MANIFEST_FILE: &str = "press-insert.json";
 pub(super) const EXPORT_BUNDLE_MEDIA_DIR: &str = "media";
 pub(super) const IMPORTED_MEDIA_DIR_NAME: &str = "imported_media";
@@ -20,9 +18,7 @@ pub(super) const ZIP_READ_CHUNK_BYTES: usize = 64 * 1024;
 pub(super) const MAX_IMPORT_SIZE: usize = 64 * 1024 * 1024;
 pub(super) const MAX_LIBRARY_NAME: usize = crate::database::MAX_LIBRARY_NAME;
 pub(super) const MAX_TEXT_LENGTH: usize = crate::database::MAX_TEXT_LENGTH;
-pub(super) const MAX_IMAGE_BYTES: usize = 64 * 1024 * 1024;
-pub(super) const MAX_VIDEO_BYTES: usize = 1024 * 1024 * 1024;
-pub(super) const MAX_AUDIO_BYTES: usize = 256 * 1024 * 1024;
+pub(super) const MAX_FILE_BYTES: usize = 1024 * 1024 * 1024; // 1 GiB
 pub(super) const MAX_TOTAL_LIBRARIES: usize = 1000;
 pub(super) const MAX_TOTAL_CONTENTS: usize = 1_000_000;
 pub(super) const MAX_EXPORT_WARNINGS: usize = 100;

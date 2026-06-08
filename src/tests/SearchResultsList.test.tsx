@@ -34,6 +34,7 @@ describe("SearchResultsList", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(invoke).mockImplementation((command, args) => {
+      if (command === "check_file_exists") return Promise.resolve(true);
       if (command === "update_content_starred") {
         const input = (args as { input?: { id: number; is_starred: boolean } } | undefined)?.input;
         const currentContents = useContentDataStore.getState().contents;
@@ -67,7 +68,12 @@ describe("SearchResultsList", () => {
 
   it("renders original content item style with action buttons and keeps select behavior", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({ id: asContentId(11), rapid_id: asContentId(23), content_type: "text", text_value: "Raw snippet text" });
+    const content = createContent({
+      id: asContentId(11),
+      rapid_id: asContentId(23),
+      content_type: "text",
+      text_value: "Raw snippet text",
+    });
 
     const { container } = render(
       <SearchResultsList
@@ -92,7 +98,12 @@ describe("SearchResultsList", () => {
   });
 
   it("uses background-colored text and buttons for selected rows", () => {
-    const content = createContent({ id: asContentId(14), rapid_id: asContentId(14), content_type: "text", text_value: "Selected snippet" });
+    const content = createContent({
+      id: asContentId(14),
+      rapid_id: asContentId(14),
+      content_type: "text",
+      text_value: "Selected snippet",
+    });
 
     render(
       <SearchResultsList
@@ -110,8 +121,14 @@ describe("SearchResultsList", () => {
     expect(screen.getByRole("button", { name: "Edit" }).className).toContain("hover:text-foreground");
   });
 
-  it("uses background-colored note text for selected media rows", () => {
-    const content = createContent({ id: asContentId(15), rapid_id: asContentId(15), content_type: "video", note_text: "Selected note" });
+  it("uses background-colored note text for selected media rows", async () => {
+    const content = createContent({
+      id: asContentId(15),
+      rapid_id: asContentId(15),
+      content_type: "file",
+      file_path: "/tmp/note.png",
+      note_text: "Selected note",
+    });
 
     render(
       <SearchResultsList
@@ -124,27 +141,48 @@ describe("SearchResultsList", () => {
       />,
     );
 
+    await waitFor(
+      () => {
+        expect(screen.getByText("Selected note")).toBeInTheDocument();
+      },
+      { timeout: 3000 },
+    );
     expect(screen.getByText("Selected note").className).toContain("text-foreground");
   });
 
   it.each([
     {
       label: "image",
-      content: createContent({ id: asContentId(16), rapid_id: asContentId(16), content_type: "image", image_path: "C:/tmp/search-preview.png" }),
-      buttonName: "Click to preview image",
-      dialogName: "Image Preview",
+      content: createContent({
+        id: asContentId(16),
+        rapid_id: asContentId(16),
+        content_type: "file",
+        file_path: "C:/tmp/search-preview.png",
+      }),
+      buttonName: "Click to preview file",
+      dialogName: "File Preview",
     },
     {
       label: "video",
-      content: createContent({ id: asContentId(17), rapid_id: asContentId(17), content_type: "video", video_path: "C:/tmp/search-preview.mp4" }),
-      buttonName: "Click to preview video",
-      dialogName: "Video Preview",
+      content: createContent({
+        id: asContentId(17),
+        rapid_id: asContentId(17),
+        content_type: "file",
+        file_path: "C:/tmp/search-preview.mp4",
+      }),
+      buttonName: "Click to preview file",
+      dialogName: "File Preview",
     },
     {
       label: "audio",
-      content: createContent({ id: asContentId(18), rapid_id: asContentId(18), content_type: "audio", audio_path: "C:/tmp/search-preview.mp3" }),
-      buttonName: "Click to preview audio",
-      dialogName: "Audio Preview",
+      content: createContent({
+        id: asContentId(18),
+        rapid_id: asContentId(18),
+        content_type: "file",
+        file_path: "C:/tmp/search-preview.mp3",
+      }),
+      buttonName: "Click to preview file",
+      dialogName: "File Preview",
     },
   ])(
     "keeps ordered selection unchanged when opening and overlay-closing a $label preview",
@@ -159,7 +197,12 @@ describe("SearchResultsList", () => {
         <SearchResultsList
           results={[
             content,
-            createContent({ id: asContentId(102), rapid_id: asContentId(102), content_type: "text", text_value: "Selected peer" }),
+            createContent({
+              id: asContentId(102),
+              rapid_id: asContentId(102),
+              content_type: "text",
+              text_value: "Selected peer",
+            }),
           ]}
           selectedContentId={asContentId(102)}
           height={320}
@@ -169,8 +212,9 @@ describe("SearchResultsList", () => {
         />,
       );
 
-      fireEvent.pointerDown(screen.getByRole("button", { name: buttonName }));
-      fireEvent.click(screen.getByRole("button", { name: buttonName }));
+      const previewButton = await screen.findByRole("button", { name: buttonName }, { timeout: 3000 });
+      fireEvent.pointerDown(previewButton);
+      fireEvent.click(previewButton);
 
       const previewDialog = await screen.findByRole("dialog", { name: dialogName });
       expect(onSelectResult).not.toHaveBeenCalled();
@@ -190,7 +234,12 @@ describe("SearchResultsList", () => {
   );
 
   it("opens edit modal when clicking action button in search result row", () => {
-    const content = createContent({ id: asContentId(21), rapid_id: asContentId(21), content_type: "text", text_value: "Editable row" });
+    const content = createContent({
+      id: asContentId(21),
+      rapid_id: asContentId(21),
+      content_type: "text",
+      text_value: "Editable row",
+    });
 
     render(
       <SearchResultsList
@@ -351,9 +400,27 @@ describe("SearchResultsList", () => {
 
   it("keeps current-scope manual ordering without reversing star updates", async () => {
     const contents = [
-      createContent({ id: asContentId(61), rapid_id: asContentId(61), text_value: "First", position: 0, updated_at: 10 }),
-      createContent({ id: asContentId(62), rapid_id: asContentId(62), text_value: "Second", position: 1, updated_at: 20 }),
-      createContent({ id: asContentId(63), rapid_id: asContentId(63), text_value: "Third", position: 2, updated_at: 30 }),
+      createContent({
+        id: asContentId(61),
+        rapid_id: asContentId(61),
+        text_value: "First",
+        position: 0,
+        updated_at: 10,
+      }),
+      createContent({
+        id: asContentId(62),
+        rapid_id: asContentId(62),
+        text_value: "Second",
+        position: 1,
+        updated_at: 20,
+      }),
+      createContent({
+        id: asContentId(63),
+        rapid_id: asContentId(63),
+        text_value: "Third",
+        position: 2,
+        updated_at: 30,
+      }),
     ];
 
     act(() => {
@@ -473,8 +540,20 @@ describe("SearchResultsList", () => {
 
   it("renders rows in the provided results order without re-sorting by sortMode", () => {
     const globalOrderedResults = [
-      createContent({ id: asContentId(82), rapid_id: asContentId(82), text_value: "Newer global result", position: 5, updated_at: 20 }),
-      createContent({ id: asContentId(81), rapid_id: asContentId(81), text_value: "Older global result", position: 0, updated_at: 10 }),
+      createContent({
+        id: asContentId(82),
+        rapid_id: asContentId(82),
+        text_value: "Newer global result",
+        position: 5,
+        updated_at: 20,
+      }),
+      createContent({
+        id: asContentId(81),
+        rapid_id: asContentId(81),
+        text_value: "Older global result",
+        position: 0,
+        updated_at: 10,
+      }),
     ];
 
     const { container, rerender } = render(
@@ -494,8 +573,20 @@ describe("SearchResultsList", () => {
     ).toEqual(["82", "81"]);
 
     const currentOrderedResults = [
-      createContent({ id: asContentId(81), rapid_id: asContentId(81), text_value: "Manual first result", position: 0, updated_at: 10 }),
-      createContent({ id: asContentId(82), rapid_id: asContentId(82), text_value: "Manual second result", position: 5, updated_at: 20 }),
+      createContent({
+        id: asContentId(81),
+        rapid_id: asContentId(81),
+        text_value: "Manual first result",
+        position: 0,
+        updated_at: 10,
+      }),
+      createContent({
+        id: asContentId(82),
+        rapid_id: asContentId(82),
+        text_value: "Manual second result",
+        position: 5,
+        updated_at: 20,
+      }),
     ];
 
     rerender(
@@ -812,7 +903,12 @@ describe("SearchResultsList", () => {
 
   it("does not trigger row selection when activating action button with keyboard", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({ id: asContentId(22), rapid_id: asContentId(22), content_type: "text", text_value: "Keyboard action row" });
+    const content = createContent({
+      id: asContentId(22),
+      rapid_id: asContentId(22),
+      content_type: "text",
+      text_value: "Keyboard action row",
+    });
 
     render(
       <SearchResultsList
@@ -833,7 +929,12 @@ describe("SearchResultsList", () => {
 
   it("passes Ctrl-click intent through row selection", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({ id: asContentId(23), rapid_id: asContentId(23), content_type: "text", text_value: "Ctrl target" });
+    const content = createContent({
+      id: asContentId(23),
+      rapid_id: asContentId(23),
+      content_type: "text",
+      text_value: "Ctrl target",
+    });
 
     const { container } = render(
       <SearchResultsList
@@ -1108,7 +1209,12 @@ describe("SearchResultsList", () => {
 
   it("does not trigger quick insert on middle-click when input mode is not normal", () => {
     useInputModeStore.setState({ inputMode: "locate" });
-    const content = createContent({ id: asContentId(42), rapid_id: asContentId(42), content_type: "text", text_value: "Non-normal mode row" });
+    const content = createContent({
+      id: asContentId(42),
+      rapid_id: asContentId(42),
+      content_type: "text",
+      text_value: "Non-normal mode row",
+    });
 
     const { container } = render(
       <SearchResultsList
@@ -1193,7 +1299,12 @@ describe("SearchResultsList", () => {
   });
 
   it("uses media row height when search result has media preview", () => {
-    const imageContent = createContent({ id: asContentId(12), content_type: "image", note_text: "Screenshot" });
+    const imageContent = createContent({
+      id: asContentId(12),
+      content_type: "file",
+      file_path: "/tmp/screenshot.png",
+      note_text: "Screenshot",
+    });
 
     const { container } = render(
       <SearchResultsList
@@ -1216,7 +1327,12 @@ describe("SearchResultsList", () => {
 
   it("supports keyboard selection on focused search result rows with Space", () => {
     const onSelectResult = vi.fn();
-    const content = createContent({ id: asContentId(13), rapid_id: asContentId(77), content_type: "text", text_value: "Keyboard target" });
+    const content = createContent({
+      id: asContentId(13),
+      rapid_id: asContentId(77),
+      content_type: "text",
+      text_value: "Keyboard target",
+    });
 
     const { container } = render(
       <SearchResultsList

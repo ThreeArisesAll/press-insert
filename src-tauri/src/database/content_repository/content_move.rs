@@ -4,7 +4,7 @@
 //! relocation) and updating content thumbnails.
 
 use super::media::{
-    insert_non_empty_path, relocate_moved_content_media_path, rollback_media_relocation, MediaKind,
+    insert_non_empty_path, relocate_moved_content_media_path, rollback_media_relocation,
 };
 use super::CONTENT_SELECT_COLUMNS;
 use crate::database::*;
@@ -32,33 +32,12 @@ impl Database {
             .map_err(|e| e.to_string())?;
 
         let mut rollback_actions = Vec::new();
-        let image_path = relocate_moved_content_media_path(
+        let file_path = relocate_moved_content_media_path(
             self,
-            &original_content.image_path,
+            &original_content.file_path,
             original_content.id,
             source_library.library_type,
             target_library.library_type,
-            MediaKind::Image,
-            app_data_dir,
-            &mut rollback_actions,
-        )?;
-        let video_path = relocate_moved_content_media_path(
-            self,
-            &original_content.video_path,
-            original_content.id,
-            source_library.library_type,
-            target_library.library_type,
-            MediaKind::Video,
-            app_data_dir,
-            &mut rollback_actions,
-        )?;
-        let audio_path = relocate_moved_content_media_path(
-            self,
-            &original_content.audio_path,
-            original_content.id,
-            source_library.library_type,
-            target_library.library_type,
-            MediaKind::Audio,
             app_data_dir,
             &mut rollback_actions,
         )?;
@@ -134,16 +113,14 @@ impl Database {
             let tags_json =
                 serde_json::to_string(&original_content.tags).unwrap_or_else(|_| "[]".to_string());
             tx.execute(
-                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
                 params![
                     original_content.rapid_id,
                     input.new_library_id,
                     original_content.content_type,
                     original_content.text_value,
-                    image_path,
-                    video_path,
-                    audio_path,
+                    file_path,
                     original_content.note_text,
                     tags_json,
                     original_content.is_starred,
@@ -183,21 +160,18 @@ fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
         library_id: row.get(2)?,
         content_type: row.get(3)?,
         text_value: row.get(4)?,
-        image_path: row.get(5)?,
-        video_path: row.get(6)?,
-        audio_path: row.get(7)?,
-        note_text: row.get(8)?,
+        file_path: row.get(5)?,
+        note_text: row.get(6)?,
         tags: parse_tags_json(
-            &row.get::<_, Option<String>>(9)?
+            &row.get::<_, Option<String>>(7)?
                 .unwrap_or_else(|| "[]".to_string()),
         ),
-        is_starred: row.get::<_, i32>(10)? == 1,
-        position: row.get(11)?,
-        created_at: row.get(12)?,
-        updated_at: row.get(13)?,
-        url_value: row.get(14)?,
-        thumbnail_path: row.get(15)?,
-        file_path: None, // reserved for future Pdf support; column not yet in schema
+        is_starred: row.get::<_, i32>(8)? == 1,
+        position: row.get(9)?,
+        created_at: row.get(10)?,
+        updated_at: row.get(11)?,
+        url_value: row.get(12)?,
+        thumbnail_path: row.get(13)?,
     })
 }
 
@@ -248,7 +222,7 @@ pub async fn update_content_thumbnail(
             "UPDATE contents SET thumbnail_path = ?1, content_fingerprint = NULL, updated_at = ?2 WHERE id = ?3",
             rusqlite::params![input.thumbnail_path, now, input.id],
         ).map_err(PressInsertError::Database)?;
-        db.cleanup_candidate_image_paths(
+        db.cleanup_candidate_file_paths(
             input.id,
             "update_content_thumbnail",
             candidate_paths,

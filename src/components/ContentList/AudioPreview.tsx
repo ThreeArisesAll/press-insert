@@ -11,9 +11,11 @@ import type { Content } from "../../types";
 interface AudioPreviewProps {
   content: Content;
   isSelected: boolean;
+  /** Override file path (used by FilePreviewRouter for file type content) */
+  filePath?: string;
 }
 
-export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected }) => {
+export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected, filePath: filePathProp }) => {
   const { t } = useI18n();
 
   const noteTextClassName = `text-xs font-medium truncate min-w-0 ${
@@ -30,10 +32,12 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected 
     [content.note_text],
   );
 
+  const sourcePath = filePathProp || content.file_path || "";
+
   const audioSrc = useMemo(() => {
-    if (!content.audio_path) return null;
-    return resolveImageSrc(content.audio_path);
-  }, [content.audio_path]);
+    if (!sourcePath) return null;
+    return resolveImageSrc(sourcePath);
+  }, [sourcePath]);
 
   const [displayAudioSrc, setDisplayAudioSrc] = useState<string | null>(audioSrc);
   const [isItemAudioPreviewOpen, setIsItemAudioPreviewOpen] = useState(false);
@@ -69,7 +73,7 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected 
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             className="group relative h-full aspect-square rounded-[8px] overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
-            aria-label={t("contentItem.clickToPreviewAudio")}
+            aria-label={t("contentItem.clickToPreviewFile")}
           >
             <span
               aria-hidden="true"
@@ -109,7 +113,7 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected 
         </div>
       : <div className="flex items-center gap-3 h-full">
           <DefaultThumbnail
-            contentType={CONTENT_TYPE.AUDIO}
+            contentType={CONTENT_TYPE.FILE}
             className="h-full aspect-square rounded-[8px] flex-shrink-0"
             iconClassName="h-8 w-8"
           />

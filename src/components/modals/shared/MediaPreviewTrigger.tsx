@@ -1,8 +1,13 @@
 import React from "react";
 import { CONTENT_TYPE } from "../../../constants/contentType";
+import { getPreviewCategory } from "../../../utils/filePreview";
+import type { Content } from "../../../types";
+
+type ContentFileType = typeof CONTENT_TYPE.FILE;
 
 type MediaPreviewTriggerProps = {
-  contentType: typeof CONTENT_TYPE.IMAGE | typeof CONTENT_TYPE.VIDEO | typeof CONTENT_TYPE.AUDIO;
+  contentType: ContentFileType;
+  filePath: string;
   src: string;
   onOpenPreview: () => void;
   ariaLabel: string;
@@ -52,6 +57,7 @@ function AudioVinylDisc() {
 
 export function MediaPreviewTrigger({
   contentType,
+  filePath,
   src,
   onOpenPreview,
   ariaLabel,
@@ -59,7 +65,11 @@ export function MediaPreviewTrigger({
   onMediaError,
   testId,
 }: MediaPreviewTriggerProps): React.JSX.Element {
-  if (contentType === CONTENT_TYPE.IMAGE) {
+  void contentType;
+
+  const category = getPreviewCategory(filePath);
+
+  if (category === "image") {
     return (
       <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="rounded-[6px] perfect-flat">
         <img
@@ -72,7 +82,7 @@ export function MediaPreviewTrigger({
     );
   }
 
-  if (contentType === CONTENT_TYPE.VIDEO) {
+  if (category === "video") {
     return (
       <button
         type="button"
@@ -93,16 +103,29 @@ export function MediaPreviewTrigger({
     );
   }
 
-  // audio
+  if (category === "audio") {
+    return (
+      <button
+        type="button"
+        onClick={onOpenPreview}
+        aria-label={ariaLabel}
+        className="group relative h-24 w-24 rounded-[6px] overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
+      >
+        <AudioVinylDisc />
+        <PlayIconOverlay testId={testId} />
+      </button>
+    );
+  }
+
+  // generic file
   return (
     <button
       type="button"
       onClick={onOpenPreview}
       aria-label={ariaLabel}
-      className="group relative h-24 w-24 rounded-[6px] overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
+      className="flex flex-col items-center justify-center h-24 w-24 rounded-[6px] bg-surface-variant text-secondary perfect-flat"
     >
-      <AudioVinylDisc />
-      <PlayIconOverlay testId={testId} />
+      <span className="text-xs font-medium truncate max-w-full px-2">{filePath.split("/").pop() || filePath}</span>
     </button>
   );
 }

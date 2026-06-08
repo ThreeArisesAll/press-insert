@@ -1,8 +1,7 @@
 use crate::database::ContentType;
 
 use super::super::{
-    hash_hex, parse_db_tags, DbContentRowRefs, FileHashCache, MISSING_AUDIO_SENTINEL,
-    MISSING_IMAGE_SENTINEL, MISSING_VIDEO_SENTINEL,
+    hash_hex, parse_db_tags, DbContentRowRefs, FileHashCache, MISSING_FILE_SENTINEL,
 };
 
 pub(in crate::data_exchange) fn build_content_fingerprint(
@@ -33,45 +32,20 @@ pub(in crate::data_exchange) fn compute_payload_key_from_db_row(
             let note_text_part = row.note_text.unwrap_or_default().trim().to_string();
             format!("{}|{}|{}", text_part, note_text_part, tags_part)
         }
-        ContentType::Image => {
-            let image_part = match row.image_path {
+        ContentType::File => {
+            let file_part = match row.file_path {
                 Some(path) => hash_cache
                     .get_or_compute(path)
                     .unwrap_or_else(|| hash_hex(path.as_bytes())),
-                None => MISSING_IMAGE_SENTINEL.to_string(),
+                None => MISSING_FILE_SENTINEL.to_string(),
             };
             let note_text_part = row.note_text.unwrap_or_default().trim().to_string();
-            format!("{}|{}|{}", image_part, note_text_part, tags_part)
-        }
-        ContentType::Video => {
-            let video_part = match row.video_path {
-                Some(path) => hash_cache
-                    .get_or_compute(path)
-                    .unwrap_or_else(|| hash_hex(path.as_bytes())),
-                None => MISSING_VIDEO_SENTINEL.to_string(),
-            };
-            let note_text_part = row.note_text.unwrap_or_default().trim().to_string();
-            format!("{}|{}|{}", video_part, note_text_part, tags_part)
-        }
-        ContentType::Audio => {
-            let audio_part = match row.audio_path {
-                Some(path) => hash_cache
-                    .get_or_compute(path)
-                    .unwrap_or_else(|| hash_hex(path.as_bytes())),
-                None => MISSING_AUDIO_SENTINEL.to_string(),
-            };
-            let note_text_part = row.note_text.unwrap_or_default().trim().to_string();
-            format!("{}|{}|{}", audio_part, note_text_part, tags_part)
+            format!("{}|{}|{}", file_part, note_text_part, tags_part)
         }
         ContentType::Url => {
             let url_part = row.url_value.unwrap_or_default().trim().to_string();
             let note_text_part = row.note_text.unwrap_or_default().trim().to_string();
             format!("{}|{}|{}", url_part, note_text_part, tags_part)
-        }
-        ContentType::Pdf => {
-            let file_part = row.file_path.unwrap_or_default().trim().to_string();
-            let note_text_part = row.note_text.unwrap_or_default().trim().to_string();
-            format!("{}|{}|{}", file_part, note_text_part, tags_part)
         }
     }
 }

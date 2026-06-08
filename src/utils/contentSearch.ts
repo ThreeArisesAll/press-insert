@@ -7,12 +7,7 @@ import { normalizeTag } from "./tags";
 export type SearchScope = "global" | "current";
 export type SearchContentType = Content["content_type"];
 export type SearchResultsSortMode = "current-library-manual" | "global-search-recent";
-const SEARCH_CONTENT_TYPE_VALUES: SearchContentType[] = [
-  CONTENT_TYPE.TEXT,
-  CONTENT_TYPE.IMAGE,
-  CONTENT_TYPE.VIDEO,
-  CONTENT_TYPE.AUDIO,
-];
+const SEARCH_CONTENT_TYPE_VALUES: SearchContentType[] = [CONTENT_TYPE.TEXT, CONTENT_TYPE.URL, CONTENT_TYPE.FILE];
 
 function normalizeSearchContentTypes(contentTypes: SearchContentType[] | null | undefined): SearchContentType[] {
   if (!Array.isArray(contentTypes)) {

@@ -15,33 +15,10 @@
 import type { ComponentType } from "react";
 import { CONTENT_TYPE } from "../constants/contentType";
 import type { Content } from "../types";
-import { Type, Image, Video, Audio, Link } from "../components/icons";
+import { Type, Link, File } from "../components/icons";
 import { TextPreview } from "../components/ContentList/TextPreview";
-import { ImagePreview } from "../components/ContentList/ImagePreview";
-import { VideoPreview } from "../components/ContentList/VideoPreview";
-import { AudioPreview } from "../components/ContentList/AudioPreview";
 import { UrlPreview } from "../components/ContentList/UrlPreview";
-import { PdfPreview } from "../components/ContentList/PdfPreview";
-
-// Pdf icon (inline to avoid circular dependencies)
-const PdfIcon: ComponentType<{ className?: string }> = ({ className = "w-5 h-5" }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-    <polyline points="14 2 14 8 20 8" />
-    <line x1="8" y1="13" x2="16" y2="13" />
-    <line x1="8" y1="17" x2="16" y2="17" />
-    <line x1="8" y1="9" x2="10" y2="9" />
-  </svg>
-);
+import { FilePreviewRouter } from "../components/ContentList/FilePreviewRouter";
 
 // ============================================================================
 // Types
@@ -67,7 +44,7 @@ export interface ContentTypeDefinition {
   mediaPathField?: keyof Content;
   /** The Content field that holds the primary display text */
   displayValueField?: keyof Content;
-  /** Placeholder text shown when no content is available (e.g., "[Image]") */
+  /** Placeholder text shown when no content is available (e.g., "[File]") */
   placeholder: string;
   /** Border color class: "primary" for text-like, "tertiary" for media-like */
   borderColor: "primary" | "tertiary";
@@ -157,45 +134,6 @@ contentTypeRegistry.register({
   PreviewComponent: TextPreview,
 });
 
-// Image
-contentTypeRegistry.register({
-  type: CONTENT_TYPE.IMAGE,
-  labelKey: "createContent.tabImage",
-  icon: Image,
-  isMedia: true,
-  mediaPathField: "image_path",
-  placeholder: "[Image]",
-  borderColor: "tertiary",
-  hasFullHeight: true,
-  PreviewComponent: ImagePreview,
-});
-
-// Video
-contentTypeRegistry.register({
-  type: CONTENT_TYPE.VIDEO,
-  labelKey: "createContent.tabVideo",
-  icon: Video,
-  isMedia: true,
-  mediaPathField: "video_path",
-  placeholder: "[Video]",
-  borderColor: "tertiary",
-  hasFullHeight: true,
-  PreviewComponent: VideoPreview,
-});
-
-// Audio
-contentTypeRegistry.register({
-  type: CONTENT_TYPE.AUDIO,
-  labelKey: "createContent.tabAudio",
-  icon: Audio,
-  isMedia: true,
-  mediaPathField: "audio_path",
-  placeholder: "[Audio]",
-  borderColor: "tertiary",
-  hasFullHeight: true,
-  PreviewComponent: AudioPreview,
-});
-
 // URL
 contentTypeRegistry.register({
   type: CONTENT_TYPE.URL,
@@ -209,20 +147,15 @@ contentTypeRegistry.register({
   PreviewComponent: UrlPreview,
 });
 
-// PDF — mock type demonstrating the registry pattern.
-// Adding this new type only required:
-// 1. CONTENT_TYPE.PDF constant in constants/contentType.ts
-// 2. This registration block
-// 3. PdfPreview component
-// 4. ContentType::Pdf variant + file_path column in the backend
+// File
 contentTypeRegistry.register({
-  type: CONTENT_TYPE.PDF,
-  labelKey: "createContent.tabPdf",
-  icon: PdfIcon,
+  type: CONTENT_TYPE.FILE,
+  labelKey: "createContent.tabFile",
+  icon: File,
   isMedia: true,
   mediaPathField: "file_path",
-  placeholder: "[PDF]",
+  placeholder: "[File]",
   borderColor: "tertiary",
-  hasFullHeight: false,
-  PreviewComponent: PdfPreview,
+  hasFullHeight: true,
+  PreviewComponent: FilePreviewRouter,
 });

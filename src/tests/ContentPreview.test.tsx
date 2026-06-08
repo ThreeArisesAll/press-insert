@@ -27,7 +27,12 @@ vi.mock("../components/modals/AudioPreviewDialog", () => ({
     isOpen ? <div data-testid="audio-preview-dialog" data-src={audioSrc} /> : null,
 }));
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn().mockResolvedValue("data:image/png;base64,fallback") }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn().mockImplementation((cmd: string) => {
+    if (cmd === "check_file_exists") return Promise.resolve(true);
+    return Promise.resolve("data:image/png;base64,fallback");
+  }),
+}));
 
 vi.mock("../utils/externalLinks", () => ({ openExternalUrl: vi.fn() }));
 
@@ -36,29 +41,32 @@ vi.mock("../utils/externalLinks", () => ({ openExternalUrl: vi.fn() }));
 // ============================================================
 
 describe("ContentPreview", () => {
-  it("renders ImagePreview for image content type", () => {
-    const content = createContent({ content_type: "image", image_path: "/img/photo.png" });
+  it("renders ImagePreview for image content type", async () => {
+    const content = createContent({ content_type: "file", file_path: "/img/photo.png" });
     const { container } = render(
       <ContentPreview content={content} isSelected={false} showContentItemTooltip={false} />,
     );
 
+    await screen.findAllByRole("button", { name: "Click to preview file" });
     expect(container.querySelector("img")).toHaveAttribute("src", "resolved:/img/photo.png");
   });
 
-  it("renders VideoPreview for video content type", () => {
-    const content = createContent({ content_type: "video", video_path: "/vid/movie.mp4" });
+  it("renders VideoPreview for video content type", async () => {
+    const content = createContent({ content_type: "file", file_path: "/vid/movie.mp4" });
     const { container } = render(
       <ContentPreview content={content} isSelected={false} showContentItemTooltip={false} />,
     );
 
+    await screen.findAllByRole("button", { name: "Click to preview file" });
     expect(container.querySelector("video")).toHaveAttribute("src", "resolved:/vid/movie.mp4");
   });
 
-  it("renders AudioPreview for audio content type", () => {
-    const content = createContent({ content_type: "audio", audio_path: "/audio/sound.mp3" });
+  it("renders AudioPreview for audio content type", async () => {
+    const content = createContent({ content_type: "file", file_path: "/audio/sound.mp3" });
     render(<ContentPreview content={content} isSelected={false} showContentItemTooltip={false} />);
 
-    expect(screen.getByRole("button", { name: "Click to preview audio" })).toBeInTheDocument();
+    await screen.findAllByRole("button", { name: "Click to preview file" });
+    expect(screen.getByRole("button", { name: "Click to preview file" })).toBeInTheDocument();
   });
 
   it("renders UrlPreview for url content type", () => {
@@ -76,7 +84,7 @@ describe("ContentPreview", () => {
   });
 
   it("applies h-full class when hasFullHeightMediaPreview is true", () => {
-    const content = createContent({ content_type: "image", image_path: "/img/photo.png" });
+    const content = createContent({ content_type: "file", file_path: "/img/photo.png" });
     const { container } = render(
       <ContentPreview content={content} isSelected={false} showContentItemTooltip={false} />,
     );
@@ -102,44 +110,44 @@ describe("ContentPreview", () => {
 
 describe("ImagePreview", () => {
   it("renders image with resolved src", () => {
-    const content = createContent({ content_type: "image", image_path: "/img/photo.png" });
+    const content = createContent({ content_type: "file", file_path: "/img/photo.png" });
     const { container } = render(<ImagePreview content={content} isSelected={false} />);
 
     expect(container.querySelector("img")).toHaveAttribute("src", "resolved:/img/photo.png");
   });
 
   it("renders preview button with correct aria-label", () => {
-    const content = createContent({ content_type: "image", image_path: "/img/photo.png" });
+    const content = createContent({ content_type: "file", file_path: "/img/photo.png" });
     render(<ImagePreview content={content} isSelected={false} />);
 
-    expect(screen.getByRole("button", { name: "Click to preview image" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Click to preview file" })).toBeInTheDocument();
   });
 
   it("opens ImagePreviewDialog on click", () => {
-    const content = createContent({ content_type: "image", image_path: "/img/photo.png" });
+    const content = createContent({ content_type: "file", file_path: "/img/photo.png" });
     render(<ImagePreview content={content} isSelected={false} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to preview file" }));
 
     expect(screen.getByTestId("image-preview-dialog")).toHaveAttribute("data-src", "resolved:/img/photo.png");
   });
 
-  it("shows DefaultThumbnail when image_path is null", () => {
-    const content = createContent({ content_type: "image", image_path: null });
+  it("shows DefaultThumbnail when file_path is null for image", () => {
+    const content = createContent({ content_type: "file", file_path: null });
     render(<ImagePreview content={content} isSelected={false} />);
 
-    expect(screen.queryByRole("button", { name: "Click to preview image" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
   });
 
   it("shows note text when note_text is present", () => {
-    const content = createContent({ content_type: "image", image_path: "/img/photo.png", note_text: "My note" });
+    const content = createContent({ content_type: "file", file_path: "/img/photo.png", note_text: "My note" });
     render(<ImagePreview content={content} isSelected={false} />);
 
     expect(screen.getByText("My note")).toBeInTheDocument();
   });
 
   it("applies selected text style when isSelected is true", () => {
-    const content = createContent({ content_type: "image", image_path: "/img/photo.png", note_text: "Note" });
+    const content = createContent({ content_type: "file", file_path: "/img/photo.png", note_text: "Note" });
     render(<ImagePreview content={content} isSelected={true} />);
 
     const noteElement = screen.getByText("Note");
@@ -147,7 +155,7 @@ describe("ImagePreview", () => {
   });
 
   it("applies secondary text style when isSelected is false", () => {
-    const content = createContent({ content_type: "image", image_path: "/img/photo.png", note_text: "Note" });
+    const content = createContent({ content_type: "file", file_path: "/img/photo.png", note_text: "Note" });
     render(<ImagePreview content={content} isSelected={false} />);
 
     const noteElement = screen.getByText("Note");
@@ -155,7 +163,7 @@ describe("ImagePreview", () => {
   });
 
   it("falls back to data URL on image load error when invoke succeeds", async () => {
-    const content = createContent({ content_type: "image", image_path: "/img/broken.png" });
+    const content = createContent({ content_type: "file", file_path: "/img/broken.png" });
     const { container } = render(<ImagePreview content={content} isSelected={false} />);
 
     const img = container.querySelector("img")!;
@@ -174,50 +182,50 @@ describe("ImagePreview", () => {
 
 describe("VideoPreview", () => {
   it("renders video element with resolved src", () => {
-    const content = createContent({ content_type: "video", video_path: "/vid/movie.mp4" });
+    const content = createContent({ content_type: "file", file_path: "/vid/movie.mp4" });
     const { container } = render(<VideoPreview content={content} isSelected={false} />);
 
     expect(container.querySelector("video")).toHaveAttribute("src", "resolved:/vid/movie.mp4");
   });
 
   it("renders play icon overlay", () => {
-    const content = createContent({ content_type: "video", video_path: "/vid/movie.mp4" });
+    const content = createContent({ content_type: "file", file_path: "/vid/movie.mp4" });
     render(<VideoPreview content={content} isSelected={false} />);
 
     expect(screen.getByTestId("video-thumbnail-play-icon")).toBeInTheDocument();
   });
 
   it("opens VideoPreviewDialog on click", () => {
-    const content = createContent({ content_type: "video", video_path: "/vid/movie.mp4" });
+    const content = createContent({ content_type: "file", file_path: "/vid/movie.mp4" });
     render(<VideoPreview content={content} isSelected={false} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Click to preview video" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to preview file" }));
 
     expect(screen.getByTestId("video-preview-dialog")).toHaveAttribute("data-src", "resolved:/vid/movie.mp4");
   });
 
-  it("shows DefaultThumbnail when video_path is null", () => {
-    const content = createContent({ content_type: "video", video_path: null });
+  it("shows DefaultThumbnail when file_path is null for video", () => {
+    const content = createContent({ content_type: "file", file_path: null });
     render(<VideoPreview content={content} isSelected={false} />);
 
-    expect(screen.queryByRole("button", { name: "Click to preview video" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
   });
 
   it("shows note text when note_text is present", () => {
-    const content = createContent({ content_type: "video", video_path: "/vid/movie.mp4", note_text: "Video note" });
+    const content = createContent({ content_type: "file", file_path: "/vid/movie.mp4", note_text: "Video note" });
     render(<VideoPreview content={content} isSelected={false} />);
 
     expect(screen.getByText("Video note")).toBeInTheDocument();
   });
 
   it("falls back to DefaultThumbnail on video error", () => {
-    const content = createContent({ content_type: "video", video_path: "/vid/broken.mp4" });
+    const content = createContent({ content_type: "file", file_path: "/vid/broken.mp4" });
     const { container } = render(<VideoPreview content={content} isSelected={false} />);
 
     const video = container.querySelector("video")!;
     fireEvent.error(video);
 
-    expect(screen.queryByRole("button", { name: "Click to preview video" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
   });
 });
 
@@ -227,38 +235,38 @@ describe("VideoPreview", () => {
 
 describe("AudioPreview", () => {
   it("renders audio preview button with play icon", () => {
-    const content = createContent({ content_type: "audio", audio_path: "/audio/sound.mp3" });
+    const content = createContent({ content_type: "file", file_path: "/audio/sound.mp3" });
     render(<AudioPreview content={content} isSelected={false} />);
 
-    expect(screen.getByRole("button", { name: "Click to preview audio" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Click to preview file" })).toBeInTheDocument();
     expect(screen.getByTestId("audio-thumbnail-play-icon")).toBeInTheDocument();
   });
 
   it("opens AudioPreviewDialog on click", () => {
-    const content = createContent({ content_type: "audio", audio_path: "/audio/sound.mp3" });
+    const content = createContent({ content_type: "file", file_path: "/audio/sound.mp3" });
     render(<AudioPreview content={content} isSelected={false} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Click to preview audio" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to preview file" }));
 
     expect(screen.getByTestId("audio-preview-dialog")).toHaveAttribute("data-src", "resolved:/audio/sound.mp3");
   });
 
-  it("shows DefaultThumbnail when audio_path is null", () => {
-    const content = createContent({ content_type: "audio", audio_path: null });
+  it("shows DefaultThumbnail when file_path is null for audio", () => {
+    const content = createContent({ content_type: "file", file_path: null });
     render(<AudioPreview content={content} isSelected={false} />);
 
-    expect(screen.queryByRole("button", { name: "Click to preview audio" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
   });
 
   it("shows note text when note_text is present", () => {
-    const content = createContent({ content_type: "audio", audio_path: "/audio/sound.mp3", note_text: "Audio note" });
+    const content = createContent({ content_type: "file", file_path: "/audio/sound.mp3", note_text: "Audio note" });
     render(<AudioPreview content={content} isSelected={false} />);
 
     expect(screen.getByText("Audio note")).toBeInTheDocument();
   });
 
   it("applies selected text style when isSelected is true", () => {
-    const content = createContent({ content_type: "audio", audio_path: "/audio/sound.mp3", note_text: "Note" });
+    const content = createContent({ content_type: "file", file_path: "/audio/sound.mp3", note_text: "Note" });
     render(<AudioPreview content={content} isSelected={true} />);
 
     const noteElement = screen.getByText("Note");

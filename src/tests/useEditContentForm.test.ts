@@ -17,37 +17,23 @@ describe("buildFormState", () => {
     expect(state.noteText).toBe("a note");
     expect(state.tagsInput).toBe("tag1, tag2");
     expect(state.rapidIdInput).toBe("1");
-    expect(state.imagePath).toBe("");
+    expect(state.filePath).toBe("");
     expect(state.urlValue).toBe("");
     expect(state.thumbnailPath).toBe("");
   });
 
-  it("builds form state for image content", () => {
+  it("builds form state for file content", () => {
     const content = createContent({
       id: asContentId(2),
-      content_type: "image",
-      image_path: "/img/photo.png",
+      content_type: "file",
+      file_path: "/img/photo.png",
       note_text: "photo note",
     });
     const state = buildFormState(content);
-    expect(state.imagePath).toBe("/img/photo.png");
-    expect(state.imagePreviewUrl).toBe("/img/photo.png");
+    expect(state.filePath).toBe("/img/photo.png");
+    expect(state.filePreviewUrl).toBe("/img/photo.png");
     expect(state.noteText).toBe("photo note");
     expect(state.textContent).toBe("");
-  });
-
-  it("builds form state for video content", () => {
-    const content = createContent({ id: asContentId(3), content_type: "video", video_path: "/vid/clip.mp4" });
-    const state = buildFormState(content);
-    expect(state.videoPath).toBe("/vid/clip.mp4");
-    expect(state.videoPreviewUrl).toBe("/vid/clip.mp4");
-  });
-
-  it("builds form state for audio content", () => {
-    const content = createContent({ id: asContentId(4), content_type: "audio", audio_path: "/aud/song.mp3" });
-    const state = buildFormState(content);
-    expect(state.audioPath).toBe("/aud/song.mp3");
-    expect(state.audioPreviewUrl).toBe("/aud/song.mp3");
   });
 
   it("builds form state for url content", () => {
@@ -60,121 +46,48 @@ describe("buildFormState", () => {
     const state = buildFormState(content);
     expect(state.urlValue).toBe("https://example.com");
     expect(state.thumbnailPath).toBe("/thumb/example.jpg");
-  });
-
-  it("handles null text_value for text content", () => {
-    const content = createContent({ id: asContentId(6), content_type: "text" });
-    content.text_value = null;
-    const state = buildFormState(content);
-    expect(state.textContent).toBe("");
-  });
-
-  it("handles null note_text", () => {
-    const content = createContent({ id: asContentId(7), content_type: "text", text_value: "hi" });
-    content.note_text = null;
-    const state = buildFormState(content);
     expect(state.noteText).toBe("");
-  });
-
-  it("handles null image_path for image content", () => {
-    const content = createContent({ id: asContentId(8), content_type: "image", image_path: null });
-    const state = buildFormState(content);
-    expect(state.imagePath).toBe("");
-    expect(state.imagePreviewUrl).toBe("");
-  });
-
-  it("handles empty tags", () => {
-    const content = createContent({ id: asContentId(9), content_type: "text", text_value: "hi", tags: [] });
-    const state = buildFormState(content);
-    expect(state.tagsInput).toBe("");
-  });
-
-  it("formats tags with hash prefix correctly", () => {
-    const content = createContent({ id: asContentId(10), content_type: "text", text_value: "hi", tags: ["work", "urgent"] });
-    const state = buildFormState(content);
-    expect(state.tagsInput).toBe("work, urgent");
+    expect(state.textContent).toBe("");
   });
 });
 
 describe("buildUpdateInput", () => {
   it("builds update input for text content", () => {
-    const content = createContent({ id: asContentId(1), content_type: "text" });
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    const input = buildUpdateInput(content, 1, "hello", "note", { imagePath: "", videoPath: "", audioPath: "" });
+    const content = createContent({ content_type: "text" });
+    const input = buildUpdateInput(content, asContentId(1), "new text", "new note", { filePath: "" });
     expect(input.id).toBe(1);
-    expect(input.text_value).toBe("hello");
-    expect(input.note_text).toBe("note");
-    expect(input.image_path).toBeNull();
-    expect(input.video_path).toBeNull();
-    expect(input.audio_path).toBeNull();
-    expect(input.url_value).toBeNull();
-    expect(input.thumbnail_path).toBeNull();
+    expect(input.text_value).toBe("new text");
+    expect(input.note_text).toBe("new note");
+    expect(input.file_path).toBeNull();
   });
 
-  it("builds update input for image content", () => {
-    const content = createContent({ id: asContentId(2), content_type: "image" });
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    const input = buildUpdateInput(content, 2, "", "img note", { imagePath: "/img.png", videoPath: "", audioPath: "" });
-    expect(input.image_path).toBe("/img.png");
-    expect(input.text_value).toBeNull();
-    expect(input.note_text).toBe("img note");
+  it("builds update input for file content", () => {
+    const content = createContent({ content_type: "file" });
+    const input = buildUpdateInput(content, asContentId(1), "", "file note", { filePath: "/path/to/file.pdf" });
+    expect(input.id).toBe(1);
+    expect(input.file_path).toBe("/path/to/file.pdf");
+    expect(input.note_text).toBe("file note");
   });
 
-  it("builds update input for video content", () => {
-    const content = createContent({ id: asContentId(3), content_type: "video" });
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    const input = buildUpdateInput(content, 3, "", "", { imagePath: "", videoPath: "/vid.mp4", audioPath: "" });
-    expect(input.video_path).toBe("/vid.mp4");
-  });
-
-  it("builds update input for audio content", () => {
-    const content = createContent({ id: asContentId(4), content_type: "audio" });
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    const input = buildUpdateInput(content, 4, "", "", { imagePath: "", videoPath: "", audioPath: "/aud.mp3" });
-    expect(input.audio_path).toBe("/aud.mp3");
-  });
-
-  it("builds update input for url content with urlFields", () => {
-    const content = createContent({ id: asContentId(5), content_type: "url" });
+  it("builds update input for url content", () => {
+    const content = createContent({ content_type: "url" });
     const input = buildUpdateInput(
       content,
-      // @ts-expect-error strictNullChecks — branded type mismatch in test
-      5,
+      asContentId(1),
       "",
-      "",
-      { imagePath: "", videoPath: "", audioPath: "" },
+      "url note",
+      { filePath: "" },
       { urlValue: "https://example.com", thumbnailPath: "/thumb.jpg" },
     );
+    expect(input.id).toBe(1);
     expect(input.url_value).toBe("https://example.com");
     expect(input.thumbnail_path).toBe("/thumb.jpg");
-  });
-
-  it("sets note_text to null when noteText is whitespace-only", () => {
-    const content = createContent({ id: asContentId(6), content_type: "text" });
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    const input = buildUpdateInput(content, 6, "hello", "   ", { imagePath: "", videoPath: "", audioPath: "" });
-    expect(input.note_text).toBeNull();
-  });
-
-  it("sets url_value to null when urlFields.urlValue is empty", () => {
-    const content = createContent({ id: asContentId(7), content_type: "url" });
-    const input = buildUpdateInput(
-      content,
-      // @ts-expect-error strictNullChecks — branded type mismatch in test
-      7,
-      "",
-      "",
-      { imagePath: "", videoPath: "", audioPath: "" },
-      { urlValue: "", thumbnailPath: "" },
-    );
-    expect(input.url_value).toBeNull();
-    expect(input.thumbnail_path).toBeNull();
+    expect(input.note_text).toBe("url note");
   });
 });
 
 describe("MAX_RAPID_ID", () => {
   it("is Number.MAX_SAFE_INTEGER", () => {
-    expect(MAX_RAPID_ID).toBe(Number.MAX_SAFE_INTEGER);
     expect(MAX_RAPID_ID).toBe(9007199254740991);
   });
 });

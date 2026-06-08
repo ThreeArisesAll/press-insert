@@ -27,63 +27,7 @@ pub fn copy_to_clipboard_internal(text: &str) -> Result<(), String> {
 pub(crate) fn preferred_clipboard_write_mode(part: &InsertPart) -> ClipboardWriteMode {
     match part {
         InsertPart::Text(_) => ClipboardWriteMode::Text,
-        InsertPart::ImagePath(_) => ClipboardWriteMode::ImageData,
-        InsertPart::VideoPath(_) | InsertPart::AudioPath(_) => ClipboardWriteMode::FileList,
-    }
-}
-
-pub(crate) fn copy_image_to_clipboard_with_mode(
-    image_path: &str,
-) -> Result<ClipboardWriteMode, String> {
-    if image_path.trim().is_empty() {
-        return Err("Image path is empty".to_string());
-    }
-
-    let path = std::path::Path::new(image_path);
-    if !path.exists() {
-        return Err(format!("Image file not found: {}", image_path));
-    }
-
-    use std::borrow::Cow;
-
-    let image_result = (|| -> Result<(), String> {
-        let image = image::ImageReader::open(path)
-            .context("Failed to open image file")?
-            .decode()
-            .context("Failed to decode image file")?;
-
-        let width = image.width();
-        let height = image.height();
-        if width == 0 || height == 0 {
-            return Err("Image has invalid dimensions".to_string());
-        }
-
-        let rgba = image.to_rgba8();
-        let mut clipboard =
-            arboard::Clipboard::new().context("Failed to access clipboard")?;
-        clipboard
-            .set_image(arboard::ImageData {
-                width: width as usize,
-                height: height as usize,
-                bytes: Cow::Owned(rgba.into_raw()),
-            })
-            .context("Failed to set clipboard image")?;
-        Ok(())
-    })();
-
-    match image_result {
-        Ok(()) => Ok(ClipboardWriteMode::ImageData),
-        Err(error) => {
-            tracing::warn!(error = %error, "Falling back to file-list clipboard");
-
-            #[cfg(windows)]
-            copy_file_path_to_file_list_clipboard_windows(image_path)?;
-
-            #[cfg(not(windows))]
-            copy_file_path_to_file_list_clipboard_cross_platform(image_path)?;
-
-            Ok(ClipboardWriteMode::FileList)
-        }
+        InsertPart::FilePath(_) => ClipboardWriteMode::FileList,
     }
 }
 
@@ -121,9 +65,7 @@ pub(crate) fn copy_insert_part_to_clipboard_with_mode(
             copy_to_clipboard_internal(text)?;
             Ok(ClipboardWriteMode::Text)
         }
-        InsertPart::ImagePath(path) => copy_image_to_clipboard_with_mode(path),
-        InsertPart::VideoPath(path) => copy_media_file_to_clipboard_internal("Video", path),
-        InsertPart::AudioPath(path) => copy_media_file_to_clipboard_internal("Audio", path),
+        InsertPart::FilePath(path) => copy_media_file_to_clipboard_internal("File", path),
     }
 }
 
@@ -295,7 +237,7 @@ pub(crate) fn is_clipboard_ready_for_insert_part(
 ) -> bool {
     match part {
         InsertPart::Text(text) => is_text_clipboard_ready(text),
-        InsertPart::ImagePath(_) => {
+        InsertPart::FilePath(_) => {
             if use_file_list_clipboard_for_file {
                 return is_file_list_clipboard_ready();
             }
@@ -312,7 +254,6 @@ pub(crate) fn is_clipboard_ready_for_insert_part(
             }
             is_file_list_clipboard_ready()
         }
-        InsertPart::VideoPath(_) | InsertPart::AudioPath(_) => is_file_list_clipboard_ready(),
     }
 }
 
@@ -454,72 +395,23 @@ mod tests {
     }
 
     // -------------------------------------------------------------------
-    // copy_image_to_clipboard_with_mode — error paths
-    // -------------------------------------------------------------------
-
-    #[test]
-    fn copy_image_rejects_empty_path() {
-        let error = copy_image_to_clipboard_with_mode("")
-            .expect_err("empty image path should fail");
-        assert!(error.contains("Image path is empty"));
-    }
-
-    #[test]
-    fn copy_image_rejects_blank_path() {
-        let error = copy_image_to_clipboard_with_mode("   ")
-            .expect_err("blank image path should fail");
-        assert!(error.contains("Image path is empty"));
-    }
-
-    #[test]
-    fn copy_image_rejects_nonexistent_file() {
-        let error = copy_image_to_clipboard_with_mode("/nonexistent/image.png")
-            .expect_err("missing image file should fail");
-        assert!(error.contains("Image file not found"));
-    }
-
-    // -------------------------------------------------------------------
     // copy_insert_part_to_clipboard_with_mode — error paths
     // -------------------------------------------------------------------
 
     #[test]
-    fn copy_insert_part_rejects_empty_image_path() {
-        let part = InsertPart::ImagePath("".to_string());
+    fn copy_insert_part_rejects_empty_file_path() {
+        let part = InsertPart::FilePath("".to_string());
         let error = copy_insert_part_to_clipboard_with_mode(&part)
-            .expect_err("empty image path should fail");
-        assert!(error.contains("Image path is empty"));
+            .expect_err("empty file path should fail");
+        assert!(error.contains("path is empty"));
     }
 
     #[test]
-    fn copy_insert_part_rejects_empty_video_path() {
-        let part = InsertPart::VideoPath("".to_string());
+    fn copy_insert_part_rejects_nonexistent_file() {
+        let part = InsertPart::FilePath("/nonexistent/file.mp4".to_string());
         let error = copy_insert_part_to_clipboard_with_mode(&part)
-            .expect_err("empty video path should fail");
-        assert!(error.contains("Video path is empty"));
-    }
-
-    #[test]
-    fn copy_insert_part_rejects_empty_audio_path() {
-        let part = InsertPart::AudioPath("".to_string());
-        let error = copy_insert_part_to_clipboard_with_mode(&part)
-            .expect_err("empty audio path should fail");
-        assert!(error.contains("Audio path is empty"));
-    }
-
-    #[test]
-    fn copy_insert_part_rejects_nonexistent_video() {
-        let part = InsertPart::VideoPath("/nonexistent/clip.mp4".to_string());
-        let error = copy_insert_part_to_clipboard_with_mode(&part)
-            .expect_err("missing video file should fail");
-        assert!(error.contains("Video file not found"));
-    }
-
-    #[test]
-    fn copy_insert_part_rejects_nonexistent_audio() {
-        let part = InsertPart::AudioPath("/nonexistent/audio.mp3".to_string());
-        let error = copy_insert_part_to_clipboard_with_mode(&part)
-            .expect_err("missing audio file should fail");
-        assert!(error.contains("Audio file not found"));
+            .expect_err("missing file should fail");
+        assert!(error.contains("file not found"));
     }
 
     // -------------------------------------------------------------------
@@ -535,21 +427,21 @@ mod tests {
     }
 
     #[test]
-    fn image_part_uses_image_data_mode() {
+    fn file_part_uses_file_list_mode() {
         assert_eq!(
-            preferred_clipboard_write_mode(&InsertPart::ImagePath("/tmp/img.png".to_string())),
-            ClipboardWriteMode::ImageData
+            preferred_clipboard_write_mode(&InsertPart::FilePath("/tmp/img.png".to_string())),
+            ClipboardWriteMode::FileList
         );
     }
 
     #[test]
     fn video_and_audio_parts_use_file_list_mode() {
         assert_eq!(
-            preferred_clipboard_write_mode(&InsertPart::VideoPath("/tmp/clip.mp4".to_string())),
+            preferred_clipboard_write_mode(&InsertPart::FilePath("/tmp/clip.mp4".to_string())),
             ClipboardWriteMode::FileList
         );
         assert_eq!(
-            preferred_clipboard_write_mode(&InsertPart::AudioPath("/tmp/audio.mp3".to_string())),
+            preferred_clipboard_write_mode(&InsertPart::FilePath("/tmp/audio.mp3".to_string())),
             ClipboardWriteMode::FileList
         );
     }

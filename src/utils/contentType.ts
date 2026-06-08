@@ -17,27 +17,21 @@ export type { ContentTypeDefinition, ContentPreviewComponentProps } from "./cont
 // ============================================================================
 
 /** Media type placeholders — derived from registry */
-export const MEDIA_PLACEHOLDERS = {
-  IMAGE: "[Image]",
-  VIDEO: "[Video]",
-  AUDIO: "[Audio]",
-  URL: "[URL]",
-  PDF: "[PDF]",
-} as const;
+export const MEDIA_PLACEHOLDERS = { FILE: "[File]", URL: "[URL]" } as const;
 
 /**
  * Get the placeholder text for a content type.
  * Uses the registry definition if available, falls back to a generic placeholder.
  */
 export function getMediaPlaceholder(contentType: string | undefined): string {
-  if (!contentType) return "[Image]";
+  if (!contentType) return "[File]";
   const def = contentTypeRegistry.get(contentType);
   if (def?.placeholder) return def.placeholder;
-  return "[Image]";
+  return "[File]";
 }
 
 /**
- * Check if content is media (image, video, audio, url, pdf, etc.)
+ * Check if content is media (file, url, etc.)
  */
 export function isMediaContent(content: Content | null): boolean {
   return content != null && contentTypeRegistry.isMedia(content.content_type);

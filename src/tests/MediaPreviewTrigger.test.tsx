@@ -9,8 +9,9 @@ describe("MediaPreviewTrigger", () => {
       const onOpenPreview = vi.fn();
       render(
         <MediaPreviewTrigger
-          contentType="image"
+          contentType="file"
           src="https://example.com/image.jpg"
+          filePath="/tmp/image.jpg"
           onOpenPreview={onOpenPreview}
           ariaLabel="Preview image"
         />,
@@ -29,8 +30,9 @@ describe("MediaPreviewTrigger", () => {
       const onOpenPreview = vi.fn();
       render(
         <MediaPreviewTrigger
-          contentType="image"
+          contentType="file"
           src="https://example.com/image.jpg"
+          filePath="/tmp/image.jpg"
           onOpenPreview={onOpenPreview}
           ariaLabel="Preview image"
         />,
@@ -44,8 +46,9 @@ describe("MediaPreviewTrigger", () => {
       const onMediaError = vi.fn();
       render(
         <MediaPreviewTrigger
-          contentType="image"
+          contentType="file"
           src="https://example.com/broken.jpg"
+          filePath="/tmp/broken.jpg"
           onOpenPreview={vi.fn()}
           ariaLabel="Preview image"
           onMediaError={onMediaError}
@@ -62,8 +65,9 @@ describe("MediaPreviewTrigger", () => {
       const onOpenPreview = vi.fn();
       render(
         <MediaPreviewTrigger
-          contentType="video"
+          contentType="file"
           src="https://example.com/video.mp4"
+          filePath="/tmp/video.mp4"
           onOpenPreview={onOpenPreview}
           ariaLabel="Preview video"
           testId="video-play-icon"
@@ -86,8 +90,9 @@ describe("MediaPreviewTrigger", () => {
       const onOpenPreview = vi.fn();
       render(
         <MediaPreviewTrigger
-          contentType="video"
+          contentType="file"
           src="https://example.com/video.mp4"
+          filePath="/tmp/video.mp4"
           onOpenPreview={onOpenPreview}
           ariaLabel="Preview video"
         />,
@@ -101,7 +106,8 @@ describe("MediaPreviewTrigger", () => {
       const onMediaError = vi.fn();
       render(
         <MediaPreviewTrigger
-          contentType="video"
+          contentType="file"
+          filePath="/tmp/broken.mp4"
           src="https://example.com/broken.mp4"
           onOpenPreview={vi.fn()}
           ariaLabel="Preview video"
@@ -120,8 +126,9 @@ describe("MediaPreviewTrigger", () => {
       const onOpenPreview = vi.fn();
       render(
         <MediaPreviewTrigger
-          contentType="audio"
+          contentType="file"
           src="https://example.com/audio.mp3"
+          filePath="/tmp/audio.mp3"
           onOpenPreview={onOpenPreview}
           ariaLabel="Preview audio"
           testId="audio-play-icon"
@@ -139,8 +146,9 @@ describe("MediaPreviewTrigger", () => {
       const onOpenPreview = vi.fn();
       render(
         <MediaPreviewTrigger
-          contentType="audio"
+          contentType="file"
           src="https://example.com/audio.mp3"
+          filePath="/tmp/audio.mp3"
           onOpenPreview={onOpenPreview}
           ariaLabel="Preview audio"
         />,
@@ -155,7 +163,8 @@ describe("MediaPreviewTrigger", () => {
     it("renders the play polygon in video and audio types", () => {
       const { rerender } = render(
         <MediaPreviewTrigger
-          contentType="video"
+          contentType="file"
+          filePath="/tmp/test.mp4"
           src="test.mp4"
           onOpenPreview={vi.fn()}
           ariaLabel="video"
@@ -170,7 +179,8 @@ describe("MediaPreviewTrigger", () => {
 
       rerender(
         <MediaPreviewTrigger
-          contentType="audio"
+          contentType="file"
+          filePath="/tmp/test.mp3"
           src="test.mp3"
           onOpenPreview={vi.fn()}
           ariaLabel="audio"

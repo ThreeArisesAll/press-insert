@@ -23,9 +23,7 @@ pub struct Content {
     pub library_id: LibraryId,
     pub content_type: ContentType,
     pub text_value: Option<String>,
-    pub image_path: Option<String>,
-    pub video_path: Option<String>,
-    pub audio_path: Option<String>,
+    pub file_path: Option<String>,
     pub note_text: Option<String>,
     pub tags: Vec<String>,
     pub is_starred: bool,
@@ -34,7 +32,6 @@ pub struct Content {
     pub updated_at: i64,
     pub url_value: Option<String>,
     pub thumbnail_path: Option<String>,
-    pub file_path: Option<String>,
 }
 
 /// Lightweight content ID for deletion operations.
@@ -90,13 +87,10 @@ pub struct CreateContentInput {
     pub library_id: LibraryId,
     pub content_type: String, // Accept string for API compatibility, validated internally
     pub text_value: Option<String>,
-    pub image_path: Option<String>,
-    pub video_path: Option<String>,
-    pub audio_path: Option<String>,
+    pub file_path: Option<String>,
     pub note_text: Option<String>,
     pub url_value: Option<String>,
     pub thumbnail_path: Option<String>,
-    pub file_path: Option<String>,
 }
 
 /// Input type for updating content
@@ -104,13 +98,10 @@ pub struct CreateContentInput {
 pub struct UpdateContentInput {
     pub id: ContentId,
     pub text_value: Option<String>,
-    pub image_path: Option<String>,
-    pub video_path: Option<String>,
-    pub audio_path: Option<String>,
+    pub file_path: Option<String>,
     pub note_text: Option<String>,
     pub url_value: Option<String>,
     pub thumbnail_path: Option<String>,
-    pub file_path: Option<String>,
 }
 
 /// Input type for updating content tags
@@ -126,31 +117,17 @@ pub struct SetContentTagsResult {
     pub truncated_tags: Vec<String>,
 }
 
-/// Input type for persisting a user-selected image to app data storage
+/// Input type for persisting a user-selected file to app data storage
 #[derive(Debug, Deserialize)]
-pub struct SaveContentImageInput {
+pub struct SaveContentFileInput {
     pub file_name: Option<String>,
     pub bytes: Vec<u8>,
 }
 
-/// Input type for persisting a user-selected video to app data storage
+/// Input type for reading a persisted content file as data URL
 #[derive(Debug, Deserialize)]
-pub struct SaveContentVideoInput {
-    pub file_name: Option<String>,
-    pub bytes: Vec<u8>,
-}
-
-/// Input type for persisting a user-selected audio to app data storage
-#[derive(Debug, Deserialize)]
-pub struct SaveContentAudioInput {
-    pub file_name: Option<String>,
-    pub bytes: Vec<u8>,
-}
-
-/// Input type for reading a persisted content image as data URL
-#[derive(Debug, Deserialize)]
-pub struct ReadContentImageDataUrlInput {
-    pub image_path: String,
+pub struct ReadContentFileDataUrlInput {
+    pub file_path: String,
 }
 
 /// Input type for updating content position
@@ -228,7 +205,6 @@ pub struct UpdateContentThumbnailInput {
 #[derive(Debug, Deserialize)]
 pub struct SaveContentMediaPathInput {
     pub file_path: String,
-    pub media_type: String, // "image" | "video" | "audio"
 }
 
 /// Input type for saving license with instance ID

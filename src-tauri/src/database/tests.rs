@@ -59,9 +59,6 @@ fn get_contents_bulk_returns_rows_for_multiple_libraries() {
             library_id: library_a.id,
             content_type: "text".to_string(),
             text_value: Some("a1".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -73,9 +70,6 @@ fn get_contents_bulk_returns_rows_for_multiple_libraries() {
             library_id: library_a.id,
             content_type: "text".to_string(),
             text_value: Some("a2".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -87,9 +81,6 @@ fn get_contents_bulk_returns_rows_for_multiple_libraries() {
             library_id: library_b.id,
             content_type: "text".to_string(),
             text_value: Some("b1".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -157,9 +148,6 @@ fn migrate_to_v6_invalidates_existing_content_fingerprints() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("migration text".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -216,7 +204,7 @@ fn migrate_v7_display_id_schema_renames_column_to_rapid_id() {
                 library_id INTEGER NOT NULL,
                 content_type TEXT NOT NULL,
                 text_value TEXT,
-                image_path TEXT,
+                file_path TEXT,
                 video_path TEXT,
                 audio_path TEXT,
                 note_text TEXT,
@@ -246,8 +234,8 @@ fn migrate_v7_display_id_schema_renames_column_to_rapid_id() {
     db.conn
         .execute(
             "INSERT INTO contents (
-                display_id, library_id, content_type, text_value, image_path, video_path,
-                audio_path, note_text, tags, content_fingerprint,
+                display_id, library_id, content_type, text_value, file_path, file_path,
+                file_path, note_text, tags, content_fingerprint,
                 is_starred, position, created_at, updated_at
              ) VALUES (?1, ?2, ?3, ?4, NULL, NULL, NULL, NULL, ?5, NULL, 0, ?6, ?7, ?8)",
             params![
@@ -351,9 +339,6 @@ fn create_content_is_concurrency_safe_for_rapid_id_position_and_count() {
                 library_id: library.id,
                 content_type: "text".to_string(),
                 text_value: Some(format!("concurrent-content-{i}")),
-                image_path: None,
-                video_path: None,
-                audio_path: None,
                 note_text: None,
                 url_value: None,
                 thumbnail_path: None,
@@ -424,9 +409,6 @@ fn create_content_inserts_newest_non_starred_at_top() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -438,9 +420,6 @@ fn create_content_inserts_newest_non_starred_at_top() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("second".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -475,9 +454,6 @@ fn create_text_content_replacing_duplicates_keeps_only_latest_text() {
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("same".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -488,9 +464,6 @@ fn create_text_content_replacing_duplicates_keeps_only_latest_text() {
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("same".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -534,9 +507,6 @@ fn create_text_content_replacing_duplicates_is_concurrency_safe() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("same".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -676,9 +646,6 @@ fn create_content_rejects_invalid_type_or_payload() {
         library_id: library.id,
         content_type: "unknown".to_string(),
         text_value: None,
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -690,56 +657,22 @@ fn create_content_rejects_invalid_type_or_payload() {
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("   ".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
     });
     assert!(missing_text.is_err());
 
-    let missing_image_path = db.create_content(CreateContentInput {
-        file_path: None,
+    let missing_file_path = db.create_content(CreateContentInput {
         library_id: library.id,
-        content_type: "image".to_string(),
+        content_type: "file".to_string(),
         text_value: None,
-        image_path: Some("   ".to_string()),
-        video_path: None,
-        audio_path: None,
+        file_path: Some("   ".to_string()),
         note_text: None,
         url_value: None,
         thumbnail_path: None,
     });
-    assert!(missing_image_path.is_err());
-
-    let missing_video_path = db.create_content(CreateContentInput {
-        file_path: None,
-        library_id: library.id,
-        content_type: "video".to_string(),
-        text_value: None,
-        image_path: None,
-        video_path: Some("   ".to_string()),
-        audio_path: None,
-        note_text: None,
-        url_value: None,
-        thumbnail_path: None,
-    });
-    assert!(missing_video_path.is_err());
-
-    let missing_audio_path = db.create_content(CreateContentInput {
-        file_path: None,
-        library_id: library.id,
-        content_type: "audio".to_string(),
-        text_value: None,
-        image_path: None,
-        video_path: None,
-        audio_path: Some("   ".to_string()),
-        note_text: None,
-        url_value: None,
-        thumbnail_path: None,
-    });
-    assert!(missing_audio_path.is_err());
+    assert!(missing_file_path.is_err());
 }
 
 #[test]
@@ -758,9 +691,6 @@ fn update_content_rejects_text_value_exceeding_max_length() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("short".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -772,9 +702,6 @@ fn update_content_rejects_text_value_exceeding_max_length() {
         file_path: None,
         id: text_content.id,
         text_value: Some(oversized_text),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -789,9 +716,6 @@ fn update_content_rejects_text_value_exceeding_max_length() {
         file_path: None,
         id: text_content.id,
         text_value: Some(at_limit_text),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -855,9 +779,6 @@ fn enforce_library_item_limit_with_cleanup_trims_oldest_custom_content() {
                 library_id: library.id,
                 content_type: "text".to_string(),
                 text_value: Some(format!("item-{idx}")),
-                image_path: None,
-                video_path: None,
-                audio_path: None,
                 note_text: None,
                 url_value: None,
                 thumbnail_path: None,
@@ -912,9 +833,6 @@ fn create_and_update_content_notes_follow_type_rules() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: Some("text note".to_string()),
             url_value: None,
             thumbnail_path: None,
@@ -924,13 +842,10 @@ fn create_and_update_content_notes_follow_type_rules() {
 
     let image_content = db
         .create_content(CreateContentInput {
-            file_path: None,
             library_id: library.id,
-            content_type: "image".to_string(),
+            content_type: "file".to_string(),
             text_value: None,
-            image_path: Some("C:/tmp/main-image.png".to_string()),
-            video_path: None,
-            audio_path: None,
+            file_path: Some("C:/tmp/main-image.png".to_string()),
             note_text: Some("image note".to_string()),
             url_value: None,
             thumbnail_path: None,
@@ -940,13 +855,10 @@ fn create_and_update_content_notes_follow_type_rules() {
 
     let video_content = db
         .create_content(CreateContentInput {
-            file_path: None,
             library_id: library.id,
-            content_type: "video".to_string(),
+            content_type: "file".to_string(),
             text_value: None,
-            image_path: None,
-            video_path: Some("C:/tmp/main-video.mp4".to_string()),
-            audio_path: None,
+            file_path: Some("C:/tmp/main-video.mp4".to_string()),
             note_text: Some("video note".to_string()),
             url_value: None,
             thumbnail_path: None,
@@ -955,12 +867,9 @@ fn create_and_update_content_notes_follow_type_rules() {
     assert_eq!(video_content.note_text.as_deref(), Some("video note"));
 
     let blank_image_note = db.update_content(UpdateContentInput {
-        file_path: None,
         id: image_content.id,
         text_value: None,
-        image_path: Some("C:/tmp/main-image.png".to_string()),
-        video_path: None,
-        audio_path: None,
+        file_path: Some("C:/tmp/main-image.png".to_string()),
         note_text: Some("   ".to_string()),
         url_value: None,
         thumbnail_path: None,
@@ -968,12 +877,9 @@ fn create_and_update_content_notes_follow_type_rules() {
     assert!(blank_image_note.is_err());
 
     let blank_video_note = db.update_content(UpdateContentInput {
-        file_path: None,
         id: video_content.id,
         text_value: None,
-        image_path: None,
-        video_path: Some("C:/tmp/main-video.mp4".to_string()),
-        audio_path: None,
+        file_path: Some("C:/tmp/main-video.mp4".to_string()),
         note_text: Some("   ".to_string()),
         url_value: None,
         thumbnail_path: None,
@@ -996,9 +902,6 @@ fn set_content_tags_normalizes_and_persists() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -1038,9 +941,6 @@ fn set_content_tags_invalidates_content_fingerprint() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -1086,9 +986,6 @@ fn update_content_invalidates_content_fingerprint() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -1106,9 +1003,6 @@ fn update_content_invalidates_content_fingerprint() {
         file_path: None,
         id: content.id,
         text_value: Some("hello updated".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -1141,9 +1035,6 @@ fn update_content_rejects_payload_mismatch_for_existing_type() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -1151,12 +1042,9 @@ fn update_content_rejects_payload_mismatch_for_existing_type() {
         .expect("text content should be created");
 
     let result = db.update_content(UpdateContentInput {
-        file_path: None,
         id: content.id,
         text_value: None,
-        image_path: Some("C:/tmp/a.png".to_string()),
-        video_path: None,
-        audio_path: None,
+        file_path: Some("C:/tmp/a.png".to_string()),
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -1186,9 +1074,6 @@ fn update_contents_positions_is_atomic_when_input_crosses_libraries() {
             library_id: library_a.id,
             content_type: "text".to_string(),
             text_value: Some("a1".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -1200,9 +1085,6 @@ fn update_contents_positions_is_atomic_when_input_crosses_libraries() {
             library_id: library_b.id,
             content_type: "text".to_string(),
             text_value: Some("b1".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -1246,9 +1128,6 @@ fn position_only_updates_preserve_content_updated_at() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("content".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -1301,9 +1180,6 @@ fn create_content_position_shift_preserves_existing_updated_at() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("existing".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -1322,9 +1198,6 @@ fn create_content_position_shift_preserves_existing_updated_at() {
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("new".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -1384,15 +1257,15 @@ fn reset_database_recreates_default_clipboard_library() {
 }
 
 #[test]
-fn remove_content_image_file_if_unreferenced_deletes_file() {
+fn remove_content_file_if_unreferenced_deletes_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_images_dir = app_data_dir.join(CONTENT_IMAGE_DIR_NAME);
+    let content_images_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
     fs::create_dir_all(&content_images_dir).expect("content image directory should be created");
 
-    let image_path = content_images_dir.join("cleanup-target.png");
-    fs::write(&image_path, b"test-image").expect("test image file should be created");
+    let file_path = content_images_dir.join("cleanup-target.png");
+    fs::write(&file_path, b"test-image").expect("test image file should be created");
 
     let library = db
         .create_library(CreateLibraryInput {
@@ -1403,13 +1276,10 @@ fn remove_content_image_file_if_unreferenced_deletes_file() {
 
     let content = db
         .create_content(CreateContentInput {
-            file_path: None,
             library_id: library.id,
-            content_type: "image".to_string(),
+            content_type: "file".to_string(),
             text_value: None,
-            image_path: Some(image_path.to_string_lossy().to_string()),
-            video_path: None,
-            audio_path: None,
+            file_path: Some(file_path.to_string_lossy().to_string()),
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -1420,22 +1290,22 @@ fn remove_content_image_file_if_unreferenced_deletes_file() {
         .expect("content should be deleted with image cleanup");
 
     assert!(
-        !image_path.exists(),
+        !file_path.exists(),
         "unreferenced content image should be removed"
     );
 }
 
 #[test]
-fn remove_content_image_file_if_unreferenced_keeps_shared_file() {
+fn remove_content_file_if_unreferenced_keeps_shared_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_images_dir = app_data_dir.join(CONTENT_IMAGE_DIR_NAME);
+    let content_images_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
     fs::create_dir_all(&content_images_dir).expect("content image directory should be created");
 
-    let image_path = content_images_dir.join("shared.png");
-    fs::write(&image_path, b"test-image").expect("test image file should be created");
-    let image_path_string = image_path.to_string_lossy().to_string();
+    let file_path = content_images_dir.join("shared.png");
+    fs::write(&file_path, b"test-image").expect("test image file should be created");
+    let file_path_string = file_path.to_string_lossy().to_string();
 
     let library = db
         .create_library(CreateLibraryInput {
@@ -1446,13 +1316,10 @@ fn remove_content_image_file_if_unreferenced_keeps_shared_file() {
 
     let first = db
         .create_content(CreateContentInput {
-            file_path: None,
             library_id: library.id,
-            content_type: "image".to_string(),
+            content_type: "file".to_string(),
             text_value: None,
-            image_path: Some(image_path_string.clone()),
-            video_path: None,
-            audio_path: None,
+            file_path: Some(file_path_string.clone()),
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -1460,13 +1327,10 @@ fn remove_content_image_file_if_unreferenced_keeps_shared_file() {
         .expect("first image content should be created");
     let second = db
         .create_content(CreateContentInput {
-            file_path: None,
             library_id: library.id,
-            content_type: "image".to_string(),
+            content_type: "file".to_string(),
             text_value: None,
-            image_path: Some(image_path_string.clone()),
-            video_path: None,
-            audio_path: None,
+            file_path: Some(file_path_string.clone()),
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -1476,14 +1340,14 @@ fn remove_content_image_file_if_unreferenced_keeps_shared_file() {
     db.delete_content_with_image_cleanup(first.id, app_data_dir)
         .expect("first content should be deleted with cleanup");
     assert!(
-        image_path.exists(),
+        file_path.exists(),
         "file must remain while another content still references it"
     );
 
     db.delete_content_with_image_cleanup(second.id, app_data_dir)
         .expect("second content should be deleted with cleanup");
     assert!(
-        !image_path.exists(),
+        !file_path.exists(),
         "file should be removed once no content references it"
     );
 }
@@ -1493,13 +1357,13 @@ fn update_content_with_image_cleanup_deletes_old_image_file() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_images_dir = app_data_dir.join(CONTENT_IMAGE_DIR_NAME);
+    let content_images_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
     fs::create_dir_all(&content_images_dir).expect("content image directory should be created");
 
-    let old_image_path = content_images_dir.join("old-image.png");
-    let new_image_path = content_images_dir.join("new-image.png");
-    fs::write(&old_image_path, b"old").expect("old image should be created");
-    fs::write(&new_image_path, b"new").expect("new image should be created");
+    let old_file_path = content_images_dir.join("old-image.png");
+    let new_file_path = content_images_dir.join("new-image.png");
+    fs::write(&old_file_path, b"old").expect("old image should be created");
+    fs::write(&new_file_path, b"new").expect("new image should be created");
 
     let library = db
         .create_library(CreateLibraryInput {
@@ -1510,13 +1374,10 @@ fn update_content_with_image_cleanup_deletes_old_image_file() {
 
     let content = db
         .create_content(CreateContentInput {
-            file_path: None,
             library_id: library.id,
-            content_type: "image".to_string(),
+            content_type: "file".to_string(),
             text_value: None,
-            image_path: Some(old_image_path.to_string_lossy().to_string()),
-            video_path: None,
-            audio_path: None,
+            file_path: Some(old_file_path.to_string_lossy().to_string()),
             note_text: Some("note".to_string()),
             url_value: None,
             thumbnail_path: None,
@@ -1526,12 +1387,9 @@ fn update_content_with_image_cleanup_deletes_old_image_file() {
     let updated = db
         .update_content_with_image_cleanup(
             UpdateContentInput {
-                file_path: None,
                 id: content.id,
                 text_value: None,
-                image_path: Some(new_image_path.to_string_lossy().to_string()),
-                video_path: None,
-                audio_path: None,
+                file_path: Some(new_file_path.to_string_lossy().to_string()),
                 note_text: Some("updated".to_string()),
                 url_value: None,
                 thumbnail_path: None,
@@ -1540,14 +1398,14 @@ fn update_content_with_image_cleanup_deletes_old_image_file() {
         )
         .expect("content should be updated with cleanup");
 
-    let new_image_path_str = new_image_path.to_string_lossy().to_string();
+    let new_file_path_str = new_file_path.to_string_lossy().to_string();
     assert_eq!(
-        updated.image_path.as_deref(),
-        Some(new_image_path_str.as_str()),
+        updated.file_path.as_deref(),
+        Some(new_file_path_str.as_str()),
         "updated record should point to new image"
     );
-    assert!(!old_image_path.exists(), "old image should be cleaned up");
-    assert!(new_image_path.exists(), "new image should be kept");
+    assert!(!old_file_path.exists(), "old image should be cleaned up");
+    assert!(new_file_path.exists(), "new image should be kept");
 }
 
 #[test]
@@ -1571,22 +1429,10 @@ fn move_content_to_custom_library_relocates_clipboard_media_files() {
 
     for (content_type, source_dir_name, target_dir_name, file_name) in [
         (
-            "image",
-            "clipboard_images",
-            CONTENT_IMAGE_DIR_NAME,
+            "file",
+            "clipboard_files",
+            CONTENT_FILES_DIR_NAME,
             "source-image.png",
-        ),
-        (
-            "video",
-            "clipboard_videos",
-            CONTENT_VIDEO_DIR_NAME,
-            "source-video.mp4",
-        ),
-        (
-            "audio",
-            "clipboard_audios",
-            CONTENT_AUDIO_DIR_NAME,
-            "source-audio.wav",
         ),
     ] {
         let source_dir = app_data_dir.join(source_dir_name);
@@ -1595,22 +1441,14 @@ fn move_content_to_custom_library_relocates_clipboard_media_files() {
         fs::write(&source_path, format!("{content_type}-payload").as_bytes())
             .expect("source media file should be created");
 
-        let (image_path, video_path, audio_path) = match content_type {
-            "image" => (Some(source_path.to_string_lossy().to_string()), None, None),
-            "video" => (None, Some(source_path.to_string_lossy().to_string()), None),
-            "audio" => (None, None, Some(source_path.to_string_lossy().to_string())),
-            _ => unreachable!("unsupported media type in test setup"),
-        };
+        let file_path = Some(source_path.to_string_lossy().to_string());
 
         let content = db
             .create_content(CreateContentInput {
-                file_path: None,
+                file_path,
                 library_id: clipboard.id,
-                content_type: content_type.to_string(),
+                content_type: "file".to_string(),
                 text_value: None,
-                image_path,
-                video_path,
-                audio_path,
                 note_text: None,
                 url_value: None,
                 thumbnail_path: None,
@@ -1627,12 +1465,7 @@ fn move_content_to_custom_library_relocates_clipboard_media_files() {
             )
             .expect("move should succeed");
 
-        let moved_path = match content_type {
-            "image" => moved.image_path.expect("moved image path should exist"),
-            "video" => moved.video_path.expect("moved video path should exist"),
-            "audio" => moved.audio_path.expect("moved audio path should exist"),
-            _ => unreachable!("unsupported media type in assertion"),
-        };
+        let moved_path = moved.file_path.expect("moved file path should exist");
 
         let moved_path_buf = PathBuf::from(&moved_path);
         let target_dir = app_data_dir.join(target_dir_name);
@@ -1683,22 +1516,10 @@ fn move_content_to_clipboard_library_relocates_custom_media_files() {
 
     for (content_type, source_dir_name, target_dir_name, file_name) in [
         (
-            "image",
-            CONTENT_IMAGE_DIR_NAME,
-            "clipboard_images",
+            "file",
+            CONTENT_FILES_DIR_NAME,
+            "clipboard_files",
             "source-image.png",
-        ),
-        (
-            "video",
-            CONTENT_VIDEO_DIR_NAME,
-            "clipboard_videos",
-            "source-video.mp4",
-        ),
-        (
-            "audio",
-            CONTENT_AUDIO_DIR_NAME,
-            "clipboard_audios",
-            "source-audio.wav",
         ),
     ] {
         let source_dir = app_data_dir.join(source_dir_name);
@@ -1707,22 +1528,14 @@ fn move_content_to_clipboard_library_relocates_custom_media_files() {
         fs::write(&source_path, format!("{content_type}-payload").as_bytes())
             .expect("source media file should be created");
 
-        let (image_path, video_path, audio_path) = match content_type {
-            "image" => (Some(source_path.to_string_lossy().to_string()), None, None),
-            "video" => (None, Some(source_path.to_string_lossy().to_string()), None),
-            "audio" => (None, None, Some(source_path.to_string_lossy().to_string())),
-            _ => unreachable!("unsupported media type in test setup"),
-        };
+        let file_path = Some(source_path.to_string_lossy().to_string());
 
         let content = db
             .create_content(CreateContentInput {
-                file_path: None,
+                file_path,
                 library_id: custom.id,
-                content_type: content_type.to_string(),
+                content_type: "file".to_string(),
                 text_value: None,
-                image_path,
-                video_path,
-                audio_path,
                 note_text: None,
                 url_value: None,
                 thumbnail_path: None,
@@ -1739,12 +1552,7 @@ fn move_content_to_clipboard_library_relocates_custom_media_files() {
             )
             .expect("move should succeed");
 
-        let moved_path = match content_type {
-            "image" => moved.image_path.expect("moved image path should exist"),
-            "video" => moved.video_path.expect("moved video path should exist"),
-            "audio" => moved.audio_path.expect("moved audio path should exist"),
-            _ => unreachable!("unsupported media type in assertion"),
-        };
+        let moved_path = moved.file_path.expect("moved file path should exist");
 
         let moved_path_buf = PathBuf::from(&moved_path);
         let target_dir = app_data_dir.join(target_dir_name);
@@ -1779,7 +1587,7 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let app_data_dir = temp_dir.path();
-    let content_images_dir = app_data_dir.join(CONTENT_IMAGE_DIR_NAME);
+    let content_images_dir = app_data_dir.join(CONTENT_FILES_DIR_NAME);
     fs::create_dir_all(&content_images_dir).expect("content image directory should be created");
 
     let image_only_path = content_images_dir.join("library-only.png");
@@ -1801,13 +1609,10 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
         .expect("library B should be created");
 
     db.create_content(CreateContentInput {
-        file_path: None,
         library_id: library_a.id,
-        content_type: "image".to_string(),
+        content_type: "file".to_string(),
         text_value: None,
-        image_path: Some(image_only_path.to_string_lossy().to_string()),
-        video_path: None,
-        audio_path: None,
+        file_path: Some(image_only_path.to_string_lossy().to_string()),
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -1819,9 +1624,6 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
         library_id: library_a.id,
         content_type: "text".to_string(),
         text_value: Some("note owner".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -1829,13 +1631,10 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
     .expect("text content in library A should be created");
 
     db.create_content(CreateContentInput {
-        file_path: None,
         library_id: library_a.id,
-        content_type: "image".to_string(),
+        content_type: "file".to_string(),
         text_value: None,
-        image_path: Some(shared_path.to_string_lossy().to_string()),
-        video_path: None,
-        audio_path: None,
+        file_path: Some(shared_path.to_string_lossy().to_string()),
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -1843,13 +1642,10 @@ fn delete_library_with_image_cleanup_removes_unreferenced_images_only() {
     .expect("shared image content in library A should be created");
 
     db.create_content(CreateContentInput {
-        file_path: None,
         library_id: library_b.id,
-        content_type: "image".to_string(),
+        content_type: "file".to_string(),
         text_value: None,
-        image_path: Some(shared_path.to_string_lossy().to_string()),
-        video_path: None,
-        audio_path: None,
+        file_path: Some(shared_path.to_string_lossy().to_string()),
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -1916,9 +1712,6 @@ fn create_content_rejects_text_value_exceeding_max_length() {
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some(oversized_text),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -1934,9 +1727,6 @@ fn create_content_rejects_text_value_exceeding_max_length() {
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some(at_limit_text),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -1963,9 +1753,6 @@ fn create_content_rejects_note_text_exceeding_max_length() {
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("short".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: Some(oversized_note),
         url_value: None,
         thumbnail_path: None,
@@ -1981,9 +1768,6 @@ fn create_content_rejects_note_text_exceeding_max_length() {
         library_id: library.id,
         content_type: "text".to_string(),
         text_value: Some("short".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: Some(at_limit_note),
         url_value: None,
         thumbnail_path: None,
@@ -2010,9 +1794,6 @@ fn update_content_rejects_note_text_exceeding_max_length() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("short".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2024,9 +1805,6 @@ fn update_content_rejects_note_text_exceeding_max_length() {
         file_path: None,
         id: text_content.id,
         text_value: Some("short".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: Some(oversized_note),
         url_value: None,
         thumbnail_path: None,
@@ -2041,9 +1819,6 @@ fn update_content_rejects_note_text_exceeding_max_length() {
         file_path: None,
         id: text_content.id,
         text_value: Some("short".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: Some(at_limit_note),
         url_value: None,
         thumbnail_path: None,
@@ -2070,9 +1845,6 @@ fn set_content_tags_rejects_exceeding_max_tags() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2205,9 +1977,6 @@ fn update_content_rapid_id_succeeds_with_valid_unique_id() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2240,9 +2009,6 @@ fn update_content_rapid_id_rejects_duplicate() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2255,9 +2021,6 @@ fn update_content_rapid_id_rejects_duplicate() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("second".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2301,9 +2064,6 @@ fn update_content_rapid_id_accepts_minimum_valid_value() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2336,9 +2096,6 @@ fn update_content_rapid_id_accepts_max_boundary_value() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2382,9 +2139,6 @@ fn update_content_rapid_id_allows_setting_same_rapid_id_for_same_content() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2417,9 +2171,6 @@ fn update_content_rapid_id_updates_updated_at_timestamp() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("hello".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2454,9 +2205,6 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_zero_rapid_id() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2503,9 +2251,6 @@ fn ensure_content_rapid_ids_assigns_ids_to_contents_with_negative_rapid_id() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2552,9 +2297,6 @@ fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2567,9 +2309,6 @@ fn ensure_content_rapid_ids_resolves_duplicate_rapid_ids() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("second".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2631,9 +2370,6 @@ fn ensure_content_rapid_ids_keeps_existing_valid_rapid_ids_unchanged() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2686,9 +2422,6 @@ fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2701,9 +2434,6 @@ fn ensure_content_rapid_ids_wraps_around_when_max_exceeded() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("second".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2761,9 +2491,6 @@ fn ensure_content_rapid_ids_returns_error_when_space_exhausted() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2838,9 +2565,6 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("valid".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2853,9 +2577,6 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_over_max_values() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("over max".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2918,9 +2639,6 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_duplicates() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("first".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2933,9 +2651,6 @@ fn repair_out_of_range_and_duplicate_rapid_ids_fixes_duplicates() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("second".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -2990,9 +2705,6 @@ fn create_content_wraps_rapid_id_when_exceeding_max() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("valid".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -3012,9 +2724,6 @@ fn create_content_wraps_rapid_id_when_exceeding_max() {
             library_id: library.id,
             content_type: "text".to_string(),
             text_value: Some("wrapped".to_string()),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
@@ -3216,23 +2925,23 @@ fn delete_library_removes_library() {
 // ============================================================================
 
 #[test]
-fn is_allowed_content_image_path_accepts_content_images_dir() {
+fn is_allowed_content_file_path_accepts_content_images_dir() {
     let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
     let content_image = app_data_dir.join("content_images").join("test.png");
     let canonical = content_image.canonicalize().unwrap_or(content_image);
     // Use a path that would be under content_images if canonicalizable
-    assert!(super::media_store::is_allowed_content_image_path(
+    assert!(super::media_store::is_allowed_content_file_path(
         &canonical,
         &app_data_dir,
     ) || true); // If canonicalize fails (path doesn't exist), skip assertion
 }
 
 #[test]
-fn is_allowed_content_image_path_rejects_outside_allowed_dirs() {
+fn is_allowed_content_file_path_rejects_outside_allowed_dirs() {
     let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
     let outside = std::path::PathBuf::from("/etc/passwd");
     let canonical = outside.canonicalize().unwrap_or(outside);
-    let result = super::media_store::is_allowed_content_image_path(&canonical, &app_data_dir);
+    let result = super::media_store::is_allowed_content_file_path(&canonical, &app_data_dir);
     // If canonicalization produced a path, it should be rejected as outside allowed dirs
     // For the case where canonicalization failed (path doesn't exist), the check
     // compares against non-canonicalized app_data_dir paths, so it still works
@@ -3240,60 +2949,40 @@ fn is_allowed_content_image_path_rejects_outside_allowed_dirs() {
 }
 
 #[test]
-fn is_allowed_content_image_path_accepts_clipboard_images_dir() {
+fn is_allowed_content_file_path_accepts_clipboard_files_dir() {
     let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
-    let clipboard_image = app_data_dir.join("clipboard_images").join("clip.png");
-    let canonical = clipboard_image.canonicalize().unwrap_or(clipboard_image);
-    let result = super::media_store::is_allowed_content_image_path(&canonical, &app_data_dir);
+    let clipboard_file = app_data_dir.join("clipboard_files").join("clip.png");
+    let canonical = clipboard_file.canonicalize().unwrap_or(clipboard_file);
+    let result = super::media_store::is_allowed_content_file_path(&canonical, &app_data_dir);
     // For non-existing paths, canonicalize falls back, so the starts_with check works
     assert!(result);
 }
 
 #[test]
-fn is_allowed_content_image_path_accepts_video_dirs() {
+fn is_allowed_content_file_path_accepts_content_files_dir() {
     let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
-    let content_video = app_data_dir.join("content_videos").join("clip.mp4");
-    let clipboard_video = app_data_dir.join("clipboard_videos").join("clip.mp4");
-    assert!(super::media_store::is_allowed_content_image_path(
-        &content_video,
-        &app_data_dir,
-    ));
-    assert!(super::media_store::is_allowed_content_image_path(
-        &clipboard_video,
+    let content_file = app_data_dir.join("content_files").join("clip.mp4");
+    assert!(super::media_store::is_allowed_content_file_path(
+        &content_file,
         &app_data_dir,
     ));
 }
 
 #[test]
-fn is_allowed_content_image_path_accepts_audio_dirs() {
-    let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
-    let content_audio = app_data_dir.join("content_audios").join("clip.mp3");
-    let clipboard_audio = app_data_dir.join("clipboard_audios").join("clip.mp3");
-    assert!(super::media_store::is_allowed_content_image_path(
-        &content_audio,
-        &app_data_dir,
-    ));
-    assert!(super::media_store::is_allowed_content_image_path(
-        &clipboard_audio,
-        &app_data_dir,
-    ));
-}
-
-#[test]
-fn is_allowed_content_image_path_accepts_imported_media_dir() {
+fn is_allowed_content_file_path_accepts_imported_media_dir() {
     let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
     let imported = app_data_dir.join("imported_media").join("doc.pdf");
-    assert!(super::media_store::is_allowed_content_image_path(
+    assert!(super::media_store::is_allowed_content_file_path(
         &imported,
         &app_data_dir,
     ));
 }
 
 #[test]
-fn is_allowed_content_image_path_accepts_thumbnails_dir() {
+fn is_allowed_content_file_path_accepts_thumbnails_dir() {
     let app_data_dir = std::path::PathBuf::from("/tmp/app_data");
     let thumb = app_data_dir.join("page_thumbnails").join("thumb.jpg");
-    assert!(super::media_store::is_allowed_content_image_path(&thumb, &app_data_dir,));
+    assert!(super::media_store::is_allowed_content_file_path(&thumb, &app_data_dir,));
 }
 
 #[test]
@@ -3381,12 +3070,12 @@ fn validate_media_path_accepts_file_outside_app_data() {
     assert!(canonical_path.is_absolute(), "should be absolute path");
 }
 
-// ── Tests for remove_content_image_file_if_unreferenced ────────────────────
-// Note: remove_content_image_file_if_unreferenced is pub(in crate::database), so we test it
+// ── Tests for remove_content_file_if_unreferenced ────────────────────
+// Note: remove_content_file_if_unreferenced is pub(in crate::database), so we test it
 // through the public API or use the re-exported path
 
 #[test]
-fn remove_content_image_file_if_unreferenced_only_deletes_within_app_data() {
+fn remove_content_file_if_unreferenced_only_deletes_within_app_data() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");
     let app_data_dir = temp_dir.path().join("app_data");
     fs::create_dir_all(&app_data_dir).expect("create app_data dir");
@@ -3400,7 +3089,7 @@ fn remove_content_image_file_if_unreferenced_only_deletes_within_app_data() {
     let db = setup_test_db();
 
     // Try to remove the file - it should NOT be deleted because it's outside app_data
-    let result = crate::database::content_repository::remove_content_image_file_if_unreferenced(
+    let result = crate::database::content_repository::remove_content_file_if_unreferenced(
         &db,
         &outside_file.to_string_lossy(),
         &app_data_dir,
@@ -3411,7 +3100,7 @@ fn remove_content_image_file_if_unreferenced_only_deletes_within_app_data() {
 }
 
 #[test]
-fn remove_content_image_file_if_unreferenced_deletes_within_app_data() {
+fn remove_content_file_if_unreferenced_deletes_within_app_data() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");
     let app_data_dir = temp_dir.path().join("app_data");
     let content_images_dir = app_data_dir.join("content_images");
@@ -3424,7 +3113,7 @@ fn remove_content_image_file_if_unreferenced_deletes_within_app_data() {
     let db = setup_test_db();
 
     // Try to remove the file - it should be deleted because it's inside app_data and unreferenced
-    let result = crate::database::content_repository::remove_content_image_file_if_unreferenced(
+    let result = crate::database::content_repository::remove_content_file_if_unreferenced(
         &db,
         &inside_file.to_string_lossy(),
         &app_data_dir,
@@ -3435,7 +3124,7 @@ fn remove_content_image_file_if_unreferenced_deletes_within_app_data() {
 }
 
 #[test]
-fn remove_content_image_file_if_unreferenced_keeps_referenced_file() {
+fn remove_content_file_if_unreferenced_keeps_referenced_file() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");
     let app_data_dir = temp_dir.path().join("app_data");
     let content_images_dir = app_data_dir.join("content_images");
@@ -3455,19 +3144,16 @@ fn remove_content_image_file_if_unreferenced_keeps_referenced_file() {
 
     db.create_content(CreateContentInput {
         library_id: library.id,
-        content_type: "image".to_string(),
+        content_type: "file".to_string(),
         text_value: None,
-        image_path: Some(inside_file.to_string_lossy().to_string()),
-        video_path: None,
-        audio_path: None,
+        file_path: Some(inside_file.to_string_lossy().to_string()),
         note_text: None,
         url_value: None,
         thumbnail_path: None,
-        file_path: None,
     }).expect("create content");
 
     // Try to remove the file - it should NOT be deleted because it's referenced
-    let result = crate::database::content_repository::remove_content_image_file_if_unreferenced(
+    let result = crate::database::content_repository::remove_content_file_if_unreferenced(
         &db,
         &inside_file.to_string_lossy(),
         &app_data_dir,
@@ -3502,10 +3188,10 @@ fn validate_media_path_accepts_any_absolute_path() {
     assert!(canonical_path.is_file(), "should be a file");
 }
 
-// ── Tests for read_content_image_data_url ──────────────────────────────────
+// ── Tests for read_content_file_data_url ───────────────────────────────────
 
 #[test]
-fn read_content_image_data_url_accepts_file_outside_app_data() {
+fn read_content_file_data_url_accepts_file_outside_app_data() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");
     let outside_dir = temp_dir.path().join("outside");
     fs::create_dir_all(&outside_dir).expect("create outside dir");

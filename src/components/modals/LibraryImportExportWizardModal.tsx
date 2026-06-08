@@ -213,15 +213,17 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         "best-effort",
       );
 
+      const fileCount =
+        (exportResult.image_count ?? 0) + (exportResult.video_count ?? 0) + (exportResult.audio_count ?? 0);
+      const skippedFileCount =
+        (exportResult.skipped_image_count ?? 0) +
+        (exportResult.skipped_video_count ?? 0) +
+        (exportResult.skipped_audio_count ?? 0);
       const details = [
         t("libraryImportExport.resultLibraries", { count: exportResult.library_count }),
         t("libraryImportExport.resultContents", { count: exportResult.content_count }),
-        t("libraryImportExport.resultImages", { count: exportResult.image_count }),
-        t("libraryImportExport.resultVideos", { count: exportResult.video_count }),
-        t("libraryImportExport.resultAudios", { count: exportResult.audio_count }),
-        t("libraryImportExport.resultSkippedImages", { count: exportResult.skipped_image_count }),
-        t("libraryImportExport.resultSkippedVideos", { count: exportResult.skipped_video_count }),
-        t("libraryImportExport.resultSkippedAudios", { count: exportResult.skipped_audio_count }),
+        t("libraryImportExport.resultFiles", { count: fileCount }),
+        t("libraryImportExport.resultSkippedFiles", { count: skippedFileCount }),
         t("libraryImportExport.resultFile", { path: exportResult.file_path }),
       ];
       if (exportResult.warnings.length > 0) {

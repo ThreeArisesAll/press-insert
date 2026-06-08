@@ -25,6 +25,14 @@ import { asContentId } from "../types";
 
 const mockRunAiActionById = vi.hoisted(() => vi.fn(() => true));
 
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn().mockImplementation((cmd: string) => {
+    if (cmd === "check_file_exists") return Promise.resolve(true);
+    return Promise.resolve("data:image/png;base64,fallback");
+  }),
+  convertFileSrc: (path: string) => path,
+}));
+
 vi.mock("../components/AiActions", async () => {
   const ReactModule = await import("react");
   const icon = ({ className }: { className?: string }) => <span className={className}>AI</span>;
@@ -131,14 +139,22 @@ describe("ContentItemBody tooltip tags", () => {
         <div data-content-id="1">
           <BaseContentItemBody
             content={createContent({
-              content_type: "image",
-              image_path: "/path/to/img.jpg",
+              content_type: "file",
+              file_path: "/path/to/img.jpg",
               note_text: "Image note",
               tags: ["photo", "2024"],
             })}
             {...commonBodyProps()}
           />
         </div>,
+      );
+
+      // Wait for FilePreviewRouter to finish loading
+      await waitFor(
+        () => {
+          expect(screen.queryByRole("img")).toBeInTheDocument();
+        },
+        { timeout: 2000 },
       );
 
       triggerTooltip(container);
@@ -582,19 +598,27 @@ describe("ContentItemBody tooltip tags", () => {
   // ========================================================================
 
   describe("regression: non-URL content types still show note_text in tooltip", () => {
-    it("image content shows note_text in tooltip (not image_path)", async () => {
+    it("file content shows note_text in tooltip (not file_path)", async () => {
       const { container } = render(
         <div data-content-id="1">
           <BaseContentItemBody
             content={createContent({
-              content_type: "image",
-              image_path: "/path/to/image.jpg",
+              content_type: "file",
+              file_path: "/path/to/image.jpg",
               note_text: "Photo of sunset",
               tags: ["photo"],
             })}
             {...commonBodyProps()}
           />
         </div>,
+      );
+
+      // Wait for FilePreviewRouter to finish loading
+      await waitFor(
+        () => {
+          expect(screen.queryByRole("img")).toBeInTheDocument();
+        },
+        { timeout: 2000 },
       );
 
       triggerTooltip(container);
@@ -609,18 +633,26 @@ describe("ContentItemBody tooltip tags", () => {
       );
     });
 
-    it("video content shows note_text in tooltip (not empty string)", async () => {
+    it("file content shows note_text in tooltip (not empty string)", async () => {
       const { container } = render(
         <div data-content-id="1">
           <BaseContentItemBody
             content={createContent({
-              content_type: "video",
-              video_path: "/path/to/video.mp4",
+              content_type: "file",
+              file_path: "/path/to/video.mp4",
               note_text: "My vacation video",
             })}
             {...commonBodyProps()}
           />
         </div>,
+      );
+
+      // Wait for FilePreviewRouter to finish loading (video renders <video>, not <img>)
+      await waitFor(
+        () => {
+          expect(screen.queryByRole("button", { name: "Click to preview file" })).toBeInTheDocument();
+        },
+        { timeout: 2000 },
       );
 
       triggerTooltip(container);
@@ -634,18 +666,26 @@ describe("ContentItemBody tooltip tags", () => {
       );
     });
 
-    it("audio content shows note_text in tooltip (not empty string)", async () => {
+    it("file content shows note_text in tooltip (audio file)", async () => {
       const { container } = render(
         <div data-content-id="1">
           <BaseContentItemBody
             content={createContent({
-              content_type: "audio",
-              audio_path: "/path/to/audio.mp3",
+              content_type: "file",
+              file_path: "/path/to/audio.mp3",
               note_text: "Podcast episode 5",
             })}
             {...commonBodyProps()}
           />
         </div>,
+      );
+
+      // Wait for FilePreviewRouter to finish loading
+      await waitFor(
+        () => {
+          expect(screen.queryByRole("button", { name: "Click to preview file" })).toBeInTheDocument();
+        },
+        { timeout: 2000 },
       );
 
       triggerTooltip(container);

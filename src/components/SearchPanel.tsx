@@ -41,9 +41,8 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({ rightSlot }) => {
   const contentTypeOptions = useMemo<Array<{ value: SearchContentType; label: string }>>(
     () => [
       { value: CONTENT_TYPE.TEXT, label: t("search.text") },
-      { value: CONTENT_TYPE.IMAGE, label: t("search.image") },
-      { value: CONTENT_TYPE.VIDEO, label: t("search.video") },
-      { value: CONTENT_TYPE.AUDIO, label: t("search.audio") },
+      { value: CONTENT_TYPE.URL, label: t("search.url") },
+      { value: CONTENT_TYPE.FILE, label: t("search.file") },
     ],
     [t],
   );

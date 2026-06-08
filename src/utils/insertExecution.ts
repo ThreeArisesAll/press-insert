@@ -95,24 +95,14 @@ export function buildOrderedContentInsertPayload(
     if (isMediaContent(content)) {
       flushPendingTextParts(pendingTextParts, parts, previewParts, templateTextParts, autoAppendSpace);
 
-      if (content.content_type === CONTENT_TYPE.IMAGE) {
-        const imagePath = content.image_path?.trim();
-        if (imagePath) {
-          parts.push({ kind: "image", imagePath });
-          previewParts.push(MEDIA_PLACEHOLDERS.IMAGE);
+      if (content.content_type === CONTENT_TYPE.FILE) {
+        const filePath = content.file_path?.trim();
+        if (filePath) {
+          parts.push({ kind: "file", filePath });
+          previewParts.push(MEDIA_PLACEHOLDERS.FILE);
         }
-      } else if (content.content_type === CONTENT_TYPE.VIDEO) {
-        const videoPath = content.video_path?.trim();
-        if (videoPath) {
-          parts.push({ kind: "video", videoPath });
-          previewParts.push(MEDIA_PLACEHOLDERS.VIDEO);
-        }
-      } else if (content.content_type === CONTENT_TYPE.AUDIO) {
-        const audioPath = content.audio_path?.trim();
-        if (audioPath) {
-          parts.push({ kind: "audio", audioPath });
-          previewParts.push(MEDIA_PLACEHOLDERS.AUDIO);
-        }
+      } else if (content.content_type === CONTENT_TYPE.URL) {
+        // URL content is handled via text_value path
       }
 
       continue;

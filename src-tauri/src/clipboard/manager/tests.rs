@@ -102,7 +102,7 @@ fn choose_content_skips_whitespace_only_text() {
         Some(vec![1, 2, 3]),
     );
     // Whitespace-only text should NOT be preferred over an available image
-    assert!(matches!(result, Some(ClipboardContent::Image(_))));
+    assert!(matches!(result, Some(ClipboardContent::BinaryFile { .. })));
 }
 
 #[test]
@@ -111,7 +111,7 @@ fn choose_content_returns_image_when_no_text() {
         None,
         Some(vec![0x89, 0x50, 0x4E, 0x47]),
     );
-    assert!(matches!(result, Some(ClipboardContent::Image(_))));
+    assert!(matches!(result, Some(ClipboardContent::BinaryFile { .. })));
 }
 
 #[test]

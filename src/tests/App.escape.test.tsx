@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo } from "react";
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as tauriApi from "../api";
-import {asLibraryId, asContentId, Content} from "../types";
+import { asLibraryId, asContentId, Content } from "../types";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useContentUiStore } from "../store/useContentStore";
 import { useModalStore } from "../store/useModalStore";
@@ -450,7 +450,8 @@ function MockAppShell() {
         onToggleSoundEnabled={() => {}}
         onUserGuideClick={() => {}}
         onLicenseClick={openLicenseManager}
-        onOpenSettings={openSettingsCenter} />
+        onOpenSettings={openSettingsCenter}
+      />
       <LibraryList
         libraries={libraryListData}
         selectedLibraryId={selectedLibraryId?.toString() ?? ""}
@@ -473,7 +474,8 @@ function MockAppShell() {
             showContentItemTooltip={false}
             aiEngineConfig={aiEngineConfig}
             sortMode={searchResultsSortMode}
-            onSelectResult={() => {}} />
+            onSelectResult={() => {}}
+          />
         )}
       </div>
       <CreateContentButton isVisible={selectedLibraryId !== null} onCreateContent={openCreateContentModal} />
@@ -503,7 +505,8 @@ function MockAppShell() {
           isPro={false}
           aiEngineConfig={aiEngineConfig}
           onAiEngineConfigChange={() => {}}
-          onValidateAiProvider={() => Promise.resolve({ ok: true, latency_ms: null, error: null })} />
+          onValidateAiProvider={() => Promise.resolve({ ok: true, latency_ms: null, error: null })}
+        />
       )}
       {isLicenseManagerOpen && <LicenseManager onClose={closeLicenseManager} />}
     </div>
@@ -562,10 +565,7 @@ describe("App Escape handling", () => {
     localStorage.removeItem("press-insert-welcome-seen");
 
     act(() => {
-      useModalStore.setState({
-        openModals: new Map(),
-        externalDialogOpenCount: 0,
-      });
+      useModalStore.setState({ openModals: new Map(), externalDialogOpenCount: 0 });
       useUiPreferencesStore.setState({ theme: "light", windowBehavior: "always-on-top", autoAppendComboSpace: true });
       useLibraryStore.setState({ libraries: [], selectedLibraryId: null });
       useInputModeStore.setState({ inputMode: "normal", inputBuffer: "" });
@@ -771,7 +771,9 @@ describe("App Escape handling", () => {
   it("keeps floating Create Content button above content-list overlays via isolated stacking context", () => {
     act(() => {
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
+        libraries: [
+          createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
+        ],
         selectedLibraryId: asLibraryId(1),
       });
     });
@@ -797,9 +799,7 @@ describe("App Escape handling", () => {
       library_id: asLibraryId(2),
       content_type: "text",
       text_value: "Search hit",
-      image_path: null,
-      video_path: null,
-      audio_path: null,
+      file_path: null,
       note_text: null,
       tags: [],
       is_starred: false,
@@ -857,9 +857,6 @@ describe("App Escape handling", () => {
       library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Current search result",
-      image_path: null,
-      video_path: null,
-      audio_path: null,
       note_text: null,
       tags: [],
       is_starred: false,
@@ -888,7 +885,9 @@ describe("App Escape handling", () => {
 
     act(() => {
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
+        libraries: [
+          createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
+        ],
         selectedLibraryId: asLibraryId(1),
       });
       useContentDataStore.setState({ selectedContentId: null });
@@ -912,9 +911,6 @@ describe("App Escape handling", () => {
       library_id: asLibraryId(2),
       content_type: "text",
       text_value: "Global search result",
-      image_path: null,
-      video_path: null,
-      audio_path: null,
       note_text: null,
       tags: [],
       is_starred: false,
@@ -970,9 +966,6 @@ describe("App Escape handling", () => {
       library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Result A",
-      image_path: null,
-      video_path: null,
-      audio_path: null,
       note_text: null,
       tags: [],
       is_starred: false,
@@ -986,9 +979,6 @@ describe("App Escape handling", () => {
       library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Result B",
-      image_path: null,
-      video_path: null,
-      audio_path: null,
       note_text: null,
       tags: [],
       is_starred: false,
@@ -1017,7 +1007,9 @@ describe("App Escape handling", () => {
 
     act(() => {
       useLibraryStore.setState({
-        libraries: [createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 })],
+        libraries: [
+          createLibrary({ id: asLibraryId(1), name: "Library 1", position: 0, created_at: 1, updated_at: 1 }),
+        ],
         selectedLibraryId: asLibraryId(1),
       });
       useUiPreferencesStore.setState({ contentSortMode: "rapid-id", contentSortDirection: "asc" });

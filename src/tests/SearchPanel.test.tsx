@@ -8,9 +8,7 @@ import type { SearchContentType, SearchScope } from "../utils/contentSearch";
 // Mock stores — SearchPanel reads these to feed useContentSearch options
 // ---------------------------------------------------------------------------
 vi.mock("../store/useContentDataStore", () => ({
-  useContentDataStore: vi.fn((selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ contents: [] }),
-  ),
+  useContentDataStore: vi.fn((selector: (state: Record<string, unknown>) => unknown) => selector({ contents: [] })),
 }));
 
 vi.mock("../store/useLibraryStore", () => ({
@@ -19,9 +17,7 @@ vi.mock("../store/useLibraryStore", () => ({
   ),
 }));
 
-vi.mock("../store/libraryViewData", () => ({
-  useAppLibraryViewData: vi.fn(() => ({ currentContents: [] })),
-}));
+vi.mock("../store/libraryViewData", () => ({ useAppLibraryViewData: vi.fn(() => ({ currentContents: [] })) }));
 
 // ---------------------------------------------------------------------------
 // Mock useContentSearch — returns configurable state for each test
@@ -56,9 +52,7 @@ function hookDefaults() {
   };
 }
 
-vi.mock("../hooks/useContentSearch", () => ({
-  useContentSearch: vi.fn(() => hookDefaults()),
-}));
+vi.mock("../hooks/useContentSearch", () => ({ useContentSearch: vi.fn(() => hookDefaults()) }));
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -227,12 +221,7 @@ describe("SearchPanel", () => {
   });
 
   it("shows reset button when only scope is global and search is inactive", () => {
-    renderSearchPanel({
-      searchScope: "global",
-      isSearchActive: false,
-      searchContentTypes: [],
-      selectedSearchTags: [],
-    });
+    renderSearchPanel({ searchScope: "global", isSearchActive: false, searchContentTypes: [], selectedSearchTags: [] });
 
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
@@ -367,20 +356,22 @@ describe("SearchPanel", () => {
     expect(panel).toHaveClass("bg-surface-variant");
   });
 
-  it("supports selecting multiple content types", () => {
-    renderSearchPanel({ searchContentTypes: ["image"] });
+  it("supports selecting multiple content types", async () => {
+    renderSearchPanel({ searchContentTypes: ["file"] });
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
-    fireEvent.click(screen.getByRole("button", { name: "Video" }));
+    const urlButton = await screen.findByRole("button", { name: "URL" }, { timeout: 3000 });
+    fireEvent.click(urlButton);
 
-    expect(setSearchContentTypes).toHaveBeenCalledWith(["image", "video"]);
+    expect(setSearchContentTypes).toHaveBeenCalledWith(["file", "url"]);
   });
 
-  it("clears type filter when toggling off the last selected content type", () => {
-    renderSearchPanel({ searchContentTypes: ["image"] });
+  it("clears type filter when toggling off the last selected content type", async () => {
+    renderSearchPanel({ searchContentTypes: ["file"] });
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle filters" }));
-    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    const fileButton = await screen.findByRole("button", { name: "File" }, { timeout: 3000 });
+    fireEvent.click(fileButton);
 
     expect(setSearchContentTypes).toHaveBeenCalledWith([]);
   });

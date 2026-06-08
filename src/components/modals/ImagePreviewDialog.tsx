@@ -21,7 +21,7 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
   closeAriaLabel: closeAriaLabelProp,
 }) => {
   const { t } = useI18n();
-  const title = titleProp ?? t("previewDialog.imageTitle");
+  const title = titleProp ?? t("previewDialog.fileTitle");
   const alt = altProp ?? t("previewDialog.imageLabel");
   const closeAriaLabel = closeAriaLabelProp ?? t("previewDialog.closePreview");
 
@@ -61,7 +61,7 @@ export const ImagePreviewDialog: React.FC<ImagePreviewDialogProps> = ({
           }}
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
-          <Dialog.Description className="sr-only">{t("previewDialog.imageDesc")}</Dialog.Description>
+          <Dialog.Description className="sr-only">{t("previewDialog.fileDesc")}</Dialog.Description>
 
           <Dialog.Close asChild>
             <button

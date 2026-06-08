@@ -15,8 +15,8 @@ use super::core::{
 /// Build an [`InsertPart`] from a database `Content` row.
 ///
 /// Text-like types (Text, Url) go through template rendering and become
-/// [`InsertPart::Text`]. File-based types (Image, Video, Audio) map to
-/// their respective path variants. Unsupported types produce an error.
+/// [`InsertPart::Text`]. File-based types (File) map to
+/// [`InsertPart::FilePath`]. Unsupported types produce an error.
 pub(crate) fn prepare_insert_part_from_content(
     content: &Content,
     template_values: &HashMap<String, String>,
@@ -34,33 +34,17 @@ pub(crate) fn prepare_insert_part_from_content(
         return Ok(InsertPart::Text(rendered));
     }
 
-    // File-based types: use media_column_name metadata for dispatch
+    // File-based types: use file_path
     match content.content_type {
-        ContentType::Image => content
-            .image_path
+        ContentType::File => content
+            .file_path
             .clone()
-            .map(InsertPart::ImagePath)
-            .ok_or_else(|| "Content has no image path".to_string()),
-        ContentType::Video => content
-            .video_path
-            .clone()
-            .map(InsertPart::VideoPath)
-            .ok_or_else(|| "Content has no video path".to_string()),
-        ContentType::Audio => content
-            .audio_path
-            .clone()
-            .map(InsertPart::AudioPath)
-            .ok_or_else(|| "Content has no audio path".to_string()),
-        // New/custom types: insert the file path as text (e.g., Pdf)
+            .map(InsertPart::FilePath)
+            .ok_or_else(|| "Content has no file path".to_string()),
         _ => {
-            let col = content
-                .content_type
-                .media_column_name()
-                .unwrap_or("file_path");
             Err(format!(
-                "Insert not yet implemented for content type '{}' (column: {})",
+                "Insert not yet implemented for content type '{}'",
                 content.content_type.as_str(),
-                col
             ))
         }
     }
@@ -70,13 +54,12 @@ pub(crate) fn prepare_insert_part_from_content(
 pub(crate) fn parse_combo_media_part(
     path: Option<String>,
     missing_message: &str,
-    make_part: fn(String) -> InsertPart,
 ) -> Result<Option<InsertPart>, String> {
     let path = path.ok_or_else(|| missing_message.to_string())?;
     if path.trim().is_empty() {
         return Ok(None);
     }
-    Ok(Some(make_part(path)))
+    Ok(Some(InsertPart::FilePath(path)))
 }
 
 /// Build an [`InsertPart`] from a single combo-input payload.
@@ -96,20 +79,9 @@ pub(crate) fn prepare_insert_part_from_combo_input(
                 Ok(Some(InsertPart::Text(rendered_text)))
             }
         }
-        "image" => parse_combo_media_part(
-            part.image_path,
-            "Image combo part is missing imagePath payload",
-            InsertPart::ImagePath,
-        ),
-        "video" => parse_combo_media_part(
-            part.video_path,
-            "Video combo part is missing videoPath payload",
-            InsertPart::VideoPath,
-        ),
-        "audio" => parse_combo_media_part(
-            part.audio_path,
-            "Audio combo part is missing audioPath payload",
-            InsertPart::AudioPath,
+        "file" | "image" | "video" | "audio" => parse_combo_media_part(
+            part.file_path,
+            &format!("{} combo part is missing filePath payload", part.kind),
         ),
         _ => Err(format!("Unsupported combo part kind: {}", part.kind)),
     }
@@ -178,9 +150,7 @@ pub(crate) fn format_insert_sequence_part_error(
 /// missing file).
 pub(crate) fn detect_skippable_media_payload_error(part: &InsertPart) -> Option<String> {
     match part {
-        InsertPart::ImagePath(path) => detect_skippable_file_media_error("Image", path),
-        InsertPart::VideoPath(path) => detect_skippable_file_media_error("Video", path),
-        InsertPart::AudioPath(path) => detect_skippable_file_media_error("Audio", path),
+        InsertPart::FilePath(path) => detect_skippable_file_media_error("File", path),
         InsertPart::Text(_) => None,
     }
 }
@@ -220,13 +190,12 @@ mod tests {
     fn parse_combo_media_part_with_valid_path() {
         let result = parse_combo_media_part(
             Some("/tmp/image.png".to_string()),
-            "Image combo part is missing imagePath payload",
-            InsertPart::ImagePath,
+            "File combo part is missing filePath payload",
         )
         .expect("parse should succeed");
         assert_eq!(
             result,
-            Some(InsertPart::ImagePath("/tmp/image.png".to_string()))
+            Some(InsertPart::FilePath("/tmp/image.png".to_string()))
         );
     }
 
@@ -234,8 +203,7 @@ mod tests {
     fn parse_combo_media_part_filters_blank_path() {
         let result = parse_combo_media_part(
             Some("   ".to_string()),
-            "Image combo part is missing imagePath payload",
-            InsertPart::ImagePath,
+            "File combo part is missing filePath payload",
         )
         .expect("parse should succeed");
         assert_eq!(result, None);
@@ -245,11 +213,10 @@ mod tests {
     fn parse_combo_media_part_rejects_missing_path() {
         let error = parse_combo_media_part(
             None,
-            "Image combo part is missing imagePath payload",
-            InsertPart::ImagePath,
+            "File combo part is missing filePath payload",
         )
         .expect_err("missing path should fail");
-        assert!(error.contains("missing imagePath payload"));
+        assert!(error.contains("missing filePath payload"));
     }
 
     // --- detect_skippable_file_media_error ---
@@ -257,20 +224,16 @@ mod tests {
     #[test]
     fn detect_skippable_file_media_error_empty_path() {
         assert_eq!(
-            detect_skippable_file_media_error("Image", ""),
-            Some("Image path is empty".to_string())
-        );
-        assert_eq!(
-            detect_skippable_file_media_error("Video", "   "),
-            Some("Video path is empty".to_string())
+            detect_skippable_file_media_error("File", ""),
+            Some("File path is empty".to_string())
         );
     }
 
     #[test]
     fn detect_skippable_file_media_error_nonexistent_file() {
-        let result = detect_skippable_file_media_error("Audio", "/nonexistent/file.mp3");
+        let result = detect_skippable_file_media_error("File", "/nonexistent/file.mp3");
         assert!(result.is_some());
-        assert!(result.unwrap().contains("Audio file not found"));
+        assert!(result.unwrap().contains("File file not found"));
     }
 
     #[test]
@@ -282,7 +245,7 @@ mod tests {
         let path = temp.path().to_string_lossy().to_string();
         let _ = fs::write(temp.path(), b"test");
 
-        let result = detect_skippable_file_media_error("Image", &path);
+        let result = detect_skippable_file_media_error("File", &path);
         #[cfg(not(windows))]
         assert_eq!(result, None, "existing file should not be skippable");
         #[cfg(windows)]
@@ -300,9 +263,6 @@ mod tests {
             library_id: 1,
             content_type: ContentType::Url,
             text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             tags: vec![],
             is_starred: false,
@@ -331,9 +291,6 @@ mod tests {
             library_id: 1,
             content_type: ContentType::Url,
             text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             tags: vec![],
             is_starred: false,
@@ -363,9 +320,6 @@ mod tests {
             library_id: 1,
             content_type: ContentType::Url,
             text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             tags: vec![],
             is_starred: false,
@@ -390,16 +344,12 @@ mod tests {
             InsertPartInput {
                 kind: "text".to_string(),
                 text: Some("hello".to_string()),
-                image_path: None,
-                video_path: None,
-                audio_path: None,
+                file_path: None,
             },
             InsertPartInput {
-                kind: "image".to_string(),
+                kind: "file".to_string(),
                 text: None,
-                image_path: Some("/tmp/img.png".to_string()),
-                video_path: None,
-                audio_path: None,
+                file_path: Some("/tmp/img.png".to_string()),
             },
         ];
         let template_values = HashMap::new();
@@ -410,7 +360,7 @@ mod tests {
         assert_eq!(result[0], InsertPart::Text("hello".to_string()));
         assert_eq!(
             result[1],
-            InsertPart::ImagePath("/tmp/img.png".to_string())
+            InsertPart::FilePath("/tmp/img.png".to_string())
         );
     }
 

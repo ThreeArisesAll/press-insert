@@ -10,9 +10,8 @@ export type SortDirection = "asc" | "desc";
 
 const CONTENT_TYPE_ORDER: Record<string, number> = {
   [CONTENT_TYPE.TEXT]: 0,
-  [CONTENT_TYPE.IMAGE]: 1,
-  [CONTENT_TYPE.VIDEO]: 2,
-  [CONTENT_TYPE.AUDIO]: 3,
+  [CONTENT_TYPE.URL]: 1,
+  [CONTENT_TYPE.FILE]: 2,
 };
 
 // ============================================================

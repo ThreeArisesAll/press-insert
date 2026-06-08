@@ -151,9 +151,7 @@ pub async fn detect_import_json_format(
         version: normalized.version,
         library_count: stats.library_count,
         content_count: stats.content_count,
-        image_count: stats.image_count,
-        video_count: stats.video_count,
-        audio_count: stats.audio_count,
+        file_count: stats.file_count,
         message: "Import format is supported".to_string(),
     })
 }

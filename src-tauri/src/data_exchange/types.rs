@@ -4,20 +4,15 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy)]
 pub(super) struct DbContentRowRefs<'a> {
     pub text_value: Option<&'a str>,
-    pub image_path: Option<&'a str>,
-    pub video_path: Option<&'a str>,
-    pub audio_path: Option<&'a str>,
+    pub file_path: Option<&'a str>,
     pub note_text: Option<&'a str>,
     pub tags_json: Option<&'a str>,
     pub url_value: Option<&'a str>,
-    pub file_path: Option<&'a str>,
 }
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct ContentMediaPaths {
-    pub image_path: Option<String>,
-    pub video_path: Option<String>,
-    pub audio_path: Option<String>,
+    pub file_path: Option<String>,
     pub thumbnail_path: Option<String>,
 }
 
@@ -76,12 +71,8 @@ pub struct ExportCustomLibrariesJsonResult {
     pub file_name: String,
     pub library_count: usize,
     pub content_count: usize,
-    pub image_count: usize,
-    pub video_count: usize,
-    pub audio_count: usize,
-    pub skipped_image_count: usize,
-    pub skipped_video_count: usize,
-    pub skipped_audio_count: usize,
+    pub file_count: usize,
+    pub skipped_file_count: usize,
     pub warnings: Vec<String>,
 }
 
@@ -99,12 +90,8 @@ pub struct ExportCustomLibrariesToFileResult {
     pub used_fallback: bool,
     pub library_count: usize,
     pub content_count: usize,
-    pub image_count: usize,
-    pub video_count: usize,
-    pub audio_count: usize,
-    pub skipped_image_count: usize,
-    pub skipped_video_count: usize,
-    pub skipped_audio_count: usize,
+    pub file_count: usize,
+    pub skipped_file_count: usize,
     pub warnings: Vec<String>,
 }
 
@@ -125,9 +112,7 @@ pub struct DetectImportJsonFormatResult {
     pub version: Option<u32>,
     pub library_count: usize,
     pub content_count: usize,
-    pub image_count: usize,
-    pub video_count: usize,
-    pub audio_count: usize,
+    pub file_count: usize,
     pub message: String,
 }
 
@@ -187,11 +172,7 @@ pub(super) struct ExportContent {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note_text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub image: Option<ExportImage>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub video: Option<ExportImage>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub audio: Option<ExportImage>,
+    pub file: Option<ExportImage>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
     pub is_starred: bool,
@@ -304,9 +285,7 @@ pub(super) struct NormalizedContent {
     pub url_value: Option<String>,
     pub note_text: Option<String>,
     pub tags: Vec<String>,
-    pub image: Option<NormalizedImage>,
-    pub video: Option<NormalizedImage>,
-    pub audio: Option<NormalizedImage>,
+    pub file: Option<NormalizedImage>,
     pub file_path: Option<String>,
     pub thumbnail_path: Option<String>,
     pub is_starred: bool,
@@ -327,9 +306,7 @@ pub(super) struct NormalizedImage {
 pub(super) struct PayloadStats {
     pub library_count: usize,
     pub content_count: usize,
-    pub image_count: usize,
-    pub video_count: usize,
-    pub audio_count: usize,
+    pub file_count: usize,
 }
 
 #[derive(Debug, Clone, Default)]

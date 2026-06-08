@@ -58,50 +58,14 @@ fn resolve_content_media_paths(
     let image_dir =
         || import_image_dir.ok_or_else(|| "Import image directory is unavailable".to_string());
 
-    let image_path = if content.content_type == ContentType::Image {
-        let image = content
-            .image
+    let file_path = if content.content_type == ContentType::File {
+        let file = content
+            .file
             .as_ref()
-            .ok_or_else(|| "Image payload missing for import content".to_string())?;
+            .ok_or_else(|| "File payload missing for import content".to_string())?;
         Some(resolve_media_path_for_type(
-            image,
-            existing_paths.and_then(|p| p.image_path.as_deref()),
-            image_dir()?,
-            hash_cache,
-            image_path_cache,
-            written_files,
-            stale_candidates,
-        )?)
-    } else {
-        None
-    };
-
-    let video_path = if content.content_type == ContentType::Video {
-        let video = content
-            .video
-            .as_ref()
-            .ok_or_else(|| "Video payload missing for import content".to_string())?;
-        Some(resolve_media_path_for_type(
-            video,
-            existing_paths.and_then(|p| p.video_path.as_deref()),
-            image_dir()?,
-            hash_cache,
-            image_path_cache,
-            written_files,
-            stale_candidates,
-        )?)
-    } else {
-        None
-    };
-
-    let audio_path = if content.content_type == ContentType::Audio {
-        let audio = content
-            .audio
-            .as_ref()
-            .ok_or_else(|| "Audio payload missing for import content".to_string())?;
-        Some(resolve_media_path_for_type(
-            audio,
-            existing_paths.and_then(|p| p.audio_path.as_deref()),
+            file,
+            existing_paths.and_then(|p| p.file_path.as_deref()),
             image_dir()?,
             hash_cache,
             image_path_cache,
@@ -124,9 +88,7 @@ fn resolve_content_media_paths(
     };
 
     Ok(ContentMediaPaths {
-        image_path,
-        video_path,
-        audio_path,
+        file_path,
         thumbnail_path,
     })
 }
@@ -148,9 +110,7 @@ pub(in crate::data_exchange) fn run_import(
     let mut image_path_cache: HashMap<String, String> = HashMap::new();
     let mut file_hash_cache = FileHashCache::default();
     let mut stale_image_candidates: HashSet<String> = HashSet::new();
-    let import_image_dir = if stats.image_count > 0
-        || stats.video_count > 0
-        || stats.audio_count > 0
+    let import_image_dir = if stats.file_count > 0
         || stats.content_count > 0
     {
         Some(ensure_import_image_dir(app_handle)?)
@@ -163,7 +123,7 @@ pub(in crate::data_exchange) fn run_import(
 
     let import_result: Result<(), String> = (|| {
         if matches!(mode, ImportMode::Overwrite) {
-            stale_image_candidates.extend(collect_custom_library_image_paths(&tx)?);
+            stale_image_candidates.extend(collect_custom_library_file_paths(&tx)?);
             tx.execute(
                 "DELETE FROM contents WHERE library_id IN (
                     SELECT id FROM libraries WHERE library_type = 'custom'
@@ -327,18 +287,8 @@ pub(in crate::data_exchange) fn run_import(
                                 } else {
                                     None
                                 },
-                                if content.content_type == ContentType::Image {
-                                    media_paths.image_path
-                                } else {
-                                    None
-                                },
-                                if content.content_type == ContentType::Video {
-                                    media_paths.video_path
-                                } else {
-                                    None
-                                },
-                                if content.content_type == ContentType::Audio {
-                                    media_paths.audio_path
+                                if content.content_type == ContentType::File {
+                                    media_paths.file_path
                                 } else {
                                     None
                                 },

@@ -54,7 +54,10 @@ pub(crate) fn start_platform_monitoring(
 
             // Check for GIF before arboard (which decodes images)
             if let Some(gif_data) = check_macos_for_gif() {
-                let content = ClipboardContent::AnimatedGif(gif_data);
+                let content = ClipboardContent::BinaryFile {
+                    data: gif_data,
+                    extension: "gif".to_string(),
+                };
                 let content_hash = content.hash_content();
                 observed_change =
                     super::core::ClipboardManager::save_if_content_changed(&last_hash, content_hash, || {
@@ -181,34 +184,36 @@ pub(crate) fn read_macos_pasteboard_file_content() -> Option<ClipboardContent> {
 
         // Preserve animated GIF
         if ext == "gif" && has_gif_signature(&bytes) {
-            return Some(ClipboardContent::AnimatedGif(bytes));
-        }
-
-        // Image files
-        if file_utils::is_supported_image_extension(Some(&ext)) {
-            if bytes.starts_with(PNG_MAGIC) {
-                return Some(ClipboardContent::Image(bytes));
-            }
-            // Try to decode and convert to PNG
-            if let Ok(image_data) = ::image::load_from_memory(&bytes) {
-                if let Ok(png_bytes) = image::dynamic_image_to_png_bytes(&image_data) {
-                    return Some(ClipboardContent::Image(png_bytes));
-                }
-            }
-            return None;
-        }
-
-        // Video files
-        if file_utils::is_supported_video_extension(Some(&ext)) {
-            return Some(ClipboardContent::VideoFile {
+            return Some(ClipboardContent::BinaryFile {
                 data: bytes,
-                extension: ext,
+                extension: "gif".to_string(),
             });
         }
 
-        // Audio files
-        if file_utils::is_supported_audio_extension(Some(&ext)) {
-            return Some(ClipboardContent::AudioFile {
+        // Known media files (image, video, audio)
+        if file_utils::is_known_media_extension(Some(&ext)) {
+            // Image files - try to convert to PNG
+            if matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "tif" | "tiff") {
+                if bytes.starts_with(PNG_MAGIC) {
+                    return Some(ClipboardContent::BinaryFile {
+                        data: bytes,
+                        extension: ext,
+                    });
+                }
+                // Try to decode and convert to PNG
+                if let Ok(image_data) = ::image::load_from_memory(&bytes) {
+                    if let Ok(png_bytes) = image::dynamic_image_to_png_bytes(&image_data) {
+                        return Some(ClipboardContent::BinaryFile {
+                            data: png_bytes,
+                            extension: "png".to_string(),
+                        });
+                    }
+                }
+                return None;
+            }
+
+            // Video and audio files
+            return Some(ClipboardContent::BinaryFile {
                 data: bytes,
                 extension: ext,
             });
@@ -258,7 +263,10 @@ fn read_macos_tiff_clipboard_content() -> Option<ClipboardContent> {
             .or_else(|_| ::image::load_from_memory(&bytes))
             .ok()?;
         let png_bytes = image::dynamic_image_to_png_bytes(&decoded).ok()?;
-        Some(ClipboardContent::Image(png_bytes))
+        Some(ClipboardContent::BinaryFile {
+            data: png_bytes,
+            extension: "png".to_string(),
+        })
     }
 }
 
@@ -292,12 +300,18 @@ fn read_macos_png_clipboard_content() -> Option<ClipboardContent> {
 
         let bytes = std::slice::from_raw_parts(bytes_ptr, length).to_vec();
         if bytes.starts_with(PNG_MAGIC) {
-            return Some(ClipboardContent::Image(bytes));
+            return Some(ClipboardContent::BinaryFile {
+                data: bytes,
+                extension: "png".to_string(),
+            });
         }
 
         let decoded = ::image::load_from_memory(&bytes).ok()?;
         let png_bytes = image::dynamic_image_to_png_bytes(&decoded).ok()?;
-        Some(ClipboardContent::Image(png_bytes))
+        Some(ClipboardContent::BinaryFile {
+            data: png_bytes,
+            extension: "png".to_string(),
+        })
     }
 }
 

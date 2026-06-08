@@ -197,7 +197,13 @@ mod tests {
             Some(vec![4, 5, 6]),
         );
 
-        assert_eq!(content, Some(ClipboardContent::Image(vec![4, 5, 6])));
+        assert_eq!(
+            content,
+            Some(ClipboardContent::BinaryFile {
+                data: vec![4, 5, 6],
+                extension: "png".to_string(),
+            })
+        );
     }
 
     #[test]
@@ -439,7 +445,10 @@ mod tests {
     #[test]
     fn clipboard_content_hash_differs_for_different_types() {
         let text = ClipboardContent::Text("hello".to_string());
-        let image = ClipboardContent::Image(vec![1, 2, 3]);
+        let image = ClipboardContent::BinaryFile {
+            data: vec![1, 2, 3],
+            extension: "png".to_string(),
+        };
         assert_ne!(text.hash_content(), image.hash_content());
     }
 
@@ -460,18 +469,24 @@ mod tests {
     #[test]
     fn clipboard_content_hash_same_for_identical_image_data() {
         let data = vec![1, 2, 3, 4, 5];
-        let a = ClipboardContent::Image(data.clone());
-        let b = ClipboardContent::Image(data);
+        let a = ClipboardContent::BinaryFile {
+            data: data.clone(),
+            extension: "png".to_string(),
+        };
+        let b = ClipboardContent::BinaryFile {
+            data,
+            extension: "png".to_string(),
+        };
         assert_eq!(a.hash_content(), b.hash_content());
     }
 
     #[test]
     fn clipboard_content_hash_includes_extension_for_video() {
-        let a = ClipboardContent::VideoFile {
+        let a = ClipboardContent::BinaryFile {
             data: vec![1, 2, 3],
             extension: "mp4".to_string(),
         };
-        let b = ClipboardContent::VideoFile {
+        let b = ClipboardContent::BinaryFile {
             data: vec![1, 2, 3],
             extension: "mov".to_string(),
         };
@@ -480,11 +495,11 @@ mod tests {
 
     #[test]
     fn clipboard_content_hash_includes_extension_for_audio() {
-        let a = ClipboardContent::AudioFile {
+        let a = ClipboardContent::BinaryFile {
             data: vec![1, 2, 3],
             extension: "mp3".to_string(),
         };
-        let b = ClipboardContent::AudioFile {
+        let b = ClipboardContent::BinaryFile {
             data: vec![1, 2, 3],
             extension: "wav".to_string(),
         };
@@ -494,8 +509,14 @@ mod tests {
     #[test]
     fn clipboard_content_hash_same_for_identical_gif() {
         let data = b"GIF89a-test-data".to_vec();
-        let a = ClipboardContent::AnimatedGif(data.clone());
-        let b = ClipboardContent::AnimatedGif(data);
+        let a = ClipboardContent::BinaryFile {
+            data: data.clone(),
+            extension: "gif".to_string(),
+        };
+        let b = ClipboardContent::BinaryFile {
+            data,
+            extension: "gif".to_string(),
+        };
         assert_eq!(a.hash_content(), b.hash_content());
     }
 
@@ -509,7 +530,10 @@ mod tests {
     #[test]
     fn clipboard_content_hash_variants_are_distinct_for_different_types() {
         let text = ClipboardContent::Text("hello".to_string());
-        let image = ClipboardContent::Image(b"hello".to_vec());
+        let image = ClipboardContent::BinaryFile {
+            data: b"hello".to_vec(),
+            extension: "png".to_string(),
+        };
         assert_ne!(text.hash_content(), image.hash_content());
 
         let url = ClipboardContent::Url("hello".to_string());

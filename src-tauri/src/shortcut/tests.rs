@@ -1,7 +1,5 @@
 #[cfg(windows)]
-use super::clipboard_ops::{
-    copy_file_path_to_file_list_clipboard_windows, copy_image_to_clipboard_with_mode,
-};
+use super::clipboard_ops::copy_file_path_to_file_list_clipboard_windows;
 use super::clipboard_ops::{is_clipboard_ready_for_content, preferred_clipboard_write_mode};
 use super::foreground::update_previous_window_from_observed;
 #[cfg(not(windows))]
@@ -61,20 +59,15 @@ fn retry_clipboard_result<T>(
 fn make_content(
     content_type: ContentType,
     text_value: Option<&str>,
-    image_path: Option<&str>,
-    video_path: Option<&str>,
-    audio_path: Option<&str>,
+    file_path: Option<&str>,
 ) -> Content {
     Content {
-        file_path: None,
+        file_path: file_path.map(|v| v.to_string()),
         id: 1,
         rapid_id: 1,
         library_id: 1,
         content_type,
         text_value: text_value.map(|v| v.to_string()),
-        image_path: image_path.map(|v| v.to_string()),
-        video_path: video_path.map(|v| v.to_string()),
-        audio_path: audio_path.map(|v| v.to_string()),
         note_text: None,
         tags: vec![],
         is_starred: false,
@@ -95,7 +88,7 @@ fn make_template_values(entries: &[(&str, &str)]) -> HashMap<String, String> {
 
 #[test]
 fn prepare_text_insert_part_from_content() {
-    let content = make_content(ContentType::Text, Some("hello"), None, None, None);
+    let content = make_content(ContentType::Text, Some("hello"), None);
     let template_values = HashMap::new();
 
     let insert_part = prepare_insert_part_from_content(&content, &template_values)
@@ -106,7 +99,7 @@ fn prepare_text_insert_part_from_content() {
 
 #[test]
 fn prepare_text_insert_part_from_content_renders_template_variables() {
-    let content = make_content(ContentType::Text, Some("hello {{name}}"), None, None, None);
+    let content = make_content(ContentType::Text, Some("hello {{name}}"), None);
     let template_values = make_template_values(&[("name", "world")]);
 
     let insert_part = prepare_insert_part_from_content(&content, &template_values)
@@ -118,24 +111,24 @@ fn prepare_text_insert_part_from_content_renders_template_variables() {
 #[test]
 fn skipped_media_precheck_matches_unavailable_payload_contract() {
     assert_eq!(
-        detect_skippable_media_payload_error(&InsertPart::ImagePath("   ".to_string())),
-        Some("Image path is empty".to_string())
+        detect_skippable_media_payload_error(&InsertPart::FilePath("   ".to_string())),
+        Some("File path is empty".to_string())
     );
     assert_eq!(
-        detect_skippable_media_payload_error(&InsertPart::VideoPath(
+        detect_skippable_media_payload_error(&InsertPart::FilePath(
             "C:/tmp/missing.mp4".to_string()
         )),
-        Some("Video file not found: C:/tmp/missing.mp4".to_string())
+        Some("File file not found: C:/tmp/missing.mp4".to_string())
     );
     assert_eq!(
-        detect_skippable_media_payload_error(&InsertPart::AudioPath("".to_string())),
-        Some("Audio path is empty".to_string())
+        detect_skippable_media_payload_error(&InsertPart::FilePath("".to_string())),
+        Some("File path is empty".to_string())
     );
 }
 
 #[test]
 fn prepare_text_insert_part_from_content_keeps_empty_rendered_text() {
-    let content = make_content(ContentType::Text, Some(""), None, None, None);
+    let content = make_content(ContentType::Text, Some(""), None);
     let template_values = HashMap::new();
 
     let insert_part = prepare_insert_part_from_content(&content, &template_values)
@@ -145,48 +138,44 @@ fn prepare_text_insert_part_from_content_keeps_empty_rendered_text() {
 }
 
 #[test]
-fn prepare_image_insert_part_from_content() {
+fn prepare_file_insert_part_from_content() {
     let content = make_content(
-        ContentType::Image,
+        ContentType::File,
         None,
         Some("C:\\tmp\\image.png"),
-        None,
-        None,
     );
     let template_values = HashMap::new();
 
     let insert_part = prepare_insert_part_from_content(&content, &template_values)
-        .expect("image insert part should resolve");
+        .expect("file insert part should resolve");
 
     assert_eq!(
         insert_part,
-        InsertPart::ImagePath("C:\\tmp\\image.png".to_string())
+        InsertPart::FilePath("C:\\tmp\\image.png".to_string())
     );
 }
 
 #[test]
-fn prepare_video_insert_part_from_content() {
+fn prepare_video_file_insert_part_from_content() {
     let content = make_content(
-        ContentType::Video,
-        None,
+        ContentType::File,
         None,
         Some("C:\\tmp\\clip.mp4"),
-        None,
     );
     let template_values = HashMap::new();
 
     let insert_part = prepare_insert_part_from_content(&content, &template_values)
-        .expect("video insert part should resolve");
+        .expect("video file insert part should resolve");
 
     assert_eq!(
         insert_part,
-        InsertPart::VideoPath("C:\\tmp\\clip.mp4".to_string())
+        InsertPart::FilePath("C:\\tmp\\clip.mp4".to_string())
     );
 }
 
 #[test]
 fn reject_text_insert_part_without_text_value() {
-    let content = make_content(ContentType::Text, None, None, None, None);
+    let content = make_content(ContentType::Text, None, None);
     let template_values = HashMap::new();
     let error = prepare_insert_part_from_content(&content, &template_values)
         .expect_err("missing text should fail");
@@ -194,50 +183,48 @@ fn reject_text_insert_part_without_text_value() {
 }
 
 #[test]
-fn reject_image_insert_part_without_path() {
-    let content = make_content(ContentType::Image, None, None, None, None);
+fn reject_file_insert_part_without_path() {
+    let content = make_content(ContentType::File, None, None);
     let template_values = HashMap::new();
     let error = prepare_insert_part_from_content(&content, &template_values)
-        .expect_err("missing image path should fail");
-    assert!(error.contains("no image path"));
+        .expect_err("missing file path should fail");
+    assert!(error.contains("no file path"));
 }
 
 #[test]
-fn reject_video_insert_part_without_path() {
-    let content = make_content(ContentType::Video, None, None, None, None);
+fn reject_video_file_insert_part_without_path() {
+    let content = make_content(ContentType::File, None, None);
     let template_values = HashMap::new();
     let error = prepare_insert_part_from_content(&content, &template_values)
-        .expect_err("missing video path should fail");
-    assert!(error.contains("no video path"));
+        .expect_err("missing file path should fail");
+    assert!(error.contains("no file path"));
 }
 
 #[test]
-fn prepare_audio_insert_part_from_content() {
+fn prepare_audio_file_insert_part_from_content() {
     let content = make_content(
-        ContentType::Audio,
-        None,
-        None,
+        ContentType::File,
         None,
         Some("C:\\tmp\\clip.mp3"),
     );
     let template_values = HashMap::new();
 
     let insert_part = prepare_insert_part_from_content(&content, &template_values)
-        .expect("audio insert part should resolve");
+        .expect("audio file insert part should resolve");
 
     assert_eq!(
         insert_part,
-        InsertPart::AudioPath("C:\\tmp\\clip.mp3".to_string())
+        InsertPart::FilePath("C:\\tmp\\clip.mp3".to_string())
     );
 }
 
 #[test]
-fn reject_audio_insert_part_without_path() {
-    let content = make_content(ContentType::Audio, None, None, None, None);
+fn reject_audio_file_insert_part_without_path() {
+    let content = make_content(ContentType::File, None, None);
     let template_values = HashMap::new();
     let error = prepare_insert_part_from_content(&content, &template_values)
-        .expect_err("missing audio path should fail");
-    assert!(error.contains("no audio path"));
+        .expect_err("missing file path should fail");
+    assert!(error.contains("no file path"));
 }
 
 #[test]
@@ -245,38 +232,16 @@ fn insert_part_resolution_stays_target_app_agnostic_for_all_supported_types() {
     let template_values = make_template_values(&[("name", "world")]);
     let cases = vec![
         (
-            make_content(ContentType::Text, Some("hello {{name}}"), None, None, None),
+            make_content(ContentType::Text, Some("hello {{name}}"), None),
             InsertPart::Text("hello world".to_string()),
         ),
         (
             make_content(
-                ContentType::Image,
+                ContentType::File,
                 None,
                 Some("C:\\tmp\\image.png"),
-                None,
-                None,
             ),
-            InsertPart::ImagePath("C:\\tmp\\image.png".to_string()),
-        ),
-        (
-            make_content(
-                ContentType::Video,
-                None,
-                None,
-                Some("C:\\tmp\\clip.mp4"),
-                None,
-            ),
-            InsertPart::VideoPath("C:\\tmp\\clip.mp4".to_string()),
-        ),
-        (
-            make_content(
-                ContentType::Audio,
-                None,
-                None,
-                None,
-                Some("C:\\tmp\\clip.mp3"),
-            ),
-            InsertPart::AudioPath("C:\\tmp\\clip.mp3".to_string()),
+            InsertPart::FilePath("C:\\tmp\\image.png".to_string()),
         ),
     ];
 
@@ -292,9 +257,7 @@ fn prepare_combo_text_part_renders_template_variables() {
     let part = InsertPartInput {
         kind: "text".to_string(),
         text: Some("hello {{name}}".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
+        file_path: None,
     };
     let template_values = make_template_values(&[("name", "world")]);
 
@@ -310,9 +273,7 @@ fn prepare_combo_text_part_filters_empty_rendered_text() {
     let part = InsertPartInput {
         kind: "text".to_string(),
         text: Some(String::new()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
+        file_path: None,
     };
     let template_values = HashMap::new();
 
@@ -327,9 +288,9 @@ fn prepare_combo_media_part_filters_blank_path() {
     let part = InsertPartInput {
         kind: "image".to_string(),
         text: None,
-        image_path: Some("   ".to_string()),
-        video_path: None,
-        audio_path: None,
+        file_path: Some("   ".to_string()),
+
+
     };
     let template_values = HashMap::new();
 
@@ -344,9 +305,7 @@ fn reject_combo_text_part_without_payload() {
     let part = InsertPartInput {
         kind: "text".to_string(),
         text: None,
-        image_path: None,
-        video_path: None,
-        audio_path: None,
+        file_path: None,
     };
     let template_values = HashMap::new();
 
@@ -361,9 +320,7 @@ fn reject_combo_part_with_unsupported_kind() {
     let part = InsertPartInput {
         kind: "pdf".to_string(),
         text: None,
-        image_path: None,
-        video_path: None,
-        audio_path: None,
+        file_path: None,
     };
     let template_values = HashMap::new();
 
@@ -426,9 +383,9 @@ fn media_payload_errors_match_skip_detection_rules() {
 fn sequence_copy_rules_skip_media_errors_and_keep_supported_parts() {
     let parts = vec![
         InsertPart::Text("Alpha".to_string()),
-        InsertPart::VideoPath("C:/tmp/missing.mp4".to_string()),
-        InsertPart::ImagePath("C:/tmp/image.png".to_string()),
-        InsertPart::AudioPath("C:/tmp/missing.mp3".to_string()),
+        InsertPart::FilePath("C:/tmp/missing.mp4".to_string()),
+        InsertPart::FilePath("C:/tmp/image.png".to_string()),
+        InsertPart::FilePath("C:/tmp/missing.mp3".to_string()),
     ];
 
     let mut copied_part_indices: Vec<usize> = Vec::new();
@@ -474,16 +431,16 @@ fn text_copy_failure_stays_non_skippable() {
 #[test]
 fn media_prepare_failures_are_skippable_for_single_insert() {
     assert!(should_skip_media_prepare_error(
-        ContentType::Video,
-        "Content has no video path"
+        ContentType::File,
+        "Content has no file path"
     ));
     assert!(should_skip_media_prepare_error(
-        ContentType::Audio,
-        "Content has no audio path"
+        ContentType::File,
+        "file not found: /tmp/missing.mp4"
     ));
     assert!(should_skip_media_prepare_error(
-        ContentType::Image,
-        "Content has no image path"
+        ContentType::File,
+        "path is empty"
     ));
     assert!(!should_skip_media_prepare_error(
         ContentType::Text,
@@ -493,7 +450,7 @@ fn media_prepare_failures_are_skippable_for_single_insert() {
 
 #[test]
 fn prepare_combo_insert_parts_matches_single_insert_text_normalization() {
-    let content = make_content(ContentType::Text, Some("hello {{name}}"), None, None, None);
+    let content = make_content(ContentType::Text, Some("hello {{name}}"), None);
     let template_values = make_template_values(&[("name", "world")]);
 
     let single_part = prepare_insert_part_from_content(&content, &template_values)
@@ -530,21 +487,21 @@ fn text_part_prefers_text_clipboard_strategy() {
 }
 
 #[test]
-fn image_part_prefers_image_clipboard_strategy() {
+fn file_part_prefers_file_list_strategy() {
     assert_eq!(
-        preferred_clipboard_write_mode(&InsertPart::ImagePath("/tmp/image.png".to_string())),
-        ClipboardWriteMode::ImageData
+        preferred_clipboard_write_mode(&InsertPart::FilePath("/tmp/image.png".to_string())),
+        ClipboardWriteMode::FileList
     );
 }
 
 #[test]
 fn media_file_parts_prefer_file_list_strategy() {
     assert_eq!(
-        preferred_clipboard_write_mode(&InsertPart::VideoPath("clip.mp4".to_string())),
+        preferred_clipboard_write_mode(&InsertPart::FilePath("clip.mp4".to_string())),
         ClipboardWriteMode::FileList
     );
     assert_eq!(
-        preferred_clipboard_write_mode(&InsertPart::AudioPath("clip.mp3".to_string())),
+        preferred_clipboard_write_mode(&InsertPart::FilePath("clip.mp3".to_string())),
         ClipboardWriteMode::FileList
     );
 }
@@ -553,11 +510,9 @@ fn media_file_parts_prefer_file_list_strategy() {
 fn image_clipboard_readiness_rejects_text_only_clipboard() {
     let _clipboard_guard = clipboard_test_lock();
     let content = make_content(
-        ContentType::Image,
+        ContentType::File,
         None,
         Some("C:\\tmp\\placeholder.png"),
-        None,
-        None,
     );
     let mut clipboard = match arboard::Clipboard::new() {
         Ok(clipboard) => clipboard,
@@ -1115,43 +1070,6 @@ fn non_windows_focus_checks_reject_blank_previous_window_handle() {
         !is_focus_confirmation_supported(&state),
         "blank handle must never enable focus confirmation"
     );
-}
-
-#[cfg(windows)]
-#[test]
-fn image_clipboard_roundtrip_for_file_list() {
-    let _clipboard_guard = clipboard_test_lock();
-    use std::fs;
-    use tempfile::tempdir;
-
-    let dir = tempdir().expect("temp dir");
-    let image_path = dir.path().join("roundtrip.png");
-    fs::write(&image_path, b"not-a-real-image-but-valid-file").expect("write test file");
-
-    let path_str = image_path.to_string_lossy().to_string();
-    retry_clipboard_result(12, 30, || {
-        copy_image_to_clipboard_with_mode(&path_str).map(|_| ())
-    })
-    .expect("copy image to clipboard");
-
-    let mut files = Vec::<String>::new();
-    let count = retry_clipboard_result(12, 30, || {
-        let _open_guard = clipboard_win::Clipboard::new_attempts(10)
-            .map_err(|error| format!("open clipboard: {}", error))?;
-
-        if !clipboard_win::raw::is_format_avail(clipboard_win::formats::CF_HDROP) {
-            return Err("CF_HDROP is not available yet".to_string());
-        }
-
-        let mut current_files = Vec::<String>::new();
-        let current_count = clipboard_win::raw::get_file_list(&mut current_files)
-            .map_err(|error| format!("read file list: {:?}", error))?;
-        files = current_files;
-        Ok(current_count)
-    })
-    .expect("read file list");
-    assert!(count >= 1);
-    assert!(files[0].to_ascii_lowercase().contains("roundtrip.png"));
 }
 
 #[cfg(windows)]

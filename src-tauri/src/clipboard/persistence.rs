@@ -2,7 +2,7 @@
 //!
 //! Responsible for:
 //! - Saving clipboard entries to the clipboard-history library in the database.
-//! - Writing media files (images, videos, audio) to platform-appropriate directories.
+//! - Writing binary files to the clipboard_files directory.
 //! - Generating unique filenames for each clipboard item.
 //! - Looking up or creating the clipboard library entry.
 
@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::clipboard::content::{
-    ClipboardContent, CLIPBOARD_AUDIOS_DIR, CLIPBOARD_IMAGES_DIR, CLIPBOARD_VIDEOS_DIR,
+    ClipboardContent, CLIPBOARD_FILES_DIR,
 };
 use crate::database::{ContentType, CreateContentInput, SavePageThumbnailInput, UpdateContentThumbnailInput};
 use crate::screenshot::{self, CapturePageScreenshotInput};
@@ -77,68 +77,15 @@ pub fn save_content_static(
 
             lib_id
         }
-        ClipboardContent::Image(ref data) => {
-            let images_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_IMAGES_DIR)?;
-            let filename = build_clipboard_filename("png");
-            let file_path = images_dir.join(&filename);
-
-            fs::write(&file_path, data).context("Failed to write image")?;
-
-            let lib_id = crate::services::find_or_create_clipboard_library(app_handle)?;
-            crate::services::create_content_with_limit(
-                app_handle,
-                &app_data_dir,
-                CreateContentInput {
-                    library_id: lib_id,
-                    content_type: ContentType::Image.to_string(),
-                    text_value: None,
-                    image_path: Some(file_path.to_string_lossy().to_string()),
-                    video_path: None,
-                    audio_path: None,
-                    note_text: None,
-                    url_value: None,
-                    thumbnail_path: None,
-                    file_path: None,
-                },
-            )?
-        }
-        ClipboardContent::VideoFile {
+        ClipboardContent::BinaryFile {
             ref data,
             ref extension,
         } => {
-            let videos_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_VIDEOS_DIR)?;
+            let files_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_FILES_DIR)?;
             let filename = build_clipboard_filename(extension);
-            let file_path = videos_dir.join(&filename);
+            let file_path = files_dir.join(&filename);
 
-            fs::write(&file_path, data).context("Failed to write video")?;
-
-            let lib_id = crate::services::find_or_create_clipboard_library(app_handle)?;
-            crate::services::create_content_with_limit(
-                app_handle,
-                &app_data_dir,
-                CreateContentInput {
-                    library_id: lib_id,
-                    content_type: ContentType::Video.to_string(),
-                    text_value: None,
-                    image_path: None,
-                    video_path: Some(file_path.to_string_lossy().to_string()),
-                    audio_path: None,
-                    note_text: None,
-                    url_value: None,
-                    thumbnail_path: None,
-                    file_path: None,
-                },
-            )?
-        }
-        ClipboardContent::AudioFile {
-            ref data,
-            ref extension,
-        } => {
-            let audios_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_AUDIOS_DIR)?;
-            let filename = build_clipboard_filename(extension);
-            let file_path = audios_dir.join(&filename);
-
-            fs::write(&file_path, data).context("Failed to write audio")?;
+            fs::write(&file_path, data).context("Failed to write binary file")?;
 
             let lib_id = crate::services::find_or_create_clipboard_library(app_handle)?;
             crate::services::create_content_with_limit(
@@ -146,40 +93,12 @@ pub fn save_content_static(
                 &app_data_dir,
                 CreateContentInput {
                     library_id: lib_id,
-                    content_type: ContentType::Audio.to_string(),
+                    content_type: ContentType::File.to_string(),
                     text_value: None,
-                    image_path: None,
-                    video_path: None,
-                    audio_path: Some(file_path.to_string_lossy().to_string()),
+                    file_path: Some(file_path.to_string_lossy().to_string()),
                     note_text: None,
                     url_value: None,
                     thumbnail_path: None,
-                    file_path: None,
-                },
-            )?
-        }
-        ClipboardContent::AnimatedGif(ref data) => {
-            let images_dir = ensure_media_dir(&app_data_dir, CLIPBOARD_IMAGES_DIR)?;
-            let filename = build_clipboard_filename("gif");
-            let file_path = images_dir.join(&filename);
-
-            fs::write(&file_path, data).context("Failed to write GIF")?;
-
-            let lib_id = crate::services::find_or_create_clipboard_library(app_handle)?;
-            crate::services::create_content_with_limit(
-                app_handle,
-                &app_data_dir,
-                CreateContentInput {
-                    library_id: lib_id,
-                    content_type: ContentType::Image.to_string(),
-                    text_value: None,
-                    image_path: Some(file_path.to_string_lossy().to_string()),
-                    video_path: None,
-                    audio_path: None,
-                    note_text: None,
-                    url_value: None,
-                    thumbnail_path: None,
-                    file_path: None,
                 },
             )?
         }

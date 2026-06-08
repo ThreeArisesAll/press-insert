@@ -5,8 +5,7 @@ use crate::database::ContentType;
 use super::super::export::{build_content_fingerprint, compute_payload_key_from_db_row};
 use super::super::{
     ContentMediaPaths, DbContentRowRefs, ExistingFingerprintRecord, FileHashCache,
-    InsertContentRowMeta, NormalizedContent, MISSING_AUDIO_SENTINEL, MISSING_IMAGE_SENTINEL,
-    MISSING_VIDEO_SENTINEL,
+    InsertContentRowMeta, NormalizedContent, MISSING_FILE_SENTINEL,
 };
 use crate::ErrorContext;
 
@@ -28,29 +27,13 @@ pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedCont
                 .to_string();
             format!("{}|{}|{}", text_part, note_text_part, tags_part)
         }
-        ContentType::Image => {
-            let image_part = content
-                .image
+        ContentType::File => {
+            let file_part = content
+                .file
                 .as_ref()
                 .map(|value| value.sha256.clone())
-                .unwrap_or_else(|| MISSING_IMAGE_SENTINEL.to_string());
-            format!("{}|{}|{}", image_part, note_text_part, tags_part)
-        }
-        ContentType::Video => {
-            let video_part = content
-                .video
-                .as_ref()
-                .map(|value| value.sha256.clone())
-                .unwrap_or_else(|| MISSING_VIDEO_SENTINEL.to_string());
-            format!("{}|{}|{}", video_part, note_text_part, tags_part)
-        }
-        ContentType::Audio => {
-            let audio_part = content
-                .audio
-                .as_ref()
-                .map(|value| value.sha256.clone())
-                .unwrap_or_else(|| MISSING_AUDIO_SENTINEL.to_string());
-            format!("{}|{}|{}", audio_part, note_text_part, tags_part)
+                .unwrap_or_else(|| MISSING_FILE_SENTINEL.to_string());
+            format!("{}|{}|{}", file_part, note_text_part, tags_part)
         }
         ContentType::Url => {
             let url_part = content
@@ -60,15 +43,6 @@ pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedCont
                 .trim()
                 .to_string();
             format!("{}|{}|{}", url_part, note_text_part, tags_part)
-        }
-        ContentType::Pdf => {
-            let file_part = content
-                .file_path
-                .as_deref()
-                .unwrap_or_default()
-                .trim()
-                .to_string();
-            format!("{}|{}|{}", file_part, note_text_part, tags_part)
         }
     }
 }
@@ -84,9 +58,9 @@ pub(in crate::data_exchange) fn insert_content_row(
         .context("Failed to serialize content tags")?;
     tx.execute(
         "INSERT INTO contents (
-            rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, content_fingerprint,
+            rapid_id, library_id, content_type, text_value, file_path, note_text, tags, content_fingerprint,
             is_starred, position, created_at, updated_at, url_value, thumbnail_path
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             meta.rapid_id,
             library_id,
@@ -96,18 +70,8 @@ pub(in crate::data_exchange) fn insert_content_row(
             } else {
                 None
             },
-            if content.content_type == ContentType::Image {
-                paths.image_path
-            } else {
-                None
-            },
-            if content.content_type == ContentType::Video {
-                paths.video_path
-            } else {
-                None
-            },
-            if content.content_type == ContentType::Audio {
-                paths.audio_path
+            if content.content_type == ContentType::File {
+                paths.file_path
             } else {
                 None
             },
@@ -146,7 +110,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
 ) -> Result<std::collections::HashMap<String, ExistingFingerprintRecord>, String> {
     let mut stmt = tx
         .prepare(
-            "SELECT id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, content_fingerprint, url_value
+            "SELECT id, content_type, text_value, file_path, note_text, tags, content_fingerprint, url_value
              FROM contents
              WHERE library_id = ?1",
         )
@@ -163,8 +127,6 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                 row.get::<_, Option<String>>(5)?,
                 row.get::<_, Option<String>>(6)?,
                 row.get::<_, Option<String>>(7)?,
-                row.get::<_, Option<String>>(8)?,
-                row.get::<_, Option<String>>(9)?,
             ))
         })
         .context("Failed to query existing contents")?
@@ -176,9 +138,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
         id,
         content_type,
         text_value,
-        image_path,
-        video_path,
-        audio_path,
+        file_path,
         note_text,
         tags,
         content_fingerprint,
@@ -195,13 +155,10 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                     ct,
                     DbContentRowRefs {
                         text_value: text_value.as_deref(),
-                        image_path: image_path.as_deref(),
-                        video_path: video_path.as_deref(),
-                        audio_path: audio_path.as_deref(),
+                        file_path: file_path.as_deref(),
                         note_text: note_text.as_deref(),
                         tags_json: tags.as_deref(),
                         url_value: url_value.as_deref(),
-                        file_path: None,
                     },
                 );
                 let computed = build_content_fingerprint(ct, &payload_key);
@@ -220,13 +177,10 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                 ct,
                 DbContentRowRefs {
                     text_value: text_value.as_deref(),
-                    image_path: image_path.as_deref(),
-                    video_path: video_path.as_deref(),
-                    audio_path: audio_path.as_deref(),
+                    file_path: file_path.as_deref(),
                     note_text: note_text.as_deref(),
                     tags_json: tags.as_deref(),
                     url_value: url_value.as_deref(),
-                    file_path: None,
                 },
             );
             let computed = build_content_fingerprint(ct, &payload_key);
@@ -242,9 +196,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
             .or_insert(ExistingFingerprintRecord {
                 id,
                 paths: ContentMediaPaths {
-                    image_path,
-                    video_path,
-                    audio_path,
+                    file_path,
                     thumbnail_path: None,
                 },
             });

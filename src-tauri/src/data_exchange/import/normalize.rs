@@ -12,7 +12,7 @@ use super::super::{
     NormalizedPayload, EXPORT_FORMAT, EXPORT_VERSION, MAX_IMPORT_SIZE,
     MIN_SUPPORTED_EXPORT_VERSION,
 };
-use super::decode::{decode_audio_payload, decode_image_payload, decode_video_payload};
+use super::decode::decode_image_payload;
 use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn detect_and_normalize_import_input(
@@ -114,9 +114,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         url_value: None,
                         note_text: content.note_text,
                         tags: crate::database::normalize_tags(&content.tags).tags,
-                        image: None,
-                        video: None,
-                        audio: None,
+                        file: None,
                         thumbnail_path: None,
                         file_path: None,
                         is_starred: content.is_starred,
@@ -124,73 +122,21 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         created_at: Some(content.created_at),
                         updated_at: Some(content.updated_at),
                     }),
-                    "image" => {
-                        let image = content.image.ok_or_else(|| {
+                    "image" | "video" | "audio" | "file" => {
+                        let file = content.file.ok_or_else(|| {
                             format!(
-                                "Missing image payload at library {}, content {}",
+                                "Missing file payload at library {}, content {}",
                                 lib_idx, content_idx
                             )
                         })?;
-                        let decoded = decode_image_payload(image, bundle_assets)?;
+                        let decoded = decode_image_payload(file, bundle_assets)?;
                         contents.push(NormalizedContent {
-                            content_type: ContentType::Image,
+                            content_type: ContentType::File,
                             text_value: None,
                             url_value: None,
                             note_text: content.note_text,
                             tags: crate::database::normalize_tags(&content.tags).tags,
-                            image: Some(decoded),
-                            video: None,
-                            audio: None,
-                            thumbnail_path: None,
-                            file_path: None,
-                            is_starred: content.is_starred,
-                            position: content.position,
-                            created_at: Some(content.created_at),
-                            updated_at: Some(content.updated_at),
-                        });
-                    }
-                    "video" => {
-                        let video = content.video.ok_or_else(|| {
-                            format!(
-                                "Missing video payload at library {}, content {}",
-                                lib_idx, content_idx
-                            )
-                        })?;
-                        let decoded = decode_video_payload(video, bundle_assets)?;
-                        contents.push(NormalizedContent {
-                            content_type: ContentType::Video,
-                            text_value: None,
-                            url_value: None,
-                            note_text: content.note_text,
-                            tags: crate::database::normalize_tags(&content.tags).tags,
-                            image: None,
-                            video: Some(decoded),
-                            audio: None,
-                            thumbnail_path: None,
-                            file_path: None,
-                            is_starred: content.is_starred,
-                            position: content.position,
-                            created_at: Some(content.created_at),
-                            updated_at: Some(content.updated_at),
-                        });
-                    }
-                    "audio" => {
-                        let audio = content.audio.ok_or_else(|| {
-                            format!(
-                                "Missing audio payload at library {}, content {}",
-                                lib_idx, content_idx
-                            )
-                        })?;
-                        let decoded = decode_audio_payload(audio, bundle_assets)?;
-                        contents.push(NormalizedContent {
-                            content_type: ContentType::Audio,
-                            text_value: None,
-                            url_value: None,
-                            note_text: content.note_text,
-                            tags: crate::database::normalize_tags(&content.tags).tags,
-                            image: None,
-                            video: None,
-                            audio: Some(decoded),
+                            file: Some(decoded),
                             thumbnail_path: None,
                             file_path: None,
                             is_starred: content.is_starred,
@@ -205,9 +151,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         url_value: content.url_value,
                         note_text: content.note_text,
                         tags: crate::database::normalize_tags(&content.tags).tags,
-                        image: None,
-                        video: None,
-                        audio: None,
+                        file: None,
                         thumbnail_path: content.thumbnail_path,
                         file_path: None,
                         is_starred: content.is_starred,
@@ -264,9 +208,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         url_value: None,
                         note_text: content.note_text,
                         tags: crate::database::normalize_tags(&content.tags).tags,
-                        image: None,
-                        video: None,
-                        audio: None,
+                        file: None,
                         thumbnail_path: None,
                         file_path: None,
                         is_starred: content.is_starred.unwrap_or(false),
@@ -274,103 +216,35 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         created_at: content.created_at,
                         updated_at: content.updated_at,
                     }),
-                    "image" => {
-                        let image = if let Some(image) = content.image {
-                            image
+                    "image" | "video" | "audio" | "file" => {
+                        // Try legacy fields first (image/video/audio), then fallback to base64
+                        let legacy = content.image.as_ref()
+                            .or(content.video.as_ref())
+                            .or(content.audio.as_ref());
+                        let file = if let Some(legacy_file) = legacy {
+                            legacy_file.clone()
                         } else {
                             ExportImage {
-                                base64: Some(content.image_base64.ok_or_else(|| {
+                                base64: Some(content.image_base64.or(content.video_base64).or(content.audio_base64).ok_or_else(|| {
                                     format!(
-                                        "Missing image payload at library {}, content {}",
+                                        "Missing file payload at library {}, content {}",
                                         lib_idx, content_idx
                                     )
                                 })?),
                                 file: None,
-                                mime: content.image_mime,
-                                sha256: content.image_sha256,
+                                mime: content.image_mime.or(content.video_mime).or(content.audio_mime),
+                                sha256: content.image_sha256.or(content.video_sha256).or(content.audio_sha256),
                                 original_path: None,
                             }
                         };
-                        let decoded = decode_image_payload(image, bundle_assets)?;
+                        let decoded = decode_image_payload(file, bundle_assets)?;
                         contents.push(NormalizedContent {
-                            content_type: ContentType::Image,
+                            content_type: ContentType::File,
                             text_value: None,
                             url_value: None,
                             note_text: content.note_text,
                             tags: crate::database::normalize_tags(&content.tags).tags,
-                            image: Some(decoded),
-                            video: None,
-                            audio: None,
-                            thumbnail_path: None,
-                            file_path: None,
-                            is_starred: content.is_starred.unwrap_or(false),
-                            position: content.position.unwrap_or(content_idx as i64),
-                            created_at: content.created_at,
-                            updated_at: content.updated_at,
-                        });
-                    }
-                    "video" => {
-                        let video = if let Some(video) = content.video {
-                            video
-                        } else {
-                            ExportImage {
-                                base64: Some(content.video_base64.ok_or_else(|| {
-                                    format!(
-                                        "Missing video payload at library {}, content {}",
-                                        lib_idx, content_idx
-                                    )
-                                })?),
-                                file: None,
-                                mime: content.video_mime,
-                                sha256: content.video_sha256,
-                                original_path: None,
-                            }
-                        };
-                        let decoded = decode_video_payload(video, bundle_assets)?;
-                        contents.push(NormalizedContent {
-                            content_type: ContentType::Video,
-                            text_value: None,
-                            url_value: None,
-                            note_text: content.note_text,
-                            tags: crate::database::normalize_tags(&content.tags).tags,
-                            image: None,
-                            video: Some(decoded),
-                            audio: None,
-                            thumbnail_path: None,
-                            file_path: None,
-                            is_starred: content.is_starred.unwrap_or(false),
-                            position: content.position.unwrap_or(content_idx as i64),
-                            created_at: content.created_at,
-                            updated_at: content.updated_at,
-                        });
-                    }
-                    "audio" => {
-                        let audio = if let Some(audio) = content.audio {
-                            audio
-                        } else {
-                            ExportImage {
-                                base64: Some(content.audio_base64.ok_or_else(|| {
-                                    format!(
-                                        "Missing audio payload at library {}, content {}",
-                                        lib_idx, content_idx
-                                    )
-                                })?),
-                                file: None,
-                                mime: content.audio_mime,
-                                sha256: content.audio_sha256,
-                                original_path: None,
-                            }
-                        };
-                        let decoded = decode_audio_payload(audio, bundle_assets)?;
-                        contents.push(NormalizedContent {
-                            content_type: ContentType::Audio,
-                            text_value: None,
-                            url_value: None,
-                            note_text: content.note_text,
-                            tags: crate::database::normalize_tags(&content.tags).tags,
-                            image: None,
-                            video: None,
-                            audio: Some(decoded),
+                            file: Some(decoded),
                             thumbnail_path: None,
                             file_path: None,
                             is_starred: content.is_starred.unwrap_or(false),

@@ -113,14 +113,8 @@ fn flush_pending_text_parts(
 
 fn build_direct_media_insert_part(content: &crate::database::Content) -> Option<DirectInsertPart> {
     match content.content_type {
-        crate::database::ContentType::Image => Some(DirectInsertPart::ImagePath(
-            crate::insert_session::trim_non_empty(content.image_path.as_deref())?,
-        )),
-        crate::database::ContentType::Video => Some(DirectInsertPart::VideoPath(
-            crate::insert_session::trim_non_empty(content.video_path.as_deref())?,
-        )),
-        crate::database::ContentType::Audio => Some(DirectInsertPart::AudioPath(
-            crate::insert_session::trim_non_empty(content.audio_path.as_deref())?,
+        crate::database::ContentType::File => Some(DirectInsertPart::FilePath(
+            crate::insert_session::trim_non_empty(content.file_path.as_deref())?,
         )),
         _ => None,
     }
@@ -156,10 +150,7 @@ fn build_direct_insert_parts_from_contents(
                     }
                 }
             }
-            crate::database::ContentType::Image
-            | crate::database::ContentType::Video
-            | crate::database::ContentType::Audio
-            | crate::database::ContentType::Pdf => {
+            crate::database::ContentType::File => {
                 flush_pending_text_parts(
                     &mut pending_text_parts,
                     auto_append_space,

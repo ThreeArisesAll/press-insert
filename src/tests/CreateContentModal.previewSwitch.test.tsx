@@ -28,18 +28,24 @@ const mockLibraryState = { selectedLibraryId: asLibraryId(1) };
 const mockContentDataState = { contents: [], createContent: addToContentStore, setSelectedContentId };
 const mockContentUiState = { setLastAddedContentId };
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn().mockImplementation((cmd: string) => {
+    if (cmd === "check_file_exists") return Promise.resolve(true);
+    return Promise.resolve(undefined);
+  }),
+}));
 
 vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
 
 vi.mock("../utils/contentTypeRegistry", () => {
   const registry = {
-    get: (type: string) => ({ labelKey: `createContent.tab${type.charAt(0).toUpperCase()}${type.slice(1)}`, showInCreateModal: true }),
+    get: (type: string) => ({
+      labelKey: `createContent.tab${type.charAt(0).toUpperCase()}${type.slice(1)}`,
+      showInCreateModal: true,
+    }),
     getAll: () => [
       { type: "text", labelKey: "createContent.tabText", showInCreateModal: true },
-      { type: "image", labelKey: "createContent.tabImage", showInCreateModal: true },
-      { type: "video", labelKey: "createContent.tabVideo", showInCreateModal: true },
-      { type: "audio", labelKey: "createContent.tabAudio", showInCreateModal: true },
+      { type: "file", labelKey: "createContent.tabFile", showInCreateModal: true },
       { type: "url", labelKey: "createContent.tabUrl", showInCreateModal: true },
     ],
   };
@@ -81,82 +87,82 @@ describe("CreateContentModal image preview switching", () => {
   it("opens image preview dialog when clicking selected image", async () => {
     render(<CreateContentModal />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
 
-    const imageInput = document.getElementById("image-upload") as HTMLInputElement;
-    expect(imageInput).toBeTruthy();
+    const fileInput = document.getElementById("file-upload") as HTMLInputElement;
+    expect(fileInput).toBeTruthy();
 
     const imageFile = new File(["image"], "previewable.png", { type: "image/png" });
-    fireEvent.change(imageInput, { target: { files: [imageFile] } });
+    fireEvent.change(fileInput, { target: { files: [imageFile] } });
 
     await waitFor(() => {
-      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
+      expect(screen.getByAltText("File preview")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to preview file" }));
 
-    const previewDialog = await screen.findByRole("dialog", { name: "Image Preview" });
+    const previewDialog = await screen.findByRole("dialog", { name: "File Preview" });
     expect(previewDialog).toBeInTheDocument();
 
+    // The preview dialog uses previewDialog.imageLabel = "Image preview"
     const previewImage = screen.getByRole("img", { name: "Image preview" });
     expect(previewImage).toHaveAttribute("src", "blob:previewable.png");
 
     fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
 
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "File Preview" })).not.toBeInTheDocument();
     });
   });
 
   it("closes image preview dialog when clicking blank area", async () => {
     render(<CreateContentModal />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
 
-    const imageInput = document.getElementById("image-upload") as HTMLInputElement;
-    expect(imageInput).toBeTruthy();
+    const fileInput = document.getElementById("file-upload") as HTMLInputElement;
+    expect(fileInput).toBeTruthy();
 
     const imageFile = new File(["image"], "blank-close.png", { type: "image/png" });
-    fireEvent.change(imageInput, { target: { files: [imageFile] } });
+    fireEvent.change(fileInput, { target: { files: [imageFile] } });
 
     await waitFor(() => {
-      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
+      expect(screen.getByAltText("File preview")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Click to preview image" }));
+    fireEvent.click(screen.getByRole("button", { name: "Click to preview file" }));
 
-    const previewDialog = await screen.findByRole("dialog", { name: "Image Preview" });
+    const previewDialog = await screen.findByRole("dialog", { name: "File Preview" });
     expect(previewDialog).toBeInTheDocument();
 
     fireEvent.click(previewDialog);
 
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "File Preview" })).not.toBeInTheDocument();
     });
   });
 
   it("uses separate actions for video preview playback and video replacement", async () => {
     render(<CreateContentModal />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Video" }));
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
 
-    const videoInput = document.getElementById("video-upload") as HTMLInputElement;
-    expect(videoInput).toBeTruthy();
+    const fileInput = document.getElementById("file-upload") as HTMLInputElement;
+    expect(fileInput).toBeTruthy();
 
     const videoFile = new File(["video"], "clip-preview.mp4", { type: "video/mp4" });
-    fireEvent.change(videoInput, { target: { files: [videoFile] } });
+    fireEvent.change(fileInput, { target: { files: [videoFile] } });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Video preview" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Click to preview file" })).toBeInTheDocument();
     });
-    expect(screen.getByTestId("create-video-thumbnail-play-icon")).toBeInTheDocument();
 
-    const videoInputClickSpy = vi.spyOn(videoInput, "click");
+    const fileInputClickSpy = vi.spyOn(fileInput, "click");
 
-    fireEvent.click(screen.getByRole("button", { name: "Video preview" }));
-    expect(videoInputClickSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Click to preview file" }));
+    expect(fileInputClickSpy).not.toHaveBeenCalled();
 
-    const previewDialog = await screen.findByRole("dialog", { name: "Video Preview" });
+    const previewDialog = await screen.findByRole("dialog", { name: "File Preview" });
     expect(previewDialog).toBeInTheDocument();
 
     const previewPlayer = screen.getByLabelText("Video preview player");
@@ -164,17 +170,17 @@ describe("CreateContentModal image preview switching", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Video Preview" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "File Preview" })).not.toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Click to replace" }));
-    expect(videoInputClickSpy).toHaveBeenCalledTimes(1);
+    expect(fileInputClickSpy).toHaveBeenCalledTimes(1);
   });
 
   it("shows and clears the Remove action for media text notes", () => {
     render(<CreateContentModal />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
 
     const noteInput = screen.getByPlaceholderText("Add a note...");
     expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
@@ -197,12 +203,10 @@ describe("CreateContentModal image preview switching", () => {
   it("autofocuses the note field when switching to media tabs", () => {
     render(<CreateContentModal />);
 
-    for (const tabName of ["Image", "Video", "Audio"] as const) {
-      const tabButton = screen.getByRole("button", { name: tabName });
-      tabButton.focus();
-      expect(tabButton).toHaveFocus();
-      fireEvent.click(tabButton);
-      expect(screen.getByPlaceholderText("Add a note...")).toHaveFocus();
-    }
+    const tabButton = screen.getByRole("button", { name: "File" });
+    tabButton.focus();
+    expect(tabButton).toHaveFocus();
+    fireEvent.click(tabButton);
+    expect(screen.getByPlaceholderText("Add a note...")).toHaveFocus();
   });
 });

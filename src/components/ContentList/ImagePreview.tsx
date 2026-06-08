@@ -12,9 +12,11 @@ import type { Content } from "../../types";
 interface ImagePreviewProps {
   content: Content;
   isSelected: boolean;
+  /** Override file path (used by FilePreviewRouter for file type content) */
+  filePath?: string;
 }
 
-export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected }) => {
+export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected, filePath: filePathProp }) => {
   const { t } = useI18n();
 
   const noteTextClassName = `text-xs font-medium truncate min-w-0 ${
@@ -31,10 +33,12 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected 
     [content.note_text],
   );
 
+  const sourcePath = filePathProp || content.file_path || "";
+
   const imageSrc = useMemo(() => {
-    if (!content.image_path) return null;
-    return resolveImageSrc(content.image_path);
-  }, [content.image_path]);
+    if (!sourcePath) return null;
+    return resolveImageSrc(sourcePath);
+  }, [sourcePath]);
 
   const [displayImageSrc, setDisplayImageSrc] = useState<string | null>(imageSrc);
   const [imageLoadFailed, setImageLoadFailed] = useState(false);
@@ -64,16 +68,14 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected 
   }, []);
 
   const handleImageLoadError = useCallback(async () => {
-    if (!content.image_path || attemptedImageFallbackRef.current) {
+    if (!sourcePath || attemptedImageFallbackRef.current) {
       setImageLoadFailed(true);
       return;
     }
 
     attemptedImageFallbackRef.current = true;
     try {
-      const fallbackDataUrl = await invoke<string>("read_content_image_data_url", {
-        input: { image_path: content.image_path },
-      });
+      const fallbackDataUrl = await invoke<string>("read_content_file_data_url", { input: { file_path: sourcePath } });
       if (isMountedRef.current && fallbackDataUrl) {
         setDisplayImageSrc(fallbackDataUrl);
       } else {
@@ -81,14 +83,13 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected 
       }
     } catch (error) {
       console.error("Failed to load image fallback data URL:", error);
-      // Check if the error is due to file not found
       const errorMessage = String(error);
       if (errorMessage.includes("No such file") || errorMessage.includes("cannot find")) {
-        console.warn("Image file not found:", content.image_path);
+        console.warn("Image file not found:", sourcePath);
       }
       setImageLoadFailed(true);
     }
-  }, [content.image_path]);
+  }, [sourcePath]);
 
   const handleOpenImagePreview = useCallback((e: React.MouseEvent, src: string | null) => {
     e.stopPropagation();
@@ -109,11 +110,11 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected 
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             className="h-full aspect-square rounded-[8px] flex-shrink-0 perfect-flat"
-            aria-label={t("contentItem.clickToPreviewImage")}
+            aria-label={t("contentItem.clickToPreviewFile")}
           >
             <img
               src={displayImageSrc}
-              alt={t("contentItem.imagePreview")}
+              alt={t("contentItem.filePreview")}
               className="h-full aspect-square object-cover rounded-[8px]"
               loading="lazy"
               onError={handleImageLoadError}
@@ -129,7 +130,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected 
         </div>
       : <div className="flex items-center gap-3 h-full">
           <DefaultThumbnail
-            contentType={CONTENT_TYPE.IMAGE}
+            contentType={CONTENT_TYPE.FILE}
             className="h-full aspect-square rounded-[8px] flex-shrink-0"
             iconClassName="h-8 w-8"
           />

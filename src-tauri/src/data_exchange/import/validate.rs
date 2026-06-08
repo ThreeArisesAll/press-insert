@@ -1,8 +1,8 @@
 use std::collections::HashSet;
 
 use super::super::{
-    NormalizedPayload, PayloadStats, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_LIBRARY_NAME,
-    MAX_TEXT_LENGTH, MAX_TOTAL_CONTENTS, MAX_TOTAL_LIBRARIES, MAX_VIDEO_BYTES,
+    NormalizedPayload, PayloadStats, MAX_FILE_BYTES, MAX_LIBRARY_NAME,
+    MAX_TEXT_LENGTH, MAX_TOTAL_CONTENTS, MAX_TOTAL_LIBRARIES,
 };
 
 pub(in crate::data_exchange) fn validate_payload(
@@ -88,74 +88,28 @@ pub(in crate::data_exchange) fn validate_payload(
                         }
                     }
                 }
-                "image" => {
-                    let image = content.image.as_ref().ok_or_else(|| {
+                "image" | "video" | "audio" | "file" => {
+                    let file = content.file.as_ref().ok_or_else(|| {
                         format!(
-                            "Image content missing image payload at library '{}', content {}",
+                            "File content missing file payload at library '{}', content {}",
                             name, content_idx
                         )
                     })?;
-                    if image.bytes.len() > MAX_IMAGE_BYTES {
+                    if file.bytes.len() > MAX_FILE_BYTES {
                         return Err(format!(
-                            "Image content too large at library '{}', content {}",
+                            "File content too large at library '{}', content {}",
                             name, content_idx
                         ));
                     }
                     if let Some(note_text) = content.note_text.as_deref() {
                         if note_text.chars().count() > MAX_TEXT_LENGTH {
                             return Err(format!(
-                                "Image note text too long at library '{}', content {}",
+                                "File note text too long at library '{}', content {}",
                                 name, content_idx
                             ));
                         }
                     }
-                    stats.image_count += 1;
-                }
-                "video" => {
-                    let video = content.video.as_ref().ok_or_else(|| {
-                        format!(
-                            "Video content missing video payload at library '{}', content {}",
-                            name, content_idx
-                        )
-                    })?;
-                    if video.bytes.len() > MAX_VIDEO_BYTES {
-                        return Err(format!(
-                            "Video content too large at library '{}', content {}",
-                            name, content_idx
-                        ));
-                    }
-                    if let Some(note_text) = content.note_text.as_deref() {
-                        if note_text.chars().count() > MAX_TEXT_LENGTH {
-                            return Err(format!(
-                                "Video note text too long at library '{}', content {}",
-                                name, content_idx
-                            ));
-                        }
-                    }
-                    stats.video_count += 1;
-                }
-                "audio" => {
-                    let audio = content.audio.as_ref().ok_or_else(|| {
-                        format!(
-                            "Audio content missing audio payload at library '{}', content {}",
-                            name, content_idx
-                        )
-                    })?;
-                    if audio.bytes.len() > MAX_AUDIO_BYTES {
-                        return Err(format!(
-                            "Audio content too large at library '{}', content {}",
-                            name, content_idx
-                        ));
-                    }
-                    if let Some(note_text) = content.note_text.as_deref() {
-                        if note_text.chars().count() > MAX_TEXT_LENGTH {
-                            return Err(format!(
-                                "Audio note text too long at library '{}', content {}",
-                                name, content_idx
-                            ));
-                        }
-                    }
-                    stats.audio_count += 1;
+                    stats.file_count += 1;
                 }
                 other => {
                     return Err(format!(

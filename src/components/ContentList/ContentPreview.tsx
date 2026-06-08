@@ -56,7 +56,7 @@ export const ContentPreview: React.FC<ContentPreviewProps> = ({ content, isSelec
 
   const hasFullHeightMediaPreview = useMemo(
     () => contentTypeRegistry.hasFullHeightPreview(content),
-    [content.content_type, content.image_path, content.video_path, content.audio_path],
+    [content.content_type, content.file_path],
   );
 
   // Resolve preview component — fall back to TextPreview for unknown types
@@ -74,7 +74,7 @@ export const ContentPreview: React.FC<ContentPreviewProps> = ({ content, isSelec
       <div className={`flex-1 min-w-0 ${hasFullHeightMediaPreview ? "h-full" : ""}`.trim()}>
         {PreviewComponent ?
           <PreviewComponent content={content} isSelected={isSelected} />
-        : <div>{t("contentItem.imagePrefix")}</div>}
+        : <div>{t("contentItem.filePrefix")}</div>}
       </div>
     </ContentItemTooltip>
   );

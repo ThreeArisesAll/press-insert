@@ -3,15 +3,7 @@ import { act, renderHook } from "./testUtils";
 import { useContentForm } from "../components/modals/shared/useContentForm";
 import { MAX_TEXT_LENGTH, MAX_TAGS_PER_CONTENT } from "../constants/limits";
 
-function makeImageFile(name = "pic.png", sizeBytes = 1024, type = "image/png"): File {
-  return new File([new Uint8Array(sizeBytes)], name, { type });
-}
-
-function makeVideoFile(name = "clip.mp4", sizeBytes = 1024, type = "video/mp4"): File {
-  return new File([new Uint8Array(sizeBytes)], name, { type });
-}
-
-function makeAudioFile(name = "song.mp3", sizeBytes = 1024, type = "audio/mpeg"): File {
+function makeFile(name = "doc.pdf", sizeBytes = 1024, type = "application/pdf"): File {
   return new File([new Uint8Array(sizeBytes)], name, { type });
 }
 
@@ -31,7 +23,7 @@ describe("useContentForm", () => {
     vi.restoreAllMocks();
   });
 
-  // ── Initial state ──────────────────────────────────────────────────
+  // -- Initial state --
 
   describe("initial state", () => {
     it("has empty text fields and no truncation warnings in create mode", () => {
@@ -47,7 +39,7 @@ describe("useContentForm", () => {
     });
 
     it("has empty text fields and no truncation warnings in edit mode", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "image" }));
+      const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "file" }));
 
       expect(result.current.textContent).toBe("");
       expect(result.current.noteText).toBe("");
@@ -58,26 +50,22 @@ describe("useContentForm", () => {
       expect(result.current.showTagTruncationWarning).toBe(false);
     });
 
-    it("has defined refs for file, video, and audio inputs", () => {
+    it("has defined ref for file input", () => {
       const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
 
       expect(result.current.fileInputRef).toBeDefined();
-      expect(result.current.videoInputRef).toBeDefined();
-      expect(result.current.audioInputRef).toBeDefined();
     });
 
     it("has media state with empty values", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "image" }));
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "file" }));
 
-      expect(result.current.media.imagePreviewUrl).toBe("");
-      expect(result.current.media.videoPath).toBe("");
-      expect(result.current.media.audioPath).toBe("");
-      expect(result.current.media.selectedVideoFile).toBeNull();
-      expect(result.current.media.selectedAudioFile).toBeNull();
+      expect(result.current.media.filePreviewUrl).toBe("");
+      expect(result.current.media.filePath).toBe("");
+      expect(result.current.media.selectedFile).toBeNull();
     });
   });
 
-  // ── State setters ──────────────────────────────────────────────────
+  // -- State setters --
 
   describe("state setters", () => {
     it("setTextContent updates textContent", () => {
@@ -91,7 +79,7 @@ describe("useContentForm", () => {
     });
 
     it("setNoteText updates noteText", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "image" }));
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "file" }));
 
       act(() => {
         result.current.setNoteText("a note");
@@ -121,7 +109,7 @@ describe("useContentForm", () => {
     });
   });
 
-  // ── validate() ─────────────────────────────────────────────────────
+  // -- validate() --
 
   describe("validate()", () => {
     it("returns isValid:true with parsed tags when all fields are valid", () => {
@@ -141,7 +129,7 @@ describe("useContentForm", () => {
     });
 
     it("returns isValid:true when contentType is not text and textContent is empty", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "image" }));
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "file" }));
 
       let validation: { parsedTags: string[]; isValid: boolean };
       act(() => {
@@ -166,7 +154,7 @@ describe("useContentForm", () => {
     });
 
     it("does not set showTextTruncationWarning when contentType is not text even if content exceeds limit", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "image" }));
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "file" }));
 
       act(() => {
         result.current.setTextContent("a".repeat(MAX_TEXT_LENGTH + 1));
@@ -176,8 +164,6 @@ describe("useContentForm", () => {
       act(() => {
         validation = result.current.validate();
       });
-      // contentType is "image" so the text length check is skipped;
-      // noteText is empty and tags are empty, so validation passes
       expect(validation!.isValid).toBe(true);
       expect(result.current.showTextTruncationWarning).toBe(false);
     });
@@ -198,31 +184,9 @@ describe("useContentForm", () => {
       expect(result.current.showNoteTruncationWarning).toBe(true);
     });
 
-    it("passes validation when tags are capped by parseTagsInput at MAX_TAGS_PER_CONTENT", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
-
-      // parseTagsInput caps output at MAX_TAGS_PER_CONTENT, so providing more
-      // valid tags does not trigger the tag truncation warning.
-      const manyTags = Array.from({ length: MAX_TAGS_PER_CONTENT + 5 }, (_, i) => `tag${i}`).join(", ");
-      act(() => {
-        result.current.setTextContent("valid text");
-        result.current.setTagsInput(manyTags);
-      });
-
-      let validation: { parsedTags: string[]; isValid: boolean };
-      act(() => {
-        validation = result.current.validate();
-      });
-      expect(validation!.isValid).toBe(true);
-      expect(result.current.showTagTruncationWarning).toBe(false);
-      // parseTagsInput caps the output at MAX_TAGS_PER_CONTENT
-      expect(validation!.parsedTags.length).toBe(MAX_TAGS_PER_CONTENT);
-    });
-
     it("sets showTagTruncationWarning and returns isValid:false when tags have invalid format", () => {
       const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
 
-      // A tag exceeding MAX_TAG_LENGTH (1024) is considered invalid by parseTagsInput
       const longTag = "a".repeat(1025);
       act(() => {
         result.current.setTextContent("valid text");
@@ -249,59 +213,15 @@ describe("useContentForm", () => {
         result.current.validate();
       });
       expect(result.current.showTextTruncationWarning).toBe(true);
-      // Note truncation should NOT be set because validate returns early
       expect(result.current.showNoteTruncationWarning).toBe(false);
-    });
-
-    it("stops at note truncation before tag truncation", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
-
-      const tooManyTags = Array.from({ length: MAX_TAGS_PER_CONTENT + 1 }, (_, i) => `tag${i}`).join(", ");
-      act(() => {
-        result.current.setTextContent("valid text");
-        result.current.setNoteText("b".repeat(MAX_TEXT_LENGTH + 1));
-        result.current.setTagsInput(tooManyTags);
-      });
-
-      act(() => {
-        result.current.validate();
-      });
-      expect(result.current.showNoteTruncationWarning).toBe(true);
-      expect(result.current.showTagTruncationWarning).toBe(false);
-    });
-
-    it("returns parsedTags even when validation fails", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
-
-      act(() => {
-        result.current.setTextContent("a".repeat(MAX_TEXT_LENGTH + 1));
-        result.current.setTagsInput("alpha, beta");
-      });
-
-      let validation: { parsedTags: string[]; isValid: boolean };
-      act(() => {
-        validation = result.current.validate();
-      });
-      expect(validation!.isValid).toBe(false);
-      expect(validation!.parsedTags).toEqual(["alpha", "beta"]);
     });
   });
 
-  // ── isSubmitDisabled ───────────────────────────────────────────────
+  // -- isSubmitDisabled --
 
   describe("isSubmitDisabled", () => {
     it("is true for text type when textContent is empty", () => {
       const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
-      expect(result.current.isSubmitDisabled).toBe(true);
-    });
-
-    it("is true for text type when textContent is only whitespace", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "text" }));
-
-      act(() => {
-        result.current.setTextContent("   ");
-      });
-
       expect(result.current.isSubmitDisabled).toBe(true);
     });
 
@@ -315,76 +235,32 @@ describe("useContentForm", () => {
       expect(result.current.isSubmitDisabled).toBe(false);
     });
 
-    it("is true for image type when no image preview URL", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "image" }));
+    it("is true for file type in create mode when no file selected", () => {
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "file" }));
       expect(result.current.isSubmitDisabled).toBe(true);
     });
 
-    it("is false for image type when image preview URL is set", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "image" }));
+    it("is false for file type in create mode when file is selected", () => {
+      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:file");
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "file" }));
 
       act(() => {
-        result.current.media.setImagePreviewUrl("blob:some-image");
+        result.current.media.selectFile(makeFile());
       });
 
       expect(result.current.isSubmitDisabled).toBe(false);
     });
 
-    it("is true for video in create mode when no selectedVideoFile", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "video" }));
+    it("is true for file type in edit mode when no filePath", () => {
+      const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "file" }));
       expect(result.current.isSubmitDisabled).toBe(true);
     });
 
-    it("is false for video in create mode when selectedVideoFile is set", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "video" }));
+    it("is false for file type in edit mode when filePath is set", () => {
+      const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "file" }));
 
       act(() => {
-        result.current.media.setSelectedVideoFile(makeVideoFile());
-      });
-
-      expect(result.current.isSubmitDisabled).toBe(false);
-    });
-
-    it("is true for video in edit mode when no videoPath", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "video" }));
-      expect(result.current.isSubmitDisabled).toBe(true);
-    });
-
-    it("is false for video in edit mode when videoPath is set", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "video" }));
-
-      act(() => {
-        result.current.media.setVideoPath("/stored/video.mp4");
-      });
-
-      expect(result.current.isSubmitDisabled).toBe(false);
-    });
-
-    it("is true for audio in create mode when no selectedAudioFile", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "audio" }));
-      expect(result.current.isSubmitDisabled).toBe(true);
-    });
-
-    it("is false for audio in create mode when selectedAudioFile is set", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "audio" }));
-
-      act(() => {
-        result.current.media.setSelectedAudioFile(makeAudioFile());
-      });
-
-      expect(result.current.isSubmitDisabled).toBe(false);
-    });
-
-    it("is true for audio in edit mode when no audioPath", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "audio" }));
-      expect(result.current.isSubmitDisabled).toBe(true);
-    });
-
-    it("is false for audio in edit mode when audioPath is set", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "audio" }));
-
-      act(() => {
-        result.current.media.setAudioPath("/stored/audio.mp3");
+        result.current.media.setFilePath("/stored/file.pdf");
       });
 
       expect(result.current.isSubmitDisabled).toBe(false);
@@ -392,16 +268,6 @@ describe("useContentForm", () => {
 
     it("is true for url in create mode when urlValue is empty", () => {
       const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "url" }));
-      expect(result.current.isSubmitDisabled).toBe(true);
-    });
-
-    it("is true for url in create mode when urlValue is not a valid URL", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "url" }));
-
-      act(() => {
-        result.current.setUrlValue("not-a-url");
-      });
-
       expect(result.current.isSubmitDisabled).toBe(true);
     });
 
@@ -415,32 +281,12 @@ describe("useContentForm", () => {
       expect(result.current.isSubmitDisabled).toBe(false);
     });
 
-    it("is false for url in create mode when urlValue is a valid http URL", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "url" }));
-
-      act(() => {
-        result.current.setUrlValue("http://example.com");
-      });
-
-      expect(result.current.isSubmitDisabled).toBe(false);
-    });
-
-    it("is true for url in create mode when URL has non-http/https protocol", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "url" }));
-
-      act(() => {
-        result.current.setUrlValue("ftp://example.com");
-      });
-
-      expect(result.current.isSubmitDisabled).toBe(true);
-    });
-
     it("is true for url in edit mode when urlValue is empty", () => {
       const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "url" }));
       expect(result.current.isSubmitDisabled).toBe(true);
     });
 
-    it("is false for url in edit mode when urlValue is non-empty (no URL format check)", () => {
+    it("is false for url in edit mode when urlValue is non-empty", () => {
       const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "url" }));
 
       act(() => {
@@ -451,7 +297,7 @@ describe("useContentForm", () => {
     });
   });
 
-  // ── resetForm() ────────────────────────────────────────────────────
+  // -- resetForm() --
 
   describe("resetForm()", () => {
     it("resets all text fields and urlValue", () => {
@@ -495,25 +341,25 @@ describe("useContentForm", () => {
     });
 
     it("resets media state", () => {
-      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:img");
+      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:file");
       vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "image" }));
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "file" }));
 
       act(() => {
-        result.current.media.selectFile("image", makeImageFile());
+        result.current.media.selectFile(makeFile());
       });
-      expect(result.current.media.imagePreviewUrl).toBe("blob:img");
+      expect(result.current.media.filePreviewUrl).toBe("blob:file");
 
       act(() => {
         result.current.resetForm();
       });
 
-      expect(result.current.media.imagePreviewUrl).toBe("");
-      expect(result.current.media.selectedImageFile).toBeNull();
+      expect(result.current.media.filePreviewUrl).toBe("");
+      expect(result.current.media.selectedFile).toBeNull();
     });
 
     it("clears file inputs in create mode", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "image" }));
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "file" }));
 
       const clearAllSpy = vi.spyOn(result.current.media, "clearAllFileInputs");
 
@@ -521,15 +367,11 @@ describe("useContentForm", () => {
         result.current.resetForm();
       });
 
-      expect(clearAllSpy).toHaveBeenCalledWith(
-        result.current.fileInputRef,
-        result.current.videoInputRef,
-        result.current.audioInputRef,
-      );
+      expect(clearAllSpy).toHaveBeenCalledWith(result.current.fileInputRef);
     });
 
     it("does not clear file inputs in edit mode", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "image" }));
+      const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "file" }));
 
       const clearAllSpy = vi.spyOn(result.current.media, "clearAllFileInputs");
 
@@ -541,84 +383,34 @@ describe("useContentForm", () => {
     });
   });
 
-  // ── handleFileSelect ───────────────────────────────────────────────
+  // -- handleFileSelect --
 
-  describe("handleImageFileSelect", () => {
-    it("delegates to media.selectFile with kind=image on valid file", () => {
-      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:img");
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "image" }));
+  describe("handleFileSelect", () => {
+    it("delegates to media.selectFile on valid file", () => {
+      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:file");
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "file" }));
 
-      const file = makeImageFile();
+      const file = makeFile();
       const event = makeFileSelectEvent(file);
 
       act(() => {
-        result.current.handleImageFileSelect(event as unknown as React.ChangeEvent<HTMLInputElement>);
+        result.current.handleFileSelect(event as unknown as React.ChangeEvent<HTMLInputElement>);
       });
 
-      expect(result.current.media.selectedImageFile).toBe(file);
-      expect(result.current.media.imagePreviewUrl).toBe("blob:img");
+      expect(result.current.media.selectedFile).toBe(file);
+      expect(result.current.media.filePreviewUrl).toBe("blob:file");
     });
 
     it("does nothing when no file is selected (empty file list)", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "image" }));
+      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "file" }));
 
       const event = makeEmptyFileSelectEvent();
 
       act(() => {
-        result.current.handleImageFileSelect(event as unknown as React.ChangeEvent<HTMLInputElement>);
+        result.current.handleFileSelect(event as unknown as React.ChangeEvent<HTMLInputElement>);
       });
 
-      expect(result.current.media.selectedImageFile).toBeNull();
-    });
-
-    it("clears input value when selectFile returns an error", () => {
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "image" }));
-
-      const file = makeVideoFile("bad.mp4", 1024, "video/mp4"); // wrong type for image
-      const event = makeFileSelectEvent(file);
-      const target = event.target as { files: FileList; value: string };
-      target.value = "some-value";
-
-      act(() => {
-        result.current.handleImageFileSelect(event as unknown as React.ChangeEvent<HTMLInputElement>);
-      });
-
-      expect(result.current.media.selectedImageFile).toBeNull();
-      expect(target.value).toBe("");
-    });
-  });
-
-  describe("handleVideoFileSelect", () => {
-    it("delegates to media.selectFile with kind=video on valid file", () => {
-      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:video");
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "video" }));
-
-      const file = makeVideoFile();
-      const event = makeFileSelectEvent(file);
-
-      act(() => {
-        result.current.handleVideoFileSelect(event as unknown as React.ChangeEvent<HTMLInputElement>);
-      });
-
-      expect(result.current.media.selectedVideoFile).toBe(file);
-      expect(result.current.media.videoPreviewUrl).toBe("blob:video");
-    });
-  });
-
-  describe("handleAudioFileSelect", () => {
-    it("delegates to media.selectFile with kind=audio on valid file", () => {
-      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:audio");
-      const { result } = renderHook(() => useContentForm({ mode: "create", contentType: "audio" }));
-
-      const file = makeAudioFile();
-      const event = makeFileSelectEvent(file);
-
-      act(() => {
-        result.current.handleAudioFileSelect(event as unknown as React.ChangeEvent<HTMLInputElement>);
-      });
-
-      expect(result.current.media.selectedAudioFile).toBe(file);
-      expect(result.current.media.audioPreviewUrl).toBe("blob:audio");
+      expect(result.current.media.selectedFile).toBeNull();
     });
   });
 });

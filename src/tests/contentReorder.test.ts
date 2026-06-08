@@ -71,7 +71,10 @@ describe("computeSingleItemSwap", () => {
   });
 
   it("preserves unchanged items when swapping adjacent items", () => {
-    const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
+    const contents = [
+      createContent({ id: asContentId(1), position: 0 }),
+      createContent({ id: asContentId(2), position: 1 }),
+    ];
 
     // @ts-expect-error strictNullChecks — branded type mismatch in test
     const result = computeSingleItemSwap(1, 2, contents);
@@ -83,7 +86,10 @@ describe("computeSingleItemSwap", () => {
   });
 
   it("does not mutate the original contents array", () => {
-    const contents = [createContent({ id: asContentId(1), position: 0 }), createContent({ id: asContentId(2), position: 1 })];
+    const contents = [
+      createContent({ id: asContentId(1), position: 0 }),
+      createContent({ id: asContentId(2), position: 1 }),
+    ];
     const originalPositions = contents.map((c) => c.position);
 
     // @ts-expect-error strictNullChecks — branded type mismatch in test
@@ -93,7 +99,10 @@ describe("computeSingleItemSwap", () => {
   });
 
   it("swaps correctly when both items have the same position value", () => {
-    const contents = [createContent({ id: asContentId(1), position: 5 }), createContent({ id: asContentId(2), position: 5 })];
+    const contents = [
+      createContent({ id: asContentId(1), position: 5 }),
+      createContent({ id: asContentId(2), position: 5 }),
+    ];
 
     // @ts-expect-error strictNullChecks — branded type mismatch in test
     const result = computeSingleItemSwap(1, 2, contents);
@@ -176,25 +185,18 @@ describe("compareContentPosition", () => {
 });
 
 describe("compareContentType", () => {
-  it("orders text before image", () => {
+  it("orders text before file", () => {
     const text = createContent({ id: asContentId(1), position: 0, content_type: "text" });
-    const image = createContent({ id: asContentId(2), position: 0, content_type: "image" });
+    const file = createContent({ id: asContentId(2), position: 0, content_type: "file" });
 
-    expect(compareContentType(text, image)).toBeLessThan(0);
+    expect(compareContentType(text, file)).toBeLessThan(0);
   });
 
-  it("orders image before video", () => {
-    const image = createContent({ id: asContentId(1), position: 0, content_type: "image" });
-    const video = createContent({ id: asContentId(2), position: 0, content_type: "video" });
+  it("orders url before file", () => {
+    const url = createContent({ id: asContentId(1), position: 0, content_type: "url" });
+    const file = createContent({ id: asContentId(2), position: 0, content_type: "file" });
 
-    expect(compareContentType(image, video)).toBeLessThan(0);
-  });
-
-  it("orders video before audio", () => {
-    const video = createContent({ id: asContentId(1), position: 0, content_type: "video" });
-    const audio = createContent({ id: asContentId(2), position: 0, content_type: "audio" });
-
-    expect(compareContentType(video, audio)).toBeLessThan(0);
+    expect(compareContentType(url, file)).toBeLessThan(0);
   });
 
   it("treats unknown content types as lowest priority", () => {
@@ -205,8 +207,8 @@ describe("compareContentType", () => {
   });
 
   it("returns 0 for same content type", () => {
-    const a = createContent({ id: asContentId(1), position: 0, content_type: "image" });
-    const b = createContent({ id: asContentId(2), position: 0, content_type: "image" });
+    const a = createContent({ id: asContentId(1), position: 0, content_type: "file" });
+    const b = createContent({ id: asContentId(2), position: 0, content_type: "file" });
 
     expect(compareContentType(a, b)).toBe(0);
   });
@@ -270,7 +272,7 @@ describe("compareContentTextValue", () => {
 
   it("text type comes before non-text when neither has note_text", () => {
     const textItem = createContent({ id: asContentId(1), position: 0, content_type: "text", text_value: "Hello" });
-    const imageItem = createContent({ id: asContentId(2), position: 0, content_type: "image" });
+    const imageItem = createContent({ id: asContentId(2), position: 0, content_type: "file" });
 
     expect(compareContentTextValue(textItem, imageItem)).toBeLessThan(0);
     expect(compareContentTextValue(imageItem, textItem)).toBeGreaterThan(0);
@@ -284,8 +286,8 @@ describe("compareContentTextValue", () => {
   });
 
   it("falls back to position for non-text items without note_text", () => {
-    const a = createContent({ id: asContentId(1), position: 0, content_type: "image" });
-    const b = createContent({ id: asContentId(2), position: 1, content_type: "image" });
+    const a = createContent({ id: asContentId(1), position: 0, content_type: "file" });
+    const b = createContent({ id: asContentId(2), position: 1, content_type: "file" });
 
     expect(compareContentTextValue(a, b)).toBeLessThan(0);
   });
@@ -310,7 +312,10 @@ describe("sortContentsForDisplay", () => {
     });
 
     it("defaults to manual mode when no sortMode is given", () => {
-      const contents = [createContent({ id: asContentId(1), position: 2 }), createContent({ id: asContentId(2), position: 0 })];
+      const contents = [
+        createContent({ id: asContentId(1), position: 2 }),
+        createContent({ id: asContentId(2), position: 0 }),
+      ];
 
       const sorted = sortContentsForDisplay(contents);
 
@@ -333,21 +338,22 @@ describe("sortContentsForDisplay", () => {
   describe("content-type mode", () => {
     it("sorts by content type order within star groups", () => {
       const contents = [
-        createContent({ id: asContentId(1), position: 0, content_type: "audio" }),
+        createContent({ id: asContentId(1), position: 0, content_type: "file" }),
         createContent({ id: asContentId(2), position: 1, content_type: "text" }),
-        createContent({ id: asContentId(3), position: 2, content_type: "image" }),
-        createContent({ id: asContentId(4), position: 3, content_type: "video" }),
+        createContent({ id: asContentId(3), position: 2, content_type: "url" }),
+        createContent({ id: asContentId(4), position: 3, content_type: "file" }),
       ];
 
       const sorted = sortContentsForDisplay(contents, "content-type");
 
-      expect(sorted.map((c) => c.id)).toEqual([2, 3, 4, 1]);
+      // text(0) < url(1) < file(2) by type priority, then position within same type
+      expect(sorted.map((c) => c.id)).toEqual([2, 3, 1, 4]);
     });
 
     it("reverses sort order with desc direction", () => {
       const contents = [
         createContent({ id: asContentId(1), position: 0, content_type: "text" }),
-        createContent({ id: asContentId(2), position: 1, content_type: "audio" }),
+        createContent({ id: asContentId(2), position: 1, content_type: "file" }),
       ];
 
       const sorted = sortContentsForDisplay(contents, "content-type", "desc");
@@ -358,7 +364,7 @@ describe("sortContentsForDisplay", () => {
     it("starred items still come first regardless of direction", () => {
       const contents = [
         createContent({ id: asContentId(1), position: 0, content_type: "text", is_starred: false }),
-        createContent({ id: asContentId(2), position: 1, content_type: "audio", is_starred: true }),
+        createContent({ id: asContentId(2), position: 1, content_type: "file", is_starred: true }),
       ];
 
       const sorted = sortContentsForDisplay(contents, "content-type", "desc");
@@ -431,7 +437,7 @@ describe("sortContentsForDisplay", () => {
 
     it("sorts text items before non-text items without notes", () => {
       const contents = [
-        createContent({ id: asContentId(1), position: 0, content_type: "image" }),
+        createContent({ id: asContentId(1), position: 0, content_type: "file" }),
         createContent({ id: asContentId(2), position: 1, content_type: "text", text_value: "Hello" }),
       ];
 
@@ -468,7 +474,10 @@ describe("sortContentsForDisplay", () => {
 
   describe("immutability", () => {
     it("does not mutate the original array", () => {
-      const contents = [createContent({ id: asContentId(1), position: 2 }), createContent({ id: asContentId(2), position: 0 })];
+      const contents = [
+        createContent({ id: asContentId(1), position: 2 }),
+        createContent({ id: asContentId(2), position: 0 }),
+      ];
       const originalOrder = contents.map((c) => c.id);
 
       sortContentsForDisplay(contents, "manual");

@@ -75,7 +75,7 @@ describe("templateInsert", () => {
 
     it("returns empty values for non-text content", async () => {
       const result = await resolveTemplateValuesForContent(
-        createContent({ content_type: "image", image_path: "/test/image.png" }),
+        createContent({ content_type: "file", file_path: "/test/image.png" }),
       );
       expect(result).toEqual(EMPTY_TEMPLATE_VALUES);
     });

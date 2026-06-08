@@ -101,18 +101,10 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
 
   // Get content type
   const contentType = actualMatchedContent?.content_type || null;
-  const mediaPath =
-    contentType === CONTENT_TYPE.IMAGE ? actualMatchedContent?.image_path
-    : contentType === CONTENT_TYPE.VIDEO ? actualMatchedContent?.video_path
-    : contentType === CONTENT_TYPE.AUDIO ? actualMatchedContent?.audio_path
-    : null;
+  const mediaPath = contentType === CONTENT_TYPE.FILE ? actualMatchedContent?.file_path : null;
   let mediaLabel = "";
-  if (contentType === CONTENT_TYPE.VIDEO) {
-    mediaLabel = t("inputIndicator.videoContent");
-  } else if (contentType === CONTENT_TYPE.AUDIO) {
-    mediaLabel = t("inputIndicator.audioContent");
-  } else if (contentType === CONTENT_TYPE.IMAGE) {
-    mediaLabel = t("inputIndicator.imageContent");
+  if (contentType === CONTENT_TYPE.FILE) {
+    mediaLabel = t("inputIndicator.fileContent");
   }
 
   const keyHints: KeyHint[] = [
@@ -189,11 +181,7 @@ export const InputIndicator: React.FC<InputIndicatorProps> = ({
                 {t("inputIndicator.contentPreview")}
               </p>
 
-              {(
-                contentType === CONTENT_TYPE.IMAGE ||
-                contentType === CONTENT_TYPE.VIDEO ||
-                contentType === CONTENT_TYPE.AUDIO
-              ) ?
+              {contentType === CONTENT_TYPE.FILE ?
                 <div className="space-y-2">
                   <p className="font-sans text-sm text-foreground">{mediaLabel}</p>
                   {mediaPath && (

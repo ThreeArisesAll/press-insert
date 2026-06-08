@@ -15,21 +15,18 @@ fn row_to_content(row: &rusqlite::Row) -> rusqlite::Result<Content> {
         library_id: row.get(2)?,
         content_type: row.get(3)?,
         text_value: row.get(4)?,
-        image_path: row.get(5)?,
-        video_path: row.get(6)?,
-        audio_path: row.get(7)?,
-        note_text: row.get(8)?,
+        file_path: row.get(5)?,
+        note_text: row.get(6)?,
         tags: parse_tags_json(
-            &row.get::<_, Option<String>>(9)?
+            &row.get::<_, Option<String>>(7)?
                 .unwrap_or_else(|| "[]".to_string()),
         ),
-        is_starred: row.get::<_, i32>(10)? == 1,
-        position: row.get(11)?,
-        created_at: row.get(12)?,
-        updated_at: row.get(13)?,
-        url_value: row.get(14)?,
-        thumbnail_path: row.get(15)?,
-        file_path: None, // reserved for future Pdf support; column not yet in schema
+        is_starred: row.get::<_, i32>(8)? == 1,
+        position: row.get(9)?,
+        created_at: row.get(10)?,
+        updated_at: row.get(11)?,
+        url_value: row.get(12)?,
+        thumbnail_path: row.get(13)?,
     })
 }
 
@@ -203,9 +200,9 @@ impl Database {
     }
 
     /// Get contents for export by library ID (for export).
-    pub fn get_contents_for_export(&self, library_id: i64) -> SqliteResult<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64, Option<String>, Option<String>)>> {
+    pub fn get_contents_for_export(&self, library_id: i64) -> SqliteResult<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64, Option<String>, Option<String>)>> {
         let mut stmt = self.conn.prepare(
-            "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
+            "SELECT rapid_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
              FROM contents
              WHERE library_id = ?1
              ORDER BY position ASC, id ASC",
@@ -219,14 +216,12 @@ impl Database {
                 row.get::<_, Option<String>>(3)?,
                 row.get::<_, Option<String>>(4)?,
                 row.get::<_, Option<String>>(5)?,
-                row.get::<_, Option<String>>(6)?,
-                row.get::<_, Option<String>>(7)?,
-                row.get::<_, i32>(8)?,
+                row.get::<_, i32>(6)?,
+                row.get::<_, i64>(7)?,
+                row.get::<_, i64>(8)?,
                 row.get::<_, i64>(9)?,
-                row.get::<_, i64>(10)?,
-                row.get::<_, i64>(11)?,
-                row.get::<_, Option<String>>(12)?,
-                row.get::<_, Option<String>>(13)?,
+                row.get::<_, Option<String>>(10)?,
+                row.get::<_, Option<String>>(11)?,
             ))
         })?;
 
@@ -234,9 +229,9 @@ impl Database {
     }
 
     /// Get contents for bundle export by library ID (for bundle export).
-    pub fn get_contents_for_bundle_export(&self, library_id: i64) -> SqliteResult<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64)>> {
+    pub fn get_contents_for_bundle_export(&self, library_id: i64) -> SqliteResult<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64)>> {
         let mut stmt = self.conn.prepare(
-            "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
+            "SELECT rapid_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at
              FROM contents
              WHERE library_id = ?1
              ORDER BY position ASC, id ASC",
@@ -250,12 +245,10 @@ impl Database {
                 row.get::<_, Option<String>>(3)?,
                 row.get::<_, Option<String>>(4)?,
                 row.get::<_, Option<String>>(5)?,
-                row.get::<_, Option<String>>(6)?,
-                row.get::<_, Option<String>>(7)?,
-                row.get::<_, i32>(8)?,
+                row.get::<_, i32>(6)?,
+                row.get::<_, i64>(7)?,
+                row.get::<_, i64>(8)?,
                 row.get::<_, i64>(9)?,
-                row.get::<_, i64>(10)?,
-                row.get::<_, i64>(11)?,
             ))
         })?;
 

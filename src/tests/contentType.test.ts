@@ -5,42 +5,30 @@ import { createContent } from "./helpers/contentFactory";
 
 describe("contentType utils", () => {
   describe("getMediaPlaceholder", () => {
-    it("returns [Image] for image type", () => {
-      expect(getMediaPlaceholder("image")).toBe("[Image]");
+    it("returns [File] for file type", () => {
+      expect(getMediaPlaceholder("file")).toBe("[File]");
     });
 
-    it("returns [Video] for video type", () => {
-      expect(getMediaPlaceholder("video")).toBe("[Video]");
+    it("returns [File] for text type (default)", () => {
+      expect(getMediaPlaceholder("text")).toBe("[File]");
     });
 
-    it("returns [Audio] for audio type", () => {
-      expect(getMediaPlaceholder("audio")).toBe("[Audio]");
+    it("returns [File] for undefined type", () => {
+      expect(getMediaPlaceholder(undefined)).toBe("[File]");
     });
 
-    it("returns [Image] for text type (default)", () => {
-      expect(getMediaPlaceholder("text")).toBe("[Image]");
-    });
-
-    it("returns [Image] for undefined type", () => {
-      expect(getMediaPlaceholder(undefined)).toBe("[Image]");
-    });
-
-    it("returns [Image] for unknown type", () => {
-      expect(getMediaPlaceholder("unknown" as Content["content_type"])).toBe("[Image]");
+    it("returns [File] for unknown type", () => {
+      expect(getMediaPlaceholder("unknown" as Content["content_type"])).toBe("[File]");
     });
   });
 
   describe("isMediaType", () => {
-    it("returns true for image", () => {
-      expect(isMediaType("image")).toBe(true);
+    it("returns true for file", () => {
+      expect(isMediaType("file")).toBe(true);
     });
 
-    it("returns true for video", () => {
-      expect(isMediaType("video")).toBe(true);
-    });
-
-    it("returns true for audio", () => {
-      expect(isMediaType("audio")).toBe(true);
+    it("returns true for url", () => {
+      expect(isMediaType("url")).toBe(true);
     });
 
     it("returns false for text", () => {
@@ -53,16 +41,12 @@ describe("contentType utils", () => {
   });
 
   describe("isMediaContent", () => {
-    it("returns true for image content", () => {
-      expect(isMediaContent(createContent({ content_type: "image" }))).toBe(true);
+    it("returns true for file content", () => {
+      expect(isMediaContent(createContent({ content_type: "file" }))).toBe(true);
     });
 
-    it("returns true for video content", () => {
-      expect(isMediaContent(createContent({ content_type: "video" }))).toBe(true);
-    });
-
-    it("returns true for audio content", () => {
-      expect(isMediaContent(createContent({ content_type: "audio" }))).toBe(true);
+    it("returns true for url content", () => {
+      expect(isMediaContent(createContent({ content_type: "url" }))).toBe(true);
     });
 
     it("returns false for text content", () => {

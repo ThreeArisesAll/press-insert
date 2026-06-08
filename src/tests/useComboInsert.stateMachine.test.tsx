@@ -15,7 +15,7 @@
  * - Modal blocking
  */
 
-import {asContentId, asLibraryId, Content} from "../types";
+import { asContentId, asLibraryId, Content } from "../types";
 import { act, renderHook } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useComboInsert } from "../hooks/useComboInsert";
@@ -952,9 +952,9 @@ describe("useComboInsert complete state machine", () => {
             createContent({
               id: asContentId(1),
               rapid_id: asContentId(1),
-              content_type: "image",
+              content_type: "file",
               text_value: null,
-              image_path: "/tmp/only-image.png",
+              file_path: "/tmp/only-image.png",
             }),
           ]);
       });
@@ -972,7 +972,7 @@ describe("useComboInsert complete state machine", () => {
       });
 
       expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
-        [{ kind: "image", imagePath: "/tmp/only-image.png" }],
+        [{ kind: "file", filePath: "/tmp/only-image.png" }],
         {},
       );
       expect(useComboStore.getState().error).toBeNull();
@@ -983,7 +983,13 @@ describe("useComboInsert complete state machine", () => {
         useContentDataStore
           .getState()
           .setContents([
-            createContent({ id: asContentId(1), rapid_id: asContentId(1), content_type: "image", text_value: null, image_path: "   " }),
+            createContent({
+              id: asContentId(1),
+              rapid_id: asContentId(1),
+              content_type: "file",
+              text_value: null,
+              file_path: "   ",
+            }),
           ]);
       });
 
@@ -1014,9 +1020,9 @@ describe("useComboInsert complete state machine", () => {
       const staleImage = createContent({
         id: asContentId(1),
         rapid_id: asContentId(1),
-        content_type: "image",
+        content_type: "file",
         text_value: null,
-        image_path: "   ",
+        file_path: "   ",
       });
 
       act(() => {
@@ -1036,7 +1042,7 @@ describe("useComboInsert complete state machine", () => {
         useContentDataStore
           .getState()
           // @ts-expect-error strictNullChecks — branded type mismatch in test
-          .updateContent(1, { content_type: "text", text_value: "Recovered", image_path: null });
+          .updateContent(1, { content_type: "text", text_value: "Recovered", file_path: null });
       });
 
       await act(async () => {
@@ -1047,7 +1053,12 @@ describe("useComboInsert complete state machine", () => {
     });
 
     it("drops a selected text item when latest content turns into unavailable media", async () => {
-      const staleText = createContent({ id: asContentId(1), rapid_id: asContentId(1), content_type: "text", text_value: "Old text" });
+      const staleText = createContent({
+        id: asContentId(1),
+        rapid_id: asContentId(1),
+        content_type: "text",
+        text_value: "Old text",
+      });
 
       act(() => {
         useContentDataStore.getState().setContents([staleText]);
@@ -1064,7 +1075,7 @@ describe("useComboInsert complete state machine", () => {
       // Update content to image with blank path
       act(() => {
         // @ts-expect-error strictNullChecks — branded type mismatch in test
-        useContentDataStore.getState().updateContent(1, { content_type: "image", text_value: null, image_path: "   " });
+        useContentDataStore.getState().updateContent(1, { content_type: "file", text_value: null, file_path: "   " });
       });
 
       await act(async () => {
@@ -1088,9 +1099,9 @@ describe("useComboInsert complete state machine", () => {
             createContent({
               id: asContentId(2),
               rapid_id: asContentId(2),
-              content_type: "image",
+              content_type: "file",
               text_value: null,
-              image_path: "/tmp/image.png",
+              file_path: "/tmp/image.png",
             }),
           ]);
       });
@@ -1112,7 +1123,7 @@ describe("useComboInsert complete state machine", () => {
       expect(mockComboPerformInsertSequence).toHaveBeenCalledWith(
         [
           { kind: "text", text: "A" },
-          { kind: "image", imagePath: "/tmp/image.png" },
+          { kind: "file", filePath: "/tmp/image.png" },
         ],
         {},
       );

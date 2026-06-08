@@ -76,9 +76,7 @@ impl Database {
                 library_id INTEGER NOT NULL,
                 content_type TEXT NOT NULL,
                 text_value TEXT,
-                image_path TEXT,
-                video_path TEXT,
-                audio_path TEXT,
+                file_path TEXT,
                 note_text TEXT,
                 tags TEXT NOT NULL DEFAULT '[]',
                 content_fingerprint TEXT,
@@ -282,6 +280,12 @@ impl Database {
             self.migrate_contents_url_columns().map_err(PressInsertError::Database)?;
             self.set_schema_version(10).map_err(PressInsertError::Database)?;
             schema_version = 10;
+        }
+
+        if schema_version < 11 {
+            self.migrate_contents_unify_file_path().map_err(PressInsertError::Database)?;
+            self.set_schema_version(11).map_err(PressInsertError::Database)?;
+            schema_version = 11;
         }
 
         self.create_content_indexes().map_err(PressInsertError::Database)?;
@@ -585,6 +589,98 @@ impl Database {
             self.conn
                 .execute("ALTER TABLE contents ADD COLUMN thumbnail_path TEXT", [])?;
         }
+
+        Ok(())
+    }
+
+    /// Migration v11: Unify image_path/video_path/audio_path into a single file_path column.
+    ///
+    /// Creates a new contents table with the updated schema, migrates data by merging
+    /// the three path columns via COALESCE, and updates legacy content_type values
+    /// (image/video/audio/pdf) to 'file'.
+    fn migrate_contents_unify_file_path(&self) -> SqliteResult<()> {
+        // Check if the old columns exist (pre-v11 schema)
+        let has_image_path: i64 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('contents') WHERE name='image_path'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap_or(0);
+
+        let has_file_path: i64 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('contents') WHERE name='file_path'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap_or(0);
+
+        // If old columns don't exist and file_path already exists, nothing to do
+        if has_image_path == 0 && has_file_path > 0 {
+            // Still need to update content_type values
+            self.conn.execute(
+                "UPDATE contents SET content_type = 'file'
+                 WHERE content_type IN ('image', 'video', 'audio', 'pdf')",
+                [],
+            )?;
+            return Ok(());
+        }
+
+        // If old columns don't exist and file_path doesn't exist either,
+        // the table was created fresh — nothing to migrate
+        if has_image_path == 0 && has_file_path == 0 {
+            return Ok(());
+        }
+
+        // Create new table with unified schema
+        self.conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS contents_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                rapid_id INTEGER NOT NULL,
+                library_id INTEGER NOT NULL,
+                content_type TEXT NOT NULL,
+                text_value TEXT,
+                file_path TEXT,
+                note_text TEXT,
+                tags TEXT NOT NULL DEFAULT '[]',
+                content_fingerprint TEXT,
+                is_starred BOOLEAN NOT NULL DEFAULT 0,
+                position INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                url_value TEXT,
+                thumbnail_path TEXT,
+                FOREIGN KEY (library_id) REFERENCES libraries(id) ON DELETE CASCADE
+            )",
+        )?;
+
+        // Copy data from old table, merging image_path/video_path/audio_path into file_path
+        // and updating legacy content_type values to 'file'
+        self.conn.execute_batch(
+            "INSERT INTO contents_new (
+                id, rapid_id, library_id, content_type, text_value, file_path,
+                note_text, tags, content_fingerprint, is_starred, position,
+                created_at, updated_at, url_value, thumbnail_path
+            )
+            SELECT
+                id, rapid_id, library_id,
+                CASE
+                    WHEN content_type IN ('image', 'video', 'audio', 'pdf') THEN 'file'
+                    ELSE content_type
+                END,
+                text_value,
+                COALESCE(image_path, video_path, audio_path),
+                note_text, tags, content_fingerprint, is_starred, position,
+                created_at, updated_at, url_value, thumbnail_path
+            FROM contents",
+        )?;
+
+        // Drop old table and rename new table
+        self.conn.execute_batch("DROP TABLE contents")?;
+        self.conn.execute_batch("ALTER TABLE contents_new RENAME TO contents")?;
 
         Ok(())
     }

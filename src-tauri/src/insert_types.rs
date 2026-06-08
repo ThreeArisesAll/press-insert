@@ -11,25 +11,18 @@ use serde::{Deserialize, Serialize};
 pub struct InsertPartInput {
     pub kind: String,
     pub text: Option<String>,
-    pub image_path: Option<String>,
-    pub video_path: Option<String>,
-    pub audio_path: Option<String>,
+    pub file_path: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InsertPart {
     Text(String),
-    ImagePath(String),
-    VideoPath(String),
-    AudioPath(String),
+    FilePath(String),
 }
 
 impl InsertPart {
     pub fn is_file(&self) -> bool {
-        matches!(
-            self,
-            InsertPart::ImagePath(_) | InsertPart::VideoPath(_) | InsertPart::AudioPath(_)
-        )
+        matches!(self, InsertPart::FilePath(_))
     }
 }
 

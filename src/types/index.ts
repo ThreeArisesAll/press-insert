@@ -35,21 +35,15 @@ export interface Content {
   rapid_id?: number;
   /** ID of the library this content belongs to */
   library_id: LibraryId;
-  /** Content type: text, image, video, audio, url, or pdf */
+  /** Content type: text, url, or file */
   content_type: (typeof CONTENT_TYPE)[keyof typeof CONTENT_TYPE];
   /** Text content (used when content_type is 'text') */
   text_value: string | null;
-  /** Image path (used when content_type is 'image') */
-  image_path: string | null;
-  /** Video path (used when content_type is 'video') */
-  video_path?: string | null;
-  /** Audio path (used when content_type is 'audio') */
-  audio_path?: string | null;
   /** URL value (used when content_type is 'url') */
   url_value?: string | null;
   /** Page thumbnail path (used when content_type is 'url') */
   thumbnail_path?: string | null;
-  /** File path (used when content_type is 'pdf') */
+  /** File path (used when content_type is 'file') */
   file_path?: string | null;
   /** Text note for image/video/audio/url content (optional) */
   note_text?: string | null;

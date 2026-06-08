@@ -1,4 +1,4 @@
-import {asContentId, asLibraryId, Content} from "../types";
+import { asContentId, asLibraryId, Content } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getContent,
@@ -26,7 +26,7 @@ describe("tauri API content operations", () => {
       const existingContent = createTestContent({
         id: asContentId(7),
         text_value: "Original",
-        image_path: "old.png",
+        file_path: "old.png",
         note_text: "note",
       });
       const updatedContent = { ...existingContent, text_value: "Updated", updated_at: existingContent.updated_at + 1 };
@@ -41,9 +41,7 @@ describe("tauri API content operations", () => {
         input: {
           id: asContentId(7),
           text_value: "Updated",
-          image_path: existingContent.image_path,
-          video_path: existingContent.video_path,
-          audio_path: existingContent.audio_path,
+          file_path: existingContent.file_path,
           note_text: existingContent.note_text,
           url_value: existingContent.url_value,
           thumbnail_path: existingContent.thumbnail_path,
@@ -62,7 +60,9 @@ describe("tauri API content operations", () => {
       const result = await updateContent(9, { is_starred: true });
 
       expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_content", { id: asContentId(9) });
-      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content_starred", { input: { id: asContentId(9), is_starred: true } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content_starred", {
+        input: { id: asContentId(9), is_starred: true },
+      });
       expect(mockInvoke).toHaveBeenCalledTimes(2);
       expect(result).toEqual(updatedContent);
     });
@@ -77,7 +77,9 @@ describe("tauri API content operations", () => {
       const result = await updateContent(5, { position: 3 });
 
       expect(mockInvoke).toHaveBeenCalledWith("get_content", { id: asContentId(5) });
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", { input: { id: asContentId(5), position: 3 } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", {
+        input: { id: asContentId(5), position: 3 },
+      });
       expect(result.position).toBe(3);
     });
 
@@ -100,22 +102,37 @@ describe("tauri API content operations", () => {
 
     it("calls update_content_rapid_id when rapid_id is provided", async () => {
       const existingContent = createTestContent({ id: asContentId(3), rapid_id: asContentId(1) });
-      const rapidIdUpdatedContent = { ...existingContent, rapid_id: asContentId(42), updated_at: existingContent.updated_at + 1 };
+      const rapidIdUpdatedContent = {
+        ...existingContent,
+        rapid_id: asContentId(42),
+        updated_at: existingContent.updated_at + 1,
+      };
 
       mockInvoke.mockResolvedValueOnce(existingContent).mockResolvedValueOnce(rapidIdUpdatedContent);
 
       // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await updateContent(3, { rapid_id: asContentId(42) });
 
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(3), rapid_id: asContentId(42) } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", {
+        input: { id: asContentId(3), rapid_id: asContentId(42) },
+      });
       expect(result.rapid_id).toBe(42);
     });
 
     it("calls update_content_rapid_id after editable fields and star updates", async () => {
-      const existingContent = createTestContent({ id: asContentId(5), text_value: "old", is_starred: false, rapid_id: asContentId(1) });
+      const existingContent = createTestContent({
+        id: asContentId(5),
+        text_value: "old",
+        is_starred: false,
+        rapid_id: asContentId(1),
+      });
       const fieldUpdated = { ...existingContent, text_value: "new", updated_at: existingContent.updated_at + 1 };
       const starredUpdated = { ...fieldUpdated, is_starred: true, updated_at: fieldUpdated.updated_at + 1 };
-      const rapidIdUpdated = { ...starredUpdated, rapid_id: asContentId(99), updated_at: starredUpdated.updated_at + 1 };
+      const rapidIdUpdated = {
+        ...starredUpdated,
+        rapid_id: asContentId(99),
+        updated_at: starredUpdated.updated_at + 1,
+      };
 
       mockInvoke
         .mockResolvedValueOnce(existingContent)
@@ -131,8 +148,12 @@ describe("tauri API content operations", () => {
         "update_content",
         expect.objectContaining({ input: expect.objectContaining({ id: asContentId(5), text_value: "new" }) }),
       );
-      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_content_starred", { input: { id: asContentId(5), is_starred: true } });
-      expect(mockInvoke).toHaveBeenNthCalledWith(4, "update_content_rapid_id", { input: { id: asContentId(5), rapid_id: asContentId(99) } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_content_starred", {
+        input: { id: asContentId(5), is_starred: true },
+      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(4, "update_content_rapid_id", {
+        input: { id: asContentId(5), rapid_id: asContentId(99) },
+      });
       expect(result.rapid_id).toBe(99);
     });
 
@@ -149,7 +170,12 @@ describe("tauri API content operations", () => {
     });
 
     it("throws when rapid_id update fails after editable fields and star succeed", async () => {
-      const existingContent = createTestContent({ id: asContentId(5), text_value: "old", is_starred: false, rapid_id: asContentId(1) });
+      const existingContent = createTestContent({
+        id: asContentId(5),
+        text_value: "old",
+        is_starred: false,
+        rapid_id: asContentId(1),
+      });
       const fieldUpdated = { ...existingContent, text_value: "new", updated_at: existingContent.updated_at + 1 };
       const starredUpdated = { ...fieldUpdated, is_starred: true, updated_at: fieldUpdated.updated_at + 1 };
 
@@ -160,9 +186,9 @@ describe("tauri API content operations", () => {
         .mockRejectedValueOnce(new Error("Rapid ID 99 is already in use"));
 
       // @ts-expect-error strictNullChecks — branded type mismatch in test
-      await expect(updateContent(5, { text_value: "new", is_starred: true, rapid_id: asContentId(99) })).rejects.toThrow(
-        "Rapid ID 99 is already in use",
-      );
+      await expect(
+        updateContent(5, { text_value: "new", is_starred: true, rapid_id: asContentId(99) }),
+      ).rejects.toThrow("Rapid ID 99 is already in use");
 
       expect(mockInvoke).toHaveBeenCalledWith("update_content", expect.any(Object));
       expect(mockInvoke).toHaveBeenCalledWith("update_content_starred", expect.any(Object));
@@ -179,7 +205,9 @@ describe("tauri API content operations", () => {
       // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await updateContentRapidId(3, 42);
 
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(3), rapid_id: asContentId(42) } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", {
+        input: { id: asContentId(3), rapid_id: asContentId(42) },
+      });
       expect(result.rapid_id).toBe(42);
     });
 
@@ -239,7 +267,9 @@ describe("tauri API content operations", () => {
       const result = await toggleContentStar(7);
 
       expect(mockInvoke).toHaveBeenCalledWith("get_content", { id: asContentId(7) });
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_starred", { input: { id: asContentId(7), is_starred: true } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_starred", {
+        input: { id: asContentId(7), is_starred: true },
+      });
       expect(result.is_starred).toBe(true);
     });
 
@@ -252,7 +282,9 @@ describe("tauri API content operations", () => {
       // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await toggleContentStar(7);
 
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_starred", { input: { id: asContentId(7), is_starred: false } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_starred", {
+        input: { id: asContentId(7), is_starred: false },
+      });
       expect(result.is_starred).toBe(false);
     });
 
@@ -293,7 +325,11 @@ describe("tauri API content operations", () => {
 
   describe("moveContentToLibrary", () => {
     it("calls move_content_to_library for cross-library move", async () => {
-      const movedContent = createTestContent({ id: asContentId(10), library_id: asLibraryId(2), text_value: "Moved content" });
+      const movedContent = createTestContent({
+        id: asContentId(10),
+        library_id: asLibraryId(2),
+        text_value: "Moved content",
+      });
 
       mockInvoke.mockResolvedValueOnce(movedContent);
 
@@ -321,8 +357,12 @@ describe("tauri API content operations", () => {
       await reorderContents([1, 2]);
 
       expect(mockInvoke).toHaveBeenCalledTimes(2);
-      expect(mockInvoke).toHaveBeenNthCalledWith(1, "update_content_position", { input: { id: asContentId(1), position: 0 } });
-      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content_position", { input: { id: asContentId(2), position: 1 } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(1, "update_content_position", {
+        input: { id: asContentId(1), position: 0 },
+      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content_position", {
+        input: { id: asContentId(2), position: 1 },
+      });
     });
 
     it("handles empty content ID list", async () => {

@@ -37,18 +37,8 @@ impl Database {
         } else {
             None
         };
-        let image_path = if normalized_content_type == ContentType::Image {
-            Some(require_non_empty_text("image_path", &input.image_path)?)
-        } else {
-            None
-        };
-        let video_path = if normalized_content_type == ContentType::Video {
-            Some(require_non_empty_text("video_path", &input.video_path)?)
-        } else {
-            None
-        };
-        let audio_path = if normalized_content_type == ContentType::Audio {
-            Some(require_non_empty_text("audio_path", &input.audio_path)?)
+        let file_path = if normalized_content_type == ContentType::File {
+            Some(require_non_empty_text("file_path", &input.file_path)?)
         } else {
             None
         };
@@ -91,16 +81,14 @@ impl Database {
             let next_rapid_id = self.allocate_next_rapid_id()?;
 
             self.conn.execute(
-                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                 params![
                     next_rapid_id,
                     input.library_id,
                     normalized_content_type,
                     text_value,
-                    image_path,
-                    video_path,
-                    audio_path,
+                    file_path,
                     note_text,
                     false,
                     insertion_position,
@@ -200,7 +188,7 @@ impl Database {
     /// - `content_type`: `Text` or `Url`
     /// - `value_field`: the value to match against (text_value for Text, url_value for Url)
     /// - `url_value`: `Some(url)` for URL content, `None` for text content
-    /// - `cleanup_label`: label passed to `cleanup_candidate_image_paths`
+    /// - `cleanup_label`: label passed to `cleanup_candidate_file_paths`
     fn create_content_replacing_duplicates(
         &self,
         library_id: i64,
@@ -224,7 +212,7 @@ impl Database {
                 _ => unreachable!("create_content_replacing_duplicates only supports Text/Url"),
             };
             let sql = format!(
-                "SELECT id, image_path, video_path, audio_path, thumbnail_path
+                "SELECT id, file_path, thumbnail_path
                  FROM contents
                  WHERE library_id = ?1
                    AND content_type = ?2
@@ -240,20 +228,16 @@ impl Database {
                         row.get::<_, i64>(0)?,
                         row.get::<_, Option<String>>(1)?,
                         row.get::<_, Option<String>>(2)?,
-                        row.get::<_, Option<String>>(3)?,
-                        row.get::<_, Option<String>>(4)?,
                     ))
                 })
                 .map_err(|e| e.to_string())?;
 
             let mut duplicate_ids = Vec::new();
             for row in duplicate_rows {
-                let (id, image_path, video_path, audio_path, thumbnail_path) =
+                let (id, file_path, thumbnail_path) =
                     row.map_err(|e| e.to_string())?;
                 duplicate_ids.push(id);
-                insert_non_empty_path(&mut duplicate_paths, &image_path);
-                insert_non_empty_path(&mut duplicate_paths, &video_path);
-                insert_non_empty_path(&mut duplicate_paths, &audio_path);
+                insert_non_empty_path(&mut duplicate_paths, &file_path);
                 insert_non_empty_path(&mut duplicate_paths, &thumbnail_path);
             }
 
@@ -286,15 +270,13 @@ impl Database {
 
             self.conn
                 .execute(
-                    "INSERT INTO contents (rapid_id, library_id, content_type, text_value, image_path, video_path, audio_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                    "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, is_starred, position, created_at, updated_at, url_value, thumbnail_path)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                     params![
                         next_rapid_id,
                         library_id,
                         content_type,
                         text_value_for_insert,
-                        Option::<String>::None,
-                        Option::<String>::None,
                         Option::<String>::None,
                         Option::<String>::None,
                         false,
@@ -315,7 +297,7 @@ impl Database {
                 self.conn
                     .execute_batch("COMMIT")
                     .map_err(|e| e.to_string())?;
-                self.cleanup_candidate_image_paths(
+                self.cleanup_candidate_file_paths(
                     content_id,
                     cleanup_label,
                     duplicate_paths,

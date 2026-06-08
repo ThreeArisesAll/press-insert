@@ -5,7 +5,6 @@ import { buildContentInputBase, persistMediaFiles } from "./contentInputBuilder"
 import { captureAndSavePageThumbnail } from "./captureAndSavePageThumbnail";
 import { getContentRapidId } from "../../../utils/contentRapidId";
 import { isTauriEnvironment } from "../../../utils/tauriEnvironment";
-import { validateMediaFile } from "../../../utils/contentImage";
 import { setContentTags, savePageThumbnail, updateContentThumbnail } from "../../../api";
 import { formatTagsInput } from "../../../utils/tags";
 import { useI18n } from "../../../i18n";
@@ -19,12 +18,8 @@ type EditFormState = {
   textContent: string;
   noteText: string;
   tagsInput: string;
-  imagePath: string;
-  imagePreviewUrl: string;
-  videoPath: string;
-  videoPreviewUrl: string;
-  audioPath: string;
-  audioPreviewUrl: string;
+  filePath: string;
+  filePreviewUrl: string;
   rapidIdInput: string;
   urlValue: string;
   thumbnailPath: string;
@@ -33,9 +28,7 @@ type EditFormState = {
 export type UpdateContentInput = {
   id: ContentId;
   text_value: string | null;
-  image_path: string | null;
-  video_path: string | null;
-  audio_path: string | null;
+  file_path: string | null;
   note_text: string | null;
   url_value: string | null;
   thumbnail_path: string | null;
@@ -45,12 +38,8 @@ const EMPTY_FORM_STATE: EditFormState = {
   textContent: "",
   noteText: "",
   tagsInput: "",
-  imagePath: "",
-  imagePreviewUrl: "",
-  videoPath: "",
-  videoPreviewUrl: "",
-  audioPath: "",
-  audioPreviewUrl: "",
+  filePath: "",
+  filePreviewUrl: "",
   rapidIdInput: "",
   urlValue: "",
   thumbnailPath: "",
@@ -69,17 +58,9 @@ export function buildFormState(content: Content): EditFormState {
     case CONTENT_TYPE.TEXT: {
       return { ...baseState, textContent: content.text_value || "", noteText: content.note_text || "" };
     }
-    case CONTENT_TYPE.IMAGE: {
-      const imagePath = content.image_path || "";
-      return { ...baseState, noteText: content.note_text || "", imagePath, imagePreviewUrl: imagePath };
-    }
-    case CONTENT_TYPE.VIDEO: {
-      const videoPath = content.video_path || "";
-      return { ...baseState, noteText: content.note_text || "", videoPath, videoPreviewUrl: videoPath };
-    }
-    case CONTENT_TYPE.AUDIO: {
-      const audioPath = content.audio_path || "";
-      return { ...baseState, noteText: content.note_text || "", audioPath, audioPreviewUrl: audioPath };
+    case CONTENT_TYPE.FILE: {
+      const filePath = content.file_path || "";
+      return { ...baseState, noteText: content.note_text || "", filePath, filePreviewUrl: filePath };
     }
     case CONTENT_TYPE.URL: {
       return {
@@ -99,7 +80,7 @@ export function buildUpdateInput(
   contentId: ContentId,
   textContent: string,
   noteText: string,
-  persistedPaths: { imagePath: string; videoPath: string; audioPath: string },
+  persistedPaths: { filePath: string },
   urlFields?: { urlValue: string; thumbnailPath: string },
 ): UpdateContentInput {
   const base = buildContentInputBase(
@@ -150,21 +131,13 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
   const { textContent, noteText, tagsInput, urlValue, media, validate, resetForm: resetFormBase } = contentForm;
 
   const {
-    imagePath,
-    imagePreviewUrl,
-    selectedImageFile,
-    videoPath,
-    videoPreviewUrl,
-    selectedVideoFile,
-    audioPath,
-    audioPreviewUrl,
-    selectedAudioFile,
-    clearSelectedFiles,
+    filePath,
+    filePreviewUrl,
+    selectedFile,
+    clearSelectedFile,
     closeAllPreviewDialogs,
     setFileTypeError,
-    setImagePath: setImagePathFromHook,
-    setVideoPath: setVideoPathFromHook,
-    setAudioPath: setAudioPathFromHook,
+    setFilePath: setFilePathFromHook,
   } = media;
 
   const handleRapidIdBlur = useCallback(() => {
@@ -182,9 +155,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       contentForm.setTextContent(state.textContent);
       contentForm.setNoteText(state.noteText);
       contentForm.setTagsInput(state.tagsInput);
-      setImagePathFromHook(state.imagePath);
-      setVideoPathFromHook(state.videoPath);
-      setAudioPathFromHook(state.audioPath);
+      setFilePathFromHook(state.filePath);
       setRapidIdInput(state.rapidIdInput);
       contentForm.setUrlValue(state.urlValue);
       setThumbnailPath(state.thumbnailPath);
@@ -194,9 +165,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       contentForm.setNoteText,
       contentForm.setTagsInput,
       contentForm.setUrlValue,
-      setImagePathFromHook,
-      setVideoPathFromHook,
-      setAudioPathFromHook,
+      setFilePathFromHook,
     ],
   );
 
@@ -206,9 +175,9 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     }
 
     applyFormState(buildFormState(editingContent));
-    clearSelectedFiles();
+    clearSelectedFile();
     closeAllPreviewDialogs();
-  }, [editingContent, applyFormState, clearSelectedFiles, closeAllPreviewDialogs]);
+  }, [editingContent, applyFormState, clearSelectedFile, closeAllPreviewDialogs]);
 
   const resetForm = useCallback(() => {
     resetFormBase();
@@ -226,13 +195,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) {
-        return;
-      }
-
-      const error = validateMediaFile(file, "image");
-      if (error) {
-        setFileTypeError(error);
-        e.target.value = "";
         return;
       }
 
@@ -273,9 +235,9 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
         isDesktopApp,
         mode: "edit",
         contentId: editingContentId,
-        existingPaths: { imagePath, videoPath, audioPath },
-        selectedFiles: { image: selectedImageFile, video: selectedVideoFile, audio: selectedAudioFile },
-        previewUrls: { image: imagePreviewUrl, video: videoPreviewUrl, audio: audioPreviewUrl },
+        existingPaths: { filePath },
+        selectedFile,
+        filePath,
       });
 
       if (!persistedPaths) return;
@@ -285,11 +247,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
         editingContentId,
         textContent,
         noteText,
-        {
-          imagePath: persistedPaths.imagePath ?? "",
-          videoPath: persistedPaths.videoPath ?? "",
-          audioPath: persistedPaths.audioPath ?? "",
-        },
+        { filePath: persistedPaths.filePath ?? "" },
         { urlValue, thumbnailPath },
       );
 
@@ -370,9 +328,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
 
       const updates = {
         text_value: updatedWithRapidId.text_value,
-        image_path: updatedWithRapidId.image_path,
-        video_path: updatedWithRapidId.video_path,
-        audio_path: updatedWithRapidId.audio_path,
+        file_path: updatedWithRapidId.file_path,
         note_text: updatedWithRapidId.note_text,
         url_value: updatedWithRapidId.url_value,
         thumbnail_path: updatedWithRapidId.thumbnail_path,
@@ -391,15 +347,8 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     editingContentId,
     editingContent,
     textContent,
-    imagePath,
-    imagePreviewUrl,
-    selectedImageFile,
-    videoPath,
-    videoPreviewUrl,
-    selectedVideoFile,
-    audioPath,
-    audioPreviewUrl,
-    selectedAudioFile,
+    filePath,
+    selectedFile,
     noteText,
     tagsInput,
     urlValue,

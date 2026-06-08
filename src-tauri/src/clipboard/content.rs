@@ -20,23 +20,11 @@ pub const CLIPBOARD_LIBRARY_TYPE: &str = "clipboard";
 /// Maximum clipboard read size (1 GiB) to prevent DoS attacks.
 pub const MAX_CLIPBOARD_READ_SIZE: usize = 1024 * 1024 * 1024;
 
-/// Sub-directory name for clipboard image files.
-pub const CLIPBOARD_IMAGES_DIR: &str = "clipboard_images";
+/// Sub-directory name for clipboard files (unified for all media types).
+pub const CLIPBOARD_FILES_DIR: &str = "clipboard_files";
 
-/// Sub-directory name for clipboard video files.
-pub const CLIPBOARD_VIDEOS_DIR: &str = "clipboard_videos";
-
-/// Sub-directory name for clipboard audio files.
-pub const CLIPBOARD_AUDIOS_DIR: &str = "clipboard_audios";
-
-/// Database content-type label for images.
-pub const CONTENT_TYPE_IMAGE: &str = "image";
-
-/// Database content-type label for videos.
-pub const CONTENT_TYPE_VIDEO: &str = "video";
-
-/// Database content-type label for audio.
-pub const CONTENT_TYPE_AUDIO: &str = "audio";
+/// Database content-type label for files (unified for all media types).
+pub const CONTENT_TYPE_FILE: &str = "file";
 
 /// Database content-type label for URLs.
 pub const CONTENT_TYPE_URL: &str = "url";
@@ -61,24 +49,13 @@ pub const GIF89A_MAGIC: &[u8] = b"GIF89a";
 pub enum ClipboardContent {
     /// Plain text content.
     Text(String),
-    /// Image content as encoded bytes (typically PNG).
-    Image(Vec<u8>),
-    /// Video file data with its original file extension.
-    VideoFile {
+    /// Binary file data (image, video, audio, animated GIF, etc.).
+    BinaryFile {
         /// Raw file bytes.
         data: Vec<u8>,
-        /// File extension without the leading dot, e.g. "mp4".
+        /// File extension without the leading dot, e.g. "png", "mp4", "mp3".
         extension: String,
     },
-    /// Audio file data with its original file extension.
-    AudioFile {
-        /// Raw file bytes.
-        data: Vec<u8>,
-        /// File extension without the leading dot, e.g. "mp3".
-        extension: String,
-    },
-    /// Animated GIF raw data (preserved as-is to avoid arboard decoding).
-    AnimatedGif(Vec<u8>),
     /// URL content.
     Url(String),
 }
@@ -92,16 +69,10 @@ impl ClipboardContent {
         let mut hasher = DefaultHasher::new();
         match self {
             ClipboardContent::Text(t) => t.hash(&mut hasher),
-            ClipboardContent::Image(data) => data.hash(&mut hasher),
-            ClipboardContent::VideoFile { data, extension } => {
+            ClipboardContent::BinaryFile { data, extension } => {
                 data.hash(&mut hasher);
                 extension.hash(&mut hasher);
             }
-            ClipboardContent::AudioFile { data, extension } => {
-                data.hash(&mut hasher);
-                extension.hash(&mut hasher);
-            }
-            ClipboardContent::AnimatedGif(data) => data.hash(&mut hasher),
             ClipboardContent::Url(u) => u.hash(&mut hasher),
         }
         hasher.finish()

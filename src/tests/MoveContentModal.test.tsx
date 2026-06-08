@@ -75,7 +75,9 @@ describe("MoveContentModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockMoveParams = { contentId: 1 as ContentId, contentIds: [1 as ContentId] };
-    mockContentState.contents = [createContent({ id: asContentId(1), library_id: asLibraryId(1), text_value: "Text to move" })];
+    mockContentState.contents = [
+      createContent({ id: asContentId(1), library_id: asLibraryId(1), text_value: "Text to move" }),
+    ];
     mockLibraryState.libraries = [
       createLibrary({ id: asLibraryId(1), name: "Library A", position: 1 }),
       createLibrary({ id: asLibraryId(2), name: "Library B", position: 2 }),
@@ -124,7 +126,12 @@ describe("MoveContentModal", () => {
     mockMoveParams = { contentId: 2 as ContentId, contentIds: [2 as ContentId, 1 as ContentId, 3 as ContentId] };
     mockContentState.contents = [
       createContent({ id: asContentId(1), rapid_id: asContentId(11), library_id: asLibraryId(1), text_value: "First" }),
-      createContent({ id: asContentId(2), rapid_id: asContentId(22), library_id: asLibraryId(1), text_value: "Second" }),
+      createContent({
+        id: asContentId(2),
+        rapid_id: asContentId(22),
+        library_id: asLibraryId(1),
+        text_value: "Second",
+      }),
       createContent({ id: asContentId(3), rapid_id: asContentId(33), library_id: asLibraryId(2), text_value: "Third" }),
     ];
     mockLibraryState.libraries = [
@@ -239,11 +246,13 @@ describe("MoveContentModal", () => {
 
   it("renders an image preview button for image content and opens the dialog on click", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "image", image_path: "/img/dog.png" })];
+    mockContentState.contents = [
+      createContent({ id: asContentId(1), content_type: "file", file_path: "/img/dog.png" }),
+    ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    const previewButton = screen.getByRole("button", { name: "Click to preview image" });
+    const previewButton = screen.getByRole("button", { name: "Click to preview file" });
     expect(previewButton.querySelector("img")).toHaveAttribute("src", "resolved:/img/dog.png");
 
     fireEvent.click(previewButton);
@@ -253,11 +262,13 @@ describe("MoveContentModal", () => {
 
   it("renders a video preview button for video content and opens the dialog on click", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "video", video_path: "/vid/tutorial.mp4" })];
+    mockContentState.contents = [
+      createContent({ id: asContentId(1), content_type: "file", file_path: "/vid/tutorial.mp4" }),
+    ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    const previewButton = screen.getByRole("button", { name: "Click to preview video" });
+    const previewButton = screen.getByRole("button", { name: "Click to preview file" });
     expect(previewButton.querySelector("video")).toBeInTheDocument();
 
     fireEvent.click(previewButton);
@@ -267,11 +278,13 @@ describe("MoveContentModal", () => {
 
   it("renders an audio preview button for audio content and opens the dialog on click", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "audio", audio_path: "/audio/sound.mp3" })];
+    mockContentState.contents = [
+      createContent({ id: asContentId(1), content_type: "file", file_path: "/audio/sound.mp3" }),
+    ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    const previewButton = screen.getByRole("button", { name: "Click to preview audio" });
+    const previewButton = screen.getByRole("button", { name: "Click to preview file" });
     expect(previewButton.querySelector("[data-testid='audio-thumbnail-play-icon']")).toBeInTheDocument();
 
     fireEvent.click(previewButton);
@@ -281,13 +294,15 @@ describe("MoveContentModal", () => {
 
   it("shows text preview instead of media buttons for text content", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "text", text_value: "Hello world" })];
+    mockContentState.contents = [
+      createContent({ id: asContentId(1), content_type: "text", text_value: "Hello world" }),
+    ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    expect(screen.queryByRole("button", { name: "Click to preview image" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Click to preview video" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Click to preview audio" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
     expect(screen.getByText("Hello world")).toBeInTheDocument();
   });
 
@@ -295,34 +310,34 @@ describe("MoveContentModal", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
     mockMoveParams = { contentId: 1 as ContentId, contentIds: [1 as ContentId, 2 as ContentId] };
     mockContentState.contents = [
-      createContent({ id: asContentId(1), content_type: "image", image_path: "/img/a.png" }),
-      createContent({ id: asContentId(2), content_type: "video", video_path: "/vid/b.mp4" }),
+      createContent({ id: asContentId(1), content_type: "file", file_path: "/img/a.png" }),
+      createContent({ id: asContentId(2), content_type: "file", file_path: "/vid/b.mp4" }),
     ];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    expect(screen.queryByRole("button", { name: "Click to preview image" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Click to preview video" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
     expect(screen.getByText("2 items")).toBeInTheDocument();
   });
 
-  it("does not render a preview button when content_type is image but image_path is null", () => {
+  it("does not render a preview button when content_type is file but file_path is null (image)", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "image", image_path: null })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "file", file_path: null })];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    expect(screen.queryByRole("button", { name: "Click to preview image" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
     expect(screen.getByText(/Rapid ID/)).toBeInTheDocument();
   });
 
-  it("does not render a preview button when content_type is video but video_path is null", () => {
+  it("does not render a preview button when content_type is file but file_path is null (video)", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "video", video_path: null })];
+    mockContentState.contents = [createContent({ id: asContentId(1), content_type: "file", file_path: null })];
 
     render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    expect(screen.queryByRole("button", { name: "Click to preview video" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Click to preview file" })).not.toBeInTheDocument();
   });
 
   // ---------------------------------------------------------------------------
@@ -341,7 +356,9 @@ describe("MoveContentModal", () => {
 
   it("does not crash when contents become empty after a move completes", async () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockContentState.contents = [createContent({ id: asContentId(1), library_id: asLibraryId(1), text_value: "Move me" })];
+    mockContentState.contents = [
+      createContent({ id: asContentId(1), library_id: asLibraryId(1), text_value: "Move me" }),
+    ];
     mockLibraryState.libraries = [
       createLibrary({ id: asLibraryId(1), name: "Library A", position: 1 }),
       createLibrary({ id: asLibraryId(2), name: "Library B", position: 2 }),

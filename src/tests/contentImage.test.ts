@@ -1,14 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import {
-  validateMediaFile,
-  saveContentMediaFile,
-  saveContentImageFile,
-  saveContentVideoFile,
-  saveContentAudioFile,
-  saveContentMediaPath,
-  revokeBlobUrl,
-} from "../utils/contentImage";
-import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MAX_AUDIO_BYTES } from "../constants/limits";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { saveContentFile, replaceContentFile, saveContentFilePath, revokeBlobUrl } from "../utils/contentImage";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -19,306 +10,90 @@ describe("contentImage utils", () => {
     vi.clearAllMocks();
   });
 
-  describe("validateMediaFile", () => {
-    it("returns null for valid image file size", () => {
-      const file = new File(["a".repeat(1024)], "test.png", { type: "image/png" });
-      Object.defineProperty(file, "size", { value: MAX_IMAGE_BYTES - 1 });
-
-      expect(validateMediaFile(file, "image")).toBeNull();
-    });
-
-    it("returns error for oversized image file", () => {
-      const file = new File(["a".repeat(1024)], "test.png", { type: "image/png" });
-      Object.defineProperty(file, "size", { value: MAX_IMAGE_BYTES + 1 });
-
-      const result = validateMediaFile(file, "image");
-      expect(result).not.toBeNull();
-      expect(result).toContain("Image file is too large");
-      expect(result).toContain("64 MB");
-    });
-
-    it("returns null for valid video file size", () => {
-      const file = new File(["a".repeat(1024)], "test.mp4", { type: "video/mp4" });
-      Object.defineProperty(file, "size", { value: MAX_VIDEO_BYTES - 1 });
-
-      expect(validateMediaFile(file, "video")).toBeNull();
-    });
-
-    it("returns error for oversized video file", () => {
-      const file = new File(["a".repeat(1024)], "test.mp4", { type: "video/mp4" });
-      Object.defineProperty(file, "size", { value: MAX_VIDEO_BYTES + 1 });
-
-      const result = validateMediaFile(file, "video");
-      expect(result).not.toBeNull();
-      expect(result).toContain("Video file is too large");
-      expect(result).toContain("1024 MB");
-    });
-
-    it("returns null for valid audio file size", () => {
-      const file = new File(["a".repeat(1024)], "test.mp3", { type: "audio/mpeg" });
-      Object.defineProperty(file, "size", { value: MAX_AUDIO_BYTES - 1 });
-
-      expect(validateMediaFile(file, "audio")).toBeNull();
-    });
-
-    it("returns error for oversized audio file", () => {
-      const file = new File(["a".repeat(1024)], "test.mp3", { type: "audio/mpeg" });
-      Object.defineProperty(file, "size", { value: MAX_AUDIO_BYTES + 1 });
-
-      const result = validateMediaFile(file, "audio");
-      expect(result).not.toBeNull();
-      expect(result).toContain("Audio file is too large");
-      expect(result).toContain("256 MB");
-    });
-
-    it("returns null for exactly maximum size", () => {
-      const file = new File(["a"], "test.png", { type: "image/png" });
-      Object.defineProperty(file, "size", { value: MAX_IMAGE_BYTES });
-
-      expect(validateMediaFile(file, "image")).toBeNull();
-    });
-
-    it("returns null for invalid media type", () => {
-      const file = new File(["a"], "test.txt", { type: "text/plain" });
-      // @ts-expect-error Testing invalid media type
-      expect(validateMediaFile(file, "invalid")).toBeNull();
-    });
-
-    // --- MIME type validation ---
-
-    it("rejects image with non-image MIME type", () => {
-      const file = new File(["a".repeat(1024)], "test.mp4", { type: "video/mp4" });
-      const result = validateMediaFile(file, "image");
-      expect(result).not.toBeNull();
-      expect(result).toContain("Invalid file type");
-      expect(result).toContain("Expected Image");
-      expect(result).toContain("video/mp4");
-    });
-
-    it("rejects video with non-video MIME type", () => {
-      const file = new File(["a".repeat(1024)], "test.png", { type: "image/png" });
-      const result = validateMediaFile(file, "video");
-      expect(result).not.toBeNull();
-      expect(result).toContain("Invalid file type");
-      expect(result).toContain("Expected Video");
-      expect(result).toContain("image/png");
-    });
-
-    it("rejects audio with non-audio MIME type", () => {
-      const file = new File(["a".repeat(1024)], "test.mp4", { type: "video/mp4" });
-      const result = validateMediaFile(file, "audio");
-      expect(result).not.toBeNull();
-      expect(result).toContain("Invalid file type");
-      expect(result).toContain("Expected Audio");
-      expect(result).toContain("video/mp4");
-    });
-
-    it("rejects non-media file (PDF) when expecting image", () => {
-      const file = new File(["a".repeat(1024)], "doc.pdf", { type: "application/pdf" });
-      const result = validateMediaFile(file, "image");
-      expect(result).not.toBeNull();
-      expect(result).toContain("Invalid file type");
-      expect(result).toContain("application/pdf");
-    });
-
-    // --- Extension fallback (empty file.type) ---
-
-    it("accepts file with empty type but valid image extension", () => {
-      const file = new File(["a".repeat(1024)], "photo.png", { type: "" });
-      Object.defineProperty(file, "size", { value: 100 });
-
-      expect(validateMediaFile(file, "image")).toBeNull();
-    });
-
-    it("accepts file with empty type but valid video extension", () => {
-      const file = new File(["a".repeat(1024)], "clip.mp4", { type: "" });
-      Object.defineProperty(file, "size", { value: 100 });
-
-      expect(validateMediaFile(file, "video")).toBeNull();
-    });
-
-    it("accepts file with empty type but valid audio extension", () => {
-      const file = new File(["a".repeat(1024)], "song.mp3", { type: "" });
-      Object.defineProperty(file, "size", { value: 100 });
-
-      expect(validateMediaFile(file, "audio")).toBeNull();
-    });
-
-    it("rejects file with empty type and wrong extension", () => {
-      const file = new File(["a".repeat(1024)], "doc.pdf", { type: "" });
-      const result = validateMediaFile(file, "image");
-      expect(result).not.toBeNull();
-      expect(result).toContain("Invalid file type");
-      expect(result).toContain("pdf");
-    });
-
-    it("rejects file with empty type and no extension", () => {
-      const file = new File(["a".repeat(1024)], "noextension", { type: "" });
-      const result = validateMediaFile(file, "image");
-      expect(result).not.toBeNull();
-      expect(result).toContain("Invalid file type");
-    });
-
-    it("rejects file with empty type and no name", () => {
-      const file = new File(["a".repeat(1024)], "", { type: "" });
-      const result = validateMediaFile(file, "image");
-      expect(result).not.toBeNull();
-      expect(result).toContain("Invalid file type");
-    });
-
-    // --- MIME check runs before size check ---
-
-    it("rejects wrong MIME type even when file is within size limit", () => {
-      const file = new File(["a"], "test.mp4", { type: "video/mp4" });
-      Object.defineProperty(file, "size", { value: 100 });
-
-      const result = validateMediaFile(file, "image");
-      expect(result).not.toBeNull();
-      expect(result).toContain("Invalid file type");
-      // Must NOT mention size — MIME check should fail first
-      expect(result).not.toContain("too large");
-    });
-  });
-
-  describe("saveContentImageFile", () => {
-    it("throws error for oversized file", async () => {
-      const file = new File(["a".repeat(1024)], "test.png", { type: "image/png" });
-      Object.defineProperty(file, "size", { value: MAX_IMAGE_BYTES + 1 });
-
-      await expect(saveContentImageFile(file)).rejects.toThrow("Image file is too large");
-      expect(invoke).not.toHaveBeenCalled();
-    });
-
+  describe("saveContentFile", () => {
     it("calls invoke for valid file", async () => {
-      const file = new File(["test content"], "test.png", { type: "image/png" });
-      Object.defineProperty(file, "size", { value: 100 });
+      const file = new File(["test content"], "test.pdf", { type: "application/pdf" });
 
-      const expectedPath = "/path/to/image.png";
+      const expectedPath = "/path/to/test.pdf";
       vi.mocked(invoke).mockResolvedValue(expectedPath);
 
-      const result = await saveContentImageFile(file);
+      const result = await saveContentFile(file);
 
-      expect(invoke).toHaveBeenCalledWith("save_content_image", expect.anything());
+      expect(invoke).toHaveBeenCalledWith("save_content_file", expect.anything());
       expect(result).toBe(expectedPath);
     });
 
-    it("throws error for non-image MIME type", async () => {
-      const file = new File(["test content"], "test.mp4", { type: "video/mp4" });
-      Object.defineProperty(file, "size", { value: 100 });
+    it("propagates errors from invoke", async () => {
+      const file = new File(["test content"], "test.pdf", { type: "application/pdf" });
 
-      await expect(saveContentImageFile(file)).rejects.toThrow("Invalid file type");
-      expect(invoke).not.toHaveBeenCalled();
+      vi.mocked(invoke).mockRejectedValue(new Error("disk full"));
+
+      await expect(saveContentFile(file)).rejects.toThrow("disk full");
     });
   });
 
-  describe("saveContentVideoFile", () => {
-    it("throws error for oversized file", async () => {
-      const file = new File(["a".repeat(1024)], "test.mp4", { type: "video/mp4" });
-      Object.defineProperty(file, "size", { value: MAX_VIDEO_BYTES + 1 });
-
-      await expect(saveContentVideoFile(file)).rejects.toThrow("Video file is too large");
-      expect(invoke).not.toHaveBeenCalled();
-    });
-
-    it("calls invoke for valid file", async () => {
-      const file = new File(["test content"], "test.mp4", { type: "video/mp4" });
-      Object.defineProperty(file, "size", { value: 100 });
-
-      const expectedPath = "/path/to/video.mp4";
+  describe("replaceContentFile", () => {
+    it("calls invoke with correct parameters", async () => {
+      const file = new File(["new content"], "new.pdf", { type: "application/pdf" });
+      const expectedPath = "/path/to/new.pdf";
       vi.mocked(invoke).mockResolvedValue(expectedPath);
 
-      const result = await saveContentVideoFile(file);
+      const result = await replaceContentFile(42, file);
 
-      expect(invoke).toHaveBeenCalledWith("save_content_video", expect.anything());
+      expect(invoke).toHaveBeenCalledWith("replace_content_file", {
+        input: { content_id: 42, file_data: expect.any(Array), file_name: "new.pdf" },
+      });
       expect(result).toBe(expectedPath);
     });
 
-    it("throws error for non-video MIME type", async () => {
-      const file = new File(["test content"], "test.png", { type: "image/png" });
-      Object.defineProperty(file, "size", { value: 100 });
+    it("propagates errors from invoke", async () => {
+      const file = new File(["new content"], "new.pdf", { type: "application/pdf" });
+      vi.mocked(invoke).mockRejectedValue(new Error("not found"));
 
-      await expect(saveContentVideoFile(file)).rejects.toThrow("Invalid file type");
-      expect(invoke).not.toHaveBeenCalled();
+      await expect(replaceContentFile(42, file)).rejects.toThrow("not found");
     });
   });
 
-  describe("saveContentAudioFile", () => {
-    it("throws error for oversized file", async () => {
-      const file = new File(["a".repeat(1024)], "test.mp3", { type: "audio/mpeg" });
-      Object.defineProperty(file, "size", { value: MAX_AUDIO_BYTES + 1 });
-
-      await expect(saveContentAudioFile(file)).rejects.toThrow("Audio file is too large");
-      expect(invoke).not.toHaveBeenCalled();
-    });
-
-    it("calls invoke for valid file", async () => {
-      const file = new File(["test content"], "test.mp3", { type: "audio/mpeg" });
-      Object.defineProperty(file, "size", { value: 100 });
-
-      const expectedPath = "/path/to/audio.mp3";
+  describe("saveContentFilePath", () => {
+    it("calls invoke with correct parameters", async () => {
+      const filePath = "/Users/test/photos/image.png";
+      const expectedPath = "/Users/test/photos/image.png";
       vi.mocked(invoke).mockResolvedValue(expectedPath);
 
-      const result = await saveContentAudioFile(file);
+      const result = await saveContentFilePath(filePath);
 
-      expect(invoke).toHaveBeenCalledWith("save_content_audio", expect.anything());
+      expect(invoke).toHaveBeenCalledWith("save_content_file_path", { input: { file_path: filePath } });
       expect(result).toBe(expectedPath);
     });
 
-    it("throws error for non-audio MIME type", async () => {
-      const file = new File(["test content"], "test.mp4", { type: "video/mp4" });
-      Object.defineProperty(file, "size", { value: 100 });
+    it("propagates errors from invoke", async () => {
+      const filePath = "/nonexistent/file.png";
+      const errorMessage = "File does not exist or cannot be accessed";
+      vi.mocked(invoke).mockRejectedValue(new Error(errorMessage));
 
-      await expect(saveContentAudioFile(file)).rejects.toThrow("Invalid file type");
-      expect(invoke).not.toHaveBeenCalled();
+      await expect(saveContentFilePath(filePath)).rejects.toThrow(errorMessage);
     });
-  });
 
-  describe("saveContentMediaFile", () => {
-    it("calls invoke with correct command for image", async () => {
-      const file = new File(["test content"], "test.png", { type: "image/png" });
-      Object.defineProperty(file, "size", { value: 100 });
-
-      const expectedPath = "/path/to/image.png";
+    it("handles Windows-style paths", async () => {
+      const filePath = "C:\\Users\\test\\photos\\image.png";
+      const expectedPath = "C:\\Users\\test\\photos\\image.png";
       vi.mocked(invoke).mockResolvedValue(expectedPath);
 
-      const result = await saveContentMediaFile(file, "image");
+      const result = await saveContentFilePath(filePath);
 
-      expect(invoke).toHaveBeenCalledWith("save_content_image", expect.anything());
+      expect(invoke).toHaveBeenCalledWith("save_content_file_path", { input: { file_path: filePath } });
       expect(result).toBe(expectedPath);
     });
 
-    it("calls invoke with correct command for video", async () => {
-      const file = new File(["test content"], "test.mp4", { type: "video/mp4" });
-      Object.defineProperty(file, "size", { value: 100 });
-
-      const expectedPath = "/path/to/video.mp4";
+    it("handles UNC paths", async () => {
+      const filePath = "\\\\server\\share\\photos\\image.png";
+      const expectedPath = "\\\\server\\share\\photos\\image.png";
       vi.mocked(invoke).mockResolvedValue(expectedPath);
 
-      const result = await saveContentMediaFile(file, "video");
+      const result = await saveContentFilePath(filePath);
 
-      expect(invoke).toHaveBeenCalledWith("save_content_video", expect.anything());
+      expect(invoke).toHaveBeenCalledWith("save_content_file_path", { input: { file_path: filePath } });
       expect(result).toBe(expectedPath);
-    });
-
-    it("calls invoke with correct command for audio", async () => {
-      const file = new File(["test content"], "test.mp3", { type: "audio/mpeg" });
-      Object.defineProperty(file, "size", { value: 100 });
-
-      const expectedPath = "/path/to/audio.mp3";
-      vi.mocked(invoke).mockResolvedValue(expectedPath);
-
-      const result = await saveContentMediaFile(file, "audio");
-
-      expect(invoke).toHaveBeenCalledWith("save_content_audio", expect.anything());
-      expect(result).toBe(expectedPath);
-    });
-
-    it("throws error for invalid file type", async () => {
-      const file = new File(["test content"], "test.mp4", { type: "video/mp4" });
-      Object.defineProperty(file, "size", { value: 100 });
-
-      await expect(saveContentMediaFile(file, "image")).rejects.toThrow("Invalid file type");
-      expect(invoke).not.toHaveBeenCalled();
     });
   });
 
@@ -345,81 +120,6 @@ describe("contentImage utils", () => {
 
       expect(mockRevoke).toHaveBeenCalledWith(blobUrl);
       mockRevoke.mockRestore();
-    });
-  });
-
-  describe("saveContentMediaPath", () => {
-    it("calls invoke with correct parameters for image", async () => {
-      const filePath = "/Users/test/photos/image.png";
-      const expectedPath = "/Users/test/photos/image.png";
-      vi.mocked(invoke).mockResolvedValue(expectedPath);
-
-      const result = await saveContentMediaPath(filePath, "image");
-
-      expect(invoke).toHaveBeenCalledWith("save_content_media_path", {
-        input: { file_path: filePath, media_type: "image" },
-      });
-      expect(result).toBe(expectedPath);
-    });
-
-    it("calls invoke with correct parameters for video", async () => {
-      const filePath = "/Users/test/videos/video.mp4";
-      const expectedPath = "/Users/test/videos/video.mp4";
-      vi.mocked(invoke).mockResolvedValue(expectedPath);
-
-      const result = await saveContentMediaPath(filePath, "video");
-
-      expect(invoke).toHaveBeenCalledWith("save_content_media_path", {
-        input: { file_path: filePath, media_type: "video" },
-      });
-      expect(result).toBe(expectedPath);
-    });
-
-    it("calls invoke with correct parameters for audio", async () => {
-      const filePath = "/Users/test/music/song.mp3";
-      const expectedPath = "/Users/test/music/song.mp3";
-      vi.mocked(invoke).mockResolvedValue(expectedPath);
-
-      const result = await saveContentMediaPath(filePath, "audio");
-
-      expect(invoke).toHaveBeenCalledWith("save_content_media_path", {
-        input: { file_path: filePath, media_type: "audio" },
-      });
-      expect(result).toBe(expectedPath);
-    });
-
-    it("propagates errors from invoke", async () => {
-      const filePath = "/nonexistent/file.png";
-      const errorMessage = "File does not exist or cannot be accessed";
-      vi.mocked(invoke).mockRejectedValue(new Error(errorMessage));
-
-      await expect(saveContentMediaPath(filePath, "image")).rejects.toThrow(errorMessage);
-    });
-
-    it("handles Windows-style paths", async () => {
-      const filePath = "C:\\Users\\test\\photos\\image.png";
-      const expectedPath = "C:\\Users\\test\\photos\\image.png";
-      vi.mocked(invoke).mockResolvedValue(expectedPath);
-
-      const result = await saveContentMediaPath(filePath, "image");
-
-      expect(invoke).toHaveBeenCalledWith("save_content_media_path", {
-        input: { file_path: filePath, media_type: "image" },
-      });
-      expect(result).toBe(expectedPath);
-    });
-
-    it("handles UNC paths", async () => {
-      const filePath = "\\\\server\\share\\photos\\image.png";
-      const expectedPath = "\\\\server\\share\\photos\\image.png";
-      vi.mocked(invoke).mockResolvedValue(expectedPath);
-
-      const result = await saveContentMediaPath(filePath, "image");
-
-      expect(invoke).toHaveBeenCalledWith("save_content_media_path", {
-        input: { file_path: filePath, media_type: "image" },
-      });
-      expect(result).toBe(expectedPath);
     });
   });
 });

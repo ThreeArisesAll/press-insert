@@ -166,12 +166,12 @@ describe("useComboStore", () => {
           .getState()
           .addSelectedId(
             1,
-            createContent({ id: asContentId(1), content_type: "image", text_value: null, image_path: "/tmp/img.png" }),
+            createContent({ id: asContentId(1), content_type: "file", text_value: null, file_path: "/tmp/img.png" }),
           );
       });
 
       expect(useComboStore.getState().comboItems[0].isImage).toBe(true);
-      expect(useComboStore.getState().comboItems[0].preview).toBe("[Image]");
+      expect(useComboStore.getState().comboItems[0].preview).toBe("[File]");
     });
 
     it("removes last selected ID", () => {
@@ -312,7 +312,7 @@ describe("useComboStore", () => {
         store.addSelectedId(1, createContent({ id: asContentId(1), text_value: "A" }));
         store.addSelectedId(
           2,
-          createContent({ id: asContentId(2), content_type: "image", text_value: null, image_path: "/tmp/img.png" }),
+          createContent({ id: asContentId(2), content_type: "file", text_value: null, file_path: "/tmp/img.png" }),
         );
         store.addSelectedId(3, createContent({ id: asContentId(3), text_value: "B" }));
       });

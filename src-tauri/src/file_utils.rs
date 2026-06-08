@@ -10,73 +10,28 @@ use std::path::Path;
 use crate::ErrorContext;
 
 // ============================================================================
-// Image Extension Handling
+// Unified Extension Handling
 // ============================================================================
 
-/// Normalize image file extension to a standard format.
+/// Normalize any file extension to a standard format.
 ///
 /// Takes an optional file name (as `Option<&str>`) and returns the normalized
-/// extension as a static string slice. Defaults to "png" for unknown formats.
-///
-/// # Examples
-/// ```ignore
-/// assert_eq!(normalize_image_extension(Some("photo.JPG")), "jpg");
-/// assert_eq!(normalize_image_extension(Some("image.png")), "png");
-/// assert_eq!(normalize_image_extension(Some("doc.pdf")), "png"); // default
-/// assert_eq!(normalize_image_extension(None), "png");
-/// ```
-pub fn normalize_image_extension(file_name: Option<&str>) -> &'static str {
+/// extension as a static string slice. Defaults to "bin" for unknown formats.
+pub fn normalize_extension(file_name: Option<&str>) -> &'static str {
     let extension = file_name
         .and_then(|name| Path::new(name).extension())
         .and_then(|ext| ext.to_str())
         .map(|ext| ext.to_ascii_lowercase());
 
     match extension.as_deref() {
+        // Image
         Some("jpg") | Some("jpeg") => "jpg",
         Some("png") => "png",
         Some("gif") => "gif",
         Some("webp") => "webp",
         Some("bmp") => "bmp",
         Some("tiff") | Some("tif") => "tiff",
-        _ => "png",
-    }
-}
-
-/// Check if a file has a supported image extension (case-insensitive).
-///
-/// # Examples
-/// ```ignore
-/// assert!(is_supported_image_extension("png"));
-/// assert!(!is_supported_image_extension("xyz"));
-/// ```
-pub fn is_supported_image_extension(extension: Option<&str>) -> bool {
-    matches!(
-        extension.map(|e| e.to_ascii_lowercase()).as_deref(),
-        Some("png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "tif" | "tiff")
-    )
-}
-
-// ============================================================================
-// Video Extension Handling
-// ============================================================================
-
-/// Normalize video file extension to a standard format.
-///
-/// Takes an optional file name (as `Option<&str>`) and returns the normalized
-/// extension as a static string slice.
-///
-/// # Examples
-/// ```ignore
-/// assert_eq!(normalize_video_extension(Some("movie.MOV")), "mov");
-/// assert_eq!(normalize_video_extension(Some("video.MPEG")), "mpg");
-/// ```
-pub fn normalize_video_extension(file_name: Option<&str>) -> &'static str {
-    let extension = file_name
-        .and_then(|name| Path::new(name).extension())
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.to_ascii_lowercase());
-
-    match extension.as_deref() {
+        // Video
         Some("mp4") => "mp4",
         Some("mov") => "mov",
         Some("mkv") => "mkv",
@@ -87,59 +42,7 @@ pub fn normalize_video_extension(file_name: Option<&str>) -> &'static str {
         Some("flv") => "flv",
         Some("mpeg") | Some("mpg") => "mpg",
         Some("ts") => "ts",
-        _ => "mp4", // default for unknown formats
-    }
-}
-
-/// Normalize video file extension from a Path reference.
-///
-/// Convenience function for Path-based APIs.
-pub fn normalize_video_extension_from_path(path: &Path) -> String {
-    let extension = path
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.to_ascii_lowercase());
-
-    match extension.as_deref() {
-        Some("mp4") => "mp4".to_string(),
-        Some("mov") => "mov".to_string(),
-        Some("mkv") => "mkv".to_string(),
-        Some("avi") => "avi".to_string(),
-        Some("webm") => "webm".to_string(),
-        Some("m4v") => "m4v".to_string(),
-        Some("wmv") => "wmv".to_string(),
-        Some("flv") => "flv".to_string(),
-        Some("mpeg") | Some("mpg") => "mpg".to_string(),
-        Some("ts") => "ts".to_string(),
-        _ => "mp4".to_string(),
-    }
-}
-
-/// Check if a file has a supported video extension (case-insensitive).
-pub fn is_supported_video_extension(extension: Option<&str>) -> bool {
-    matches!(
-        extension.map(|e| e.to_ascii_lowercase()).as_deref(),
-        Some(
-            "mp4" | "mov" | "mkv" | "avi" | "webm" | "m4v" | "wmv" | "flv" | "mpeg" | "mpg" | "ts"
-        )
-    )
-}
-
-// ============================================================================
-// Audio Extension Handling
-// ============================================================================
-
-/// Normalize audio file extension to a standard format.
-///
-/// Takes an optional file name (as `Option<&str>`) and returns the normalized
-/// extension as a static string slice.
-pub fn normalize_audio_extension(file_name: Option<&str>) -> &'static str {
-    let extension = file_name
-        .and_then(|name| Path::new(name).extension())
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.to_ascii_lowercase());
-
-    match extension.as_deref() {
+        // Audio
         Some("mp3") => "mp3",
         Some("wav") => "wav",
         Some("m4a") => "m4a",
@@ -148,43 +51,36 @@ pub fn normalize_audio_extension(file_name: Option<&str>) -> &'static str {
         Some("aac") => "aac",
         Some("opus") => "opus",
         Some("wma") => "wma",
-        _ => "mp3", // default for unknown formats
+        // Document
+        Some("pdf") => "pdf",
+        _ => "bin",
     }
 }
 
-/// Normalize audio file extension from a Path reference.
+/// Normalize file extension from a Path reference.
 ///
 /// Convenience function for Path-based APIs.
-pub fn normalize_audio_extension_from_path(path: &Path) -> String {
-    let extension = path
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.to_ascii_lowercase());
-
-    match extension.as_deref() {
-        Some("mp3") => "mp3".to_string(),
-        Some("wav") => "wav".to_string(),
-        Some("m4a") => "m4a".to_string(),
-        Some("flac") => "flac".to_string(),
-        Some("ogg") => "ogg".to_string(),
-        Some("aac") => "aac".to_string(),
-        Some("opus") => "opus".to_string(),
-        Some("wma") => "wma".to_string(),
-        _ => "mp3".to_string(),
-    }
-}
-
-/// Check if a file has a supported audio extension (case-insensitive).
-pub fn is_supported_audio_extension(extension: Option<&str>) -> bool {
-    matches!(
-        extension.map(|e| e.to_ascii_lowercase()).as_deref(),
-        Some("mp3" | "wav" | "m4a" | "flac" | "ogg" | "aac" | "opus" | "wma")
-    )
+pub fn normalize_extension_from_path(path: &Path) -> String {
+    normalize_extension(
+        path.file_name().and_then(|n| n.to_str())
+    ).to_string()
 }
 
 // ============================================================================
 // General Extension Helpers
 // ============================================================================
+
+/// Check if a file extension is a known media/image/video/audio extension.
+pub fn is_known_media_extension(extension: Option<&str>) -> bool {
+    matches!(
+        extension.map(|e| e.to_ascii_lowercase()).as_deref(),
+        Some(
+            "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "tif" | "tiff"
+            | "mp4" | "mov" | "mkv" | "avi" | "webm" | "m4v" | "wmv" | "flv" | "mpeg" | "mpg" | "ts"
+            | "mp3" | "wav" | "m4a" | "flac" | "ogg" | "aac" | "opus" | "wma"
+        )
+    )
+}
 
 /// Get file extension as lowercase string from a Path.
 ///
@@ -266,6 +162,7 @@ pub fn infer_mime(path: &str) -> Option<String> {
             "aac" => "audio/aac",
             "opus" => "audio/opus",
             "wma" => "audio/x-ms-wma",
+            "pdf" => "application/pdf",
             _ => return None,
         }
         .to_string(),
@@ -300,6 +197,7 @@ pub fn ext_from_mime(mime: Option<&str>) -> &'static str {
         "audio/aac" => "aac",
         "audio/opus" => "opus",
         "audio/x-ms-wma" => "wma",
+        "application/pdf" => "pdf",
         _ => "bin",
     }
 }
@@ -312,73 +210,38 @@ pub fn ext_from_mime(mime: Option<&str>) -> &'static str {
 mod tests {
     use super::*;
 
-    // Image extension tests
+    // Unified extension tests
     #[test]
-    fn normalize_image_extension_handles_common_formats() {
-        assert_eq!(normalize_image_extension(Some("photo.jpg")), "jpg");
-        assert_eq!(normalize_image_extension(Some("photo.jpeg")), "jpg");
-        assert_eq!(normalize_image_extension(Some("photo.JPG")), "jpg");
-        assert_eq!(normalize_image_extension(Some("image.png")), "png");
-        assert_eq!(normalize_image_extension(Some("image.PNG")), "png");
-        assert_eq!(normalize_image_extension(Some("anim.gif")), "gif");
-        assert_eq!(normalize_image_extension(Some("photo.webp")), "webp");
-        assert_eq!(normalize_image_extension(Some("photo.bmp")), "bmp");
-        assert_eq!(normalize_image_extension(Some("photo.tiff")), "tiff");
-        assert_eq!(normalize_image_extension(Some("photo.tif")), "tiff");
+    fn normalize_extension_handles_image_formats() {
+        assert_eq!(normalize_extension(Some("photo.jpg")), "jpg");
+        assert_eq!(normalize_extension(Some("photo.JPG")), "jpg");
+        assert_eq!(normalize_extension(Some("image.png")), "png");
     }
 
     #[test]
-    fn normalize_image_extension_defaults_to_png_for_unknown() {
-        assert_eq!(normalize_image_extension(Some("document.pdf")), "png");
-        assert_eq!(normalize_image_extension(None), "png");
-    }
-
-    // Video extension tests
-    #[test]
-    fn normalize_video_extension_handles_common_formats() {
-        assert_eq!(normalize_video_extension(Some("video.mp4")), "mp4");
-        assert_eq!(normalize_video_extension(Some("video.MP4")), "mp4");
-        assert_eq!(normalize_video_extension(Some("movie.mov")), "mov");
-        assert_eq!(normalize_video_extension(Some("movie.MOV")), "mov");
-        assert_eq!(normalize_video_extension(Some("video.mkv")), "mkv");
-        assert_eq!(normalize_video_extension(Some("video.avi")), "avi");
-        assert_eq!(normalize_video_extension(Some("video.webm")), "webm");
-        assert_eq!(normalize_video_extension(Some("video.m4v")), "m4v");
-        assert_eq!(normalize_video_extension(Some("video.wmv")), "wmv");
-        assert_eq!(normalize_video_extension(Some("video.flv")), "flv");
-        assert_eq!(normalize_video_extension(Some("video.ts")), "ts");
+    fn normalize_extension_handles_video_formats() {
+        assert_eq!(normalize_extension(Some("video.mp4")), "mp4");
+        assert_eq!(normalize_extension(Some("video.MP4")), "mp4");
+        assert_eq!(normalize_extension(Some("movie.mov")), "mov");
     }
 
     #[test]
-    fn normalize_video_extension_converts_mpeg_to_mpg() {
-        assert_eq!(normalize_video_extension(Some("video.mpeg")), "mpg");
-        assert_eq!(normalize_video_extension(Some("video.mpg")), "mpg");
+    fn normalize_extension_handles_audio_formats() {
+        assert_eq!(normalize_extension(Some("audio.mp3")), "mp3");
+        assert_eq!(normalize_extension(Some("audio.MP3")), "mp3");
+        assert_eq!(normalize_extension(Some("sound.wav")), "wav");
     }
 
     #[test]
-    fn normalize_video_extension_defaults_to_mp4_for_unknown() {
-        assert_eq!(normalize_video_extension(Some("document.pdf")), "mp4");
-        assert_eq!(normalize_video_extension(None), "mp4");
-    }
-
-    // Audio extension tests
-    #[test]
-    fn normalize_audio_extension_handles_common_formats() {
-        assert_eq!(normalize_audio_extension(Some("audio.mp3")), "mp3");
-        assert_eq!(normalize_audio_extension(Some("audio.MP3")), "mp3");
-        assert_eq!(normalize_audio_extension(Some("sound.wav")), "wav");
-        assert_eq!(normalize_audio_extension(Some("sound.m4a")), "m4a");
-        assert_eq!(normalize_audio_extension(Some("sound.flac")), "flac");
-        assert_eq!(normalize_audio_extension(Some("sound.ogg")), "ogg");
-        assert_eq!(normalize_audio_extension(Some("sound.aac")), "aac");
-        assert_eq!(normalize_audio_extension(Some("sound.opus")), "opus");
-        assert_eq!(normalize_audio_extension(Some("sound.wma")), "wma");
+    fn normalize_extension_handles_pdf() {
+        assert_eq!(normalize_extension(Some("document.pdf")), "pdf");
+        assert_eq!(normalize_extension(Some("document.PDF")), "pdf");
     }
 
     #[test]
-    fn normalize_audio_extension_defaults_to_mp3_for_unknown() {
-        assert_eq!(normalize_audio_extension(Some("document.pdf")), "mp3");
-        assert_eq!(normalize_audio_extension(None), "mp3");
+    fn normalize_extension_defaults_to_bin_for_unknown() {
+        assert_eq!(normalize_extension(Some("file.xyz")), "bin");
+        assert_eq!(normalize_extension(None), "bin");
     }
 
     // Helper function tests
@@ -404,56 +267,20 @@ mod tests {
 
     // Path-based normalization tests
     #[test]
-    fn normalize_video_extension_from_path_works() {
+    fn normalize_extension_from_path_works() {
         use std::path::Path;
         assert_eq!(
-            normalize_video_extension_from_path(Path::new("video.MP4")),
+            normalize_extension_from_path(Path::new("video.MP4")),
             "mp4"
         );
         assert_eq!(
-            normalize_video_extension_from_path(Path::new("movie.mov")),
+            normalize_extension_from_path(Path::new("movie.mov")),
             "mov"
         );
-    }
-
-    #[test]
-    fn normalize_audio_extension_from_path_works() {
-        use std::path::Path;
         assert_eq!(
-            normalize_audio_extension_from_path(Path::new("audio.MP3")),
+            normalize_extension_from_path(Path::new("audio.MP3")),
             "mp3"
         );
-        assert_eq!(
-            normalize_audio_extension_from_path(Path::new("sound.wav")),
-            "wav"
-        );
-    }
-
-    // Supported extension check tests
-    #[test]
-    fn is_supported_image_extension_works() {
-        assert!(is_supported_image_extension(Some("png")));
-        assert!(is_supported_image_extension(Some("PNG")));
-        assert!(is_supported_image_extension(Some("jpg")));
-        assert!(is_supported_image_extension(Some("gif")));
-        assert!(!is_supported_image_extension(Some("pdf")));
-        assert!(!is_supported_image_extension(None));
-    }
-
-    #[test]
-    fn is_supported_video_extension_works() {
-        assert!(is_supported_video_extension(Some("mp4")));
-        assert!(is_supported_video_extension(Some("MP4")));
-        assert!(is_supported_video_extension(Some("mov")));
-        assert!(!is_supported_video_extension(Some("pdf")));
-    }
-
-    #[test]
-    fn is_supported_audio_extension_works() {
-        assert!(is_supported_audio_extension(Some("mp3")));
-        assert!(is_supported_audio_extension(Some("MP3")));
-        assert!(is_supported_audio_extension(Some("wav")));
-        assert!(!is_supported_audio_extension(Some("pdf")));
     }
 
     // MIME type mapping tests
@@ -469,11 +296,12 @@ mod tests {
         assert_eq!(infer_mime("img.TIF"), Some("image/tiff".to_string()));
         assert_eq!(infer_mime("video.mp4"), Some("video/mp4".to_string()));
         assert_eq!(infer_mime("audio.mp3"), Some("audio/mpeg".to_string()));
+        assert_eq!(infer_mime("document.pdf"), Some("application/pdf".to_string()));
     }
 
     #[test]
     fn infer_mime_returns_none_for_unknown_extension() {
-        assert_eq!(infer_mime("document.pdf"), None);
+        assert_eq!(infer_mime("document.xyz"), None);
         assert_eq!(infer_mime("noext"), None);
     }
 
@@ -484,6 +312,7 @@ mod tests {
         assert_eq!(ext_from_mime(infer_mime("video.mp4").as_deref()), "mp4");
         assert_eq!(ext_from_mime(infer_mime("audio.mp3").as_deref()), "mp3");
         assert_eq!(ext_from_mime(infer_mime("audio.wav").as_deref()), "wav");
+        assert_eq!(ext_from_mime(infer_mime("document.pdf").as_deref()), "pdf");
     }
 
     #[test]

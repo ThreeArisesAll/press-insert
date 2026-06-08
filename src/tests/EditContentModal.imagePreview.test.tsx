@@ -26,9 +26,9 @@ const mockModalStoreState = {
 
 const mockImageContent = createContent({
   id: asContentId(7),
-  content_type: "image",
+  content_type: "file",
   text_value: null,
-  image_path: "C:/tmp/dog.png",
+  file_path: "C:/tmp/dog.png",
   note_text: "doggy",
   position: 7,
 });
@@ -37,16 +37,22 @@ const mockTextContent = createContent({ id: asContentId(8), text_value: "hello",
 
 const mockVideoContent = createContent({
   id: asContentId(9),
-  content_type: "video",
+  content_type: "file",
   text_value: null,
-  video_path: "C:/tmp/video-edit-preview.mp4",
+  file_path: "C:/tmp/video-edit-preview.mp4",
   note_text: "video note",
   position: 9,
 });
 
 const mockContentState = { contents: [mockImageContent, mockTextContent, mockVideoContent], updateContent };
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn().mockImplementation((cmd: string) => {
+    if (cmd === "check_file_exists") return Promise.resolve(true);
+    return Promise.resolve(undefined);
+  }),
+  convertFileSrc: (path: string) => path,
+}));
 
 vi.mock("../store", () => ({
   useModalStore: vi.fn((selector?: (state: any) => unknown) =>
@@ -71,21 +77,22 @@ describe("EditContentModal image preview", () => {
     render(<EditContentModal />);
 
     await waitFor(() => {
-      expect(screen.getByAltText("Image preview")).toBeInTheDocument();
+      expect(screen.getByAltText("File preview")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Image preview" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "File preview" })[0]);
 
-    const previewDialog = await screen.findByRole("dialog", { name: "Image Preview" });
+    const previewDialog = await screen.findByRole("dialog", { name: "File Preview" });
     expect(previewDialog).toBeInTheDocument();
 
+    // The preview dialog img uses previewDialog.imageLabel = "Image preview"
     const previewImage = screen.getByRole("img", { name: "Image preview" });
     expect(previewImage).toHaveAttribute("src", "C:/tmp/dog.png");
 
     fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
 
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Image Preview" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "File Preview" })).not.toBeInTheDocument();
     });
   });
 
@@ -94,18 +101,17 @@ describe("EditContentModal image preview", () => {
     render(<EditContentModal />);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Image preview" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "File preview" })).toBeInTheDocument();
     });
-    expect(screen.getByTestId("edit-video-thumbnail-play-icon")).toBeInTheDocument();
 
-    const videoInput = document.getElementById("video-upload-edit") as HTMLInputElement;
-    expect(videoInput).toBeTruthy();
-    const videoInputClickSpy = vi.spyOn(videoInput, "click");
+    const fileInput = document.getElementById("file-upload-edit") as HTMLInputElement;
+    expect(fileInput).toBeTruthy();
+    const fileInputClickSpy = vi.spyOn(fileInput, "click");
 
-    fireEvent.click(screen.getByRole("button", { name: "Image preview" }));
-    expect(videoInputClickSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "File preview" }));
+    expect(fileInputClickSpy).not.toHaveBeenCalled();
 
-    const previewDialog = await screen.findByRole("dialog", { name: "Video Preview" });
+    const previewDialog = await screen.findByRole("dialog", { name: "File Preview" });
     expect(previewDialog).toBeInTheDocument();
 
     const previewPlayer = screen.getByLabelText("Video preview player");
@@ -113,11 +119,11 @@ describe("EditContentModal image preview", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Video Preview" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "File Preview" })).not.toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Click to replace" }));
-    expect(videoInputClickSpy).toHaveBeenCalledTimes(1);
+    expect(fileInputClickSpy).toHaveBeenCalledTimes(1);
   });
 
   it("shows and clears the Remove action for existing media text notes", () => {

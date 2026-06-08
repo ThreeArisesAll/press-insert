@@ -5,9 +5,8 @@ import { resolveImageSrc } from "../../../utils/imageSrc";
 import { getContentRapidId } from "../../../utils/contentRapidId";
 import { DefaultThumbnail } from "../../DefaultThumbnail";
 import { useI18n } from "../../../i18n";
-import ImagePreviewDialog from "../ImagePreviewDialog";
-import VideoPreviewDialog from "../VideoPreviewDialog";
-import AudioPreviewDialog from "../AudioPreviewDialog";
+import FilePreviewDialog from "../FilePreviewDialog";
+import { getPreviewCategory } from "../../../utils/filePreview";
 
 export interface ContentPreviewCardProps {
   content: Content;
@@ -19,7 +18,7 @@ export interface ContentPreviewCardProps {
  * ContentPreviewCard Component
  *
  * Renders a compact content preview card showing:
- * - Media thumbnail (image/video/audio/url) with preview dialog triggers
+ * - Media thumbnail (file/url) with preview dialog triggers
  * - Truncated text preview (for text/url content types)
  * - Rapid ID display
  *
@@ -28,12 +27,8 @@ export interface ContentPreviewCardProps {
  */
 export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content, previewText, rapidIdLabel }) => {
   const { t } = useI18n();
-  const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false);
-  const [previewImageSrc, setPreviewImageSrc] = useState("");
-  const [isVideoPreviewOpen, setIsVideoPreviewOpen] = useState(false);
-  const [previewVideoSrc, setPreviewVideoSrc] = useState("");
-  const [isAudioPreviewOpen, setIsAudioPreviewOpen] = useState(false);
-  const [previewAudioSrc, setPreviewAudioSrc] = useState("");
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [previewSrc, setPreviewSrc] = useState("");
   const [mediaLoadFailed, setMediaLoadFailed] = useState(false);
 
   // Reset media load state when content changes
@@ -41,19 +36,9 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
     setMediaLoadFailed(false);
   }, [content]);
 
-  const computedImagePreviewSrc = useMemo(() => {
-    if (content.content_type !== CONTENT_TYPE.IMAGE || !content.image_path) return null;
-    return resolveImageSrc(content.image_path);
-  }, [content]);
-
-  const computedVideoPreviewSrc = useMemo(() => {
-    if (content.content_type !== CONTENT_TYPE.VIDEO || !content.video_path) return null;
-    return resolveImageSrc(content.video_path);
-  }, [content]);
-
-  const computedAudioPreviewSrc = useMemo(() => {
-    if (content.content_type !== CONTENT_TYPE.AUDIO || !content.audio_path) return null;
-    return resolveImageSrc(content.audio_path);
+  const computedFilePreviewSrc = useMemo(() => {
+    if (content.content_type !== CONTENT_TYPE.FILE || !content.file_path) return null;
+    return resolveImageSrc(content.file_path);
   }, [content]);
 
   const computedThumbnailPreviewSrc = useMemo(() => {
@@ -61,63 +46,48 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
     return resolveImageSrc(content.thumbnail_path);
   }, [content]);
 
-  const handleOpenImagePreview = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (!computedImagePreviewSrc) return;
-      setPreviewImageSrc(computedImagePreviewSrc);
-      setIsImagePreviewOpen(true);
-    },
-    [computedImagePreviewSrc],
-  );
+  const filePreviewCategory = useMemo(() => {
+    if (content.content_type !== CONTENT_TYPE.FILE || !content.file_path) return null;
+    return getPreviewCategory(content.file_path);
+  }, [content]);
 
-  const handleOpenVideoPreview = useCallback(
+  const handleOpenPreview = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      if (!computedVideoPreviewSrc) return;
-      setPreviewVideoSrc(computedVideoPreviewSrc);
-      setIsVideoPreviewOpen(true);
+      if (!computedFilePreviewSrc) return;
+      setPreviewSrc(computedFilePreviewSrc);
+      setIsPreviewOpen(true);
     },
-    [computedVideoPreviewSrc],
-  );
-
-  const handleOpenAudioPreview = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (!computedAudioPreviewSrc) return;
-      setPreviewAudioSrc(computedAudioPreviewSrc);
-      setIsAudioPreviewOpen(true);
-    },
-    [computedAudioPreviewSrc],
+    [computedFilePreviewSrc],
   );
 
   return (
     <>
       <div className="flex items-center gap-3">
         {content.content_type !== CONTENT_TYPE.TEXT &&
-          (computedImagePreviewSrc && !mediaLoadFailed ?
+          (computedFilePreviewSrc && !mediaLoadFailed && filePreviewCategory === "image" ?
             <button
               type="button"
-              onClick={handleOpenImagePreview}
+              onClick={handleOpenPreview}
               className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] perfect-flat"
-              aria-label={t("contentItem.clickToPreviewImage")}
+              aria-label={t("contentItem.clickToPreviewFile")}
             >
               <img
-                src={computedImagePreviewSrc}
+                src={computedFilePreviewSrc}
                 alt=""
                 className="h-full w-full object-cover"
                 onError={() => setMediaLoadFailed(true)}
               />
             </button>
-          : computedVideoPreviewSrc && !mediaLoadFailed ?
+          : computedFilePreviewSrc && !mediaLoadFailed && filePreviewCategory === "video" ?
             <button
               type="button"
-              onClick={handleOpenVideoPreview}
+              onClick={handleOpenPreview}
               className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] bg-black perfect-flat"
-              aria-label={t("contentItem.clickToPreviewVideo")}
+              aria-label={t("contentItem.clickToPreviewFile")}
             >
               <video
-                src={computedVideoPreviewSrc}
+                src={computedFilePreviewSrc}
                 muted
                 playsInline
                 preload="metadata"
@@ -135,12 +105,12 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
                 </span>
               </span>
             </button>
-          : computedAudioPreviewSrc && !mediaLoadFailed ?
+          : computedFilePreviewSrc && !mediaLoadFailed && filePreviewCategory === "audio" ?
             <button
               type="button"
-              onClick={handleOpenAudioPreview}
+              onClick={handleOpenPreview}
               className="group relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px] bg-gradient-to-br from-black via-neutral-500 to-black perfect-flat"
-              aria-label={t("contentItem.clickToPreviewAudio")}
+              aria-label={t("contentItem.clickToPreviewFile")}
             >
               <span
                 aria-hidden="true"
@@ -180,13 +150,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
               />
             </div>
           : <DefaultThumbnail
-              contentType={
-                content.content_type as
-                  | typeof CONTENT_TYPE.IMAGE
-                  | typeof CONTENT_TYPE.VIDEO
-                  | typeof CONTENT_TYPE.AUDIO
-                  | typeof CONTENT_TYPE.URL
-              }
+              contentType={content.content_type}
               className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-[6px]"
               iconClassName="h-6 w-6"
             />)}
@@ -205,29 +169,13 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
         </div>
       </div>
 
-      <ImagePreviewDialog
-        isOpen={isImagePreviewOpen}
+      <FilePreviewDialog
+        isOpen={isPreviewOpen}
         onOpenChange={(open) => {
-          setIsImagePreviewOpen(open);
-          if (!open) setPreviewImageSrc("");
+          setIsPreviewOpen(open);
+          if (!open) setPreviewSrc("");
         }}
-        imageSrc={previewImageSrc}
-      />
-      <VideoPreviewDialog
-        isOpen={isVideoPreviewOpen}
-        onOpenChange={(open) => {
-          setIsVideoPreviewOpen(open);
-          if (!open) setPreviewVideoSrc("");
-        }}
-        videoSrc={previewVideoSrc}
-      />
-      <AudioPreviewDialog
-        isOpen={isAudioPreviewOpen}
-        onOpenChange={(open) => {
-          setIsAudioPreviewOpen(open);
-          if (!open) setPreviewAudioSrc("");
-        }}
-        audioSrc={previewAudioSrc}
+        filePath={previewSrc}
       />
     </>
   );

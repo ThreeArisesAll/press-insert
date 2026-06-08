@@ -235,7 +235,7 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({ content_type: "video", note_text: "Turn this product demo into a concise launch post" })}
+        content={makeContent({ content_type: "file", note_text: "Turn this product demo into a concise launch post" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}
@@ -309,7 +309,7 @@ describe("AiActions", () => {
 
     render(
       <AiActions
-        content={makeContent({ content_type: "audio", note_text: "" })}
+        content={makeContent({ content_type: "file", note_text: "" })}
         buttonClassName="btn"
         aiEngineConfig={config}
         onApplyResult={vi.fn().mockResolvedValue(undefined)}

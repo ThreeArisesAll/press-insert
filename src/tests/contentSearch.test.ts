@@ -30,21 +30,30 @@ describe("contentSearch utils", () => {
     createContent({
       id: asContentId(2),
       library_id: asLibraryId(2),
-      content_type: "image",
+      content_type: "file",
       text_value: null,
       note_text: "Brand logo",
-      image_path: "/tmp/logo.png",
+      file_path: "/tmp/logo.png",
       tags: ["brand"],
       updated_at: 10,
     }),
   ];
 
-  const libraries = [createLibrary({ id: asLibraryId(1), name: "Work" }), createLibrary({ id: asLibraryId(2), name: "Assets" })];
+  const libraries = [
+    createLibrary({ id: asLibraryId(1), name: "Work" }),
+    createLibrary({ id: asLibraryId(2), name: "Assets" }),
+  ];
   const libraryNamesById = createLibraryNamesById(libraries);
 
   it("detects active search criteria", () => {
     expect(
-      hasActiveContentSearch({ query: "", scope: "global", contentTypes: [], selectedTags: [], selectedLibraryId: asLibraryId(1) }),
+      hasActiveContentSearch({
+        query: "",
+        scope: "global",
+        contentTypes: [],
+        selectedTags: [],
+        selectedLibraryId: asLibraryId(1),
+      }),
     ).toBe(false);
 
     expect(
@@ -114,7 +123,13 @@ describe("contentSearch utils", () => {
   it("filters by query and tags", () => {
     const result = filterContentsForSearch(
       contents,
-      { query: "invoice", scope: "global", contentTypes: [], selectedTags: ["work"], selectedLibraryId: asLibraryId(1) },
+      {
+        query: "invoice",
+        scope: "global",
+        contentTypes: [],
+        selectedTags: ["work"],
+        selectedLibraryId: asLibraryId(1),
+      },
       libraryNamesById,
     );
 
@@ -203,7 +218,14 @@ describe("contentSearch utils", () => {
           updated_at: 14,
         }),
       ],
-      { query: "33", scope: "global", contentTypes: [], matchRapidId: false, selectedTags: [], selectedLibraryId: asLibraryId(1) },
+      {
+        query: "33",
+        scope: "global",
+        contentTypes: [],
+        matchRapidId: false,
+        selectedTags: [],
+        selectedLibraryId: asLibraryId(1),
+      },
       libraryNamesById,
     );
 
@@ -222,7 +244,13 @@ describe("contentSearch utils", () => {
           updated_at: 11,
         }),
       ],
-      { query: "", scope: "global", contentTypes: [], selectedTags: ["work", "urgent"], selectedLibraryId: asLibraryId(1) },
+      {
+        query: "",
+        scope: "global",
+        contentTypes: [],
+        selectedTags: ["work", "urgent"],
+        selectedLibraryId: asLibraryId(1),
+      },
       libraryNamesById,
     );
 
@@ -232,7 +260,13 @@ describe("contentSearch utils", () => {
   it("supports filtering by multiple content types", () => {
     const result = filterContentsForSearch(
       contents,
-      { query: "", scope: "global", contentTypes: ["text", "image"], selectedTags: [], selectedLibraryId: asLibraryId(1) },
+      {
+        query: "",
+        scope: "global",
+        contentTypes: ["text", "file"],
+        selectedTags: [],
+        selectedLibraryId: asLibraryId(1),
+      },
       libraryNamesById,
     );
 
@@ -567,9 +601,12 @@ describe("contentSearch utils", () => {
   });
 
   it("treats missing contentTypes as no type filter (legacy-safe)", () => {
-    const filters = { query: "", scope: "global", selectedTags: [], selectedLibraryId: asLibraryId(1) } as unknown as Parameters<
-      typeof hasActiveContentSearch
-    >[0];
+    const filters = {
+      query: "",
+      scope: "global",
+      selectedTags: [],
+      selectedLibraryId: asLibraryId(1),
+    } as unknown as Parameters<typeof hasActiveContentSearch>[0];
 
     expect(hasActiveContentSearch(filters)).toBe(false);
   });
@@ -650,7 +687,13 @@ describe("contentSearch utils", () => {
     it("requires all selected tags to match (AND logic)", () => {
       const result = filterContentsForSearch(
         tagTestContents,
-        { query: "", scope: "global", contentTypes: [], selectedTags: ["work", "urgent"], selectedLibraryId: asLibraryId(1) },
+        {
+          query: "",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: ["work", "urgent"],
+          selectedLibraryId: asLibraryId(1),
+        },
         libraryNamesById,
       );
 
@@ -660,7 +703,13 @@ describe("contentSearch utils", () => {
     it("returns empty when no content has all selected tags", () => {
       const result = filterContentsForSearch(
         tagTestContents,
-        { query: "", scope: "global", contentTypes: [], selectedTags: ["work", "nonexistent"], selectedLibraryId: asLibraryId(1) },
+        {
+          query: "",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: ["work", "nonexistent"],
+          selectedLibraryId: asLibraryId(1),
+        },
         libraryNamesById,
       );
 
@@ -670,7 +719,13 @@ describe("contentSearch utils", () => {
     it("returns empty when selected tag does not match any content", () => {
       const result = filterContentsForSearch(
         tagTestContents,
-        { query: "", scope: "global", contentTypes: [], selectedTags: ["nonexistent"], selectedLibraryId: asLibraryId(1) },
+        {
+          query: "",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: ["nonexistent"],
+          selectedLibraryId: asLibraryId(1),
+        },
         libraryNamesById,
       );
 
@@ -710,7 +765,13 @@ describe("contentSearch utils", () => {
     it("ignores whitespace-only tags in selectedTags", () => {
       const result = filterContentsForSearch(
         tagTestContents,
-        { query: "", scope: "global", contentTypes: [], selectedTags: ["   ", "work"], selectedLibraryId: asLibraryId(1) },
+        {
+          query: "",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: ["   ", "work"],
+          selectedLibraryId: asLibraryId(1),
+        },
         libraryNamesById,
       );
 
@@ -720,7 +781,13 @@ describe("contentSearch utils", () => {
     it("ignores hash-only tags in selectedTags", () => {
       const result = filterContentsForSearch(
         tagTestContents,
-        { query: "", scope: "global", contentTypes: [], selectedTags: ["#", "work"], selectedLibraryId: asLibraryId(1) },
+        {
+          query: "",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: ["#", "work"],
+          selectedLibraryId: asLibraryId(1),
+        },
         libraryNamesById,
       );
 
@@ -790,7 +857,13 @@ describe("contentSearch utils", () => {
     it("combines tag filter with query filter", () => {
       const result = filterContentsForSearch(
         tagTestContents,
-        { query: "multiple", scope: "global", contentTypes: [], selectedTags: ["work"], selectedLibraryId: asLibraryId(1) },
+        {
+          query: "multiple",
+          scope: "global",
+          contentTypes: [],
+          selectedTags: ["work"],
+          selectedLibraryId: asLibraryId(1),
+        },
         libraryNamesById,
       );
 
@@ -810,9 +883,9 @@ describe("contentSearch utils", () => {
         createContent({
           id: asContentId(202),
           library_id: asLibraryId(1),
-          content_type: "image",
+          content_type: "file",
           text_value: null,
-          image_path: "/img.png",
+          file_path: "/img.png",
           tags: ["work"],
           updated_at: 9,
         }),
@@ -820,14 +893,20 @@ describe("contentSearch utils", () => {
 
       const result = filterContentsForSearch(
         contentsWithType,
-        { query: "", scope: "global", contentTypes: ["text"], selectedTags: ["work"], selectedLibraryId: asLibraryId(1) },
+        {
+          query: "",
+          scope: "global",
+          contentTypes: ["text"],
+          selectedTags: ["work"],
+          selectedLibraryId: asLibraryId(1),
+        },
         libraryNamesById,
       );
 
       expect(result.map((content) => content.id)).toEqual([201]);
     });
 
-    it("returns empty when content type filter conflicts with tag filter", () => {
+    it("returns matching content when content type filter matches tag filter", () => {
       const contentsWithType = [
         createContent({
           id: asContentId(301),
@@ -840,9 +919,9 @@ describe("contentSearch utils", () => {
         createContent({
           id: asContentId(302),
           library_id: asLibraryId(1),
-          content_type: "audio",
+          content_type: "file",
           text_value: null,
-          audio_path: "/audio.mp3",
+          file_path: "/audio.mp3",
           tags: ["work"],
           updated_at: 9,
         }),
@@ -850,11 +929,18 @@ describe("contentSearch utils", () => {
 
       const result = filterContentsForSearch(
         contentsWithType,
-        { query: "", scope: "global", contentTypes: ["video"], selectedTags: ["work"], selectedLibraryId: asLibraryId(1) },
+        {
+          query: "",
+          scope: "global",
+          contentTypes: ["file"],
+          selectedTags: ["work"],
+          selectedLibraryId: asLibraryId(1),
+        },
         libraryNamesById,
       );
 
-      expect(result).toEqual([]);
+      // File content with matching tag should be returned
+      expect(result).toEqual([expect.objectContaining({ id: asContentId(302) })]);
     });
 
     it("filters tags across multiple libraries with global scope", () => {

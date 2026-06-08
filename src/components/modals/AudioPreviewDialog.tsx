@@ -19,7 +19,7 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
   closeAriaLabel: closeAriaLabelProp,
 }) => {
   const { t } = useI18n();
-  const title = titleProp ?? t("previewDialog.audioTitle");
+  const title = titleProp ?? t("previewDialog.fileTitle");
   const closeAriaLabel = closeAriaLabelProp ?? t("previewDialog.closePreview");
 
   if (!audioSrc) {
@@ -58,7 +58,7 @@ export const AudioPreviewDialog: React.FC<AudioPreviewDialogProps> = ({
           }}
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
-          <Dialog.Description className="sr-only">{t("previewDialog.audioDesc")}</Dialog.Description>
+          <Dialog.Description className="sr-only">{t("previewDialog.fileDesc")}</Dialog.Description>
 
           <Dialog.Close asChild>
             <button

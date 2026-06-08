@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CONTENT_TYPE } from "../../../constants/contentType";
-import { revokeBlobUrl, validateMediaFile } from "../../../utils/contentImage";
-
-export type ContentMediaKind = typeof CONTENT_TYPE.IMAGE | typeof CONTENT_TYPE.VIDEO | typeof CONTENT_TYPE.AUDIO;
+import { revokeBlobUrl } from "../../../utils/contentImage";
 
 type UseContentFormMediaStateOptions = {
   /** Whether to call `URL.revokeObjectURL` for blob URLs that get replaced. Defaults to true. */
@@ -10,85 +7,46 @@ type UseContentFormMediaStateOptions = {
 };
 
 export type ContentFormMediaState = {
-  // Image
-  imagePath: string;
-  imagePreviewUrl: string;
-  selectedImageFile: File | null;
-  // Video
-  videoPath: string;
-  videoPreviewUrl: string;
-  selectedVideoFile: File | null;
-  // Audio
-  audioPath: string;
-  audioPreviewUrl: string;
-  selectedAudioFile: File | null;
+  // Unified file state
+  filePath: string;
+  filePreviewUrl: string;
+  selectedFile: File | null;
   // File-level validation
   fileTypeError: string;
-  // Per-kind preview dialog visibility + source
-  isImagePreviewOpen: boolean;
-  previewImageSrc: string;
-  isVideoPreviewOpen: boolean;
-  previewVideoSrc: string;
-  isAudioPreviewOpen: boolean;
-  previewAudioSrc: string;
+  // Preview dialog
+  isPreviewOpen: boolean;
+  previewSrc: string;
 };
 
 export type ContentFormMediaActions = {
   /**
-   * Validates and stores the selected media file. Returns a localised error
+   * Validates and stores the selected file. Returns a localised error
    * message when validation fails, or `null` on success. On failure the
    * file is NOT stored and `fileTypeError` is set.
    */
-  selectFile: (kind: ContentMediaKind, file: File) => string | null;
+  selectFile: (file: File) => string | null;
   clearFileInput: (ref: React.RefObject<HTMLInputElement | null>) => void;
-  clearSelectedFiles: () => void;
+  clearSelectedFile: () => void;
   clearAllFileInputs: (...refs: React.RefObject<HTMLInputElement | null>[]) => void;
   closeAllPreviewDialogs: () => void;
   setFileTypeError: (message: string) => void;
-  openImagePreview: (src: string) => void;
-  closeImagePreview: () => void;
-  setImagePreviewOpen: (open: boolean) => void;
-  openVideoPreview: (src: string) => void;
-  closeVideoPreview: () => void;
-  setVideoPreviewOpen: (open: boolean) => void;
-  openAudioPreview: (src: string) => void;
-  closeAudioPreview: () => void;
-  setAudioPreviewOpen: (open: boolean) => void;
-  setImagePreviewUrl: (url: string) => void;
-  setVideoPreviewUrl: (url: string) => void;
-  setAudioPreviewUrl: (url: string) => void;
-  /**
-   * Sets imagePath, imagePreviewUrl, and clears the selected file. Used by
-   * EditContentModal's `applyFormState` to populate the picker from an
-   * existing content record.
-   */
-  setImagePath: (path: string) => void;
-  setVideoPath: (path: string) => void;
-  setAudioPath: (path: string) => void;
-  setSelectedImageFile: (file: File | null) => void;
-  setSelectedVideoFile: (file: File | null) => void;
-  setSelectedAudioFile: (file: File | null) => void;
+  openPreview: (src: string) => void;
+  closePreview: () => void;
+  setPreviewOpen: (open: boolean) => void;
+  setFilePreviewUrl: (url: string) => void;
+  setFilePath: (path: string) => void;
+  setSelectedFile: (file: File | null) => void;
   resetMedia: () => void;
 };
 export type ContentFormMediaApi = ContentFormMediaState & ContentFormMediaActions;
 
 const EMPTY_MEDIA_STATE: ContentFormMediaState = {
-  imagePath: "",
-  imagePreviewUrl: "",
-  selectedImageFile: null,
-  videoPath: "",
-  videoPreviewUrl: "",
-  selectedVideoFile: null,
-  audioPath: "",
-  audioPreviewUrl: "",
-  selectedAudioFile: null,
+  filePath: "",
+  filePreviewUrl: "",
+  selectedFile: null,
   fileTypeError: "",
-  isImagePreviewOpen: false,
-  previewImageSrc: "",
-  isVideoPreviewOpen: false,
-  previewVideoSrc: "",
-  isAudioPreviewOpen: false,
-  previewAudioSrc: "",
+  isPreviewOpen: false,
+  previewSrc: "",
 };
 
 function clearFileInputValue(ref: React.RefObject<HTMLInputElement | null>): void {
@@ -98,36 +56,26 @@ function clearFileInputValue(ref: React.RefObject<HTMLInputElement | null>): voi
 }
 
 /**
- * State + handlers for the image / video / audio pickers used by both
+ * State + handlers for the file picker used by both
  * CreateContentModal and EditContentModal.
  *
- * Centralises the previously-duplicated state for blob URLs, file selection,
- * preview dialog visibility, and `validateMediaFile` wiring.
+ * Centralises state for blob URLs, file selection,
+ * preview dialog visibility, and validation.
  */
 export function useContentFormMediaState(options: UseContentFormMediaStateOptions = {}): ContentFormMediaApi {
   const { revokeOnReplace = true } = options;
   const [state, setState] = useState<ContentFormMediaState>(EMPTY_MEDIA_STATE);
-  const latestImagePreviewUrlRef = useRef<string>("");
-  const latestVideoPreviewUrlRef = useRef<string>("");
-  const latestAudioPreviewUrlRef = useRef<string>("");
+  const latestFilePreviewUrlRef = useRef<string>("");
 
   useEffect(() => {
-    latestImagePreviewUrlRef.current = state.imagePreviewUrl;
-  }, [state.imagePreviewUrl]);
-  useEffect(() => {
-    latestVideoPreviewUrlRef.current = state.videoPreviewUrl;
-  }, [state.videoPreviewUrl]);
-  useEffect(() => {
-    latestAudioPreviewUrlRef.current = state.audioPreviewUrl;
-  }, [state.audioPreviewUrl]);
+    latestFilePreviewUrlRef.current = state.filePreviewUrl;
+  }, [state.filePreviewUrl]);
 
   // Revoke any outstanding blob URLs on unmount
   useEffect(() => {
     return () => {
       if (!revokeOnReplace) return;
-      revokeBlobUrl(latestImagePreviewUrlRef.current);
-      revokeBlobUrl(latestVideoPreviewUrlRef.current);
-      revokeBlobUrl(latestAudioPreviewUrlRef.current);
+      revokeBlobUrl(latestFilePreviewUrlRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -137,49 +85,20 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
   }, []);
 
   const selectFile = useCallback(
-    (kind: ContentMediaKind, file: File) => {
-      const error = validateMediaFile(file, kind);
-      if (error) {
-        setState((s) => ({ ...s, fileTypeError: error }));
-        return error;
-      }
+    (file: File) => {
       const previewUrl = URL.createObjectURL(file);
       setState((s) => {
         if (revokeOnReplace) {
-          if (kind === CONTENT_TYPE.IMAGE) revokeBlobUrl(s.imagePreviewUrl);
-          if (kind === CONTENT_TYPE.VIDEO) revokeBlobUrl(s.videoPreviewUrl);
-          if (kind === CONTENT_TYPE.AUDIO) revokeBlobUrl(s.audioPreviewUrl);
-        }
-        if (kind === CONTENT_TYPE.IMAGE) {
-          return {
-            ...s,
-            imagePath: file.name || "image",
-            imagePreviewUrl: previewUrl,
-            selectedImageFile: file,
-            fileTypeError: "",
-            isImagePreviewOpen: false,
-            previewImageSrc: "",
-          };
-        }
-        if (kind === CONTENT_TYPE.VIDEO) {
-          return {
-            ...s,
-            videoPath: file.name || "video",
-            videoPreviewUrl: previewUrl,
-            selectedVideoFile: file,
-            fileTypeError: "",
-            isVideoPreviewOpen: false,
-            previewVideoSrc: "",
-          };
+          revokeBlobUrl(s.filePreviewUrl);
         }
         return {
           ...s,
-          audioPath: file.name || "audio",
-          audioPreviewUrl: previewUrl,
-          selectedAudioFile: file,
+          filePath: file.name || "file",
+          filePreviewUrl: previewUrl,
+          selectedFile: file,
           fileTypeError: "",
-          isAudioPreviewOpen: false,
-          previewAudioSrc: "",
+          isPreviewOpen: false,
+          previewSrc: "",
         };
       });
       return null;
@@ -195,112 +114,58 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
     for (const ref of refs) clearFileInputValue(ref);
   }, []);
 
-  const clearSelectedFiles = useCallback(() => {
-    setState((s) => ({ ...s, selectedImageFile: null, selectedVideoFile: null, selectedAudioFile: null }));
+  const clearSelectedFile = useCallback(() => {
+    setState((s) => ({ ...s, selectedFile: null }));
   }, []);
 
-  const openImagePreview = useCallback((src: string) => {
+  const openPreview = useCallback((src: string) => {
     if (!src) return;
-    setState((s) => ({ ...s, isImagePreviewOpen: true, previewImageSrc: src }));
+    setState((s) => ({ ...s, isPreviewOpen: true, previewSrc: src }));
   }, []);
-  const closeImagePreview = useCallback(() => {
-    setState((s) => ({ ...s, isImagePreviewOpen: false, previewImageSrc: "" }));
+  const closePreview = useCallback(() => {
+    setState((s) => ({ ...s, isPreviewOpen: false, previewSrc: "" }));
   }, []);
-  const setImagePreviewOpen = useCallback((open: boolean) => {
-    setState((s) => ({ ...s, isImagePreviewOpen: open, previewImageSrc: open ? s.previewImageSrc : "" }));
-  }, []);
-  const openVideoPreview = useCallback((src: string) => {
-    if (!src) return;
-    setState((s) => ({ ...s, isVideoPreviewOpen: true, previewVideoSrc: src }));
-  }, []);
-  const closeVideoPreview = useCallback(() => {
-    setState((s) => ({ ...s, isVideoPreviewOpen: false, previewVideoSrc: "" }));
-  }, []);
-  const setVideoPreviewOpen = useCallback((open: boolean) => {
-    setState((s) => ({ ...s, isVideoPreviewOpen: open, previewVideoSrc: open ? s.previewVideoSrc : "" }));
-  }, []);
-  const openAudioPreview = useCallback((src: string) => {
-    if (!src) return;
-    setState((s) => ({ ...s, isAudioPreviewOpen: true, previewAudioSrc: src }));
-  }, []);
-  const closeAudioPreview = useCallback(() => {
-    setState((s) => ({ ...s, isAudioPreviewOpen: false, previewAudioSrc: "" }));
-  }, []);
-  const setAudioPreviewOpen = useCallback((open: boolean) => {
-    setState((s) => ({ ...s, isAudioPreviewOpen: open, previewAudioSrc: open ? s.previewAudioSrc : "" }));
+  const setPreviewOpen = useCallback((open: boolean) => {
+    setState((s) => ({ ...s, isPreviewOpen: open, previewSrc: open ? s.previewSrc : "" }));
   }, []);
 
-  const closeAllPreviewDialogs = useCallback(() => {
-    closeImagePreview();
-    closeVideoPreview();
-    closeAudioPreview();
-  }, [closeImagePreview, closeVideoPreview, closeAudioPreview]);
-
-  const setImagePreviewUrl = useCallback((url: string) => {
-    setState((s) => ({ ...s, imagePreviewUrl: url }));
-  }, []);
-  const setVideoPreviewUrl = useCallback((url: string) => {
-    setState((s) => ({ ...s, videoPreviewUrl: url }));
-  }, []);
-  const setAudioPreviewUrl = useCallback((url: string) => {
-    setState((s) => ({ ...s, audioPreviewUrl: url }));
+  const setFilePreviewUrl = useCallback((url: string) => {
+    setState((s) => ({ ...s, filePreviewUrl: url }));
   }, []);
 
-  const setImagePath = useCallback((path: string) => {
-    setState((s) => ({ ...s, imagePath: path, imagePreviewUrl: path, selectedImageFile: null }));
-  }, []);
-  const setVideoPath = useCallback((path: string) => {
-    setState((s) => ({ ...s, videoPath: path, videoPreviewUrl: path, selectedVideoFile: null }));
-  }, []);
-  const setAudioPath = useCallback((path: string) => {
-    setState((s) => ({ ...s, audioPath: path, audioPreviewUrl: path, selectedAudioFile: null }));
+  const setFilePath = useCallback((path: string) => {
+    setState((s) => ({ ...s, filePath: path, filePreviewUrl: path, selectedFile: null }));
   }, []);
 
-  const setSelectedImageFile = useCallback((file: File | null) => {
-    setState((s) => ({ ...s, selectedImageFile: file }));
-  }, []);
-  const setSelectedVideoFile = useCallback((file: File | null) => {
-    setState((s) => ({ ...s, selectedVideoFile: file }));
-  }, []);
-  const setSelectedAudioFile = useCallback((file: File | null) => {
-    setState((s) => ({ ...s, selectedAudioFile: file }));
+  const setSelectedFile = useCallback((file: File | null) => {
+    setState((s) => ({ ...s, selectedFile: file }));
   }, []);
 
   const resetMedia = useCallback(() => {
     if (revokeOnReplace) {
-      revokeBlobUrl(state.imagePreviewUrl);
-      revokeBlobUrl(state.videoPreviewUrl);
-      revokeBlobUrl(state.audioPreviewUrl);
+      revokeBlobUrl(state.filePreviewUrl);
     }
     setState(EMPTY_MEDIA_STATE);
-  }, [revokeOnReplace, state.imagePreviewUrl, state.videoPreviewUrl, state.audioPreviewUrl]);
+  }, [revokeOnReplace, state.filePreviewUrl]);
+
+  const closeAllPreviewDialogs = useCallback(() => {
+    closePreview();
+  }, [closePreview]);
 
   return {
     ...state,
     selectFile,
     clearFileInput,
     clearAllFileInputs,
-    clearSelectedFiles,
+    clearSelectedFile,
     closeAllPreviewDialogs,
     setFileTypeError,
-    openImagePreview,
-    closeImagePreview,
-    setImagePreviewOpen,
-    openVideoPreview,
-    closeVideoPreview,
-    setVideoPreviewOpen,
-    openAudioPreview,
-    closeAudioPreview,
-    setAudioPreviewOpen,
-    setImagePreviewUrl,
-    setVideoPreviewUrl,
-    setAudioPreviewUrl,
-    setImagePath,
-    setVideoPath,
-    setAudioPath,
-    setSelectedImageFile,
-    setSelectedVideoFile,
-    setSelectedAudioFile,
+    openPreview,
+    closePreview,
+    setPreviewOpen,
+    setFilePreviewUrl,
+    setFilePath,
+    setSelectedFile,
     resetMedia,
   };
 }

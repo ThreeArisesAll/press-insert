@@ -135,9 +135,7 @@ describe("ContentItemBody Rapid ID inline editing", () => {
       library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Hello world",
-      image_path: null,
-      video_path: null,
-      audio_path: null,
+      file_path: null,
       note_text: null,
       is_starred: false,
       position: 0,
@@ -162,7 +160,9 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(1), rapid_id: asContentId(99) } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", {
+        input: { id: asContentId(1), rapid_id: asContentId(99) },
+      });
     });
   });
 
@@ -388,9 +388,6 @@ describe("ContentItemBody Rapid ID inline editing", () => {
       library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Hello world",
-      image_path: null,
-      video_path: null,
-      audio_path: null,
       note_text: null,
       is_starred: false,
       position: 0,
@@ -427,9 +424,6 @@ describe("ContentItemBody Rapid ID inline editing", () => {
       library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Hello world",
-      image_path: null,
-      video_path: null,
-      audio_path: null,
       note_text: null,
       is_starred: false,
       position: 0,
@@ -450,7 +444,9 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(1), rapid_id: asContentId(1) } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", {
+        input: { id: asContentId(1), rapid_id: asContentId(1) },
+      });
     });
   });
 
@@ -478,9 +474,6 @@ describe("ContentItemBody Rapid ID inline editing", () => {
       library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Hello world",
-      image_path: null,
-      video_path: null,
-      audio_path: null,
       note_text: null,
       is_starred: false,
       position: 0,
@@ -501,7 +494,9 @@ describe("ContentItemBody Rapid ID inline editing", () => {
     fireEvent.blur(input);
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", { input: { id: asContentId(1), rapid_id: asContentId(55) } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_id", {
+        input: { id: asContentId(1), rapid_id: asContentId(55) },
+      });
     });
   });
 
@@ -702,9 +697,6 @@ describe("ContentItemBody Rapid ID inline editing", () => {
       library_id: asLibraryId(1),
       content_type: "text",
       text_value: "Hello world",
-      image_path: null,
-      video_path: null,
-      audio_path: null,
       note_text: null,
       is_starred: false,
       position: 0,
@@ -713,7 +705,10 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     const { container, rerender } = render(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: asContentId(42), updated_at: 100 })} {...commonBodyProps()} />
+        <BaseContentItemBody
+          content={createContent({ rapid_id: asContentId(42), updated_at: 100 })}
+          {...commonBodyProps()}
+        />
       </div>,
     );
 
@@ -721,7 +716,10 @@ describe("ContentItemBody Rapid ID inline editing", () => {
 
     rerender(
       <div data-content-id="1">
-        <BaseContentItemBody content={createContent({ rapid_id: asContentId(99), updated_at: 12345 })} {...commonBodyProps()} />
+        <BaseContentItemBody
+          content={createContent({ rapid_id: asContentId(99), updated_at: 12345 })}
+          {...commonBodyProps()}
+        />
       </div>,
     );
 

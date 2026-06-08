@@ -13,8 +13,8 @@ describe("EditMediaContentForm", () => {
     const ref = createInputRef();
     render(
       <EditMediaContentForm
-        kind="image"
         contentId={asContentId(1)}
+        filePath="/tmp/test.pdf"
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={false}
@@ -36,8 +36,8 @@ describe("EditMediaContentForm", () => {
     const ref = createInputRef();
     render(
       <EditMediaContentForm
-        kind="image"
         contentId={asContentId(1)}
+        filePath="/tmp/photo.png"
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={true}
@@ -60,8 +60,8 @@ describe("EditMediaContentForm", () => {
     const ref = createInputRef();
     render(
       <EditMediaContentForm
-        kind="video"
         contentId={asContentId(2)}
+        filePath="/tmp/clip.mp4"
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={true}
@@ -84,8 +84,8 @@ describe("EditMediaContentForm", () => {
     const ref = createInputRef();
     render(
       <EditMediaContentForm
-        kind="audio"
         contentId={asContentId(3)}
+        filePath="/tmp/song.mp3"
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={true}
@@ -108,8 +108,8 @@ describe("EditMediaContentForm", () => {
     const ref = createInputRef();
     render(
       <EditMediaContentForm
-        kind="image"
         contentId={asContentId(1)}
+        filePath="/tmp/test.pdf"
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={false}
@@ -131,8 +131,8 @@ describe("EditMediaContentForm", () => {
     const ref = createInputRef();
     render(
       <EditMediaContentForm
-        kind="image"
         contentId={asContentId(1)}
+        filePath="/tmp/test.pdf"
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={false}
@@ -155,8 +155,8 @@ describe("EditMediaContentForm", () => {
     const ref = createInputRef();
     render(
       <EditMediaContentForm
-        kind="video"
         contentId={asContentId(2)}
+        filePath="/tmp/test.pdf"
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={true}
@@ -176,12 +176,12 @@ describe("EditMediaContentForm", () => {
     expect(screen.getByRole("button", { name: "Click to replace" })).toBeInTheDocument();
   });
 
-  it("uses correct input id for image kind", () => {
+  it("uses file-upload-edit input id for all file types", () => {
     const ref = createInputRef();
     render(
       <EditMediaContentForm
-        kind="image"
         contentId={asContentId(1)}
+        filePath="/tmp/photo.png"
         inputRef={ref}
         onFileChange={vi.fn()}
         hasPreview={false}
@@ -196,52 +196,6 @@ describe("EditMediaContentForm", () => {
         notePlaceholder="Add a note..."
       />,
     );
-    expect(document.getElementById("image-upload-edit")).toBeInTheDocument();
-  });
-
-  it("uses correct input id for video kind", () => {
-    const ref = createInputRef();
-    render(
-      <EditMediaContentForm
-        kind="video"
-        contentId={asContentId(2)}
-        inputRef={ref}
-        onFileChange={vi.fn()}
-        hasPreview={false}
-        previewSrc=""
-        onOpenPreview={vi.fn()}
-        onMediaError={vi.fn()}
-        onOpenFilePicker={vi.fn()}
-        uploadLabel="Upload Video"
-        ariaLabel="Video preview"
-        noteValue=""
-        onNoteChange={vi.fn()}
-        notePlaceholder="Add a note..."
-      />,
-    );
-    expect(document.getElementById("video-upload-edit")).toBeInTheDocument();
-  });
-
-  it("uses correct input id for audio kind", () => {
-    const ref = createInputRef();
-    render(
-      <EditMediaContentForm
-        kind="audio"
-        contentId={asContentId(3)}
-        inputRef={ref}
-        onFileChange={vi.fn()}
-        hasPreview={false}
-        previewSrc=""
-        onOpenPreview={vi.fn()}
-        onMediaError={vi.fn()}
-        onOpenFilePicker={vi.fn()}
-        uploadLabel="Upload Audio"
-        ariaLabel="Audio preview"
-        noteValue=""
-        onNoteChange={vi.fn()}
-        notePlaceholder="Add a note..."
-      />,
-    );
-    expect(document.getElementById("audio-upload-edit")).toBeInTheDocument();
+    expect(document.getElementById("file-upload-edit")).toBeInTheDocument();
   });
 });

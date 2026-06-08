@@ -41,9 +41,7 @@ interface SearchResultsListProps {
 
 function getSearchResultRowHeight(content: Content): number {
   const isMediaWithPreview =
-    content.content_type === CONTENT_TYPE.IMAGE ||
-    (content.content_type === CONTENT_TYPE.VIDEO && content.video_path) ||
-    (content.content_type === CONTENT_TYPE.AUDIO && content.audio_path) ||
+    (content.content_type === CONTENT_TYPE.FILE && content.file_path) ||
     (content.content_type === CONTENT_TYPE.URL && content.thumbnail_path);
 
   return isMediaWithPreview ? TEXT_ROW_HEIGHT * 2 + ROW_GAP : TEXT_ROW_HEIGHT;
@@ -231,9 +229,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           input: {
             id: contentId,
             text_value: nextTextValue,
-            image_path: target.image_path ?? null,
-            video_path: target.video_path ?? null,
-            audio_path: target.audio_path ?? null,
+            file_path: target.file_path ?? null,
             note_text: nextNoteText,
           },
         });

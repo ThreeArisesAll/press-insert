@@ -25,7 +25,7 @@ function createMockContent(overrides?: Partial<Content>): Content {
     library_id: overrides?.library_id ?? asLibraryId(1),
     content_type: overrides?.content_type ?? "text",
     text_value: overrides?.text_value ?? "Test text",
-    image_path: overrides?.image_path ?? null,
+    file_path: overrides?.file_path ?? null,
     position: overrides?.position ?? 0,
     is_starred: overrides?.is_starred ?? false,
     created_at: overrides?.created_at ?? Date.now(),

@@ -10,10 +10,7 @@ import { CONTENT_TYPE } from "../constants/contentType";
 import { getContent, updateContentRapidId } from "../api/contents";
 import { invoke } from "@tauri-apps/api/core";
 
-type ContentEditableFields = Pick<
-  Content,
-  "text_value" | "image_path" | "video_path" | "audio_path" | "note_text" | "url_value" | "thumbnail_path"
->;
+type ContentEditableFields = Pick<Content, "text_value" | "file_path" | "note_text" | "url_value" | "thumbnail_path">;
 
 export type ContentUpdateFields = Partial<
   ContentEditableFields & Pick<Content, "is_starred" | "position" | "rapid_id">
@@ -21,9 +18,7 @@ export type ContentUpdateFields = Partial<
 
 const CONTENT_EDITABLE_FIELD_KEYS: Array<keyof ContentEditableFields> = [
   "text_value",
-  "image_path",
-  "video_path",
-  "audio_path",
+  "file_path",
   "note_text",
   "url_value",
   "thumbnail_path",
@@ -41,9 +36,7 @@ function buildContentUpdateInput(
   return {
     id,
     text_value: updates.text_value ?? latest.text_value,
-    image_path: updates.image_path ?? latest.image_path,
-    video_path: updates.video_path ?? latest.video_path,
-    audio_path: updates.audio_path ?? latest.audio_path,
+    file_path: updates.file_path ?? latest.file_path,
     note_text: updates.note_text ?? latest.note_text,
     url_value: updates.url_value ?? latest.url_value,
     thumbnail_path: updates.thumbnail_path ?? latest.thumbnail_path,
@@ -101,14 +94,7 @@ export async function applyAiResultToContent(
     : null;
 
   const updated = await invoke<Content>("update_content", {
-    input: {
-      id: contentId,
-      text_value: nextTextValue,
-      image_path: content.image_path ?? null,
-      video_path: content.video_path ?? null,
-      audio_path: content.audio_path ?? null,
-      note_text: nextNoteText,
-    },
+    input: { id: contentId, text_value: nextTextValue, file_path: content.file_path ?? null, note_text: nextNoteText },
   });
 
   return { text_value: updated.text_value, note_text: updated.note_text, updated_at: updated.updated_at };

@@ -63,36 +63,32 @@ pub(in crate::data_exchange) fn resolve_allowed_restore_path(
     Some(candidate)
 }
 
-pub(in crate::data_exchange) fn collect_referenced_image_paths(
+pub(in crate::data_exchange) fn collect_referenced_file_paths(
     conn: &Connection,
 ) -> Result<HashSet<String>, String> {
     let mut stmt = conn
         .prepare(
-            "SELECT image_path, video_path, audio_path
+            "SELECT file_path, thumbnail_path
              FROM contents
-             WHERE image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL",
+             WHERE file_path IS NOT NULL OR thumbnail_path IS NOT NULL",
         )
-        .context("Failed to prepare image path query")?;
+        .context("Failed to prepare file path query")?;
     let rows = stmt
         .query_map([], |row| {
             Ok((
                 row.get::<_, Option<String>>(0)?,
                 row.get::<_, Option<String>>(1)?,
-                row.get::<_, Option<String>>(2)?,
             ))
         })
-        .context("Failed to query image paths")?;
+        .context("Failed to query file paths")?;
 
     let mut referenced = HashSet::new();
     for row in rows {
-        let (image_path, video_path, audio_path) = row.context("Failed to read image path row")?;
-        if let Some(path) = image_path {
+        let (file_path, thumbnail_path) = row.context("Failed to read file path row")?;
+        if let Some(path) = file_path {
             referenced.insert(normalize_path_key(Path::new(&path)));
         }
-        if let Some(path) = video_path {
-            referenced.insert(normalize_path_key(Path::new(&path)));
-        }
-        if let Some(path) = audio_path {
+        if let Some(path) = thumbnail_path {
             referenced.insert(normalize_path_key(Path::new(&path)));
         }
     }
@@ -100,39 +96,35 @@ pub(in crate::data_exchange) fn collect_referenced_image_paths(
     Ok(referenced)
 }
 
-pub(in crate::data_exchange) fn collect_custom_library_image_paths(
+pub(in crate::data_exchange) fn collect_custom_library_file_paths(
     tx: &Transaction<'_>,
 ) -> Result<HashSet<String>, String> {
     let mut stmt = tx
         .prepare(
-            "SELECT c.image_path, c.video_path, c.audio_path
+            "SELECT c.file_path, c.thumbnail_path
              FROM contents c
              JOIN libraries l ON c.library_id = l.id
              WHERE l.library_type = 'custom'
-               AND (c.image_path IS NOT NULL OR c.video_path IS NOT NULL OR c.audio_path IS NOT NULL)",
+               AND (c.file_path IS NOT NULL OR c.thumbnail_path IS NOT NULL)",
         )
-        .context("Failed to prepare custom image path query")?;
+        .context("Failed to prepare custom file path query")?;
     let rows = stmt
         .query_map([], |row| {
             Ok((
                 row.get::<_, Option<String>>(0)?,
                 row.get::<_, Option<String>>(1)?,
-                row.get::<_, Option<String>>(2)?,
             ))
         })
-        .context("Failed to query custom image paths")?;
+        .context("Failed to query custom file paths")?;
 
     let mut paths = HashSet::new();
     for row in rows {
-        let (image_path, video_path, audio_path) =
-            row.context("Failed to read custom image path row")?;
-        if let Some(path) = image_path {
+        let (file_path, thumbnail_path) =
+            row.context("Failed to read custom file path row")?;
+        if let Some(path) = file_path {
             paths.insert(path);
         }
-        if let Some(path) = video_path {
-            paths.insert(path);
-        }
-        if let Some(path) = audio_path {
+        if let Some(path) = thumbnail_path {
             paths.insert(path);
         }
     }
@@ -178,7 +170,7 @@ pub(in crate::data_exchange) fn cleanup_unreferenced_imported_images(
     conn: &Connection,
 ) -> Result<(), String> {
     let image_dir = resolve_import_image_dir(app_handle)?;
-    let referenced_paths = collect_referenced_image_paths(conn)?;
+    let referenced_paths = collect_referenced_file_paths(conn)?;
     remove_unreferenced_files(&image_dir, &referenced_paths)
 }
 
@@ -198,7 +190,7 @@ pub(in crate::data_exchange) fn cleanup_candidate_imported_images(
     } else {
         format!("{}{}", image_dir_normalized, std::path::MAIN_SEPARATOR)
     };
-    let referenced_paths = collect_referenced_image_paths(conn)?;
+    let referenced_paths = collect_referenced_file_paths(conn)?;
 
     for candidate_path in candidate_paths {
         let path = Path::new(candidate_path);

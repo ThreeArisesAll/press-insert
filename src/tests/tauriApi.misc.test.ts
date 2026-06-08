@@ -343,7 +343,7 @@ describe("tauri API combo insert operations", () => {
       await comboPerformInsertSequence(
         [
           { kind: "text", text: "Hello {{name}}" },
-          { kind: "image", imagePath: "/img.png" },
+          { kind: "file", filePath: "/img.png" },
         ],
         { name: "World" },
       );
@@ -351,7 +351,7 @@ describe("tauri API combo insert operations", () => {
       expect(mockInvoke).toHaveBeenCalledWith("combo_perform_insert", {
         parts: [
           { kind: "text", text: "Hello {{name}}" },
-          { kind: "image", imagePath: "/img.png" },
+          { kind: "file", filePath: "/img.png" },
         ],
         templateValues: { name: "World" },
       });

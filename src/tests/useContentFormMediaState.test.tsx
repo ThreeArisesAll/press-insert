@@ -1,208 +1,234 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, renderHook } from "./testUtils";
+import { renderHook, act } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { useContentFormMediaState } from "../components/modals/shared/useContentFormMediaState";
 
-function makeImageFile(name: string, sizeBytes = 1024, type = "image/png"): File {
-  return new File([new Uint8Array(sizeBytes)], name, { type });
-}
-
-function makeVideoFile(name: string, sizeBytes = 1024, type = "video/mp4"): File {
-  return new File([new Uint8Array(sizeBytes)], name, { type });
-}
-
-function makeAudioFile(name: string, sizeBytes = 1024, type = "audio/mpeg"): File {
-  return new File([new Uint8Array(sizeBytes)], name, { type });
+function makeFile(name: string, size = 1024, type = "application/octet-stream") {
+  const file = new File(["x".repeat(size)], name, { type });
+  Object.defineProperty(file, "size", { value: size });
+  return file;
 }
 
 describe("useContentFormMediaState", () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it("returns empty state on initial render", () => {
     const { result } = renderHook(() => useContentFormMediaState());
 
-    expect(result.current.imagePath).toBe("");
-    expect(result.current.imagePreviewUrl).toBe("");
-    expect(result.current.selectedImageFile).toBeNull();
-    expect(result.current.videoPath).toBe("");
-    expect(result.current.audioPath).toBe("");
+    expect(result.current.filePath).toBe("");
+    expect(result.current.filePreviewUrl).toBe("");
+    expect(result.current.selectedFile).toBeNull();
     expect(result.current.fileTypeError).toBe("");
-    expect(result.current.isImagePreviewOpen).toBe(false);
-    expect(result.current.previewImageSrc).toBe("");
+    expect(result.current.isPreviewOpen).toBe(false);
+    expect(result.current.previewSrc).toBe("");
   });
 
-  it("selectFile stores image file and creates blob URL, returning null on success", () => {
-    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:image-1");
+  it("selectFile stores file and creates blob URL, returning null on success", () => {
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:file-1");
     const { result } = renderHook(() => useContentFormMediaState());
 
-    const file = makeImageFile("picture.png");
+    const file = makeFile("document.pdf");
     let error: string | null = "unset";
     act(() => {
-      error = result.current.selectFile("image", file);
+      error = result.current.selectFile(file);
     });
 
     expect(error).toBeNull();
-    expect(result.current.imagePath).toBe("picture.png");
-    expect(result.current.imagePreviewUrl).toBe("blob:image-1");
-    expect(result.current.selectedImageFile).toBe(file);
+    expect(result.current.filePath).toBe("document.pdf");
+    expect(result.current.filePreviewUrl).toBe("blob:file-1");
+    expect(result.current.selectedFile).toBe(file);
     expect(createObjectURL).toHaveBeenCalledWith(file);
   });
 
-  it("selectFile returns validation error and does not store the file when MIME is wrong", () => {
-    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:should-not-be-used");
+  it("selectFile clears previous file state when a new file is selected", () => {
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:file-2");
     const { result } = renderHook(() => useContentFormMediaState());
 
-    const file = makeImageFile("clip.mp4", 1024, "video/mp4");
-    let error: string | null = null;
+    const file1 = makeFile("first.pdf");
     act(() => {
-      error = result.current.selectFile("image", file);
+      result.current.selectFile(file1);
     });
 
-    expect(error).toMatch(/Invalid file type/);
-    expect(result.current.fileTypeError).toMatch(/Invalid file type/);
-    expect(result.current.selectedImageFile).toBeNull();
-    expect(result.current.imagePreviewUrl).toBe("");
-    expect(createObjectURL).not.toHaveBeenCalled();
+    const file2 = makeFile("second.pdf");
+    act(() => {
+      result.current.selectFile(file2);
+    });
+
+    expect(result.current.filePath).toBe("second.pdf");
+    expect(result.current.filePreviewUrl).toBe("blob:file-2");
+    expect(result.current.selectedFile).toBe(file2);
   });
 
-  it("selectFile stores audio and video files with their respective blob URLs", () => {
-    vi.spyOn(URL, "createObjectURL").mockImplementation((file) => `blob:${(file as File).name}`);
+  it("setFilePath sets path and preview URL, clearing selectedFile", () => {
     const { result } = renderHook(() => useContentFormMediaState());
 
     act(() => {
-      result.current.selectFile("video", makeVideoFile("clip.mp4"));
-    });
-    act(() => {
-      result.current.selectFile("audio", makeAudioFile("song.mp3"));
+      result.current.setFilePath("/path/to/file.pdf");
     });
 
-    expect(result.current.selectedVideoFile?.name).toBe("clip.mp4");
-    expect(result.current.videoPreviewUrl).toBe("blob:clip.mp4");
-    expect(result.current.selectedAudioFile?.name).toBe("song.mp3");
-    expect(result.current.audioPreviewUrl).toBe("blob:song.mp3");
+    expect(result.current.filePath).toBe("/path/to/file.pdf");
+    expect(result.current.filePreviewUrl).toBe("/path/to/file.pdf");
+    expect(result.current.selectedFile).toBeNull();
   });
 
-  it("clearSelectedFiles clears the file reference but keeps the preview URL/path", () => {
-    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:abc");
+  it("setSelectedFile updates selectedFile", () => {
     const { result } = renderHook(() => useContentFormMediaState());
+    const file = makeFile("test.pdf");
 
     act(() => {
-      result.current.selectFile("image", makeImageFile("a.png"));
-    });
-    expect(result.current.selectedImageFile).not.toBeNull();
-
-    act(() => {
-      result.current.clearSelectedFiles();
+      result.current.setSelectedFile(file);
     });
 
-    expect(result.current.selectedImageFile).toBeNull();
-    expect(result.current.imagePath).toBe("a.png");
+    expect(result.current.selectedFile).toBe(file);
   });
 
-  it("setImagePath populates path and preview URL from an existing record (edit flow)", () => {
+  it("setSelectedFile(null) clears selectedFile", () => {
     const { result } = renderHook(() => useContentFormMediaState());
+    const file = makeFile("test.pdf");
 
     act(() => {
-      result.current.setImagePath("/stored/cat.png");
+      result.current.selectFile(file);
     });
 
-    expect(result.current.imagePath).toBe("/stored/cat.png");
-    expect(result.current.imagePreviewUrl).toBe("/stored/cat.png");
-    expect(result.current.selectedImageFile).toBeNull();
+    act(() => {
+      result.current.setSelectedFile(null);
+    });
+
+    expect(result.current.selectedFile).toBeNull();
   });
 
-  it("preview dialog open/close toggles visibility and clears the dialog source on close", () => {
+  it("clearSelectedFile clears selectedFile", () => {
     const { result } = renderHook(() => useContentFormMediaState());
+    const file = makeFile("test.pdf");
 
     act(() => {
-      result.current.openImagePreview("blob:abc");
+      result.current.selectFile(file);
     });
-    expect(result.current.isImagePreviewOpen).toBe(true);
-    expect(result.current.previewImageSrc).toBe("blob:abc");
 
     act(() => {
-      result.current.setImagePreviewOpen(false);
+      result.current.clearSelectedFile();
     });
-    expect(result.current.isImagePreviewOpen).toBe(false);
-    expect(result.current.previewImageSrc).toBe("");
+
+    expect(result.current.selectedFile).toBeNull();
   });
 
-  it("openImagePreview ignores empty sources", () => {
+  it("setFilePreviewUrl updates filePreviewUrl", () => {
     const { result } = renderHook(() => useContentFormMediaState());
 
     act(() => {
-      result.current.openImagePreview("");
+      result.current.setFilePreviewUrl("blob:test");
     });
 
-    expect(result.current.isImagePreviewOpen).toBe(false);
+    expect(result.current.filePreviewUrl).toBe("blob:test");
   });
 
-  it("setSelectedVideoFile updates only the video file without touching other media", () => {
-    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:img");
+  it("openPreview opens preview dialog", () => {
     const { result } = renderHook(() => useContentFormMediaState());
 
     act(() => {
-      result.current.selectFile("image", makeImageFile("a.png"));
-    });
-    const imageFile = result.current.selectedImageFile;
-
-    act(() => {
-      result.current.setSelectedVideoFile(makeVideoFile("v.mp4"));
+      result.current.openPreview("https://example.com/image.png");
     });
 
-    expect(result.current.selectedVideoFile?.name).toBe("v.mp4");
-    expect(result.current.selectedImageFile).toBe(imageFile);
+    expect(result.current.isPreviewOpen).toBe(true);
+    expect(result.current.previewSrc).toBe("https://example.com/image.png");
   });
 
-  it("closeAllPreviewDialogs closes all three kinds simultaneously", () => {
+  it("closePreview closes preview dialog", () => {
     const { result } = renderHook(() => useContentFormMediaState());
 
     act(() => {
-      result.current.openImagePreview("blob:i");
-      result.current.openVideoPreview("blob:v");
-      result.current.openAudioPreview("blob:a");
+      result.current.openPreview("https://example.com/image.png");
     });
-    expect(result.current.isImagePreviewOpen).toBe(true);
-    expect(result.current.isVideoPreviewOpen).toBe(true);
-    expect(result.current.isAudioPreviewOpen).toBe(true);
+
+    act(() => {
+      result.current.closePreview();
+    });
+
+    expect(result.current.isPreviewOpen).toBe(false);
+    expect(result.current.previewSrc).toBe("");
+  });
+
+  it("setPreviewOpen controls preview dialog", () => {
+    const { result } = renderHook(() => useContentFormMediaState());
+
+    act(() => {
+      result.current.openPreview("https://example.com/image.png");
+    });
+
+    act(() => {
+      result.current.setPreviewOpen(false);
+    });
+
+    expect(result.current.isPreviewOpen).toBe(false);
+  });
+
+  it("closeAllPreviewDialogs closes preview", () => {
+    const { result } = renderHook(() => useContentFormMediaState());
+
+    act(() => {
+      result.current.openPreview("https://example.com/image.png");
+    });
 
     act(() => {
       result.current.closeAllPreviewDialogs();
     });
 
-    expect(result.current.isImagePreviewOpen).toBe(false);
-    expect(result.current.isVideoPreviewOpen).toBe(false);
-    expect(result.current.isAudioPreviewOpen).toBe(false);
+    expect(result.current.isPreviewOpen).toBe(false);
   });
 
-  it("resetMedia returns to empty state and revokes outstanding blob URLs", () => {
-    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:img");
-    const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  it("setFileTypeError updates fileTypeError", () => {
     const { result } = renderHook(() => useContentFormMediaState());
 
     act(() => {
-      result.current.selectFile("image", makeImageFile("a.png"));
+      result.current.setFileTypeError("File too large");
     });
-    expect(createObjectURL).toHaveBeenCalled();
+
+    expect(result.current.fileTypeError).toBe("File too large");
+  });
+
+  it("resetMedia resets all state to empty", () => {
+    const { result } = renderHook(() => useContentFormMediaState());
+
+    const file = makeFile("test.pdf");
+    act(() => {
+      result.current.selectFile(file);
+      result.current.setFileTypeError("some error");
+    });
 
     act(() => {
       result.current.resetMedia();
     });
 
-    expect(result.current.imagePath).toBe("");
-    expect(result.current.imagePreviewUrl).toBe("");
-    expect(result.current.selectedImageFile).toBeNull();
-    expect(revokeObjectURL).toHaveBeenCalledWith("blob:img");
+    expect(result.current.filePath).toBe("");
+    expect(result.current.filePreviewUrl).toBe("");
+    expect(result.current.selectedFile).toBeNull();
+    expect(result.current.fileTypeError).toBe("");
+    expect(result.current.isPreviewOpen).toBe(false);
+    expect(result.current.previewSrc).toBe("");
   });
 
-  it("setFileTypeError surfaces a custom validation message", () => {
+  it("clearFileInput clears the input value", () => {
     const { result } = renderHook(() => useContentFormMediaState());
+    const input = document.createElement("input");
+    input.value = "test.pdf";
+    const ref = { current: input };
 
     act(() => {
-      result.current.setFileTypeError("custom failure");
+      result.current.clearFileInput(ref);
     });
 
-    expect(result.current.fileTypeError).toBe("custom failure");
+    expect(input.value).toBe("");
+  });
+
+  it("clearAllFileInputs clears all input values", () => {
+    const { result } = renderHook(() => useContentFormMediaState());
+    const input1 = document.createElement("input");
+    input1.value = "a.pdf";
+    const input2 = document.createElement("input");
+    input2.value = "b.pdf";
+
+    act(() => {
+      result.current.clearAllFileInputs({ current: input1 }, { current: input2 });
+    });
+
+    expect(input1.value).toBe("");
+    expect(input2.value).toBe("");
   });
 });

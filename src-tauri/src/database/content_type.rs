@@ -6,17 +6,14 @@ use serde::{Deserialize, Serialize};
 /// Represents the type of content stored in the database.
 ///
 /// # Serialization
-/// - JSON: serializes to lowercase strings ("text", "image", "video", "audio", "url", "pdf")
+/// - JSON: serializes to lowercase strings ("text", "url", "file")
 /// - SQLite: stored as TEXT, converted transparently via FromSql/ToSql
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ContentType {
     Text,
-    Image,
-    Video,
-    Audio,
     Url,
-    Pdf,
+    File,
 }
 
 impl ContentType {
@@ -24,25 +21,21 @@ impl ContentType {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Text => "text",
-            Self::Image => "image",
-            Self::Video => "video",
-            Self::Audio => "audio",
             Self::Url => "url",
-            Self::Pdf => "pdf",
+            Self::File => "file",
         }
     }
 
     /// Parse from string, accepting case-insensitive input with whitespace trimming.
+    /// Also accepts legacy type names ("image", "video", "audio", "pdf") and maps
+    /// them to File for backward compatibility during import.
     pub fn from_str(s: &str) -> Result<Self, String> {
         match s.trim().to_ascii_lowercase().as_str() {
             "text" => Ok(Self::Text),
-            "image" => Ok(Self::Image),
-            "video" => Ok(Self::Video),
-            "audio" => Ok(Self::Audio),
             "url" => Ok(Self::Url),
-            "pdf" => Ok(Self::Pdf),
+            "file" | "image" | "video" | "audio" | "pdf" => Ok(Self::File),
             other => Err(format!(
-                "Invalid content_type '{}'. Supported values: text, image, video, audio, url, pdf",
+                "Invalid content_type '{}'. Supported values: text, url, file",
                 other
             )),
         }
@@ -53,9 +46,9 @@ impl ContentType {
         self == Self::Text
     }
 
-    /// Check if this is a media content type (image, video, audio, url, or pdf).
+    /// Check if this is a media/file content type.
     pub fn is_media(self) -> bool {
-        matches!(self, Self::Image | Self::Video | Self::Audio | Self::Url | Self::Pdf)
+        self == Self::File
     }
 
     /// Check if this type carries a text-like display value (Text or Url).
@@ -67,21 +60,18 @@ impl ContentType {
     /// Returns None for types that don't store files (Text, Url).
     pub fn media_column_name(self) -> Option<&'static str> {
         match self {
-            Self::Image => Some("image_path"),
-            Self::Video => Some("video_path"),
-            Self::Audio => Some("audio_path"),
-            Self::Pdf => Some("file_path"),
+            Self::File => Some("file_path"),
             Self::Text | Self::Url => None,
         }
     }
 
     /// Get the database column name for this type's primary text value.
-    /// Returns None for file-based media types.
+    /// Returns None for file-based types.
     pub fn value_column_name(self) -> Option<&'static str> {
         match self {
             Self::Text => Some("text_value"),
             Self::Url => Some("url_value"),
-            Self::Image | Self::Video | Self::Audio | Self::Pdf => None,
+            Self::File => None,
         }
     }
 
@@ -89,10 +79,7 @@ impl ContentType {
     /// Returns None for non-file types.
     pub fn default_file_extension(self) -> Option<&'static str> {
         match self {
-            Self::Image => Some("png"),
-            Self::Video => Some("mp4"),
-            Self::Audio => Some("wav"),
-            Self::Pdf => Some("pdf"),
+            Self::File => Some("bin"),
             Self::Text | Self::Url => None,
         }
     }
@@ -101,10 +88,7 @@ impl ContentType {
     /// Returns None for non-file types.
     pub fn media_max_bytes(self) -> Option<usize> {
         match self {
-            Self::Image => Some(64 * 1024 * 1024),       // 64 MiB
-            Self::Video => Some(1024 * 1024 * 1024),      // 1 GiB
-            Self::Audio => Some(256 * 1024 * 1024),       // 256 MiB
-            Self::Pdf => Some(64 * 1024 * 1024),          // 64 MiB
+            Self::File => Some(1024 * 1024 * 1024), // 1 GiB
             Self::Text | Self::Url => None,
         }
     }
@@ -113,10 +97,7 @@ impl ContentType {
     /// Returns None for non-media types.
     pub fn media_kind_name(self) -> Option<&'static str> {
         match self {
-            Self::Image => Some("image"),
-            Self::Video => Some("video"),
-            Self::Audio => Some("audio"),
-            Self::Pdf => Some("pdf"),
+            Self::File => Some("file"),
             Self::Text | Self::Url => None,
         }
     }

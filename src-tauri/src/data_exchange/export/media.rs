@@ -4,7 +4,7 @@ use std::path::Path;
 
 use super::super::{
     hash_hex, ExportImage, ExportImageResolution, ExportMediaAsset, ExportMediaAssetResolution,
-    MissingImagePolicy, MAX_AUDIO_BYTES, MAX_EXPORT_WARNINGS, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES,
+    MissingImagePolicy, MAX_EXPORT_WARNINGS, MAX_FILE_BYTES,
 };
 use crate::file_utils::infer_mime;
 
@@ -180,55 +180,19 @@ pub(in crate::data_exchange) fn resolve_export_media_asset(
     }))
 }
 
-pub(in crate::data_exchange) fn resolve_export_image_content(
+pub(in crate::data_exchange) fn resolve_export_file_content(
     library_name: &str,
     rapid_id: i64,
-    image_path: Option<&str>,
+    file_path: Option<&str>,
     policy: MissingImagePolicy,
     app_data_dir: &Path,
 ) -> Result<ExportImageResolution, String> {
     resolve_export_media_content(
         library_name,
         rapid_id,
-        "image",
-        image_path,
-        MAX_IMAGE_BYTES,
-        policy,
-        app_data_dir,
-    )
-}
-
-pub(in crate::data_exchange) fn resolve_export_video_content(
-    library_name: &str,
-    rapid_id: i64,
-    video_path: Option<&str>,
-    policy: MissingImagePolicy,
-    app_data_dir: &Path,
-) -> Result<ExportImageResolution, String> {
-    resolve_export_media_content(
-        library_name,
-        rapid_id,
-        "video",
-        video_path,
-        MAX_VIDEO_BYTES,
-        policy,
-        app_data_dir,
-    )
-}
-
-pub(in crate::data_exchange) fn resolve_export_audio_content(
-    library_name: &str,
-    rapid_id: i64,
-    audio_path: Option<&str>,
-    policy: MissingImagePolicy,
-    app_data_dir: &Path,
-) -> Result<ExportImageResolution, String> {
-    resolve_export_media_content(
-        library_name,
-        rapid_id,
-        "audio",
-        audio_path,
-        MAX_AUDIO_BYTES,
+        "file",
+        file_path,
+        MAX_FILE_BYTES,
         policy,
         app_data_dir,
     )

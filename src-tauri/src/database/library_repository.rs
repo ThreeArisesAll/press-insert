@@ -168,10 +168,10 @@ impl Database {
         app_data_dir: &Path,
     ) -> Result<(), PressInsertError> {
         let candidate_paths = self
-            .collect_library_image_paths(id)
+            .collect_library_file_paths(id)
             .map_err(PressInsertError::Database)?;
         self.delete_library(id).map_err(PressInsertError::Database)?;
-        self.cleanup_candidate_image_paths(id, "delete_library", candidate_paths, app_data_dir);
+        self.cleanup_candidate_file_paths(id, "delete_library", candidate_paths, app_data_dir);
         Ok(())
     }
 }

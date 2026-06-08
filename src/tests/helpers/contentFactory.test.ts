@@ -10,9 +10,7 @@ describe("createContent", () => {
     expect(content.library_id).toBe(1);
     expect(content.content_type).toBe("text");
     expect(content.text_value).toBe("example");
-    expect(content.image_path).toBeNull();
-    expect(content.video_path).toBeNull();
-    expect(content.audio_path).toBeNull();
+    expect(content.file_path).toBeNull();
     expect(content.url_value).toBeNull();
     expect(content.thumbnail_path).toBeNull();
     expect(content.note_text).toBeNull();
@@ -27,17 +25,17 @@ describe("createContent", () => {
     const content = createContent({
       // @ts-expect-error strictNullChecks — branded type mismatch in test
       id: 42,
-      content_type: "image",
+      content_type: "file",
       text_value: "custom text",
-      image_path: "/tmp/img.png",
+      file_path: "/tmp/img.png",
       is_starred: true,
       tags: ["tag1", "tag2"],
     });
 
     expect(content.id).toBe(42);
-    expect(content.content_type).toBe("image");
+    expect(content.content_type).toBe("file");
     expect(content.text_value).toBe("custom text");
-    expect(content.image_path).toBe("/tmp/img.png");
+    expect(content.file_path).toBe("/tmp/img.png");
     expect(content.is_starred).toBe(true);
     expect(content.tags).toEqual(["tag1", "tag2"]);
     // Non-overridden fields keep defaults

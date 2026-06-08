@@ -4,11 +4,9 @@ import { MediaContentField } from "./ContentMediaFields";
 import { MediaPreviewTrigger } from "./MediaPreviewTrigger";
 import { resolveImageSrc } from "../../../utils/imageSrc";
 
-type MediaKind = typeof CONTENT_TYPE.IMAGE | typeof CONTENT_TYPE.VIDEO | typeof CONTENT_TYPE.AUDIO;
-
 type EditMediaContentFormProps = {
-  kind: MediaKind;
   contentId: number;
+  filePath: string;
   inputRef: React.RefObject<HTMLInputElement | null>;
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   hasPreview: boolean;
@@ -27,17 +25,9 @@ type EditMediaContentFormProps = {
   error?: string;
 };
 
-const ACCEPT_MAP: Record<MediaKind, string> = { image: "image/*", video: "video/*", audio: "audio/*" };
-
-const INPUT_ID_MAP: Record<MediaKind, string> = {
-  image: "image-upload-edit",
-  video: "video-upload-edit",
-  audio: "audio-upload-edit",
-};
-
 export function EditMediaContentForm({
-  kind,
   contentId,
+  filePath,
   inputRef,
   onFileChange,
   hasPreview,
@@ -59,20 +49,21 @@ export function EditMediaContentForm({
 
   return (
     <MediaContentField
-      key={`${kind}-${contentId}`}
-      inputId={INPUT_ID_MAP[kind]}
+      key={`file-${contentId}`}
+      inputId="file-upload-edit"
       inputRef={inputRef}
-      accept={ACCEPT_MAP[kind]}
+      accept="*"
       onFileChange={onFileChange}
       hasPreview={hasPreview}
       renderPreviewTrigger={() => (
         <MediaPreviewTrigger
-          contentType={kind}
+          contentType={CONTENT_TYPE.FILE}
+          filePath={filePath}
           src={resolvedSrc}
           onOpenPreview={() => onOpenPreview(resolvedSrc)}
           ariaLabel={ariaLabel}
           imgAlt={imgAlt}
-          onMediaError={kind === CONTENT_TYPE.IMAGE ? onMediaError : undefined}
+          onMediaError={onMediaError}
           testId={testId}
         />
       )}

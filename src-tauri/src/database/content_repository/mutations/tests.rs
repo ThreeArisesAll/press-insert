@@ -18,9 +18,6 @@ fn make_text_input(library_id: i64, text: &str) -> CreateContentInput {
         library_id,
         content_type: "text".to_string(),
         text_value: Some(text.to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,
@@ -33,9 +30,6 @@ fn make_url_input(library_id: i64, url: &str) -> CreateContentInput {
         library_id,
         content_type: "url".to_string(),
         text_value: None,
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: Some(url.to_string()),
         thumbnail_path: None,
@@ -404,9 +398,6 @@ fn update_content_url_type_updates_url_value() {
             file_path: None,
             id: content.id,
             text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: Some("https://new.com".to_string()),
             thumbnail_path: None,
@@ -436,9 +427,6 @@ fn update_content_url_type_rejects_invalid_url() {
         file_path: None,
         id: content.id,
         text_value: None,
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: Some("ftp://bad.com".to_string()),
         thumbnail_path: None,
@@ -446,10 +434,10 @@ fn update_content_url_type_rejects_invalid_url() {
     assert!(result.is_err(), "should reject non-http URL in update");
 }
 
-// --- update_content for image/video/audio types ---
+// --- update_content for file type ---
 
 #[test]
-fn update_content_image_type_updates_image_path() {
+fn update_content_file_type_updates_file_path() {
     let db = setup_test_db();
     let library = db
         .create_library(CreateLibraryInput {
@@ -459,41 +447,35 @@ fn update_content_image_type_updates_image_path() {
         .expect("library should be created");
     let content = db
         .create_content(CreateContentInput {
-            file_path: None,
+            file_path: Some("/old/file.png".to_string()),
             library_id: library.id,
-            content_type: "image".to_string(),
+            content_type: "file".to_string(),
             text_value: None,
-            image_path: Some("/old/image.png".to_string()),
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
         })
-        .expect("image content should be created");
+        .expect("file content should be created");
 
     let updated = db
         .update_content(UpdateContentInput {
-            file_path: None,
+            file_path: Some("/new/file.png".to_string()),
             id: content.id,
             text_value: None,
-            image_path: Some("/new/image.png".to_string()),
-            video_path: None,
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
         })
-        .expect("should update image content");
+        .expect("should update file content");
     assert_eq!(
-        updated.image_path.as_deref(),
-        Some("/new/image.png"),
-        "image_path should be updated"
+        updated.file_path.as_deref(),
+        Some("/new/file.png"),
+        "file_path should be updated"
     );
 }
 
 #[test]
-fn update_content_video_type_updates_video_path() {
+fn update_content_file_type_accepts_any_extension() {
     let db = setup_test_db();
     let library = db
         .create_library(CreateLibraryInput {
@@ -503,80 +485,30 @@ fn update_content_video_type_updates_video_path() {
         .expect("library should be created");
     let content = db
         .create_content(CreateContentInput {
-            file_path: None,
+            file_path: Some("/old/file.xyz".to_string()),
             library_id: library.id,
-            content_type: "video".to_string(),
+            content_type: "file".to_string(),
             text_value: None,
-            image_path: None,
-            video_path: Some("/old/video.mp4".to_string()),
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
         })
-        .expect("video content should be created");
+        .expect("file content with any extension should be created");
 
     let updated = db
         .update_content(UpdateContentInput {
-            file_path: None,
+            file_path: Some("/new/file.abc".to_string()),
             id: content.id,
             text_value: None,
-            image_path: None,
-            video_path: Some("/new/video.mp4".to_string()),
-            audio_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
         })
-        .expect("should update video content");
+        .expect("should update file content with any extension");
     assert_eq!(
-        updated.video_path.as_deref(),
-        Some("/new/video.mp4"),
-        "video_path should be updated"
-    );
-}
-
-#[test]
-fn update_content_audio_type_updates_audio_path() {
-    let db = setup_test_db();
-    let library = db
-        .create_library(CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type: LibraryType::Custom,
-        }, false)
-        .expect("library should be created");
-    let content = db
-        .create_content(CreateContentInput {
-            file_path: None,
-            library_id: library.id,
-            content_type: "audio".to_string(),
-            text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: Some("/old/audio.wav".to_string()),
-            note_text: None,
-            url_value: None,
-            thumbnail_path: None,
-        })
-        .expect("audio content should be created");
-
-    let updated = db
-        .update_content(UpdateContentInput {
-            file_path: None,
-            id: content.id,
-            text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: Some("/new/audio.wav".to_string()),
-            note_text: None,
-            url_value: None,
-            thumbnail_path: None,
-        })
-        .expect("should update audio content");
-    assert_eq!(
-        updated.audio_path.as_deref(),
-        Some("/new/audio.wav"),
-        "audio_path should be updated"
+        updated.file_path.as_deref(),
+        Some("/new/file.abc"),
+        "file_path should be updated regardless of extension"
     );
 }
 
@@ -628,9 +560,6 @@ fn update_content_clears_content_fingerprint() {
         file_path: None,
         id: content.id,
         text_value: Some("updated".to_string()),
-        image_path: None,
-        video_path: None,
-        audio_path: None,
         note_text: None,
         url_value: None,
         thumbnail_path: None,

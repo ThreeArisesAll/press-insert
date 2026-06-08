@@ -9,18 +9,13 @@ import { filterContentsForSearch, getSearchResultsSortMode } from "../utils/cont
 import { getLibraries } from "./libraries";
 import type { ContentPositionUpdateItem } from "./types";
 
-type ContentEditableFields = Pick<
-  Content,
-  "text_value" | "image_path" | "video_path" | "audio_path" | "note_text" | "url_value" | "thumbnail_path"
->;
+type ContentEditableFields = Pick<Content, "text_value" | "file_path" | "note_text" | "url_value" | "thumbnail_path">;
 
 type ContentUpdateFields = Partial<ContentEditableFields & Pick<Content, "is_starred" | "position" | "rapid_id">>;
 
 const CONTENT_EDITABLE_FIELD_KEYS: Array<keyof ContentEditableFields> = [
   "text_value",
-  "image_path",
-  "video_path",
-  "audio_path",
+  "file_path",
   "note_text",
   "url_value",
   "thumbnail_path",
@@ -43,9 +38,7 @@ function buildContentUpdateInput(
   return {
     id,
     text_value: updates.text_value ?? latest.text_value,
-    image_path: updates.image_path ?? latest.image_path,
-    video_path: updates.video_path ?? latest.video_path,
-    audio_path: updates.audio_path ?? latest.audio_path,
+    file_path: updates.file_path ?? latest.file_path,
     note_text: updates.note_text ?? latest.note_text,
     url_value: updates.url_value ?? latest.url_value,
     thumbnail_path: updates.thumbnail_path ?? latest.thumbnail_path,
@@ -87,10 +80,8 @@ export async function createContent(
   libraryId: LibraryId,
   contentType: Content["content_type"],
   textValue: string | null,
-  imagePath: string | null,
+  filePath: string | null,
   noteText: string | null = null,
-  videoPath: string | null = null,
-  audioPath: string | null = null,
   urlValue: string | null = null,
   thumbnailPath: string | null = null,
 ): Promise<Content> {
@@ -99,9 +90,7 @@ export async function createContent(
       library_id: libraryId,
       content_type: contentType,
       text_value: textValue,
-      image_path: imagePath,
-      video_path: videoPath,
-      audio_path: audioPath,
+      file_path: filePath,
       note_text: noteText,
       url_value: urlValue,
       thumbnail_path: thumbnailPath,

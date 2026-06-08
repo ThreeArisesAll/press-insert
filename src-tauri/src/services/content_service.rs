@@ -226,7 +226,7 @@ pub fn get_custom_libraries_for_export(
 pub fn get_contents_for_export(
     app_handle: &AppHandle,
     library_id: i64,
-) -> Result<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64, Option<String>, Option<String>)>, String> {
+) -> Result<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64, Option<String>, Option<String>)>, String> {
     database::with_database_read(app_handle, |db| {
         db.get_contents_for_export(library_id)
             .map_err(PressInsertError::Database)
@@ -240,7 +240,7 @@ pub fn get_contents_for_export(
 pub fn get_contents_for_bundle_export(
     app_handle: &AppHandle,
     library_id: i64,
-) -> Result<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64)>, String> {
+) -> Result<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64)>, String> {
     database::with_database_read(app_handle, |db| {
         db.get_contents_for_bundle_export(library_id)
             .map_err(PressInsertError::Database)

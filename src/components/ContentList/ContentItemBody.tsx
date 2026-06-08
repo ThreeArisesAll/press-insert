@@ -224,9 +224,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
       prev.content.id === next.content.id &&
       prev.content.text_value === next.content.text_value &&
       prev.content.note_text === next.content.note_text &&
-      prev.content.image_path === next.content.image_path &&
-      prev.content.video_path === next.content.video_path &&
-      prev.content.audio_path === next.content.audio_path &&
+      prev.content.file_path === next.content.file_path &&
       prev.content.url_value === next.content.url_value &&
       prev.content.thumbnail_path === next.content.thumbnail_path &&
       prev.content.is_starred === next.content.is_starred &&

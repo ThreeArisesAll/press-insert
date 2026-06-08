@@ -37,7 +37,12 @@ describe("useQuickInsertKeyHandler", () => {
       useContentDataStore
         .getState()
         .setContents([
-          createContent({ id: asContentId(1), content_type: "image", text_value: null, image_path: "/tmp/mock-image.png" }),
+          createContent({
+            id: asContentId(1),
+            content_type: "file",
+            text_value: null,
+            file_path: "/tmp/mock-image.png",
+          }),
           createContent({ id: asContentId(2), content_type: "text", text_value: "Second item" }),
         ]);
       useContentDataStore.getState().setSelectedContentId(asContentId(1));
@@ -126,7 +131,7 @@ describe("useQuickInsertKeyHandler", () => {
       expect(mockInvoke).toHaveBeenLastCalledWith("combo_perform_insert", {
         parts: [
           { kind: "text", text: "Second item" },
-          { kind: "image", imagePath: "/tmp/mock-image.png" },
+          { kind: "file", filePath: "/tmp/mock-image.png" },
         ],
       });
     });

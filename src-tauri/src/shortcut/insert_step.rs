@@ -245,7 +245,7 @@ mod tests {
         // Use /dev/null which exists on macOS/Linux — it won't be skipped
         let parts = [
             InsertPart::Text("hello".to_string()),
-            InsertPart::ImagePath("/dev/null".to_string()),
+            InsertPart::FilePath("/dev/null".to_string()),
         ];
         let steps = plan_insert_sequence(&parts, false);
         assert_eq!(steps.len(), 2);
@@ -262,7 +262,7 @@ mod tests {
     #[test]
     fn image_then_text_separates_steps() {
         let parts = [
-            InsertPart::ImagePath("/dev/null".to_string()),
+            InsertPart::FilePath("/dev/null".to_string()),
             InsertPart::Text("hello".to_string()),
         ];
         let steps = plan_insert_sequence(&parts, false);
@@ -281,7 +281,7 @@ mod tests {
     fn text_image_text_produces_three_steps() {
         let parts = [
             InsertPart::Text("a".to_string()),
-            InsertPart::ImagePath("/dev/null".to_string()),
+            InsertPart::FilePath("/dev/null".to_string()),
             InsertPart::Text("b".to_string()),
         ];
         let steps = plan_insert_sequence(&parts, false);
@@ -292,7 +292,7 @@ mod tests {
     fn skips_unavailable_image() {
         let parts = [
             InsertPart::Text("before".to_string()),
-            InsertPart::ImagePath("/nonexistent/image.png".to_string()),
+            InsertPart::FilePath("/nonexistent/image.png".to_string()),
             InsertPart::Text("after".to_string()),
         ];
         let steps = plan_insert_sequence(&parts, false);
@@ -303,7 +303,7 @@ mod tests {
 
     #[test]
     fn skips_unavailable_video() {
-        let parts = [InsertPart::VideoPath("/nonexistent/video.mp4".to_string())];
+        let parts = [InsertPart::FilePath("/nonexistent/video.mp4".to_string())];
         let steps = plan_insert_sequence(&parts, false);
         assert_eq!(steps.len(), 1, "expected 1 step, got {:?}", steps);
         match &steps[0] {
@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn skips_unavailable_audio() {
-        let parts = [InsertPart::AudioPath("/nonexistent/audio.mp3".to_string())];
+        let parts = [InsertPart::FilePath("/nonexistent/audio.mp3".to_string())];
         let steps = plan_insert_sequence(&parts, false);
         assert_eq!(steps.len(), 1, "expected 1 step, got {:?}", steps);
         match &steps[0] {
@@ -326,8 +326,8 @@ mod tests {
     #[test]
     fn all_skipped_media() {
         let parts = [
-            InsertPart::ImagePath("/nonexistent/a.png".to_string()),
-            InsertPart::VideoPath("/nonexistent/b.mp4".to_string()),
+            InsertPart::FilePath("/nonexistent/a.png".to_string()),
+            InsertPart::FilePath("/nonexistent/b.mp4".to_string()),
         ];
         let steps = plan_insert_sequence(&parts, false);
         assert_eq!(steps.len(), 2);
@@ -338,7 +338,7 @@ mod tests {
     fn flushes_pending_text_before_skip() {
         let parts = [
             InsertPart::Text("hello".to_string()),
-            InsertPart::ImagePath("/nonexistent/img.png".to_string()),
+            InsertPart::FilePath("/nonexistent/img.png".to_string()),
         ];
         let steps = plan_insert_sequence(&parts, false);
         assert_eq!(steps.len(), 2);
@@ -355,7 +355,7 @@ mod tests {
     #[test]
     fn trailing_text_is_flushed() {
         let parts = [
-            InsertPart::ImagePath("/dev/null".to_string()),
+            InsertPart::FilePath("/dev/null".to_string()),
             InsertPart::Text("trailing".to_string()),
         ];
         let steps = plan_insert_sequence(&parts, false);
@@ -377,7 +377,7 @@ mod tests {
         let parts = [
             InsertPart::Text("a".to_string()),
             InsertPart::Text("b".to_string()),
-            InsertPart::ImagePath("/nonexistent/img.png".to_string()),
+            InsertPart::FilePath("/nonexistent/img.png".to_string()),
             InsertPart::Text("c".to_string()),
         ];
         let steps = plan_insert_sequence(&parts, false);
@@ -406,9 +406,9 @@ mod tests {
         let collapsed = collapse_sequence_parts_after_skipped_media(
             &[
                 InsertPart::Text("Alpha".to_string()),
-                InsertPart::ImagePath("C:/tmp/missing.png".to_string()),
+                InsertPart::FilePath("C:/tmp/missing.png".to_string()),
                 InsertPart::Text("Beta".to_string()),
-                InsertPart::VideoPath("C:/tmp/missing.mp4".to_string()),
+                InsertPart::FilePath("C:/tmp/missing.mp4".to_string()),
                 InsertPart::Text("Gamma".to_string()),
             ],
             &[2, 4],
@@ -426,7 +426,7 @@ mod tests {
         let collapsed = collapse_sequence_parts_after_skipped_media(
             &[
                 InsertPart::Text("Alpha".to_string()),
-                InsertPart::ImagePath("C:/tmp/missing.png".to_string()),
+                InsertPart::FilePath("C:/tmp/missing.png".to_string()),
                 InsertPart::Text("Beta".to_string()),
             ],
             &[2],
@@ -441,8 +441,8 @@ mod tests {
         let collapsed = collapse_sequence_parts_after_skipped_media(
             &[
                 InsertPart::Text("Alpha".to_string()),
-                InsertPart::ImagePath("C:/tmp/kept.png".to_string()),
-                InsertPart::AudioPath("C:/tmp/missing.mp3".to_string()),
+                InsertPart::FilePath("C:/tmp/kept.png".to_string()),
+                InsertPart::FilePath("C:/tmp/missing.mp3".to_string()),
                 InsertPart::Text("Beta".to_string()),
             ],
             &[3],
@@ -453,7 +453,7 @@ mod tests {
             collapsed,
             vec![
                 InsertPart::Text("Alpha".to_string()),
-                InsertPart::ImagePath("C:/tmp/kept.png".to_string()),
+                InsertPart::FilePath("C:/tmp/kept.png".to_string()),
                 InsertPart::Text("Beta".to_string()),
             ]
         );

@@ -11,9 +11,11 @@ import type { Content } from "../../types";
 interface VideoPreviewProps {
   content: Content;
   isSelected: boolean;
+  /** Override file path (used by FilePreviewRouter for file type content) */
+  filePath?: string;
 }
 
-export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected }) => {
+export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected, filePath: filePathProp }) => {
   const { t } = useI18n();
 
   const noteTextClassName = `text-xs font-medium truncate min-w-0 ${
@@ -30,10 +32,12 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected 
     [content.note_text],
   );
 
+  const sourcePath = filePathProp || content.file_path || "";
+
   const videoSrc = useMemo(() => {
-    if (!content.video_path) return null;
-    return resolveImageSrc(content.video_path);
-  }, [content.video_path]);
+    if (!sourcePath) return null;
+    return resolveImageSrc(sourcePath);
+  }, [sourcePath]);
 
   const [displayVideoSrc, setDisplayVideoSrc] = useState<string | null>(videoSrc);
   const [isItemVideoPreviewOpen, setIsItemVideoPreviewOpen] = useState(false);
@@ -86,7 +90,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected 
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             className="group relative h-full aspect-square rounded-[8px] overflow-hidden flex-shrink-0 perfect-flat"
-            aria-label={t("contentItem.clickToPreviewVideo")}
+            aria-label={t("contentItem.clickToPreviewFile")}
           >
             <video
               ref={(element) => {
@@ -134,7 +138,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected 
         </div>
       : <div className="flex items-center gap-3 h-full">
           <DefaultThumbnail
-            contentType={CONTENT_TYPE.VIDEO}
+            contentType={CONTENT_TYPE.FILE}
             className="h-full aspect-square rounded-[8px] flex-shrink-0"
             iconClassName="h-8 w-8"
           />

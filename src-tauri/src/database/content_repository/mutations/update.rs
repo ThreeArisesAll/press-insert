@@ -4,7 +4,7 @@
 //! records, including field updates, tag management, position changes, and
 //! media cleanup.
 
-use super::super::media::{collect_content_image_paths, validate_media_path};
+use super::super::media::{collect_content_file_paths, validate_media_path};
 use super::rapid_id::MAX_RAPID_ID;
 use crate::database::*;
 use rusqlite::OptionalExtension;
@@ -25,7 +25,7 @@ impl Database {
     /// - `url_value` does not start with `http://` or `https://`
     pub fn update_content(&self, input: UpdateContentInput) -> SqliteResult<Content> {
         let existing = self.get_content(input.id)?;
-        let (text_value, image_path, video_path, audio_path, note_text, url_value, thumbnail_path) =
+        let (text_value, file_path, note_text, url_value, thumbnail_path) =
             match existing.content_type {
                 ContentType::Text => {
                     let text = require_non_empty_text("text_value", &input.text_value)?;
@@ -38,36 +38,14 @@ impl Database {
                     (
                         Some(text),
                         None,
-                        None,
-                        None,
                         normalize_optional_non_empty_text("note_text", &input.note_text)?,
                         None,
                         None,
                     )
                 }
-                ContentType::Image => (
+                ContentType::File => (
                     None,
-                    Some(require_non_empty_text("image_path", &input.image_path)?),
-                    None,
-                    None,
-                    normalize_optional_non_empty_text("note_text", &input.note_text)?,
-                    None,
-                    None,
-                ),
-                ContentType::Video => (
-                    None,
-                    None,
-                    Some(require_non_empty_text("video_path", &input.video_path)?),
-                    None,
-                    normalize_optional_non_empty_text("note_text", &input.note_text)?,
-                    None,
-                    None,
-                ),
-                ContentType::Audio => (
-                    None,
-                    None,
-                    None,
-                    Some(require_non_empty_text("audio_path", &input.audio_path)?),
+                    Some(require_non_empty_text("file_path", &input.file_path)?),
                     normalize_optional_non_empty_text("note_text", &input.note_text)?,
                     None,
                     None,
@@ -83,22 +61,11 @@ impl Database {
                     (
                         None,
                         None,
-                        None,
-                        None,
                         normalize_optional_non_empty_text("note_text", &input.note_text)?,
                         Some(url),
                         normalize_optional_non_empty_text("thumbnail_path", &input.thumbnail_path)?,
                     )
                 }
-                ContentType::Pdf => (
-                    None,
-                    None,
-                    None,
-                    None,
-                    normalize_optional_non_empty_text("note_text", &input.note_text)?,
-                    None,
-                    None,
-                ),
             };
         if let Some(ref note) = note_text {
             if note.chars().count() > MAX_TEXT_LENGTH {
@@ -114,20 +81,16 @@ impl Database {
         self.conn.execute(
             "UPDATE contents
              SET text_value = ?1,
-                 image_path = ?2,
-                 video_path = ?3,
-                 audio_path = ?4,
-                 note_text = ?5,
+                 file_path = ?2,
+                 note_text = ?3,
                  content_fingerprint = NULL,
-                 updated_at = ?6,
-                 url_value = ?7,
-                 thumbnail_path = ?8
-             WHERE id = ?9",
+                 updated_at = ?4,
+                 url_value = ?5,
+                 thumbnail_path = ?6
+             WHERE id = ?7",
             params![
                 text_value,
-                image_path,
-                video_path,
-                audio_path,
+                file_path,
                 note_text,
                 now,
                 url_value,
@@ -313,18 +276,8 @@ impl Database {
 
         // Validate media path against allowed directories before updating
         match before_update.content_type {
-            ContentType::Image => {
-                if let Some(ref path) = input.image_path {
-                    validate_media_path(path, app_data_dir)?;
-                }
-            }
-            ContentType::Video => {
-                if let Some(ref path) = input.video_path {
-                    validate_media_path(path, app_data_dir)?;
-                }
-            }
-            ContentType::Audio => {
-                if let Some(ref path) = input.audio_path {
+            ContentType::File => {
+                if let Some(ref path) = input.file_path {
                     validate_media_path(path, app_data_dir)?;
                 }
             }
@@ -336,10 +289,10 @@ impl Database {
             _ => {}
         }
 
-        let candidate_paths = collect_content_image_paths(&before_update);
+        let candidate_paths = collect_content_file_paths(&before_update);
         let updated = self.update_content(input).map_err(|e| e.to_string())?;
 
-        self.cleanup_candidate_image_paths(
+        self.cleanup_candidate_file_paths(
             content_id,
             "update_content",
             candidate_paths,

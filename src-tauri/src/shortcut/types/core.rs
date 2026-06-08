@@ -122,7 +122,6 @@ pub use crate::insert_types::{InsertFlowKind, InsertPart, InsertPartInput};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ClipboardWriteMode {
     Text,
-    ImageData,
     FileList,
 }
 
@@ -224,9 +223,7 @@ pub(crate) fn detect_insert_runtime_context() -> &'static str {
 
 pub(crate) fn is_media_path_unavailable_error(error: &str) -> bool {
     error.contains("path is empty")
-        || error.contains("no image path")
-        || error.contains("no video path")
-        || error.contains("no audio path")
+        || error.contains("no file path")
         || error.contains("file not found")
         || error.contains("Failed to resolve file path")
 }
@@ -329,9 +326,9 @@ mod tests {
 
     #[test]
     fn is_file_returns_true_for_media_parts() {
-        assert!(InsertPart::ImagePath("/tmp/img.png".to_string()).is_file());
-        assert!(InsertPart::VideoPath("/tmp/clip.mp4".to_string()).is_file());
-        assert!(InsertPart::AudioPath("/tmp/audio.mp3".to_string()).is_file());
+        assert!(InsertPart::FilePath("/tmp/img.png".to_string()).is_file());
+        assert!(InsertPart::FilePath("/tmp/clip.mp4".to_string()).is_file());
+        assert!(InsertPart::FilePath("/tmp/audio.mp3".to_string()).is_file());
     }
 
     #[test]
@@ -344,7 +341,6 @@ mod tests {
     #[test]
     fn uses_file_list_readiness_only_for_file_list() {
         assert!(!ClipboardWriteMode::Text.uses_file_list_readiness());
-        assert!(!ClipboardWriteMode::ImageData.uses_file_list_readiness());
         assert!(ClipboardWriteMode::FileList.uses_file_list_readiness());
     }
 

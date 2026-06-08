@@ -13,8 +13,7 @@ use super::super::{
     events::emit_progress, parse_db_tags, ExportAppInfo, ExportContent,
     ExportCustomLibrariesToFileResult, ExportImage, ExportLibrary, ExportMediaAsset,
     ExportMediaAssetResolution, ExportPayload, MissingImagePolicy, EXPORT_BUNDLE_MANIFEST_FILE,
-    EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT, EXPORT_VERSION, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES,
-    MAX_VIDEO_BYTES,
+    EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT, EXPORT_VERSION, MAX_FILE_BYTES,
 };
 use crate::database::LibraryType;
 use super::io::{
@@ -119,12 +118,8 @@ fn handle_media_skip(
 struct ExportCollection {
     payload: ExportPayload,
     media_map: HashMap<String, ExportMediaAsset>,
-    image_count: usize,
-    video_count: usize,
-    audio_count: usize,
-    skipped_image_count: usize,
-    skipped_video_count: usize,
-    skipped_audio_count: usize,
+    file_count: usize,
+    skipped_file_count: usize,
     exported_content_count: usize,
     warnings: Vec<String>,
 }
@@ -167,12 +162,8 @@ fn collect_export_items(
     app_handle: &AppHandle,
     total_content_count: usize,
 ) -> Result<ExportCollection, String> {
-    let mut image_count = 0usize;
-    let mut video_count = 0usize;
-    let mut audio_count = 0usize;
-    let mut skipped_image_count = 0usize;
-    let mut skipped_video_count = 0usize;
-    let mut skipped_audio_count = 0usize;
+    let mut file_count = 0usize;
+    let mut skipped_file_count = 0usize;
     let mut exported_content_count = 0usize;
     let mut warnings: Vec<String> = Vec::new();
     let mut processed_contents = 0usize;
@@ -188,9 +179,7 @@ fn collect_export_items(
                 rapid_id,
                 content_type,
                 text_value,
-                image_path,
-                video_path,
-                audio_path,
+                file_path,
                 note_text,
                 tags_json,
                 is_starred,
@@ -200,39 +189,13 @@ fn collect_export_items(
             ) = row;
             let tags = parse_db_tags(tags_json.as_deref());
 
-            let resolved_image = if content_type == "image" {
+            let resolved_file = if content_type == "file" {
                 Some(resolve_export_media_asset(
                     library_name,
                     rapid_id,
-                    "image",
-                    image_path.as_deref(),
-                    MAX_IMAGE_BYTES,
-                    missing_image_policy,
-                    app_data_dir,
-                )?)
-            } else {
-                None
-            };
-            let resolved_video = if content_type == "video" {
-                Some(resolve_export_media_asset(
-                    library_name,
-                    rapid_id,
-                    "video",
-                    video_path.as_deref(),
-                    MAX_VIDEO_BYTES,
-                    missing_image_policy,
-                    app_data_dir,
-                )?)
-            } else {
-                None
-            };
-            let resolved_audio = if content_type == "audio" {
-                Some(resolve_export_media_asset(
-                    library_name,
-                    rapid_id,
-                    "audio",
-                    audio_path.as_deref(),
-                    MAX_AUDIO_BYTES,
+                    "file",
+                    file_path.as_deref(),
+                    MAX_FILE_BYTES,
                     missing_image_policy,
                     app_data_dir,
                 )?)
@@ -241,28 +204,8 @@ fn collect_export_items(
             };
 
             if handle_media_skip(
-                &resolved_image,
-                &mut skipped_image_count,
-                &mut warnings,
-                &mut processed_contents,
-                app_handle,
-                total_content_count,
-            ) {
-                continue;
-            }
-            if handle_media_skip(
-                &resolved_video,
-                &mut skipped_video_count,
-                &mut warnings,
-                &mut processed_contents,
-                app_handle,
-                total_content_count,
-            ) {
-                continue;
-            }
-            if handle_media_skip(
-                &resolved_audio,
-                &mut skipped_audio_count,
+                &resolved_file,
+                &mut skipped_file_count,
                 &mut warnings,
                 &mut processed_contents,
                 app_handle,
@@ -271,21 +214,15 @@ fn collect_export_items(
                 continue;
             }
 
-            let image =
-                resolve_media_for_collection(resolved_image, &mut image_count, &mut media_map)?;
-            let video =
-                resolve_media_for_collection(resolved_video, &mut video_count, &mut media_map)?;
-            let audio =
-                resolve_media_for_collection(resolved_audio, &mut audio_count, &mut media_map)?;
+            let file =
+                resolve_media_for_collection(resolved_file, &mut file_count, &mut media_map)?;
 
             contents.push(ExportContent {
                 rapid_id,
                 content_type,
                 text_value,
                 note_text,
-                image,
-                video,
-                audio,
+                file,
                 tags,
                 is_starred: is_starred == 1,
                 position: content_position,
@@ -335,12 +272,8 @@ fn collect_export_items(
     Ok(ExportCollection {
         payload,
         media_map,
-        image_count,
-        video_count,
-        audio_count,
-        skipped_image_count,
-        skipped_video_count,
-        skipped_audio_count,
+        file_count,
+        skipped_file_count,
         exported_content_count,
         warnings,
     })
@@ -460,12 +393,8 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
         used_fallback: false,
         library_count,
         content_count: collection.exported_content_count,
-        image_count: collection.image_count,
-        video_count: collection.video_count,
-        audio_count: collection.audio_count,
-        skipped_image_count: collection.skipped_image_count,
-        skipped_video_count: collection.skipped_video_count,
-        skipped_audio_count: collection.skipped_audio_count,
+        file_count: collection.file_count,
+        skipped_file_count: collection.skipped_file_count,
         warnings: collection.warnings,
     })
 }

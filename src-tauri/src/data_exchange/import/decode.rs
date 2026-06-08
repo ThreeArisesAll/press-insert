@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 use super::super::zip::normalize_bundle_entry_key;
 use super::super::{
-    hash_hex, ExportImage, NormalizedImage, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES,
+    hash_hex, ExportImage, NormalizedImage, MAX_FILE_BYTES,
 };
 use crate::ErrorContext;
 
@@ -141,19 +141,6 @@ pub(in crate::data_exchange) fn decode_image_payload(
     media: ExportImage,
     bundle_assets: Option<&HashMap<String, Vec<u8>>>,
 ) -> Result<NormalizedImage, String> {
-    decode_media_payload(media, MAX_IMAGE_BYTES, "Image", bundle_assets)
+    decode_media_payload(media, MAX_FILE_BYTES, "Image", bundle_assets)
 }
 
-pub(in crate::data_exchange) fn decode_video_payload(
-    media: ExportImage,
-    bundle_assets: Option<&HashMap<String, Vec<u8>>>,
-) -> Result<NormalizedImage, String> {
-    decode_media_payload(media, MAX_VIDEO_BYTES, "Video", bundle_assets)
-}
-
-pub(in crate::data_exchange) fn decode_audio_payload(
-    media: ExportImage,
-    bundle_assets: Option<&HashMap<String, Vec<u8>>>,
-) -> Result<NormalizedImage, String> {
-    decode_media_payload(media, MAX_AUDIO_BYTES, "Audio", bundle_assets)
-}

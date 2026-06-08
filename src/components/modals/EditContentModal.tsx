@@ -2,16 +2,14 @@ import React, { useCallback, useEffect } from "react";
 import { useModalStore, useNotificationStore, useContentDataStore } from "../../store";
 import type { ContentId } from "../../types";
 import { useIsPro } from "../../store/useLicenseStore";
-import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, GlobeIcon } from "../icons";
+import { Type, File, GlobeIcon } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
-import ImagePreviewDialog from "./ImagePreviewDialog";
-import VideoPreviewDialog from "./VideoPreviewDialog";
-import AudioPreviewDialog from "./AudioPreviewDialog";
+import FilePreviewDialog from "./FilePreviewDialog";
 import { TagsInput } from "./shared/TagsInput";
 import { useContentForm } from "./shared/useContentForm";
 import { useEditContentForm, MAX_RAPID_ID } from "./shared/useEditContentForm";
 import { EditTextContentForm } from "./shared/EditTextContentForm";
-import { EditMediaContentForm } from "./shared/EditMediaContentForm";
+import { EditFileContentForm } from "./EditFileContentForm";
 import { EditUrlContentForm } from "./shared/EditUrlContentForm";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import type { Content } from "../../types";
@@ -24,12 +22,8 @@ function getContentTypeMeta(contentType: Content["content_type"]): { icon: typeo
   switch (contentType) {
     case CONTENT_TYPE.TEXT:
       return { icon: Type, label: "Text" };
-    case CONTENT_TYPE.IMAGE:
-      return { icon: ImageIcon, label: "Image" };
-    case CONTENT_TYPE.VIDEO:
-      return { icon: VideoIcon, label: "Video" };
-    case CONTENT_TYPE.AUDIO:
-      return { icon: AudioIcon, label: "Audio" };
+    case CONTENT_TYPE.FILE:
+      return { icon: File, label: "File" };
     case CONTENT_TYPE.URL:
       return { icon: GlobeIcon, label: "URL" };
     default:
@@ -42,16 +36,15 @@ export function EditContentModal(): React.JSX.Element | null {
   const isEditContentModalOpen = useModalStore((s) => s.isModalOpen("editContent"));
   const closeModal = useModalStore((s) => s.closeModal);
   const closeEditContentModal = useCallback(() => closeModal("editContent"), [closeModal]);
-  const editingContentId = useModalStore((s) => s.getModalParams("editContent")?.contentId as ContentId | undefined) ?? null;
+  const editingContentId =
+    useModalStore((s) => s.getModalParams("editContent")?.contentId as ContentId | undefined) ?? null;
   const contents = useContentDataStore((s) => s.contents);
   const updateContent = useContentDataStore((s) => s.updateContent);
   const isPro = useIsPro();
 
   const editContentTypeLabels: Record<string, string> = {
     [CONTENT_TYPE.TEXT]: t("createContent.tabText"),
-    [CONTENT_TYPE.IMAGE]: t("createContent.tabImage"),
-    [CONTENT_TYPE.VIDEO]: t("createContent.tabVideo"),
-    [CONTENT_TYPE.AUDIO]: t("createContent.tabAudio"),
+    [CONTENT_TYPE.FILE]: t("createContent.tabFile"),
     [CONTENT_TYPE.URL]: t("createContent.tabUrl"),
   };
 
@@ -73,40 +66,22 @@ export function EditContentModal(): React.JSX.Element | null {
     showTextTruncationWarning,
     showNoteTruncationWarning,
     fileInputRef,
-    videoInputRef,
-    audioInputRef,
     media,
-    handleImageFileSelect,
-    handleVideoFileSelect,
-    handleAudioFileSelect,
+    handleFileSelect,
     isSubmitDisabled,
   } = contentForm;
 
   const {
-    imagePath,
-    imagePreviewUrl,
-    videoPath,
-    videoPreviewUrl,
-    audioPath,
-    audioPreviewUrl,
+    filePath,
+    filePreviewUrl,
+    selectedFile,
     fileTypeError,
-    isImagePreviewOpen: isImagePreviewDialogOpen,
-    previewImageSrc,
-    isVideoPreviewOpen: isVideoPreviewDialogOpen,
-    previewVideoSrc,
-    isAudioPreviewOpen: isAudioPreviewDialogOpen,
-    previewAudioSrc,
-    setImagePreviewUrl,
-    setVideoPreviewUrl,
-    setImagePreviewOpen: setIsImagePreviewDialogOpen,
-    setVideoPreviewOpen: setIsVideoPreviewDialogOpen,
-    setAudioPreviewOpen: setIsAudioPreviewDialogOpen,
-    openImagePreview,
-    openVideoPreview,
-    openAudioPreview,
-    closeImagePreview,
-    closeVideoPreview,
-    closeAudioPreview,
+    isPreviewOpen: isFilePreviewDialogOpen,
+    previewSrc,
+    setFilePreviewUrl,
+    setPreviewOpen: setFilePreviewOpen,
+    openPreview,
+    closePreview,
   } = media;
 
   const editForm = useEditContentForm({
@@ -132,27 +107,13 @@ export function EditContentModal(): React.JSX.Element | null {
     handleClose,
   } = editForm;
 
-  const displayImagePreviewSrc = resolveImageSrc(imagePreviewUrl);
-  const displayVideoPreviewSrc = resolveImageSrc(videoPreviewUrl);
-  const displayAudioPreviewSrc = resolveImageSrc(audioPreviewUrl);
+  const displayFilePreviewSrc = resolveImageSrc(filePreviewUrl);
 
   useEffect(() => {
-    if (contentType === CONTENT_TYPE.IMAGE && previewImageSrc && previewImageSrc !== displayImagePreviewSrc) {
-      closeImagePreview();
+    if (contentType === CONTENT_TYPE.FILE && previewSrc && previewSrc !== displayFilePreviewSrc) {
+      closePreview();
     }
-  }, [contentType, previewImageSrc, displayImagePreviewSrc, closeImagePreview]);
-
-  useEffect(() => {
-    if (contentType === CONTENT_TYPE.VIDEO && previewVideoSrc && previewVideoSrc !== displayVideoPreviewSrc) {
-      closeVideoPreview();
-    }
-  }, [contentType, previewVideoSrc, displayVideoPreviewSrc, closeVideoPreview]);
-
-  useEffect(() => {
-    if (contentType === CONTENT_TYPE.AUDIO && previewAudioSrc && previewAudioSrc !== displayAudioPreviewSrc) {
-      closeAudioPreview();
-    }
-  }, [contentType, previewAudioSrc, displayAudioPreviewSrc, closeAudioPreview]);
+  }, [contentType, previewSrc, displayFilePreviewSrc, closePreview]);
 
   if (!editingContent) {
     return null;
@@ -252,63 +213,19 @@ export function EditContentModal(): React.JSX.Element | null {
           />
         )}
 
-        {contentType === CONTENT_TYPE.IMAGE && (
-          <EditMediaContentForm
-            kind="image"
-            contentId={editingContent.id}
+        {contentType === CONTENT_TYPE.FILE && (
+          <EditFileContentForm
+            content={editingContent}
             inputRef={fileInputRef}
-            onFileChange={handleImageFileSelect}
-            hasPreview={Boolean(imagePreviewUrl)}
-            previewSrc={imagePreviewUrl}
-            onOpenPreview={openImagePreview}
-            onMediaError={() => setImagePreviewUrl("")}
+            onFileChange={handleFileSelect}
+            filePath={filePath}
+            filePreviewUrl={filePreviewUrl}
+            onOpenPreview={openPreview}
+            onMediaError={() => setFilePreviewUrl("")}
             onOpenFilePicker={() => fileInputRef.current?.click()}
-            uploadLabel={t("editContent.uploadImage")}
-            ariaLabel={t("editContent.imagePreview")}
-            imgAlt={t("editContent.imagePreview")}
-            noteValue={noteText}
-            onNoteChange={setNoteText}
-            notePlaceholder={t("contentMedia.textNotePlaceholder")}
-            error={fileTypeError}
-          />
-        )}
-
-        {contentType === CONTENT_TYPE.VIDEO && (
-          <EditMediaContentForm
-            kind="video"
-            contentId={editingContent.id}
-            inputRef={videoInputRef}
-            onFileChange={handleVideoFileSelect}
-            hasPreview={Boolean(displayVideoPreviewSrc)}
-            previewSrc={videoPreviewUrl}
-            onOpenPreview={openVideoPreview}
-            onMediaError={() => setVideoPreviewUrl("")}
-            onOpenFilePicker={() => videoInputRef.current?.click()}
-            uploadLabel={t("editContent.uploadVideo")}
-            changeButtonAriaLabel={t("editContent.changeFile")}
-            ariaLabel={t("editContent.imagePreview")}
-            testId="edit-video-thumbnail-play-icon"
-            noteValue={noteText}
-            onNoteChange={setNoteText}
-            notePlaceholder={t("contentMedia.textNotePlaceholder")}
-            error={fileTypeError}
-          />
-        )}
-
-        {contentType === CONTENT_TYPE.AUDIO && (
-          <EditMediaContentForm
-            kind="audio"
-            contentId={editingContent.id}
-            inputRef={audioInputRef}
-            onFileChange={handleAudioFileSelect}
-            hasPreview={Boolean(audioPath)}
-            previewSrc={audioPreviewUrl}
-            onOpenPreview={openAudioPreview}
-            onMediaError={() => {}}
-            onOpenFilePicker={() => audioInputRef.current?.click()}
-            uploadLabel={t("editContent.uploadAudio")}
-            ariaLabel={t("editContent.imagePreview")}
-            testId="edit-audio-thumbnail-play-icon"
+            uploadLabel={t("editContent.uploadFile")}
+            ariaLabel={t("editContent.filePreview")}
+            changeFileLabel={t("editContent.changeFile")}
             noteValue={noteText}
             onNoteChange={setNoteText}
             notePlaceholder={t("contentMedia.textNotePlaceholder")}
@@ -325,7 +242,7 @@ export function EditContentModal(): React.JSX.Element | null {
             isFetchingThumbnail={isFetchingThumbnail}
             onFetchThumbnail={handleFetchThumbnail}
             onThumbnailSelect={handleThumbnailSelect}
-            onOpenImagePreview={openImagePreview}
+            onOpenImagePreview={openPreview}
             noteText={noteText}
             onNoteTextChange={setNoteText}
             showNoteTruncationWarning={showNoteTruncationWarning}
@@ -351,21 +268,7 @@ export function EditContentModal(): React.JSX.Element | null {
           }
         />
       </ModalTemplate>
-      <ImagePreviewDialog
-        isOpen={isImagePreviewDialogOpen}
-        onOpenChange={setIsImagePreviewDialogOpen}
-        imageSrc={previewImageSrc}
-      />
-      <VideoPreviewDialog
-        isOpen={isVideoPreviewDialogOpen}
-        onOpenChange={setIsVideoPreviewDialogOpen}
-        videoSrc={previewVideoSrc}
-      />
-      <AudioPreviewDialog
-        isOpen={isAudioPreviewDialogOpen}
-        onOpenChange={setIsAudioPreviewDialogOpen}
-        audioSrc={previewAudioSrc}
-      />
+      <FilePreviewDialog isOpen={isFilePreviewDialogOpen} onOpenChange={setFilePreviewOpen} filePath={previewSrc} />
     </>
   );
 }

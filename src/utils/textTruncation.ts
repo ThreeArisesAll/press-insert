@@ -191,14 +191,11 @@ export function getContentPreview(content: Content, maxLength: number): string {
   if (content.content_type === CONTENT_TYPE.TEXT) {
     return truncateText(content.text_value || "", maxLength);
   }
-  if (content.content_type === CONTENT_TYPE.VIDEO) {
-    return "[Video]";
-  }
-  if (content.content_type === CONTENT_TYPE.AUDIO) {
-    return "[Audio]";
-  }
   if (content.content_type === CONTENT_TYPE.URL) {
     return truncateText(content.url_value || "", maxLength);
   }
-  return "[Image]";
+  if (content.content_type === CONTENT_TYPE.FILE) {
+    return "[File]";
+  }
+  return "";
 }

@@ -119,7 +119,10 @@ impl ClipboardManager {
         #[cfg(target_os = "macos")]
         {
             if let Some(gif_data) = super::macos::check_macos_for_gif() {
-                let content = ClipboardContent::AnimatedGif(gif_data);
+                let content = ClipboardContent::BinaryFile {
+                    data: gif_data,
+                    extension: "gif".to_string(),
+                };
                 let hash = content.hash_content();
                 if let Ok(mut last) = self.last_content_hash.lock() {
                     *last = Some(hash);
@@ -166,7 +169,10 @@ impl ClipboardManager {
             }
         }
 
-        image_candidate.map(ClipboardContent::Image)
+        image_candidate.map(|data| ClipboardContent::BinaryFile {
+            data,
+            extension: "png".to_string(),
+        })
     }
 
     // ========================================================================
@@ -195,47 +201,24 @@ impl ClipboardManager {
             .and_then(|image| image::image_to_png_bytes(&image).ok());
 
         #[cfg(target_os = "windows")]
-        let mut windows_fallback_image_candidate = None;
-        #[cfg(target_os = "windows")]
         if arboard_image_candidate.is_none() {
             if let Some(fallback_content) = super::windows::read_windows_image_fallback_content() {
-                match fallback_content {
-                    ClipboardContent::Image(bytes) => {
-                        windows_fallback_image_candidate = Some(bytes);
-                    }
-                    ClipboardContent::AnimatedGif(bytes) => {
-                        return Some(ClipboardContent::AnimatedGif(bytes));
-                    }
-                    _ => {}
+                if matches!(fallback_content, ClipboardContent::BinaryFile { .. }) {
+                    return Some(fallback_content);
                 }
             }
         }
 
-        #[cfg(target_os = "macos")]
-        let mut macos_fallback_image_candidate = None;
         #[cfg(target_os = "macos")]
         if arboard_image_candidate.is_none() {
             if let Some(fallback_content) = super::macos::read_macos_image_fallback_content() {
-                match fallback_content {
-                    ClipboardContent::Image(bytes) => {
-                        macos_fallback_image_candidate = Some(bytes);
-                    }
-                    ClipboardContent::AnimatedGif(bytes) => {
-                        return Some(ClipboardContent::AnimatedGif(bytes));
-                    }
-                    _ => {}
+                if matches!(fallback_content, ClipboardContent::BinaryFile { .. }) {
+                    return Some(fallback_content);
                 }
             }
         }
 
-        #[cfg(target_os = "windows")]
-        let image_candidate = arboard_image_candidate.or(windows_fallback_image_candidate);
-        #[cfg(target_os = "macos")]
-        let image_candidate = arboard_image_candidate.or(macos_fallback_image_candidate);
-        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-        let image_candidate = arboard_image_candidate;
-
-        Self::choose_content_from_candidates(text_candidate, image_candidate)
+        Self::choose_content_from_candidates(text_candidate, arboard_image_candidate)
     }
 
     // ========================================================================

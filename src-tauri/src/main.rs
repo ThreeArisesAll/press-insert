@@ -233,10 +233,8 @@ fn main() {
             database::update_library_position,
             database::delete_library,
             // Content commands
-            database::save_content_image,
-            database::save_content_video,
-            database::save_content_audio,
-            database::read_content_image_data_url,
+            database::save_content_file,
+            database::read_content_file_data_url,
             database::create_content,
             database::get_contents,
             database::get_contents_bulk,

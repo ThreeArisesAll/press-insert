@@ -57,26 +57,25 @@ describe("EditContentModal autofocus", () => {
     expect(textarea.selectionEnd).toBe(textarea.value.length);
   });
 
-  it.each([
-    ["image", "image_path"],
-    ["video", "video_path"],
-    ["audio", "audio_path"],
-  ] as const)("autofocuses the text note field for %s items", (contentType, mediaPathKey) => {
-    contentStoreState.contents = [
-      {
-        ...baseContent,
-        content_type: contentType,
-        text_value: null,
-        note_text: `${contentType} note`,
-        [mediaPathKey]: `${contentType}-file`,
-      },
-    ];
+  it.each([["file", "file_path"]] as const)(
+    "autofocuses the text note field for %s items",
+    (contentType, mediaPathKey) => {
+      contentStoreState.contents = [
+        {
+          ...baseContent,
+          content_type: contentType,
+          text_value: null,
+          note_text: `${contentType} note`,
+          [mediaPathKey]: `${contentType}-file`,
+        },
+      ];
 
-    render(<EditContentModal />);
+      render(<EditContentModal />);
 
-    const input = screen.getByPlaceholderText("Add a note...") as HTMLInputElement;
-    expect(input).toHaveFocus();
-    expect(input.selectionStart).toBe(input.value.length);
-    expect(input.selectionEnd).toBe(input.value.length);
-  });
+      const input = screen.getByPlaceholderText("Add a note...") as HTMLInputElement;
+      expect(input).toHaveFocus();
+      expect(input.selectionStart).toBe(input.value.length);
+      expect(input.selectionEnd).toBe(input.value.length);
+    },
+  );
 });

@@ -63,7 +63,10 @@ vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }))
 
 vi.mock("../utils/contentTypeRegistry", () => {
   const registry = {
-    get: (type: string) => ({ labelKey: `createContent.tab${type.charAt(0).toUpperCase()}${type.slice(1)}`, showInCreateModal: true }),
+    get: (type: string) => ({
+      labelKey: `createContent.tab${type.charAt(0).toUpperCase()}${type.slice(1)}`,
+      showInCreateModal: true,
+    }),
     getAll: () => [
       { type: "text", labelKey: "createContent.tabText", showInCreateModal: true },
       { type: "image", labelKey: "createContent.tabImage", showInCreateModal: true },
@@ -102,9 +105,7 @@ describe("CreateContentModal tags fallback", () => {
         library_id: asLibraryId(1),
         content_type: "text",
         text_value: "Created with tags",
-        image_path: null,
-        video_path: null,
-        audio_path: null,
+        file_path: null,
         note_text: null,
         tags: [],
         is_starred: false,

@@ -7,13 +7,7 @@ import type { ContentId } from "../types";
 // ── Structured error types (mirrors Rust PressInsertError) ───────────────
 
 /** Error kind discriminator from the Rust `PressInsertError` enum. */
-export type PressInsertErrorKind =
-  | "Database"
-  | "Io"
-  | "Validation"
-  | "NotFound"
-  | "PermissionDenied"
-  | "Internal";
+export type PressInsertErrorKind = "Database" | "Io" | "Validation" | "NotFound" | "PermissionDenied" | "Internal";
 
 /** Structured error object returned by Tauri commands. */
 export interface PressInsertErrorPayload {
@@ -22,15 +16,8 @@ export interface PressInsertErrorPayload {
 }
 
 /** Type guard for structured error payloads from Tauri commands. */
-export function isPressInsertError(
-  value: unknown,
-): value is PressInsertErrorPayload {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "kind" in value &&
-    "message" in value
-  );
+export function isPressInsertError(value: unknown): value is PressInsertErrorPayload {
+  return typeof value === "object" && value !== null && "kind" in value && "message" in value;
 }
 
 export interface ContentPositionUpdateItem {
@@ -63,11 +50,7 @@ export interface CopyPasteResult {
   needs_manual_paste: boolean;
 }
 
-export type ComboInsertPart =
-  | { kind: "text"; text: string }
-  | { kind: "image"; imagePath: string }
-  | { kind: "video"; videoPath: string }
-  | { kind: "audio"; audioPath: string };
+export type ComboInsertPart = { kind: "text"; text: string } | { kind: "file"; filePath: string };
 
 export type TemplateValues = Record<string, string>;
 

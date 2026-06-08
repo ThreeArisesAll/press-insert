@@ -1,7 +1,7 @@
 //! Media file path management for content records.
 //!
 //! This module handles collecting, validating, relocating, and cleaning up
-//! media file paths (images, videos, audio, thumbnails) associated with content.
+//! media file paths (file_path, thumbnails) associated with content.
 
 use crate::database::*;
 use crate::error::PressInsertError;
@@ -15,11 +15,9 @@ pub(super) fn insert_non_empty_path(set: &mut HashSet<String>, path: &Option<Str
     }
 }
 
-pub(super) fn collect_content_image_paths(content: &Content) -> HashSet<String> {
+pub(super) fn collect_content_file_paths(content: &Content) -> HashSet<String> {
     let mut paths = HashSet::new();
-    insert_non_empty_path(&mut paths, &content.image_path);
-    insert_non_empty_path(&mut paths, &content.video_path);
-    insert_non_empty_path(&mut paths, &content.audio_path);
+    insert_non_empty_path(&mut paths, &content.file_path);
     insert_non_empty_path(&mut paths, &content.thumbnail_path);
 
     paths
@@ -54,18 +52,8 @@ pub(super) fn validate_content_media_paths(
     app_data_dir: &Path,
 ) -> Result<(), PressInsertError> {
     match ContentType::from_str(&input.content_type) {
-        Ok(ContentType::Image) => {
-            if let Some(ref path) = input.image_path {
-                validate_media_path(path, app_data_dir)?;
-            }
-        }
-        Ok(ContentType::Video) => {
-            if let Some(ref path) = input.video_path {
-                validate_media_path(path, app_data_dir)?;
-            }
-        }
-        Ok(ContentType::Audio) => {
-            if let Some(ref path) = input.audio_path {
+        Ok(ContentType::File) => {
+            if let Some(ref path) = input.file_path {
                 validate_media_path(path, app_data_dir)?;
             }
         }
@@ -79,11 +67,16 @@ pub(super) fn validate_content_media_paths(
     Ok(())
 }
 
-#[derive(Clone, Copy)]
-pub(super) enum MediaKind {
-    Image,
-    Video,
-    Audio,
+/// The directory name for content files in clipboard libraries.
+const CLIPBOARD_FILES_DIR_NAME: &str = "clipboard_files";
+
+pub(super) fn media_dir_name_for_library_type(
+    library_type: crate::database::LibraryType,
+) -> Option<&'static str> {
+    match library_type {
+        crate::database::LibraryType::Clipboard => Some(CLIPBOARD_FILES_DIR_NAME),
+        crate::database::LibraryType::Custom => Some(CONTENT_FILES_DIR_NAME),
+    }
 }
 
 pub(super) enum MediaRelocationRollbackAction {
@@ -96,27 +89,12 @@ pub(super) enum MediaRelocationRollbackAction {
     },
 }
 
-pub(super) fn media_dir_name_for_library_type(
-    library_type: crate::database::LibraryType,
-    media_kind: MediaKind,
-) -> Option<&'static str> {
-    match (library_type, media_kind) {
-        (crate::database::LibraryType::Clipboard, MediaKind::Image) => Some("clipboard_images"),
-        (crate::database::LibraryType::Clipboard, MediaKind::Video) => Some("clipboard_videos"),
-        (crate::database::LibraryType::Clipboard, MediaKind::Audio) => Some("clipboard_audios"),
-        (crate::database::LibraryType::Custom, MediaKind::Image) => Some(CONTENT_IMAGE_DIR_NAME),
-        (crate::database::LibraryType::Custom, MediaKind::Video) => Some(CONTENT_VIDEO_DIR_NAME),
-        (crate::database::LibraryType::Custom, MediaKind::Audio) => Some(CONTENT_AUDIO_DIR_NAME),
-    }
-}
-
 pub(super) fn relocate_moved_content_media_path(
     db: &Database,
     original_path: &Option<String>,
     moving_content_id: i64,
     source_library_type: crate::database::LibraryType,
     target_library_type: crate::database::LibraryType,
-    media_kind: MediaKind,
     app_data_dir: &Path,
     rollback_actions: &mut Vec<MediaRelocationRollbackAction>,
 ) -> Result<Option<String>, String> {
@@ -149,11 +127,11 @@ pub(super) fn relocate_moved_content_media_path(
     }
 
     // File is within app data directory (e.g., clipboard-pasted media), relocate it
-    let Some(source_dir_name) = media_dir_name_for_library_type(source_library_type, media_kind)
+    let Some(source_dir_name) = media_dir_name_for_library_type(source_library_type)
     else {
         return Ok(original_path.clone());
     };
-    let Some(target_dir_name) = media_dir_name_for_library_type(target_library_type, media_kind)
+    let Some(target_dir_name) = media_dir_name_for_library_type(target_library_type)
     else {
         return Ok(original_path.clone());
     };
@@ -177,7 +155,7 @@ pub(super) fn relocate_moved_content_media_path(
 
     let destination_path = build_unique_destination_path(&target_dir, &canonical_source_path);
     let has_other_references = db
-        .has_references_to_image_path_except_content(
+        .has_references_to_file_path_except_content(
             &canonical_source_path,
             Some(moving_content_id),
         )
@@ -312,22 +290,22 @@ pub(super) fn rollback_media_relocation(actions: &[MediaRelocationRollbackAction
     }
 }
 
-pub(in crate::database) fn remove_content_image_file_if_unreferenced(
+pub(in crate::database) fn remove_content_file_if_unreferenced(
     db: &Database,
-    image_path: &str,
+    file_path: &str,
     app_data_dir: &Path,
 ) -> Result<(), String> {
-    let raw_path = image_path.trim();
+    let raw_path = file_path.trim();
     if raw_path.is_empty() {
         return Ok(());
     }
 
-    let canonical_image_path = match fs::canonicalize(raw_path) {
+    let canonical_file_path = match fs::canonicalize(raw_path) {
         Ok(path) => path,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(err) => {
             return Err(format!(
-                "Failed to resolve image path '{}': {}",
+                "Failed to resolve file path '{}': {}",
                 raw_path, err
             ));
         }
@@ -337,35 +315,35 @@ pub(in crate::database) fn remove_content_image_file_if_unreferenced(
     // (i.e., files that were copied by the app, not user's original files)
     let canonical_app_data_dir =
         fs::canonicalize(app_data_dir).unwrap_or_else(|_| app_data_dir.to_path_buf());
-    if !canonical_image_path.starts_with(&canonical_app_data_dir) {
+    if !canonical_file_path.starts_with(&canonical_app_data_dir) {
         // File is outside app data directory, don't delete it
         return Ok(());
     }
 
     if db
-        .has_references_to_image_path(&canonical_image_path)
+        .has_references_to_file_path(&canonical_file_path)
         .map_err(|e| e.to_string())?
     {
         return Ok(());
     }
 
-    match fs::remove_file(&canonical_image_path) {
+    match fs::remove_file(&canonical_file_path) {
         Ok(_) => Ok(()),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(err) => Err(format!(
-            "Failed to remove unreferenced content image '{}': {}",
-            canonical_image_path.display(),
+            "Failed to remove unreferenced content file '{}': {}",
+            canonical_file_path.display(),
             err
         )),
     }
 }
 
 impl Database {
-    fn has_references_to_image_path(&self, target_path: &Path) -> SqliteResult<bool> {
-        self.has_references_to_image_path_except_content(target_path, None)
+    fn has_references_to_file_path(&self, target_path: &Path) -> SqliteResult<bool> {
+        self.has_references_to_file_path_except_content(target_path, None)
     }
 
-    fn has_references_to_image_path_except_content(
+    pub(super) fn has_references_to_file_path_except_content(
         &self,
         target_path: &Path,
         excluded_content_id: Option<i64>,
@@ -373,9 +351,9 @@ impl Database {
         let target_key = crate::file_utils::normalize_path_key(target_path);
 
         let mut stmt = self.conn.prepare(
-            "SELECT id, image_path, video_path, audio_path, thumbnail_path
+            "SELECT id, file_path, thumbnail_path
              FROM contents
-             WHERE image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL OR thumbnail_path IS NOT NULL",
+             WHERE file_path IS NOT NULL OR thumbnail_path IS NOT NULL",
         )?;
 
         let rows = stmt.query_map([], |row| {
@@ -383,19 +361,15 @@ impl Database {
                 row.get::<_, i64>(0)?,
                 row.get::<_, Option<String>>(1)?,
                 row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<String>>(3)?,
-                row.get::<_, Option<String>>(4)?,
             ))
         })?;
 
         for row in rows {
-            let (content_id, image_path, video_path, audio_path, thumbnail_path) = row?;
+            let (content_id, file_path, thumbnail_path) = row?;
             if excluded_content_id.is_some_and(|id| id == content_id) {
                 continue;
             }
-            if Self::path_matches(&target_key, &image_path)
-                || Self::path_matches(&target_key, &video_path)
-                || Self::path_matches(&target_key, &audio_path)
+            if Self::path_matches(&target_key, &file_path)
                 || Self::path_matches(&target_key, &thumbnail_path)
             {
                 return Ok(true);
@@ -412,38 +386,34 @@ impl Database {
             .unwrap_or(false)
     }
 
-    pub(in crate::database) fn collect_library_image_paths(
+    pub(in crate::database) fn collect_library_file_paths(
         &self,
         library_id: i64,
     ) -> SqliteResult<HashSet<String>> {
         let mut paths = HashSet::new();
         let mut stmt = self.conn.prepare(
-            "SELECT image_path, video_path, audio_path, thumbnail_path
+            "SELECT file_path, thumbnail_path
              FROM contents
              WHERE library_id = ?1
-               AND (image_path IS NOT NULL OR video_path IS NOT NULL OR audio_path IS NOT NULL OR thumbnail_path IS NOT NULL)",
+               AND (file_path IS NOT NULL OR thumbnail_path IS NOT NULL)",
         )?;
         let rows = stmt.query_map(params![library_id], |row| {
             Ok((
                 row.get::<_, Option<String>>(0)?,
                 row.get::<_, Option<String>>(1)?,
-                row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<String>>(3)?,
             ))
         })?;
 
         for row in rows {
-            let (image_path, video_path, audio_path, thumbnail_path) = row?;
-            insert_non_empty_path(&mut paths, &image_path);
-            insert_non_empty_path(&mut paths, &video_path);
-            insert_non_empty_path(&mut paths, &audio_path);
+            let (file_path, thumbnail_path) = row?;
+            insert_non_empty_path(&mut paths, &file_path);
             insert_non_empty_path(&mut paths, &thumbnail_path);
         }
 
         Ok(paths)
     }
 
-    pub(in crate::database) fn cleanup_candidate_image_paths(
+    pub(in crate::database) fn cleanup_candidate_file_paths(
         &self,
         target_id: i64,
         operation: &str,
@@ -451,12 +421,12 @@ impl Database {
         app_data_dir: &Path,
     ) {
         for path in candidate_paths {
-            if let Err(err) = remove_content_image_file_if_unreferenced(self, &path, app_data_dir) {
+            if let Err(err) = remove_content_file_if_unreferenced(self, &path, app_data_dir) {
                 tracing::error!(
                     operation = operation,
                     content_id = target_id,
                     error = %err,
-                    "Failed to cleanup image file"
+                    "Failed to cleanup file"
                 );
             }
         }
@@ -479,10 +449,10 @@ impl Database {
     ) -> Result<String, String> {
         // Validate media type
         match media_type {
-            "image" | "video" | "audio" | "thumbnail" => {}
+            "file" | "thumbnail" => {}
             other => {
                 return Err(format!(
-                    "Invalid media_type '{}'. Supported: image, video, audio, thumbnail",
+                    "Invalid media_type '{}'. Supported: file, thumbnail",
                     other
                 ))
             }
@@ -495,10 +465,8 @@ impl Database {
 
         // Determine size limit
         let max_bytes = match media_type {
-            "image" | "thumbnail" => MAX_IMAGE_DATA_URL_FILE_BYTES,
-            "video" => MAX_VIDEO_FILE_BYTES,
-            "audio" => MAX_AUDIO_FILE_BYTES,
-            _ => unreachable!(),
+            "thumbnail" => MAX_IMAGE_DATA_URL_FILE_BYTES,
+            _ => MAX_FILE_DATA_BYTES,
         };
 
         if file_data.len() as u64 > max_bytes {
@@ -512,27 +480,16 @@ impl Database {
         // Determine directory and filename prefix
         let (dir_name, kind_prefix, extension_fn): (&str, &str, fn(Option<&str>) -> &'static str) =
             match media_type {
-                "image" => (
-                    CONTENT_IMAGE_DIR_NAME,
-                    "content_",
-                    crate::file_utils::normalize_image_extension,
-                ),
-                "video" => (
-                    CONTENT_VIDEO_DIR_NAME,
-                    "content_video_",
-                    crate::file_utils::normalize_video_extension,
-                ),
-                "audio" => (
-                    CONTENT_AUDIO_DIR_NAME,
-                    "content_audio_",
-                    crate::file_utils::normalize_audio_extension,
-                ),
                 "thumbnail" => (
                     PAGE_THUMBNAILS_DIR_NAME,
                     "page_thumb_",
-                    crate::file_utils::normalize_image_extension,
+                    crate::file_utils::normalize_extension,
                 ),
-                _ => unreachable!(),
+                _ => (
+                    CONTENT_FILES_DIR_NAME,
+                    "content_file_",
+                    crate::file_utils::normalize_extension,
+                ),
             };
 
         // Ensure the media directory exists
@@ -585,9 +542,7 @@ impl Database {
                 .map_err(|e| format!("Failed to read content {}: {}", content_id, e))?;
 
             let old_path: Option<String> = match media_type {
-                "image" => old_content.image_path.clone(),
-                "video" => old_content.video_path.clone(),
-                "audio" => old_content.audio_path.clone(),
+                "file" => old_content.file_path.clone(),
                 "thumbnail" => old_content.thumbnail_path.clone(),
                 _ => unreachable!(),
             };
@@ -597,9 +552,7 @@ impl Database {
             let now = chrono::Utc::now().timestamp();
 
             let column = match media_type {
-                "image" => "image_path",
-                "video" => "video_path",
-                "audio" => "audio_path",
+                "file" => "file_path",
                 "thumbnail" => "thumbnail_path",
                 _ => unreachable!(),
             };
@@ -620,7 +573,7 @@ impl Database {
                 let trimmed = old_path_str.trim();
                 if !trimmed.is_empty() {
                     if let Err(err) =
-                        remove_content_image_file_if_unreferenced(self, trimmed, app_data_dir)
+                        remove_content_file_if_unreferenced(self, trimmed, app_data_dir)
                     {
                         tracing::warn!(
                             path = trimmed,

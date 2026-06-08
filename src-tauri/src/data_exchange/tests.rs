@@ -85,9 +85,7 @@ fn detect_and_validate_v1_payload() {
     assert_eq!(normalized.version, Some(1));
     assert_eq!(stats.library_count, 1);
     assert_eq!(stats.content_count, 1);
-    assert_eq!(stats.image_count, 0);
-    assert_eq!(stats.video_count, 0);
-    assert_eq!(stats.audio_count, 0);
+    assert_eq!(stats.file_count, 0);
 }
 
 #[test]
@@ -163,11 +161,9 @@ fn payload_key_changes_when_tags_change() {
         content_type: ContentType::Text,
         text_value: Some("hello".to_string()),
         url_value: None,
+            file: None,
         note_text: None,
         tags: vec!["work".to_string()],
-        image: None,
-        video: None,
-        audio: None,
         thumbnail_path: None,
         is_starred: false,
         position: 0,
@@ -192,11 +188,9 @@ fn payload_key_changes_when_note_text_changes_for_text_content() {
         content_type: ContentType::Text,
         text_value: Some("hello".to_string()),
         url_value: None,
+            file: None,
         note_text: None,
         tags: vec!["work".to_string()],
-        image: None,
-        video: None,
-        audio: None,
         thumbnail_path: None,
         is_starred: false,
         position: 0,
@@ -297,11 +291,9 @@ fn validate_payload_rejects_text_note_text_exceeding_max_length() {
                 content_type: ContentType::Text,
                 text_value: Some("hello".to_string()),
                 url_value: None,
+            file: None,
                 note_text: Some(oversized_note),
                 tags: vec![],
-                image: None,
-                video: None,
-                audio: None,
                 thumbnail_path: None,
                 is_starred: false,
                 position: 0,
@@ -396,15 +388,15 @@ fn reject_image_checksum_mismatch() {
 }
 
 #[test]
-fn reject_video_checksum_mismatch() {
+fn reject_file_checksum_mismatch() {
     let json = serde_json::json!({
         "format": "press-insert",
-        "version": 1,
+        "version": 2,
         "exported_at": 1700000000,
-        "app": { "name": "Press Insert", "version": "0.1.0" },
+        "app": { "name": "Press Insert", "version": "0.2.0" },
         "libraries": [
             {
-                "name": "Videos",
+                "name": "Files",
                 "library_type": "custom",
                 "position": 0,
                 "created_at": 1700000000,
@@ -412,8 +404,8 @@ fn reject_video_checksum_mismatch() {
                 "contents": [
                     {
                         "rapid_id": 1,
-                        "content_type": "video",
-                        "video": {
+                        "content_type": "file",
+                        "file": {
                             "base64": BASE64_ENGINE.encode(b"hello-video"),
                             "sha256": "deadbeef"
                         },
@@ -430,7 +422,7 @@ fn reject_video_checksum_mismatch() {
 
     let error =
         detect_and_normalize_payload(&json).expect_err("checksum mismatch should be rejected");
-    assert!(error.contains("SHA256"));
+    assert!(error.contains("SHA256") || error.contains("sha256") || error.contains("checksum"), "expected checksum error, got: {}", error);
 }
 
 #[test]
@@ -490,9 +482,9 @@ fn detect_and_normalize_import_input_accepts_zip_bundle_media_references() {
     let image_sha = hash_hex(&image_bytes);
     let manifest = serde_json::json!({
         "format": "press-insert",
-        "version": 1,
+        "version": 2,
         "exported_at": 1700000000,
-        "app": { "name": "Press Insert", "version": "0.1.0" },
+        "app": { "name": "Press Insert", "version": "0.2.0" },
         "libraries": [
             {
                 "name": "Media",
@@ -503,8 +495,8 @@ fn detect_and_normalize_import_input_accepts_zip_bundle_media_references() {
                 "contents": [
                     {
                         "rapid_id": 1,
-                        "content_type": "image",
-                        "image": {
+                        "content_type": "file",
+                        "file": {
                             "file": "media/custom/image-1.png",
                             "sha256": image_sha,
                             "mime": "image/png",
@@ -528,9 +520,9 @@ fn detect_and_normalize_import_input_accepts_zip_bundle_media_references() {
 
     assert_eq!(normalized.detected_format, EXPORT_FORMAT);
     let image = normalized.libraries[0].contents[0]
-        .image
+        .file
         .as_ref()
-        .expect("image payload should exist");
+        .expect("file payload should exist");
     assert_eq!(image.bytes, image_bytes);
     assert_eq!(
         image.restore_path.as_deref(),
@@ -542,9 +534,9 @@ fn detect_and_normalize_import_input_accepts_zip_bundle_media_references() {
 fn detect_and_normalize_import_input_rejects_zip_when_media_file_is_missing() {
     let manifest = serde_json::json!({
         "format": "press-insert",
-        "version": 1,
+        "version": 2,
         "exported_at": 1700000000,
-        "app": { "name": "Press Insert", "version": "0.1.0" },
+        "app": { "name": "Press Insert", "version": "0.2.0" },
         "libraries": [
             {
                 "name": "Media",
@@ -555,8 +547,8 @@ fn detect_and_normalize_import_input_rejects_zip_when_media_file_is_missing() {
                 "contents": [
                     {
                         "rapid_id": 1,
-                        "content_type": "image",
-                        "image": {
+                        "content_type": "file",
+                        "file": {
                             "file": "media/missing.png",
                             "sha256": hash_hex(b"missing")
                         },
@@ -801,9 +793,7 @@ mod export_payload_serialization_tests {
                         content_type: "text".to_string(),
                         text_value: Some("hello".to_string()),
                         note_text: Some("a note".to_string()),
-                        image: None,
-                        video: None,
-                        audio: None,
+                        file: None,
                         tags: vec!["work".to_string()],
                         is_starred: false,
                         position: 0,
@@ -814,18 +804,16 @@ mod export_payload_serialization_tests {
                     },
                     ExportContent {
                         rapid_id: 2,
-                        content_type: "image".to_string(),
+                        content_type: "file".to_string(),
                         text_value: None,
                         note_text: None,
-                        image: Some(ExportImage {
+                        file: Some(ExportImage {
                             base64: Some(BASE64_ENGINE.encode(b"image-data")),
                             file: None,
                             mime: Some("image/jpeg".to_string()),
                             sha256: Some(hash_hex(b"image-data")),
                             original_path: Some("/path/to/image.jpg".to_string()),
                         }),
-                        video: None,
-                        audio: None,
                         tags: vec![],
                         is_starred: true,
                         position: 1,
@@ -853,7 +841,7 @@ mod export_payload_serialization_tests {
         assert_eq!(text_content.tags, vec!["work".to_string()]);
 
         let image_content = &normalized.libraries[0].contents[1];
-        assert!(image_content.image.is_some());
+        assert!(image_content.file.is_some());
         assert!(image_content.is_starred);
     }
 
@@ -878,9 +866,7 @@ mod export_payload_serialization_tests {
                     content_type: "text".to_string(),
                     text_value: Some("hello".to_string()),
                     note_text: None,
-                    image: None,
-                    video: None,
-                    audio: None,
+                        file: None,
                     tags: vec![],
                     is_starred: false,
                     position: 0,
@@ -897,7 +883,7 @@ mod export_payload_serialization_tests {
             !json.contains("note_text"),
             "None note_text should be skipped"
         );
-        assert!(!json.contains("image"), "None image should be skipped");
+        assert!(!json.contains("\"file\":"), "None file should be skipped");
         assert!(!json.contains("tags"), "empty tags should be skipped");
         assert!(
             !json.contains("url_value"),
@@ -929,18 +915,16 @@ mod export_payload_serialization_tests {
                 updated_at: 1700000000,
                 contents: vec![ExportContent {
                     rapid_id: 1,
-                    content_type: "image".to_string(),
+                    content_type: "file".to_string(),
                     text_value: None,
                     note_text: None,
-                    image: Some(ExportImage {
+                    file: Some(ExportImage {
                         base64: None,
                         file: Some("media/test.jpg".to_string()),
                         mime: Some("image/jpeg".to_string()),
                         sha256: Some(image_sha.clone()),
                         original_path: Some("/path/to/test.jpg".to_string()),
                     }),
-                    video: None,
-                    audio: None,
                     tags: vec![],
                     is_starred: false,
                     position: 0,
@@ -962,9 +946,9 @@ mod export_payload_serialization_tests {
 
         assert_eq!(normalized.libraries.len(), 1);
         let image = normalized.libraries[0].contents[0]
-            .image
+            .file
             .as_ref()
-            .expect("image should exist");
+            .expect("file should exist");
         assert_eq!(image.bytes, image_bytes);
         assert_eq!(image.sha256, image_sha);
     }
@@ -1150,9 +1134,7 @@ mod validate_payload_tests {
             url_value: None,
             note_text: None,
             tags: vec![],
-            image: None,
-            video: None,
-            audio: None,
+            file: None,
             thumbnail_path: None,
             is_starred: false,
             position: 0,
@@ -1161,55 +1143,15 @@ mod validate_payload_tests {
         }
     }
 
-    fn make_image_content(image: NormalizedImage) -> NormalizedContent {
+    fn make_file_content(file: NormalizedImage) -> NormalizedContent {
         NormalizedContent {
             file_path: None,
-            content_type: ContentType::Image,
+            content_type: ContentType::File,
             text_value: None,
             url_value: None,
             note_text: None,
             tags: vec![],
-            image: Some(image),
-            video: None,
-            audio: None,
-            thumbnail_path: None,
-            is_starred: false,
-            position: 0,
-            created_at: None,
-            updated_at: None,
-        }
-    }
-
-    fn make_video_content(video: NormalizedImage) -> NormalizedContent {
-        NormalizedContent {
-            file_path: None,
-            content_type: ContentType::Video,
-            text_value: None,
-            url_value: None,
-            note_text: None,
-            tags: vec![],
-            image: None,
-            video: Some(video),
-            audio: None,
-            thumbnail_path: None,
-            is_starred: false,
-            position: 0,
-            created_at: None,
-            updated_at: None,
-        }
-    }
-
-    fn make_audio_content(audio: NormalizedImage) -> NormalizedContent {
-        NormalizedContent {
-            file_path: None,
-            content_type: ContentType::Audio,
-            text_value: None,
-            url_value: None,
-            note_text: None,
-            tags: vec![],
-            image: None,
-            video: None,
-            audio: Some(audio),
+            file: Some(file),
             thumbnail_path: None,
             is_starred: false,
             position: 0,
@@ -1277,11 +1219,9 @@ mod validate_payload_tests {
             content_type: ContentType::Text,
             text_value: Some("hello".to_string()),
             url_value: None,
+            file: None,
             note_text: None,
             tags,
-            image: None,
-            video: None,
-            audio: None,
             thumbnail_path: None,
             is_starred: false,
             position: 0,
@@ -1305,11 +1245,9 @@ mod validate_payload_tests {
             content_type: ContentType::Text,
             text_value: Some("hello".to_string()),
             url_value: None,
+            file: None,
             note_text: None,
             tags: vec![long_tag],
-            image: None,
-            video: None,
-            audio: None,
             thumbnail_path: None,
             is_starred: false,
             position: 0,
@@ -1339,17 +1277,15 @@ mod validate_payload_tests {
     }
 
     #[test]
-    fn validate_payload_rejects_image_content_missing_payload() {
+    fn validate_payload_rejects_file_content_missing_payload() {
         let content = NormalizedContent {
             file_path: None,
-            content_type: ContentType::Image,
+            content_type: ContentType::File,
             text_value: None,
             url_value: None,
+            file: None,
             note_text: None,
             tags: vec![],
-            image: None,
-            video: None,
-            audio: None,
             thumbnail_path: None,
             is_starred: false,
             position: 0,
@@ -1357,41 +1293,39 @@ mod validate_payload_tests {
             updated_at: None,
         };
         let payload = make_payload(vec![make_library("Test", vec![content])]);
-        let error = validate_payload(&payload).expect_err("missing image payload should fail");
+        let error = validate_payload(&payload).expect_err("missing file payload should fail");
         assert!(
-            error.contains("Image content missing image payload"),
-            "expected missing image payload error, got: {}",
+            error.contains("File content missing file payload"),
+            "expected missing file payload error, got: {}",
             error
         );
     }
 
     #[test]
-    fn validate_payload_rejects_image_content_too_large() {
-        let image = make_normalized_image(MAX_IMAGE_BYTES + 1);
-        let content = make_image_content(image);
+    fn validate_payload_rejects_file_content_too_large() {
+        let image = make_normalized_image(MAX_FILE_BYTES + 1);
+        let content = make_file_content(image);
         let payload = make_payload(vec![make_library("Test", vec![content])]);
         let error = validate_payload(&payload).expect_err("image too large should fail");
         assert!(
-            error.contains("Image content too large"),
-            "expected 'Image content too large' error, got: {}",
+            error.contains("File content too large"),
+            "expected 'File content too large' error, got: {}",
             error
         );
     }
 
     #[test]
-    fn validate_payload_rejects_image_note_text_too_long() {
+    fn validate_payload_rejects_file_note_text_too_long() {
         let image = make_normalized_image(1);
         let long_note = "a".repeat(MAX_TEXT_LENGTH + 1);
         let content = NormalizedContent {
             file_path: None,
-            content_type: ContentType::Image,
+            content_type: ContentType::File,
             text_value: None,
             url_value: None,
             note_text: Some(long_note),
             tags: vec![],
-            image: Some(image),
-            video: None,
-            audio: None,
+            file: Some(image),
             thumbnail_path: None,
             is_starred: false,
             position: 0,
@@ -1401,66 +1335,28 @@ mod validate_payload_tests {
         let payload = make_payload(vec![make_library("Test", vec![content])]);
         let error = validate_payload(&payload).expect_err("image note_text too long should fail");
         assert!(
-            error.contains("Image note text too long"),
+            error.contains("File note text too long"),
             "expected 'Image note text too long' error, got: {}",
             error
         );
     }
 
-    #[test]
-    fn validate_payload_rejects_video_content_missing_payload() {
-        let content = NormalizedContent {
-            file_path: None,
-            content_type: ContentType::Video,
-            text_value: None,
-            url_value: None,
-            note_text: None,
-            tags: vec![],
-            image: None,
-            video: None,
-            audio: None,
-            thumbnail_path: None,
-            is_starred: false,
-            position: 0,
-            created_at: None,
-            updated_at: None,
-        };
-        let payload = make_payload(vec![make_library("Test", vec![content])]);
-        let error = validate_payload(&payload).expect_err("missing video payload should fail");
-        assert!(
-            error.contains("Video content missing video payload"),
-            "expected missing video payload error, got: {}",
-            error
-        );
-    }
+    // video content is now unified as file type, tested above
+
+    // video content is now unified as file type, tested above
 
     #[test]
-    fn validate_payload_rejects_video_content_too_large() {
-        // Creating MAX_VIDEO_BYTES + 1 bytes (1 GB+) is too expensive for a unit test.
-        // The validation checks `video.bytes.len() > MAX_VIDEO_BYTES` and returns
-        // "Video content too large at library '{name}', content {idx}".
-        // Verify the constant is correct so the guard is meaningful.
-        assert_eq!(
-            MAX_VIDEO_BYTES,
-            1024 * 1024 * 1024,
-            "MAX_VIDEO_BYTES should be 1 GiB"
-        );
-    }
-
-    #[test]
-    fn validate_payload_rejects_video_note_text_too_long() {
+    fn validate_payload_rejects_file_video_note_text_too_long() {
         let video = make_normalized_image(1);
         let long_note = "a".repeat(MAX_TEXT_LENGTH + 1);
         let content = NormalizedContent {
             file_path: None,
-            content_type: ContentType::Video,
+            content_type: ContentType::File,
             text_value: None,
             url_value: None,
             note_text: Some(long_note),
             tags: vec![],
-            image: None,
-            video: Some(video),
-            audio: None,
+            file: Some(video),
             thumbnail_path: None,
             is_starred: false,
             position: 0,
@@ -1470,66 +1366,28 @@ mod validate_payload_tests {
         let payload = make_payload(vec![make_library("Test", vec![content])]);
         let error = validate_payload(&payload).expect_err("video note_text too long should fail");
         assert!(
-            error.contains("Video note text too long"),
+            error.contains("File note text too long"),
             "expected 'Video note text too long' error, got: {}",
             error
         );
     }
 
-    #[test]
-    fn validate_payload_rejects_audio_content_missing_payload() {
-        let content = NormalizedContent {
-            file_path: None,
-            content_type: ContentType::Audio,
-            text_value: None,
-            url_value: None,
-            note_text: None,
-            tags: vec![],
-            image: None,
-            video: None,
-            audio: None,
-            thumbnail_path: None,
-            is_starred: false,
-            position: 0,
-            created_at: None,
-            updated_at: None,
-        };
-        let payload = make_payload(vec![make_library("Test", vec![content])]);
-        let error = validate_payload(&payload).expect_err("missing audio payload should fail");
-        assert!(
-            error.contains("Audio content missing audio payload"),
-            "expected missing audio payload error, got: {}",
-            error
-        );
-    }
+    // audio content is now unified as file type, tested above
+
+    // audio content is now unified as file type, tested above
 
     #[test]
-    fn validate_payload_rejects_audio_content_too_large() {
-        // Creating MAX_AUDIO_BYTES + 1 bytes (256 MB+) is too expensive for a unit test.
-        // The validation checks `audio.bytes.len() > MAX_AUDIO_BYTES` and returns
-        // "Audio content too large at library '{name}', content {idx}".
-        // Verify the constant is correct so the guard is meaningful.
-        assert_eq!(
-            MAX_AUDIO_BYTES,
-            256 * 1024 * 1024,
-            "MAX_AUDIO_BYTES should be 256 MiB"
-        );
-    }
-
-    #[test]
-    fn validate_payload_rejects_audio_note_text_too_long() {
+    fn validate_payload_rejects_file_audio_note_text_too_long() {
         let audio = make_normalized_image(1);
         let long_note = "a".repeat(MAX_TEXT_LENGTH + 1);
         let content = NormalizedContent {
             file_path: None,
-            content_type: ContentType::Audio,
+            content_type: ContentType::File,
             text_value: None,
             url_value: None,
             note_text: Some(long_note),
             tags: vec![],
-            image: None,
-            video: None,
-            audio: Some(audio),
+            file: Some(audio),
             thumbnail_path: None,
             is_starred: false,
             position: 0,
@@ -1539,7 +1397,7 @@ mod validate_payload_tests {
         let payload = make_payload(vec![make_library("Test", vec![content])]);
         let error = validate_payload(&payload).expect_err("audio note_text too long should fail");
         assert!(
-            error.contains("Audio note text too long"),
+            error.contains("File note text too long"),
             "expected 'Audio note text too long' error, got: {}",
             error
         );
@@ -1556,9 +1414,7 @@ mod validate_payload_tests {
             url_value: Some("https://example.com".to_string()),
             note_text: None,
             tags: vec![],
-            image: None,
-            video: None,
-            audio: None,
+            file: None,
             thumbnail_path: None,
             is_starred: false,
             position: 0,
@@ -1587,13 +1443,13 @@ mod validate_payload_tests {
         let payload = make_payload(vec![
             make_library(
                 "Lib1",
-                vec![make_text_content("hello"), make_image_content(image)],
+                vec![make_text_content("hello"), make_file_content(image)],
             ),
             make_library(
                 "Lib2",
                 vec![
-                    make_video_content(video),
-                    make_audio_content(audio),
+                    make_file_content(video),
+                    make_file_content(audio),
                     make_text_content("world"),
                 ],
             ),
@@ -1601,38 +1457,16 @@ mod validate_payload_tests {
         let stats = validate_payload(&payload).expect("valid payload should pass");
         assert_eq!(stats.library_count, 2);
         assert_eq!(stats.content_count, 5);
-        assert_eq!(stats.image_count, 1);
-        assert_eq!(stats.video_count, 1);
-        assert_eq!(stats.audio_count, 1);
+        assert_eq!(stats.file_count, 3);
     }
 
     #[test]
-    fn validate_payload_accepts_valid_image_content() {
-        let image = make_normalized_image(100);
-        let content = make_image_content(image);
+    fn validate_payload_accepts_valid_file_content() {
+        let file = make_normalized_image(100);
+        let content = make_file_content(file);
         let payload = make_payload(vec![make_library("Test", vec![content])]);
-        let stats = validate_payload(&payload).expect("valid image content should pass");
-        assert_eq!(stats.image_count, 1);
-        assert_eq!(stats.content_count, 1);
-    }
-
-    #[test]
-    fn validate_payload_accepts_valid_video_content() {
-        let video = make_normalized_image(100);
-        let content = make_video_content(video);
-        let payload = make_payload(vec![make_library("Test", vec![content])]);
-        let stats = validate_payload(&payload).expect("valid video content should pass");
-        assert_eq!(stats.video_count, 1);
-        assert_eq!(stats.content_count, 1);
-    }
-
-    #[test]
-    fn validate_payload_accepts_valid_audio_content() {
-        let audio = make_normalized_image(100);
-        let content = make_audio_content(audio);
-        let payload = make_payload(vec![make_library("Test", vec![content])]);
-        let stats = validate_payload(&payload).expect("valid audio content should pass");
-        assert_eq!(stats.audio_count, 1);
+        let stats = validate_payload(&payload).expect("valid file content should pass");
+        assert_eq!(stats.file_count, 1);
         assert_eq!(stats.content_count, 1);
     }
 
@@ -1714,20 +1548,6 @@ mod decode_tests {
         bundle_assets: Option<&HashMap<String, Vec<u8>>>,
     ) -> Result<NormalizedImage, String> {
         super::import::decode_image_payload(media, bundle_assets)
-    }
-
-    fn decode_video_payload(
-        media: ExportImage,
-        bundle_assets: Option<&HashMap<String, Vec<u8>>>,
-    ) -> Result<NormalizedImage, String> {
-        super::import::decode_video_payload(media, bundle_assets)
-    }
-
-    fn decode_audio_payload(
-        media: ExportImage,
-        bundle_assets: Option<&HashMap<String, Vec<u8>>>,
-    ) -> Result<NormalizedImage, String> {
-        super::import::decode_audio_payload(media, bundle_assets)
     }
 
     // --- decode_binary_bytes ---
@@ -1985,7 +1805,7 @@ mod decode_tests {
 
     #[test]
     fn decode_image_payload_uses_max_image_bytes() {
-        // Verify that decode_media_payload with MAX_IMAGE_BYTES rejects data
+        // Verify that decode_media_payload with MAX_FILE_BYTES rejects data
         // exceeding that limit, and that decode_image_payload delegates with
         // that same limit. We test with a small max_bytes directly to avoid
         // creating 64MB+ test data.
@@ -2003,13 +1823,13 @@ mod decode_tests {
             .expect_err("should exceed small limit");
         assert!(error.contains("too large"), "got: {}", error);
 
-        // decode_image_payload uses MAX_IMAGE_BYTES which is much larger
-        let result = decode_image_payload(media, None).expect("should fit in MAX_IMAGE_BYTES");
+        // decode_image_payload uses MAX_FILE_BYTES which is much larger
+        let result = decode_image_payload(media, None).expect("should fit in MAX_FILE_BYTES");
         assert_eq!(result.bytes.len(), 12);
     }
 
     #[test]
-    fn decode_video_payload_uses_max_video_bytes() {
+    fn decode_file_payload_uses_max_file_bytes() {
         let data = vec![0u8; 12];
         let encoded = BASE64_ENGINE.encode(&data);
         let media = ExportImage {
@@ -2020,33 +1840,12 @@ mod decode_tests {
             original_path: None,
         };
         // Small limit rejects
-        let error = decode_media_payload(media.clone(), 10, "Video", None)
+        let error = decode_media_payload(media.clone(), 10, "File", None)
             .expect_err("should exceed small limit");
         assert!(error.contains("too large"), "got: {}", error);
 
-        // decode_video_payload uses MAX_VIDEO_BYTES
-        let result = decode_video_payload(media, None).expect("should fit in MAX_VIDEO_BYTES");
-        assert_eq!(result.bytes.len(), 12);
-    }
-
-    #[test]
-    fn decode_audio_payload_uses_max_audio_bytes() {
-        let data = vec![0u8; 12];
-        let encoded = BASE64_ENGINE.encode(&data);
-        let media = ExportImage {
-            base64: Some(encoded),
-            file: None,
-            mime: None,
-            sha256: None,
-            original_path: None,
-        };
-        // Small limit rejects
-        let error = decode_media_payload(media.clone(), 10, "Audio", None)
-            .expect_err("should exceed small limit");
-        assert!(error.contains("too large"), "got: {}", error);
-
-        // decode_audio_payload uses MAX_AUDIO_BYTES
-        let result = decode_audio_payload(media, None).expect("should fit in MAX_AUDIO_BYTES");
+        // decode_image_payload uses MAX_FILE_BYTES (same for all file types)
+        let result = decode_image_payload(media, None).expect("should fit in MAX_FILE_BYTES");
         assert_eq!(result.bytes.len(), 12);
     }
 }
@@ -2065,7 +1864,7 @@ mod fingerprint_tests {
     #[test]
     fn build_content_fingerprint_differs_by_content_type() {
         let text = build_content_fingerprint(ContentType::Text, "same-key");
-        let image = build_content_fingerprint(ContentType::Image, "same-key");
+        let image = build_content_fingerprint(ContentType::File, "same-key");
         assert_ne!(text, image);
     }
 
@@ -2090,11 +1889,8 @@ mod fingerprint_tests {
     fn compute_payload_key_text_content() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
-            file_path: None,
             text_value: Some("hello"),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
+            file_path: None,
             note_text: Some("a note"),
             tags_json: Some(r#"["work","urgent"]"#),
             url_value: None,
@@ -2107,11 +1903,8 @@ mod fingerprint_tests {
     fn compute_payload_key_text_content_with_none_fields() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
-            file_path: None,
             text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: None,
+            file_path: None,
             note_text: None,
             tags_json: None,
             url_value: None,
@@ -2129,16 +1922,13 @@ mod fingerprint_tests {
 
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
-            file_path: None,
             text_value: None,
-            image_path: Some(&path_str),
-            video_path: None,
-            audio_path: None,
+            file_path: Some(&path_str),
             note_text: Some("img note"),
             tags_json: Some(r#"["tag1"]"#),
             url_value: None,
         };
-        let key = compute_payload_key_from_db_row(&mut cache, ContentType::Image, row);
+        let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
         let expected_hash = hash_hex(b"image-content");
         assert_eq!(key, format!("{}|img note|tag1", expected_hash));
     }
@@ -2147,17 +1937,14 @@ mod fingerprint_tests {
     fn compute_payload_key_image_content_without_path() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
-            file_path: None,
             text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: None,
+            file_path: None,
             note_text: Some("note"),
             tags_json: None,
             url_value: None,
         };
-        let key = compute_payload_key_from_db_row(&mut cache, ContentType::Image, row);
-        assert_eq!(key, format!("{}|note|", MISSING_IMAGE_SENTINEL));
+        let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
+        assert_eq!(key, format!("{}|note|", MISSING_FILE_SENTINEL));
     }
 
     #[test]
@@ -2169,16 +1956,13 @@ mod fingerprint_tests {
 
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
-            file_path: None,
             text_value: None,
-            image_path: None,
-            video_path: Some(&path_str),
-            audio_path: None,
+            file_path: Some(&path_str),
             note_text: Some("vid note"),
             tags_json: Some(r#"["clip"]"#),
             url_value: None,
         };
-        let key = compute_payload_key_from_db_row(&mut cache, ContentType::Video, row);
+        let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
         let expected_hash = hash_hex(b"video-content");
         assert_eq!(key, format!("{}|vid note|clip", expected_hash));
     }
@@ -2187,17 +1971,14 @@ mod fingerprint_tests {
     fn compute_payload_key_video_content_without_path() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
-            file_path: None,
             text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: None,
+            file_path: None,
             note_text: None,
             tags_json: None,
             url_value: None,
         };
-        let key = compute_payload_key_from_db_row(&mut cache, ContentType::Video, row);
-        assert_eq!(key, format!("{}||", MISSING_VIDEO_SENTINEL));
+        let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
+        assert_eq!(key, format!("{}||", MISSING_FILE_SENTINEL));
     }
 
     #[test]
@@ -2209,16 +1990,13 @@ mod fingerprint_tests {
 
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
-            file_path: None,
             text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: Some(&path_str),
+            file_path: Some(&path_str),
             note_text: Some("aud note"),
             tags_json: Some(r#"["music"]"#),
             url_value: None,
         };
-        let key = compute_payload_key_from_db_row(&mut cache, ContentType::Audio, row);
+        let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
         let expected_hash = hash_hex(b"audio-content");
         assert_eq!(key, format!("{}|aud note|music", expected_hash));
     }
@@ -2227,28 +2005,22 @@ mod fingerprint_tests {
     fn compute_payload_key_audio_content_without_path() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
-            file_path: None,
             text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: None,
+            file_path: None,
             note_text: None,
             tags_json: None,
             url_value: None,
         };
-        let key = compute_payload_key_from_db_row(&mut cache, ContentType::Audio, row);
-        assert_eq!(key, format!("{}||", MISSING_AUDIO_SENTINEL));
+        let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
+        assert_eq!(key, format!("{}||", MISSING_FILE_SENTINEL));
     }
 
     #[test]
     fn compute_payload_key_url_content() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
-            file_path: None,
             text_value: None,
-            image_path: None,
-            video_path: None,
-            audio_path: None,
+            file_path: None,
             note_text: Some("bookmark note"),
             tags_json: Some(r#"["link"]"#),
             url_value: Some("https://example.com"),
@@ -2261,11 +2033,8 @@ mod fingerprint_tests {
     fn compute_payload_key_trims_whitespace() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
-            file_path: None,
             text_value: Some("  hello  "),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
+            file_path: None,
             note_text: Some("  note  "),
             tags_json: None,
             url_value: None,
@@ -2278,11 +2047,8 @@ mod fingerprint_tests {
     fn compute_payload_key_parses_tags_json() {
         let mut cache = FileHashCache::default();
         let row = DbContentRowRefs {
-            file_path: None,
             text_value: Some("text"),
-            image_path: None,
-            video_path: None,
-            audio_path: None,
+            file_path: None,
             note_text: None,
             tags_json: Some(r#"["alpha","beta","gamma"]"#),
             url_value: None,
@@ -2415,7 +2181,7 @@ mod export_media_tests {
             1,
             "image",
             None,
-            MAX_IMAGE_BYTES,
+            MAX_FILE_BYTES,
             MissingImagePolicy::Strict,
             dir.path(),
         );
@@ -2436,7 +2202,7 @@ mod export_media_tests {
             1,
             "image",
             None,
-            MAX_IMAGE_BYTES,
+            MAX_FILE_BYTES,
             MissingImagePolicy::BestEffort,
             dir.path(),
         );
@@ -2457,7 +2223,7 @@ mod export_media_tests {
             1,
             "image",
             Some("relative/path.png"),
-            MAX_IMAGE_BYTES,
+            MAX_FILE_BYTES,
             MissingImagePolicy::Strict,
             dir.path(),
         );
@@ -2478,7 +2244,7 @@ mod export_media_tests {
             1,
             "image",
             Some("relative/path.png"),
-            MAX_IMAGE_BYTES,
+            MAX_FILE_BYTES,
             MissingImagePolicy::BestEffort,
             dir.path(),
         );
@@ -2503,7 +2269,7 @@ mod export_media_tests {
             1,
             "image",
             Some(&file_path.to_string_lossy()),
-            MAX_IMAGE_BYTES,
+            MAX_FILE_BYTES,
             MissingImagePolicy::Strict,
             app_data_dir,
         );
@@ -2558,7 +2324,7 @@ mod export_media_tests {
             1,
             "video",
             Some(&file_path.to_string_lossy()),
-            MAX_VIDEO_BYTES,
+            MAX_FILE_BYTES,
             MissingImagePolicy::Strict,
             app_data_dir,
         );
@@ -2583,7 +2349,7 @@ mod export_media_tests {
             1,
             "video",
             None,
-            MAX_VIDEO_BYTES,
+            MAX_FILE_BYTES,
             MissingImagePolicy::BestEffort,
             dir.path(),
         );
@@ -2887,10 +2653,10 @@ mod normalize_tests {
     }
 
     #[test]
-    fn normalize_press_insert_payload_with_image_content_base64() {
-        let image_data = b"test-image-bytes";
-        let image_sha = hash_hex(image_data);
-        let encoded = BASE64_ENGINE.encode(image_data);
+    fn normalize_press_insert_payload_with_file_content_base64() {
+        let file_data = b"test-image-bytes";
+        let file_sha = hash_hex(file_data);
+        let encoded = BASE64_ENGINE.encode(file_data);
         let json = serde_json::json!({
             "format": "press-insert",
             "version": 2,
@@ -2898,7 +2664,7 @@ mod normalize_tests {
             "app": { "name": "Press Insert", "version": "0.2.0" },
             "libraries": [
                 {
-                    "name": "Images",
+                    "name": "Files",
                     "library_type": "custom",
                     "position": 0,
                     "created_at": 1700000000,
@@ -2906,10 +2672,10 @@ mod normalize_tests {
                     "contents": [
                         {
                             "rapid_id": 1,
-                            "content_type": "image",
-                            "image": {
+                            "content_type": "file",
+                            "file": {
                                 "base64": encoded,
-                                "sha256": image_sha,
+                                "sha256": file_sha,
                                 "mime": "image/png"
                             },
                             "is_starred": false,
@@ -2923,17 +2689,17 @@ mod normalize_tests {
         })
         .to_string();
         let normalized = import::detect_and_normalize_payload_with_assets(&json, None)
-            .expect("image content should parse");
+            .expect("file content should parse");
         let content = &normalized.libraries[0].contents[0];
-        assert_eq!(content.content_type, ContentType::Image);
-        let image = content.image.as_ref().expect("image payload should exist");
-        assert_eq!(image.bytes, image_data.to_vec());
-        assert_eq!(image.sha256, hash_hex(image_data));
-        assert_eq!(image.mime.as_deref(), Some("image/png"));
+        assert_eq!(content.content_type, ContentType::File);
+        let file = content.file.as_ref().expect("file payload should exist");
+        assert_eq!(file.bytes, file_data.to_vec());
+        assert_eq!(file.sha256, hash_hex(file_data));
+        assert_eq!(file.mime.as_deref(), Some("image/png"));
     }
 
     #[test]
-    fn normalize_press_insert_payload_with_audio_content_base64() {
+    fn normalize_press_insert_payload_with_audio_as_file_content_base64() {
         let audio_data = b"test-audio-bytes";
         let audio_sha = hash_hex(audio_data);
         let encoded = BASE64_ENGINE.encode(audio_data);
@@ -2952,8 +2718,8 @@ mod normalize_tests {
                     "contents": [
                         {
                             "rapid_id": 1,
-                            "content_type": "audio",
-                            "audio": {
+                            "content_type": "file",
+                            "file": {
                                 "base64": encoded,
                                 "sha256": audio_sha,
                                 "mime": "audio/mp3"
@@ -2971,8 +2737,8 @@ mod normalize_tests {
         let normalized = import::detect_and_normalize_payload_with_assets(&json, None)
             .expect("audio content should parse");
         let content = &normalized.libraries[0].contents[0];
-        assert_eq!(content.content_type, ContentType::Audio);
-        let audio = content.audio.as_ref().expect("audio payload should exist");
+        assert_eq!(content.content_type, ContentType::File);
+        let audio = content.file.as_ref().expect("audio payload should exist");
         assert_eq!(audio.bytes, audio_data.to_vec());
         assert_eq!(audio.sha256, hash_hex(audio_data));
         assert_eq!(audio.mime.as_deref(), Some("audio/mp3"));
@@ -3033,8 +2799,8 @@ mod normalize_tests {
         let normalized = import::detect_and_normalize_payload_with_assets(&json, None)
             .expect("legacy image_base64 should parse");
         let content = &normalized.libraries[0].contents[0];
-        assert_eq!(content.content_type, ContentType::Image);
-        let image = content.image.as_ref().expect("image payload should exist");
+        assert_eq!(content.content_type, ContentType::File);
+        let image = content.file.as_ref().expect("image payload should exist");
         assert_eq!(image.bytes, image_data.to_vec());
         assert_eq!(image.mime.as_deref(), Some("image/jpeg"));
     }

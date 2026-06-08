@@ -51,7 +51,10 @@ pub(crate) fn start_platform_monitoring(
             // Check for GIF before arboard (which decodes images)
             let mut observed_change = false;
             if let Some(gif_data) = check_for_gif() {
-                let content = ClipboardContent::AnimatedGif(gif_data);
+                let content = ClipboardContent::BinaryFile {
+                    data: gif_data,
+                    extension: "gif".to_string(),
+                };
                 let content_hash = content.hash_content();
                 observed_change =
                     super::core::ClipboardManager::save_if_content_changed(&last_hash, content_hash, || {
@@ -168,12 +171,18 @@ fn read_windows_png_clipboard_content() -> Option<ClipboardContent> {
     }
 
     if bytes.starts_with(PNG_MAGIC) {
-        return Some(ClipboardContent::Image(bytes));
+        return Some(ClipboardContent::BinaryFile {
+            data: bytes,
+            extension: "png".to_string(),
+        });
     }
 
     let image = ::image::load_from_memory(&bytes).ok()?;
     let png_bytes = image::dynamic_image_to_png_bytes(&image).ok()?;
-    Some(ClipboardContent::Image(png_bytes))
+    Some(ClipboardContent::BinaryFile {
+        data: png_bytes,
+        extension: "png".to_string(),
+    })
 }
 
 /// Read WebP image data from the Windows clipboard and convert to PNG.
@@ -204,7 +213,10 @@ fn read_windows_webp_clipboard_content() -> Option<ClipboardContent> {
             .or_else(|_| ::image::load_from_memory(&bytes))
             .ok()?;
         let png_bytes = image::dynamic_image_to_png_bytes(&image).ok()?;
-        return Some(ClipboardContent::Image(png_bytes));
+        return Some(ClipboardContent::BinaryFile {
+            data: png_bytes,
+            extension: "png".to_string(),
+        });
     }
 
     None
@@ -233,7 +245,10 @@ fn read_windows_dib_clipboard_content() -> Option<ClipboardContent> {
     let image =
         ::image::load_from_memory_with_format(&bmp_bytes, ::image::ImageFormat::Bmp).ok()?;
     let png_bytes = image::dynamic_image_to_png_bytes(&image).ok()?;
-    Some(ClipboardContent::Image(png_bytes))
+    Some(ClipboardContent::BinaryFile {
+        data: png_bytes,
+        extension: "png".to_string(),
+    })
 }
 
 /// Read bitmap data from the Windows clipboard and convert to PNG.
@@ -252,7 +267,10 @@ fn read_windows_bitmap_clipboard_content() -> Option<ClipboardContent> {
     let image =
         ::image::load_from_memory_with_format(&bmp_bytes, ::image::ImageFormat::Bmp).ok()?;
     let png_bytes = image::dynamic_image_to_png_bytes(&image).ok()?;
-    Some(ClipboardContent::Image(png_bytes))
+    Some(ClipboardContent::BinaryFile {
+        data: png_bytes,
+        extension: "png".to_string(),
+    })
 }
 
 /// Wrap DIB (Device-Independent Bitmap) bytes with a BMP file header.
@@ -329,66 +347,48 @@ pub(crate) fn read_windows_hdrop_file_content() -> Option<ClipboardContent> {
         }
 
         let path = Path::new(file);
+        let ext = file_utils::get_extension_lowercase(path).unwrap_or_default();
 
-        if is_supported_image_file(path) {
-            if let Some(bytes) = content::try_read_file(path) {
-                let extension = file_utils::get_extension_lowercase(path).unwrap_or_default();
+        if !file_utils::is_known_media_extension(Some(&ext)) {
+            continue;
+        }
 
-                if extension == "gif" && has_gif_signature(&bytes) {
-                    return Some(ClipboardContent::AnimatedGif(bytes));
-                }
+        if let Some(bytes) = content::try_read_file(path) {
+            // Animated GIF: preserve raw bytes
+            if ext == "gif" && has_gif_signature(&bytes) {
+                return Some(ClipboardContent::BinaryFile {
+                    data: bytes,
+                    extension: "gif".to_string(),
+                });
+            }
 
+            // Image files: try to convert to PNG
+            if matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp" | "bmp" | "tif" | "tiff") {
                 if bytes.starts_with(PNG_MAGIC) {
-                    return Some(ClipboardContent::Image(bytes));
+                    return Some(ClipboardContent::BinaryFile {
+                        data: bytes,
+                        extension: "png".to_string(),
+                    });
                 }
 
                 if let Ok(image_data) = ::image::load_from_memory(&bytes) {
                     if let Ok(png_bytes) = image::dynamic_image_to_png_bytes(&image_data) {
-                        return Some(ClipboardContent::Image(png_bytes));
+                        return Some(ClipboardContent::BinaryFile {
+                            data: png_bytes,
+                            extension: "png".to_string(),
+                        });
                     }
                 }
+                continue;
             }
-        }
 
-        if is_supported_video_file(path) {
-            if let Some(bytes) = content::try_read_file(path) {
-                return Some(ClipboardContent::VideoFile {
-                    data: bytes,
-                    extension: file_utils::normalize_video_extension_from_path(path),
-                });
-            }
-        }
-
-        if is_supported_audio_file(path) {
-            if let Some(bytes) = content::try_read_file(path) {
-                return Some(ClipboardContent::AudioFile {
-                    data: bytes,
-                    extension: file_utils::normalize_audio_extension_from_path(path),
-                });
-            }
+            // Video and audio files: use original extension
+            return Some(ClipboardContent::BinaryFile {
+                data: bytes,
+                extension: ext,
+            });
         }
     }
 
     None
-}
-
-/// Check if the given path has a supported image file extension.
-pub(crate) fn is_supported_image_file(path: &std::path::Path) -> bool {
-    file_utils::is_supported_image_extension(
-        file_utils::get_extension_lowercase(path).as_deref(),
-    )
-}
-
-/// Check if the given path has a supported video file extension.
-pub(crate) fn is_supported_video_file(path: &std::path::Path) -> bool {
-    file_utils::is_supported_video_extension(
-        file_utils::get_extension_lowercase(path).as_deref(),
-    )
-}
-
-/// Check if the given path has a supported audio file extension.
-pub(crate) fn is_supported_audio_file(path: &std::path::Path) -> bool {
-    file_utils::is_supported_audio_extension(
-        file_utils::get_extension_lowercase(path).as_deref(),
-    )
 }

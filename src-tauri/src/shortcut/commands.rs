@@ -457,7 +457,6 @@ pub async fn copy_and_paste_content(
         };
     let clipboard_strategy = match clipboard_mode {
         ClipboardWriteMode::Text => "text clipboard",
-        ClipboardWriteMode::ImageData => "image clipboard",
         ClipboardWriteMode::FileList => "file-list clipboard",
     };
     tracing::debug!(
@@ -531,7 +530,6 @@ pub async fn copy_and_paste_content(
     let paste_hotkey_label = paste_hotkey_mode.effective_paste_label();
     let payload_label = match clipboard_mode {
         ClipboardWriteMode::Text => "text clipboard",
-        ClipboardWriteMode::ImageData => "image clipboard",
         ClipboardWriteMode::FileList => "file-list clipboard",
     };
     tracing::debug!(

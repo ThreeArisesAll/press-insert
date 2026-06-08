@@ -28,7 +28,10 @@ describe("tauri API content edge cases", () => {
     });
 
     it("fetches contents for multiple libraries in a single backend round trip", async () => {
-      const contents = [createTestContent({ id: asContentId(1), library_id: asLibraryId(10) }), createTestContent({ id: asContentId(2), library_id: asLibraryId(20) })];
+      const contents = [
+        createTestContent({ id: asContentId(1), library_id: asLibraryId(10) }),
+        createTestContent({ id: asContentId(2), library_id: asLibraryId(20) }),
+      ];
       mockInvoke.mockResolvedValueOnce(contents);
 
       // @ts-expect-error strictNullChecks — branded type mismatch in test
@@ -96,9 +99,7 @@ describe("tauri API content edge cases", () => {
           library_id: asLibraryId(1),
           content_type: "text",
           text_value: "Hello",
-          image_path: null,
-          video_path: null,
-          audio_path: null,
+          file_path: null,
           note_text: null,
           url_value: null,
           thumbnail_path: null,
@@ -111,37 +112,39 @@ describe("tauri API content edge cases", () => {
     it("creates image content with note text", async () => {
       const content = createTestContent({
         id: asContentId(2),
-        content_type: "image",
-        image_path: "/img.png",
+        content_type: "file",
+        file_path: "/img.png",
         note_text: "Screenshot",
       });
       mockInvoke.mockResolvedValueOnce(content);
 
       // @ts-expect-error strictNullChecks — branded type mismatch in test
-      const result = await createContent(1, "image", null, "/img.png", "Screenshot");
+      const result = await createContent(1, "file", null, "/img.png", "Screenshot");
 
-      expect(result.content_type).toBe("image");
-      expect(result.image_path).toBe("/img.png");
+      expect(result.content_type).toBe("file");
+      expect(result.file_path).toBe("/img.png");
       expect(result.note_text).toBe("Screenshot");
     });
 
     it("creates video content with video path", async () => {
-      const content = createTestContent({ id: asContentId(3), content_type: "video", video_path: "/vid.mp4" });
+      const content = createTestContent({ id: asContentId(3), content_type: "file", file_path: "/vid.mp4" });
       mockInvoke.mockResolvedValueOnce(content);
 
       // @ts-expect-error strictNullChecks — branded type mismatch in test
-      const result = await createContent(1, "video", null, null, null, "/vid.mp4");
+      const result = await createContent(1, "file", null, null, null, "/vid.mp4");
 
-      expect(result.content_type).toBe("video");
+      expect(result.content_type).toBe("file");
     });
 
     it("creates audio content with audio path", async () => {
-      mockInvoke.mockResolvedValueOnce(createTestContent({ id: asContentId(4), content_type: "audio", audio_path: "/aud.mp3" }));
+      mockInvoke.mockResolvedValueOnce(
+        createTestContent({ id: asContentId(4), content_type: "file", file_path: "/aud.mp3" }),
+      );
 
       // @ts-expect-error strictNullChecks — branded type mismatch in test
-      const result = await createContent(1, "audio", null, null, null, null, "/aud.mp3");
+      const result = await createContent(1, "file", null, null, null, null, "/aud.mp3");
 
-      expect(result.content_type).toBe("audio");
+      expect(result.content_type).toBe("file");
     });
 
     it("creates content without optional note text (default null)", async () => {
@@ -173,27 +176,15 @@ describe("tauri API content edge cases", () => {
       });
       mockInvoke.mockResolvedValueOnce(content);
 
-      const result = await createContent(
-        // @ts-expect-error strictNullChecks — branded type mismatch in test
-        1,
-        "url",
-        null,
-        null,
-        "Example URL",
-        null,
-        null,
-        "https://example.com",
-        "/thumb.png",
-      );
+      // @ts-expect-error strictNullChecks — branded type mismatch in test
+      const result = await createContent(1, "url", null, null, "Example URL", "https://example.com", "/thumb.png");
 
       expect(mockInvoke).toHaveBeenCalledWith("create_content", {
         input: {
           library_id: asLibraryId(1),
           content_type: "url",
           text_value: null,
-          image_path: null,
-          video_path: null,
-          audio_path: null,
+          file_path: null,
           note_text: "Example URL",
           url_value: "https://example.com",
           thumbnail_path: "/thumb.png",
@@ -209,7 +200,7 @@ describe("tauri API content edge cases", () => {
       mockInvoke.mockResolvedValueOnce(content);
 
       // @ts-expect-error strictNullChecks — branded type mismatch in test
-      const result = await createContent(1, "url", null, null, null, null, null, "https://test.com", null);
+      const result = await createContent(1, "url", null, null, null, "https://test.com", null);
 
       expect(mockInvoke).toHaveBeenCalledWith(
         "create_content",
@@ -240,8 +231,12 @@ describe("tauri API content edge cases", () => {
       expect(mockInvoke).toHaveBeenCalledTimes(4);
       expect(mockInvoke).toHaveBeenNthCalledWith(1, "get_content", { id: asContentId(1) });
       expect(mockInvoke).toHaveBeenNthCalledWith(2, "update_content", expect.anything());
-      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_content_starred", { input: { id: asContentId(1), is_starred: true } });
-      expect(mockInvoke).toHaveBeenNthCalledWith(4, "update_content_position", { input: { id: asContentId(1), position: 5 } });
+      expect(mockInvoke).toHaveBeenNthCalledWith(3, "update_content_starred", {
+        input: { id: asContentId(1), is_starred: true },
+      });
+      expect(mockInvoke).toHaveBeenNthCalledWith(4, "update_content_position", {
+        input: { id: asContentId(1), position: 5 },
+      });
       expect(result.position).toBe(5);
       expect(result.text_value).toBe("New");
       expect(result.is_starred).toBe(true);
@@ -257,7 +252,9 @@ describe("tauri API content edge cases", () => {
       // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await updateContent(1, { position: 0 });
 
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", { input: { id: asContentId(1), position: 0 } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", {
+        input: { id: asContentId(1), position: 0 },
+      });
       expect(result.position).toBe(0);
     });
 
@@ -270,7 +267,9 @@ describe("tauri API content edge cases", () => {
 
       expect(mockInvoke).toHaveBeenCalledTimes(2);
       expect(mockInvoke).toHaveBeenCalledWith("get_content", { id: asContentId(1) });
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", { input: { id: asContentId(1), position: 1 } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_content_position", {
+        input: { id: asContentId(1), position: 1 },
+      });
     });
 
     it("does not mutate original position when only star changes", async () => {
@@ -311,9 +310,7 @@ describe("tauri API content edge cases", () => {
         input: {
           id: asContentId(1),
           text_value: original.text_value,
-          image_path: original.image_path,
-          video_path: original.video_path,
-          audio_path: original.audio_path,
+          file_path: original.file_path,
           note_text: original.note_text,
           url_value: "https://new.com",
           thumbnail_path: original.thumbnail_path,
@@ -346,7 +343,11 @@ describe("tauri API content edge cases", () => {
     });
 
     it("clears url_value by setting to null (preserves old value due to ?? operator)", async () => {
-      const original = createTestContent({ id: asContentId(1), content_type: "url", url_value: "https://to-clear.com" });
+      const original = createTestContent({
+        id: asContentId(1),
+        content_type: "url",
+        url_value: "https://to-clear.com",
+      });
       const updated = { ...original, updated_at: original.updated_at + 1 };
 
       mockInvoke.mockResolvedValueOnce(original).mockResolvedValueOnce(updated);
@@ -372,7 +373,9 @@ describe("tauri API content edge cases", () => {
       // @ts-expect-error strictNullChecks — branded type mismatch in test
       const result = await setContentTags(1, ["important", "work"]);
 
-      expect(mockInvoke).toHaveBeenCalledWith("set_content_tags", { input: { id: asContentId(1), tags: ["important", "work"] } });
+      expect(mockInvoke).toHaveBeenCalledWith("set_content_tags", {
+        input: { id: asContentId(1), tags: ["important", "work"] },
+      });
       expect(result.content.tags).toEqual(["important", "work"]);
       expect(result.truncated_tags).toEqual([]);
     });
@@ -424,14 +427,18 @@ describe("tauri API content edge cases", () => {
       // @ts-expect-error strictNullChecks — branded type mismatch in test
       await updateContentsPositions(5, []);
 
-      expect(mockInvoke).toHaveBeenCalledWith("update_contents_positions", { input: { library_id: asLibraryId(5), positions: [] } });
+      expect(mockInvoke).toHaveBeenCalledWith("update_contents_positions", {
+        input: { library_id: asLibraryId(5), positions: [] },
+      });
     });
 
     it("throws when batch update fails", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("Batch update failed"));
 
       // @ts-expect-error strictNullChecks — branded type mismatch in test
-      await expect(updateContentsPositions(1, [{ id: asContentId(1), position: 0 }])).rejects.toThrow("Batch update failed");
+      await expect(updateContentsPositions(1, [{ id: asContentId(1), position: 0 }])).rejects.toThrow(
+        "Batch update failed",
+      );
     });
   });
 });

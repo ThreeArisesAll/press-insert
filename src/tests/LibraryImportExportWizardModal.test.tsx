@@ -80,13 +80,8 @@ describe("LibraryImportExportWizardModal", () => {
     expect(await screen.findByText("Export completed successfully.")).toBeInTheDocument();
     expect(screen.getByText("Libraries: 1")).toBeInTheDocument();
     expect(screen.getByText("Items: 2")).toBeInTheDocument();
-    expect(screen.getByText("Images: 0")).toBeInTheDocument();
-    expect(screen.getByText("Videos: 0")).toBeInTheDocument();
-    expect(screen.getByText("Audio: 0")).toBeInTheDocument();
-    // Note images stats merged into images count
-    expect(screen.getByText("Skipped images: 0")).toBeInTheDocument();
-    expect(screen.getByText("Skipped videos: 0")).toBeInTheDocument();
-    expect(screen.getByText("Skipped audio: 0")).toBeInTheDocument();
+    expect(screen.getByText("Files: 0")).toBeInTheDocument();
+    expect(screen.getByText("Skipped files: 0")).toBeInTheDocument();
     // Skipped note images stats merged into skipped images count
     expect(screen.getByText("File: C:\\exports\\export.zip")).toBeInTheDocument();
   });
