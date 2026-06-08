@@ -365,9 +365,9 @@ describe("ModalManager", () => {
     });
   });
 
-  it("calls useDesktopSettings internally", () => {
+  it("does not call useDesktopSettings (SettingsCenterModal reads it directly)", () => {
     render(<ModalManager {...defaultProps} />);
-    expect(mockUseDesktopSettings).toHaveBeenCalledTimes(1);
+    expect(mockUseDesktopSettings).toHaveBeenCalledTimes(0);
   });
 
   it("calls useLibraryRefresh internally", () => {
