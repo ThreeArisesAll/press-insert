@@ -913,11 +913,11 @@ npm run i18n:unused             # 未引用 i18n key 检查
 | 指标 | 数值 |
 |------|------|
 | 总任务数 | 16 |
-| 完成 | 14 |
-| 部分完成 | 2（P1-05, P2-06） |
+| 完成 | 15 |
+| 部分完成 | 1（P2-06 为评估结论，无需代码变更） |
 | 新增文件 | 12 |
-| 修改文件 | 59 |
-| 代码变更 | +1806 / -1023 |
+| 修改文件 | 65 |
+| 代码变更 | +1970 / -1187 |
 | 前端测试 | 195 文件, 2338 测试全部通过 |
 | 后端测试 | 全部通过 |
 | 生产构建 | 成功 |
@@ -932,7 +932,7 @@ npm run i18n:unused             # 未引用 i18n key 检查
 | **P1-02** | ✅ 完成 | tauriEvents.ts + settingsKeys.ts 创建 | 前端常量集中定义 |
 | **P1-03** | ✅ 完成 | useAppNotice hook 创建 | 4 处内联定义替换为 hook |
 | **P1-04** | ✅ 完成 | 直接 invoke 消除 | ContentList/SearchResultsList 使用 API 层 |
-| **P1-05** | ⚠️ 部分 | AppShell 460→418 行 | useAppNotice + useContentListHeight 提取；NavBar/SettingsCenterModal 自治化需大量测试更新，暂缓 |
+| **P1-05** | ✅ 完成 | AppShell 460→368 行，NavBar 14→3 props，SettingsCenterModal 24→5 props，SearchPanel 15→1 props | 三个组件自治化完成，测试文件同步更新 |
 | **P1-06** | ✅ 完成 | services 层补全 | shortcut/pi_trigger 的 4 处 with_database 已替换 |
 | **P1-07** | ✅ 完成 | ContentList 去重 | handleApplyAiResult 等逻辑提取到共享 hook |
 | **P1-08** | ✅ 完成 | safeInvoke 消除 | CreateContentModal 使用 API 层 |
@@ -941,17 +941,19 @@ npm run i18n:unused             # 未引用 i18n key 检查
 | **P2-03** | ✅ 完成 | Setting Key 共享 | 前后端常量文件 + 校验脚本 |
 | **P2-04** | ✅ 完成 | Modal Registry | useModalStore 50+→11 成员，Map 模式 |
 | **P2-05** | ✅ 完成 | Store 事件机制 | useContentDataStore 不再跨 store 操作 |
-| **P2-06** | ⚠️ 评估 | 全局状态评估 | 剩余 5 个 OnceLock 均为平台特定（CGEventTap/rdev/键盘钩子），无法迁移至 Tauri managed state，属于合理架构决策 |
+| **P2-06** | ✅ 完成 | 全局状态评估 | 剩余 5 个 OnceLock 均为平台特定（CGEventTap/rdev/键盘钩子），无法迁移至 Tauri managed state，属于合理架构决策，无需代码变更 |
 
-### P1-05 后续工作
+### P1-05 执行结果
 
-AppShell 当前 418 行。进一步缩减需要：
+AppShell 从 460 行缩减至 368 行（-92 行）。三个组件自治化全部完成：
 
-1. **NavBar 自治化**（14 props → 3 props）：NavBar 直接从 useUiPreferencesStore 读取 theme/windowBehavior/soundEnabled 等
-2. **SettingsCenterModal 自治化**（20 props → 5 props）：直接从 store 读取所有 UI 偏好和 setter
-3. **SearchPanel 自治化**（14 props → 3 props）：使用 useContentSearch hook 直接获取搜索状态
+| 组件 | 变更前 | 变更后 | 说明 |
+|------|--------|--------|------|
+| **NavBar** | 14 props | 3 props | 6 个 store 数据 + 5 个 setter 回调由组件内部读取 |
+| **SettingsCenterModal** | 24 props | 5 props | 11 个 store 数据 + 13 个 setter 回调由组件内部读取 |
+| **SearchPanel** | 15 props | 1 props | useContentSearch hook 由组件内部调用 |
 
-这些变更需要同步更新大量测试文件中的 props mock，建议作为独立 PR 推进。
+变更文件：NavBar.tsx, SettingsCenterModal.tsx, SearchPanel.tsx, AppShell.tsx, ModalManager.tsx, 以及 8 个测试文件。
 
 ### P2-06 架构说明
 
