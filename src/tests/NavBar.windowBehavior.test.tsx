@@ -1,53 +1,66 @@
 import { fireEvent, render, screen } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NavBar, type NavBarProps } from "../components/NavBar";
+import { NavBar } from "../components/NavBar";
 
-function createNavBarProps(overrides: Partial<NavBarProps> = {}): NavBarProps {
+const mockSetWindowBehavior = vi.fn();
+let currentWindowBehavior = "normal";
+
+vi.mock("../store", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../store")>();
   return {
-    theme: "light",
-    windowBehavior: "normal",
-    autoAppendComboSpace: true,
-    contentItemTooltipEnabled: true,
-    soundEnabled: true,
-    isPro: false,
-    onThemeChange: vi.fn(),
-    onWindowBehaviorChange: vi.fn(),
-    onToggleAutoAppendComboSpace: vi.fn(),
-    onToggleContentItemTooltip: vi.fn(),
-    onToggleSoundEnabled: vi.fn(),
-    onUserGuideClick: vi.fn(),
-    onLicenseClick: vi.fn(),
-    onOpenSettings: vi.fn(),
-    ...overrides,
+    ...actual,
+    useTheme: () => "light",
+    useWindowBehavior: () => currentWindowBehavior,
+    useAutoAppendComboSpace: () => true,
+    useContentItemTooltipEnabled: () => true,
+    useSoundEnabled: () => true,
+    useIsPro: () => false,
+    useUIActions: () => ({
+      setTheme: vi.fn(),
+      setWindowBehavior: mockSetWindowBehavior,
+      setAutoAppendComboSpace: vi.fn(),
+      setContentItemTooltipEnabled: vi.fn(),
+      setSoundEnabled: vi.fn(),
+    }),
   };
-}
+});
 
 describe("NavBar window behavior — non-macOS", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("cycles normal → minimize", () => {
-    const onWindowBehaviorChange = vi.fn();
-    render(<NavBar {...createNavBarProps({ windowBehavior: "normal", onWindowBehaviorChange })} />);
+    currentWindowBehavior = "normal";
+    render(
+      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
-    expect(onWindowBehaviorChange).toHaveBeenCalledWith("minimize");
+    expect(mockSetWindowBehavior).toHaveBeenCalledWith("minimize");
   });
 
   it("cycles minimize → always-on-top", () => {
-    const onWindowBehaviorChange = vi.fn();
-    render(<NavBar {...createNavBarProps({ windowBehavior: "minimize", onWindowBehaviorChange })} />);
+    currentWindowBehavior = "minimize";
+    render(
+      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
-    expect(onWindowBehaviorChange).toHaveBeenCalledWith("always-on-top");
+    expect(mockSetWindowBehavior).toHaveBeenCalledWith("always-on-top");
   });
 
   it("cycles always-on-top → normal", () => {
-    const onWindowBehaviorChange = vi.fn();
-    render(<NavBar {...createNavBarProps({ windowBehavior: "always-on-top", onWindowBehaviorChange })} />);
+    currentWindowBehavior = "always-on-top";
+    render(
+      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
-    expect(onWindowBehaviorChange).toHaveBeenCalledWith("normal");
+    expect(mockSetWindowBehavior).toHaveBeenCalledWith("normal");
   });
 });
 
@@ -56,6 +69,7 @@ describe("NavBar window behavior — macOS", () => {
 
   beforeEach(() => {
     vi.stubGlobal("navigator", { ...originalNavigator, platform: "MacIntel" });
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
@@ -63,30 +77,36 @@ describe("NavBar window behavior — macOS", () => {
   });
 
   it("cycles normal → always-on-top (only two modes)", () => {
-    const onWindowBehaviorChange = vi.fn();
-    render(<NavBar {...createNavBarProps({ windowBehavior: "normal", onWindowBehaviorChange })} />);
+    currentWindowBehavior = "normal";
+    render(
+      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
-    expect(onWindowBehaviorChange).toHaveBeenCalledWith("always-on-top");
+    expect(mockSetWindowBehavior).toHaveBeenCalledWith("always-on-top");
   });
 
   it("cycles always-on-top → normal", () => {
-    const onWindowBehaviorChange = vi.fn();
-    render(<NavBar {...createNavBarProps({ windowBehavior: "always-on-top", onWindowBehaviorChange })} />);
+    currentWindowBehavior = "always-on-top";
+    render(
+      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
-    expect(onWindowBehaviorChange).toHaveBeenCalledWith("normal");
+    expect(mockSetWindowBehavior).toHaveBeenCalledWith("normal");
   });
 
   it('resolves "minimize" to "normal" when toggling on macOS', () => {
-    const onWindowBehaviorChange = vi.fn();
-    render(<NavBar {...createNavBarProps({ windowBehavior: "minimize", onWindowBehaviorChange })} />);
+    currentWindowBehavior = "minimize";
+    render(
+      <NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
     // "minimize" is not in the two-element array; nextIndex falls back to 0 = "normal"
-    expect(onWindowBehaviorChange).toHaveBeenCalledWith("normal");
+    expect(mockSetWindowBehavior).toHaveBeenCalledWith("normal");
   });
 });

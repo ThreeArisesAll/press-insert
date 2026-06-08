@@ -1,31 +1,49 @@
 import { fireEvent, render, screen } from "./testUtils";
-import { describe, expect, it, vi } from "vitest";
-import { NavBar, type NavBarProps } from "../components/NavBar";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NavBar } from "../components/NavBar";
 
-function createNavBarProps(overrides: Partial<NavBarProps> = {}): NavBarProps {
+const mockSetTheme = vi.fn();
+const mockSetWindowBehavior = vi.fn();
+const mockSetAutoAppendComboSpace = vi.fn();
+const mockSetContentItemTooltipEnabled = vi.fn();
+const mockSetSoundEnabled = vi.fn();
+
+let currentTheme = "light";
+let currentWindowBehavior = "normal";
+let currentAutoAppendComboSpace = true;
+let currentContentItemTooltipEnabled = true;
+let currentSoundEnabled = true;
+
+vi.mock("../store", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../store")>();
   return {
-    theme: "light",
-    windowBehavior: "normal",
-    autoAppendComboSpace: true,
-    contentItemTooltipEnabled: true,
-    soundEnabled: true,
-    isPro: false,
-    onThemeChange: vi.fn(),
-    onWindowBehaviorChange: vi.fn(),
-    onToggleAutoAppendComboSpace: vi.fn(),
-    onToggleContentItemTooltip: vi.fn(),
-    onToggleSoundEnabled: vi.fn(),
-    onUserGuideClick: vi.fn(),
-    onLicenseClick: vi.fn(),
-    onOpenSettings: vi.fn(),
-    ...overrides,
+    ...actual,
+    useTheme: () => currentTheme,
+    useWindowBehavior: () => currentWindowBehavior,
+    useAutoAppendComboSpace: () => currentAutoAppendComboSpace,
+    useContentItemTooltipEnabled: () => currentContentItemTooltipEnabled,
+    useSoundEnabled: () => currentSoundEnabled,
+    useIsPro: () => false,
+    useUIActions: () => ({
+      setTheme: mockSetTheme,
+      setWindowBehavior: mockSetWindowBehavior,
+      setAutoAppendComboSpace: mockSetAutoAppendComboSpace,
+      setContentItemTooltipEnabled: mockSetContentItemTooltipEnabled,
+      setSoundEnabled: mockSetSoundEnabled,
+    }),
   };
-}
+});
 
 describe("NavBar quick actions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("triggers all quick action callbacks", () => {
-    const props = createNavBarProps();
-    render(<NavBar {...props} />);
+    const onUserGuideClick = vi.fn();
+    const onLicenseClick = vi.fn();
+    const onOpenSettings = vi.fn();
+    render(<NavBar onUserGuideClick={onUserGuideClick} onLicenseClick={onLicenseClick} onOpenSettings={onOpenSettings} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Auto-Space" }));
     fireEvent.click(screen.getByRole("button", { name: "Toggle Content Preview" }));
@@ -34,26 +52,26 @@ describe("NavBar quick actions", () => {
     fireEvent.click(screen.getByRole("button", { name: "License Status" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
 
-    expect(props.onToggleAutoAppendComboSpace).toHaveBeenCalledTimes(1);
-    expect(props.onToggleContentItemTooltip).toHaveBeenCalledTimes(1);
-    expect(props.onWindowBehaviorChange).toHaveBeenCalledWith("minimize");
-    expect(props.onUserGuideClick).toHaveBeenCalledTimes(1);
-    expect(props.onLicenseClick).toHaveBeenCalledTimes(1);
-    expect(props.onOpenSettings).toHaveBeenCalledTimes(1);
+    expect(mockSetAutoAppendComboSpace).toHaveBeenCalledTimes(1);
+    expect(mockSetContentItemTooltipEnabled).toHaveBeenCalledTimes(1);
+    expect(mockSetWindowBehavior).toHaveBeenCalledWith("minimize");
+    expect(onUserGuideClick).toHaveBeenCalledTimes(1);
+    expect(onLicenseClick).toHaveBeenCalledTimes(1);
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
   });
 
   it("cycles theme via theme quick button", () => {
-    const onThemeChange = vi.fn();
-    render(<NavBar {...createNavBarProps({ theme: "light", onThemeChange })} />);
+    currentTheme = "light";
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Theme" }));
 
-    expect(onThemeChange).toHaveBeenCalledWith("dark");
-    expect(onThemeChange).toHaveBeenCalledTimes(1);
+    expect(mockSetTheme).toHaveBeenCalledWith("dark");
+    expect(mockSetTheme).toHaveBeenCalledTimes(1);
   });
 
   it("places window behavior button to the left of theme button", () => {
-    render(<NavBar {...createNavBarProps()} />);
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />);
 
     const labels = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
 
@@ -66,12 +84,12 @@ describe("NavBar quick actions", () => {
   });
 
   it("cycles window behavior from always-on-top back to normal", () => {
-    const onWindowBehaviorChange = vi.fn();
-    render(<NavBar {...createNavBarProps({ windowBehavior: "always-on-top", onWindowBehaviorChange })} />);
+    currentWindowBehavior = "always-on-top";
+    render(<NavBar onUserGuideClick={vi.fn()} onLicenseClick={vi.fn()} onOpenSettings={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle Window Mode" }));
 
-    expect(onWindowBehaviorChange).toHaveBeenCalledWith("normal");
-    expect(onWindowBehaviorChange).toHaveBeenCalledTimes(1);
+    expect(mockSetWindowBehavior).toHaveBeenCalledWith("normal");
+    expect(mockSetWindowBehavior).toHaveBeenCalledTimes(1);
   });
 });

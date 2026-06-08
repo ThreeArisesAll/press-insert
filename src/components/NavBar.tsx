@@ -24,6 +24,15 @@ import { Tooltip } from "./Tooltip";
 import type { ThemeMode, WindowBehavior } from "../types";
 import { useI18n } from "../i18n";
 import { blurAllFocusableElements } from "../utils/domFocus";
+import {
+  useTheme,
+  useWindowBehavior,
+  useAutoAppendComboSpace,
+  useContentItemTooltipEnabled,
+  useSoundEnabled,
+  useIsPro,
+  useUIActions,
+} from "../store";
 const NAV_ICON_BUTTON_CLASS =
   "flex items-center justify-center transition-colors duration-200 perfect-flat hover:text-primary";
 
@@ -47,17 +56,6 @@ const blurAfterClick = (e: React.MouseEvent<HTMLButtonElement>) => {
 };
 
 export interface NavBarProps {
-  theme: ThemeMode;
-  windowBehavior: WindowBehavior;
-  autoAppendComboSpace: boolean;
-  contentItemTooltipEnabled: boolean;
-  soundEnabled: boolean;
-  isPro: boolean;
-  onThemeChange: (theme: ThemeMode) => void;
-  onWindowBehaviorChange: (behavior: WindowBehavior) => void;
-  onToggleAutoAppendComboSpace: () => void;
-  onToggleContentItemTooltip: () => void;
-  onToggleSoundEnabled: () => void;
   onUserGuideClick: () => void;
   onLicenseClick: () => void;
   onOpenSettings: () => void;
@@ -66,28 +64,34 @@ export interface NavBarProps {
 /**
  * NavBar Component
  * Top navigation bar with app title and quick actions.
+ *
+ * Self-governing: reads UI preferences from stores directly.
+ * Only navigation callbacks are accepted as props.
  */
 export const NavBar: React.FC<NavBarProps> = ({
-  theme,
-  windowBehavior,
-  autoAppendComboSpace,
-  contentItemTooltipEnabled,
-  soundEnabled,
-  isPro,
-  onThemeChange,
-  onWindowBehaviorChange,
-  onToggleAutoAppendComboSpace,
-  onToggleContentItemTooltip,
-  onToggleSoundEnabled,
   onUserGuideClick,
   onLicenseClick,
   onOpenSettings,
 }) => {
+  const theme = useTheme();
+  const windowBehavior = useWindowBehavior();
+  const autoAppendComboSpace = useAutoAppendComboSpace();
+  const contentItemTooltipEnabled = useContentItemTooltipEnabled();
+  const soundEnabled = useSoundEnabled();
+  const isPro = useIsPro();
+  const {
+    setTheme,
+    setWindowBehavior,
+    setAutoAppendComboSpace,
+    setContentItemTooltipEnabled,
+    setSoundEnabled,
+  } = useUIActions();
+
   const handleThemeToggle = () => {
     const themes: ThemeMode[] = ["light", "dark", "system"];
     const currentIndex = themes.indexOf(theme);
     const nextTheme = themes[(currentIndex + 1) % themes.length];
-    onThemeChange(nextTheme);
+    setTheme(nextTheme);
   };
 
   const getThemeIcon = () => {
@@ -106,7 +110,7 @@ export const NavBar: React.FC<NavBarProps> = ({
     const currentIndex = behaviors.indexOf(windowBehavior);
     const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % behaviors.length;
     const nextBehavior = behaviors[nextIndex];
-    onWindowBehaviorChange(nextBehavior);
+    setWindowBehavior(nextBehavior);
   };
 
   const getWindowBehaviorIcon = () => {
@@ -173,7 +177,7 @@ export const NavBar: React.FC<NavBarProps> = ({
         <Tooltip content={autoAppendComboSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} placement="bottom">
           <button
             type="button"
-            onClick={onToggleAutoAppendComboSpace}
+            onClick={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} ${autoAppendComboSpace ? "text-primary" : "text-foreground"}`}
@@ -189,7 +193,7 @@ export const NavBar: React.FC<NavBarProps> = ({
         <Tooltip content={contentItemTooltipEnabled ? t("nav.tooltipOn") : t("nav.tooltipOff")} placement="bottom">
           <button
             type="button"
-            onClick={onToggleContentItemTooltip}
+            onClick={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} ${contentItemTooltipEnabled ? "text-primary" : "text-foreground"}`}
@@ -240,7 +244,7 @@ export const NavBar: React.FC<NavBarProps> = ({
         <Tooltip content={soundEnabled ? t("nav.soundOn") : t("nav.soundOff")} placement="bottom">
           <button
             type="button"
-            onClick={onToggleSoundEnabled}
+            onClick={() => setSoundEnabled(!soundEnabled)}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
             className={`${NAV_ICON_BUTTON_CLASS} ${soundEnabled ? "text-primary" : "text-foreground"}`}
