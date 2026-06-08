@@ -5,45 +5,38 @@ import { Tooltip } from "./Tooltip";
 import { useI18n } from "../i18n";
 import type { SearchContentType, SearchScope } from "../utils/contentSearch";
 import { blurAllFocusableElements } from "../utils/domFocus";
+import { useContentSearch } from "../hooks/useContentSearch";
+import { useContentDataStore } from "../store/useContentDataStore";
+import { useLibraryStore } from "../store/useLibraryStore";
+import { useAppLibraryViewData } from "../store/libraryViewData";
 
 const SEARCH_FOCUS_EVENT = "search:focus";
 
 interface SearchPanelProps {
-  query: string;
-  onQueryChange: (value: string) => void;
-  scope: SearchScope;
-  onScopeChange: (scope: SearchScope) => void;
-  contentTypes: SearchContentType[];
-  onContentTypesChange: (contentTypes: SearchContentType[]) => void;
-  matchRapidId: boolean;
-  onMatchRapidIdChange: (enabled: boolean) => void;
-  availableTags: string[];
-  selectedTags: string[];
-  onToggleTag: (tag: string) => void;
-  onClearTags: () => void;
-  isSearchActive: boolean;
-  resultCount: number;
   /** Optional element rendered to the left of the search input */
   rightSlot?: React.ReactNode;
 }
 
-export const SearchPanel: React.FC<SearchPanelProps> = ({
-  query,
-  onQueryChange,
-  scope,
-  onScopeChange,
-  contentTypes = [],
-  onContentTypesChange,
-  matchRapidId,
-  onMatchRapidIdChange,
-  availableTags,
-  selectedTags,
-  onToggleTag,
-  onClearTags,
-  isSearchActive,
-  resultCount,
-  rightSlot,
-}) => {
+export const SearchPanel: React.FC<SearchPanelProps> = ({ rightSlot }) => {
+  const contents = useContentDataStore((state) => state.contents);
+  const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
+  const libraries = useLibraryStore((state) => state.libraries);
+  const { currentContents } = useAppLibraryViewData();
+
+  const {
+    availableSearchTags: availableTags,
+    handleClearSearchTags: onClearTags,
+    handleToggleSearchTag: onToggleTag,
+    searchContentTypes: contentTypes,
+    searchMatchRapidId: matchRapidId,
+    searchQuery: query,
+    searchScope: scope,
+    selectedSearchTags: selectedTags,
+    setSearchContentTypes: onContentTypesChange,
+    setSearchMatchRapidId: onMatchRapidIdChange,
+    setSearchQuery: onQueryChange,
+    setSearchScope: onScopeChange,
+  } = useContentSearch({ contents, currentLibraryContents: currentContents, libraries, selectedLibraryId });
   const { t } = useI18n();
   const contentTypeOptions = useMemo<Array<{ value: SearchContentType; label: string }>>(
     () => [
