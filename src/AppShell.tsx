@@ -9,7 +9,7 @@
  * shortcuts to ShortcutLayer, and modal rendering to ModalManager.
  */
 
-import React, { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useCallback, useMemo } from "react";
 import type { Content, LibraryId, ThemeMode, WindowBehavior } from "./types";
 import { asLibraryId } from "./types";
 import {
@@ -23,13 +23,11 @@ import {
   useContentSortDirection,
   useUIActions,
   useAppLibraryViewData,
-  useNotificationStore,
   useContentUiStore,
   useModalStore,
 } from "./store";
 import { useLibraryStore } from "./store/useLibraryStore";
 import { useContentDataStore } from "./store/useContentDataStore";
-import { useSelectionStore } from "./store/useSelectionStore";
 import {
   clearContentSelectionInStores,
   extendRangeContentInStores,
@@ -38,7 +36,8 @@ import {
   toggleSingleContentInStores,
 } from "./store/selectedContentSync";
 import { sortContentsForDisplay } from "./utils/contentReorder";
-import { calculateContentListHeight, MIN_CONTENT_LIST_HEIGHT } from "./utils/contentListLayout";
+import { useContentListHeight } from "./hooks/useContentListHeight";
+import { useAppNotice } from "./hooks/useAppNotice";
 import { useContentSearch } from "./hooks/useContentSearch";
 import { useQuickInsert } from "./hooks/useQuickInsert";
 import { useComboInsert } from "./hooks/useComboInsert";
@@ -105,13 +104,7 @@ export function AppShell() {
   // Notice helper
   // ========================================================================
 
-  const enqueueNotification = useNotificationStore((state) => state.enqueue);
-  const showAppNotice = useCallback(
-    (message: string, type: "info" | "error" = "info") => {
-      enqueueNotification({ message, type });
-    },
-    [enqueueNotification],
-  );
+  const showAppNotice = useAppNotice();
 
   // ========================================================================
   // Feature hooks
@@ -148,42 +141,7 @@ export function AppShell() {
   // Content list area height observer
   // ========================================================================
 
-  const contentListAreaRef = useRef<HTMLDivElement | null>(null);
-  const [contentListHeight, setContentListHeight] = useState(MIN_CONTENT_LIST_HEIGHT);
-
-  useLayoutEffect(() => {
-    const contentListArea = contentListAreaRef.current;
-    if (!contentListArea) {
-      setContentListHeight((currentHeight) =>
-        currentHeight === MIN_CONTENT_LIST_HEIGHT ? currentHeight : MIN_CONTENT_LIST_HEIGHT,
-      );
-      return;
-    }
-
-    const updateHeight = () => {
-      const style = window.getComputedStyle(contentListArea);
-      const paddingTop = Number.parseFloat(style.paddingTop) || 0;
-      const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
-      const nextHeight = calculateContentListHeight(
-        contentListArea.clientHeight,
-        paddingTop,
-        paddingBottom,
-        MIN_CONTENT_LIST_HEIGHT,
-      );
-      setContentListHeight((currentHeight) => (currentHeight === nextHeight ? currentHeight : nextHeight));
-    };
-
-    updateHeight();
-
-    if (typeof ResizeObserver !== "undefined") {
-      const observer = new ResizeObserver(updateHeight);
-      observer.observe(contentListArea);
-      return () => observer.disconnect();
-    }
-
-    window.addEventListener("resize", updateHeight);
-    return () => window.removeEventListener("resize", updateHeight);
-  }, []);
+  const { contentListAreaRef, contentListHeight } = useContentListHeight();
 
   const currentLibraryContentIds = useMemo(() => currentContents.map((c) => c.id), [currentContents]);
 
