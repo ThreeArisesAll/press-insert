@@ -63,7 +63,7 @@ pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, Str
         shortcut_manager
             .on_shortcut(insert_shortcut, move |app, _shortcut, event| {
                 if event.state == ShortcutState::Pressed {
-                    if let Err(e) = app.emit("insert_key_pressed", ()) {
+                    if let Err(e) = app.emit(crate::events::INSERT_KEY_PRESSED, ()) {
                         eprintln!("Failed to emit insert_key_pressed event: {}", e);
                     }
                 }
@@ -80,7 +80,7 @@ pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, Str
         shortcut_manager
             .on_shortcut(ctrl_alt_i, move |app, _shortcut, event| {
                 if event.state == ShortcutState::Pressed {
-                    if let Err(e) = app.emit("insert_key_pressed", ()) {
+                    if let Err(e) = app.emit(crate::events::INSERT_KEY_PRESSED, ()) {
                         eprintln!("Failed to emit insert_key_pressed event: {}", e);
                     }
                 }
