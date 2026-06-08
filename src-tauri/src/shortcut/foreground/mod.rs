@@ -59,10 +59,7 @@ pub(crate) fn update_previous_window_from_observed(
 
     if is_foreground_window_owned_by_app(&observed) {
         if let Some(existing) = previous_window_guard.clone() {
-            eprintln!(
-                "{} Observed app window as foreground, preserving previous target: {:?}",
-                log_prefix, existing.window_title
-            );
+            tracing::debug!(context = log_prefix, title = ?existing.window_title, "Observed app window as foreground, preserving previous target");
             return Ok(existing);
         }
     }
@@ -93,10 +90,7 @@ pub(crate) fn ensure_focus_on_previous_window(
         let previous_window = previous_window.clone();
         if let Some(prev_win) = previous_window {
             if let Some(handle) = &prev_win.window_handle {
-                eprintln!(
-                    "{} Ensuring focus on previous window: {}, focus: {:?}",
-                    log_prefix, handle, prev_win.focus_handle
-                );
+                tracing::debug!(context = log_prefix, handle = %handle, focus = ?prev_win.focus_handle, "Ensuring focus on previous window");
                 let _ = restore_focus_to_previous_window(
                     handle,
                     prev_win.focus_handle.as_deref(),

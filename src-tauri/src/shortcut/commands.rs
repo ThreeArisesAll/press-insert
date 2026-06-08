@@ -58,35 +58,35 @@ pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, Str
     // Register Insert key shortcut
     let insert_shortcut = insert_key_shortcut();
     if shortcut_manager.is_registered(insert_shortcut) {
-        eprintln!("[Shortcut] Insert key shortcut already registered, skipping");
+        tracing::warn!("Insert key shortcut already registered, skipping");
     } else {
         shortcut_manager
             .on_shortcut(insert_shortcut, move |app, _shortcut, event| {
                 if event.state == ShortcutState::Pressed {
                     if let Err(e) = app.emit(crate::events::INSERT_KEY_PRESSED, ()) {
-                        eprintln!("Failed to emit insert_key_pressed event: {}", e);
+                        tracing::error!(error = %e, "Failed to emit insert_key_pressed event");
                     }
                 }
             })
             .context("Failed to register Insert shortcut")?;
-        eprintln!("[Shortcut] Insert key shortcut registered successfully");
+        tracing::info!("Insert key shortcut registered successfully");
     }
 
     // Register Ctrl+Alt+I shortcut (alternative for keyboards without Insert key)
     let ctrl_alt_i = ctrl_alt_i_shortcut();
     if shortcut_manager.is_registered(ctrl_alt_i) {
-        eprintln!("[Shortcut] Ctrl+Alt+I shortcut already registered, skipping");
+        tracing::warn!("Ctrl+Alt+I shortcut already registered, skipping");
     } else {
         shortcut_manager
             .on_shortcut(ctrl_alt_i, move |app, _shortcut, event| {
                 if event.state == ShortcutState::Pressed {
                     if let Err(e) = app.emit(crate::events::INSERT_KEY_PRESSED, ()) {
-                        eprintln!("Failed to emit insert_key_pressed event: {}", e);
+                        tracing::error!(error = %e, "Failed to emit insert_key_pressed event");
                     }
                 }
             })
             .context("Failed to register Ctrl+Alt+I shortcut")?;
-        eprintln!("[Shortcut] Ctrl+Alt+I shortcut registered successfully");
+        tracing::info!("Ctrl+Alt+I shortcut registered successfully");
     }
 
     Ok(true)
@@ -107,7 +107,7 @@ pub async fn unregister_insert_shortcut(app_handle: AppHandle) -> Result<bool, S
         shortcut_manager
             .unregister(ctrl_alt_i)
             .context("Failed to unregister Ctrl+Alt+I shortcut")?;
-        eprintln!("[Shortcut] Ctrl+Alt+I shortcut unregistered");
+        tracing::info!("Ctrl+Alt+I shortcut unregistered");
     }
 
     Ok(true)
@@ -119,14 +119,11 @@ pub async fn show_insert_window(
     app_handle: AppHandle,
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<ForegroundWindowInfo, String> {
-    eprintln!("[show_insert_window] *** Starting show operation ***");
+    tracing::info!("Starting show_insert_window operation");
     let observed_foreground = get_foreground_window_info_internal();
     let foreground_info =
         update_previous_window_from_observed(&state, observed_foreground, "[show_insert_window]")?;
-    eprintln!(
-        "[show_insert_window] Previous window: {:?}",
-        foreground_info.window_title
-    );
+    tracing::debug!(title = ?foreground_info.window_title, "Previous window captured");
 
     let window = app_handle
         .get_webview_window("main")
@@ -142,10 +139,7 @@ pub async fn show_insert_window(
             *behavior_mode,
             crate::window::WindowBehaviorMode::AlwaysOnTop
         );
-        eprintln!(
-            "[show_insert_window] Current behavior mode: {:?} (always_on_top: {})",
-            *behavior_mode, is_always_on_top
-        );
+        tracing::debug!(mode = ?*behavior_mode, always_on_top = is_always_on_top, "Current behavior mode");
         is_always_on_top
     };
 
@@ -168,7 +162,7 @@ pub async fn show_insert_window(
         },
     )?;
 
-    eprintln!("[show_insert_window] *** Window shown successfully ***");
+    tracing::info!("Window shown successfully");
 
     Ok(foreground_info)
 }
@@ -190,40 +184,34 @@ pub async fn hide_insert_window(
         .context("Failed to lock window state")?
         .clone();
 
-    eprintln!(
-        "[hide_insert_window] Hiding window with behavior mode: {:?}",
-        behavior_mode
-    );
+    tracing::debug!(mode = ?behavior_mode, "Hiding window");
 
     if !matches!(
         behavior_mode,
         crate::window::WindowBehaviorMode::AlwaysOnTop
     ) {
         if let Err(e) = window.set_always_on_top(false) {
-            eprintln!(
-                "[hide_insert_window] Failed to disable always-on-top: {}",
-                e
-            );
+            tracing::error!(error = %e, "Failed to disable always-on-top");
         }
     }
 
     match behavior_mode {
         crate::window::WindowBehaviorMode::Normal => {
-            eprintln!("[hide_insert_window] Minimizing window to taskbar...");
+            tracing::info!("Minimizing window to taskbar");
             window
                 .minimize()
                 .context("Failed to minimize window")?;
-            eprintln!("[hide_insert_window] Window minimized to taskbar!");
+            tracing::info!("Window minimized to taskbar");
         }
         crate::window::WindowBehaviorMode::Minimize => {
-            eprintln!("[hide_insert_window] Hiding window to tray...");
+            tracing::info!("Hiding window to tray");
             window
                 .hide()
                 .context("Failed to hide window")?;
-            eprintln!("[hide_insert_window] Window hidden to tray!");
+            tracing::info!("Window hidden to tray");
         }
         crate::window::WindowBehaviorMode::AlwaysOnTop => {
-            eprintln!("[hide_insert_window] WARNING: Called in always-on-top mode, skipping");
+            tracing::warn!("Called in always-on-top mode, skipping hide");
         }
     }
 
@@ -401,13 +389,10 @@ pub async fn copy_and_paste_content(
     state: State<'_, ShortcutGlobalState>,
     template_values: Option<HashMap<String, String>>,
 ) -> Result<CopyPasteResult, String> {
-    eprintln!("[copy_and_paste_content] *** Starting copy and paste operation ***");
-    eprintln!("[copy_and_paste_content] content_id: {}", content_id);
+    tracing::info!("Starting copy_and_paste operation");
+    tracing::debug!(content_id = content_id, "copy_and_paste_content starting");
     ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)?;
-    eprintln!(
-        "[copy_and_paste_content] Runtime context: {}",
-        detect_insert_runtime_context()
-    );
+    tracing::debug!(context = %detect_insert_runtime_context(), "Runtime context");
     let op_started_at = std::time::Instant::now();
     let mut timing = crate::performance::InsertTimingCollector::new(
         crate::performance::InsertFlowKind::Single,
@@ -418,12 +403,13 @@ pub async fn copy_and_paste_content(
 
     let previous_window_snapshot = previous_window_snapshot(&state)?;
     if let Some(previous_window) = previous_window_snapshot.as_ref() {
-        eprintln!(
-            "[copy_and_paste_content] Previous target window snapshot: title={:?}, handle={:?}, focus={:?}",
-            previous_window.window_title, previous_window.window_handle, previous_window.focus_handle
+        tracing::debug!(
+            title = ?previous_window.window_title,
+            handle = ?previous_window.window_handle,
+            "Previous target window snapshot"
         );
     } else {
-        eprintln!("[copy_and_paste_content] Previous target window snapshot is empty");
+        tracing::warn!("Previous target window snapshot is empty");
     }
     let _session_guard = begin_main_window_insert_guard(&state, &previous_window_snapshot)?;
 
@@ -433,18 +419,17 @@ pub async fn copy_and_paste_content(
     })?;
 
     let template_values = template_values.unwrap_or_default();
-    eprintln!(
-        "[copy_and_paste_content] Content type: {}",
-        content.content_type
-    );
+    tracing::debug!(content_type = %content.content_type, "Content type");
 
     let insert_part = match prepare_insert_part_from_content(&content, &template_values) {
         Ok(part) => part,
         Err(error) => {
             if should_skip_media_prepare_error(content.content_type, &error) {
-                eprintln!(
-                    "[copy_and_paste_content] Skipping content {} (type={}) due to unavailable media payload: {}",
-                    content_id, content.content_type, error
+                tracing::warn!(
+                    content_id = content_id,
+                    content_type = %content.content_type,
+                    error = %error,
+                    "Skipping content due to unavailable media payload"
                 );
                 return Ok(build_insert_success_result());
             }
@@ -462,10 +447,12 @@ pub async fn copy_and_paste_content(
             Ok(mode) => mode,
             Err(error) => {
                 if should_skip_insert_part_copy_error(&insert_part, &error) {
-                    eprintln!(
-                    "[copy_and_paste_content] Skipping content {} (type={}) due to unavailable media payload: {}",
-                    content_id, content.content_type, error
-                );
+                    tracing::warn!(
+                        content_id = content_id,
+                        content_type = %content.content_type,
+                        error = %error,
+                        "Skipping content due to clipboard copy error"
+                    );
                     return Ok(build_insert_success_result());
                 }
                 return Err(format!("Failed to copy to clipboard: {}", error));
@@ -476,11 +463,12 @@ pub async fn copy_and_paste_content(
         ClipboardWriteMode::ImageData => "image clipboard",
         ClipboardWriteMode::FileList => "file-list clipboard",
     };
-    eprintln!(
-        "[copy_and_paste_content] Clipboard payload strategy: {} ({})",
-        clipboard_strategy, content.content_type
+    tracing::debug!(
+        strategy = clipboard_strategy,
+        content_type = %content.content_type,
+        "Clipboard payload strategy"
     );
-    eprintln!("[copy_and_paste_content] Content copied to clipboard");
+    tracing::info!("Content copied to clipboard");
     log_stage_timing(
         "[copy_and_paste_content]",
         "clipboard_write",
@@ -496,9 +484,7 @@ pub async fn copy_and_paste_content(
     )
     .await;
     if !clipboard_ready {
-        eprintln!(
-            "[copy_and_paste_content] Clipboard readiness not fully confirmed within timeout, continuing with fallback path"
-        );
+        tracing::warn!("Clipboard readiness not confirmed within timeout, continuing with fallback");
     }
     log_stage_timing(
         "[copy_and_paste_content]",
@@ -529,7 +515,7 @@ pub async fn copy_and_paste_content(
     timing.record_window_action(prepared_insert.window_action_started_at);
     timing.record_focus_restore(prepared_insert.focus_restore_started_at);
 
-    eprintln!("[copy_and_paste_content] Simulating paste...");
+    tracing::info!("Simulating paste");
     let paste_stage_started_at = std::time::Instant::now();
 
     #[cfg(windows)]
@@ -540,10 +526,7 @@ pub async fn copy_and_paste_content(
         use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
         unsafe {
             let current_foreground = GetForegroundWindow();
-            eprintln!(
-                "[copy_and_paste_content] Current foreground window before paste: {:?}",
-                current_foreground
-            );
+            tracing::debug!(hwnd = ?current_foreground, "Current foreground window before paste");
         }
     }
 
@@ -554,13 +537,14 @@ pub async fn copy_and_paste_content(
         ClipboardWriteMode::ImageData => "image clipboard",
         ClipboardWriteMode::FileList => "file-list clipboard",
     };
-    eprintln!(
-        "[copy_and_paste_content] Paste strategy: {} ({})",
-        paste_hotkey_label, payload_label
+    tracing::debug!(
+        paste_strategy = paste_hotkey_label,
+        payload = payload_label,
+        "Paste strategy"
     );
     let paste_result = crate::shortcut::paste::simulate_paste_internal(paste_hotkey_mode);
 
-    eprintln!("[copy_and_paste_content] Paste completed");
+    tracing::info!("Paste completed");
     log_stage_timing(
         "[copy_and_paste_content]",
         "paste_dispatch",
@@ -644,10 +628,7 @@ pub async fn combo_perform_insert(
 ) -> Result<CopyPasteResult, String> {
     ensure_insert_session_available(&state, InsertSessionOwner::MainWindow)?;
     let template_values = template_values.unwrap_or_default();
-    eprintln!(
-        "[combo_perform_insert] Runtime context: {}",
-        detect_insert_runtime_context()
-    );
+    tracing::debug!(context = %detect_insert_runtime_context(), "combo_perform_insert runtime context");
 
     let op_started_at = std::time::Instant::now();
     let sequence_parts = prepare_combo_insert_parts(text, parts, &template_values)?;

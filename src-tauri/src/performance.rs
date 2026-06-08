@@ -36,9 +36,7 @@ impl PerformanceMonitor {
         match self.checkpoints.lock() {
             Ok(guard) => guard,
             Err(poisoned) => {
-                eprintln!(
-                    "[performance] Checkpoints mutex was poisoned; continuing with recovered state"
-                );
+                tracing::warn!("Checkpoints mutex was poisoned; continuing with recovered state");
                 poisoned.into_inner()
             }
         }
@@ -109,15 +107,14 @@ impl PerformanceMonitor {
     /// Log performance metrics
     pub fn log_metrics(&self) {
         let metrics = self.collect_metrics();
-        eprintln!("=== Performance Metrics ===");
-        eprintln!("Total startup time: {} ms", metrics.startup_time_ms);
-        eprintln!("Database init: {} ms", metrics.database_init_ms);
-        eprintln!("Clipboard init: {} ms", metrics.clipboard_init_ms);
-        eprintln!("Window init: {} ms", metrics.window_init_ms);
-        if let Some(mem) = metrics.memory_usage_mb {
-            eprintln!("Memory usage: {} MB", mem);
-        }
-        eprintln!("===========================");
+        tracing::info!(
+            total_ms = metrics.startup_time_ms,
+            database_init_ms = metrics.database_init_ms,
+            clipboard_init_ms = metrics.clipboard_init_ms,
+            window_init_ms = metrics.window_init_ms,
+            memory_usage_mb = metrics.memory_usage_mb,
+            "Performance Metrics"
+        );
     }
 }
 
@@ -306,7 +303,7 @@ impl InsertTimingCollector {
 /// The event name is `performance://insert-timing`.
 pub fn emit_insert_timing(app_handle: &AppHandle, event: InsertTimingEvent) {
     if let Err(e) = app_handle.emit(crate::events::PERFORMANCE_INSERT_TIMING, &event) {
-        eprintln!("[performance] Failed to emit insert timing event: {}", e);
+        tracing::error!(error = %e, "Failed to emit insert timing event");
     }
 }
 

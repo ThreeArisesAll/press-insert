@@ -35,17 +35,14 @@ pub fn restore_main_window_for_interaction(
                 && attempt >= FOCUS_BOOST_START_ATTEMPT
             {
                 if let Err(error) = window.set_always_on_top(true) {
-                    eprintln!(
-                        "{} Failed to enable temporary always-on-top focus boost: {}",
-                        log_prefix, error
-                    );
+                    tracing::error!(context = log_prefix, error = %error, "Failed to enable temporary always-on-top focus boost");
                 } else {
                     focus_boost_active = true;
                 }
             }
 
             if let Err(error) = window.set_focus() {
-                eprintln!("{} Failed to focus main window: {}", log_prefix, error);
+                tracing::error!(context = log_prefix, error = %error, "Failed to focus main window");
             }
 
             match window.is_focused() {
@@ -53,20 +50,14 @@ pub fn restore_main_window_for_interaction(
                     if focus_boost_active {
                         std::thread::sleep(std::time::Duration::from_millis(FOCUS_BOOST_SETTLE_MS));
                         if let Err(e) = window.set_always_on_top(false) {
-                            eprintln!(
-                                "{} Failed to revert always-on-top after focus boost: {}",
-                                log_prefix, e
-                            );
+                            tracing::error!(context = log_prefix, error = %e, "Failed to revert always-on-top after focus boost");
                         }
                     }
                     return Ok(());
                 }
                 Ok(false) => {}
                 Err(error) => {
-                    eprintln!(
-                        "{} Failed to query main window focus state: {}",
-                        log_prefix, error
-                    );
+                    tracing::error!(context = log_prefix, error = %error, "Failed to query main window focus state");
                 }
             }
 
@@ -77,17 +68,11 @@ pub fn restore_main_window_for_interaction(
 
         if focus_boost_active {
             if let Err(e) = window.set_always_on_top(false) {
-                eprintln!(
-                    "{} Failed to revert always-on-top after focus boost timeout: {}",
-                    log_prefix, e
-                );
+                tracing::error!(context = log_prefix, error = %e, "Failed to revert always-on-top after focus boost timeout");
             }
         }
 
-        eprintln!(
-            "{} Main window focus not confirmed after restore retries",
-            log_prefix
-        );
+        tracing::warn!(context = log_prefix, "Main window focus not confirmed after restore retries");
         Ok(())
     }
 }

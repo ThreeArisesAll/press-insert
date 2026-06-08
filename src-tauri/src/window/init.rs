@@ -83,20 +83,14 @@ pub fn init_window_state(
                         // the expected behavior when the window is shown again.
                         if mode != WindowBehaviorMode::AlwaysOnTop {
                             if let Err(e) = w.set_always_on_top(false) {
-                                eprintln!(
-                                    "[window] Failed to disable always-on-top on close-to-tray: {}",
-                                    e
-                                );
+                                tracing::error!(error = %e, "Failed to disable always-on-top on close-to-tray");
                             }
                         }
                         let _ = w.hide();
                     }
                     let shortcut_state: State<ShortcutGlobalState> = app_handle_clone.state();
                     if let Err(error) = end_main_window_input_flow(shortcut_state.inner()) {
-                        eprintln!(
-                            "[window] Failed to clear main window input flow on tray close: {}",
-                            error
-                        );
+                        tracing::error!(error = %error, "Failed to clear main window input flow on tray close");
                     }
                 }
             }

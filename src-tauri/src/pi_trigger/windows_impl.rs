@@ -113,21 +113,15 @@ pub(super) fn shutdown() {
 
     let thread_id = state.hook_loop.thread_id.load(Ordering::SeqCst);
     if thread_id == 0 {
-        eprintln!("[pi_trigger] Shutdown requested before keyboard hook loop became ready");
+        tracing::warn!("Shutdown requested before keyboard hook loop became ready");
         return;
     }
 
     let post_result = unsafe { PostThreadMessageW(thread_id, WM_QUIT, WPARAM(0), LPARAM(0)) };
     if post_result.is_ok() {
-        eprintln!(
-            "[pi_trigger] Shutdown requested for keyboard hook loop thread_id={} via WM_QUIT",
-            thread_id
-        );
+        tracing::info!(thread_id = thread_id, "Shutdown requested for keyboard hook loop via WM_QUIT");
     } else if let Err(error) = post_result {
-        eprintln!(
-            "[pi_trigger] Failed to post WM_QUIT to keyboard hook loop thread_id={}: {}",
-            thread_id, error
-        );
+        tracing::error!(thread_id = thread_id, error = %error, "Failed to post WM_QUIT to keyboard hook loop");
     }
 }
 
@@ -162,11 +156,9 @@ pub(super) fn init(app_handle: &AppHandle) {
     thread::spawn(install_keyboard_hook_loop);
 
     if allow_injected_direct_insert() {
-        eprintln!(
-            "[pi_trigger] PI_ALLOW_INJECTED_DIRECT_INSERT enabled; accepting injected keyboard events for Direct Insert diagnostics"
-        );
+        tracing::info!("PI_ALLOW_INJECTED_DIRECT_INSERT enabled; accepting injected keyboard events");
     }
-    eprintln!("[pi_trigger] Global *-/=- trigger listener initialized");
+    tracing::info!("Global trigger listener initialized");
 }
 
 fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), String> {
@@ -176,10 +168,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
         foreground_hwnd,
     } = job;
 
-    eprintln!(
-        "[pi_trigger] Processing trigger job ids={:?}, token_length={}, foreground_hwnd=0x{:x}",
-        rapid_ids, token_length, foreground_hwnd
-    );
+    tracing::debug!(ids = ?rapid_ids, token_length = token_length, hwnd = format!("0x{:x}", foreground_hwnd), "Processing trigger job");
 
     execute_trigger_job(
         app_handle,
@@ -241,7 +230,7 @@ fn install_keyboard_hook_loop() {
     let bundle = match WINDOWS_PI_STATE.get() {
         Some(b) => b,
         None => {
-            eprintln!("[pi_trigger] State not initialized, cannot install keyboard hook");
+            tracing::error!("State not initialized, cannot install keyboard hook");
             return;
         }
     };
@@ -262,10 +251,7 @@ fn install_keyboard_hook_loop() {
         Ok(hook) => hook,
         Err(error) => {
             state.thread_id.store(0, Ordering::SeqCst);
-            eprintln!(
-                "[pi_trigger] Failed to install low-level keyboard hook: {}",
-                error
-            );
+            tracing::error!(error = %error, "Failed to install low-level keyboard hook");
             return;
         }
     };
@@ -274,12 +260,12 @@ fn install_keyboard_hook_loop() {
     loop {
         let result = unsafe { GetMessageW(&mut message, HWND(std::ptr::null_mut()), 0, 0) };
         if result.0 == -1 {
-            eprintln!("[pi_trigger] Keyboard hook message loop failed");
+            tracing::error!("Keyboard hook message loop failed");
             break;
         }
         if result.0 == 0 {
             if state.shutdown_requested.load(Ordering::SeqCst) {
-                eprintln!("[pi_trigger] Keyboard hook message loop received shutdown signal");
+                tracing::info!("Keyboard hook message loop received shutdown signal");
             }
             break;
         }
@@ -294,7 +280,7 @@ fn install_keyboard_hook_loop() {
     }
     state.thread_id.store(0, Ordering::SeqCst);
     state.shutdown_requested.store(false, Ordering::SeqCst);
-    eprintln!("[pi_trigger] Keyboard hook loop stopped and unhooked cleanly");
+    tracing::info!("Keyboard hook loop stopped and unhooked cleanly");
 }
 
 unsafe extern "system" fn low_level_keyboard_proc(
@@ -337,10 +323,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
         if let Ok(mut buffer) = runtime.input_buffer.lock() {
             let captured_buffer = buffer.clone();
             if let Some((rapid_ids, token_length)) = extract_trigger_from_buffer(&buffer) {
-                eprintln!(
-                    "[pi_trigger] Enter matched trigger buffer={:?}, ids={:?}, token_length={}, injected={}",
-                    captured_buffer, rapid_ids, token_length, is_injected
-                );
+                tracing::debug!(ids = ?rapid_ids, token_length = token_length, injected = is_injected, "Enter matched trigger");
                 let job = TriggerJob {
                     rapid_ids,
                     token_length,
@@ -348,10 +331,7 @@ unsafe extern "system" fn low_level_keyboard_proc(
                 };
                 swallow_enter = runtime.sender.send(job).is_ok();
             } else if captured_buffer.contains("*-") || captured_buffer.contains("=-") {
-                eprintln!(
-                    "[pi_trigger] Enter did not match trigger buffer={:?}, injected={}",
-                    captured_buffer, is_injected
-                );
+                tracing::debug!(buffer = ?captured_buffer, injected = is_injected, "Enter did not match trigger");
             }
             buffer.clear();
         }

@@ -48,34 +48,28 @@ pub(crate) fn apply_pre_insert_window_transition(
     log_prefix: &str,
 ) -> Result<(), String> {
     if let Err(e) = window.set_always_on_top(false) {
-        eprintln!(
-            "{} Failed to disable always-on-top before window transition: {}",
-            log_prefix, e
-        );
+        tracing::error!(context = log_prefix, error = %e, "Failed to disable always-on-top before window transition");
     }
 
     match behavior_mode {
         crate::window::WindowBehaviorMode::AlwaysOnTop => {
-            eprintln!(
-                "{} Always-on-top mode: temporarily hiding to switch focus",
-                log_prefix
-            );
+            tracing::info!(context = log_prefix, "Always-on-top mode: temporarily hiding to switch focus");
             window
                 .hide()
                 .context("Failed to hide window")?;
-            eprintln!("{} Window hidden", log_prefix);
+            tracing::info!(context = log_prefix, "Window hidden");
         }
         crate::window::WindowBehaviorMode::Normal => {
             window
                 .minimize()
                 .context("Failed to minimize window")?;
-            eprintln!("{} Window minimized to taskbar", log_prefix);
+            tracing::info!(context = log_prefix, "Window minimized to taskbar");
         }
         crate::window::WindowBehaviorMode::Minimize => {
             window
                 .hide()
                 .context("Failed to hide window")?;
-            eprintln!("{} Window hidden to tray", log_prefix);
+            tracing::info!(context = log_prefix, "Window hidden to tray");
         }
     }
 
@@ -256,10 +250,7 @@ async fn restore_post_insert_window_if_needed(
         restore_wait_started_at,
     );
 
-    eprintln!(
-        "{} Showing window for AlwaysOnTop mode (focus stays on target app)",
-        log_prefix
-    );
+    tracing::info!(context = log_prefix, "Showing window for AlwaysOnTop mode (focus stays on target app)");
 
     #[cfg(windows)]
     {
@@ -287,10 +278,7 @@ async fn restore_post_insert_window_if_needed(
     {
         let _ = window.show();
         if let Err(e) = window.set_always_on_top(true) {
-            eprintln!(
-                "{} Failed to set always-on-top during post-paste restore: {}",
-                log_prefix, e
-            );
+            tracing::error!(context = log_prefix, error = %e, "Failed to set always-on-top during post-paste restore");
         }
     }
 
@@ -302,7 +290,7 @@ async fn restore_post_insert_window_if_needed(
         *guard = true;
     }
 
-    eprintln!("{} Window kept visible with always-on-top", log_prefix);
+    tracing::info!(context = log_prefix, "Window kept visible with always-on-top");
 }
 
 fn resolve_insert_window_context(
@@ -315,7 +303,7 @@ fn resolve_insert_window_context(
         .lock()
         .context("Failed to lock window state")?
         .clone();
-    eprintln!("{} Behavior mode: {:?}", log_prefix, behavior_mode);
+    tracing::debug!(context = log_prefix, mode = ?behavior_mode, "Behavior mode");
 
     let window = app_handle
         .get_webview_window("main")
@@ -355,11 +343,11 @@ async fn wait_for_focus_stability(
 
 /// Log the elapsed time of an insert-flow stage to stderr.
 pub(crate) fn log_stage_timing(log_prefix: &str, stage_name: &str, started_at: std::time::Instant) {
-    eprintln!(
-        "{} Stage timing: {}_ms={}",
-        log_prefix,
-        stage_name,
-        started_at.elapsed().as_millis()
+    tracing::debug!(
+        context = log_prefix,
+        stage = stage_name,
+        elapsed_ms = started_at.elapsed().as_millis() as u64,
+        "Stage timing"
     );
 }
 
@@ -383,10 +371,7 @@ async fn ensure_focus_on_previous_window_with_retry(
     while started_at.elapsed() < timeout {
         if has_previous_window_focus(state) {
             if attempt > 1 {
-                eprintln!(
-                    "{} Previous window focus confirmed after {} attempts",
-                    log_prefix, attempt
-                );
+                tracing::debug!(context = log_prefix, attempts = attempt, "Previous window focus confirmed");
             }
             return true;
         }
@@ -399,12 +384,9 @@ async fn ensure_focus_on_previous_window_with_retry(
 
         let elapsed_ms = started_at.elapsed().as_millis() as u64;
         if allow_alt_tab_fallback && !alt_tab_attempted && elapsed_ms >= (focus_timeout_ms / 2) {
-            eprintln!(
-                "{} Previous window focus still missing, trying Alt+Tab fallback",
-                log_prefix
-            );
+            tracing::debug!(context = log_prefix, "Previous window focus still missing, trying Alt+Tab fallback");
             if let Err(error) = simulate_alt_tab_internal() {
-                eprintln!("{} Alt+Tab fallback failed: {}", log_prefix, error);
+                tracing::error!(context = log_prefix, error = %error, "Alt+Tab fallback failed");
             }
             alt_tab_attempted = true;
         }
@@ -417,10 +399,7 @@ async fn ensure_focus_on_previous_window_with_retry(
     }
 
     if !has_previous_window_focus(state) {
-        eprintln!(
-            "{} Warning: previous window focus not confirmed before paste",
-            log_prefix
-        );
+        tracing::warn!(context = log_prefix, "Previous window focus not confirmed before paste");
         return false;
     }
 
@@ -447,7 +426,7 @@ async fn ensure_focus_ready_for_insert(
         .await
     } else {
         if let Some(message) = unsupported_focus_log {
-            eprintln!("{}", message);
+            tracing::warn!(context = log_prefix, "{}", message);
         }
         tokio::time::sleep(tokio::time::Duration::from_millis(
             thresholds.focus_unconfirmable_wait_ms,
@@ -457,7 +436,7 @@ async fn ensure_focus_ready_for_insert(
     };
 
     if !focus_ready {
-        eprintln!("{}", unconfirmed_focus_log);
+        tracing::warn!(context = log_prefix, "{}", unconfirmed_focus_log);
     }
 
     (focus_confirm_supported, focus_ready)
@@ -544,7 +523,7 @@ async fn maybe_wait_for_focus_stability_for_part(
     )
     .await;
     if !stable {
-        eprintln!("{}", timeout_log);
+        tracing::warn!("{}", timeout_log);
     }
 
     if let Some(log_prefix) = stage_log_prefix {
@@ -578,9 +557,11 @@ pub async fn execute_insert_sequence(
         match step {
             InsertStep::Skip { part_index } => {
                 skipped_parts += 1;
-                eprintln!(
-                    "{} Skipping {} {} due to unavailable media payload",
-                    log_prefix, error_part_label, part_index
+                tracing::warn!(
+                    context = log_prefix,
+                    label = error_part_label,
+                    part_index = part_index,
+                    "Skipping part due to unavailable media payload"
                 );
             }
             InsertStep::Paste { part, part_index } => {
@@ -613,15 +594,9 @@ pub async fn execute_insert_sequence(
     }
 
     if pasted_parts == 0 && skipped_parts > 0 {
-        eprintln!(
-            "{} All {} parts were skipped due to unavailable media payloads",
-            log_prefix, skipped_parts
-        );
+        tracing::warn!(context = log_prefix, skipped = skipped_parts, "All parts were skipped due to unavailable media payloads");
     } else if skipped_parts > 0 {
-        eprintln!(
-            "{} Completed sequence with {} pasted and {} skipped part(s)",
-            log_prefix, pasted_parts, skipped_parts
-        );
+        tracing::info!(context = log_prefix, pasted = pasted_parts, skipped = skipped_parts, "Completed sequence with skipped parts");
     }
 
     None
@@ -656,9 +631,11 @@ async fn paste_sequence_part(
         ClipboardWriteMode::ImageData => "image clipboard",
         ClipboardWriteMode::FileList => "file-list clipboard",
     };
-    eprintln!(
-        "{} Clipboard payload strategy for part {}: {}",
-        log_prefix, part_index, clipboard_strategy
+    tracing::debug!(
+        context = log_prefix,
+        part_index = part_index,
+        strategy = clipboard_strategy,
+        "Clipboard payload strategy for part"
     );
 
     let clipboard_ready = wait_for_insert_part_clipboard_ready(
@@ -668,10 +645,7 @@ async fn paste_sequence_part(
     )
     .await;
     if !clipboard_ready {
-        eprintln!(
-            "{} Clipboard readiness not fully confirmed for part {}",
-            log_prefix, part_index
-        );
+        tracing::warn!(context = log_prefix, part_index = part_index, "Clipboard readiness not fully confirmed");
     }
 
     maybe_wait_for_focus_stability_for_part(
@@ -695,10 +669,7 @@ async fn paste_sequence_part(
     #[cfg(target_os = "macos")]
     {
         if !has_previous_window_focus(state) {
-            eprintln!(
-                "{} macOS: focus not on target window before paste part {}, restoring focus",
-                log_prefix, part_index
-            );
+            tracing::warn!(context = log_prefix, part_index = part_index, "macOS: focus not on target window before paste, restoring");
             ensure_focus_on_previous_window(state, log_prefix);
             // Allow a brief moment for the target application to become active
             tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;

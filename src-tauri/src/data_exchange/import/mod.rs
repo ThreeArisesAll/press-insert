@@ -463,10 +463,7 @@ pub(in crate::data_exchange) fn run_import(
         cleanup_candidate_imported_images(app_handle, conn, &stale_image_candidates)
     };
     if let Err(error) = cleanup_result {
-        eprintln!(
-            "[data_exchange] Failed to clean up unreferenced imported images: {}",
-            error
-        );
+        tracing::error!(error = %error, "Failed to clean up unreferenced imported images");
     }
 
     Ok(counters)

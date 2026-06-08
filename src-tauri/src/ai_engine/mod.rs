@@ -356,19 +356,19 @@ fn resolve_instance_key(provider: &AiTaskProviderConfig) -> String {
 
 fn emit_stream_event(app_handle: &AppHandle, payload: AiStreamEvent) {
     if let Err(error) = app_handle.emit(AI_STREAM_EVENT, payload) {
-        eprintln!("[ai_engine] Failed to emit stream event: {}", error);
+        tracing::error!(error = %error, "Failed to emit stream event");
     }
 }
 
 fn emit_completed_event(app_handle: &AppHandle, payload: AiCompletedEvent) {
     if let Err(error) = app_handle.emit(AI_COMPLETED_EVENT, payload) {
-        eprintln!("[ai_engine] Failed to emit completed event: {}", error);
+        tracing::error!(error = %error, "Failed to emit completed event");
     }
 }
 
 fn emit_failed_event(app_handle: &AppHandle, payload: AiFailedEvent) {
     if let Err(error) = app_handle.emit(AI_FAILED_EVENT, payload) {
-        eprintln!("[ai_engine] Failed to emit failed event: {}", error);
+        tracing::error!(error = %error, "Failed to emit failed event");
     }
 }
 

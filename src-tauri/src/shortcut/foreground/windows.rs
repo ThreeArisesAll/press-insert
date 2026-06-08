@@ -170,9 +170,11 @@ pub fn restore_focus_to_previous_window(
         let target_thread = GetWindowThreadProcessId(target_hwnd, None);
         let caller_thread = GetCurrentThreadId();
 
-        eprintln!(
-            "[restore_focus] Caller thread: {}, Foreground thread: {}, Target thread: {}",
-            caller_thread, foreground_thread, target_thread
+        tracing::debug!(
+            caller = caller_thread,
+            foreground = foreground_thread,
+            target = target_thread,
+            "Thread IDs for focus restore"
         );
 
         let mut attached_pairs: Vec<(u32, u32)> = Vec::with_capacity(2);
@@ -185,10 +187,7 @@ pub fn restore_focus_to_previous_window(
             }
 
             let attach_result = AttachThreadInput(a, b, true);
-            eprintln!(
-                "[restore_focus] AttachThreadInput({}, {}, true) result: {:?}",
-                a, b, attach_result
-            );
+            tracing::debug!(a = a, b = b, result = ?attach_result, "AttachThreadInput(true)");
             attached_pairs.push((a, b));
         };
 
@@ -197,43 +196,29 @@ pub fn restore_focus_to_previous_window(
 
         if let Some(focus_hwnd) = target_focus_hwnd {
             let previous_focus = SetFocus(focus_hwnd);
-            eprintln!(
-                "[restore_focus] Pre-foreground SetFocus target={:?}, previous={:?}",
-                focus_hwnd, previous_focus
-            );
+            tracing::debug!(target = ?focus_hwnd, previous = ?previous_focus, "Pre-foreground SetFocus");
         }
 
         let _ = BringWindowToTop(target_hwnd);
         let _ = ShowWindow(target_hwnd, SW_SHOW);
         let result = SetForegroundWindow(target_hwnd);
-        eprintln!("[restore_focus] SetForegroundWindow result: {:?}", result);
+        tracing::debug!(result = ?result, "SetForegroundWindow");
 
         if let Some(focus_hwnd) = target_focus_hwnd {
             let previous_focus = SetFocus(focus_hwnd);
-            eprintln!(
-                "[restore_focus] Post-foreground SetFocus target={:?}, previous={:?}",
-                focus_hwnd, previous_focus
-            );
+            tracing::debug!(target = ?focus_hwnd, previous = ?previous_focus, "Post-foreground SetFocus");
         }
 
         for (a, b) in attached_pairs.into_iter().rev() {
             let detach_result = AttachThreadInput(a, b, false);
-            eprintln!(
-                "[restore_focus] AttachThreadInput({}, {}, false) result: {:?}",
-                a, b, detach_result
-            );
+            tracing::debug!(a = a, b = b, result = ?detach_result, "AttachThreadInput(false)");
         }
 
         if !result.as_bool() {
-            eprintln!(
-                "[restore_focus] Warning: SetForegroundWindow returned false, but continuing anyway"
-            );
+            tracing::warn!("SetForegroundWindow returned false, continuing anyway");
         }
 
-        eprintln!(
-            "[restore_focus] Attempted to restore focus to window: {}",
-            window_handle
-        );
+        tracing::info!(handle = %window_handle, "Attempted to restore focus to window");
         Ok(())
     }
 }
@@ -244,7 +229,7 @@ pub(crate) fn has_previous_window_focus(state: &crate::insert_session::ShortcutG
     let previous_window = match state.previous_window.lock() {
         Ok(guard) => guard.clone(),
         Err(e) => {
-            eprintln!("Failed to lock previous_window: {}", e);
+            tracing::error!(error = %e, "Failed to lock previous_window");
             return false;
         }
     };

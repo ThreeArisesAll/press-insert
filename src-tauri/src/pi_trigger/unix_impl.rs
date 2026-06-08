@@ -155,7 +155,7 @@ pub(super) fn init(app_handle: &AppHandle) {
         }
     }
 
-    eprintln!("[pi_trigger] Global *-/=- trigger listener initialized (macOS)");
+    tracing::info!("Global trigger listener initialized (macOS)");
 }
 
 fn listener_loop() {
@@ -173,10 +173,7 @@ fn listener_loop() {
         let swallow = match panic::catch_unwind(AssertUnwindSafe(|| handle_event(event, true))) {
             Ok(should_swallow) => should_swallow,
             Err(panic_payload) => {
-                eprintln!(
-                    "[pi_trigger] PANIC in grab callback (suppressed to avoid SIGABRT): {:?}",
-                    panic_payload
-                );
+                tracing::error!(panic = ?panic_payload, "PANIC in grab callback (suppressed to avoid SIGABRT)");
                 // Never swallow after a panic — pass the event through
                 false
             }
@@ -194,10 +191,7 @@ fn listener_loop() {
             "grab-failed",
             Some(format!("Global keyboard grab failed: {:?}", error)),
         );
-        eprintln!(
-            "[pi_trigger] Global keyboard grab unavailable ({:?}). Falling back to passive listener.",
-            error
-        );
+        tracing::warn!(error = ?error, "Global keyboard grab unavailable, falling back to passive listener");
         update_listener_status(
             true,
             "listen",
@@ -215,10 +209,7 @@ fn listener_loop() {
                     listen_error
                 )),
             );
-            eprintln!(
-                "[pi_trigger] Failed to start passive keyboard listener: {:?}",
-                listen_error
-            );
+            tracing::error!(error = ?listen_error, "Failed to start passive keyboard listener");
         }
     }
 }
@@ -346,10 +337,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
         })
         .flatten();
 
-    eprintln!(
-        "[pi_trigger] Processing trigger job ids={:?}, token_length={}, focus_target={:?}",
-        rapid_ids, token_length, focus_target
-    );
+    tracing::debug!(ids = ?rapid_ids, token_length = token_length, focus_target = ?focus_target, "Processing trigger job");
 
     // Set previous_window in ShortcutGlobalState from the focus snapshot.
     // This is critical for macOS: the paste flow (execute_insert_sequence →
@@ -373,10 +361,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), St
                 focus_handle: None, // focus_handle requires window_title which we skip in snapshot
             };
             if let Ok(mut guard) = state.previous_window.lock() {
-                eprintln!(
-                    "[pi_trigger] Setting previous_window for focus restoration: {:?}",
-                    previous_window
-                );
+                tracing::debug!(window = ?previous_window, "Setting previous_window for focus restoration");
                 *guard = Some(previous_window);
             }
         }
@@ -643,10 +628,7 @@ fn is_current_process_foreground_macos() -> bool {
     match result {
         Ok(is_foreground) => is_foreground,
         Err(panic_payload) => {
-            eprintln!(
-                "[pi_trigger] PANIC in is_current_process_foreground_macos (suppressed): {:?}",
-                panic_payload
-            );
+            tracing::error!(panic = ?panic_payload, "PANIC in is_current_process_foreground_macos (suppressed)");
             false
         }
     }
@@ -711,10 +693,7 @@ fn capture_focus_snapshot() -> Option<FocusSnapshot> {
     match result {
         Ok(snapshot) => snapshot,
         Err(panic_payload) => {
-            eprintln!(
-                "[pi_trigger] PANIC in capture_focus_snapshot (suppressed): {:?}",
-                panic_payload
-            );
+            tracing::error!(panic = ?panic_payload, "PANIC in capture_focus_snapshot (suppressed)");
             None
         }
     }
@@ -749,7 +728,7 @@ impl Drop for InputCaptureSuspendGuard {
 pub(super) fn shutdown() {
     if let Some(state) = PI_TRIGGER_STATE.get() {
         state.runtime.shutdown_requested.store(true, Ordering::SeqCst);
-        eprintln!("[pi_trigger] Shutdown requested for macOS listener");
+        tracing::info!("Shutdown requested for macOS listener");
     }
     // Wake the rdev grab loop with a harmless synthetic key event
     let _ = simulate(&EventType::KeyPress(Key::CapsLock));
@@ -763,5 +742,5 @@ pub(super) fn shutdown() {
             }
         }
     }
-    eprintln!("[pi_trigger] macOS listener shutdown complete");
+    tracing::info!("macOS listener shutdown complete");
 }

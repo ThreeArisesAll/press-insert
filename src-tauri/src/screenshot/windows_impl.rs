@@ -138,7 +138,7 @@ fn read_stream_to_vec(stream: &IStream) -> Result<Vec<u8>, String> {
     // we can `?` after converting the error into a String.
     unsafe { stream.Seek(0, STREAM_SEEK_SET, Some(&mut new_pos)) }
         .map_err(|e| {
-            eprintln!("Failed to seek stream to beginning: {}", format_error(e));
+            tracing::error!(error = %format_error(e), "Failed to seek stream to beginning");
             format_error(e)
         })?;
 

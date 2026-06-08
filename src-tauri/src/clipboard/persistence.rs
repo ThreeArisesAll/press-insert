@@ -70,7 +70,7 @@ pub fn save_content_static(
                     if let Err(e) =
                         fetch_clipboard_url_thumbnail(app_handle, url_string, library_id).await
                     {
-                        eprintln!("[Clipboard] Failed to fetch URL thumbnail: {}", e);
+                        tracing::error!(error = %e, "Failed to fetch URL thumbnail");
                     }
                 });
             }

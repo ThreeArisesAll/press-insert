@@ -97,6 +97,25 @@ Press Insert 是一个基于 `Tauri 2 + React + Rust` 的跨平台桌面效率�
 └─ dist/                   桌面前端构建产物
 ```
 
+## 可观测性
+
+### 结构化日志
+
+应用使用 `tracing` + `tracing-subscriber` 进行结构化日志记录：
+
+- **日志文件**：`<app_data_dir>/logs/press_insert.log`（每日轮转，保留 30 天）
+- **日志级别**：release = INFO，debug = DEBUG
+- **环境变量覆盖**：`PRESS_INSERT_LOG=debug` 可临时调整日志级别
+- **敏感数据保护**：剪贴板内容（text_value 等字段）不会出现在日志中
+
+### 数据库自动备份
+
+应用启动时自动备份数据库：
+
+- 备份路径：`<app_data_dir>/backups/`
+- 备份间隔：7 天（最近一次备份超过 7 天才触发新备份）
+- 保留数量：最多 5 个备份，超出自动清理最旧的
+
 ## 技术栈
 
 ### Desktop frontend

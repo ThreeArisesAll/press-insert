@@ -57,7 +57,7 @@ pub fn update_tray_tooltip(app_handle: &AppHandle, mode: &WindowBehaviorMode) {
     if let Some(tray) = app_handle.tray_by_id(TRAY_ID) {
         let tooltip = build_tooltip(mode);
         if let Err(e) = tray.set_tooltip(Some(tooltip.as_str())) {
-            eprintln!("[Tray] Failed to update tooltip: {}", e);
+            tracing::error!(error = %e, "Failed to update tray tooltip");
         }
     }
 }
@@ -161,10 +161,7 @@ fn handle_tray_icon_event(tray: &tauri::tray::TrayIcon, event: TrayIconEvent) {
             // Left-click released - show and focus the main window
             let app = tray.app_handle();
             if let Err(error) = restore_main_window_for_interaction(app, "[tray:left-click]") {
-                eprintln!(
-                    "[Tray] Failed to restore main window from tray click: {}",
-                    error
-                );
+                tracing::error!(error = %error, "Failed to restore main window from tray click");
             }
         }
         _ => {
@@ -178,25 +175,22 @@ fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent, _app_handle
     match event.id().as_ref() {
         MENU_ITEM_SHOW => {
             if let Err(error) = restore_main_window_for_interaction(app, "[tray:show-menu]") {
-                eprintln!("[Tray] Failed to restore main window from menu: {}", error);
+                tracing::error!(error = %error, "Failed to restore main window from menu");
             }
         }
         MENU_ITEM_MODE_NORMAL => {
             if let Err(e) = set_window_behavior_mode(app, WindowBehaviorMode::Normal) {
-                eprintln!("[Tray] Failed to switch window behavior to normal: {}", e);
+                tracing::error!(error = %e, "Failed to switch window behavior to normal");
             }
         }
         MENU_ITEM_MODE_MINIMIZE => {
             if let Err(e) = set_window_behavior_mode(app, WindowBehaviorMode::Minimize) {
-                eprintln!("[Tray] Failed to switch window behavior to minimize: {}", e);
+                tracing::error!(error = %e, "Failed to switch window behavior to minimize");
             }
         }
         MENU_ITEM_MODE_ALWAYS_ON_TOP => {
             if let Err(e) = set_window_behavior_mode(app, WindowBehaviorMode::AlwaysOnTop) {
-                eprintln!(
-                    "[Tray] Failed to switch window behavior to always-on-top: {}",
-                    e
-                );
+                tracing::error!(error = %e, "Failed to switch window behavior to always-on-top");
             }
         }
         MENU_ITEM_QUIT => {

@@ -181,7 +181,7 @@ static TRACKPAD_GESTURE_STATE: OnceLock<TrackpadGestureState> = OnceLock::new();
 #[cfg(target_os = "macos")]
 pub fn init_trackpad_gesture_listener(app_handle: &AppHandle) {
     if TRACKPAD_GESTURE_STATE.get().is_some() {
-        eprintln!("[trackpad_gesture] Already initialized, skipping");
+        tracing::warn!("Already initialized, skipping");
         return;
     }
     let _ = TRACKPAD_GESTURE_STATE.set(TrackpadGestureState {
@@ -201,8 +201,8 @@ pub fn init_trackpad_gesture_listener(app_handle: &AppHandle) {
         .name("trackpad-gesture".into())
         .spawn(run_event_tap_loop)
     {
-        Ok(_) => eprintln!("[trackpad_gesture] Listener thread started"),
-        Err(e) => eprintln!("[trackpad_gesture] Failed to start listener thread: {}", e),
+        Ok(_) => tracing::info!("Listener thread started"),
+        Err(e) => tracing::error!(error = %e, "Failed to start listener thread"),
     }
 }
 
@@ -220,7 +220,7 @@ pub fn shutdown_trackpad_gesture_listener() {
         }
     }
 
-    eprintln!("[trackpad_gesture] Shutdown complete");
+    tracing::info!("Shutdown complete");
 }
 
 /// No-op on non-macOS platforms.
@@ -244,7 +244,7 @@ fn run_event_tap_loop() {
     let state = match TRACKPAD_GESTURE_STATE.get() {
         Some(s) => s,
         None => {
-            eprintln!("[trackpad_gesture] State not initialized, cannot run event tap");
+            tracing::error!("State not initialized, cannot run event tap");
             return;
         }
     };
@@ -261,8 +261,8 @@ fn run_event_tap_loop() {
     };
 
     if tap.is_null() {
-        eprintln!(
-            "[trackpad_gesture] Failed to create CGEventTap. \
+        tracing::error!(
+            "Failed to create CGEventTap. \
              This usually means Accessibility permission is not granted. \
              Trackpad gesture triggers will be unavailable. \
              Grant permission in: System Settings → Privacy & Security → Accessibility"
@@ -275,7 +275,7 @@ fn run_event_tap_loop() {
 
     let source = unsafe { CFMachPortCreateRunLoopSource(std::ptr::null_mut(), tap, 0) };
     if source.is_null() {
-        eprintln!("[trackpad_gesture] Failed to create CFRunLoopSource");
+        tracing::error!("Failed to create CFRunLoopSource");
         unsafe { CFRelease(tap as *mut ()) };
         return;
     }
@@ -287,7 +287,7 @@ fn run_event_tap_loop() {
         CFRunLoopAddSource(run_loop, source, kCFRunLoopCommonModes);
     }
 
-    eprintln!("[trackpad_gesture] Event tap installed, entering run loop");
+    tracing::info!("Event tap installed, entering run loop");
     unsafe { CFRunLoopRun() };
 
     // Cleanup (reached after CFRunLoopStop)
@@ -295,7 +295,7 @@ fn run_event_tap_loop() {
         CFRelease(source as *mut ());
         CFRelease(tap as *mut ());
     }
-    eprintln!("[trackpad_gesture] Run loop exited, thread ending");
+    tracing::info!("Run loop exited, thread ending");
 }
 
 /// The CGEventTap callback function.
@@ -311,7 +311,7 @@ unsafe extern "C" fn event_tap_callback(
 ) -> *mut c_void {
     // Handle tap-disabled-by-timeout: re-enable the tap so it keeps working.
     if event_type == CG_EVENT_TYPE_TAP_DISABLED_BY_TIMEOUT {
-        eprintln!("[trackpad_gesture] Event tap disabled by timeout, re-enabling");
+        tracing::warn!("Event tap disabled by timeout, re-enabling");
         if let Some(state) = TRACKPAD_GESTURE_STATE.get() {
             if let Some(tap_ref) = state.event_tap_ref.get() {
                 CGEventTapEnable(tap_ref.0, true);
@@ -324,9 +324,9 @@ unsafe extern "C" fn event_tap_callback(
     let result = panic::catch_unwind(AssertUnwindSafe(|| handle_scroll_event(event)));
 
     if let Err(panic_payload) = result {
-        eprintln!(
-            "[trackpad_gesture] PANIC in event tap callback (suppressed): {:?}",
-            panic_payload
+        tracing::error!(
+            panic = ?panic_payload,
+            "PANIC in event tap callback (suppressed)"
         );
     }
 
@@ -399,14 +399,8 @@ fn handle_scroll_event(event: *mut c_void) {
     // Both scroll-up and scroll-down with Cmd show the window
     // (same event as Insert key).
     if let Err(e) = state.app_handle.emit(crate::events::INSERT_KEY_PRESSED, ()) {
-        eprintln!(
-            "[trackpad_gesture] Failed to emit insert_key_pressed: {}",
-            e
-        );
+        tracing::error!(error = %e, "Failed to emit insert_key_pressed");
     }
     let direction = if delta_y > 0 { "up" } else { "down" };
-    eprintln!(
-        "[trackpad_gesture] Cmd+scroll-{} detected → show window",
-        direction
-    );
+    tracing::info!(direction = direction, "Cmd+scroll detected, showing window");
 }

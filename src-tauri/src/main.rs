@@ -7,8 +7,8 @@
 // All modules live in the library crate (lib.rs); the binary just re-uses them.
 use press_insert_lib::{
     ai_config, ai_engine, autostart, clipboard, constants, data_exchange, database, license,
-    machine_id, performance, pi_trigger, screenshot, shortcut, template, trackpad_gesture, tray,
-    window,
+    machine_id, observability, performance, pi_trigger, screenshot, shortcut, template,
+    trackpad_gesture, tray, window,
 };
 
 use performance::PerformanceMonitor;
@@ -62,22 +62,34 @@ fn maybe_run_startup_self_check(args: &[String]) -> bool {
     let result = serde_json::json!({
         "autostart": has_autostart_flag(args),
     });
+    // Self-check output is consumed by the parent process, keep as println
     println!("{result}");
     true
 }
 
 fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &str) {
-    eprintln!("{} RunEvent::{}", log_prefix::MAIN, event_name);
+    tracing::info!(event = event_name, "RunEvent received");
     if let Err(error) = window::persist_main_window_geometry(app_handle) {
-        eprintln!(
-            "{} Failed to persist main window geometry {}: {}",
-            log_prefix::MAIN,
-            context,
-            error
-        );
+        tracing::error!(context = context, error = %error, "Failed to persist main window geometry");
     }
     pi_trigger::shutdown_pi_trigger_listener();
     trackpad_gesture::shutdown_trackpad_gesture_listener();
+}
+
+/// Best-effort early logging to stderr before Tauri paths are available.
+/// The real file-based logging is initialized in `setup()` via `observability::init_logging`.
+fn init_early_logging() {
+    use tracing_subscriber::EnvFilter;
+    let default_level = if cfg!(debug_assertions) { "debug" } else { "info" };
+    let env_filter = EnvFilter::try_from_env("PRESS_INSERT_LOG")
+        .unwrap_or_else(|_| EnvFilter::new(default_level));
+    tracing_subscriber::fmt()
+        .with_env_filter(env_filter)
+        .with_writer(std::io::stderr)
+        .with_ansi(true)
+        .without_time()
+        .with_target(false)
+        .init();
 }
 
 fn main() {
@@ -90,6 +102,11 @@ fn main() {
     }
     let is_autostart_launch = has_autostart_flag(&launch_args);
 
+    // Initialize structured logging (must happen before any tracing calls)
+    // We need a temporary app data path; Tauri's path resolver is not available yet.
+    // Use a best-effort default, then re-init in setup() with the real path.
+    init_early_logging();
+
     // Initialize the shortcut state (lightweight operation)
     let shortcut_state = shortcut::init_shortcut_state();
     let direct_insert_template_state = pi_trigger::init_direct_insert_template_state();
@@ -101,10 +118,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             let action = get_secondary_instance_action(&args);
             if matches!(action, SecondaryInstanceAction::DevBackendQuit) {
-                eprintln!(
-                    "{} Dev-only backend quit requested via secondary instance",
-                    log_prefix::SINGLE_INSTANCE
-                );
+                tracing::info!("Dev-only backend quit requested via secondary instance");
                 app.exit(0);
                 return;
             }
@@ -117,11 +131,7 @@ fn main() {
             if let Err(error) =
                 window::restore_main_window_for_interaction(app, log_prefix::SINGLE_INSTANCE)
             {
-                eprintln!(
-                    "{} Failed to restore main window for single-instance activation: {}",
-                    log_prefix::MAIN,
-                    error
-                );
+                tracing::error!(error = %error, "Failed to restore main window for single-instance activation");
             }
         }));
 
@@ -139,6 +149,17 @@ fn main() {
         .manage(ai_engine::AiEngineState::new())
         .manage(Arc::clone(&perf_monitor))
         .setup(move |app| {
+            // ========================================
+            // Phase 0: Observability
+            // ========================================
+            let app_data_dir = app
+                .path()
+                .app_data_dir()
+                .expect("Failed to resolve app data dir");
+            std::fs::create_dir_all(&app_data_dir).ok();
+            observability::init_logging(&app_data_dir);
+            observability::maybe_backup_database(&app_data_dir);
+
             // ========================================
             // Phase 1: Critical initialization
             // ========================================
@@ -174,11 +195,7 @@ fn main() {
             clipboard::init_clipboard_manager(app.handle());
             let manager: tauri::State<'_, clipboard::ClipboardManager> = app.state();
             if let Err(e) = manager.start() {
-                eprintln!(
-                    "{} Failed to start clipboard monitoring: {}",
-                    log_prefix::MAIN,
-                    e
-                );
+                tracing::error!(error = %e, "Failed to start clipboard monitoring");
             }
             perf_monitor.checkpoint("clipboard_init");
 
@@ -191,11 +208,7 @@ fn main() {
                 let app_handle = app.handle().clone();
                 async move {
                     if let Err(e) = shortcut::register_insert_shortcut(app_handle.clone()).await {
-                        eprintln!(
-                            "{} Failed to register Insert shortcut: {}",
-                            log_prefix::MAIN,
-                            e
-                        );
+                        tracing::error!(error = %e, "Failed to register Insert shortcut");
                     }
                 }
             });
@@ -221,7 +234,7 @@ fn main() {
             {
                 let total = perf_monitor.total_elapsed().as_millis();
                 if total > constants::performance::SLOW_STARTUP_THRESHOLD_MS {
-                    eprintln!("WARNING: Slow startup detected ({} ms)", total);
+                    tracing::warn!(duration_ms = total, "Slow startup detected");
                 }
             }
 
@@ -317,11 +330,7 @@ fn main() {
         ])
         .build(tauri::generate_context!())
         .unwrap_or_else(|error| {
-            eprintln!(
-                "{} error while building tauri application: {}",
-                log_prefix::MAIN,
-                error
-            );
+            tracing::error!(error = %error, "Error while building tauri application");
             std::process::exit(1);
         });
 
