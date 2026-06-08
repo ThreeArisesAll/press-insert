@@ -76,22 +76,6 @@ fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &st
     trackpad_gesture::shutdown_trackpad_gesture_listener();
 }
 
-/// Best-effort early logging to stderr before Tauri paths are available.
-/// The real file-based logging is initialized in `setup()` via `observability::init_logging`.
-fn init_early_logging() {
-    use tracing_subscriber::EnvFilter;
-    let default_level = if cfg!(debug_assertions) { "debug" } else { "info" };
-    let env_filter = EnvFilter::try_from_env("PRESS_INSERT_LOG")
-        .unwrap_or_else(|_| EnvFilter::new(default_level));
-    tracing_subscriber::fmt()
-        .with_env_filter(env_filter)
-        .with_writer(std::io::stderr)
-        .with_ansi(true)
-        .without_time()
-        .with_target(false)
-        .init();
-}
-
 fn main() {
     let perf_monitor = Arc::new(PerformanceMonitor::new());
 
@@ -102,10 +86,9 @@ fn main() {
     }
     let is_autostart_launch = has_autostart_flag(&launch_args);
 
-    // Initialize structured logging (must happen before any tracing calls)
-    // We need a temporary app data path; Tauri's path resolver is not available yet.
-    // Use a best-effort default, then re-init in setup() with the real path.
-    init_early_logging();
+    // Logging is initialized in setup() via observability::init_logging() once
+    // Tauri's path resolver is available. Early tracing calls before setup()
+    // will be silently dropped (subscriber not yet set).
 
     // Initialize the shortcut state (lightweight operation)
     let shortcut_state = shortcut::init_shortcut_state();
@@ -342,7 +325,10 @@ fn main() {
         tauri::RunEvent::Exit => {
             cleanup_on_exit(app_handle, "Exit", "during exit");
         }
-        tauri::RunEvent::Reopen { has_visible_windows, .. } => {
+        tauri::RunEvent::Reopen {
+            has_visible_windows,
+            ..
+        } => {
             if !has_visible_windows {
                 let _ = window::restore_main_window_for_interaction(app_handle, "Reopen");
             }
