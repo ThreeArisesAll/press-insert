@@ -285,20 +285,6 @@ export function AppShell() {
 
               {/* Search panel */}
               <SearchPanel
-                query={searchQuery}
-                onQueryChange={setSearchQuery}
-                scope={searchScope}
-                onScopeChange={setSearchScope}
-                contentTypes={searchContentTypes}
-                onContentTypesChange={setSearchContentTypes}
-                matchRapidId={searchMatchRapidId}
-                onMatchRapidIdChange={setSearchMatchRapidId}
-                availableTags={availableSearchTags}
-                selectedTags={selectedSearchTags}
-                onToggleTag={handleToggleSearchTag}
-                onClearTags={handleClearSearchTags}
-                isSearchActive={isSearchActive}
-                resultCount={searchResults.length}
                 rightSlot={
                   <div className="flex items-center">
                     <SortModeSelector
