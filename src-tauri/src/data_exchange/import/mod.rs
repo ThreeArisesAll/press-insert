@@ -137,7 +137,7 @@ pub(in crate::data_exchange) fn run_import(
     mode: ImportMode,
     stats: &PayloadStats,
 ) -> Result<ImportCounters, String> {
-    crate::database::with_database(app_handle, |db| {
+    crate::database::with_database_write(app_handle, |db| {
         let conn = db.conn();
     let tx = conn
         .unchecked_transaction()

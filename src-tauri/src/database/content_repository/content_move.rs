@@ -208,7 +208,7 @@ pub async fn move_content_to_library(
         .path()
         .app_data_dir()
         .map_err(|error| format!("Failed to get app data directory: {}", error))?;
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         let moved_content = db.move_content_to_library(input, &app_data_dir)?;
         crate::database::enforce_library_item_limit_with_cleanup(
             db,
@@ -228,7 +228,7 @@ pub async fn update_content_thumbnail(
         .path()
         .app_data_dir()
         .map_err(|error| format!("Failed to get app data directory: {}", error))?;
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         let existing = db.get_content(input.id).map_err(|e| e.to_string())?;
         if existing.content_type != ContentType::Url {
             return Err("Content is not a URL type".to_string());

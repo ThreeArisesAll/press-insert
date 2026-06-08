@@ -16,7 +16,7 @@ use tauri::AppHandle;
 /// Returns [`PasteHotkeyMode::Standard`] (Ctrl+V) when the setting is absent,
 /// empty, or unrecognised.
 pub(crate) fn load_paste_hotkey_mode_from_db(app_handle: &AppHandle) -> PasteHotkeyMode {
-    let raw_value = crate::database::with_database(app_handle, |db| {
+    let raw_value = crate::database::with_database_read(app_handle, |db| {
         db.get_setting(PASTE_HOTKEY_MODE_SETTING_KEY)
             .map_err(|error| error.to_string())
     })

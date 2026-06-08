@@ -71,7 +71,7 @@ pub fn create_clipboard_text_content(
 
     let text = database::truncate_at_char_boundary(text, database::MAX_TEXT_LENGTH);
 
-    database::with_database(app_handle, |db| {
+    database::with_database_write(app_handle, |db| {
         let lib_id = get_or_create_clipboard_library(db)?;
         db.create_text_content_replacing_duplicates(lib_id, text, app_data_dir)
             .map_err(|e| format!("Failed to save deduplicated clipboard text: {}", e))?;
@@ -95,7 +95,7 @@ pub fn create_clipboard_url_content(
 ) -> Result<Option<i64>, String> {
     let url = database::truncate_at_char_boundary(url, database::MAX_TEXT_LENGTH);
 
-    database::with_database(app_handle, |db| {
+    database::with_database_write(app_handle, |db| {
         let lib_id = get_or_create_clipboard_library(db)?;
         db.create_url_content_replacing_duplicates(lib_id, url, app_data_dir)
             .map_err(|e| format!("Failed to save deduplicated clipboard URL: {}", e))?;
@@ -118,7 +118,7 @@ pub fn create_content_with_limit(
     app_data_dir: &Path,
     input: CreateContentInput,
 ) -> Result<Option<i64>, String> {
-    database::with_database(app_handle, |db| {
+    database::with_database_write(app_handle, |db| {
         let lib_id = input.library_id;
         if db.create_content(input).is_ok() {
             database::enforce_library_item_limit_with_cleanup(db, lib_id, app_data_dir)
@@ -136,7 +136,7 @@ pub fn create_content_with_limit(
 /// This is a convenience wrapper over the internal helper but called from
 /// the clipboard module.
 pub fn find_or_create_clipboard_library(app_handle: &AppHandle) -> Result<i64, String> {
-    database::with_database(app_handle, |db| get_or_create_clipboard_library(db))
+    database::with_database_write(app_handle, |db| get_or_create_clipboard_library(db))
 }
 
 /// Find a URL content in the clipboard library by its URL value.
@@ -148,7 +148,7 @@ pub fn find_url_content(
     library_id: i64,
     url_value: &str,
 ) -> Result<Option<Content>, String> {
-    database::with_database(app_handle, |db| {
+    database::with_database_read(app_handle, |db| {
         db.find_url_content(library_id, url_value)
             .map_err(|e| format!("Failed to find URL content: {}", e))
     })

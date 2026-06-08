@@ -441,7 +441,7 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     let export_file_name = resolve_export_output_file_name(output_path);
 
     // Phase 1: collect export data via the shared database connection
-    let (library_count, collection) = crate::database::with_database(
+    let (library_count, collection) = crate::database::with_database_read(
         app_handle,
         |db| {
             let conn = db.conn();

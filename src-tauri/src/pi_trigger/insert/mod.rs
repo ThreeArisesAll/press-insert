@@ -34,7 +34,7 @@ struct DirectInsertLookupContext {
 }
 
 pub(crate) fn load_auto_append_combo_space_from_db(app_handle: &AppHandle) -> bool {
-    let raw_value = crate::database::with_database(app_handle, |db| {
+    let raw_value = crate::database::with_database_read(app_handle, |db| {
         db.get_setting(AUTO_APPEND_COMBO_SPACE_SETTING_KEY)
             .map_err(|error| error.to_string())
     })
@@ -221,7 +221,7 @@ fn lookup_direct_insert_context(
 
     let auto_append_space = load_auto_append_combo_space_from_db(app_handle);
 
-    let contents = crate::database::with_database(app_handle, |db| {
+    let contents = crate::database::with_database_read(app_handle, |db| {
         db.get_contents_by_rapid_ids(rapid_ids)
             .map_err(|error| format!("Failed to load contents by Rapid ID: {}", error))
     })?;

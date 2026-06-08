@@ -609,7 +609,7 @@ impl Database {
 pub async fn reset_database(_app_handle: AppHandle) -> Result<(), String> {
     #[cfg(debug_assertions)]
     {
-        crate::database::with_database(&_app_handle, |db| {
+        crate::database::with_database_write(&_app_handle, |db| {
             db.reset_database().map_err(|error| error.to_string())
         })
     }

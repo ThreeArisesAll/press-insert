@@ -112,7 +112,7 @@ pub trait SettingsStore {
 // Re-export public types from sub-modules
 pub use commands::*;
 pub use content_type::ContentType;
-pub use db::{with_database, Database, DatabaseState};
+pub use db::{with_database, with_database_read, with_database_write, Database, DatabaseState};
 pub use error::LibraryError;
 pub use library_type::LibraryType;
 pub use models::*;
