@@ -26,6 +26,40 @@ import { useLibraryRefresh } from "./hooks/useLibraryRefresh";
 import { modalRegistry } from "./constants/modalRegistry";
 import type { ModalId } from "./constants/modalRegistry";
 
+// ─── Modal Props Map ────────────────────────────────────────────────────
+// Maps each ModalId to the props its component expects.  Modals that read
+// all their state from stores receive an empty props object.
+
+import type { SettingsCenterModalProps } from "./components/modals/SettingsCenterModal";
+import type { CreateLibraryModalProps } from "./components/modals/CreateLibraryModal";
+import type { RenameLibraryModalProps } from "./components/modals/RenameLibraryModal";
+import type { DeleteLibraryModalProps } from "./components/modals/DeleteLibraryModal";
+import type { ClearLibraryModalProps } from "./components/modals/ClearLibraryModal";
+import type { LibraryImportExportWizardModalProps } from "./components/modals/LibraryImportExportWizardModal";
+import type { MoveContentModalProps } from "./components/modals/MoveContentModal";
+import type { UserGuideModalProps } from "./components/modals/UserGuideModal";
+import type { LicenseManagerProps } from "./components/LicenseManager";
+
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+type EmptyProps = {};
+
+export type ModalPropsMap = {
+  settingsCenter: SettingsCenterModalProps;
+  licenseManager: LicenseManagerProps;
+  userGuide: UserGuideModalProps;
+  createLibrary: CreateLibraryModalProps;
+  renameLibrary: RenameLibraryModalProps;
+  deleteLibrary: DeleteLibraryModalProps;
+  clearLibrary: ClearLibraryModalProps;
+  importExportWizard: LibraryImportExportWizardModalProps;
+  moveContent: MoveContentModalProps;
+  createContent: EmptyProps;
+  editContent: EmptyProps;
+  deleteContent: EmptyProps;
+  fullTextEditor: EmptyProps;
+  templateVariables: EmptyProps;
+};
+
 export interface ModalManagerProps {
   handleCreateLibrary: (name: string) => Promise<void>;
   handleRenameLibrary: (libraryId: number, name: string) => Promise<void>;
@@ -98,7 +132,7 @@ export function ModalManager({
   // an empty object so React.createElement still passes something minimal.
   // ========================================================================
 
-  function getModalProps(id: ModalId): Record<string, any> {
+  function getModalProps(id: ModalId): ModalPropsMap[ModalId] {
     switch (id) {
       case "settingsCenter":
         return {
