@@ -10,15 +10,10 @@
  */
 
 import React, { Suspense, useCallback, useMemo } from "react";
-import type { Content, LibraryId, ThemeMode, WindowBehavior } from "./types";
+import type { Content, LibraryId } from "./types";
 import { asLibraryId } from "./types";
 import {
-  useTheme,
-  useWindowBehavior,
-  useIsPro,
-  useAutoAppendComboSpace,
   useContentItemTooltipEnabled,
-  useSoundEnabled,
   useContentSortMode,
   useContentSortDirection,
   useUIActions,
@@ -80,22 +75,12 @@ export function AppShell() {
   // UI Preferences — read directly from sub-stores
   // ========================================================================
 
-  const theme = useTheme();
-  const windowBehavior = useWindowBehavior();
-  const isPro = useIsPro();
-  const autoAppendComboSpace = useAutoAppendComboSpace();
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
-  const soundEnabled = useSoundEnabled();
   const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
   const contentSortMode = useContentSortMode();
   const contentSortDirection = useContentSortDirection();
 
   const {
-    setTheme,
-    setWindowBehavior,
-    setAutoAppendComboSpace,
-    setContentItemTooltipEnabled,
-    setSoundEnabled,
     setContentSortMode,
     setContentSortDirection,
   } = useUIActions();
@@ -247,13 +232,6 @@ export function AppShell() {
     [setSelectedLibraryId, sortedSearchResults],
   );
 
-  const handleThemeChange = useCallback((newTheme: ThemeMode) => setTheme(newTheme), [setTheme]);
-
-  const handleWindowBehaviorChange = useCallback(
-    (newBehavior: WindowBehavior) => setWindowBehavior(newBehavior),
-    [setWindowBehavior],
-  );
-
   const handleLibraryContextMenu = useCallback((_libraryId: string, event: React.MouseEvent) => {
     event.preventDefault();
   }, []);
@@ -281,17 +259,6 @@ export function AppShell() {
           <div className="h-screen flex flex-col bg-background overflow-hidden relative">
             {/* Navigation bar */}
             <NavBar
-              theme={theme}
-              windowBehavior={windowBehavior}
-              autoAppendComboSpace={autoAppendComboSpace}
-              contentItemTooltipEnabled={contentItemTooltipEnabled}
-              soundEnabled={soundEnabled}
-              isPro={isPro}
-              onThemeChange={handleThemeChange}
-              onWindowBehaviorChange={handleWindowBehaviorChange}
-              onToggleAutoAppendComboSpace={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
-              onToggleContentItemTooltip={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
-              onToggleSoundEnabled={() => setSoundEnabled(!soundEnabled)}
               onUserGuideClick={handleOpenUserGuide}
               onLicenseClick={openLicenseManager}
               onOpenSettings={openSettingsCenter}
