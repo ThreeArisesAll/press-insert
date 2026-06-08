@@ -9,35 +9,10 @@
  * shortcuts to ShortcutLayer, and modal rendering to ModalManager.
  */
 
-import React, { Suspense, useCallback, useMemo } from "react";
-import type { Content, LibraryId } from "./types";
+import React, { Suspense } from "react";
 import { asLibraryId } from "./types";
-import {
-  useContentItemTooltipEnabled,
-  useContentSortMode,
-  useContentSortDirection,
-  useUIActions,
-  useAppLibraryViewData,
-  useContentUiStore,
-  useModalStore,
-} from "./store";
-import { useLibraryStore } from "./store/useLibraryStore";
-import { useContentDataStore } from "./store/useContentDataStore";
-import {
-  clearContentSelectionInStores,
-  extendRangeContentInStores,
-  selectRangeContentInStores,
-  toggleCtrlSelectedContentInStores,
-  toggleSingleContentInStores,
-} from "./store/selectedContentSync";
-import { sortContentsForDisplay } from "./utils/contentReorder";
-import { useContentListHeight } from "./hooks/useContentListHeight";
-import { useAppNotice } from "./hooks/useAppNotice";
-import { useContentSearch } from "./hooks/useContentSearch";
-import { useQuickInsert } from "./hooks/useQuickInsert";
-import { useComboInsert } from "./hooks/useComboInsert";
-import { useAiEngineConfig } from "./hooks/useAiEngineConfig";
-import { useUserGuidePreference } from "./hooks/useUserGuidePreference";
+import { useAppShellData } from "./hooks/useAppShellData";
+import { useAppShellHandlers } from "./hooks/useAppShellHandlers";
 import { useLibraryHandlers } from "./hooks/useLibraryHandlers";
 import { NavBar } from "./components/NavBar";
 import { LibraryList } from "./components/LibraryList";
@@ -55,107 +30,21 @@ import { AppInitializer } from "./AppInitializer";
 import { ShortcutLayer } from "./ShortcutLayer";
 import { ModalManager } from "./ModalManager";
 
-// Lazy-loaded search results (not a modal, but lazily loaded)
 const LazySearchResultsList = React.lazy(() =>
   import("./components/SearchResultsList").then((m) => ({ default: m.SearchResultsList })),
 );
 
 export function AppShell() {
-  // ========================================================================
-  // Domain Data — read directly from sub-stores
-  // ========================================================================
+  // ── Data & search ──────────────────────────────────────────────────────────
 
-  const libraries = useLibraryStore((state) => state.libraries);
-  const contents = useContentDataStore((state) => state.contents);
-  const { currentContents, libraryListData } = useAppLibraryViewData();
-  const moveState = useContentUiStore((state) => state.moveState);
-  const selectedContentId = useContentDataStore((state) => state.selectedContentId);
+  const data = useAppShellData();
 
-  // ========================================================================
-  // UI Preferences — read directly from sub-stores
-  // ========================================================================
-
-  const contentItemTooltipEnabled = useContentItemTooltipEnabled();
-  const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
-  const contentSortMode = useContentSortMode();
-  const contentSortDirection = useContentSortDirection();
-
-  const {
-    setContentSortMode,
-    setContentSortDirection,
-  } = useUIActions();
-
-  // ========================================================================
-  // Notice helper
-  // ========================================================================
-
-  const showAppNotice = useAppNotice();
-
-  // ========================================================================
-  // Feature hooks
-  // ========================================================================
-
-  const { aiEngineConfig } = useAiEngineConfig();
-
-  const {
-    availableSearchTags,
-    handleClearSearchTags,
-    handleToggleSearchTag,
-    isSearchActive,
-    searchContentTypes,
-    searchMatchRapidId,
-    searchQuery,
-    searchResults,
-    searchResultsSortMode,
-    searchScope,
-    selectedSearchTags,
-    setSearchContentTypes,
-    setSearchMatchRapidId,
-    setSearchQuery,
-    setSearchScope,
-  } = useContentSearch({ contents, currentLibraryContents: currentContents, libraries, selectedLibraryId });
-
-  const sortedSearchResults = useMemo(() => {
-    if (!isSearchActive) {
-      return [];
-    }
-    return sortContentsForDisplay(searchResults, contentSortMode, contentSortDirection);
-  }, [searchResults, contentSortMode, contentSortDirection, isSearchActive]);
-
-  // ========================================================================
-  // Content list area height observer
-  // ========================================================================
-
-  const { contentListAreaRef, contentListHeight } = useContentListHeight();
-
-  const currentLibraryContentIds = useMemo(() => currentContents.map((c) => c.id), [currentContents]);
-
-  // ========================================================================
-  // Quick Insert & Combo Insert
-  // ========================================================================
-
-  const quickInsert = useQuickInsert({
-    onInsertError: (error) => {
-      const message = error instanceof Error ? error.message : String(error);
-      showAppNotice(message || "Failed to insert content.", "error");
-    },
+  const handlers = useAppShellHandlers({
+    sortedSearchResults: data.sortedSearchResults,
+    setSearchQuery: data.setSearchQuery,
   });
 
-  const comboInsert = useComboInsert();
-
-  // ========================================================================
-  // Library Handlers
-  // ========================================================================
-
-  const openModal = useModalStore((state) => state.openModal);
-  const openRenameLibraryModal = useCallback((id: LibraryId) => openModal("renameLibrary", { libraryId: id }), [openModal]);
-  const openDeleteLibraryModal = useCallback((id: LibraryId) => openModal("deleteLibrary", { libraryId: id }), [openModal]);
-  const openClearLibraryModal = useCallback(() => openModal("clearLibrary"), [openModal]);
-  const openCreateContentModal = useCallback(() => openModal("createContent"), [openModal]);
-  const openCreateLibraryModal = useCallback(() => openModal("createLibrary"), [openModal]);
-  const openSettingsCenter = useCallback(() => openModal("settingsCenter"), [openModal]);
-  const openLicenseManager = useCallback(() => openModal("licenseManager"), [openModal]);
-  const { libraryById } = useAppLibraryViewData();
+  // ── Library CRUD handlers (depend on modal openers) ────────────────────────
 
   const {
     handleCreateLibrary,
@@ -171,97 +60,33 @@ export function AppShell() {
     handleClearLibrary,
     handleCreateContent,
   } = useLibraryHandlers({
-    showAppNotice,
-    libraryById,
-    selectedLibraryId,
-    openRenameLibraryModal,
-    openDeleteLibraryModal,
-    openClearLibraryModal,
-    openCreateContentModal,
+    showAppNotice: data.showAppNotice,
+    libraryById: data.libraryById,
+    selectedLibraryId: data.selectedLibraryId,
+    openRenameLibraryModal: handlers.openRenameLibraryModal,
+    openDeleteLibraryModal: handlers.openDeleteLibraryModal,
+    openClearLibraryModal: handlers.openClearLibraryModal,
+    openCreateContentModal: handlers.openCreateContentModal,
   });
 
-  // ========================================================================
-  // User guide preference
-  // ========================================================================
-
-  const { hideUserGuideOnStartup, handleUserGuideModalClose, handleOpenUserGuide, isUserGuideModalOpen } =
-    useUserGuidePreference();
-
-  // ========================================================================
-  // Inline handlers
-  // ========================================================================
-
-  const setSelectedLibraryId = useLibraryStore((state) => state.setSelectedLibraryId);
-
-  const handleSelectLibrary = useCallback(
-    (libraryId: string) => {
-      const id = parseInt(libraryId, 10);
-      setSelectedLibraryId(asLibraryId(id));
-      clearContentSelectionInStores();
-    },
-    [setSelectedLibraryId],
-  );
-
-  const handleSelectSearchResult = useCallback(
-    (content: Content, options?: { ctrlKey?: boolean; shiftKey?: boolean }) => {
-      setSelectedLibraryId(content.library_id);
-      const isCtrl = options?.ctrlKey ?? false;
-      const isShift = options?.shiftKey ?? false;
-
-      if (isShift && isCtrl) {
-        const resultContentIds = sortedSearchResults.map((r) => r.id);
-        extendRangeContentInStores(content.id, resultContentIds, "search-results");
-        useContentDataStore.getState().setFocusContentId(content.id);
-        return;
-      }
-      if (isShift) {
-        const resultContentIds = sortedSearchResults.map((r) => r.id);
-        selectRangeContentInStores(content.id, resultContentIds, "search-results");
-        useContentDataStore.getState().setFocusContentId(content.id);
-        return;
-      }
-      if (isCtrl) {
-        toggleCtrlSelectedContentInStores(content.id, "search-results");
-        useContentDataStore.getState().setFocusContentId(content.id);
-        return;
-      }
-
-      toggleSingleContentInStores(content.id, "search-results");
-      useContentDataStore.getState().setFocusContentId(content.id);
-    },
-    [setSelectedLibraryId, sortedSearchResults],
-  );
-
-  const handleLibraryContextMenu = useCallback((_libraryId: string, event: React.MouseEvent) => {
-    event.preventDefault();
-  }, []);
-
-  const handleGoHome = useCallback(() => {
-    setSelectedLibraryId(null);
-    setSearchQuery("");
-    clearContentSelectionInStores();
-  }, [setSelectedLibraryId, setSearchQuery]);
-
-  // ========================================================================
-  // Render
-  // ========================================================================
+  // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <AppInitializer isSearchActive={isSearchActive}>
+    <AppInitializer isSearchActive={data.isSearchActive}>
       <ShortcutLayer
-        isSearchActive={isSearchActive}
-        sortedSearchResults={sortedSearchResults}
-        currentLibraryContentIds={currentLibraryContentIds}
+        isSearchActive={data.isSearchActive}
+        sortedSearchResults={data.sortedSearchResults}
+        currentLibraryContentIds={data.currentLibraryContentIds}
         onMoveLibraryLeft={handleMoveLibraryLeft}
         onMoveLibraryRight={handleMoveLibraryRight}
       >
-        <ErrorBoundary onGoHome={handleGoHome} onOpenSettings={openSettingsCenter}>
+        <ErrorBoundary onGoHome={handlers.handleGoHome} onOpenSettings={handlers.openSettingsCenter}>
           <div className="h-screen flex flex-col bg-background overflow-hidden relative">
             {/* Navigation bar */}
             <NavBar
-              onUserGuideClick={handleOpenUserGuide}
-              onLicenseClick={openLicenseManager}
-              onOpenSettings={openSettingsCenter}
+              onUserGuideClick={data.handleOpenUserGuide}
+              onLicenseClick={handlers.openLicenseManager}
+              onOpenSettings={handlers.openSettingsCenter}
             />
 
             {/* Main content area */}
@@ -269,11 +94,11 @@ export function AppShell() {
               {/* Library list */}
               <div className="px-4 py-3 border-b border-border/20 bg-surface">
                 <LibraryList
-                  libraries={libraryListData}
-                  selectedLibraryId={selectedLibraryId?.toString() || ""}
-                  onSelectLibrary={handleSelectLibrary}
-                  onCreateLibrary={openCreateLibraryModal}
-                  onLibraryContextMenu={handleLibraryContextMenu}
+                  libraries={data.libraryListData}
+                  selectedLibraryId={data.selectedLibraryId?.toString() || ""}
+                  onSelectLibrary={handlers.handleSelectLibrary}
+                  onCreateLibrary={handlers.openCreateLibraryModal}
+                  onLibraryContextMenu={handlers.handleLibraryContextMenu}
                   onRenameLibrary={handleRenameLibraryClick}
                   onDeleteLibrary={handleDeleteLibraryClick}
                   onClearLibrary={handleClearLibrary}
@@ -288,16 +113,22 @@ export function AppShell() {
                 rightSlot={
                   <div className="flex items-center">
                     <SortModeSelector
-                      sortMode={contentSortMode}
-                      onChange={setContentSortMode}
-                      disabled={isSearchActive ? searchResults.length === 0 : currentContents.length === 0}
+                      sortMode={data.contentSortMode}
+                      onChange={data.setContentSortMode}
+                      disabled={
+                        data.isSearchActive
+                          ? data.searchResults.length === 0
+                          : data.currentContents.length === 0
+                      }
                     />
                     <SortDirectionToggle
-                      direction={contentSortDirection}
-                      onChange={setContentSortDirection}
+                      direction={data.contentSortDirection}
+                      onChange={data.setContentSortDirection}
                       disabled={
-                        (isSearchActive ? searchResults.length === 0 : currentContents.length === 0) ||
-                        contentSortMode === "manual"
+                        (data.isSearchActive
+                          ? data.searchResults.length === 0
+                          : data.currentContents.length === 0) ||
+                        data.contentSortMode === "manual"
                       }
                     />
                   </div>
@@ -306,41 +137,45 @@ export function AppShell() {
 
               {/* Content list area */}
               <div
-                ref={contentListAreaRef}
+                ref={data.contentListAreaRef}
                 data-testid="content-list-area"
                 className="flex-1 py-4 pl-4 overflow-hidden relative z-0"
               >
-                {libraries.length === 0 ?
-                  <EmptyState type="no-libraries" onCreateLibrary={openCreateLibraryModal} />
-                : isSearchActive ?
+                {data.libraries.length === 0 ? (
+                  <EmptyState type="no-libraries" onCreateLibrary={handlers.openCreateLibraryModal} />
+                ) : data.isSearchActive ? (
                   <Suspense fallback={null}>
                     <LazySearchResultsList
-                      results={sortedSearchResults}
-                      selectedContentId={selectedContentId}
-                      height={contentListHeight}
-                      showContentItemTooltip={contentItemTooltipEnabled}
-                      aiEngineConfig={aiEngineConfig}
-                      sortMode={searchResultsSortMode}
-                      onSelectResult={handleSelectSearchResult}
+                      results={data.sortedSearchResults}
+                      selectedContentId={data.selectedContentId}
+                      height={data.contentListHeight}
+                      showContentItemTooltip={data.contentItemTooltipEnabled}
+                      aiEngineConfig={data.aiEngineConfig}
+                      sortMode={data.searchResultsSortMode}
+                      onSelectResult={handlers.handleSelectSearchResult}
                     />
                   </Suspense>
-                : currentContents.length === 0 ?
+                ) : data.currentContents.length === 0 ? (
                   <EmptyState type="no-contents" />
-                : <ContentList
-                    contents={currentContents}
-                    libraryId={asLibraryId(selectedLibraryId ?? 0)}
-                    aiEngineConfig={aiEngineConfig}
-                    height={contentListHeight}
-                    isLoading={moveState.isLoading}
-                    errorMessage={moveState.errorMessage}
-                    showContentItemTooltip={contentItemTooltipEnabled}
+                ) : (
+                  <ContentList
+                    contents={data.currentContents}
+                    libraryId={asLibraryId(data.selectedLibraryId ?? 0)}
+                    aiEngineConfig={data.aiEngineConfig}
+                    height={data.contentListHeight}
+                    isLoading={data.moveState.isLoading}
+                    errorMessage={data.moveState.errorMessage}
+                    showContentItemTooltip={data.contentItemTooltipEnabled}
                   />
-                }
+                )}
               </div>
             </div>
 
             {/* Floating create content button */}
-            <CreateContentButton isVisible={selectedLibraryId !== null} onCreateContent={handleCreateContent} />
+            <CreateContentButton
+              isVisible={data.selectedLibraryId !== null}
+              onCreateContent={handleCreateContent}
+            />
 
             {/* Modals */}
             <ModalManager
@@ -349,15 +184,15 @@ export function AppShell() {
               handleDeleteLibrary={handleDeleteLibrary}
               handleClearLibrarySuccess={handleClearLibrarySuccess}
               handleMoveContents={handleMoveContents}
-              handleUserGuideModalClose={handleUserGuideModalClose}
-              hideUserGuideOnStartup={hideUserGuideOnStartup}
-              isUserGuideModalOpen={isUserGuideModalOpen}
-              handleOpenUserGuide={handleOpenUserGuide}
+              handleUserGuideModalClose={data.handleUserGuideModalClose}
+              hideUserGuideOnStartup={data.hideUserGuideOnStartup}
+              isUserGuideModalOpen={data.isUserGuideModalOpen}
+              handleOpenUserGuide={data.handleOpenUserGuide}
             />
 
             {/* Quick Insert & Combo Insert indicators */}
-            <InputIndicator locateResult={quickInsert} contents={contents} />
-            <ComboIndicator {...comboInsert} />
+            <InputIndicator locateResult={data.quickInsert} contents={data.contents} />
+            <ComboIndicator {...data.comboInsert} />
 
             <NotificationCenter />
           </div>
