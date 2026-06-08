@@ -1,5 +1,4 @@
 use chrono::Utc;
-use rusqlite::params;
 use tauri::AppHandle;
 use tauri::Manager;
 
@@ -9,6 +8,7 @@ use super::super::{
     MissingImagePolicy, EXPORT_FORMAT, EXPORT_VERSION,
 };
 use crate::database::LibraryType;
+use crate::services;
 use super::media::{
     push_export_warning, resolve_export_audio_content, resolve_export_image_content,
     resolve_export_video_content,
@@ -25,50 +25,9 @@ pub(in crate::data_exchange) fn build_export_payload(
         .app_data_dir()
         .context("Failed to get app data directory")?;
 
-    crate::database::with_database(app_handle, |db| {
-        let conn = db.conn();
-
-        let library_count: usize = conn
-        .query_row(
-            "SELECT COUNT(*) FROM libraries WHERE library_type = 'custom'",
-            [],
-            |row| row.get(0),
-        )
-        .context("Failed to count custom libraries")?;
-
-    let total_content_count: usize = conn
-        .query_row(
-            "SELECT COUNT(*)
-             FROM contents c
-             JOIN libraries l ON c.library_id = l.id
-             WHERE l.library_type = 'custom'",
-            [],
-            |row| row.get(0),
-        )
-        .context("Failed to count custom contents")?;
-
-    let mut library_stmt = conn
-        .prepare(
-            "SELECT id, name, position, created_at, updated_at
-             FROM libraries
-             WHERE library_type = 'custom'
-             ORDER BY position ASC, id ASC",
-        )
-        .context("Failed to prepare custom library query")?;
-
-    let library_rows = library_stmt
-        .query_map([], |row| {
-            Ok((
-                row.get::<_, i64>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, i64>(2)?,
-                row.get::<_, i64>(3)?,
-                row.get::<_, i64>(4)?,
-            ))
-        })
-        .context("Failed to query custom libraries")?
-        .collect::<Result<Vec<_>, _>>()
-        .context("Failed to load custom libraries")?;
+    let library_count = services::count_custom_libraries(app_handle)?;
+    let total_content_count = services::count_custom_contents(app_handle)?;
+    let library_rows = services::get_custom_libraries_for_export(app_handle)?;
 
     let mut libraries = Vec::with_capacity(library_rows.len());
     let mut image_count = 0usize;
@@ -81,38 +40,8 @@ pub(in crate::data_exchange) fn build_export_payload(
     let mut warnings: Vec<String> = Vec::new();
     let mut processed_contents = 0usize;
 
-    for (library_id, library_name, position, created_at, updated_at) in library_rows {
-        let mut content_stmt = conn
-            .prepare(
-                "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
-                 FROM contents
-                 WHERE library_id = ?1
-                 ORDER BY position ASC, id ASC",
-            )
-            .context("Failed to prepare content query")?;
-
-        let rows = content_stmt
-            .query_map(params![library_id], |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, Option<String>>(2)?,
-                    row.get::<_, Option<String>>(3)?,
-                    row.get::<_, Option<String>>(4)?,
-                    row.get::<_, Option<String>>(5)?,
-                    row.get::<_, Option<String>>(6)?,
-                    row.get::<_, Option<String>>(7)?,
-                    row.get::<_, i32>(8)? == 1,
-                    row.get::<_, i64>(9)?,
-                    row.get::<_, i64>(10)?,
-                    row.get::<_, i64>(11)?,
-                    row.get::<_, Option<String>>(12)?,
-                    row.get::<_, Option<String>>(13)?,
-                ))
-            })
-            .context(format!("Failed to query contents for '{}'", library_name))?
-            .collect::<Result<Vec<_>, _>>()
-            .context(format!("Failed to load contents for '{}'", library_name))?;
+    for (library_id, library_name, position, created_at, updated_at) in library_rows.iter() {
+        let rows = services::get_contents_for_export(app_handle, *library_id)?;
 
         let mut contents = Vec::with_capacity(rows.len());
         for (
@@ -135,7 +64,7 @@ pub(in crate::data_exchange) fn build_export_payload(
             let tags = parse_db_tags(tags_json.as_deref());
             let image = if content_type == "image" {
                 match resolve_export_image_content(
-                    &library_name,
+                    library_name,
                     rapid_id,
                     image_path.as_deref(),
                     missing_image_policy,
@@ -169,7 +98,7 @@ pub(in crate::data_exchange) fn build_export_payload(
             };
             let video = if content_type == "video" {
                 match resolve_export_video_content(
-                    &library_name,
+                    library_name,
                     rapid_id,
                     video_path.as_deref(),
                     missing_image_policy,
@@ -203,7 +132,7 @@ pub(in crate::data_exchange) fn build_export_payload(
             };
             let audio = if content_type == "audio" {
                 match resolve_export_audio_content(
-                    &library_name,
+                    library_name,
                     rapid_id,
                     audio_path.as_deref(),
                     missing_image_policy,
@@ -260,7 +189,7 @@ pub(in crate::data_exchange) fn build_export_payload(
                 audio,
                 note_text,
                 tags,
-                is_starred,
+                is_starred: is_starred == 1,
                 position: c_position,
                 created_at: c_created,
                 updated_at: c_updated,
@@ -270,11 +199,11 @@ pub(in crate::data_exchange) fn build_export_payload(
         }
 
         libraries.push(ExportLibrary {
-            name: library_name,
+            name: library_name.to_string(),
             library_type: LibraryType::Custom,
-            position,
-            created_at,
-            updated_at,
+            position: *position,
+            created_at: *created_at,
+            updated_at: *updated_at,
             contents,
         });
     }
@@ -310,5 +239,4 @@ pub(in crate::data_exchange) fn build_export_payload(
         skipped_audio_count,
         warnings,
     })
-})
 }

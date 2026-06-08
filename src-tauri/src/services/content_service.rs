@@ -153,3 +153,101 @@ pub fn find_url_content(
             .map_err(|e| format!("Failed to find URL content: {}", e))
     })
 }
+
+/// Get contents by their Rapid IDs.
+///
+/// Used by the pi_trigger module to look up content for direct insert operations.
+pub fn get_contents_by_rapid_ids(
+    app_handle: &AppHandle,
+    rapid_ids: &[i64],
+) -> Result<Vec<Content>, String> {
+    database::with_database(app_handle, |db| {
+        db.get_contents_by_rapid_ids(rapid_ids)
+            .map_err(|e| format!("Failed to get contents by Rapid IDs: {}", e))
+    })
+}
+
+/// Get a single content by its ID.
+///
+/// Used by the shortcut module to retrieve content for copy-and-paste operations.
+pub fn get_content(
+    app_handle: &AppHandle,
+    content_id: i64,
+) -> Result<Content, String> {
+    database::with_database(app_handle, |db| {
+        db.get_content(content_id)
+            .map_err(|e| format!("Failed to get content: {}", e))
+    })
+}
+
+/// Count custom libraries.
+///
+/// Used by the export module to get the total number of custom libraries.
+pub fn count_custom_libraries(app_handle: &AppHandle) -> Result<usize, String> {
+    database::with_database(app_handle, |db| {
+        db.count_custom_libraries()
+            .map_err(|e| format!("Failed to count custom libraries: {}", e))
+    })
+}
+
+/// Count contents in custom libraries.
+///
+/// Used by the export module to get the total number of contents in custom libraries.
+pub fn count_custom_contents(app_handle: &AppHandle) -> Result<usize, String> {
+    database::with_database(app_handle, |db| {
+        db.count_custom_contents()
+            .map_err(|e| format!("Failed to count custom contents: {}", e))
+    })
+}
+
+/// Get custom libraries with their metadata for export.
+///
+/// Returns a vector of tuples: (id, name, position, created_at, updated_at).
+pub fn get_custom_libraries_for_export(
+    app_handle: &AppHandle,
+) -> Result<Vec<(i64, String, i64, i64, i64)>, String> {
+    database::with_database(app_handle, |db| {
+        db.get_custom_libraries_for_export()
+            .map_err(|e| format!("Failed to get custom libraries for export: {}", e))
+    })
+}
+
+/// Get contents for export by library ID.
+///
+/// Returns a vector of tuples with content metadata for export.
+pub fn get_contents_for_export(
+    app_handle: &AppHandle,
+    library_id: i64,
+) -> Result<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64, Option<String>, Option<String>)>, String> {
+    database::with_database(app_handle, |db| {
+        db.get_contents_for_export(library_id)
+            .map_err(|e| format!("Failed to get contents for export: {}", e))
+    })
+}
+
+/// Get contents for bundle export by library ID.
+///
+/// Returns a vector of tuples with content metadata for bundle export.
+pub fn get_contents_for_bundle_export(
+    app_handle: &AppHandle,
+    library_id: i64,
+) -> Result<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64)>, String> {
+    database::with_database(app_handle, |db| {
+        db.get_contents_for_bundle_export(library_id)
+            .map_err(|e| format!("Failed to get contents for bundle export: {}", e))
+    })
+}
+
+/// Execute import operation within a transaction.
+///
+/// This method provides access to the database connection for import operations
+/// that require transactional support.
+pub fn execute_import<F, R>(app_handle: &AppHandle, f: F) -> Result<R, String>
+where
+    F: FnOnce(&rusqlite::Connection) -> Result<R, String>,
+{
+    database::with_database(app_handle, |db| {
+        let conn = db.conn();
+        f(conn)
+    })
+}
