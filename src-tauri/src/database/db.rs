@@ -21,7 +21,7 @@ impl Database {
 
 impl DatabaseState {
     pub fn new(app_handle: &AppHandle) -> Result<Self, String> {
-        let database = Database::init(app_handle).map_err(|error| error.to_string())?;
+        let database = Database::init(app_handle)?;
         database
             .create_tables()
             .and_then(|_| database.run_migrations())
