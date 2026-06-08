@@ -96,6 +96,30 @@ impl ContentType {
             Self::Text | Self::Url => None,
         }
     }
+
+    /// Get the maximum allowed byte size for this type's media file.
+    /// Returns None for non-file types.
+    pub fn media_max_bytes(self) -> Option<usize> {
+        match self {
+            Self::Image => Some(64 * 1024 * 1024),       // 64 MiB
+            Self::Video => Some(1024 * 1024 * 1024),      // 1 GiB
+            Self::Audio => Some(256 * 1024 * 1024),       // 256 MiB
+            Self::Pdf => Some(64 * 1024 * 1024),          // 64 MiB
+            Self::Text | Self::Url => None,
+        }
+    }
+
+    /// Human-readable name for this type's media kind, used in warnings/errors.
+    /// Returns None for non-media types.
+    pub fn media_kind_name(self) -> Option<&'static str> {
+        match self {
+            Self::Image => Some("image"),
+            Self::Video => Some("video"),
+            Self::Audio => Some("audio"),
+            Self::Pdf => Some("pdf"),
+            Self::Text | Self::Url => None,
+        }
+    }
 }
 
 impl std::fmt::Display for ContentType {

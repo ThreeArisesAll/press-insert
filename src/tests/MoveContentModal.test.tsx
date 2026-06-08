@@ -2,26 +2,44 @@ import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "./testUtils";
 import { MoveContentModal } from "../components/modals/MoveContentModal";
-import type { Content, Library } from "../types";
+import type { Content, ContentId, Library } from "../types";
 import { createContent, createLibrary } from "./helpers/contentFactory";
 
-const { closeMoveContentModal, mockModalState, mockContentState, mockLibraryState } = vi.hoisted(() => {
-  const closeMoveContentModal = vi.fn();
+const { closeModal, mockContentState, mockLibraryState } = vi.hoisted(() => {
+  const closeModal = vi.fn();
   return {
-    closeMoveContentModal,
-    mockModalState: {
-      isMoveContentModalOpen: true as boolean,
-      closeMoveContentModal,
-      movingContentId: 1 as number | null,
-      movingContentIds: [1] as number[],
-    },
+    closeModal,
     mockContentState: { contents: [] as Content[] },
     mockLibraryState: { libraries: [] as Library[] },
   };
 });
 
+let mockMoveParams: { contentId: ContentId | null; contentIds: ContentId[] } = {
+  contentId: 1 as ContentId,
+  contentIds: [1 as ContentId],
+};
+
+function buildModalStoreState() {
+  return {
+    openModals: new Map([["moveContent", { isOpen: true, params: mockMoveParams }]]),
+    isModalOpen: (id: string) => id === "moveContent",
+    getModalParams: (id: string) => (id === "moveContent" ? mockMoveParams : undefined),
+    closeModal,
+    openModal: vi.fn(),
+    isAnyModalOpen: () => true,
+    updateModalParams: vi.fn(),
+    closeAllModals: vi.fn(),
+    registerExternalDialog: vi.fn(),
+    unregisterExternalDialog: vi.fn(),
+    externalDialogOpenCount: 0,
+  };
+}
+
 vi.mock("../store", () => ({
-  useModalStore: vi.fn(() => mockModalState),
+  useModalStore: vi.fn((selector?: (state: any) => unknown) => {
+    const state = buildModalStoreState();
+    return selector ? selector(state) : state;
+  }),
   useContentDataStore: Object.assign(
     vi.fn((selector?: (state: typeof mockContentState) => unknown) => {
       return selector ? selector(mockContentState) : mockContentState;
@@ -56,9 +74,7 @@ vi.mock("../components/modals/AudioPreviewDialog", () => ({
 describe("MoveContentModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockModalState.isMoveContentModalOpen = true;
-    mockModalState.movingContentId = 1;
-    mockModalState.movingContentIds = [1];
+    mockMoveParams = { contentId: 1 as ContentId, contentIds: [1 as ContentId] };
     mockContentState.contents = [createContent({ id: asContentId(1), library_id: asLibraryId(1), text_value: "Text to move" })];
     mockLibraryState.libraries = [
       createLibrary({ id: asLibraryId(1), name: "Library A", position: 1 }),
@@ -87,7 +103,7 @@ describe("MoveContentModal", () => {
     await waitFor(() => {
       expect(onMoveContent).toHaveBeenCalledWith([1], 3);
     });
-    expect(closeMoveContentModal).toHaveBeenCalledTimes(1);
+    expect(closeModal).toHaveBeenCalledWith("moveContent");
   });
 
   it("moves content with Ctrl+Enter", async () => {
@@ -100,13 +116,12 @@ describe("MoveContentModal", () => {
     await waitFor(() => {
       expect(onMoveContent).toHaveBeenCalledWith([1], 2);
     });
-    expect(closeMoveContentModal).toHaveBeenCalledTimes(1);
+    expect(closeModal).toHaveBeenCalledWith("moveContent");
   });
 
   it("submits the full ordered selection for bulk cross-library moves", async () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockModalState.movingContentId = 2;
-    mockModalState.movingContentIds = [2, 1, 3];
+    mockMoveParams = { contentId: 2 as ContentId, contentIds: [2 as ContentId, 1 as ContentId, 3 as ContentId] };
     mockContentState.contents = [
       createContent({ id: asContentId(1), rapid_id: asContentId(11), library_id: asLibraryId(1), text_value: "First" }),
       createContent({ id: asContentId(2), rapid_id: asContentId(22), library_id: asLibraryId(1), text_value: "Second" }),
@@ -215,7 +230,7 @@ describe("MoveContentModal", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Move failed");
     expect(alert).toHaveClass("border-destructive/20", "bg-destructive/10", "text-destructive");
-    expect(closeMoveContentModal).not.toHaveBeenCalled();
+    expect(closeModal).not.toHaveBeenCalled();
   });
 
   // ---------------------------------------------------------------------------
@@ -278,8 +293,7 @@ describe("MoveContentModal", () => {
 
   it("does not show media preview buttons in bulk move mode", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    mockModalState.movingContentId = 1;
-    mockModalState.movingContentIds = [1, 2];
+    mockMoveParams = { contentId: 1 as ContentId, contentIds: [1 as ContentId, 2 as ContentId] };
     mockContentState.contents = [
       createContent({ id: asContentId(1), content_type: "image", image_path: "/img/a.png" }),
       createContent({ id: asContentId(2), content_type: "video", video_path: "/vid/b.mp4" }),
@@ -312,19 +326,16 @@ describe("MoveContentModal", () => {
   });
 
   // ---------------------------------------------------------------------------
-  // Content transition (null safety) — regression tests for hooks reordering fix
+  // Content transition (null safety) -- regression tests for hooks reordering fix
   // ---------------------------------------------------------------------------
 
   it("renders nothing and does not crash when primary moving content is null", () => {
     const onMoveContent = vi.fn().mockResolvedValue(undefined);
-    // Set content that doesn't exist in the store — primaryMovingContent will be null
-    mockModalState.movingContentId = 999;
-    mockModalState.movingContentIds = [999];
+    mockMoveParams = { contentId: 999 as ContentId, contentIds: [999 as ContentId] };
     mockContentState.contents = [];
 
     const { container } = render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    // Should not crash — renders nothing (empty container)
     expect(container.firstChild).toBeNull();
   });
 
@@ -338,19 +349,12 @@ describe("MoveContentModal", () => {
 
     const { rerender } = render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    // Modal should render with the content
     expect(screen.getByText("Move me")).toBeInTheDocument();
 
-    // Simulate the move — content is removed from source library
-    // and the modal's movingContentIds still reference the old content
     mockContentState.contents = [];
 
-    // Re-render triggers state re-evaluation — primaryMovingContent becomes null
-    // Before the fix: early return before hooks → "Rendered fewer hooks" crash
-    // After the fix: hooks before early return → null render
     rerender(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    // Should not crash — the modal rendered nothing
     expect(screen.queryByText("Move me")).not.toBeInTheDocument();
   });
 
@@ -360,18 +364,12 @@ describe("MoveContentModal", () => {
 
     const { rerender } = render(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    // Modal renders
     expect(screen.getByText("Library B")).toBeInTheDocument();
 
-    // Simulate the move modal clearing its IDs (as would happen when
-    // closeMoveContentModal is called but the component is still mounted)
-    mockModalState.movingContentId = null;
-    mockModalState.movingContentIds = [];
+    mockMoveParams = { contentId: null, contentIds: [] };
 
-    // Re-render — primaryMovingContent becomes null
     rerender(<MoveContentModal onMoveContent={onMoveContent} />);
 
-    // No crash
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
 });

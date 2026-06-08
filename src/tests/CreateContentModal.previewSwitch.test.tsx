@@ -4,12 +4,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { CreateContentModal } from "../components/modals/CreateContentModal";
 
-const closeCreateContentModal = vi.fn();
+const closeModal = vi.fn();
 const addToContentStore = vi.fn();
 const setLastAddedContentId = vi.fn();
 const setSelectedContentId = vi.fn();
 
-const mockModalState = { isCreateContentModalOpen: true, closeCreateContentModal };
+const mockModalStoreState = {
+  openModals: new Map([["createContent", { isOpen: true }]]),
+  isModalOpen: (id: string) => id === "createContent",
+  getModalParams: (id: string) => undefined,
+  closeModal,
+  openModal: vi.fn(),
+  isAnyModalOpen: () => true,
+  updateModalParams: vi.fn(),
+  closeAllModals: vi.fn(),
+  registerExternalDialog: vi.fn(),
+  unregisterExternalDialog: vi.fn(),
+  externalDialogOpenCount: 0,
+};
 
 const mockLibraryState = { selectedLibraryId: asLibraryId(1) };
 
@@ -18,8 +30,26 @@ const mockContentUiState = { setLastAddedContentId };
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
+
+vi.mock("../utils/contentTypeRegistry", () => {
+  const registry = {
+    get: (type: string) => ({ labelKey: `createContent.tab${type.charAt(0).toUpperCase()}${type.slice(1)}`, showInCreateModal: true }),
+    getAll: () => [
+      { type: "text", labelKey: "createContent.tabText", showInCreateModal: true },
+      { type: "image", labelKey: "createContent.tabImage", showInCreateModal: true },
+      { type: "video", labelKey: "createContent.tabVideo", showInCreateModal: true },
+      { type: "audio", labelKey: "createContent.tabAudio", showInCreateModal: true },
+      { type: "url", labelKey: "createContent.tabUrl", showInCreateModal: true },
+    ],
+  };
+  return { __esModule: true, contentTypeRegistry: registry };
+});
+
 vi.mock("../store", () => ({
-  useModalStore: vi.fn(() => mockModalState),
+  useModalStore: vi.fn((selector?: (state: any) => unknown) =>
+    selector ? selector(mockModalStoreState) : mockModalStoreState,
+  ),
   useContentDataStore: vi.fn((selector?: (state: typeof mockContentDataState) => unknown) =>
     selector ? selector(mockContentDataState) : mockContentDataState,
   ),
@@ -34,7 +64,6 @@ vi.mock("../store", () => ({
 describe("CreateContentModal image preview switching", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockModalState.isCreateContentModalOpen = true;
     mockLibraryState.selectedLibraryId = 1;
     mockContentDataState.contents = [];
 

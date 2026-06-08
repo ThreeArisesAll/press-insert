@@ -8,19 +8,8 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
-use tokio::sync::Semaphore;
 
 use tauri::{AppHandle, Emitter, Manager};
-
-/// Maximum concurrent clipboard URL thumbnail screenshots.
-/// Prevents excessive webview instances when URLs are copied rapidly.
-const MAX_CONCURRENT_SCREENSHOTS: usize = 3;
-
-fn get_screenshot_semaphore() -> &'static Semaphore {
-    static SCREENSHOT_SEMAPHORE: OnceLock<Semaphore> = OnceLock::new();
-    SCREENSHOT_SEMAPHORE.get_or_init(|| Semaphore::new(MAX_CONCURRENT_SCREENSHOTS))
-}
 
 use crate::clipboard::content::{
     ClipboardContent, CLIPBOARD_AUDIOS_DIR, CLIPBOARD_IMAGES_DIR, CLIPBOARD_VIDEOS_DIR,
@@ -227,7 +216,7 @@ async fn fetch_clipboard_url_thumbnail(
     // not during subsequent file I/O and database operations, to avoid
     // unnecessarily blocking other screenshot tasks.
     let screenshot = {
-        let _permit = get_screenshot_semaphore().acquire().await;
+        let _permit = crate::screenshot::screenshot_semaphore().acquire().await;
         screenshot::capture_page_screenshot(
             app_handle.clone(),
             CapturePageScreenshotInput {

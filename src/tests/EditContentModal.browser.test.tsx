@@ -6,12 +6,24 @@ import { invoke } from "@tauri-apps/api/core";
 import { EditContentModal } from "../components/modals/EditContentModal";
 import { createContent } from "./helpers/contentFactory";
 
-const closeEditContentModal = vi.fn();
+const closeModal = vi.fn();
 const updateContent = vi.fn();
 
 const baseContent = createContent({ id: asContentId(9), text_value: "initial text", position: 9, tags: ["old"] });
 
-const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 9 };
+const modalStoreState = {
+  openModals: new Map([["editContent", { isOpen: true, params: { contentId: 9 } }]]),
+  isModalOpen: (id: string) => id === "editContent",
+  getModalParams: (id: string) => (id === "editContent" ? { contentId: 9 } : undefined),
+  closeModal,
+  openModal: vi.fn(),
+  isAnyModalOpen: () => true,
+  updateModalParams: vi.fn(),
+  closeAllModals: vi.fn(),
+  registerExternalDialog: vi.fn(),
+  unregisterExternalDialog: vi.fn(),
+  externalDialogOpenCount: 0,
+};
 
 const contentStoreState = { contents: [baseContent], updateContent };
 
@@ -20,9 +32,14 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path:
 vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
 
 vi.mock("../store", () => ({
-  useModalStore: vi.fn(() => modalState),
+  useModalStore: vi.fn((selector?: (state: typeof modalStoreState) => unknown) =>
+    selector ? selector(modalStoreState) : modalStoreState,
+  ),
   useContentDataStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
     selector ? selector(contentStoreState) : contentStoreState,
+  ),
+  useNotificationStore: vi.fn((selector?: (state: any) => unknown) =>
+    selector ? selector({ enqueue: vi.fn() }) : { enqueue: vi.fn() },
   ),
 }));
 
@@ -31,8 +48,6 @@ vi.mock("../store/useLicenseStore", () => ({ useIsPro: vi.fn(() => true) }));
 describe("EditContentModal browser fallback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    modalState.isEditContentModalOpen = true;
-    modalState.editingContentId = 9;
     contentStoreState.contents = [{ ...baseContent }];
   });
 
@@ -49,7 +64,7 @@ describe("EditContentModal browser fallback", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+      expect(closeModal).toHaveBeenCalledWith("editContent");
     });
 
     expect(invoke).not.toHaveBeenCalled();

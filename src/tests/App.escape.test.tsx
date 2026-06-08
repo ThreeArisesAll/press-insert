@@ -317,14 +317,16 @@ function orderLibrariesForDisplay(libraries: Array<{ id: number; library_type: s
 
 function MockAppShell() {
   // Non-persist stores via hooks (safe with fake timers)
-  const isLicenseManagerOpen = useModalStore((s) => s.isLicenseManagerOpen);
-  const isSettingsCenterOpen = useModalStore((s) => s.isSettingsCenterOpen);
-  const openSettingsCenter = useModalStore((s) => s.openSettingsCenter);
-  const closeSettingsCenter = useModalStore((s) => s.closeSettingsCenter);
-  const openLicenseManager = useModalStore((s) => s.openLicenseManager);
-  const closeLicenseManager = useModalStore((s) => s.closeLicenseManager);
-  const openCreateLibraryModal = useModalStore((s) => s.openCreateLibraryModal);
-  const openCreateContentModal = useModalStore((s) => s.openCreateContentModal);
+  const isLicenseManagerOpen = useModalStore((s) => s.isModalOpen("licenseManager"));
+  const isSettingsCenterOpen = useModalStore((s) => s.isModalOpen("settingsCenter"));
+  const openModal = useModalStore((s) => s.openModal);
+  const closeModal = useModalStore((s) => s.closeModal);
+  const openSettingsCenter = useCallback(() => openModal("settingsCenter"), [openModal]);
+  const closeSettingsCenter = useCallback(() => closeModal("settingsCenter"), [closeModal]);
+  const openLicenseManager = useCallback(() => openModal("licenseManager"), [openModal]);
+  const closeLicenseManager = useCallback(() => closeModal("licenseManager"), [closeModal]);
+  const openCreateLibraryModal = useCallback(() => openModal("createLibrary"), [openModal]);
+  const openCreateContentModal = useCallback(() => openModal("createContent"), [openModal]);
   const selectionScope = useSelectionStore((s) => s.selectionScope);
   const clearOrderedSelection = useSelectionStore((s) => s.clearSelection);
 
@@ -559,26 +561,8 @@ describe("App Escape handling", () => {
 
     act(() => {
       useModalStore.setState({
-        openModals: [],
+        openModals: new Map(),
         externalDialogOpenCount: 0,
-        isSettingsCenterOpen: false,
-        isUserGuideModalOpen: false,
-        isLicenseManagerOpen: false,
-        isCreateContentModalOpen: false,
-        isEditContentModalOpen: false,
-        isDeleteContentModalOpen: false,
-        isMoveContentModalOpen: false,
-        editingContentId: null,
-        deletingContentId: null,
-        deletingContentIds: [],
-        movingContentId: null,
-        movingContentIds: [],
-        isCreateLibraryModalOpen: false,
-        isRenameLibraryModalOpen: false,
-        isDeleteLibraryModalOpen: false,
-        isImportExportWizardOpen: false,
-        renamingLibraryId: null,
-        deletingLibraryId: null,
       });
       useUiPreferencesStore.setState({ theme: "light", windowBehavior: "always-on-top", autoAppendComboSpace: true });
       useLibraryStore.setState({ libraries: [], selectedLibraryId: null });

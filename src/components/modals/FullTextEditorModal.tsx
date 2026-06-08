@@ -12,14 +12,18 @@ import { playSound } from "../../utils/sound";
  */
 export const FullTextEditorModal: React.FC = () => {
   const { t } = useI18n();
-  const {
-    isFullTextEditorModalOpen,
-    longTextEditValue,
-    longTextEditSource,
-    longTextEditPlaceholder,
-    closeFullTextEditorModal,
-    updateLongTextEditValue,
-  } = useModalStore();
+  const isFullTextEditorModalOpen = useModalStore((s) => s.isModalOpen("fullTextEditor"));
+  const closeModal = useModalStore((s) => s.closeModal);
+  const updateModalParams = useModalStore((s) => s.updateModalParams);
+  const params = useModalStore((s) => s.getModalParams("fullTextEditor"));
+  const longTextEditValue = (params?.value as string | undefined) ?? "";
+  const longTextEditSource = (params?.source as "create" | "edit" | null | undefined) ?? null;
+  const longTextEditPlaceholder = (params?.placeholder as string | undefined) ?? "Enter text content...";
+  const closeFullTextEditorModal = useCallback(() => closeModal("fullTextEditor"), [closeModal]);
+  const updateLongTextEditValue = useCallback(
+    (value: string) => updateModalParams("fullTextEditor", { value }),
+    [updateModalParams],
+  );
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const shouldPlaceCursorAtEndRef = useRef(false);
 

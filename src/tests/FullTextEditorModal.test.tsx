@@ -3,16 +3,21 @@ import { act, render, screen, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FullTextEditorModal } from "../components/modals/FullTextEditorModal";
 import { useModalStore } from "../store/useModalStore";
+import type { ModalId } from "../constants/modalRegistry";
+
+function openFullTextEditor(value = "Sample text", source: "create" | "edit" = "create", placeholder?: string) {
+  useModalStore.getState().openModal("fullTextEditor", {
+    value,
+    source,
+    placeholder: placeholder ?? "Enter text content...",
+  });
+}
 
 describe("FullTextEditorModal", () => {
   beforeEach(() => {
     act(() => {
       useModalStore.getState().closeAllModals();
-      useModalStore.setState({
-        isFullTextEditorModalOpen: true,
-        longTextEditValue: "Sample text",
-        longTextEditSource: "create",
-      });
+      openFullTextEditor();
     });
   });
 
@@ -25,7 +30,8 @@ describe("FullTextEditorModal", () => {
 
   it("uses the placeholder passed by expanded media note inputs", () => {
     act(() => {
-      useModalStore.setState({ longTextEditPlaceholder: "Enter text note..." });
+      useModalStore.getState().closeAllModals();
+      openFullTextEditor("Sample text", "create", "Enter text note...");
     });
 
     render(<FullTextEditorModal />);
@@ -57,13 +63,13 @@ describe("FullTextEditorModal", () => {
 
   it("restores textarea focus when the modal is reopened", async () => {
     act(() => {
-      useModalStore.setState({ isFullTextEditorModalOpen: false });
+      useModalStore.getState().closeModal("fullTextEditor");
     });
 
     render(<FullTextEditorModal />);
 
     act(() => {
-      useModalStore.setState({ isFullTextEditorModalOpen: true });
+      openFullTextEditor();
     });
 
     await waitFor(() => {

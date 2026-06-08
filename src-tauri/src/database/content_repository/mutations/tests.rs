@@ -51,7 +51,7 @@ fn compute_insertion_position_returns_zero_for_empty_library() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
 
     let position = db
@@ -67,7 +67,7 @@ fn compute_insertion_position_returns_first_non_starred_position() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
 
     let starred = db
@@ -100,7 +100,7 @@ fn compute_insertion_position_returns_max_plus_one_when_all_starred() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
 
     let c1 = db
@@ -143,7 +143,7 @@ fn allocate_next_rapid_id_returns_max_plus_one() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
     db.create_content(make_text_input(library.id, "first"))
         .expect("content should be created");
@@ -161,7 +161,7 @@ fn allocate_next_rapid_id_wraps_when_max_exceeded() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
 
     let c = db
@@ -189,7 +189,7 @@ fn shift_positions_for_insert_shifts_existing_items() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
 
     // Manually insert two items at known positions to avoid create_content side effects
@@ -233,7 +233,7 @@ fn create_content_inserts_after_starred_items() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
 
     let starred = db
@@ -277,7 +277,7 @@ fn create_url_content_replacing_duplicates_keeps_only_latest_url() {
         .create_library(CreateLibraryInput {
             name: "Clipboard".to_string(),
             library_type: LibraryType::Clipboard,
-        })
+        }, false)
         .expect("library should be created");
 
     db.create_content(make_url_input(library.id, "https://example.com"))
@@ -308,7 +308,7 @@ fn create_url_content_replacing_duplicates_rejects_invalid_url() {
         .create_library(CreateLibraryInput {
             name: "Clipboard".to_string(),
             library_type: LibraryType::Clipboard,
-        })
+        }, false)
         .expect("library should be created");
 
     let result = db.create_url_content_replacing_duplicates(
@@ -331,7 +331,7 @@ fn update_content_starred_toggles_starred_status() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
     let content = db
         .create_content(make_text_input(library.id, "hello"))
@@ -365,7 +365,7 @@ fn update_content_starred_updates_updated_at() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
     let content = db
         .create_content(make_text_input(library.id, "hello"))
@@ -393,7 +393,7 @@ fn update_content_url_type_updates_url_value() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
     let content = db
         .create_content(make_url_input(library.id, "https://old.com"))
@@ -426,7 +426,7 @@ fn update_content_url_type_rejects_invalid_url() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
     let content = db
         .create_content(make_url_input(library.id, "https://example.com"))
@@ -455,7 +455,7 @@ fn update_content_image_type_updates_image_path() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
     let content = db
         .create_content(CreateContentInput {
@@ -499,7 +499,7 @@ fn update_content_video_type_updates_video_path() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
     let content = db
         .create_content(CreateContentInput {
@@ -543,7 +543,7 @@ fn update_content_audio_type_updates_audio_path() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
     let content = db
         .create_content(CreateContentInput {
@@ -589,7 +589,7 @@ fn delete_content_removes_record() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
     let content = db
         .create_content(make_text_input(library.id, "to-delete"))
@@ -611,7 +611,7 @@ fn update_content_clears_content_fingerprint() {
         .create_library(CreateLibraryInput {
             name: "Test".to_string(),
             library_type: LibraryType::Custom,
-        })
+        }, false)
         .expect("library should be created");
     let content = db
         .create_content(make_text_input(library.id, "hello"))
@@ -658,7 +658,7 @@ fn create_text_content_replacing_duplicates_does_not_remove_url_duplicates() {
         .create_library(CreateLibraryInput {
             name: "Clipboard".to_string(),
             library_type: LibraryType::Clipboard,
-        })
+        }, false)
         .expect("library should be created");
 
     // Create a URL content with the same value as the text we'll deduplicate

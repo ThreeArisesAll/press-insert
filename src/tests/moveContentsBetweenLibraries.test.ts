@@ -12,7 +12,6 @@
 import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { useContentDataStore } from "../store/useContentDataStore";
-import { useContentUiStore } from "../store/useContentStore";
 import { moveContentsBetweenLibraries } from "../store/useContentDataStore";
 import { createContent } from "./helpers/contentFactory";
 import type { Content } from "../types";
@@ -33,43 +32,38 @@ function seedAppStore(contents: Content[], selectedContentId: number | null = nu
   useContentDataStore.getState().setSelectedContentId(selectedContentId);
 }
 
-function getMoveState() {
-  return useContentUiStore.getState().moveState;
-}
-
 // --- test suite ---
 
 describe("moveContentsBetweenLibraries", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     seedAppStore([]);
-    useContentUiStore.getState().clearMoveState();
     mockGetContentsBulk.mockResolvedValue([]);
     mockMoveContentToLibrary.mockResolvedValue(null);
   });
 
   it("returns immediately for empty contentIds array", async () => {
-    await moveContentsBetweenLibraries([], 2);
+    const result = await moveContentsBetweenLibraries([], 2);
 
     expect(mockMoveContentToLibrary).not.toHaveBeenCalled();
-    expect(getMoveState()).toEqual({ isLoading: false, errorMessage: null });
+    expect(result).toEqual({ ok: true });
   });
 
   it("sets error when content IDs are not found in app store", async () => {
     seedAppStore([createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 })]);
 
-    await moveContentsBetweenLibraries([asContentId(999)], asLibraryId(2));
+    const result = await moveContentsBetweenLibraries([asContentId(999)], asLibraryId(2));
 
-    expect(getMoveState().errorMessage).toBe("Cannot find content to move");
+    expect(result).toEqual({ ok: false, reason: "not-found", message: "Cannot find content to move" });
     expect(mockMoveContentToLibrary).not.toHaveBeenCalled();
   });
 
   it("sets single-item error message when all content is already in target library", async () => {
     seedAppStore([createContent({ id: asContentId(1), library_id: asLibraryId(2), position: 0 })]);
 
-    await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    const result = await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
 
-    expect(getMoveState().errorMessage).toBe("Cannot move content within the same library");
+    expect(result).toEqual({ ok: false, reason: "same-library", message: "Cannot move content within the same library" });
     expect(mockMoveContentToLibrary).not.toHaveBeenCalled();
   });
 
@@ -79,9 +73,9 @@ describe("moveContentsBetweenLibraries", () => {
       createContent({ id: asContentId(2), library_id: asLibraryId(2), position: 1 }),
     ]);
 
-    await moveContentsBetweenLibraries([asContentId(1), asContentId(2)], asLibraryId(2));
+    const result = await moveContentsBetweenLibraries([asContentId(1), asContentId(2)], asLibraryId(2));
 
-    expect(getMoveState().errorMessage).toBe("Selected content is already in the target library");
+    expect(result).toEqual({ ok: false, reason: "same-library", message: "Selected content is already in the target library" });
   });
 
   it("deduplicates content IDs before processing", async () => {
@@ -118,19 +112,15 @@ describe("moveContentsBetweenLibraries", () => {
     await movePromise;
   });
 
-  it("sets loading state during API call and clears on success", async () => {
+  it("returns ok: true on successful move", async () => {
     const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
     seedAppStore([content]);
     mockMoveContentToLibrary.mockResolvedValue({ ...content, library_id: asLibraryId(2) });
     mockGetContentsBulk.mockResolvedValue([{ ...content, library_id: asLibraryId(2) }]);
 
-    const movePromise = moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    const result = await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
 
-    // Loading should be true during the operation
-    // (may already be cleared by the time we check if the promise resolves quickly)
-    await movePromise;
-
-    expect(getMoveState()).toEqual({ isLoading: false, errorMessage: null });
+    expect(result).toEqual({ ok: true });
   });
 
   it("calls moveContentToLibrary in reverse order for correct positioning", async () => {
@@ -185,12 +175,12 @@ describe("moveContentsBetweenLibraries", () => {
     mockMoveContentToLibrary.mockRejectedValue(new Error("API Failure"));
     mockGetContentsBulk.mockRejectedValue(new Error("Recovery also failed"));
 
-    await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    const result = await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
 
     // Should fall back to originalContents when both API and recovery fail
     const finalContents = useContentDataStore.getState().contents;
     expect(finalContents.find((c) => c.id === asContentId(1))?.library_id).toBe(1);
-    expect(getMoveState().errorMessage).toBe("API Failure");
+    expect(result).toEqual({ ok: false, reason: "api-error", message: "API Failure" });
   });
 
   it("preserves selectedContentId when selected content was not moved", async () => {
@@ -250,22 +240,20 @@ describe("moveContentsBetweenLibraries", () => {
   it("sets error when some content IDs are not found in store", async () => {
     seedAppStore([createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 })]);
 
-    await moveContentsBetweenLibraries([asContentId(1), asContentId(999)], asLibraryId(2));
+    const result = await moveContentsBetweenLibraries([asContentId(1), asContentId(999)], asLibraryId(2));
 
-    expect(getMoveState().errorMessage).toBe("Cannot find content to move");
+    expect(result).toEqual({ ok: false, reason: "not-found", message: "Cannot find content to move" });
     expect(mockMoveContentToLibrary).not.toHaveBeenCalled();
   });
 
-  it("sets loading state to false with error message on failure", async () => {
+  it("returns error result on failure", async () => {
     const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
     seedAppStore([content]);
     mockMoveContentToLibrary.mockRejectedValue(new Error("Server error"));
     mockGetContentsBulk.mockResolvedValue([]);
 
-    await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
+    const result = await moveContentsBetweenLibraries([asContentId(1)], asLibraryId(2));
 
-    const moveState = getMoveState();
-    expect(moveState.isLoading).toBe(false);
-    expect(moveState.errorMessage).toBe("Server error");
+    expect(result).toEqual({ ok: false, reason: "api-error", message: "Server error" });
   });
 });

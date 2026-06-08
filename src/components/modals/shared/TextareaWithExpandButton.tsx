@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, memo } from "react";
-import { useModalStore, type LongTextEditSource } from "../../../store";
+import { useModalStore } from "../../../store";
 import { placeTextCursorAtEnd } from "./placeTextCursorAtEnd";
 import { useI18n } from "../../../i18n";
 import { MAX_TEXT_LENGTH } from "../../../constants/limits";
@@ -29,16 +29,16 @@ interface TextareaWithExpandButtonProps {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
-  source: LongTextEditSource;
+  source: "create" | "edit";
   autoFocus?: boolean;
 }
 
 export const TextareaWithExpandButton = memo(
   ({ value, onChange, placeholder, className, source, autoFocus = false }: TextareaWithExpandButtonProps) => {
     const { t } = useI18n();
-    const openFullTextEditorModal = useModalStore((s) => s.openFullTextEditorModal);
-    const longTextEditValue = useModalStore((s) => s.longTextEditValue);
-    const isFullTextEditorModalOpen = useModalStore((s) => s.isFullTextEditorModalOpen);
+    const openModal = useModalStore((s) => s.openModal);
+    const longTextEditValue = useModalStore((s) => s.getModalParams("fullTextEditor")?.value as string | undefined) ?? "";
+    const isFullTextEditorModalOpen = useModalStore((s) => s.isModalOpen("fullTextEditor"));
 
     const didOpenModalRef = React.useRef(false);
     const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
@@ -55,8 +55,8 @@ export const TextareaWithExpandButton = memo(
 
     const handleExpand = useCallback(() => {
       didOpenModalRef.current = true;
-      openFullTextEditorModal(value, source, placeholder);
-    }, [value, source, placeholder, openFullTextEditorModal]);
+      openModal("fullTextEditor", { value, source, placeholder: placeholder ?? "Enter text content..." });
+    }, [value, source, placeholder, openModal]);
 
     useEffect(() => {
       if (autoFocus) {

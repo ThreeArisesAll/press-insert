@@ -33,10 +33,13 @@ fn get_or_create_clipboard_library(
     }
 
     let library = db
-        .create_library(database::CreateLibraryInput {
-            name: CLIPBOARD_LIBRARY_NAME.to_string(),
-            library_type: LibraryType::Clipboard,
-        })
+        .create_library(
+            database::CreateLibraryInput {
+                name: CLIPBOARD_LIBRARY_NAME.to_string(),
+                library_type: LibraryType::Clipboard,
+            },
+            /* is_premium */ false,
+        )
         .map_err(|e| format!("Failed to create clipboard library: {}", e))?;
 
     db.update_library_position(database::UpdateLibraryPositionInput {

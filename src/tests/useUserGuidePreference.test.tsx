@@ -10,14 +10,14 @@ describe("useUserGuidePreference", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useModalStore.setState({ isUserGuideModalOpen: false });
+    useModalStore.setState({ openModals: new Map() });
   });
 
   it("auto-opens user guide when no preference is saved", async () => {
     renderHook(() => useUserGuidePreference());
 
     await waitFor(() => {
-      expect(useModalStore.getState().isUserGuideModalOpen).toBe(true);
+      expect(useModalStore.getState().isModalOpen("userGuide")).toBe(true);
     });
   });
 
@@ -27,7 +27,7 @@ describe("useUserGuidePreference", () => {
     renderHook(() => useUserGuidePreference());
 
     await new Promise((r) => setTimeout(r, 100));
-    expect(useModalStore.getState().isUserGuideModalOpen).toBe(false);
+    expect(useModalStore.getState().isModalOpen("userGuide")).toBe(false);
   });
 
   it("auto-opens user guide when hide preference is false", async () => {
@@ -36,7 +36,7 @@ describe("useUserGuidePreference", () => {
     renderHook(() => useUserGuidePreference());
 
     await waitFor(() => {
-      expect(useModalStore.getState().isUserGuideModalOpen).toBe(true);
+      expect(useModalStore.getState().isModalOpen("userGuide")).toBe(true);
     });
   });
 
@@ -46,7 +46,7 @@ describe("useUserGuidePreference", () => {
     renderHook(() => useUserGuidePreference());
 
     await new Promise((r) => setTimeout(r, 100));
-    expect(useModalStore.getState().isUserGuideModalOpen).toBe(false);
+    expect(useModalStore.getState().isModalOpen("userGuide")).toBe(false);
   });
 
   it("prefers new key over legacy key when both exist", async () => {
@@ -56,7 +56,7 @@ describe("useUserGuidePreference", () => {
     renderHook(() => useUserGuidePreference());
 
     await waitFor(() => {
-      expect(useModalStore.getState().isUserGuideModalOpen).toBe(true);
+      expect(useModalStore.getState().isModalOpen("userGuide")).toBe(true);
     });
   });
 
@@ -86,7 +86,7 @@ describe("useUserGuidePreference", () => {
   });
 
   it("closes the modal via handleUserGuideModalClose", async () => {
-    useModalStore.setState({ isUserGuideModalOpen: true });
+    useModalStore.getState().openModal("userGuide");
 
     const { result } = renderHook(() => useUserGuidePreference());
 
@@ -94,7 +94,7 @@ describe("useUserGuidePreference", () => {
       result.current.handleUserGuideModalClose(false);
     });
 
-    expect(useModalStore.getState().isUserGuideModalOpen).toBe(false);
+    expect(useModalStore.getState().isModalOpen("userGuide")).toBe(false);
   });
 
   it("opens the modal via handleOpenUserGuide", async () => {
@@ -106,7 +106,7 @@ describe("useUserGuidePreference", () => {
       result.current.handleOpenUserGuide();
     });
 
-    expect(useModalStore.getState().isUserGuideModalOpen).toBe(true);
+    expect(useModalStore.getState().isModalOpen("userGuide")).toBe(true);
   });
 
   it("reflects modal open state in isUserGuideModalOpen", async () => {
@@ -117,7 +117,7 @@ describe("useUserGuidePreference", () => {
     expect(result.current.isUserGuideModalOpen).toBe(false);
 
     act(() => {
-      useModalStore.getState().openUserGuideModal();
+      useModalStore.getState().openModal("userGuide");
     });
 
     expect(result.current.isUserGuideModalOpen).toBe(true);

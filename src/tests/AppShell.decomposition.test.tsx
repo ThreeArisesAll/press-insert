@@ -381,34 +381,40 @@ describe("ModalManager", () => {
     expect(screen.queryByTestId("user-guide-modal")).toBeNull();
   });
 
-  // Helper: open a modal by setting both the individual boolean and openModals
-  function openModal(booleanKey: string, modalId: string, extra?: Record<string, any>) {
-    useModalStore.setState({ [booleanKey]: true, openModals: [modalId], ...extra } as any);
+  // Helper: open a modal by setting the Map-based openModals
+  function openModal(modalId: string, params?: Record<string, any>) {
+    const current = useModalStore.getState().openModals;
+    const next = new Map(current);
+    next.set(modalId, { isOpen: true, params });
+    useModalStore.setState({ openModals: next });
   }
 
-  function closeModal(booleanKey: string) {
-    useModalStore.setState({ [booleanKey]: false, openModals: [] } as any);
+  function closeModal(modalId: string) {
+    const current = useModalStore.getState().openModals;
+    const next = new Map(current);
+    next.delete(modalId);
+    useModalStore.setState({ openModals: next });
   }
 
   it("renders SettingsCenterModal when isSettingsCenterOpen is true", async () => {
-    openModal("isSettingsCenterOpen", "settingsCenter");
+    openModal("settingsCenter");
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("settings-center-modal")).toBeTruthy());
-    closeModal("isSettingsCenterOpen");
+    closeModal("settingsCenter");
   });
 
   it("renders CreateLibraryModal when isCreateLibraryModalOpen is true", async () => {
-    openModal("isCreateLibraryModalOpen", "createLibrary");
+    openModal("createLibrary");
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("create-library-modal")).toBeTruthy());
-    closeModal("isCreateLibraryModalOpen");
+    closeModal("createLibrary");
   });
 
   it("renders LicenseManager when isLicenseManagerOpen is true", async () => {
-    openModal("isLicenseManagerOpen", "licenseManager");
+    openModal("licenseManager");
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("license-manager")).toBeTruthy());
-    closeModal("isLicenseManagerOpen");
+    closeModal("licenseManager");
   });
 
   it("renders UserGuideModal when isUserGuideModalOpen prop is true", async () => {
@@ -417,65 +423,65 @@ describe("ModalManager", () => {
   });
 
   it("renders CreateContentModal when isCreateContentModalOpen is true", async () => {
-    openModal("isCreateContentModalOpen", "createContent");
+    openModal("createContent");
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("create-content-modal")).toBeTruthy());
-    closeModal("isCreateContentModalOpen");
+    closeModal("createContent");
   });
 
   it("renders EditContentModal when isEditContentModalOpen is true", async () => {
-    openModal("isEditContentModalOpen", "editContent");
+    openModal("editContent");
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("edit-content-modal")).toBeTruthy());
-    closeModal("isEditContentModalOpen");
+    closeModal("editContent");
   });
 
   it("renders DeleteContentModal when isDeleteContentModalOpen is true", async () => {
-    openModal("isDeleteContentModalOpen", "deleteContent");
+    openModal("deleteContent");
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("delete-content-modal")).toBeTruthy());
-    closeModal("isDeleteContentModalOpen");
+    closeModal("deleteContent");
   });
 
   it("renders MoveContentModal when isMoveContentModalOpen is true", async () => {
-    openModal("isMoveContentModalOpen", "moveContent");
+    openModal("moveContent");
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("move-content-modal")).toBeTruthy());
-    closeModal("isMoveContentModalOpen");
+    closeModal("moveContent");
   });
 
   it("renders FullTextEditorModal when isFullTextEditorModalOpen is true", async () => {
-    openModal("isFullTextEditorModalOpen", "fullTextEditor");
+    openModal("fullTextEditor");
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("full-text-editor-modal")).toBeTruthy());
-    closeModal("isFullTextEditorModalOpen");
+    closeModal("fullTextEditor");
   });
 
   it("renders ImportExportWizardModal when isImportExportWizardOpen is true", async () => {
-    openModal("isImportExportWizardOpen", "importExportWizard");
+    openModal("importExportWizard");
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("import-export-modal")).toBeTruthy());
-    closeModal("isImportExportWizardOpen");
+    closeModal("importExportWizard");
   });
 
   it("renders RenameLibraryModal when isRenameLibraryModalOpen is true", async () => {
-    openModal("isRenameLibraryModalOpen", "renameLibrary", { renamingLibraryId: asLibraryId(1) });
+    openModal("renameLibrary", { libraryId: asLibraryId(1) });
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("rename-library-modal")).toBeTruthy());
-    closeModal("isRenameLibraryModalOpen");
+    closeModal("renameLibrary");
   });
 
   it("renders DeleteLibraryModal when isDeleteLibraryModalOpen is true", async () => {
-    openModal("isDeleteLibraryModalOpen", "deleteLibrary", { deletingLibraryId: asLibraryId(1) });
+    openModal("deleteLibrary", { libraryId: asLibraryId(1) });
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("delete-library-modal")).toBeTruthy());
-    closeModal("isDeleteLibraryModalOpen");
+    closeModal("deleteLibrary");
   });
 
   it("renders ClearLibraryModal when isClearLibraryModalOpen is true", async () => {
-    openModal("isClearLibraryModalOpen", "clearLibrary");
+    openModal("clearLibrary");
     render(<ModalManager {...defaultProps} />);
     await waitFor(() => expect(screen.getByTestId("clear-library-modal")).toBeTruthy());
-    closeModal("isClearLibraryModalOpen");
+    closeModal("clearLibrary");
   });
 });

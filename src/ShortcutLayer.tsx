@@ -37,10 +37,12 @@ export function ShortcutLayer({
     [enqueueNotification],
   );
 
-  const isLicenseManagerOpen = useModalStore((state) => state.isLicenseManagerOpen);
-  const openCreateLibraryModal = useModalStore((state) => state.openCreateLibraryModal);
-  const openCreateContentModal = useModalStore((state) => state.openCreateContentModal);
-  const closeLicenseManager = useModalStore((state) => state.closeLicenseManager);
+  const openModal = useModalStore((state) => state.openModal);
+  const closeModal = useModalStore((state) => state.closeModal);
+  const isLicenseManagerOpen = useModalStore((state) => state.isModalOpen("licenseManager"));
+  const openCreateLibraryModal = useCallback(() => openModal("createLibrary"), [openModal]);
+  const openCreateContentModal = useCallback(() => openModal("createContent"), [openModal]);
+  const closeLicenseManager = useCallback(() => closeModal("licenseManager"), [closeModal]);
 
   useEscKeyInterceptor();
 

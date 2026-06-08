@@ -5,12 +5,24 @@ import { render, screen } from "./testUtils";
 import { EditContentModal } from "../components/modals/EditContentModal";
 import { createContent } from "./helpers/contentFactory";
 
-const closeEditContentModal = vi.fn();
+const closeModal = vi.fn();
 const updateContent = vi.fn();
 
 const baseContent = createContent({ id: asContentId(9), text_value: "initial text", position: 9 });
 
-const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 9 };
+const modalStoreState = {
+  openModals: new Map([["editContent", { isOpen: true, params: { contentId: 9 } }]]),
+  isModalOpen: (id: string) => id === "editContent",
+  getModalParams: (id: string) => (id === "editContent" ? { contentId: 9 } : undefined),
+  closeModal,
+  openModal: vi.fn(),
+  isAnyModalOpen: () => true,
+  updateModalParams: vi.fn(),
+  closeAllModals: vi.fn(),
+  registerExternalDialog: vi.fn(),
+  unregisterExternalDialog: vi.fn(),
+  externalDialogOpenCount: 0,
+};
 
 const contentStoreState = { contents: [{ ...baseContent }], updateContent };
 
@@ -19,17 +31,20 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path:
 vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
 
 vi.mock("../store", () => ({
-  useModalStore: vi.fn(() => modalState),
+  useModalStore: vi.fn((selector?: (state: typeof modalStoreState) => unknown) =>
+    selector ? selector(modalStoreState) : modalStoreState,
+  ),
   useContentDataStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
     selector ? selector(contentStoreState) : contentStoreState,
+  ),
+  useNotificationStore: vi.fn((selector?: (state: any) => unknown) =>
+    selector ? selector({ enqueue: vi.fn() }) : { enqueue: vi.fn() },
   ),
 }));
 
 describe("EditContentModal autofocus", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    modalState.isEditContentModalOpen = true;
-    modalState.editingContentId = 9;
     contentStoreState.contents = [{ ...baseContent }];
   });
 

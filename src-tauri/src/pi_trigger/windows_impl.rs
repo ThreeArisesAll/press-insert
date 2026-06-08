@@ -69,10 +69,17 @@ struct HookLoopState {
 /// Bundled state for the Windows PI trigger listener.
 ///
 /// Contains the PiTriggerRuntime (channel, buffer, last hwnd) and the
-/// HookLoopState (thread id, shutdown flag). These cannot be separate
-/// statics because the low-level keyboard hook callback runs on the
-/// hook message-pump thread and requires static-lifetime access to the
-/// runtime and hook state.
+/// HookLoopState (thread id, shutdown flag).
+///
+/// **Why OnceLock**: Cannot be separate statics because the low-level
+/// keyboard hook callback runs on the hook message-pump thread and requires
+/// static-lifetime access to the runtime and hook state.
+///
+/// **Initialization**: Called once during app startup via
+/// `pi_trigger::init_pi_trigger_listener(app_handle)` in `main.rs` setup.
+/// **Shutdown**: `shutdown()` is called during exit via
+/// `pi_trigger::shutdown_pi_trigger_listener()` which posts `WM_QUIT` to
+/// the hook thread.
 struct WindowsPiTriggerState {
     runtime: PiTriggerRuntime,
     hook_loop: HookLoopState,

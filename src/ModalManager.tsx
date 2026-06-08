@@ -2,15 +2,14 @@
  * ModalManager — renders all lazy-loaded modal dialogs
  *
  * Manages the mounting and prop wiring for all application modals.
- * Reads modal state from stores and receives handler props from AppShell.
- * Uses useDesktopSettings and useLibraryRefresh internally since their
- * outputs are exclusively consumed by modals.
+ * Reads modal state from the unified Map-based useModalStore and receives
+ * handler props from AppShell. Uses useDesktopSettings and useLibraryRefresh
+ * internally since their outputs are exclusively consumed by modals.
  *
  * Adding a new modal:
  *   1. Create the component file
  *   2. Register it in src/constants/modalRegistry.ts (ModalId + lazy import)
  *   3. If it needs external props, add a case in getModalProps() below
- *   4. If it needs new boolean state, add to useModalStore (open/close methods only)
  */
 
 import React, { Suspense, useCallback } from "react";
@@ -69,22 +68,12 @@ export function ModalManager({
   handleOpenUserGuide,
 }: ModalManagerProps) {
   // ========================================================================
-  // Modal Store — centralized open-modals tracking
+  // Modal Store — unified Map-based open-modals tracking
   // ========================================================================
 
   const openModals = useModalStore((state) => state.openModals);
-  const closeSettingsCenter = useModalStore((state) => state.closeSettingsCenter);
-  const closeLicenseManager = useModalStore((state) => state.closeLicenseManager);
-  const closeCreateLibraryModal = useModalStore((state) => state.closeCreateLibraryModal);
-  const closeRenameLibraryModal = useModalStore((state) => state.closeRenameLibraryModal);
-  const closeDeleteLibraryModal = useModalStore((state) => state.closeDeleteLibraryModal);
-  const closeClearLibraryModal = useModalStore((state) => state.closeClearLibraryModal);
-  const closeImportExportWizard = useModalStore((state) => state.closeImportExportWizard);
-  const openImportExportWizard = useModalStore((state) => state.openImportExportWizard);
-  const openLicenseManager = useModalStore((state) => state.openLicenseManager);
-  const openSettingsCenter = useModalStore((state) => state.openSettingsCenter);
-  const renamingLibraryId = useModalStore((state) => state.renamingLibraryId);
-  const deletingLibraryId = useModalStore((state) => state.deletingLibraryId);
+  const closeModal = useModalStore((state) => state.closeModal);
+  const openModal = useModalStore((state) => state.openModal);
 
   const isTemplateVariablesModalOpen = useTemplateVariablesStore(
     (state) => state.activeDialogMode === "inline" && state.isOpen,
@@ -137,10 +126,15 @@ export function ModalManager({
   const { reloadAllDataAfterImport } = useLibraryRefresh();
 
   // ========================================================================
-  // Derived values
+  // Derived values from modal params
   // ========================================================================
 
+  const renameLibraryParams = openModals.get("renameLibrary")?.params;
+  const renamingLibraryId = renameLibraryParams?.libraryId as LibraryId | undefined;
   const renamingLibraryInfo = renamingLibraryId ? (libraryById.get(renamingLibraryId) ?? null) : null;
+
+  const deleteLibraryParams = openModals.get("deleteLibrary")?.params;
+  const deletingLibraryId = deleteLibraryParams?.libraryId as LibraryId | undefined;
   const deletingLibraryInfo = deletingLibraryId ? (libraryById.get(deletingLibraryId) ?? null) : null;
 
   // ========================================================================
@@ -164,7 +158,7 @@ export function ModalManager({
       case "settingsCenter":
         return {
           isOpen: true,
-          onClose: closeSettingsCenter,
+          onClose: () => closeModal("settingsCenter"),
           autoAppendComboSpace,
           onToggleAutoAppendComboSpace: () => setAutoAppendComboSpace(!autoAppendComboSpace),
           launchAtStartupEnabled,
@@ -180,9 +174,9 @@ export function ModalManager({
           onToggleSoundEnabled: () => setSoundEnabled(!soundEnabled),
           theme,
           onThemeChange: handleThemeChange,
-          onOpenImportExportWizard: openImportExportWizard,
+          onOpenImportExportWizard: () => openModal("importExportWizard"),
           onOpenUserGuide: handleOpenUserGuide,
-          onOpenLicenseManager: openLicenseManager,
+          onOpenLicenseManager: () => openModal("licenseManager"),
           isPro,
           aiEngineConfig,
           onAiEngineConfigChange: handleAiEngineConfigChange,
@@ -190,20 +184,20 @@ export function ModalManager({
         };
 
       case "licenseManager":
-        return { onClose: closeLicenseManager };
+        return { onClose: () => closeModal("licenseManager") };
 
       case "userGuide":
         return {
           isOpen: true,
           onClose: handleUserGuideModalClose,
-          onCreateLibrary: openSettingsCenter,
+          onCreateLibrary: () => openModal("settingsCenter"),
           defaultHideOnStartup: hideUserGuideOnStartup,
         };
 
       case "createLibrary":
         return {
           isOpen: true,
-          onClose: closeCreateLibraryModal,
+          onClose: () => closeModal("createLibrary"),
           onCreateLibrary: handleCreateLibrary,
           customLibraryCount,
           isProUser: isPro,
@@ -212,7 +206,7 @@ export function ModalManager({
       case "renameLibrary":
         return {
           isOpen: true,
-          onClose: closeRenameLibraryModal,
+          onClose: () => closeModal("renameLibrary"),
           onRenameLibrary: (libraryId: string, name: string) =>
             handleRenameLibrary(parseInt(libraryId, 10), name),
           libraryId: renamingLibraryId?.toString() || "",
@@ -222,7 +216,7 @@ export function ModalManager({
       case "deleteLibrary":
         return {
           isOpen: true,
-          onClose: closeDeleteLibraryModal,
+          onClose: () => closeModal("deleteLibrary"),
           onDeleteLibrary: (libraryId: string) => handleDeleteLibrary(asLibraryId(parseInt(libraryId, 10))),
           libraryId: deletingLibraryId?.toString() ?? "",
           libraryName: deletingLibraryInfo?.name ?? "",
@@ -233,7 +227,7 @@ export function ModalManager({
       case "clearLibrary":
         return {
           isOpen: true,
-          onClose: closeClearLibraryModal,
+          onClose: () => closeModal("clearLibrary"),
           libraryId: asLibraryId(Number(selectedLibraryId)),
           libraryName: selectedLibraryId != null ? (libraryById.get(selectedLibraryId)?.name ?? "") : "",
           contentCount: currentContents.length,
@@ -243,7 +237,7 @@ export function ModalManager({
       case "importExportWizard":
         return {
           isOpen: true,
-          onClose: closeImportExportWizard,
+          onClose: () => closeModal("importExportWizard"),
           onImportFinished: reloadAllDataAfterImport,
           isProUser: isPro,
         };
@@ -279,7 +273,7 @@ export function ModalManager({
           // TemplateVariables is managed by its own store
           isOpen = isTemplateVariablesModalOpen;
         } else {
-          isOpen = openModals.includes(def.id);
+          isOpen = openModals.has(def.id);
         }
 
         if (!isOpen) return null;

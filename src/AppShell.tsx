@@ -204,13 +204,14 @@ export function AppShell() {
   // Library Handlers
   // ========================================================================
 
-  const openRenameLibraryModal = useModalStore((state) => state.openRenameLibraryModal);
-  const openDeleteLibraryModal = useModalStore((state) => state.openDeleteLibraryModal);
-  const openClearLibraryModal = useModalStore((state) => state.openClearLibraryModal);
-  const openCreateContentModal = useModalStore((state) => state.openCreateContentModal);
-  const openCreateLibraryModal = useModalStore((state) => state.openCreateLibraryModal);
-  const openSettingsCenter = useModalStore((state) => state.openSettingsCenter);
-  const openLicenseManager = useModalStore((state) => state.openLicenseManager);
+  const openModal = useModalStore((state) => state.openModal);
+  const openRenameLibraryModal = useCallback((id: LibraryId) => openModal("renameLibrary", { libraryId: id }), [openModal]);
+  const openDeleteLibraryModal = useCallback((id: LibraryId) => openModal("deleteLibrary", { libraryId: id }), [openModal]);
+  const openClearLibraryModal = useCallback(() => openModal("clearLibrary"), [openModal]);
+  const openCreateContentModal = useCallback(() => openModal("createContent"), [openModal]);
+  const openCreateLibraryModal = useCallback(() => openModal("createLibrary"), [openModal]);
+  const openSettingsCenter = useCallback(() => openModal("settingsCenter"), [openModal]);
+  const openLicenseManager = useCallback(() => openModal("licenseManager"), [openModal]);
   const { libraryById } = useAppLibraryViewData();
 
   const {

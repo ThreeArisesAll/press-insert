@@ -41,12 +41,17 @@ const mockState = vi.hoisted(() => {
   };
 
   const modalStoreState = {
-    openEditContentModal: vi.fn(),
-    openMoveContentModal: vi.fn(),
-    openDeleteContentModal: vi.fn(),
+    openModal: vi.fn(),
+    closeModal: vi.fn(),
+    isModalOpen: () => false,
+    getModalParams: () => undefined,
     isAnyModalOpen: () => false,
+    updateModalParams: vi.fn(),
+    closeAllModals: vi.fn(),
     registerExternalDialog: vi.fn(),
     unregisterExternalDialog: vi.fn(),
+    openModals: new Map(),
+    externalDialogOpenCount: 0,
   };
 
   const selectionStoreState = {

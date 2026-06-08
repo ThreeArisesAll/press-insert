@@ -23,9 +23,11 @@ interface UseUserGuidePreferenceResult {
 
 export function useUserGuidePreference(): UseUserGuidePreferenceResult {
   const [hideUserGuideOnStartup, setHideUserGuideOnStartup] = useState(getHideUserGuideOnStartupPreference);
-  const isUserGuideModalOpen = useModalStore((state) => state.isUserGuideModalOpen);
-  const openUserGuideModal = useModalStore((state) => state.openUserGuideModal);
-  const closeUserGuideModal = useModalStore((state) => state.closeUserGuideModal);
+  const isUserGuideModalOpen = useModalStore((state) => state.isModalOpen("userGuide"));
+  const openModal = useModalStore((state) => state.openModal);
+  const closeModal = useModalStore((state) => state.closeModal);
+  const openUserGuideModal = useCallback(() => openModal("userGuide"), [openModal]);
+  const closeUserGuideModal = useCallback(() => closeModal("userGuide"), [closeModal]);
 
   const persistUserGuidePreference = useCallback((hideOnStartup: boolean) => {
     setHideUserGuideOnStartup(hideOnStartup);

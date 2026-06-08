@@ -62,10 +62,19 @@ db_command!(
     reset_database() -> () => super::bootstrap::reset_database
 );
 
-db_command!(
-    /// Create a new library.
-    create_library(CreateLibraryInput) -> Library => super::library_repository::create_library
-);
+/// Create a new library.
+///
+/// Checks premium entitlement via `license_service` before delegating to
+/// the repository. This is the single call site for license-gated library
+/// creation.
+#[tauri::command]
+pub async fn create_library(
+    app_handle: AppHandle,
+    input: CreateLibraryInput,
+) -> Result<Library, String> {
+    let is_premium = crate::services::is_premium_entitled(&app_handle);
+    super::library_repository::create_library(app_handle, input, is_premium).await
+}
 
 db_command!(
     /// Get all libraries.

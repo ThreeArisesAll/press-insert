@@ -6,12 +6,24 @@ import { invoke } from "@tauri-apps/api/core";
 import { EditContentModal } from "../components/modals/EditContentModal";
 import { createContent } from "./helpers/contentFactory";
 
-const closeEditContentModal = vi.fn();
+const closeModal = vi.fn();
 const updateContent = vi.fn();
 
 const baseContent = createContent({ id: asContentId(7), text_value: "hello", position: 7 });
 
-const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
+const modalStoreState = {
+  openModals: new Map([["editContent", { isOpen: true, params: { contentId: 7 } }]]),
+  isModalOpen: (id: string) => id === "editContent",
+  getModalParams: (id: string) => (id === "editContent" ? { contentId: 7 } : undefined),
+  closeModal,
+  openModal: vi.fn(),
+  isAnyModalOpen: () => true,
+  updateModalParams: vi.fn(),
+  closeAllModals: vi.fn(),
+  registerExternalDialog: vi.fn(),
+  unregisterExternalDialog: vi.fn(),
+  externalDialogOpenCount: 0,
+};
 
 const contentStoreState = { contents: [baseContent], updateContent };
 
@@ -24,7 +36,9 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path:
 vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: mockIsTauriEnvironment }));
 
 vi.mock("../store", () => ({
-  useModalStore: vi.fn(() => modalState),
+  useModalStore: vi.fn((selector?: (state: typeof modalStoreState) => unknown) =>
+    selector ? selector(modalStoreState) : modalStoreState,
+  ),
   useContentDataStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
     selector ? selector(contentStoreState) : contentStoreState,
   ),
@@ -39,8 +53,6 @@ describe("EditContentModal Rapid ID field", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsTauriEnvironment.mockReturnValue(true);
-    modalState.isEditContentModalOpen = true;
-    modalState.editingContentId = 7;
     contentStoreState.contents = [{ ...baseContent }];
 
     vi.mocked(invoke).mockImplementation(async (command: string, args?: unknown) => {
@@ -112,7 +124,7 @@ describe("EditContentModal Rapid ID field", () => {
       expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
     });
     expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
-    expect(closeEditContentModal).toHaveBeenCalled();
+    expect(closeModal).toHaveBeenCalledWith("editContent");
   });
 
   it("filters non-numeric characters in Rapid ID input", () => {
@@ -146,7 +158,7 @@ describe("EditContentModal Rapid ID field", () => {
       expect(mockEnqueue).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }));
     });
 
-    expect(closeEditContentModal).not.toHaveBeenCalled();
+    expect(closeModal).not.toHaveBeenCalled();
   });
 
   it("shows error and prevents save for invalid (zero) Rapid ID", async () => {
@@ -163,7 +175,7 @@ describe("EditContentModal Rapid ID field", () => {
       expect(mockEnqueue).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }));
     });
 
-    expect(closeEditContentModal).not.toHaveBeenCalled();
+    expect(closeModal).not.toHaveBeenCalled();
   });
 
   it("resets rapid ID input to current value on duplicate Rapid ID error", async () => {
@@ -236,7 +248,7 @@ describe("EditContentModal Rapid ID field", () => {
       );
     });
 
-    expect(closeEditContentModal).not.toHaveBeenCalled();
+    expect(closeModal).not.toHaveBeenCalled();
   });
 
   it("blocks input clearly exceeding MAX_RAPID_ID", async () => {
@@ -261,7 +273,7 @@ describe("EditContentModal Rapid ID field", () => {
       expect(invoke).toHaveBeenCalledWith("update_content", expect.any(Object));
     });
     expect(invoke).not.toHaveBeenCalledWith("update_content_rapid_id", expect.any(Object));
-    expect(closeEditContentModal).toHaveBeenCalled();
+    expect(closeModal).toHaveBeenCalledWith("editContent");
   });
 
   it("accepts Rapid ID at exactly MAX_RAPID_ID boundary (9007199254740991)", async () => {
@@ -619,7 +631,7 @@ describe("EditContentModal Rapid ID field", () => {
       fireEvent.change(rapidIdInput, { target: { value: "99" } });
       fireEvent.keyDown(rapidIdInput, { key: "Escape" });
 
-      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect(closeModal).not.toHaveBeenCalled();
       expect((rapidIdInput as HTMLInputElement).value).toBe("7");
     });
 
@@ -627,7 +639,7 @@ describe("EditContentModal Rapid ID field", () => {
       render(<EditContentModal />);
       fireEvent.keyDown(document, { key: "Escape" });
 
-      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+      expect(closeModal).toHaveBeenCalledWith("editContent");
     });
 
     it("closes modal on second Escape after Rapid ID Escape", () => {
@@ -637,11 +649,11 @@ describe("EditContentModal Rapid ID field", () => {
       fireEvent.change(rapidIdInput, { target: { value: "99" } });
       fireEvent.keyDown(rapidIdInput, { key: "Escape" });
 
-      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect(closeModal).not.toHaveBeenCalled();
 
       fireEvent.keyDown(document, { key: "Escape" });
 
-      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+      expect(closeModal).toHaveBeenCalledWith("editContent");
     });
 
     it("does not close modal on Escape from Rapid ID input when value is unchanged", () => {
@@ -650,7 +662,7 @@ describe("EditContentModal Rapid ID field", () => {
       fireEvent.focus(rapidIdInput);
       fireEvent.keyDown(rapidIdInput, { key: "Escape" });
 
-      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect(closeModal).not.toHaveBeenCalled();
       expect((rapidIdInput as HTMLInputElement).value).toBe("7");
     });
 
@@ -661,7 +673,7 @@ describe("EditContentModal Rapid ID field", () => {
       fireEvent.change(rapidIdInput, { target: { value: "" } });
       fireEvent.keyDown(rapidIdInput, { key: "Escape" });
 
-      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect(closeModal).not.toHaveBeenCalled();
       expect((rapidIdInput as HTMLInputElement).value).toBe("7");
     });
 
@@ -672,12 +684,12 @@ describe("EditContentModal Rapid ID field", () => {
       fireEvent.change(rapidIdInput, { target: { value: "42" } });
       fireEvent.keyDown(rapidIdInput, { key: "Escape" });
 
-      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect(closeModal).not.toHaveBeenCalled();
       expect((rapidIdInput as HTMLInputElement).value).toBe("7");
 
       fireEvent.keyDown(document, { key: "Escape" });
 
-      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+      expect(closeModal).toHaveBeenCalledWith("editContent");
     });
 
     it("does not close modal on Escape from Rapid ID input with boundary value 1", () => {
@@ -687,7 +699,7 @@ describe("EditContentModal Rapid ID field", () => {
       fireEvent.change(rapidIdInput, { target: { value: "1" } });
       fireEvent.keyDown(rapidIdInput, { key: "Escape" });
 
-      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect(closeModal).not.toHaveBeenCalled();
       expect((rapidIdInput as HTMLInputElement).value).toBe("7");
     });
 
@@ -698,7 +710,7 @@ describe("EditContentModal Rapid ID field", () => {
       fireEvent.change(rapidIdInput, { target: { value: "9007199254740991" } });
       fireEvent.keyDown(rapidIdInput, { key: "Escape" });
 
-      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect(closeModal).not.toHaveBeenCalled();
       expect((rapidIdInput as HTMLInputElement).value).toBe("7");
     });
 
@@ -710,19 +722,19 @@ describe("EditContentModal Rapid ID field", () => {
       fireEvent.change(rapidIdInput, { target: { value: "50" } });
       fireEvent.keyDown(rapidIdInput, { key: "Escape" });
 
-      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect(closeModal).not.toHaveBeenCalled();
       expect((rapidIdInput as HTMLInputElement).value).toBe("7");
 
       fireEvent.focus(rapidIdInput);
       fireEvent.change(rapidIdInput, { target: { value: "88" } });
       fireEvent.keyDown(rapidIdInput, { key: "Escape" });
 
-      expect(closeEditContentModal).not.toHaveBeenCalled();
+      expect(closeModal).not.toHaveBeenCalled();
       expect((rapidIdInput as HTMLInputElement).value).toBe("7");
 
       fireEvent.keyDown(document, { key: "Escape" });
 
-      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+      expect(closeModal).toHaveBeenCalledWith("editContent");
     });
 
     it("closes modal on Escape when focus is on textarea, not Rapid ID input", () => {
@@ -732,7 +744,7 @@ describe("EditContentModal Rapid ID field", () => {
       fireEvent.focus(textarea);
       fireEvent.keyDown(textarea, { key: "Escape" });
 
-      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+      expect(closeModal).toHaveBeenCalledWith("editContent");
     });
 
     it("closes modal on Escape when focus is on Note input, not Rapid ID input", () => {
@@ -742,7 +754,7 @@ describe("EditContentModal Rapid ID field", () => {
       fireEvent.focus(noteInput);
       fireEvent.keyDown(noteInput, { key: "Escape" });
 
-      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+      expect(closeModal).toHaveBeenCalledWith("editContent");
     });
   });
 

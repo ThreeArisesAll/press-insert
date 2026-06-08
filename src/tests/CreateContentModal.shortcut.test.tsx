@@ -4,11 +4,23 @@ import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { CreateContentModal } from "../components/modals/CreateContentModal";
 
 const mocked = vi.hoisted(() => {
-  const closeCreateContentModal = vi.fn();
+  const closeModal = vi.fn();
   const setLastAddedContentId = vi.fn();
   const setContentStoreContents = vi.fn();
 
-  const modalState = { isCreateContentModalOpen: true, closeCreateContentModal };
+  const modalStoreState = {
+    openModals: new Map([["createContent", { isOpen: true }]]),
+    isModalOpen: (id: string) => id === "createContent",
+    getModalParams: (id: string) => undefined,
+    closeModal,
+    openModal: vi.fn(),
+    isAnyModalOpen: () => true,
+    updateModalParams: vi.fn(),
+    closeAllModals: vi.fn(),
+    registerExternalDialog: vi.fn(),
+    unregisterExternalDialog: vi.fn(),
+    externalDialogOpenCount: 0,
+  };
 
   const libraryState = { selectedLibraryId: 1 as any };
 
@@ -31,9 +43,9 @@ const mocked = vi.hoisted(() => {
   );
 
   return {
-    closeCreateContentModal,
+    closeModal,
     setLastAddedContentId,
-    modalState,
+    modalStoreState,
     libraryState,
     contentDataStoreState,
     contentUiStoreState,
@@ -50,7 +62,9 @@ vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false })
 vi.mock("../store/selectedContentSync", () => ({ setSelectedContentIdInStores: vi.fn() }));
 
 vi.mock("../store", () => ({
-  useModalStore: vi.fn(() => mocked.modalState),
+  useModalStore: vi.fn((selector?: (state: any) => unknown) =>
+    selector ? selector(mocked.modalStoreState) : mocked.modalStoreState,
+  ),
   useContentDataStore: mocked.useContentDataStore,
   useContentUiStore: mocked.useContentUiStore,
   useLibraryStore: mocked.useLibraryStore,
@@ -59,7 +73,6 @@ vi.mock("../store", () => ({
 describe("CreateContentModal shortcuts", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocked.modalState.isCreateContentModalOpen = true;
     mocked.libraryState.selectedLibraryId = 1;
     mocked.contentDataStoreState.contents = [];
   });
@@ -74,7 +87,7 @@ describe("CreateContentModal shortcuts", () => {
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Create Content" }), { key: "Enter", ctrlKey: true });
 
     await waitFor(() => {
-      expect(mocked.closeCreateContentModal).toHaveBeenCalledTimes(1);
+      expect(mocked.closeModal).toHaveBeenCalledWith("createContent");
     });
     expect(mocked.setLastAddedContentId).toHaveBeenCalledTimes(1);
   });

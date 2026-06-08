@@ -102,7 +102,12 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): UseKey
     selectedContentId,
   } = input;
 
-  const { isAnyModalOpen, openDeleteContentModal } = useModalStore();
+  const isAnyModalOpen = useModalStore((s) => s.isAnyModalOpen);
+  const openModal = useModalStore((s) => s.openModal);
+  const openDeleteContentModal = useCallback(
+    (contentId: ContentId, contentIds?: ContentId[]) => openModal("deleteContent", { contentId, contentIds }),
+    [openModal],
+  );
 
   const handleGlobalKeyDown = useCallback(
     (event: KeyboardEvent) => {

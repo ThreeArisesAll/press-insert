@@ -2,6 +2,42 @@ import type { ContentId } from "../types";
 import { useContentDataStore } from "./useContentDataStore";
 import { useSelectionStore, type SelectionScope } from "./useSelectionStore";
 
+/**
+ * Reactive sync: subscribe to selectedContentId changes in useContentDataStore
+ * and keep useSelectionStore in sync. When selectedContentId is set to a value
+ * that is NOT in the current ordered selection, the ordered selection is cleared
+ * (unless it was an intentional multi-select operation coordinated through the
+ * imperative helpers below).
+ *
+ * Uses a plain subscribe (no subscribeWithSelector middleware needed) by
+ * tracking the previous selectedContentId manually.
+ */
+let _suppressReactiveClear = false;
+let _prevSelectedContentId: ContentId | null = null;
+
+useContentDataStore.subscribe((state) => {
+  const selectedContentId = state.selectedContentId;
+  if (selectedContentId === _prevSelectedContentId) return;
+  const previousSelectedContentId = _prevSelectedContentId;
+  _prevSelectedContentId = selectedContentId;
+
+  if (_suppressReactiveClear) return;
+
+  const { selectedContentIds } = useSelectionStore.getState();
+  if (selectedContentIds.length === 0) return;
+
+  // If the new selectedContentId is not in the ordered selection, clear it.
+  if (selectedContentId !== null && !selectedContentIds.includes(selectedContentId)) {
+    useSelectionStore.getState().clearSelection();
+  }
+
+  // If selectedContentId was set to null (e.g. delete), and the previous value
+  // was in the ordered selection, clear the ordered selection as well.
+  if (selectedContentId === null && previousSelectedContentId !== null) {
+    useSelectionStore.getState().clearSelection();
+  }
+});
+
 interface SetSelectedContentOptions {
   preserveOrderedSelection?: boolean;
 }
@@ -27,7 +63,15 @@ export function setSelectedContentIdInStores(id: ContentId | null, options: SetS
     return;
   }
 
+  // Suppress reactive sync when the caller explicitly wants to preserve ordered selection,
+  // since the reactive listener would otherwise clear it.
+  if (options.preserveOrderedSelection) {
+    _suppressReactiveClear = true;
+  }
   store.setSelectedContentId(id);
+  if (options.preserveOrderedSelection) {
+    _suppressReactiveClear = false;
+  }
 }
 
 /**

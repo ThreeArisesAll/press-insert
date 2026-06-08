@@ -8,6 +8,18 @@ use tauri::AppHandle;
 use crate::database;
 use crate::database::{License, SaveLicenseWithInstanceInput, UpdateLicenseValidationInput};
 
+/// Maximum consecutive validation failures before the offline grace is revoked.
+const LICENSE_MAX_CONSECUTIVE_FAILURES: i32 = 30;
+
+/// Days after last successful validation during which the license is still
+/// considered valid without an online check.
+const LICENSE_OFFLINE_GRACE_DAYS: i64 = 7;
+
+#[cfg(debug_assertions)]
+fn is_dev_super_license_key(license_key: &str) -> bool {
+    license_key.trim().eq_ignore_ascii_case("super-license")
+}
+
 /// Retrieve the license record from the database.
 ///
 /// Returns the full [`License`] row, or an error if no license row exists
@@ -16,6 +28,79 @@ pub fn get_license(app_handle: &AppHandle) -> Result<License, String> {
     database::with_database(app_handle, |db| {
         db.get_license().map_err(|error| error.to_string())
     })
+}
+
+/// Check whether the current installation holds a valid premium entitlement.
+///
+/// This is the single source of truth for "is the user premium?" used by
+/// library creation (limit enforcement) and data transfer (import/export).
+///
+/// Validation logic:
+/// 1. In debug builds, a dev super-license key bypasses all checks except `is_active`.
+/// 2. `is_active` must be true.
+/// 3. The stored `machine_code` must match the current machine code (non-empty).
+/// 4. `consecutive_failures` must be below the threshold.
+/// 5. The last successful validation (or activation) must be within the offline
+///    grace window.
+pub fn is_premium_entitled(app_handle: &AppHandle) -> bool {
+    let license = match get_license(app_handle) {
+        Ok(lic) => lic,
+        Err(_) => return false,
+    };
+
+    is_premium_entitled_for_license(&license)
+}
+
+/// Pure-logic helper that evaluates premium entitlement from a [`License`] row.
+/// Separated from `is_premium_entitled` so it can be unit-tested without an
+/// `AppHandle`.
+fn is_premium_entitled_for_license(license: &License) -> bool {
+    // Dev super-license key bypasses all checks except is_active in debug builds.
+    #[cfg(debug_assertions)]
+    if license
+        .license_key
+        .as_deref()
+        .map(is_dev_super_license_key)
+        .unwrap_or(false)
+    {
+        return license.is_active;
+    }
+
+    if !license.is_active {
+        return false;
+    }
+
+    let stored_machine_code = match license.machine_code.as_deref() {
+        Some(code) if !code.trim().is_empty() => code,
+        _ => return false,
+    };
+
+    let current_machine_code = match crate::machine_id::get_machine_code() {
+        Ok(code) => {
+            if code.trim().is_empty() {
+                return false;
+            }
+            code
+        }
+        Err(_) => return false,
+    };
+
+    if stored_machine_code != current_machine_code {
+        return false;
+    }
+
+    if license.consecutive_failures >= LICENSE_MAX_CONSECUTIVE_FAILURES {
+        return false;
+    }
+
+    let last_validated = match license.last_validated_at.or(license.activated_at) {
+        Some(timestamp) => timestamp,
+        None => return false,
+    };
+
+    let now = chrono::Utc::now().timestamp();
+    let days_since = (now - last_validated) / 86_400;
+    days_since <= LICENSE_OFFLINE_GRACE_DAYS
 }
 
 /// Persist a newly activated license with its instance ID.

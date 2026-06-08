@@ -4,26 +4,8 @@ import { useModalStore } from "../store/useModalStore";
 
 function resetModalStore() {
   useModalStore.setState({
-    openModals: [],
+    openModals: new Map(),
     externalDialogOpenCount: 0,
-    isSettingsCenterOpen: false,
-    isUserGuideModalOpen: false,
-    isLicenseManagerOpen: false,
-    isCreateContentModalOpen: false,
-    isEditContentModalOpen: false,
-    isDeleteContentModalOpen: false,
-    isMoveContentModalOpen: false,
-    editingContentId: null,
-    deletingContentId: null,
-    deletingContentIds: [],
-    movingContentId: null,
-    movingContentIds: [],
-    isCreateLibraryModalOpen: false,
-    isRenameLibraryModalOpen: false,
-    isDeleteLibraryModalOpen: false,
-    isImportExportWizardOpen: false,
-    renamingLibraryId: null,
-    deletingLibraryId: null,
   });
 }
 
@@ -34,172 +16,184 @@ describe("useModalStore", () => {
     });
   });
 
-  it("opens and closes content modals with related ids", () => {
+  it("opens and closes content modals with params", () => {
     act(() => {
       const store = useModalStore.getState();
-      store.openCreateContentModal();
-      store.openEditContentModal(42);
-      store.openDeleteContentModal(43, [43, 44]);
-      store.openMoveContentModal(44, [44, 45]);
+      store.openModal("createContent");
+      store.openModal("editContent", { contentId: 42 });
+      store.openModal("deleteContent", { contentId: 43, contentIds: [43, 44] });
+      store.openModal("moveContent", { contentId: 44, contentIds: [44, 45] });
     });
 
     let state = useModalStore.getState();
-    expect(state.isCreateContentModalOpen).toBe(true);
-    expect(state.isEditContentModalOpen).toBe(true);
-    expect(state.isDeleteContentModalOpen).toBe(true);
-    expect(state.isMoveContentModalOpen).toBe(true);
-    expect(state.editingContentId).toBe(42);
-    expect(state.deletingContentId).toBe(43);
-    expect(state.deletingContentIds).toEqual([43, 44]);
-    expect(state.movingContentId).toBe(44);
-    expect(state.movingContentIds).toEqual([44, 45]);
+    expect(state.isModalOpen("createContent")).toBe(true);
+    expect(state.isModalOpen("editContent")).toBe(true);
+    expect(state.isModalOpen("deleteContent")).toBe(true);
+    expect(state.isModalOpen("moveContent")).toBe(true);
+    expect(state.getModalParams("editContent")?.contentId).toBe(42);
+    expect(state.getModalParams("deleteContent")?.contentId).toBe(43);
+    expect(state.getModalParams("deleteContent")?.contentIds).toEqual([43, 44]);
+    expect(state.getModalParams("moveContent")?.contentId).toBe(44);
+    expect(state.getModalParams("moveContent")?.contentIds).toEqual([44, 45]);
 
     act(() => {
       const store = useModalStore.getState();
-      store.closeCreateContentModal();
-      store.closeEditContentModal();
-      store.closeDeleteContentModal();
-      store.closeMoveContentModal();
+      store.closeModal("createContent");
+      store.closeModal("editContent");
+      store.closeModal("deleteContent");
+      store.closeModal("moveContent");
     });
 
     state = useModalStore.getState();
-    expect(state.isCreateContentModalOpen).toBe(false);
-    expect(state.isEditContentModalOpen).toBe(false);
-    expect(state.isDeleteContentModalOpen).toBe(false);
-    expect(state.isMoveContentModalOpen).toBe(false);
-    expect(state.editingContentId).toBeNull();
-    expect(state.deletingContentId).toBeNull();
-    expect(state.deletingContentIds).toEqual([]);
-    expect(state.movingContentId).toBeNull();
-    expect(state.movingContentIds).toEqual([]);
+    expect(state.isModalOpen("createContent")).toBe(false);
+    expect(state.isModalOpen("editContent")).toBe(false);
+    expect(state.isModalOpen("deleteContent")).toBe(false);
+    expect(state.isModalOpen("moveContent")).toBe(false);
+    expect(state.getModalParams("editContent")).toBeUndefined();
   });
 
-  it("opens and closes library modals with related ids", () => {
+  it("opens and closes library modals with params", () => {
     act(() => {
       const store = useModalStore.getState();
-      store.openCreateLibraryModal();
-      store.openRenameLibraryModal(100);
-      store.openDeleteLibraryModal(101);
-      store.openImportExportWizard();
+      store.openModal("createLibrary");
+      store.openModal("renameLibrary", { libraryId: 100 });
+      store.openModal("deleteLibrary", { libraryId: 101 });
+      store.openModal("importExportWizard");
     });
 
     let state = useModalStore.getState();
-    expect(state.isCreateLibraryModalOpen).toBe(true);
-    expect(state.isRenameLibraryModalOpen).toBe(true);
-    expect(state.isDeleteLibraryModalOpen).toBe(true);
-    expect(state.isImportExportWizardOpen).toBe(true);
-    expect(state.renamingLibraryId).toBe(100);
-    expect(state.deletingLibraryId).toBe(101);
+    expect(state.isModalOpen("createLibrary")).toBe(true);
+    expect(state.isModalOpen("renameLibrary")).toBe(true);
+    expect(state.isModalOpen("deleteLibrary")).toBe(true);
+    expect(state.isModalOpen("importExportWizard")).toBe(true);
+    expect(state.getModalParams("renameLibrary")?.libraryId).toBe(100);
+    expect(state.getModalParams("deleteLibrary")?.libraryId).toBe(101);
 
     act(() => {
       const store = useModalStore.getState();
-      store.closeCreateLibraryModal();
-      store.closeRenameLibraryModal();
-      store.closeDeleteLibraryModal();
-      store.closeImportExportWizard();
+      store.closeModal("createLibrary");
+      store.closeModal("renameLibrary");
+      store.closeModal("deleteLibrary");
+      store.closeModal("importExportWizard");
     });
 
     state = useModalStore.getState();
-    expect(state.isCreateLibraryModalOpen).toBe(false);
-    expect(state.isRenameLibraryModalOpen).toBe(false);
-    expect(state.isDeleteLibraryModalOpen).toBe(false);
-    expect(state.isImportExportWizardOpen).toBe(false);
-    expect(state.renamingLibraryId).toBeNull();
-    expect(state.deletingLibraryId).toBeNull();
+    expect(state.isModalOpen("createLibrary")).toBe(false);
+    expect(state.isModalOpen("renameLibrary")).toBe(false);
+    expect(state.isModalOpen("deleteLibrary")).toBe(false);
+    expect(state.isModalOpen("importExportWizard")).toBe(false);
   });
 
-  it("opens and closes License Manager as a first-class modal state", () => {
+  it("opens and closes License Manager", () => {
     act(() => {
-      const store = useModalStore.getState();
-      store.openLicenseManager();
+      useModalStore.getState().openModal("licenseManager");
     });
 
     let state = useModalStore.getState();
-    expect(state.isLicenseManagerOpen).toBe(true);
+    expect(state.isModalOpen("licenseManager")).toBe(true);
     expect(state.isAnyModalOpen()).toBe(true);
 
     act(() => {
-      const store = useModalStore.getState();
-      store.closeLicenseManager();
+      useModalStore.getState().closeModal("licenseManager");
     });
 
     state = useModalStore.getState();
-    expect(state.isLicenseManagerOpen).toBe(false);
+    expect(state.isModalOpen("licenseManager")).toBe(false);
   });
 
-  it("opens and closes Settings Center as a first-class modal state", () => {
+  it("opens and closes Settings Center", () => {
     act(() => {
-      const store = useModalStore.getState();
-      store.openSettingsCenter();
+      useModalStore.getState().openModal("settingsCenter");
     });
 
     let state = useModalStore.getState();
-    expect(state.isSettingsCenterOpen).toBe(true);
+    expect(state.isModalOpen("settingsCenter")).toBe(true);
     expect(state.isAnyModalOpen()).toBe(true);
 
     act(() => {
-      const store = useModalStore.getState();
-      store.closeSettingsCenter();
+      useModalStore.getState().closeModal("settingsCenter");
     });
 
     state = useModalStore.getState();
-    expect(state.isSettingsCenterOpen).toBe(false);
+    expect(state.isModalOpen("settingsCenter")).toBe(false);
   });
 
-  it("opens and closes User Guide modal as a first-class modal state", () => {
+  it("opens and closes User Guide modal", () => {
     act(() => {
-      const store = useModalStore.getState();
-      store.openSettingsCenter();
-      store.openUserGuideModal();
+      useModalStore.getState().openModal("settingsCenter");
+      useModalStore.getState().openModal("userGuide");
     });
 
     let state = useModalStore.getState();
-    expect(state.isUserGuideModalOpen).toBe(true);
+    expect(state.isModalOpen("userGuide")).toBe(true);
     expect(state.isAnyModalOpen()).toBe(true);
 
     act(() => {
-      const store = useModalStore.getState();
-      store.closeUserGuideModal();
+      useModalStore.getState().closeModal("userGuide");
     });
 
     state = useModalStore.getState();
-    expect(state.isUserGuideModalOpen).toBe(false);
+    expect(state.isModalOpen("userGuide")).toBe(false);
   });
 
-  it("closeAllModals resets every modal flag and contextual id", () => {
+  it("closeAllModals resets every modal", () => {
     act(() => {
       const store = useModalStore.getState();
-      store.openUserGuideModal();
-      store.openLicenseManager();
-      store.openCreateContentModal();
-      store.openEditContentModal(42);
-      store.openDeleteContentModal(43, [43, 44]);
-      store.openMoveContentModal(44, [44, 45]);
-      store.openCreateLibraryModal();
-      store.openRenameLibraryModal(100);
-      store.openDeleteLibraryModal(101);
-      store.openImportExportWizard();
+      store.openModal("userGuide");
+      store.openModal("licenseManager");
+      store.openModal("createContent");
+      store.openModal("editContent", { contentId: 42 });
+      store.openModal("deleteContent", { contentId: 43, contentIds: [43, 44] });
+      store.openModal("moveContent", { contentId: 44, contentIds: [44, 45] });
+      store.openModal("createLibrary");
+      store.openModal("renameLibrary", { libraryId: 100 });
+      store.openModal("deleteLibrary", { libraryId: 101 });
+      store.openModal("importExportWizard");
       store.closeAllModals();
     });
 
     const state = useModalStore.getState();
-    expect(state.isSettingsCenterOpen).toBe(false);
-    expect(state.isUserGuideModalOpen).toBe(false);
-    expect(state.isLicenseManagerOpen).toBe(false);
-    expect(state.isCreateContentModalOpen).toBe(false);
-    expect(state.isEditContentModalOpen).toBe(false);
-    expect(state.isDeleteContentModalOpen).toBe(false);
-    expect(state.isMoveContentModalOpen).toBe(false);
-    expect(state.editingContentId).toBeNull();
-    expect(state.deletingContentId).toBeNull();
-    expect(state.deletingContentIds).toEqual([]);
-    expect(state.movingContentId).toBeNull();
-    expect(state.movingContentIds).toEqual([]);
-    expect(state.isCreateLibraryModalOpen).toBe(false);
-    expect(state.isRenameLibraryModalOpen).toBe(false);
-    expect(state.isDeleteLibraryModalOpen).toBe(false);
-    expect(state.isImportExportWizardOpen).toBe(false);
-    expect(state.renamingLibraryId).toBeNull();
-    expect(state.deletingLibraryId).toBeNull();
+    expect(state.openModals.size).toBe(0);
+    expect(state.isModalOpen("settingsCenter")).toBe(false);
+    expect(state.isModalOpen("userGuide")).toBe(false);
+    expect(state.isModalOpen("licenseManager")).toBe(false);
+    expect(state.isModalOpen("createContent")).toBe(false);
+    expect(state.isModalOpen("editContent")).toBe(false);
+    expect(state.isModalOpen("deleteContent")).toBe(false);
+    expect(state.isModalOpen("moveContent")).toBe(false);
+    expect(state.isModalOpen("createLibrary")).toBe(false);
+    expect(state.isModalOpen("renameLibrary")).toBe(false);
+    expect(state.isModalOpen("deleteLibrary")).toBe(false);
+    expect(state.isModalOpen("importExportWizard")).toBe(false);
+  });
+
+  it("isAnyModalOpen returns true when external dialogs are registered", () => {
+    act(() => {
+      useModalStore.getState().registerExternalDialog();
+    });
+
+    expect(useModalStore.getState().isAnyModalOpen()).toBe(true);
+
+    act(() => {
+      useModalStore.getState().unregisterExternalDialog();
+    });
+
+    expect(useModalStore.getState().isAnyModalOpen()).toBe(false);
+  });
+
+  it("updateModalParams merges params for an open modal", () => {
+    act(() => {
+      useModalStore.getState().openModal("fullTextEditor", { value: "hello", source: "create" });
+    });
+
+    expect(useModalStore.getState().getModalParams("fullTextEditor")?.value).toBe("hello");
+
+    act(() => {
+      useModalStore.getState().updateModalParams("fullTextEditor", { value: "world" });
+    });
+
+    const params = useModalStore.getState().getModalParams("fullTextEditor");
+    expect(params?.value).toBe("world");
+    expect(params?.source).toBe("create");
   });
 });

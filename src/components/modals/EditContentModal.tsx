@@ -1,5 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect } from "react";
 import { useModalStore, useNotificationStore, useContentDataStore } from "../../store";
+import type { ContentId } from "../../types";
 import { useIsPro } from "../../store/useLicenseStore";
 import { Type, Image as ImageIcon, Video as VideoIcon, Audio as AudioIcon, GlobeIcon } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton } from "./common/ModalTemplate";
@@ -36,7 +37,10 @@ function getContentTypeMeta(contentType: Content["content_type"]): { icon: typeo
 
 export function EditContentModal(): React.JSX.Element | null {
   const { t } = useI18n();
-  const { isEditContentModalOpen, closeEditContentModal, editingContentId } = useModalStore();
+  const isEditContentModalOpen = useModalStore((s) => s.isModalOpen("editContent"));
+  const closeModal = useModalStore((s) => s.closeModal);
+  const closeEditContentModal = useCallback(() => closeModal("editContent"), [closeModal]);
+  const editingContentId = useModalStore((s) => s.getModalParams("editContent")?.contentId as ContentId | undefined) ?? null;
   const contents = useContentDataStore((s) => s.contents);
   const updateContent = useContentDataStore((s) => s.updateContent);
   const isPro = useIsPro();

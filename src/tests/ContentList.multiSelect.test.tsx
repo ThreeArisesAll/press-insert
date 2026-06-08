@@ -287,9 +287,9 @@ describe("ContentList multi-select", () => {
     fireEvent.click(deleteButtons[0] as HTMLButtonElement);
 
     const modalState = useModalStore.getState();
-    expect(modalState.isDeleteContentModalOpen).toBe(true);
-    expect(modalState.deletingContentId).toBe(1);
-    expect(modalState.deletingContentIds).toEqual([1, 2]);
+    expect(modalState.isModalOpen("deleteContent")).toBe(true);
+    expect(modalState.getModalParams("deleteContent")?.contentId).toBe(1);
+    expect(modalState.getModalParams("deleteContent")?.contentIds).toEqual([1, 2]);
   });
 
   it("keeps the current list order when starring a reverse-selected block", async () => {
@@ -380,7 +380,7 @@ describe("ContentList multi-select", () => {
     clickActionRow(actionRow);
 
     expectContentListSelectionPreserved();
-    expect(useModalStore.getState().movingContentIds).toEqual([1, 2]);
+    expect(useModalStore.getState().getModalParams("moveContent")?.contentIds).toEqual([1, 2]);
   });
 
   it("keeps selection after invoking Star from a selected row context menu", async () => {
@@ -424,8 +424,8 @@ describe("ContentList multi-select", () => {
     clickActionRow(actionRow);
 
     expectContentListSelectionPreserved();
-    expect(useModalStore.getState().isEditContentModalOpen).toBe(true);
-    expect(useModalStore.getState().editingContentId).toBe(2);
+    expect(useModalStore.getState().isModalOpen("editContent")).toBe(true);
+    expect(useModalStore.getState().getModalParams("editContent")?.contentId).toBe(2);
   });
 
   it("keeps selection after invoking Insert from a selected row context menu", async () => {
@@ -464,8 +464,8 @@ describe("ContentList multi-select", () => {
     clickActionRow(actionRow);
 
     expectContentListSelectionPreserved();
-    expect(useModalStore.getState().isDeleteContentModalOpen).toBe(true);
-    expect(useModalStore.getState().deletingContentIds).toEqual([1, 2]);
+    expect(useModalStore.getState().isModalOpen("deleteContent")).toBe(true);
+    expect(useModalStore.getState().getModalParams("deleteContent")?.contentIds).toEqual([1, 2]);
   });
 
   it("pressing Delete opens batch delete for the ordered content-list selection", () => {
@@ -480,8 +480,8 @@ describe("ContentList multi-select", () => {
     });
 
     const modalState = useModalStore.getState();
-    expect(modalState.isDeleteContentModalOpen).toBe(true);
-    expect(modalState.deletingContentId).toBe(2);
-    expect(modalState.deletingContentIds).toEqual([1, 2, 3]);
+    expect(modalState.isModalOpen("deleteContent")).toBe(true);
+    expect(modalState.getModalParams("deleteContent")?.contentId).toBe(2);
+    expect(modalState.getModalParams("deleteContent")?.contentIds).toEqual([1, 2, 3]);
   });
 });

@@ -307,26 +307,8 @@ describe("App handleMoveToLibrary cross-library move sound", () => {
 
     act(() => {
       useModalStore.setState({
-        openModals: [],
+        openModals: new Map(),
         externalDialogOpenCount: 0,
-        isSettingsCenterOpen: false,
-        isUserGuideModalOpen: false,
-        isLicenseManagerOpen: false,
-        isCreateContentModalOpen: false,
-        isEditContentModalOpen: false,
-        isDeleteContentModalOpen: false,
-        isMoveContentModalOpen: false,
-        editingContentId: null,
-        deletingContentId: null,
-        deletingContentIds: [],
-        movingContentId: null,
-        movingContentIds: [],
-        isCreateLibraryModalOpen: false,
-        isRenameLibraryModalOpen: false,
-        isDeleteLibraryModalOpen: false,
-        isImportExportWizardOpen: false,
-        renamingLibraryId: null,
-        deletingLibraryId: null,
       });
       useUiPreferencesStore.setState({ theme: "light", windowBehavior: "always-on-top", autoAppendComboSpace: true });
       useLibraryStore.setState({ libraries: [], selectedLibraryId: null });

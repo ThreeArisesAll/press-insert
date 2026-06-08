@@ -120,7 +120,13 @@ export function useLibraryHandlers({
   }, [selectedLibraryId]);
 
   const handleMoveContents = useCallback(async (contentIds: ContentId[], toLibraryId: LibraryId) => {
-    await moveContentsBetweenLibraries(contentIds, toLibraryId);
+    useContentUiStore.getState().setMoveState({ isLoading: true, errorMessage: null });
+    const result = await moveContentsBetweenLibraries(contentIds, toLibraryId);
+    if (result.ok) {
+      useContentUiStore.getState().clearMoveState();
+    } else {
+      useContentUiStore.getState().setMoveState({ isLoading: false, errorMessage: result.message });
+    }
     clearContentSelectionInStores();
   }, []);
 
@@ -129,7 +135,13 @@ export function useLibraryHandlers({
     if (sharedSwapContentIds.length === 0) return;
 
     const targetLibraryId = parseInt(libraryId, 10);
-    void moveContentsBetweenLibraries(sharedSwapContentIds, asLibraryId(targetLibraryId)).then(() => {
+    useContentUiStore.getState().setMoveState({ isLoading: true, errorMessage: null });
+    void moveContentsBetweenLibraries(sharedSwapContentIds, asLibraryId(targetLibraryId)).then((result) => {
+      if (result.ok) {
+        useContentUiStore.getState().clearMoveState();
+      } else {
+        useContentUiStore.getState().setMoveState({ isLoading: false, errorMessage: result.message });
+      }
       useContentUiStore.getState().clearSharedSwapContentIds();
       playSound("/sounds/success-3.mp3");
     });

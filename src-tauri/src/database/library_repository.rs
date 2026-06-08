@@ -1,66 +1,18 @@
 use super::*;
 use super::types::LibraryId;
 
-/// Inlined license constants to avoid circular dependency (database <-> license).
-const LICENSE_MAX_CONSECUTIVE_FAILURES: i32 = 30;
-const LICENSE_OFFLINE_GRACE_DAYS: i64 = 7;
-
-#[cfg(debug_assertions)]
-fn is_dev_super_license_key(license_key: &str) -> bool {
-    license_key.trim().eq_ignore_ascii_case("super-license")
-}
-
 impl Database {
-    fn has_premium_entitlement(license: &License) -> bool {
-        #[cfg(debug_assertions)]
-        if license
-            .license_key
-            .as_deref()
-            .map(is_dev_super_license_key)
-            .unwrap_or(false)
-        {
-            return license.is_active;
-        }
-
-        if !license.is_active {
-            return false;
-        }
-
-        let stored_machine_code = match license.machine_code.as_deref() {
-            Some(code) if !code.trim().is_empty() => code,
-            _ => return false,
-        };
-
-        let current_machine_code = match crate::machine_id::get_machine_code() {
-            Ok(code) => {
-                if code.trim().is_empty() {
-                    return false;
-                }
-                code
-            }
-            Err(_) => return false,
-        };
-
-        if stored_machine_code != current_machine_code {
-            return false;
-        }
-
-        if license.consecutive_failures >= LICENSE_MAX_CONSECUTIVE_FAILURES {
-            return false;
-        }
-
-        let last_validated = match license.last_validated_at.or(license.activated_at) {
-            Some(timestamp) => timestamp,
-            None => return false,
-        };
-
-        let now = chrono::Utc::now().timestamp();
-        let days_since = (now - last_validated) / 86_400;
-        days_since <= LICENSE_OFFLINE_GRACE_DAYS
-    }
-
-    /// Create a new library
-    pub fn create_library(&self, input: CreateLibraryInput) -> Result<Library, LibraryError> {
+    /// Create a new library.
+    ///
+    /// `is_premium` is the caller-resolved premium entitlement status (from
+    /// `license_service::is_premium_entitled`). When the caller is the Tauri
+    /// command layer it performs the check once; for direct in-process callers
+    /// the flag can be passed through.
+    pub fn create_library(
+        &self,
+        input: CreateLibraryInput,
+        is_premium: bool,
+    ) -> Result<Library, LibraryError> {
         let normalized_name = input.name.trim().to_string();
         if normalized_name.is_empty() {
             return Err(LibraryError::InvalidInput(
@@ -79,34 +31,7 @@ impl Database {
         self.conn.execute_batch("BEGIN IMMEDIATE TRANSACTION")?;
 
         let operation_result: Result<i64, LibraryError> = (|| {
-            self.conn
-                .execute("INSERT OR IGNORE INTO license (id) VALUES (1)", [])?;
-
-            let license = self.conn.query_row(
-                "SELECT machine_code, activated_at, last_validated_at, consecutive_failures, is_active
-                 FROM license WHERE id = 1",
-                [],
-                |row| {
-                    Ok(License {
-                        id: 1,
-                        license_key: None,
-                        machine_code: row.get(0)?,
-                        instance_id: None,
-                        activated_at: row.get(1)?,
-                        last_validated_at: row.get(2)?,
-                        expires_at: None,
-                        consecutive_failures: row.get(3)?,
-                        last_failure_at: None,
-                        deactivated_at: None,
-                        deactivation_pending_sync: false,
-                        deactivation_sync_attempts: 0,
-                        last_deactivation_sync_error: None,
-                        is_active: row.get::<_, i32>(4)? == 1,
-                    })
-                },
-            )?;
-
-            if !Self::has_premium_entitlement(&license) && normalized_library_type.is_custom() {
+            if !is_premium && normalized_library_type.is_custom() {
                 let custom_count: i64 = self.conn.query_row(
                     "SELECT COUNT(*) FROM libraries WHERE library_type = 'custom'",
                     [],
@@ -253,9 +178,10 @@ impl Database {
 pub async fn create_library(
     app_handle: AppHandle,
     input: CreateLibraryInput,
+    is_premium: bool,
 ) -> Result<Library, String> {
     crate::database::with_database(&app_handle, |db| {
-        db.create_library(input).map_err(|e| match e {
+        db.create_library(input, is_premium).map_err(|e| match e {
             LibraryError::LimitExceeded => {
                 "Library limit exceeded. Free users can create only one custom library.".to_string()
             }

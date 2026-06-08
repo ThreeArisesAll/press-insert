@@ -3,17 +3,31 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { invoke } from "@tauri-apps/api/core";
 import { DeleteContentModal } from "../components/modals/DeleteContentModal";
-import type { Content } from "../types";
+import type { Content, ContentId } from "../types";
 import { createContent } from "./helpers/contentFactory";
 
-const closeDeleteContentModal = vi.fn();
+const closeModal = vi.fn();
 
-const mockModalState = {
-  isDeleteContentModalOpen: true,
-  closeDeleteContentModal,
-  deletingContentId: 1,
-  deletingContentIds: [1],
+let mockDeleteParams: { contentId: ContentId | null; contentIds: ContentId[] } = {
+  contentId: 1 as ContentId,
+  contentIds: [1 as ContentId],
 };
+
+function buildModalStoreState() {
+  return {
+    openModals: new Map([["deleteContent", { isOpen: true, params: mockDeleteParams }]]),
+    isModalOpen: (id: string) => id === "deleteContent",
+    getModalParams: (id: string) => (id === "deleteContent" ? mockDeleteParams : undefined),
+    closeModal,
+    openModal: vi.fn(),
+    isAnyModalOpen: () => true,
+    updateModalParams: vi.fn(),
+    closeAllModals: vi.fn(),
+    registerExternalDialog: vi.fn(),
+    unregisterExternalDialog: vi.fn(),
+    externalDialogOpenCount: 0,
+  };
+}
 
 const setContents = vi.fn();
 
@@ -41,7 +55,10 @@ vi.mock("../components/modals/AudioPreviewDialog", () => ({
 }));
 
 vi.mock("../store", () => ({
-  useModalStore: vi.fn(() => mockModalState),
+  useModalStore: vi.fn((selector?: (state: any) => unknown) => {
+    const state = buildModalStoreState();
+    return selector ? selector(state) : state;
+  }),
   useContentDataStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
     selector ? selector(mockContentState) : mockContentState,
   ),
@@ -50,9 +67,7 @@ vi.mock("../store", () => ({
 describe("DeleteContentModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockModalState.isDeleteContentModalOpen = true;
-    mockModalState.deletingContentId = 1;
-    mockModalState.deletingContentIds = [1];
+    mockDeleteParams = { contentId: 1 as ContentId, contentIds: [1 as ContentId] };
     mockContentState.contents = [createContent({ rapid_id: asContentId(10) })];
     vi.mocked(invoke).mockResolvedValue(undefined);
   });
@@ -77,7 +92,7 @@ describe("DeleteContentModal", () => {
       expect(invoke).toHaveBeenCalledWith("delete_content", { id: asContentId(1) });
     });
     expect(setContents).toHaveBeenCalledWith([]);
-    expect(closeDeleteContentModal).toHaveBeenCalledTimes(1);
+    expect(closeModal).toHaveBeenCalledWith("deleteContent");
   });
 
   it("deletes content when pressing Ctrl+Enter", async () => {
@@ -89,7 +104,7 @@ describe("DeleteContentModal", () => {
       expect(invoke).toHaveBeenCalledWith("delete_content", { id: asContentId(1) });
     });
     expect(setContents).toHaveBeenCalledWith([]);
-    expect(closeDeleteContentModal).toHaveBeenCalledTimes(1);
+    expect(closeModal).toHaveBeenCalledWith("deleteContent");
   });
 
   it("does not delete content when pressing Enter without modifiers", async () => {
@@ -101,12 +116,11 @@ describe("DeleteContentModal", () => {
       expect(invoke).not.toHaveBeenCalled();
     });
     expect(setContents).not.toHaveBeenCalled();
-    expect(closeDeleteContentModal).not.toHaveBeenCalled();
+    expect(closeModal).not.toHaveBeenCalled();
   });
 
   it("renders bulk delete preview and deletes all selected contents in order", async () => {
-    mockModalState.deletingContentId = 2;
-    mockModalState.deletingContentIds = [2, 1];
+    mockDeleteParams = { contentId: 2 as ContentId, contentIds: [2 as ContentId, 1 as ContentId] };
     mockContentState.contents = [
       createContent({ id: asContentId(1), rapid_id: asContentId(11), text_value: "First" }),
       createContent({ id: asContentId(2), rapid_id: asContentId(22), text_value: "Second" }),
@@ -195,8 +209,7 @@ describe("DeleteContentModal", () => {
   });
 
   it("does not show media preview buttons in bulk delete mode", () => {
-    mockModalState.deletingContentId = 1;
-    mockModalState.deletingContentIds = [1, 2];
+    mockDeleteParams = { contentId: 1 as ContentId, contentIds: [1 as ContentId, 2 as ContentId] };
     mockContentState.contents = [
       createContent({ id: asContentId(1), content_type: "image", image_path: "/img/a.png" }),
       createContent({ id: asContentId(2), content_type: "video", video_path: "/vid/b.mp4" }),
@@ -227,18 +240,15 @@ describe("DeleteContentModal", () => {
   });
 
   // ---------------------------------------------------------------------------
-  // Content transition (null safety) — regression tests for hooks reordering fix
+  // Content transition (null safety) -- regression tests for hooks reordering fix
   // ---------------------------------------------------------------------------
 
   it("renders nothing without crashing when target content is null during transition", () => {
-    // Set deletingContentIds to reference content that doesn't exist
-    mockModalState.deletingContentId = 999;
-    mockModalState.deletingContentIds = [999];
+    mockDeleteParams = { contentId: 999 as ContentId, contentIds: [999 as ContentId] };
     mockContentState.contents = [];
 
     const { container } = render(<DeleteContentModal />);
 
-    // Should not crash — renders nothing
     expect(container.firstChild).toBeNull();
   });
 
@@ -247,16 +257,12 @@ describe("DeleteContentModal", () => {
 
     const { rerender } = render(<DeleteContentModal />);
 
-    // Modal should render with the content
     expect(screen.getByText("Delete me")).toBeInTheDocument();
 
-    // Simulate post-delete state — content removed from store
     mockContentState.contents = [];
 
-    // Re-render triggers state re-evaluation
     rerender(<DeleteContentModal />);
 
-    // Should not crash
     expect(screen.queryByText("Delete me")).not.toBeInTheDocument();
   });
 
@@ -267,13 +273,10 @@ describe("DeleteContentModal", () => {
 
     expect(screen.getByText("Delete Content")).toBeInTheDocument();
 
-    // Simulate the modal clearing its IDs
-    mockModalState.deletingContentId = null;
-    mockModalState.deletingContentIds = [];
+    mockDeleteParams = { contentId: null, contentIds: [] };
 
     rerender(<DeleteContentModal />);
 
-    // No crash
     expect(screen.queryByText("Delete Content")).not.toBeInTheDocument();
   });
 });

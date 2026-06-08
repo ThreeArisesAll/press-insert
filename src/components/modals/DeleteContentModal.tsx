@@ -16,7 +16,12 @@ import { clearContentSelectionInStores } from "../../store/selectedContentSync";
  * Modal for confirming content deletion
  */
 export const DeleteContentModal: React.FC = () => {
-  const { isDeleteContentModalOpen, closeDeleteContentModal, deletingContentId, deletingContentIds } = useModalStore();
+  const isDeleteContentModalOpen = useModalStore((s) => s.isModalOpen("deleteContent"));
+  const closeModal = useModalStore((s) => s.closeModal);
+  const closeDeleteContentModal = useCallback(() => closeModal("deleteContent"), [closeModal]);
+  const params = useModalStore((s) => s.getModalParams("deleteContent"));
+  const deletingContentId = (params?.contentId as ContentId | undefined) ?? null;
+  const deletingContentIds = (params?.contentIds as ContentId[] | undefined) ?? [];
   const contents = useContentDataStore((s) => s.contents);
   const setContents = useContentDataStore((s) => s.setContents);
   const { t } = useI18n();

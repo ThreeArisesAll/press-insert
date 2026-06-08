@@ -64,9 +64,19 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   const updateContent = useContentDataStore((state) => state.updateContent);
   const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
   const selectionScope = useSelectionStore((state) => state.selectionScope);
-  const openEditContentModal = useModalStore((state) => state.openEditContentModal);
-  const openMoveContentModal = useModalStore((state) => state.openMoveContentModal);
-  const openDeleteContentModal = useModalStore((state) => state.openDeleteContentModal);
+  const openModal = useModalStore((state) => state.openModal);
+  const openEditContentModal = React.useCallback(
+    (contentId: ContentId) => openModal("editContent", { contentId }),
+    [openModal],
+  );
+  const openMoveContentModal = React.useCallback(
+    (contentId: ContentId, contentIds?: ContentId[]) => openModal("moveContent", { contentId, contentIds }),
+    [openModal],
+  );
+  const openDeleteContentModal = React.useCallback(
+    (contentId: ContentId, contentIds?: ContentId[]) => openModal("deleteContent", { contentId, contentIds }),
+    [openModal],
+  );
 
   const resultsContainerRef = React.useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);

@@ -39,7 +39,7 @@ describe("useKeyboardInputGuard", () => {
   it("returns true when a modal is open", () => {
     const { result } = renderHook(() => useKeyboardInputGuard());
 
-    useModalStore.getState().openCreateContentModal();
+    useModalStore.getState().openModal("createContent");
 
     const event = createKeyboardEvent(document.body);
     expect(result.current(event)).toBe(true);
@@ -73,7 +73,7 @@ describe("useKeyboardInputGuard", () => {
   it("returns false when modal is closed after being open", () => {
     const { result } = renderHook(() => useKeyboardInputGuard());
 
-    useModalStore.getState().openCreateContentModal();
+    useModalStore.getState().openModal("createContent");
     useModalStore.getState().closeAllModals();
 
     const event = createKeyboardEvent(document.body);

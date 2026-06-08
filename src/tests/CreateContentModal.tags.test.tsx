@@ -6,11 +6,23 @@ import { invoke } from "@tauri-apps/api/core";
 import { CreateContentModal } from "../components/modals/CreateContentModal";
 
 const mocked = vi.hoisted(() => {
-  const closeCreateContentModal = vi.fn();
+  const closeModal = vi.fn();
   const setLastAddedContentId = vi.fn();
   const setContentStoreContents = vi.fn();
 
-  const modalState = { isCreateContentModalOpen: true, closeCreateContentModal };
+  const modalStoreState = {
+    openModals: new Map([["createContent", { isOpen: true }]]),
+    isModalOpen: (id: string) => id === "createContent",
+    getModalParams: (id: string) => undefined,
+    closeModal,
+    openModal: vi.fn(),
+    isAnyModalOpen: () => true,
+    updateModalParams: vi.fn(),
+    closeAllModals: vi.fn(),
+    registerExternalDialog: vi.fn(),
+    unregisterExternalDialog: vi.fn(),
+    externalDialogOpenCount: 0,
+  };
 
   const libraryState = { selectedLibraryId: 1 as any };
 
@@ -33,9 +45,9 @@ const mocked = vi.hoisted(() => {
   );
 
   return {
-    closeCreateContentModal,
+    closeModal,
     setLastAddedContentId,
-    modalState,
+    modalStoreState,
     libraryState,
     contentDataStoreState,
     contentUiStoreState,
@@ -49,10 +61,26 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
 
+vi.mock("../utils/contentTypeRegistry", () => {
+  const registry = {
+    get: (type: string) => ({ labelKey: `createContent.tab${type.charAt(0).toUpperCase()}${type.slice(1)}`, showInCreateModal: true }),
+    getAll: () => [
+      { type: "text", labelKey: "createContent.tabText", showInCreateModal: true },
+      { type: "image", labelKey: "createContent.tabImage", showInCreateModal: true },
+      { type: "video", labelKey: "createContent.tabVideo", showInCreateModal: true },
+      { type: "audio", labelKey: "createContent.tabAudio", showInCreateModal: true },
+      { type: "url", labelKey: "createContent.tabUrl", showInCreateModal: true },
+    ],
+  };
+  return { __esModule: true, contentTypeRegistry: registry };
+});
+
 vi.mock("../store/selectedContentSync", () => ({ setSelectedContentIdInStores: vi.fn() }));
 
 vi.mock("../store", () => ({
-  useModalStore: vi.fn(() => mocked.modalState),
+  useModalStore: vi.fn((selector?: (state: any) => unknown) =>
+    selector ? selector(mocked.modalStoreState) : mocked.modalStoreState,
+  ),
   useContentDataStore: mocked.useContentDataStore,
   useContentUiStore: mocked.useContentUiStore,
   useLibraryStore: mocked.useLibraryStore,
@@ -61,7 +89,6 @@ vi.mock("../store", () => ({
 describe("CreateContentModal tags fallback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocked.modalState.isCreateContentModalOpen = true;
     mocked.libraryState.selectedLibraryId = 1;
     mocked.contentDataStoreState.contents = [];
   });
@@ -106,7 +133,7 @@ describe("CreateContentModal tags fallback", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
     await waitFor(() => {
-      expect(mocked.closeCreateContentModal).toHaveBeenCalledTimes(1);
+      expect(mocked.closeModal).toHaveBeenCalledWith("createContent");
     });
     expect(mocked.setLastAddedContentId).toHaveBeenCalledWith(11);
     expect(invoke).toHaveBeenCalledWith("create_content", expect.any(Object));

@@ -67,9 +67,15 @@ struct PiTriggerRuntime {
 ///
 /// Contains the PiTriggerRuntime (channel, buffer, flags), the listener status
 /// (ready state, mode description), and the join handle for the listener thread.
-/// These cannot be eliminated because the rdev grab/listen callbacks run on a
-/// CoreGraphics CFRunLoop thread and require static-lifetime access to the
-/// runtime state.
+///
+/// **Why OnceLock**: Cannot be eliminated because the rdev grab/listen callbacks
+/// run on a CoreGraphics CFRunLoop thread and require static-lifetime access to
+/// the runtime state.
+///
+/// **Initialization**: Called once during app startup via
+/// `pi_trigger::init_pi_trigger_listener(app_handle)` in `main.rs` setup.
+/// **Shutdown**: `shutdown()` is called during exit via
+/// `pi_trigger::shutdown_pi_trigger_listener()`.
 struct UnixPiTriggerState {
     runtime: PiTriggerRuntime,
     listener_status: Mutex<DirectInsertListenerStatus>,

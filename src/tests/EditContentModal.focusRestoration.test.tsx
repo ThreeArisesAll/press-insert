@@ -14,12 +14,24 @@ const { mockPlaySound, mockGetLastPlayedSoundPath } = vi.hoisted(() => ({
 
 vi.mock("../utils/sound", () => ({ playSound: mockPlaySound, getLastPlayedSoundPath: mockGetLastPlayedSoundPath }));
 
-const closeEditContentModal = vi.fn();
+const closeModal = vi.fn();
 const updateContent = vi.fn();
 
 const baseContent = createContent({ id: asContentId(7), text_value: "hello", position: 7 });
 
-const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
+const modalStoreState = {
+  openModals: new Map([["editContent", { isOpen: true, params: { contentId: 7 } }]]),
+  isModalOpen: (id: string) => id === "editContent",
+  getModalParams: (id: string) => (id === "editContent" ? { contentId: 7 } : undefined),
+  closeModal,
+  openModal: vi.fn(),
+  isAnyModalOpen: () => true,
+  updateModalParams: vi.fn(),
+  closeAllModals: vi.fn(),
+  registerExternalDialog: vi.fn(),
+  unregisterExternalDialog: vi.fn(),
+  externalDialogOpenCount: 0,
+};
 
 const contentStoreState = { contents: [baseContent], updateContent };
 
@@ -28,7 +40,9 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path:
 vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => true }));
 
 vi.mock("../store", () => ({
-  useModalStore: vi.fn(() => modalState),
+  useModalStore: vi.fn((selector?: (state: typeof modalStoreState) => unknown) =>
+    selector ? selector(modalStoreState) : modalStoreState,
+  ),
   useContentDataStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
     selector ? selector(contentStoreState) : contentStoreState,
   ),
@@ -42,8 +56,6 @@ vi.mock("../api", () => ({ setContentTags: vi.fn(async () => ({ content: baseCon
 describe("EditContentModal focus restoration after Enter/Escape", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    modalState.isEditContentModalOpen = true;
-    modalState.editingContentId = 7;
     contentStoreState.contents = [{ ...baseContent }];
 
     vi.mocked(invoke).mockImplementation(async (command: string, args?: unknown) => {

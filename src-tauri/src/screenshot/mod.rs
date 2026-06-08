@@ -73,7 +73,10 @@ const MAX_CONCURRENT_SCREENSHOTS: usize = 3;
 
 /// Global semaphore that gates concurrent screenshot webviews. Lazily
 /// initialized on first use via `OnceLock`.
-fn screenshot_semaphore() -> &'static Semaphore {
+///
+/// Also used by `clipboard::persistence` to limit concurrent URL thumbnail
+/// screenshots triggered from the clipboard monitoring path.
+pub fn screenshot_semaphore() -> &'static Semaphore {
     static SEM: OnceLock<Semaphore> = OnceLock::new();
     SEM.get_or_init(|| Semaphore::new(MAX_CONCURRENT_SCREENSHOTS))
 }

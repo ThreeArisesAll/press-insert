@@ -144,12 +144,17 @@ unsafe impl Sync for CfPtr {}
 /// All mutable state for trackpad gesture detection, bundled into a single
 /// OnceLock to minimize global statics.
 ///
-/// Cannot be eliminated because the CGEventTap callback runs on a
-/// CoreGraphics CFRunLoop thread and needs thread-safe access to the
-/// AppHandle, gesture flags, and CoreFoundation references. Passing these
-/// through the CGEventTap user_info pointer would require managing the
-/// pointer's lifetime across threads, which is equivalent to OnceLock under
-/// the hood.
+/// **Why OnceLock**: Cannot be eliminated because the CGEventTap callback
+/// runs on a CoreGraphics CFRunLoop thread and needs thread-safe access to
+/// the AppHandle, gesture flags, and CoreFoundation references. Passing
+/// these through the CGEventTap user_info pointer would require managing
+/// the pointer's lifetime across threads, which is equivalent to OnceLock
+/// under the hood.
+///
+/// **Initialization**: Called once during app startup via
+/// `init_trackpad_gesture_listener(app_handle)` in `main.rs` setup.
+/// **Shutdown**: `shutdown_trackpad_gesture_listener()` is called during
+/// `RunEvent::ExitRequested` to signal the CFRunLoop to stop.
 #[cfg(target_os = "macos")]
 struct TrackpadGestureState {
     app_handle: AppHandle,

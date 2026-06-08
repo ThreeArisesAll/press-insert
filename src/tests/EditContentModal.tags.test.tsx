@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { EditContentModal } from "../components/modals/EditContentModal";
 import { createContent } from "./helpers/contentFactory";
 
-const closeEditContentModal = vi.fn();
+const closeModal = vi.fn();
 const updateContent = vi.fn();
 const mockInvoke = vi.fn();
 
@@ -13,14 +13,31 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInv
 
 const baseContent = createContent({ id: asContentId(7), text_value: "hello", position: 7, tags: ["old"] });
 
-const modalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
+const modalStoreState = {
+  openModals: new Map([["editContent", { isOpen: true, params: { contentId: 7 } }]]),
+  isModalOpen: (id: string) => id === "editContent",
+  getModalParams: (id: string) => (id === "editContent" ? { contentId: 7 } : undefined),
+  closeModal,
+  openModal: vi.fn(),
+  isAnyModalOpen: () => true,
+  updateModalParams: vi.fn(),
+  closeAllModals: vi.fn(),
+  registerExternalDialog: vi.fn(),
+  unregisterExternalDialog: vi.fn(),
+  externalDialogOpenCount: 0,
+};
 
 const contentStoreState = { contents: [baseContent], updateContent };
 
 vi.mock("../store", () => ({
-  useModalStore: vi.fn(() => modalState),
+  useModalStore: vi.fn((selector?: (state: typeof modalStoreState) => unknown) =>
+    selector ? selector(modalStoreState) : modalStoreState,
+  ),
   useContentDataStore: vi.fn((selector?: (state: typeof contentStoreState) => unknown) =>
     selector ? selector(contentStoreState) : contentStoreState,
+  ),
+  useNotificationStore: vi.fn((selector?: (state: any) => unknown) =>
+    selector ? selector({ enqueue: vi.fn() }) : { enqueue: vi.fn() },
   ),
 }));
 
@@ -29,8 +46,6 @@ vi.mock("../store/useLicenseStore", () => ({ useIsPro: vi.fn(() => true) }));
 describe("EditContentModal tags fallback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    modalState.isEditContentModalOpen = true;
-    modalState.editingContentId = 7;
     contentStoreState.contents = [{ ...baseContent }];
 
     mockInvoke.mockImplementation(async (command: string) => {
@@ -54,7 +69,7 @@ describe("EditContentModal tags fallback", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      expect(closeEditContentModal).toHaveBeenCalledTimes(1);
+      expect(closeModal).toHaveBeenCalledWith("editContent");
     });
 
     expect(mockInvoke).toHaveBeenCalledWith("update_content", expect.any(Object));

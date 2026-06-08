@@ -5,10 +5,24 @@ import { fireEvent, render, screen, waitFor } from "./testUtils";
 import { EditContentModal } from "../components/modals/EditContentModal";
 import { createContent } from "./helpers/contentFactory";
 
-const closeEditContentModal = vi.fn();
+const closeModal = vi.fn();
 const updateContent = vi.fn();
 
-const mockModalState = { isEditContentModalOpen: true, closeEditContentModal, editingContentId: 7 };
+let mockEditingContentId: number = 7;
+
+const mockModalStoreState = {
+  openModals: new Map([["editContent", { isOpen: true, params: { contentId: 7 } }]]),
+  isModalOpen: (id: string) => id === "editContent",
+  getModalParams: (id: string) => (id === "editContent" ? { contentId: mockEditingContentId } : undefined),
+  closeModal,
+  openModal: vi.fn(),
+  isAnyModalOpen: () => true,
+  updateModalParams: vi.fn(),
+  closeAllModals: vi.fn(),
+  registerExternalDialog: vi.fn(),
+  unregisterExternalDialog: vi.fn(),
+  externalDialogOpenCount: 0,
+};
 
 const mockImageContent = createContent({
   id: asContentId(7),
@@ -35,17 +49,21 @@ const mockContentState = { contents: [mockImageContent, mockTextContent, mockVid
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), convertFileSrc: (path: string) => path }));
 
 vi.mock("../store", () => ({
-  useModalStore: vi.fn(() => mockModalState),
+  useModalStore: vi.fn((selector?: (state: any) => unknown) =>
+    selector ? selector(mockModalStoreState) : mockModalStoreState,
+  ),
   useContentDataStore: vi.fn((selector?: (state: typeof mockContentState) => unknown) =>
     selector ? selector(mockContentState) : mockContentState,
+  ),
+  useNotificationStore: vi.fn((selector?: (state: any) => unknown) =>
+    selector ? selector({ enqueue: vi.fn() }) : { enqueue: vi.fn() },
   ),
 }));
 
 describe("EditContentModal image preview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockModalState.isEditContentModalOpen = true;
-    mockModalState.editingContentId = 7;
+    mockEditingContentId = 7;
     mockContentState.contents = [{ ...mockImageContent }, { ...mockTextContent }, { ...mockVideoContent }];
   });
 
@@ -72,7 +90,7 @@ describe("EditContentModal image preview", () => {
   });
 
   it("uses separate actions for video preview playback and video replacement", async () => {
-    mockModalState.editingContentId = 9;
+    mockEditingContentId = 9;
     render(<EditContentModal />);
 
     await waitFor(() => {

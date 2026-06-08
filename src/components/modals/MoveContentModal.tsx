@@ -15,7 +15,12 @@ export interface MoveContentModalProps {
 
 export const MoveContentModal: React.FC<MoveContentModalProps> = ({ onMoveContent }) => {
   const { t } = useI18n();
-  const { isMoveContentModalOpen, closeMoveContentModal, movingContentId, movingContentIds } = useModalStore();
+  const isMoveContentModalOpen = useModalStore((s) => s.isModalOpen("moveContent"));
+  const closeModal = useModalStore((s) => s.closeModal);
+  const closeMoveContentModal = useCallback(() => closeModal("moveContent"), [closeModal]);
+  const params = useModalStore((s) => s.getModalParams("moveContent"));
+  const movingContentId = (params?.contentId as ContentId | undefined) ?? null;
+  const movingContentIds = (params?.contentIds as ContentId[] | undefined) ?? [];
   const contents = useContentDataStore((state) => state.contents);
   const libraries = useLibraryStore((state) => state.libraries);
   const [targetLibraryId, setTargetLibraryId] = useState<number | null>(null);

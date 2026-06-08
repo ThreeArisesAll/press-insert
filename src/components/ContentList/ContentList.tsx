@@ -97,9 +97,19 @@ export const ContentList: React.FC<ContentListProps> = ({
   const setLastAddedContentId = useContentUiStore((state) => state.setLastAddedContentId);
   const inputMode = useInputModeStore((state) => state.inputMode);
   const updateAppContent = useContentDataStore((state) => state.updateContent);
-  const openEditContentModal = useModalStore((state) => state.openEditContentModal);
-  const openMoveContentModal = useModalStore((state) => state.openMoveContentModal);
-  const openDeleteContentModal = useModalStore((state) => state.openDeleteContentModal);
+  const openModal = useModalStore((state) => state.openModal);
+  const openEditContentModal = useCallback(
+    (contentId: ContentId) => openModal("editContent", { contentId }),
+    [openModal],
+  );
+  const openMoveContentModal = useCallback(
+    (contentId: ContentId, contentIds?: ContentId[]) => openModal("moveContent", { contentId, contentIds }),
+    [openModal],
+  );
+  const openDeleteContentModal = useCallback(
+    (contentId: ContentId, contentIds?: ContentId[]) => openModal("deleteContent", { contentId, contentIds }),
+    [openModal],
+  );
 
   // ============================================================
   // 本地状态

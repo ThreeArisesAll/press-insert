@@ -204,8 +204,8 @@ describe("SearchResultsList", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const modalState = useModalStore.getState();
-    expect(modalState.isEditContentModalOpen).toBe(true);
-    expect(modalState.editingContentId).toBe(21);
+    expect(modalState.isModalOpen("editContent")).toBe(true);
+    expect(modalState.getModalParams("editContent")?.contentId).toBe(21);
   });
 
   it("opens move modal with the full ordered search selection when clicking Move on a selected row", () => {
@@ -238,9 +238,9 @@ describe("SearchResultsList", () => {
     fireEvent.click(within(secondRow as HTMLElement).getByRole("button", { name: "Move to Another Library" }));
 
     const modalState = useModalStore.getState();
-    expect(modalState.isMoveContentModalOpen).toBe(true);
-    expect(modalState.movingContentId).toBe(32);
-    expect(modalState.movingContentIds).toEqual([31, 32, 33]);
+    expect(modalState.isModalOpen("moveContent")).toBe(true);
+    expect(modalState.getModalParams("moveContent")?.contentId).toBe(32);
+    expect(modalState.getModalParams("moveContent")?.contentIds).toEqual([31, 32, 33]);
   });
 
   it("opens delete modal with the full ordered search selection when clicking Delete on a selected row", () => {
@@ -273,9 +273,9 @@ describe("SearchResultsList", () => {
     fireEvent.click(within(secondRow as HTMLElement).getByRole("button", { name: "Delete" }));
 
     const modalState = useModalStore.getState();
-    expect(modalState.isDeleteContentModalOpen).toBe(true);
-    expect(modalState.deletingContentId).toBe(42);
-    expect(modalState.deletingContentIds).toEqual([41, 42, 43]);
+    expect(modalState.isModalOpen("deleteContent")).toBe(true);
+    expect(modalState.getModalParams("deleteContent")?.contentId).toBe(42);
+    expect(modalState.getModalParams("deleteContent")?.contentIds).toEqual([41, 42, 43]);
   });
 
   it("keeps the current search-result order when starring a reverse-selected block", async () => {
@@ -587,9 +587,9 @@ describe("SearchResultsList", () => {
     fireEvent.click(within(menu).getByRole("button", { name: "Move to Another Library" }));
 
     const modalState = useModalStore.getState();
-    expect(modalState.isMoveContentModalOpen).toBe(true);
-    expect(modalState.movingContentId).toBe(82);
-    expect(modalState.movingContentIds).toEqual([81, 82, 83]);
+    expect(modalState.isModalOpen("moveContent")).toBe(true);
+    expect(modalState.getModalParams("moveContent")?.contentId).toBe(82);
+    expect(modalState.getModalParams("moveContent")?.contentIds).toEqual([81, 82, 83]);
   });
 
   it("inserts the full ordered search selection from the context menu", async () => {
@@ -674,9 +674,9 @@ describe("SearchResultsList", () => {
     fireEvent.click(within(menu).getByRole("button", { name: "Delete" }));
 
     const modalState = useModalStore.getState();
-    expect(modalState.isDeleteContentModalOpen).toBe(true);
-    expect(modalState.deletingContentId).toBe(92);
-    expect(modalState.deletingContentIds).toEqual([91, 92, 93]);
+    expect(modalState.isModalOpen("deleteContent")).toBe(true);
+    expect(modalState.getModalParams("deleteContent")?.contentId).toBe(92);
+    expect(modalState.getModalParams("deleteContent")?.contentIds).toEqual([91, 92, 93]);
   });
 
   it("keeps search selection during context menu action mouse down", async () => {
@@ -717,7 +717,7 @@ describe("SearchResultsList", () => {
     fireEvent.click(actionButton);
 
     const modalState = useModalStore.getState();
-    expect(modalState.deletingContentIds).toEqual([94, 95, 96]);
+    expect(modalState.getModalParams("deleteContent")?.contentIds).toEqual([94, 95, 96]);
   });
 
   it("keeps search multi-selection when a selected row context menu is followed by a row click", async () => {
@@ -1332,9 +1332,9 @@ describe("SearchResultsList", () => {
     });
 
     const modalState = useModalStore.getState();
-    expect(modalState.isDeleteContentModalOpen).toBe(true);
-    expect(modalState.deletingContentId).toBe(73);
-    expect(modalState.deletingContentIds).toEqual([71, 72, 73]);
+    expect(modalState.isModalOpen("deleteContent")).toBe(true);
+    expect(modalState.getModalParams("deleteContent")?.contentId).toBe(73);
+    expect(modalState.getModalParams("deleteContent")?.contentIds).toEqual([71, 72, 73]);
   });
 
   it("auto-scrolls selected search result into view when selection changes", () => {

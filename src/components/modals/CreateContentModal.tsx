@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
+import type { ContentId } from "../../types";
 import { safeInvoke } from "../../utils/safeInvoke";
 import { useModalStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
 import { setSelectedContentIdInStores } from "../../store/selectedContentSync";
@@ -12,6 +13,7 @@ import { MediaPreviewTrigger } from "./shared/MediaPreviewTrigger";
 import { NoteInput } from "./shared/NoteInput";
 import { TagsInput } from "./shared/TagsInput";
 import { CONTENT_TYPE } from "../../constants/contentType";
+import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
 import { captureAndSavePageThumbnail } from "./shared/captureAndSavePageThumbnail";
 import { useContentForm } from "./shared/useContentForm";
 import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputBuilder";
@@ -57,13 +59,10 @@ function buildCreateInput(
 
 type TabConfig = { type: ContentType };
 
-const CONTENT_TYPE_TABS: TabConfig[] = [
-  { type: CONTENT_TYPE.TEXT },
-  { type: CONTENT_TYPE.IMAGE },
-  { type: CONTENT_TYPE.VIDEO },
-  { type: CONTENT_TYPE.AUDIO },
-  { type: CONTENT_TYPE.URL },
-];
+const CONTENT_TYPE_TABS: TabConfig[] = contentTypeRegistry
+  .getAll()
+  .filter((def) => def.showInCreateModal)
+  .map((def) => ({ type: def.type as ContentType }));
 
 function buildLocalContent(
   localId: number,
@@ -106,18 +105,19 @@ export async function fetchUrlThumbnail(contentId: ContentId, url: string): Prom
 
 export function CreateContentModal(): React.JSX.Element {
   const { t } = useI18n();
-  const { isCreateContentModalOpen, closeCreateContentModal } = useModalStore();
+  const isCreateContentModalOpen = useModalStore((s) => s.isModalOpen("createContent"));
+  const closeModal = useModalStore((s) => s.closeModal);
+  const closeCreateContentModal = useCallback(() => closeModal("createContent"), [closeModal]);
   const selectedLibraryId = useLibraryStore((s) => s.selectedLibraryId);
   const setLastAddedContentId = useContentUiStore((s) => s.setLastAddedContentId);
   const isDesktopApp = isTauriEnvironment();
 
-  const contentTypeLabels: Record<string, string> = {
-    [CONTENT_TYPE.TEXT]: t("createContent.tabText"),
-    [CONTENT_TYPE.IMAGE]: t("createContent.tabImage"),
-    [CONTENT_TYPE.VIDEO]: t("createContent.tabVideo"),
-    [CONTENT_TYPE.AUDIO]: t("createContent.tabAudio"),
-    [CONTENT_TYPE.URL]: t("createContent.tabUrl"),
-  };
+  const contentTypeLabels: Record<string, string> = Object.fromEntries(
+    CONTENT_TYPE_TABS.map(({ type }) => {
+      const def = contentTypeRegistry.get(type);
+      return [type, def ? t(def.labelKey) : type];
+    }),
+  );
 
   const [contentType, setContentType] = useState<ContentType>(CONTENT_TYPE.TEXT);
 

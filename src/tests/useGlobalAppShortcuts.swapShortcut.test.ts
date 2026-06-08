@@ -168,7 +168,7 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + S activates swap", () => {
 
   it("does nothing when a modal is open", () => {
     const contents = [makeContent({ id: asContentId(1) })];
-    useModalStore.getState().openCreateContentModal();
+    useModalStore.getState().openModal("createContent");
     renderShortcut({ contents, currentLibraryContentIds: [1], selectedIds: [asContentId(1)] });
 
     act(() => {

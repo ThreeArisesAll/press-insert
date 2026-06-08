@@ -85,7 +85,7 @@ describe("useLibraryHandlers", () => {
     mockUpdateLibraryApi.mockResolvedValue(createLibrary({ id: asLibraryId(1), name: "Updated" }));
     mockDeleteLibraryApi.mockResolvedValue(undefined);
     mockReorderLibrariesApi.mockResolvedValue(undefined);
-    mockMoveContentsBetweenLibraries.mockResolvedValue(undefined);
+    mockMoveContentsBetweenLibraries.mockResolvedValue({ ok: true });
   });
 
   describe("handleCreateLibrary", () => {

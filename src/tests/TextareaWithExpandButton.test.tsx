@@ -3,14 +3,14 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "./testUtils";
 import { TextareaWithExpandButton } from "../components/modals/shared/TextareaWithExpandButton";
 
-const mockOpenFullTextEditorModal = vi.fn();
+const mockOpenModal = vi.fn();
 
 vi.mock("../store", () => ({
   useModalStore: (selector: (state: Record<string, unknown>) => unknown) => {
     const state = {
-      openFullTextEditorModal: mockOpenFullTextEditorModal,
-      longTextEditValue: "",
-      isFullTextEditorModalOpen: false,
+      openModal: mockOpenModal,
+      getModalParams: () => undefined,
+      isModalOpen: () => false,
     };
     return selector(state);
   },
@@ -44,11 +44,15 @@ describe("TextareaWithExpandButton", () => {
     expect(screen.getByRole("button", { name: /edit in full text editor/i })).toBeInTheDocument();
   });
 
-  it("calls openFullTextEditorModal when expand button is clicked", () => {
+  it("calls openModal with fullTextEditor params when expand button is clicked", () => {
     render(<TextareaWithExpandButton value="some text" onChange={vi.fn()} source="edit" placeholder="Enter text" />);
 
     fireEvent.click(screen.getByRole("button", { name: /edit in full text editor/i }));
 
-    expect(mockOpenFullTextEditorModal).toHaveBeenCalledWith("some text", "edit", "Enter text");
+    expect(mockOpenModal).toHaveBeenCalledWith("fullTextEditor", {
+      value: "some text",
+      source: "edit",
+      placeholder: "Enter text",
+    });
   });
 });
