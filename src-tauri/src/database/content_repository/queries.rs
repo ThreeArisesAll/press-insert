@@ -157,6 +157,109 @@ impl Database {
 
         contents.collect()
     }
+
+    /// Count custom libraries (for export).
+    pub fn count_custom_libraries(&self) -> SqliteResult<usize> {
+        self.conn.query_row(
+            "SELECT COUNT(*) FROM libraries WHERE library_type = 'custom'",
+            [],
+            |row| row.get(0),
+        )
+    }
+
+    /// Count contents in custom libraries (for export).
+    pub fn count_custom_contents(&self) -> SqliteResult<usize> {
+        self.conn.query_row(
+            "SELECT COUNT(*)
+             FROM contents c
+             JOIN libraries l ON c.library_id = l.id
+             WHERE l.library_type = 'custom'",
+            [],
+            |row| row.get(0),
+        )
+    }
+
+    /// Get custom libraries with their metadata (for export).
+    pub fn get_custom_libraries_for_export(&self) -> SqliteResult<Vec<(i64, String, i64, i64, i64)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, position, created_at, updated_at
+             FROM libraries
+             WHERE library_type = 'custom'
+             ORDER BY position ASC, id ASC",
+        )?;
+
+        let rows = stmt.query_map([], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, i64>(2)?,
+                row.get::<_, i64>(3)?,
+                row.get::<_, i64>(4)?,
+            ))
+        })?;
+
+        rows.collect()
+    }
+
+    /// Get contents for export by library ID (for export).
+    pub fn get_contents_for_export(&self, library_id: i64) -> SqliteResult<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64, Option<String>, Option<String>)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path
+             FROM contents
+             WHERE library_id = ?1
+             ORDER BY position ASC, id ASC",
+        )?;
+
+        let rows = stmt.query_map(params![library_id], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, Option<String>>(2)?,
+                row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<String>>(4)?,
+                row.get::<_, Option<String>>(5)?,
+                row.get::<_, Option<String>>(6)?,
+                row.get::<_, Option<String>>(7)?,
+                row.get::<_, i32>(8)?,
+                row.get::<_, i64>(9)?,
+                row.get::<_, i64>(10)?,
+                row.get::<_, i64>(11)?,
+                row.get::<_, Option<String>>(12)?,
+                row.get::<_, Option<String>>(13)?,
+            ))
+        })?;
+
+        rows.collect()
+    }
+
+    /// Get contents for bundle export by library ID (for bundle export).
+    pub fn get_contents_for_bundle_export(&self, library_id: i64) -> SqliteResult<Vec<(i64, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i64, i64, i64)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
+             FROM contents
+             WHERE library_id = ?1
+             ORDER BY position ASC, id ASC",
+        )?;
+
+        let rows = stmt.query_map(params![library_id], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, Option<String>>(2)?,
+                row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<String>>(4)?,
+                row.get::<_, Option<String>>(5)?,
+                row.get::<_, Option<String>>(6)?,
+                row.get::<_, Option<String>>(7)?,
+                row.get::<_, i32>(8)?,
+                row.get::<_, i64>(9)?,
+                row.get::<_, i64>(10)?,
+                row.get::<_, i64>(11)?,
+            ))
+        })?;
+
+        rows.collect()
+    }
 }
 
 pub async fn get_contents(app_handle: AppHandle, library_id: LibraryId) -> Result<Vec<Content>, String> {

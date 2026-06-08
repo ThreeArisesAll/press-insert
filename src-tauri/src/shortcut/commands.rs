@@ -427,10 +427,7 @@ pub async fn copy_and_paste_content(
     }
     let _session_guard = begin_main_window_insert_guard(&state, &previous_window_snapshot)?;
 
-    let content = crate::database::with_database(&app_handle, |db| {
-        db.get_content(content_id)
-            .context("Failed to get content")
-    })?;
+    let content = crate::services::get_content(&app_handle, content_id)?;
 
     let template_values = template_values.unwrap_or_default();
     eprintln!(

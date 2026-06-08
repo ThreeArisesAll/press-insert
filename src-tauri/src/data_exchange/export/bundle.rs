@@ -1,6 +1,5 @@
 use ::zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 use chrono::Utc;
-use rusqlite::params;
 use std::collections::HashMap;
 use std::fs;
 use std::io::{BufWriter, Write};
@@ -162,7 +161,6 @@ fn resolve_media_for_collection(
 /// This function performs all I/O-heavy work (DB queries, file reads for media)
 /// but does NOT write any ZIP data.
 fn collect_export_items(
-    conn: &rusqlite::Connection,
     library_rows: &[(i64, String, i64, i64, i64)],
     missing_image_policy: MissingImagePolicy,
     app_data_dir: &Path,
@@ -182,33 +180,7 @@ fn collect_export_items(
     let mut libraries = Vec::with_capacity(library_rows.len());
 
     for (library_id, library_name, position, created_at, updated_at) in library_rows.iter() {
-        let mut content_stmt = conn
-            .prepare(
-                "SELECT rapid_id, content_type, text_value, image_path, video_path, audio_path, note_text, tags, is_starred, position, created_at, updated_at
-                 FROM contents
-                 WHERE library_id = ?1
-                 ORDER BY position ASC, id ASC",
-            )
-            .context(format!("Failed to prepare content query for '{}'", library_name))?;
-
-        let rows = content_stmt
-            .query_map(params![library_id], |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, Option<String>>(2)?,
-                    row.get::<_, Option<String>>(3)?,
-                    row.get::<_, Option<String>>(4)?,
-                    row.get::<_, Option<String>>(5)?,
-                    row.get::<_, Option<String>>(6)?,
-                    row.get::<_, Option<String>>(7)?,
-                    row.get::<_, i32>(8)? == 1,
-                    row.get::<_, i64>(9)?,
-                    row.get::<_, i64>(10)?,
-                    row.get::<_, i64>(11)?,
-                ))
-            })
-            .context(format!("Failed to query contents for '{}'", library_name))?;
+        let rows = crate::services::get_contents_for_bundle_export(app_handle, *library_id)?;
 
         let mut contents = Vec::new();
         for row in rows {
@@ -225,7 +197,7 @@ fn collect_export_items(
                 content_position,
                 content_created,
                 content_updated,
-            ) = row.context("Failed to load content row")?;
+            ) = row;
             let tags = parse_db_tags(tags_json.as_deref());
 
             let resolved_image = if content_type == "image" {
@@ -315,7 +287,7 @@ fn collect_export_items(
                 video,
                 audio,
                 tags,
-                is_starred,
+                is_starred: is_starred == 1,
                 position: content_position,
                 created_at: content_created,
                 updated_at: content_updated,
@@ -441,69 +413,21 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     let export_file_name = resolve_export_output_file_name(output_path);
 
     // Phase 1: collect export data via the shared database connection
-    let (library_count, collection) = crate::database::with_database(
+    let library_count = crate::services::count_custom_libraries(app_handle)?;
+    let total_content_count = crate::services::count_custom_contents(app_handle)?;
+    let library_rows = crate::services::get_custom_libraries_for_export(app_handle)?;
+
+    let collection = collect_export_items(
+        &library_rows,
+        missing_image_policy,
+        &app_data_dir,
         app_handle,
-        |db| {
-            let conn = db.conn();
-
-            let library_count: usize = conn
-                .query_row(
-                    "SELECT COUNT(*) FROM libraries WHERE library_type = 'custom'",
-                    [],
-                    |row| row.get(0),
-                )
-                .context("Failed to count custom libraries")?;
-
-            let total_content_count: usize = conn
-                .query_row(
-                    "SELECT COUNT(*)
-                     FROM contents c
-                     JOIN libraries l ON c.library_id = l.id
-                     WHERE l.library_type = 'custom'",
-                    [],
-                    |row| row.get(0),
-                )
-                .context("Failed to count custom contents")?;
-
-            let mut library_stmt = conn
-                .prepare(
-                    "SELECT id, name, position, created_at, updated_at
-                     FROM libraries
-                     WHERE library_type = 'custom'
-                     ORDER BY position ASC, id ASC",
-                )
-                .context("Failed to prepare custom library query")?;
-
-            let library_rows = library_stmt
-                .query_map([], |row| {
-                    Ok((
-                        row.get::<_, i64>(0)?,
-                        row.get::<_, String>(1)?,
-                        row.get::<_, i64>(2)?,
-                        row.get::<_, i64>(3)?,
-                        row.get::<_, i64>(4)?,
-                    ))
-                })
-                .context("Failed to query custom libraries")?
-                .collect::<Result<Vec<_>, _>>()
-                .context("Failed to load custom libraries")?;
-
-            let collection = collect_export_items(
-                conn,
-                &library_rows,
-                missing_image_policy,
-                &app_data_dir,
-                app_handle,
-                total_content_count,
-            )
-            .map_err(|error| {
-                let _ = fs::remove_file(&temp_path);
-                error
-            })?;
-
-            Ok((library_count, collection))
-        },
-    )?;
+        total_content_count,
+    )
+    .map_err(|error| {
+        let _ = fs::remove_file(&temp_path);
+        error
+    })?;
 
     // Phase 2: write ZIP archive
     if let Err(error) = write_zip_archive(&collection.media_map, &collection.payload, &temp_path) {

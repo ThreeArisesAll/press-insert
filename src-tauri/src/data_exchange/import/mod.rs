@@ -137,8 +137,7 @@ pub(in crate::data_exchange) fn run_import(
     mode: ImportMode,
     stats: &PayloadStats,
 ) -> Result<ImportCounters, String> {
-    crate::database::with_database(app_handle, |db| {
-        let conn = db.conn();
+    crate::services::execute_import(app_handle, |conn| {
     let tx = conn
         .unchecked_transaction()
         .context("Failed to start import transaction")?;
