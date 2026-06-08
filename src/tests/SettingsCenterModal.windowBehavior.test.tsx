@@ -4,32 +4,57 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsCenterModal } from "../components/modals/SettingsCenterModal";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
+vi.mock("../store", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    useTheme: () => "system",
+    useWindowBehavior: () => "normal",
+    useIsPro: () => false,
+    useAutoAppendComboSpace: () => true,
+    useContentItemTooltipEnabled: () => true,
+    useSoundEnabled: () => true,
+    useUIActions: () => ({
+      setTheme: vi.fn(),
+      setWindowBehavior: vi.fn(),
+      setAutoAppendComboSpace: vi.fn(),
+      setContentItemTooltipEnabled: vi.fn(),
+      setSoundEnabled: vi.fn(),
+    }),
+  };
+});
+
+vi.mock("../hooks/useDesktopSettings", () => ({
+  useDesktopSettings: () => ({
+    launchAtStartupEnabled: false,
+    isLaunchAtStartupAvailable: true,
+    handleLaunchAtStartupToggle: vi.fn(),
+    pasteHotkeyMode: "ctrl-v",
+    handlePasteHotkeyModeChange: vi.fn(),
+  }),
+}));
+
+vi.mock("../hooks/useAiEngineConfig", () => ({
+  useAiEngineConfig: () => ({
+    aiEngineConfig: DEFAULT_AI_ENGINE_CONFIG,
+    handleAiEngineConfigChange: vi.fn(),
+    handleValidateAiProvider: vi.fn().mockResolvedValue({ ok: true, latency_ms: 100, error: null }),
+  }),
+}));
+
+vi.mock("../hooks/useAppNotice", () => ({
+  useAppNotice: () => vi.fn(),
+}));
+
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
+
 function baseProps() {
   return {
     isOpen: true,
     onClose: vi.fn(),
-    autoAppendComboSpace: true,
-    onToggleAutoAppendComboSpace: vi.fn(),
-    launchAtStartupEnabled: false,
-    isLaunchAtStartupAvailable: true,
-    onToggleLaunchAtStartup: vi.fn(),
-    windowBehavior: "normal" as const,
-    onWindowBehaviorChange: vi.fn(),
-    pasteHotkeyMode: "ctrl-v" as const,
-    onPasteHotkeyModeChange: vi.fn(),
-    contentItemTooltipEnabled: true,
-    onToggleContentItemTooltip: vi.fn(),
-    soundEnabled: true,
-    onToggleSoundEnabled: vi.fn(),
-    theme: "system" as const,
-    onThemeChange: vi.fn(),
     onOpenImportExportWizard: vi.fn(),
     onOpenUserGuide: vi.fn(),
     onOpenLicenseManager: vi.fn(),
-    isPro: false,
-    aiEngineConfig: DEFAULT_AI_ENGINE_CONFIG,
-    onAiEngineConfigChange: vi.fn(),
-    onValidateAiProvider: vi.fn().mockResolvedValue({ ok: true, latency_ms: 100, error: null }),
   };
 }
 

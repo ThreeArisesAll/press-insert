@@ -95,7 +95,7 @@ export function AppShell() {
   // Feature hooks
   // ========================================================================
 
-  const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig();
+  const { aiEngineConfig } = useAiEngineConfig();
 
   const {
     availableSearchTags,
@@ -363,9 +363,6 @@ export function AppShell() {
               handleDeleteLibrary={handleDeleteLibrary}
               handleClearLibrarySuccess={handleClearLibrarySuccess}
               handleMoveContents={handleMoveContents}
-              aiEngineConfig={aiEngineConfig}
-              handleAiEngineConfigChange={handleAiEngineConfigChange}
-              handleValidateAiProvider={handleValidateAiProvider}
               handleUserGuideModalClose={handleUserGuideModalClose}
               hideUserGuideOnStartup={hideUserGuideOnStartup}
               isUserGuideModalOpen={isUserGuideModalOpen}

@@ -9,32 +9,58 @@ const { mockPlaySound } = vi.hoisted(() => ({ mockPlaySound: vi.fn() }));
 
 vi.mock("../utils/sound", () => ({ playSound: mockPlaySound, getLastPlayedSoundPath: vi.fn().mockReturnValue(null) }));
 
+vi.mock("../store", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    useTheme: () => "system",
+    useWindowBehavior: () => "normal",
+    useIsPro: () => false,
+    useAutoAppendComboSpace: () => true,
+    useContentItemTooltipEnabled: () => true,
+    useSoundEnabled: () => true,
+    useUIActions: () => ({
+      setTheme: vi.fn(),
+      setWindowBehavior: vi.fn(),
+      setAutoAppendComboSpace: vi.fn(),
+      setContentItemTooltipEnabled: vi.fn(),
+      setSoundEnabled: vi.fn(),
+    }),
+  };
+});
+
+vi.mock("../hooks/useDesktopSettings", () => ({
+  useDesktopSettings: () => ({
+    launchAtStartupEnabled: false,
+    isLaunchAtStartupAvailable: true,
+    handleLaunchAtStartupToggle: vi.fn(),
+    pasteHotkeyMode: "ctrl-v",
+    handlePasteHotkeyModeChange: vi.fn(),
+  }),
+}));
+
+const mockHandleAiEngineConfigChange = vi.fn();
+vi.mock("../hooks/useAiEngineConfig", () => ({
+  useAiEngineConfig: () => ({
+    aiEngineConfig: DEFAULT_AI_ENGINE_CONFIG,
+    handleAiEngineConfigChange: mockHandleAiEngineConfigChange,
+    handleValidateAiProvider: vi.fn().mockResolvedValue({ ok: true, latency_ms: 100, error: null }),
+  }),
+}));
+
+vi.mock("../hooks/useAppNotice", () => ({
+  useAppNotice: () => vi.fn(),
+}));
+
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
+
 function baseProps(overrides?: Record<string, unknown>) {
   return {
     isOpen: true,
     onClose: vi.fn(),
-    autoAppendComboSpace: true,
-    onToggleAutoAppendComboSpace: vi.fn(),
-    launchAtStartupEnabled: false,
-    isLaunchAtStartupAvailable: true,
-    onToggleLaunchAtStartup: vi.fn(),
-    windowBehavior: "normal" as const,
-    onWindowBehaviorChange: vi.fn(),
-    pasteHotkeyMode: "ctrl-v" as const,
-    onPasteHotkeyModeChange: vi.fn(),
-    contentItemTooltipEnabled: true,
-    onToggleContentItemTooltip: vi.fn(),
-    soundEnabled: true,
-    onToggleSoundEnabled: vi.fn(),
-    theme: "system" as const,
-    onThemeChange: vi.fn(),
     onOpenImportExportWizard: vi.fn(),
     onOpenUserGuide: vi.fn(),
     onOpenLicenseManager: vi.fn(),
-    isPro: false,
-    aiEngineConfig: DEFAULT_AI_ENGINE_CONFIG,
-    onAiEngineConfigChange: vi.fn(),
-    onValidateAiProvider: vi.fn().mockResolvedValue({ ok: true, latency_ms: 100, error: null }),
     ...overrides,
   };
 }
@@ -62,7 +88,7 @@ describe("SettingsCenterModal sound", () => {
     expect(mockPlaySound).toHaveBeenCalledTimes(1);
     expect(mockPlaySound).toHaveBeenCalledWith(expect.stringContaining("success-3.mp3"));
     expect(props.onClose).toHaveBeenCalledTimes(1);
-    expect(props.onAiEngineConfigChange).toHaveBeenCalledTimes(1);
+    expect(mockHandleAiEngineConfigChange).toHaveBeenCalledTimes(1);
   });
 
   // ====================================================================
@@ -73,10 +99,10 @@ describe("SettingsCenterModal sound", () => {
     // Escape triggers Radix → handleOpenChange (cancel) →
     // handleDismiss (save draft, no success).  Only cancel-1.mp3 is heard;
     // success-3.mp3 must not appear.
+    mockHandleAiEngineConfigChange.mockClear();
     const onClose = vi.fn();
-    const onAiEngineConfigChange = vi.fn();
 
-    render(<SettingsCenterModal {...baseProps()} onClose={onClose} onAiEngineConfigChange={onAiEngineConfigChange} />);
+    render(<SettingsCenterModal {...baseProps()} onClose={onClose} />);
 
     fireEvent.keyDown(document, { key: "Escape" });
 
@@ -86,7 +112,7 @@ describe("SettingsCenterModal sound", () => {
     expect(successCalls).toHaveLength(0);
 
     // handleDismiss still persists the draft
-    expect(onAiEngineConfigChange).toHaveBeenCalledTimes(1);
+    expect(mockHandleAiEngineConfigChange).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

@@ -10,13 +10,26 @@
  * @component
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import type { ThemeMode, WindowBehavior, PasteHotkeyMode, AiEngineConfig, AiValidateProviderResult } from "../../types";
+import type { ThemeMode, WindowBehavior } from "../../types";
 import { emitSettingsSyncEvent } from "../../constants/settingsEvents";
 import { UserGuide, KeyIcon, CrownIcon, Folder } from "../icons";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection } from "./common/ModalTemplate";
 import { useI18n } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
+
+import {
+  useTheme,
+  useWindowBehavior,
+  useIsPro,
+  useAutoAppendComboSpace,
+  useContentItemTooltipEnabled,
+  useSoundEnabled,
+  useUIActions,
+} from "../../store";
+import { useDesktopSettings } from "../../hooks/useDesktopSettings";
+import { useAiEngineConfig } from "../../hooks/useAiEngineConfig";
+import { useAppNotice } from "../../hooks/useAppNotice";
 
 import {
   SettingsSwitchRow,
@@ -38,28 +51,9 @@ const APP_VERSION = packageJson.version;
 export interface SettingsCenterModalProps {
   isOpen: boolean;
   onClose: () => void;
-  autoAppendComboSpace: boolean;
-  onToggleAutoAppendComboSpace: () => void;
-  launchAtStartupEnabled: boolean;
-  isLaunchAtStartupAvailable: boolean;
-  onToggleLaunchAtStartup: () => void;
-  windowBehavior: WindowBehavior;
-  onWindowBehaviorChange: (behavior: WindowBehavior) => void;
-  pasteHotkeyMode: PasteHotkeyMode;
-  onPasteHotkeyModeChange: (mode: PasteHotkeyMode) => void;
-  contentItemTooltipEnabled: boolean;
-  onToggleContentItemTooltip: () => void;
-  soundEnabled: boolean;
-  onToggleSoundEnabled: () => void;
-  theme: ThemeMode;
-  onThemeChange: (theme: ThemeMode) => void;
   onOpenImportExportWizard: () => void;
   onOpenUserGuide: () => void;
   onOpenLicenseManager: () => void;
-  isPro: boolean;
-  aiEngineConfig: AiEngineConfig;
-  onAiEngineConfigChange: (config: AiEngineConfig) => void;
-  onValidateAiProvider: (provider: AiEngineConfig["providers"][0]) => Promise<AiValidateProviderResult>;
 }
 
 /**
@@ -80,30 +74,39 @@ function getSegmentButtonClass(isActive: boolean): string {
 export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   isOpen,
   onClose,
-  autoAppendComboSpace,
-  onToggleAutoAppendComboSpace,
-  launchAtStartupEnabled,
-  isLaunchAtStartupAvailable,
-  onToggleLaunchAtStartup,
-  windowBehavior,
-  onWindowBehaviorChange,
-  pasteHotkeyMode,
-  onPasteHotkeyModeChange,
-  contentItemTooltipEnabled,
-  onToggleContentItemTooltip,
-  soundEnabled,
-  onToggleSoundEnabled,
-  theme,
-  onThemeChange,
   onOpenImportExportWizard,
   onOpenUserGuide,
   onOpenLicenseManager,
-  isPro,
-  aiEngineConfig,
-  onAiEngineConfigChange,
-  onValidateAiProvider,
 }) => {
   const { t, locale, setLocale } = useI18n();
+
+  // --- Store reads ---
+  const theme = useTheme();
+  const windowBehavior = useWindowBehavior();
+  const isPro = useIsPro();
+  const autoAppendComboSpace = useAutoAppendComboSpace();
+  const contentItemTooltipEnabled = useContentItemTooltipEnabled();
+  const soundEnabled = useSoundEnabled();
+  const {
+    setTheme,
+    setWindowBehavior,
+    setAutoAppendComboSpace,
+    setContentItemTooltipEnabled,
+    setSoundEnabled,
+  } = useUIActions();
+
+  // --- Desktop settings (launch at startup, paste hotkey) ---
+  const showAppNotice = useAppNotice();
+  const {
+    launchAtStartupEnabled,
+    isLaunchAtStartupAvailable,
+    handleLaunchAtStartupToggle,
+    pasteHotkeyMode,
+    handlePasteHotkeyModeChange,
+  } = useDesktopSettings({ showAppNotice });
+
+  // --- AI engine config ---
+  const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig();
 
   const isMac = useMemo(() => navigator.platform.toUpperCase().indexOf("MAC") >= 0, []);
 
@@ -174,31 +177,31 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     if (!isOpen) return;
 
     const timer = setTimeout(() => {
-      onAiEngineConfigChange(draftConfig);
+      handleAiEngineConfigChange(draftConfig);
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [draftConfig, isOpen, onAiEngineConfigChange]);
+  }, [draftConfig, isOpen, handleAiEngineConfigChange]);
 
   /**
    * Dismiss close (Escape / X / overlay) — persist draft but play no success sound.
    * The cancel sound is handled by ModalTemplate's handleOpenChange.
    */
   const handleDismiss = useCallback(() => {
-    onAiEngineConfigChange(draftConfig);
+    handleAiEngineConfigChange(draftConfig);
     onClose();
     emitSettingsSyncEvent();
-  }, [onAiEngineConfigChange, draftConfig, onClose]);
+  }, [handleAiEngineConfigChange, draftConfig, onClose]);
 
   /**
    * Intentional close (Close button) — persist draft and play success sound.
    */
   const handleSaveAndClose = useCallback(() => {
-    onAiEngineConfigChange(draftConfig);
+    handleAiEngineConfigChange(draftConfig);
     playSound("/sounds/success-3.mp3");
     onClose();
     emitSettingsSyncEvent();
-  }, [onAiEngineConfigChange, draftConfig, onClose]);
+  }, [handleAiEngineConfigChange, draftConfig, onClose]);
 
   /**
    * 处理打开导入/导出向导
@@ -240,34 +243,34 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
               isLaunchAtStartupAvailable ? t("settings.launchAtStartupDesc") : t("settings.launchAtStartupNotAvailable")
             }
             checked={launchAtStartupEnabled}
-            onToggle={onToggleLaunchAtStartup}
+            onToggle={handleLaunchAtStartupToggle}
             disabled={!isLaunchAtStartupAvailable}
           />
           <SettingsSwitchRow
             title={t("settings.autoSpace")}
             description={t("settings.autoSpaceDesc")}
             checked={autoAppendComboSpace}
-            onToggle={onToggleAutoAppendComboSpace}
+            onToggle={() => setAutoAppendComboSpace(!autoAppendComboSpace)}
           />
           <SegmentedControl
             label={t("settings.windowMode")}
             description={t("settings.windowModeDesc")}
             options={windowBehaviorOptions}
             value={windowBehavior}
-            onChange={onWindowBehaviorChange}
+            onChange={setWindowBehavior}
           />
           <SegmentedControl
             label={t("settings.pasteShortcut")}
             description={t("settings.pasteShortcutDesc")}
             options={PASTE_HOTKEY_OPTIONS}
             value={pasteHotkeyMode}
-            onChange={onPasteHotkeyModeChange}
+            onChange={handlePasteHotkeyModeChange}
           />
           <SettingsSwitchRow
             title={t("settings.soundEffects")}
             description={t("settings.soundEffectsDesc")}
             checked={soundEnabled}
-            onToggle={onToggleSoundEnabled}
+            onToggle={() => setSoundEnabled(!soundEnabled)}
           />
         </ModalSection>
 
@@ -279,13 +282,13 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
             description={t("settings.themeDesc")}
             options={themeOptions}
             value={theme}
-            onChange={onThemeChange}
+            onChange={setTheme}
           />
           <SettingsSwitchRow
             title={t("settings.tooltips")}
             description={t("settings.tooltipsDesc")}
             checked={contentItemTooltipEnabled}
-            onToggle={onToggleContentItemTooltip}
+            onToggle={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
           />
           <div className={STYLES.panel}>
             <p className="text-sm text-foreground">{t("settings.language")}</p>
@@ -327,7 +330,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           <ProviderConfigSection
             config={draftConfig}
             onConfigChange={setDraftConfig}
-            onValidateProvider={onValidateAiProvider}
+            onValidateProvider={handleValidateAiProvider}
             editingProviderId={editingProviderId}
             onEditingProviderIdChange={setEditingProviderId}
             validationLoadingId={validationLoadingId}

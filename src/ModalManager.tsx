@@ -3,8 +3,8 @@
  *
  * Manages the mounting and prop wiring for all application modals.
  * Reads modal state from the unified Map-based useModalStore and receives
- * handler props from AppShell. Uses useDesktopSettings and useLibraryRefresh
- * internally since their outputs are exclusively consumed by modals.
+ * handler props from AppShell. Uses useLibraryRefresh internally since
+ * its output is exclusively consumed by modals.
  *
  * Adding a new modal:
  *   1. Create the component file
@@ -12,28 +12,16 @@
  *   3. If it needs external props, add a case in getModalProps() below
  */
 
-import React, { Suspense, useCallback } from "react";
-import type { AiEngineConfig, LibraryId } from "./types";
+import React, { Suspense } from "react";
+import type { LibraryId } from "./types";
 import { asLibraryId } from "./types";
-import type { AiProviderConfig } from "./types/ai";
-import type { AiValidateProviderResult } from "./types/ai";
-import type { ThemeMode, WindowBehavior } from "./types";
 import {
-  useTheme,
-  useWindowBehavior,
   useIsPro,
-  useAutoAppendComboSpace,
-  useContentItemTooltipEnabled,
-  useSoundEnabled,
-  useUIActions,
   useAppLibraryViewData,
   useModalStore,
-  useNotificationStore,
 } from "./store";
 import { useLibraryStore } from "./store/useLibraryStore";
-import { useContentDataStore } from "./store/useContentDataStore";
 import { useTemplateVariablesStore } from "./store/useTemplateVariablesStore";
-import { useDesktopSettings } from "./hooks/useDesktopSettings";
 import { useLibraryRefresh } from "./hooks/useLibraryRefresh";
 import { modalRegistry } from "./constants/modalRegistry";
 import type { ModalId } from "./constants/modalRegistry";
@@ -44,9 +32,6 @@ export interface ModalManagerProps {
   handleDeleteLibrary: (libraryId: number) => Promise<void>;
   handleClearLibrarySuccess: () => void;
   handleMoveContents: (contentIds: number[], toLibraryId: number) => Promise<void>;
-  aiEngineConfig: AiEngineConfig;
-  handleAiEngineConfigChange: (config: AiEngineConfig) => void;
-  handleValidateAiProvider: (provider: AiProviderConfig) => Promise<AiValidateProviderResult>;
   handleUserGuideModalClose: (hideOnStartup: boolean) => void;
   hideUserGuideOnStartup: boolean;
   isUserGuideModalOpen: boolean;
@@ -59,9 +44,6 @@ export function ModalManager({
   handleDeleteLibrary,
   handleClearLibrarySuccess,
   handleMoveContents,
-  aiEngineConfig,
-  handleAiEngineConfigChange,
-  handleValidateAiProvider,
   handleUserGuideModalClose,
   hideUserGuideOnStartup,
   isUserGuideModalOpen,
@@ -87,37 +69,10 @@ export function ModalManager({
   const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
 
   // ========================================================================
-  // UI Preferences — read from stores for SettingsCenterModal
+  // UI Preferences — read from stores for modals that need them
   // ========================================================================
 
-  const theme = useTheme();
-  const windowBehavior = useWindowBehavior();
   const isPro = useIsPro();
-  const autoAppendComboSpace = useAutoAppendComboSpace();
-  const contentItemTooltipEnabled = useContentItemTooltipEnabled();
-  const soundEnabled = useSoundEnabled();
-  const { setTheme, setWindowBehavior, setAutoAppendComboSpace, setContentItemTooltipEnabled, setSoundEnabled } =
-    useUIActions();
-
-  // ========================================================================
-  // Desktop settings — exclusively used by SettingsCenterModal
-  // ========================================================================
-
-  const enqueueNotification = useNotificationStore((state) => state.enqueue);
-  const showAppNotice = useCallback(
-    (message: string, type: "info" | "error" = "info") => {
-      enqueueNotification({ message, type });
-    },
-    [enqueueNotification],
-  );
-
-  const {
-    handleLaunchAtStartupToggle,
-    handlePasteHotkeyModeChange,
-    isLaunchAtStartupAvailable,
-    launchAtStartupEnabled,
-    pasteHotkeyMode,
-  } = useDesktopSettings({ showAppNotice });
 
   // ========================================================================
   // Library refresh — exclusively used by ImportExportWizard
@@ -138,16 +93,6 @@ export function ModalManager({
   const deletingLibraryInfo = deletingLibraryId ? (libraryById.get(deletingLibraryId) ?? null) : null;
 
   // ========================================================================
-  // Handlers for SettingsCenterModal toggle callbacks
-  // ========================================================================
-
-  const handleThemeChange = useCallback((newTheme: ThemeMode) => setTheme(newTheme), [setTheme]);
-  const handleWindowBehaviorChange = useCallback(
-    (newBehavior: WindowBehavior) => setWindowBehavior(newBehavior),
-    [setWindowBehavior],
-  );
-
-  // ========================================================================
   // Props factory — maps ModalId to its expected component props.
   // Modals that receive no external props (read from stores directly) return
   // an empty object so React.createElement still passes something minimal.
@@ -159,28 +104,9 @@ export function ModalManager({
         return {
           isOpen: true,
           onClose: () => closeModal("settingsCenter"),
-          autoAppendComboSpace,
-          onToggleAutoAppendComboSpace: () => setAutoAppendComboSpace(!autoAppendComboSpace),
-          launchAtStartupEnabled,
-          isLaunchAtStartupAvailable,
-          onToggleLaunchAtStartup: handleLaunchAtStartupToggle,
-          windowBehavior,
-          onWindowBehaviorChange: handleWindowBehaviorChange,
-          pasteHotkeyMode,
-          onPasteHotkeyModeChange: handlePasteHotkeyModeChange,
-          contentItemTooltipEnabled,
-          onToggleContentItemTooltip: () => setContentItemTooltipEnabled(!contentItemTooltipEnabled),
-          soundEnabled,
-          onToggleSoundEnabled: () => setSoundEnabled(!soundEnabled),
-          theme,
-          onThemeChange: handleThemeChange,
           onOpenImportExportWizard: () => openModal("importExportWizard"),
           onOpenUserGuide: handleOpenUserGuide,
           onOpenLicenseManager: () => openModal("licenseManager"),
-          isPro,
-          aiEngineConfig,
-          onAiEngineConfigChange: handleAiEngineConfigChange,
-          onValidateAiProvider: handleValidateAiProvider,
         };
 
       case "licenseManager":

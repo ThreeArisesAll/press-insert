@@ -1,40 +1,73 @@
 import React from "react";
 import { render, screen, fireEvent } from "./testUtils";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsCenterModal } from "../components/modals/SettingsCenterModal";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 import { t } from "./i18n-test-utils";
+
+const mockedSetSoundEnabled = vi.fn();
+let mockSoundEnabled = true;
+
+vi.mock("../store", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    useTheme: () => "system",
+    useWindowBehavior: () => "normal",
+    useIsPro: () => false,
+    useAutoAppendComboSpace: () => true,
+    useContentItemTooltipEnabled: () => true,
+    useSoundEnabled: () => mockSoundEnabled,
+    useUIActions: () => ({
+      setTheme: vi.fn(),
+      setWindowBehavior: vi.fn(),
+      setAutoAppendComboSpace: vi.fn(),
+      setContentItemTooltipEnabled: vi.fn(),
+      setSoundEnabled: mockedSetSoundEnabled,
+    }),
+  };
+});
+
+vi.mock("../hooks/useDesktopSettings", () => ({
+  useDesktopSettings: () => ({
+    launchAtStartupEnabled: false,
+    isLaunchAtStartupAvailable: true,
+    handleLaunchAtStartupToggle: vi.fn(),
+    pasteHotkeyMode: "ctrl-v",
+    handlePasteHotkeyModeChange: vi.fn(),
+  }),
+}));
+
+vi.mock("../hooks/useAiEngineConfig", () => ({
+  useAiEngineConfig: () => ({
+    aiEngineConfig: DEFAULT_AI_ENGINE_CONFIG,
+    handleAiEngineConfigChange: vi.fn(),
+    handleValidateAiProvider: vi.fn().mockResolvedValue({ ok: true, latency_ms: 100, error: null }),
+  }),
+}));
+
+vi.mock("../hooks/useAppNotice", () => ({
+  useAppNotice: () => vi.fn(),
+}));
+
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
 
 function baseProps() {
   return {
     isOpen: true,
     onClose: vi.fn(),
-    autoAppendComboSpace: true,
-    onToggleAutoAppendComboSpace: vi.fn(),
-    launchAtStartupEnabled: false,
-    isLaunchAtStartupAvailable: true,
-    onToggleLaunchAtStartup: vi.fn(),
-    windowBehavior: "normal" as const,
-    onWindowBehaviorChange: vi.fn(),
-    pasteHotkeyMode: "ctrl-v" as const,
-    onPasteHotkeyModeChange: vi.fn(),
-    contentItemTooltipEnabled: true,
-    onToggleContentItemTooltip: vi.fn(),
-    soundEnabled: true,
-    onToggleSoundEnabled: vi.fn(),
-    theme: "system" as const,
-    onThemeChange: vi.fn(),
     onOpenImportExportWizard: vi.fn(),
     onOpenUserGuide: vi.fn(),
     onOpenLicenseManager: vi.fn(),
-    isPro: false,
-    aiEngineConfig: DEFAULT_AI_ENGINE_CONFIG,
-    onAiEngineConfigChange: vi.fn(),
-    onValidateAiProvider: vi.fn().mockResolvedValue({ ok: true, latency_ms: 100, error: null }),
   };
 }
 
 describe("SettingsCenterModal license status action", () => {
+  beforeEach(() => {
+    mockSoundEnabled = true;
+    mockedSetSoundEnabled.mockClear();
+  });
+
   it("keeps the Activate Pro button wide enough to avoid wrapped text", () => {
     render(<SettingsCenterModal {...baseProps()} />);
 
@@ -57,17 +90,18 @@ describe("SettingsCenterModal license status action", () => {
     expect(screen.getByText(t("settings.soundEffectsDesc"))).toBeInTheDocument();
   });
 
-  it("calls onToggleSoundEnabled when the sound effects switch is clicked", () => {
+  it("calls setSoundEnabled when the sound effects switch is clicked", () => {
     const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
     fireEvent.click(screen.getByRole("switch", { name: "Sound Effects" }));
 
-    expect(props.onToggleSoundEnabled).toHaveBeenCalledTimes(1);
+    expect(mockedSetSoundEnabled).toHaveBeenCalledTimes(1);
   });
 
   it("reflects the disabled state when soundEnabled is false", () => {
-    const props = { ...baseProps(), soundEnabled: false };
+    mockSoundEnabled = false;
+    const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
     expect(screen.getByRole("switch", { name: "Sound Effects" })).toHaveAttribute("aria-checked", "false");

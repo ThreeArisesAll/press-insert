@@ -1,9 +1,67 @@
 import React from "react";
 import { fireEvent, render, screen, within } from "./testUtils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsCenterModal } from "../components/modals/SettingsCenterModal";
 import { SETTINGS_SYNC_EVENT } from "../constants/settingsEvents";
 import { DEFAULT_AI_ENGINE_CONFIG, getDefaultAiSystemPrompt } from "../types/ai";
+
+// --- Store mocks ---
+const mockedSetTheme = vi.fn();
+const mockedSetWindowBehavior = vi.fn();
+const mockedSetAutoAppendComboSpace = vi.fn();
+const mockedSetContentItemTooltipEnabled = vi.fn();
+const mockedSetSoundEnabled = vi.fn();
+const mockedHandleLaunchAtStartupToggle = vi.fn();
+const mockedHandlePasteHotkeyModeChange = vi.fn();
+const mockedHandleAiEngineConfigChange = vi.fn();
+const mockedHandleValidateAiProvider = vi.fn().mockResolvedValue({ ok: true, latency_ms: 100, error: null });
+
+// Mutable config reference for tests that need custom aiEngineConfig
+let mockAiEngineConfig = DEFAULT_AI_ENGINE_CONFIG;
+
+vi.mock("../store", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    useTheme: () => "system",
+    useWindowBehavior: () => "normal",
+    useIsPro: () => false,
+    useAutoAppendComboSpace: () => true,
+    useContentItemTooltipEnabled: () => true,
+    useSoundEnabled: () => true,
+    useUIActions: () => ({
+      setTheme: mockedSetTheme,
+      setWindowBehavior: mockedSetWindowBehavior,
+      setAutoAppendComboSpace: mockedSetAutoAppendComboSpace,
+      setContentItemTooltipEnabled: mockedSetContentItemTooltipEnabled,
+      setSoundEnabled: mockedSetSoundEnabled,
+    }),
+  };
+});
+
+vi.mock("../hooks/useDesktopSettings", () => ({
+  useDesktopSettings: () => ({
+    launchAtStartupEnabled: false,
+    isLaunchAtStartupAvailable: true,
+    handleLaunchAtStartupToggle: mockedHandleLaunchAtStartupToggle,
+    pasteHotkeyMode: "ctrl-v",
+    handlePasteHotkeyModeChange: mockedHandlePasteHotkeyModeChange,
+  }),
+}));
+
+vi.mock("../hooks/useAiEngineConfig", () => ({
+  useAiEngineConfig: () => ({
+    get aiEngineConfig() { return mockAiEngineConfig; },
+    handleAiEngineConfigChange: mockedHandleAiEngineConfigChange,
+    handleValidateAiProvider: mockedHandleValidateAiProvider,
+  }),
+}));
+
+vi.mock("../hooks/useAppNotice", () => ({
+  useAppNotice: () => vi.fn(),
+}));
+
+vi.mock("../utils/tauriEnvironment", () => ({ isTauriEnvironment: () => false }));
 
 const DEFAULT_CUSTOM_FUNCTION_USER_PROMPT_TEMPLATE =
   "Rewrite the following text while keeping its original meaning:\n\n{{input}}";
@@ -27,28 +85,9 @@ function baseProps() {
   return {
     isOpen: true,
     onClose: vi.fn(),
-    autoAppendComboSpace: true,
-    onToggleAutoAppendComboSpace: vi.fn(),
-    launchAtStartupEnabled: false,
-    isLaunchAtStartupAvailable: true,
-    onToggleLaunchAtStartup: vi.fn(),
-    windowBehavior: "normal" as const,
-    onWindowBehaviorChange: vi.fn(),
-    pasteHotkeyMode: "ctrl-v" as const,
-    onPasteHotkeyModeChange: vi.fn(),
-    contentItemTooltipEnabled: true,
-    onToggleContentItemTooltip: vi.fn(),
-    soundEnabled: true,
-    onToggleSoundEnabled: vi.fn(),
-    theme: "system" as const,
-    onThemeChange: vi.fn(),
     onOpenImportExportWizard: vi.fn(),
     onOpenUserGuide: vi.fn(),
     onOpenLicenseManager: vi.fn(),
-    isPro: false,
-    aiEngineConfig: DEFAULT_AI_ENGINE_CONFIG,
-    onAiEngineConfigChange: vi.fn(),
-    onValidateAiProvider: vi.fn().mockResolvedValue({ ok: true, latency_ms: 100, error: null }),
   };
 }
 
@@ -72,6 +111,12 @@ function aiConfigWithProvider() {
 }
 
 describe("SettingsCenterModal sync event", () => {
+  beforeEach(() => {
+    mockAiEngineConfig = DEFAULT_AI_ENGINE_CONFIG;
+    mockedHandleAiEngineConfigChange.mockClear();
+    mockedHandlePasteHotkeyModeChange.mockClear();
+  });
+
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -153,7 +198,7 @@ describe("SettingsCenterModal sync event", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Ctrl+Shift+V" }));
 
-    expect(props.onPasteHotkeyModeChange).toHaveBeenCalledWith("ctrl-shift-v");
+    expect(mockedHandlePasteHotkeyModeChange).toHaveBeenCalledWith("ctrl-shift-v");
   });
 
   it("uses AI subtitle styling for the writing tone label", () => {
@@ -173,7 +218,8 @@ describe("SettingsCenterModal sync event", () => {
   });
 
   it("renders TikTok Script provider binding and parameter controls", () => {
-    const props = { ...baseProps(), aiEngineConfig: aiConfigWithProvider() };
+    mockAiEngineConfig = aiConfigWithProvider();
+    const props = baseProps();
 
     render(<SettingsCenterModal {...props} />);
 
@@ -184,7 +230,8 @@ describe("SettingsCenterModal sync event", () => {
   });
 
   it("renders X Post provider binding and parameter controls", () => {
-    const props = { ...baseProps(), aiEngineConfig: aiConfigWithProvider() };
+    mockAiEngineConfig = aiConfigWithProvider();
+    const props = baseProps();
 
     render(<SettingsCenterModal {...props} />);
 
@@ -208,7 +255,8 @@ describe("SettingsCenterModal sync event", () => {
   });
 
   it("vertically centers provider action button labels", () => {
-    const props = { ...baseProps(), aiEngineConfig: aiConfigWithProvider() };
+    mockAiEngineConfig = aiConfigWithProvider();
+    const props = baseProps();
     render(<SettingsCenterModal {...props} />);
 
     expect(screen.getByRole("button", { name: "EDIT" })).toHaveClass(
@@ -284,8 +332,8 @@ describe("SettingsCenterModal sync event", () => {
 
   it("flushes latest AI config changes when closing immediately after edit", () => {
     vi.useFakeTimers();
+    mockedHandleAiEngineConfigChange.mockClear();
     const props = baseProps();
-    const handleAiConfigChange = vi.fn();
 
     const Wrapper: React.FC = () => {
       const [isOpen, setIsOpen] = React.useState(true);
@@ -294,7 +342,6 @@ describe("SettingsCenterModal sync event", () => {
           {...props}
           isOpen={isOpen}
           onClose={() => setIsOpen(false)}
-          onAiEngineConfigChange={handleAiConfigChange}
         />
       );
     };
@@ -307,7 +354,7 @@ describe("SettingsCenterModal sync event", () => {
 
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenCalledWith(
       expect.objectContaining({
         providers: expect.arrayContaining([expect.objectContaining({ provider_type: "openai" })]),
       }),
@@ -319,15 +366,15 @@ describe("SettingsCenterModal sync event", () => {
   it("auto-binds all built-in functions when the first provider is added", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-08T12:00:00Z"));
+    mockedHandleAiEngineConfigChange.mockClear();
     const props = baseProps();
-    const handleAiConfigChange = vi.fn();
 
-    render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
+    render(<SettingsCenterModal {...props} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Add Provider" }));
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         providers: expect.arrayContaining([expect.objectContaining({ id: "provider-1772971200000" })]),
         bindings: {
@@ -346,21 +393,19 @@ describe("SettingsCenterModal sync event", () => {
   it("does not override existing built-in bindings when adding another provider", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-08T12:05:00Z"));
-    const handleAiConfigChange = vi.fn();
-    const props = {
-      ...baseProps(),
-      aiEngineConfig: {
-        ...aiConfigWithProvider(),
-        bindings: { ...DEFAULT_AI_ENGINE_CONFIG.bindings, translation: { instance_id: "provider-1" } },
-      },
+    mockedHandleAiEngineConfigChange.mockClear();
+    mockAiEngineConfig = {
+      ...aiConfigWithProvider(),
+      bindings: { ...DEFAULT_AI_ENGINE_CONFIG.bindings, translation: { instance_id: "provider-1" } },
     };
+    const props = baseProps();
 
-    render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
+    render(<SettingsCenterModal {...props} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Add Provider" }));
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         providers: expect.arrayContaining([
           expect.objectContaining({ id: "provider-1" }),
@@ -381,10 +426,10 @@ describe("SettingsCenterModal sync event", () => {
 
   it("persists custom system prompt overrides", () => {
     vi.useFakeTimers();
+    mockedHandleAiEngineConfigChange.mockClear();
     const props = baseProps();
-    const handleAiConfigChange = vi.fn();
 
-    render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
+    render(<SettingsCenterModal {...props} />);
 
     fireEvent.change(screen.getByRole("textbox", { name: "Improve Writing system prompt" }), {
       target: { value: "Use a direct and professional editing style." },
@@ -392,7 +437,7 @@ describe("SettingsCenterModal sync event", () => {
 
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         function_params: expect.objectContaining({
           writing_improve: expect.objectContaining({
@@ -407,17 +452,17 @@ describe("SettingsCenterModal sync event", () => {
 
   it("persists TikTok Script parameter changes", () => {
     vi.useFakeTimers();
+    mockedHandleAiEngineConfigChange.mockClear();
     const props = baseProps();
-    const handleAiConfigChange = vi.fn();
 
-    render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
+    render(<SettingsCenterModal {...props} />);
 
     fireEvent.click(screen.getByRole("button", { name: "60s" }));
     fireEvent.click(screen.getByRole("button", { name: "Persuasive" }));
 
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         function_params: expect.objectContaining({
           tiktok_script: expect.objectContaining({ duration: "60s", tone: "persuasive" }),
@@ -430,17 +475,17 @@ describe("SettingsCenterModal sync event", () => {
 
   it("persists X Post parameter changes", () => {
     vi.useFakeTimers();
+    mockedHandleAiEngineConfigChange.mockClear();
     const props = baseProps();
-    const handleAiConfigChange = vi.fn();
 
-    render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
+    render(<SettingsCenterModal {...props} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Professional" }));
     fireEvent.click(screen.getByRole("button", { name: "220" }));
 
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         function_params: expect.objectContaining({
           x_post: expect.objectContaining({ tone: "professional", max_length: "220" }),
@@ -453,21 +498,19 @@ describe("SettingsCenterModal sync event", () => {
 
   it("clears TikTok Script binding when its provider is deleted", () => {
     vi.useFakeTimers();
-    const handleAiConfigChange = vi.fn();
-    const props = {
-      ...baseProps(),
-      aiEngineConfig: {
-        ...aiConfigWithProvider(),
-        bindings: { ...DEFAULT_AI_ENGINE_CONFIG.bindings, tiktok_script: { instance_id: "provider-1" } },
-      },
+    mockedHandleAiEngineConfigChange.mockClear();
+    mockAiEngineConfig = {
+      ...aiConfigWithProvider(),
+      bindings: { ...DEFAULT_AI_ENGINE_CONFIG.bindings, tiktok_script: { instance_id: "provider-1" } },
     };
+    const props = baseProps();
 
-    render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
+    render(<SettingsCenterModal {...props} />);
 
     fireEvent.click(screen.getByRole("button", { name: "DELETE" }));
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         providers: [],
         bindings: expect.objectContaining({ tiktok_script: { instance_id: null } }),
@@ -479,21 +522,19 @@ describe("SettingsCenterModal sync event", () => {
 
   it("clears X Post binding when its provider is deleted", () => {
     vi.useFakeTimers();
-    const handleAiConfigChange = vi.fn();
-    const props = {
-      ...baseProps(),
-      aiEngineConfig: {
-        ...aiConfigWithProvider(),
-        bindings: { ...DEFAULT_AI_ENGINE_CONFIG.bindings, x_post: { instance_id: "provider-1" } },
-      },
+    mockedHandleAiEngineConfigChange.mockClear();
+    mockAiEngineConfig = {
+      ...aiConfigWithProvider(),
+      bindings: { ...DEFAULT_AI_ENGINE_CONFIG.bindings, x_post: { instance_id: "provider-1" } },
     };
+    const props = baseProps();
 
-    render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
+    render(<SettingsCenterModal {...props} />);
 
     fireEvent.click(screen.getByRole("button", { name: "DELETE" }));
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ providers: [], bindings: expect.objectContaining({ x_post: { instance_id: null } }) }),
     );
 
@@ -502,22 +543,20 @@ describe("SettingsCenterModal sync event", () => {
 
   it("restores the default system prompt by clearing the override", () => {
     vi.useFakeTimers();
-    const handleAiConfigChange = vi.fn();
-    const props = {
-      ...baseProps(),
-      aiEngineConfig: {
-        ...DEFAULT_AI_ENGINE_CONFIG,
-        function_params: {
-          ...DEFAULT_AI_ENGINE_CONFIG.function_params,
-          translation: {
-            ...DEFAULT_AI_ENGINE_CONFIG.function_params.translation,
-            system_prompt_override: "Custom translation instructions.",
-          },
+    mockedHandleAiEngineConfigChange.mockClear();
+    mockAiEngineConfig = {
+      ...DEFAULT_AI_ENGINE_CONFIG,
+      function_params: {
+        ...DEFAULT_AI_ENGINE_CONFIG.function_params,
+        translation: {
+          ...DEFAULT_AI_ENGINE_CONFIG.function_params.translation,
+          system_prompt_override: "Custom translation instructions.",
         },
       },
     };
+    const props = baseProps();
 
-    render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
+    render(<SettingsCenterModal {...props} />);
 
     const restoreButtons = screen.getAllByRole("button", { name: "Restore Default" });
     const enabledRestoreButton = restoreButtons.find((button) => !(button as HTMLButtonElement).disabled);
@@ -529,7 +568,7 @@ describe("SettingsCenterModal sync event", () => {
     expect(screen.getByRole("textbox", { name: "Translation system prompt" })).toHaveValue(
       getDefaultAiSystemPrompt("translation", DEFAULT_AI_ENGINE_CONFIG.function_params),
     );
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         function_params: expect.objectContaining({
           translation: expect.objectContaining({ system_prompt_override: null }),
@@ -542,16 +581,16 @@ describe("SettingsCenterModal sync event", () => {
 
   it("normalizes whitespace-only custom prompt back to default (null override)", () => {
     vi.useFakeTimers();
+    mockedHandleAiEngineConfigChange.mockClear();
     const props = baseProps();
-    const handleAiConfigChange = vi.fn();
 
-    render(<SettingsCenterModal {...props} onAiEngineConfigChange={handleAiConfigChange} />);
+    render(<SettingsCenterModal {...props} />);
 
     fireEvent.change(screen.getByRole("textbox", { name: "Translation system prompt" }), { target: { value: "   " } });
 
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         function_params: expect.objectContaining({
           translation: expect.objectContaining({ system_prompt_override: null }),
@@ -609,28 +648,25 @@ describe("SettingsCenterModal sync event", () => {
   it("does not auto-bind a new custom function when multiple providers exist", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-08T12:12:00Z"));
-    const handleAiConfigChange = vi.fn();
-    const props = {
-      ...baseProps(),
-      aiEngineConfig: {
-        ...aiConfigWithProvider(),
-        providers: [
-          ...aiConfigWithProvider().providers,
-          {
-            id: "provider-2",
-            name: "Backup Provider",
-            provider_type: "anthropic" as const,
-            api_base_url: "https://api.anthropic.com/v1",
-            api_key: "",
-            model: "claude-sonnet-4.5",
-            max_tokens: 8192,
-            temperature: 0.4,
-            timeout_ms: 30000,
-          },
-        ],
-      },
-      onAiEngineConfigChange: handleAiConfigChange,
+    mockedHandleAiEngineConfigChange.mockClear();
+    mockAiEngineConfig = {
+      ...aiConfigWithProvider(),
+      providers: [
+        ...aiConfigWithProvider().providers,
+        {
+          id: "provider-2",
+          name: "Backup Provider",
+          provider_type: "anthropic" as const,
+          api_base_url: "https://api.anthropic.com/v1",
+          api_key: "",
+          model: "claude-sonnet-4.5",
+          max_tokens: 8192,
+          temperature: 0.4,
+          timeout_ms: 30000,
+        },
+      ],
     };
+    const props = baseProps();
 
     render(<SettingsCenterModal {...props} />);
 
@@ -638,7 +674,7 @@ describe("SettingsCenterModal sync event", () => {
 
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ custom_functions: [expect.objectContaining({ provider_instance_id: null })] }),
     );
 
@@ -647,26 +683,23 @@ describe("SettingsCenterModal sync event", () => {
 
   it("prunes stale custom function defaults when template variables are removed", () => {
     vi.useFakeTimers();
-    const handleAiConfigChange = vi.fn();
-    const props = {
-      ...baseProps(),
-      aiEngineConfig: {
-        ...DEFAULT_AI_ENGINE_CONFIG,
-        custom_functions: [
-          {
-            id: "custom-1",
-            name: "Rewrite",
-            description: "Rewrite with variables",
-            enabled: true,
-            provider_instance_id: null,
-            system_prompt_template: "You are a {{tone}} editor.",
-            user_prompt_template: "Rewrite {{input}} for {{tone}} and {{audience}}",
-            variable_defaults: { tone: "friendly", audience: "founders" },
-          },
-        ],
-      },
-      onAiEngineConfigChange: handleAiConfigChange,
+    mockedHandleAiEngineConfigChange.mockClear();
+    mockAiEngineConfig = {
+      ...DEFAULT_AI_ENGINE_CONFIG,
+      custom_functions: [
+        {
+          id: "custom-1",
+          name: "Rewrite",
+          description: "Rewrite with variables",
+          enabled: true,
+          provider_instance_id: null,
+          system_prompt_template: "You are a {{tone}} editor.",
+          user_prompt_template: "Rewrite {{input}} for {{tone}} and {{audience}}",
+          variable_defaults: { tone: "friendly", audience: "founders" },
+        },
+      ],
     };
+    const props = baseProps();
 
     render(<SettingsCenterModal {...props} />);
 
@@ -676,7 +709,7 @@ describe("SettingsCenterModal sync event", () => {
 
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         custom_functions: [expect.objectContaining({ variable_defaults: { tone: "friendly" } })],
       }),
@@ -687,26 +720,23 @@ describe("SettingsCenterModal sync event", () => {
 
   it("keeps custom functions disabled until the user template restores {{input}}", () => {
     vi.useFakeTimers();
-    const handleAiConfigChange = vi.fn();
-    const props = {
-      ...baseProps(),
-      aiEngineConfig: {
-        ...DEFAULT_AI_ENGINE_CONFIG,
-        custom_functions: [
-          {
-            id: "custom-invalid",
-            name: "Rewrite",
-            description: "Rewrite without input",
-            enabled: true,
-            provider_instance_id: null,
-            system_prompt_template: "You are concise.",
-            user_prompt_template: "Rewrite this for founders.",
-            variable_defaults: {},
-          },
-        ],
-      },
-      onAiEngineConfigChange: handleAiConfigChange,
+    mockedHandleAiEngineConfigChange.mockClear();
+    mockAiEngineConfig = {
+      ...DEFAULT_AI_ENGINE_CONFIG,
+      custom_functions: [
+        {
+          id: "custom-invalid",
+          name: "Rewrite",
+          description: "Rewrite without input",
+          enabled: true,
+          provider_instance_id: null,
+          system_prompt_template: "You are concise.",
+          user_prompt_template: "Rewrite this for founders.",
+          variable_defaults: {},
+        },
+      ],
     };
+    const props = baseProps();
 
     render(<SettingsCenterModal {...props} />);
 
@@ -715,7 +745,7 @@ describe("SettingsCenterModal sync event", () => {
 
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         custom_functions: [
           expect.objectContaining({ enabled: false, user_prompt_template: "Rewrite this for founders." }),
@@ -736,7 +766,7 @@ describe("SettingsCenterModal sync event", () => {
     fireEvent.click(screen.getByRole("button", { name: "DISABLED" }));
     vi.advanceTimersByTime(300);
 
-    expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+    expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         custom_functions: [
           expect.objectContaining({ enabled: true, user_prompt_template: "Rewrite {{input}} for founders." }),
@@ -748,10 +778,12 @@ describe("SettingsCenterModal sync event", () => {
   });
 
   describe("Translation: Target Language input", () => {
+    beforeEach(() => {
+      mockedHandleAiEngineConfigChange.mockClear();
+    });
+
     it("allows typing comma without immediate parsing", () => {
       const props = baseProps();
-      const handleAiConfigChange = vi.fn();
-      props.onAiEngineConfigChange = handleAiConfigChange;
 
       render(<SettingsCenterModal {...props} />);
 
@@ -767,14 +799,12 @@ describe("SettingsCenterModal sync event", () => {
       expect(input).toHaveValue("en,");
 
       // Config should NOT be updated yet (no blur)
-      expect(handleAiConfigChange).not.toHaveBeenCalled();
+      expect(mockedHandleAiEngineConfigChange).not.toHaveBeenCalled();
     });
 
     it("parses language list on blur and updates config", () => {
       vi.useFakeTimers();
       const props = baseProps();
-      const handleAiConfigChange = vi.fn();
-      props.onAiEngineConfigChange = handleAiConfigChange;
 
       render(<SettingsCenterModal {...props} />);
 
@@ -785,7 +815,7 @@ describe("SettingsCenterModal sync event", () => {
 
       // Before blur, input should show raw user input
       expect(input).toHaveValue("en,zh,ja,fr");
-      expect(handleAiConfigChange).not.toHaveBeenCalled();
+      expect(mockedHandleAiEngineConfigChange).not.toHaveBeenCalled();
 
       // Trigger blur
       fireEvent.blur(input);
@@ -794,7 +824,7 @@ describe("SettingsCenterModal sync event", () => {
       vi.runAllTimers();
 
       // After blur and timers, config should be updated with parsed languages
-      expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+      expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           function_params: expect.objectContaining({
             translation: expect.objectContaining({ target_languages_priority: ["en", "zh", "ja", "fr"] }),
@@ -808,8 +838,6 @@ describe("SettingsCenterModal sync event", () => {
     it("handles empty and whitespace-only languages correctly", () => {
       vi.useFakeTimers();
       const props = baseProps();
-      const handleAiConfigChange = vi.fn();
-      props.onAiEngineConfigChange = handleAiConfigChange;
 
       render(<SettingsCenterModal {...props} />);
 
@@ -823,7 +851,7 @@ describe("SettingsCenterModal sync event", () => {
       vi.runAllTimers();
 
       // Should parse to valid languages only, trimming spaces
-      expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+      expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           function_params: expect.objectContaining({
             translation: expect.objectContaining({ target_languages_priority: ["en", "zh-CN", "ja"] }),
@@ -837,8 +865,6 @@ describe("SettingsCenterModal sync event", () => {
     it("submits on Enter key press", () => {
       vi.useFakeTimers();
       const props = baseProps();
-      const handleAiConfigChange = vi.fn();
-      props.onAiEngineConfigChange = handleAiConfigChange;
 
       render(<SettingsCenterModal {...props} />);
 
@@ -851,7 +877,7 @@ describe("SettingsCenterModal sync event", () => {
       expect(input).toHaveValue("fr,de");
 
       // Config should not be updated yet (no blur/enter)
-      expect(handleAiConfigChange).not.toHaveBeenCalled();
+      expect(mockedHandleAiEngineConfigChange).not.toHaveBeenCalled();
 
       // Press Enter to submit (triggers blur)
       fireEvent.keyDown(input, { key: "Enter" });
@@ -867,8 +893,6 @@ describe("SettingsCenterModal sync event", () => {
     it("handles empty input gracefully", () => {
       vi.useFakeTimers();
       const props = baseProps();
-      const handleAiConfigChange = vi.fn();
-      props.onAiEngineConfigChange = handleAiConfigChange;
 
       render(<SettingsCenterModal {...props} />);
 
@@ -882,7 +906,7 @@ describe("SettingsCenterModal sync event", () => {
       vi.runAllTimers();
 
       // Should update with empty array
-      expect(handleAiConfigChange).toHaveBeenLastCalledWith(
+      expect(mockedHandleAiEngineConfigChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           function_params: expect.objectContaining({
             translation: expect.objectContaining({ target_languages_priority: [] }),
