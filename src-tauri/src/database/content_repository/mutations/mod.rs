@@ -25,7 +25,7 @@ pub async fn create_content(
         .app_data_dir()
         .map_err(|error| format!("Failed to get app data directory: {}", error))?;
     super::media::validate_content_media_paths(&input, &app_data_dir)?;
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         let created_content = db
             .create_content(input)
             .map_err(|error| format!("Failed to create content: {}", error))?;
@@ -47,7 +47,7 @@ pub async fn update_content(
         .path()
         .app_data_dir()
         .map_err(|error| format!("Failed to get app data directory: {}", error))?;
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         db.update_content_with_image_cleanup(input, &app_data_dir)
     })
 }
@@ -56,7 +56,7 @@ pub async fn set_content_tags(
     app_handle: AppHandle,
     input: UpdateContentTagsInput,
 ) -> Result<SetContentTagsResult, String> {
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         db.set_content_tags(input)
             .map_err(|error| format!("Failed to set content tags: {}", error))
     })
@@ -66,7 +66,7 @@ pub async fn update_content_position(
     app_handle: AppHandle,
     input: UpdateContentPositionInput,
 ) -> Result<(), String> {
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         db.update_content_position(input)
             .map_err(|error| format!("Failed to update content position: {}", error))
     })
@@ -76,7 +76,7 @@ pub async fn update_contents_positions(
     app_handle: AppHandle,
     input: UpdateContentPositionsInput,
 ) -> Result<(), String> {
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         db.update_contents_positions(input)
             .map_err(|error| format!("Failed to update content positions: {}", error))
     })
@@ -86,7 +86,7 @@ pub async fn update_content_starred(
     app_handle: AppHandle,
     input: UpdateContentStarredInput,
 ) -> Result<Content, String> {
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         db.update_content_starred(input)
             .map_err(|error| format!("Failed to update content starred status: {}", error))
     })
@@ -96,7 +96,7 @@ pub async fn update_content_rapid_id(
     app_handle: AppHandle,
     input: UpdateContentRapidIdInput,
 ) -> Result<Content, String> {
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         db.update_content_rapid_id(input)
             .map_err(|error| format!("Failed to update content Rapid ID: {}", error))
     })
@@ -107,7 +107,7 @@ pub async fn delete_content(app_handle: AppHandle, id: i64) -> Result<(), String
         .path()
         .app_data_dir()
         .map_err(|error| format!("Failed to get app data directory: {}", error))?;
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         db.delete_content_with_image_cleanup(id, &app_data_dir)
     })
 }
@@ -117,7 +117,7 @@ pub async fn clear_library_contents(app_handle: AppHandle, library_id: i64) -> R
         .path()
         .app_data_dir()
         .map_err(|error| format!("Failed to get app data directory: {}", error))?;
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         let contents = db.get_contents_by_library(library_id).map_err(|error| {
             format!(
                 "Failed to get contents for library {}: {}",

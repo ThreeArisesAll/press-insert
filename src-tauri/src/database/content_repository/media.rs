@@ -696,7 +696,7 @@ pub async fn replace_content_media(
         .path()
         .app_data_dir()
         .map_err(|error| format!("Failed to get app data directory: {}", error))?;
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_write(&app_handle, |db| {
         db.replace_content_media(
             input.content_id,
             &input.file_data,

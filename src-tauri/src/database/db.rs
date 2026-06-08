@@ -39,7 +39,15 @@ impl DatabaseState {
     }
 }
 
-pub fn with_database<T, F>(app_handle: &AppHandle, operation: F) -> Result<T, String>
+/// Acquire a read lock and execute `operation`.
+///
+/// NOTE: Currently backed by `Mutex` (not `RwLock`) because
+/// `rusqlite::Connection` is `!Sync`, which prevents `RwLock<Database>` from
+/// satisfying Tauri's `State<T: Send + Sync>` bound. The function name
+/// documents the *intent* — all callers that only read data should use this
+/// variant. If rusqlite ever becomes `Sync`, this can be upgraded to a true
+/// `RwLock` without changing call sites.
+pub fn with_database_read<T, F>(app_handle: &AppHandle, operation: F) -> Result<T, String>
 where
     F: FnOnce(&Database) -> Result<T, String>,
 {
@@ -48,6 +56,26 @@ where
         .ok_or_else(|| "Database state is not initialized".to_string())?;
     let database = state.lock()?;
     operation(&database)
+}
+
+/// Acquire a write lock and execute `operation`.
+pub fn with_database_write<T, F>(app_handle: &AppHandle, operation: F) -> Result<T, String>
+where
+    F: FnOnce(&Database) -> Result<T, String>,
+{
+    let state = app_handle
+        .try_state::<DatabaseState>()
+        .ok_or_else(|| "Database state is not initialized".to_string())?;
+    let database = state.lock()?;
+    operation(&database)
+}
+
+/// Backward-compatible alias for `with_database_write`.
+pub fn with_database<T, F>(app_handle: &AppHandle, operation: F) -> Result<T, String>
+where
+    F: FnOnce(&Database) -> Result<T, String>,
+{
+    with_database_write(app_handle, operation)
 }
 
 pub(crate) fn capped_library_item_limit(library_type: super::library_type::LibraryType) -> Option<usize> {

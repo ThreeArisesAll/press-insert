@@ -192,14 +192,14 @@ pub async fn create_library(
 }
 
 pub async fn get_libraries(app_handle: AppHandle) -> Result<Vec<Library>, String> {
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_read(&app_handle, |db| {
         db.get_libraries()
             .map_err(|error| format!("Failed to get libraries: {}", error))
     })
 }
 
 pub async fn get_library(app_handle: AppHandle, id: LibraryId) -> Result<Library, String> {
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_read(&app_handle, |db| {
         db.get_library(id)
             .map_err(|error| format!("Failed to get library {}: {}", id, error))
     })

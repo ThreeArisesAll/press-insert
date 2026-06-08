@@ -263,7 +263,7 @@ impl Database {
 }
 
 pub async fn get_contents(app_handle: AppHandle, library_id: LibraryId) -> Result<Vec<Content>, String> {
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_read(&app_handle, |db| {
         db.get_contents(library_id).map_err(|error| {
             format!(
                 "Failed to get contents for library {}: {}",
@@ -277,14 +277,14 @@ pub async fn get_contents_bulk(
     app_handle: AppHandle,
     input: GetContentsBulkInput,
 ) -> Result<Vec<Content>, String> {
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_read(&app_handle, |db| {
         db.get_contents_bulk(&input.library_ids)
             .map_err(|error| format!("Failed to get contents in bulk: {}", error))
     })
 }
 
 pub async fn get_content(app_handle: AppHandle, id: ContentId) -> Result<Content, String> {
-    crate::database::with_database(&app_handle, |db| {
+    crate::database::with_database_read(&app_handle, |db| {
         db.get_content(id)
             .map_err(|error| format!("Failed to get content {}: {}", id, error))
     })
