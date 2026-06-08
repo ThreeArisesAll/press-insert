@@ -51,9 +51,11 @@
     "@tauri-apps/plugin-global-shortcut": "^2.3.1",
     "@tauri-apps/plugin-shell": "^2.3.5",
     "@types/react-window": "^1.8.8",
+    "i18next": "^26.3.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hotkeys-hook": "^5.2.4",
+    "react-i18next": "^17.0.8",
     "react-window": "^2.2.6",
     "zustand": "^5.0.11"
   },

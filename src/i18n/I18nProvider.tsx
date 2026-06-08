@@ -1,13 +1,17 @@
 /**
  * I18nProvider — React Context for application-wide internationalization.
  *
- * Usage:
- *   const { t, locale, setLocale } = useI18n();
+ * Backed by i18next / react-i18next internally, but exposes the same
+ * adapter API so that every consumer component keeps working unchanged:
+ *
+ *   const { t, locale, setLocale, messages } = useI18n();
  *   t('common.cancel')        // → "Cancel" / "取消"
  *   t('nav.theme', { mode })  // → "Theme: Dark" / "主题：深色"
  */
 
-import React, { createContext, useCallback, useContext, useMemo } from "react";
+import React, { createContext, useCallback, useContext, useMemo, useRef } from "react";
+import i18next from "i18next";
+import { I18nextProvider } from "react-i18next";
 import { en } from "./en";
 import { zh } from "./zh";
 import type { I18nMessages } from "./en";
@@ -43,6 +47,24 @@ export function persistLocale(locale: Locale): void {
   }
 }
 
+// ── Create i18next instance ─────────────────────────────────────────────────
+
+function createI18nInstance(locale: Locale) {
+  const instance = i18next.createInstance();
+  instance.init({
+    lng: locale,
+    fallbackLng: "en",
+    resources: {
+      en: { translation: en },
+      "zh-CN": { translation: zh },
+    },
+    interpolation: {
+      escapeValue: false, // React already escapes
+    },
+  });
+  return instance;
+}
+
 // ── Context ──────────────────────────────────────────────────────────────────
 
 interface I18nContextValue {
@@ -59,6 +81,15 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [locale, setLocaleState] = React.useState<Locale>(getPersistedLocale);
 
+  // Keep a stable i18next instance; recreate on locale change
+  const i18nRef = useRef(createI18nInstance(locale));
+  const prevLocaleRef = useRef(locale);
+
+  if (prevLocaleRef.current !== locale) {
+    i18nRef.current.changeLanguage(locale);
+    prevLocaleRef.current = locale;
+  }
+
   const setLocale = useCallback((newLocale: Locale) => {
     setLocaleState(newLocale);
     persistLocale(newLocale);
@@ -68,30 +99,20 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const t = useCallback(
     (key: string, params?: Record<string, string | number>): string => {
-      // Walk the key path: "common.cancel" → messages["common"]["cancel"]
-      const parts = key.split(".");
-      let value: Record<string, unknown> | string | undefined = messages as Record<string, unknown>;
-      for (const part of parts) {
-        if (value == null || typeof value !== "object") return key;
-        value = value[part] as Record<string, unknown> | string | undefined;
-      }
-      if (typeof value !== "string") return key;
-
-      // Replace {{param}} placeholders
-      if (params) {
-        return value.replace(/\{\{(\w+)\}\}/g, (_, p: string) => {
-          const replacement = params[p];
-          return replacement != null ? String(replacement) : `{{${p}}}`;
-        });
-      }
-      return value;
+      const result = i18nRef.current.t(key, params as Record<string, unknown> | undefined);
+      // i18next returns the key itself when a key is missing — same behaviour as old impl
+      return result;
     },
-    [messages],
+    [locale],
   );
 
   const ctx = useMemo<I18nContextValue>(() => ({ locale, setLocale, t, messages }), [locale, setLocale, t, messages]);
 
-  return <I18nContext.Provider value={ctx}>{children}</I18nContext.Provider>;
+  return (
+    <I18nextProvider i18n={i18nRef.current}>
+      <I18nContext.Provider value={ctx}>{children}</I18nContext.Provider>
+    </I18nextProvider>
+  );
 };
 
 // ── Hook ─────────────────────────────────────────────────────────────────────
