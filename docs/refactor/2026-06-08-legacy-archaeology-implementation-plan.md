@@ -856,3 +856,84 @@ npm run i18n:unused             # 未引用 i18n key 检查
 3. **API 层纯净化**：仅做 `invoke()` 封装，业务逻辑上移至 hook 或 service
 4. **事件名集中注册**：前后端共享事件名常量源
 5. **ContentType 扩展点**：后端用 trait 方法分发，前端用 registry 驱动
+
+---
+
+## 执行状态（2026-06-08）
+
+> 本节记录实施计划的实际执行结果。
+
+### 总体统计
+
+| 指标 | 数值 |
+|------|------|
+| 总任务数 | 16 |
+| 完成 | 14 |
+| 部分完成 | 2（P1-05, P2-06） |
+| 新增文件 | 12 |
+| 修改文件 | 59 |
+| 代码变更 | +1806 / -1023 |
+| 前端测试 | 195 文件, 2338 测试全部通过 |
+| 后端测试 | 全部通过 |
+| 生产构建 | 成功 |
+
+### 各任务执行状态
+
+| 任务 | 状态 | 实际变更 | 备注 |
+|------|------|----------|------|
+| **P0-01** | ✅ 完成 | license_service 统一，9 文件变更 | `is_premium_entitled()` 合并完整验证逻辑 |
+| **P0-02** | ✅ 完成 | events.rs 创建，20 文件变更 | 13 个后端事件常量，幽灵事件已清除 |
+| **P1-01** | ✅ 完成 | contents.ts 纯净化，5 文件变更 | 搜索/更新/star 逻辑提取到 utils/ |
+| **P1-02** | ✅ 完成 | tauriEvents.ts + settingsKeys.ts 创建 | 前端常量集中定义 |
+| **P1-03** | ✅ 完成 | useAppNotice hook 创建 | 4 处内联定义替换为 hook |
+| **P1-04** | ✅ 完成 | 直接 invoke 消除 | ContentList/SearchResultsList 使用 API 层 |
+| **P1-05** | ⚠️ 部分 | AppShell 460→418 行 | useAppNotice + useContentListHeight 提取；NavBar/SettingsCenterModal 自治化需大量测试更新，暂缓 |
+| **P1-06** | ✅ 完成 | services 层补全 | shortcut/pi_trigger 的 4 处 with_database 已替换 |
+| **P1-07** | ✅ 完成 | ContentList 去重 | handleApplyAiResult 等逻辑提取到共享 hook |
+| **P1-08** | ✅ 完成 | safeInvoke 消除 | CreateContentModal 使用 API 层 |
+| **P2-01** | ✅ 完成 | Database trait 拆分 | ContentStore/LibraryStore/LicenseStore/SettingsStore 4 个 trait |
+| **P2-02** | ✅ 完成 | ContentType 分发 | import/export 使用 ContentType 方法分发 |
+| **P2-03** | ✅ 完成 | Setting Key 共享 | 前后端常量文件 + 校验脚本 |
+| **P2-04** | ✅ 完成 | Modal Registry | useModalStore 50+→11 成员，Map 模式 |
+| **P2-05** | ✅ 完成 | Store 事件机制 | useContentDataStore 不再跨 store 操作 |
+| **P2-06** | ⚠️ 评估 | 全局状态评估 | 剩余 5 个 OnceLock 均为平台特定（CGEventTap/rdev/键盘钩子），无法迁移至 Tauri managed state，属于合理架构决策 |
+
+### P1-05 后续工作
+
+AppShell 当前 418 行。进一步缩减需要：
+
+1. **NavBar 自治化**（14 props → 3 props）：NavBar 直接从 useUiPreferencesStore 读取 theme/windowBehavior/soundEnabled 等
+2. **SettingsCenterModal 自治化**（20 props → 5 props）：直接从 store 读取所有 UI 偏好和 setter
+3. **SearchPanel 自治化**（14 props → 3 props）：使用 useContentSearch hook 直接获取搜索状态
+
+这些变更需要同步更新大量测试文件中的 props mock，建议作为独立 PR 推进。
+
+### P2-06 架构说明
+
+剩余 OnceLock 全局变量及其存在原因：
+
+| 变量 | 文件 | 原因 |
+|------|------|------|
+| `TRACKPAD_GESTURE_STATE` | trackpad_gesture.rs | CGEventTap 回调需要 static-lifetime 访问 |
+| `PI_TRIGGER_STATE` | pi_trigger/unix_impl.rs | rdev 回调运行在 CFRunLoop 线程上 |
+| `WINDOWS_PI_STATE` | pi_trigger/windows_impl.rs | 低级键盘钩子回调运行在钩子消息泵线程上 |
+| `CLIPBOARD_TEST_MUTEX` | shortcut/tests.rs | 测试同步专用 |
+| `SEM` | screenshot/mod.rs | 平台特定并发信号量 |
+
+这些 OnceLock 的存在是合理的——OS 回调的 static-lifetime 约束使得 Tauri managed state 无法替代。无需进一步迁移。
+
+### 新增文件清单
+
+| 文件 | 用途 |
+|------|------|
+| `src-tauri/src/events.rs` | 后端事件名常量集中定义（13 个常量） |
+| `src-tauri/src/settings_keys.rs` | 后端 Setting Key 常量 |
+| `src-tauri/src/database/store_impls.rs` | Database trait 实现（ContentStore/LibraryStore/LicenseStore/SettingsStore） |
+| `src/constants/tauriEvents.ts` | 前端事件名常量 |
+| `src/constants/settingsKeys.ts` | 前端 Setting Key 常量 |
+| `src/hooks/useAppNotice.ts` | 共享通知 hook |
+| `src/hooks/useContentListHeight.ts` | 内容列表高度观察者 hook |
+| `src/utils/contentSearchApi.ts` | 搜索逻辑（从 API 层提取） |
+| `src/utils/contentStarToggleApi.ts` | Star 切换逻辑（从 API 层提取） |
+| `src/utils/contentUpdate.ts` | 内容更新逻辑（从 API 层提取） |
+| `scripts/verify-setting-keys.mjs` | Setting Key 前后端一致性校验脚本 |
