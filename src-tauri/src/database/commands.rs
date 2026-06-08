@@ -115,8 +115,8 @@ db_command!(
 );
 
 db_command!(
-    /// Save a media file path without copying the file. Returns the canonical absolute path.
-    save_content_media_path(SaveContentMediaPathInput) -> String => super::media_store::save_content_media_path
+    /// Save a file path reference without copying the file. Returns the canonical absolute path.
+    save_content_file_path(SaveContentFilePathInput) -> String => super::media_store::save_content_file_path
 );
 
 // ── Content commands ──────────────────────────────────────────────────────

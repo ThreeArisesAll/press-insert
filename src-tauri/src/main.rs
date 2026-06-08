@@ -234,6 +234,7 @@ fn main() {
             database::delete_library,
             // Content commands
             database::save_content_file,
+            database::save_content_file_path,
             database::read_content_file_data_url,
             database::create_content,
             database::get_contents,

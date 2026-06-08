@@ -61,6 +61,23 @@ type PersistMediaFilesParams = {
 };
 
 /**
+ * Persist a file on desktop. Uses the "reference rather than embed" strategy
+ * when the File object carries a real filesystem path (Tauri extends the
+ * browser File with a `path` property), avoiding an unnecessary copy into
+ * the app data directory. Falls back to copying bytes when no path is
+ * available (e.g. clipboard-pasted data).
+ */
+async function persistDesktopFile(file: File): Promise<string> {
+  // Tauri's webview injects the absolute filesystem path onto File objects
+  // from <input type="file">. Use it to store a reference instead of a copy.
+  const realPath = (file as { path?: string }).path;
+  if (realPath && (realPath.startsWith("/") || /^[A-Za-z]:/.test(realPath))) {
+    return saveContentFilePath(realPath);
+  }
+  return saveContentFile(file);
+}
+
+/**
  * Persist media files for content creation or editing.
  *
  * In create mode, returns `null` to signal that the submit should be aborted
@@ -83,7 +100,7 @@ export async function persistMediaFiles(params: PersistMediaFilesParams): Promis
     if (isDesktopApp) {
       if (!selectedFile) return null;
       try {
-        result.filePath = await saveContentFile(selectedFile);
+        result.filePath = await persistDesktopFile(selectedFile);
       } catch (error) {
         console.error("Failed to persist file:", error);
         return null;
@@ -94,9 +111,7 @@ export async function persistMediaFiles(params: PersistMediaFilesParams): Promis
   } else {
     if (!selectedFile) return result;
     if (isDesktopApp) {
-      // User selected a new file — determine if it's an existing path on disk or memory data
-      // If it's a File object from input, always save via saveContentFile (memory data)
-      result.filePath = await saveContentFile(selectedFile);
+      result.filePath = await persistDesktopFile(selectedFile);
     } else {
       result.filePath = selectedFile.name || filePath;
     }

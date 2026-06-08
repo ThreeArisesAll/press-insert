@@ -101,12 +101,12 @@ pub async fn read_content_file_data_url(
     Ok(format!("data:{};base64,{}", mime_type, encoded))
 }
 
-/// Validate and save a media file path without copying the file.
-/// This is used when the user selects a file from their filesystem.
+/// Validate and save a file path reference without copying the file.
+/// This is used when the user selects an existing file from their filesystem.
 /// The function validates that the file exists and returns its canonical absolute path.
-pub async fn save_content_media_path(
+pub async fn save_content_file_path(
     _app_handle: AppHandle,
-    input: super::SaveContentMediaPathInput,
+    input: super::SaveContentFilePathInput,
 ) -> Result<String, PressInsertError> {
     let raw_path = input.file_path.trim();
     if raw_path.is_empty() {

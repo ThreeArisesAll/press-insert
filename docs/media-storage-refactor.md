@@ -60,23 +60,23 @@ if !canonical_image_path.starts_with(&canonical_app_data_dir) {
 
 ### 4. 新增路径保存功能
 
-新增函数用于保存文件路径（不复制文件）：
+新增函数用于保存文件路径引用（不复制文件）：
 
 #### 后端
 
 - `src-tauri/src/database/media_store.rs`
-  - `save_content_media_path`：验证文件存在，返回绝对路径
+  - `save_content_file_path`：验证文件存在，返回绝对路径
 
 - `src-tauri/src/database/models.rs`
-  - `SaveContentMediaPathInput`：新增输入类型
+  - `SaveContentFilePathInput`：新增输入类型
 
 - `src-tauri/src/database/commands.rs`
-  - `save_content_media_path`：新增 Tauri 命令
+  - `save_content_file_path`：新增 Tauri 命令
 
 #### 前端
 
 - `src/utils/contentImage.ts`
-  - `saveContentMediaPath`：保存文件路径（不复制文件）
+  - `saveContentFilePath`：保存文件路径引用（不复制文件）
 
 ### 5. 导入恢复增强
 

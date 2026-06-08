@@ -201,9 +201,10 @@ pub struct UpdateContentThumbnailInput {
     pub thumbnail_path: Option<String>,
 }
 
-/// Input type for saving a media file path (without copying the file)
+/// Input type for saving a file path reference (without copying the file).
+/// Validates the path exists and returns its canonical absolute path.
 #[derive(Debug, Deserialize)]
-pub struct SaveContentMediaPathInput {
+pub struct SaveContentFilePathInput {
     pub file_path: String,
 }
 

@@ -3007,12 +3007,12 @@ fn build_content_media_filename_supports_video_extensions() {
     assert!(filename.ends_with(".mp4"));
 }
 
-// ── Tests for save_content_media_path ──────────────────────────────────────
-// Note: save_content_media_path requires an AppHandle, so we test the validation
+// ── Tests for save_content_file_path ──────────────────────────────────────
+// Note: save_content_file_path requires an AppHandle, so we test the validation
 // logic through the media_store module's internal functions
 
 #[test]
-fn save_content_media_path_rejects_empty_path() {
+fn save_content_file_path_rejects_empty_path() {
     // Test that empty paths are rejected
     let empty_paths = ["", "  ", "\t", "\n"];
     for path in empty_paths {

@@ -8,10 +8,11 @@ vi.mock("../utils/contentImage", () => ({
   saveContentFilePath: vi.fn(),
 }));
 
-import { saveContentFile, replaceContentFile } from "../utils/contentImage";
+import { saveContentFile, replaceContentFile, saveContentFilePath } from "../utils/contentImage";
 
 const mockedSave = vi.mocked(saveContentFile);
 const mockedReplace = vi.mocked(replaceContentFile);
+const mockedSavePath = vi.mocked(saveContentFilePath);
 
 describe("buildContentInputBase", () => {
   it("builds input for text content type", () => {
@@ -141,6 +142,25 @@ describe("persistMediaFiles", () => {
       expect(mockedSave).toHaveBeenCalledWith(file);
     });
 
+    it("uses reference strategy when File has Tauri path", async () => {
+      // Simulate Tauri's extended File object with a real filesystem path
+      const file = new File(["data"], "photo.jpg", { type: "image/jpeg" });
+      Object.defineProperty(file, "path", { value: "/Users/test/photo.jpg" });
+      mockedSavePath.mockResolvedValue("/Users/test/photo.jpg");
+
+      const result = await persistMediaFiles({
+        contentType: "file",
+        isDesktopApp: true,
+        mode: "create",
+        selectedFile: file,
+        filePath: "",
+      });
+
+      expect(result).toEqual({ filePath: "/Users/test/photo.jpg" });
+      expect(mockedSavePath).toHaveBeenCalledWith("/Users/test/photo.jpg");
+      expect(mockedSave).not.toHaveBeenCalled();
+    });
+
     it("returns null when save fails on desktop", async () => {
       const file = new File(["data"], "doc.pdf", { type: "application/pdf" });
       mockedSave.mockRejectedValue(new Error("disk full"));
@@ -230,6 +250,26 @@ describe("persistMediaFiles", () => {
 
       expect(result).toEqual({ filePath: "/new.pdf" });
       expect(mockedSave).toHaveBeenCalledWith(file);
+    });
+
+    it("uses reference strategy in edit mode when File has Tauri path", async () => {
+      const file = new File(["data"], "new.pdf", { type: "application/pdf" });
+      Object.defineProperty(file, "path", { value: "/Users/docs/new.pdf" });
+      mockedSavePath.mockResolvedValue("/Users/docs/new.pdf");
+
+      const result = await persistMediaFiles({
+        contentType: "file",
+        isDesktopApp: true,
+        mode: "edit",
+        contentId: asContentId(42),
+        existingPaths: { filePath: "/old/file.pdf" },
+        selectedFile: file,
+        filePath: "/old/file.pdf",
+      });
+
+      expect(result).toEqual({ filePath: "/Users/docs/new.pdf" });
+      expect(mockedSavePath).toHaveBeenCalledWith("/Users/docs/new.pdf");
+      expect(mockedSave).not.toHaveBeenCalled();
     });
 
     it("uses file name on web in edit mode", async () => {
