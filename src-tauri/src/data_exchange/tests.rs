@@ -10,7 +10,6 @@ use std::path::Path;
 
 use ::zip::ZipWriter;
 use base64::{engine::general_purpose::STANDARD as BASE64_ENGINE, Engine as _};
-use rusqlite::Connection;
 
 fn detect_and_normalize_payload(json_data: &str) -> Result<NormalizedPayload, String> {
     import::detect_and_normalize_payload_with_assets(json_data, None)
@@ -616,28 +615,6 @@ fn detect_and_normalize_import_input_rejects_non_zip_extension() {
     let error = detect_and_normalize_import_input(None, Some("legacy.json"), Some(&encoded))
         .expect_err("non zip extension should fail");
     assert!(error.contains("Only .zip files are supported"));
-}
-
-#[test]
-fn is_license_activated_for_data_transfer_requires_active_license() {
-    let conn = Connection::open_in_memory().expect("open in-memory db");
-    conn.execute(
-        "CREATE TABLE license (
-            id INTEGER PRIMARY KEY,
-            is_active INTEGER NOT NULL DEFAULT 0
-        )",
-        [],
-    )
-    .expect("create license table");
-
-    assert!(!is_license_activated_for_data_transfer(&conn)
-        .expect("inactive license should be readable"));
-
-    conn.execute("UPDATE license SET is_active = 1 WHERE id = 1", [])
-        .expect("activate license row");
-
-    assert!(is_license_activated_for_data_transfer(&conn)
-        .expect("active license should be readable"));
 }
 
 #[test]

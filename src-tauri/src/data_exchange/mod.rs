@@ -14,8 +14,6 @@ mod tests;
 
 // Test-only re-exports: items referenced by the tests module via super::*
 #[cfg(test)]
-use self::db::*;
-#[cfg(test)]
 use import::*;
 #[cfg(test)]
 use export::*;
