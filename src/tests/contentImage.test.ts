@@ -5,6 +5,7 @@ import {
   saveContentImageFile,
   saveContentVideoFile,
   saveContentAudioFile,
+  saveContentMediaPath,
   revokeBlobUrl,
 } from "../utils/contentImage";
 import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, MAX_AUDIO_BYTES } from "../constants/limits";
@@ -344,6 +345,81 @@ describe("contentImage utils", () => {
 
       expect(mockRevoke).toHaveBeenCalledWith(blobUrl);
       mockRevoke.mockRestore();
+    });
+  });
+
+  describe("saveContentMediaPath", () => {
+    it("calls invoke with correct parameters for image", async () => {
+      const filePath = "/Users/test/photos/image.png";
+      const expectedPath = "/Users/test/photos/image.png";
+      vi.mocked(invoke).mockResolvedValue(expectedPath);
+
+      const result = await saveContentMediaPath(filePath, "image");
+
+      expect(invoke).toHaveBeenCalledWith("save_content_media_path", {
+        input: { file_path: filePath, media_type: "image" },
+      });
+      expect(result).toBe(expectedPath);
+    });
+
+    it("calls invoke with correct parameters for video", async () => {
+      const filePath = "/Users/test/videos/video.mp4";
+      const expectedPath = "/Users/test/videos/video.mp4";
+      vi.mocked(invoke).mockResolvedValue(expectedPath);
+
+      const result = await saveContentMediaPath(filePath, "video");
+
+      expect(invoke).toHaveBeenCalledWith("save_content_media_path", {
+        input: { file_path: filePath, media_type: "video" },
+      });
+      expect(result).toBe(expectedPath);
+    });
+
+    it("calls invoke with correct parameters for audio", async () => {
+      const filePath = "/Users/test/music/song.mp3";
+      const expectedPath = "/Users/test/music/song.mp3";
+      vi.mocked(invoke).mockResolvedValue(expectedPath);
+
+      const result = await saveContentMediaPath(filePath, "audio");
+
+      expect(invoke).toHaveBeenCalledWith("save_content_media_path", {
+        input: { file_path: filePath, media_type: "audio" },
+      });
+      expect(result).toBe(expectedPath);
+    });
+
+    it("propagates errors from invoke", async () => {
+      const filePath = "/nonexistent/file.png";
+      const errorMessage = "File does not exist or cannot be accessed";
+      vi.mocked(invoke).mockRejectedValue(new Error(errorMessage));
+
+      await expect(saveContentMediaPath(filePath, "image")).rejects.toThrow(errorMessage);
+    });
+
+    it("handles Windows-style paths", async () => {
+      const filePath = "C:\\Users\\test\\photos\\image.png";
+      const expectedPath = "C:\\Users\\test\\photos\\image.png";
+      vi.mocked(invoke).mockResolvedValue(expectedPath);
+
+      const result = await saveContentMediaPath(filePath, "image");
+
+      expect(invoke).toHaveBeenCalledWith("save_content_media_path", {
+        input: { file_path: filePath, media_type: "image" },
+      });
+      expect(result).toBe(expectedPath);
+    });
+
+    it("handles UNC paths", async () => {
+      const filePath = "\\\\server\\share\\photos\\image.png";
+      const expectedPath = "\\\\server\\share\\photos\\image.png";
+      vi.mocked(invoke).mockResolvedValue(expectedPath);
+
+      const result = await saveContentMediaPath(filePath, "image");
+
+      expect(invoke).toHaveBeenCalledWith("save_content_media_path", {
+        input: { file_path: filePath, media_type: "image" },
+      });
+      expect(result).toBe(expectedPath);
     });
   });
 });

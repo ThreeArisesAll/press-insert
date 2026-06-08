@@ -1,9 +1,10 @@
 use super::*;
-use crate::file_utils;
 use crate::error::PressInsertError;
+use crate::file_utils;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine as _;
 
+#[cfg(test)]
 pub(super) fn is_allowed_content_image_path(canonical_path: &Path, app_data_dir: &Path) -> bool {
     let allowed_dirs = [
         app_data_dir.join(CONTENT_IMAGE_DIR_NAME),
@@ -42,7 +43,9 @@ pub async fn save_content_image(
     input: SaveContentImageInput,
 ) -> Result<String, PressInsertError> {
     if input.bytes.is_empty() {
-        return Err(PressInsertError::Validation { message: "Image data is empty".to_string() });
+        return Err(PressInsertError::Validation {
+            message: "Image data is empty".to_string(),
+        });
     }
 
     if input.bytes.len() as u64 > MAX_IMAGE_DATA_URL_FILE_BYTES {
@@ -55,10 +58,9 @@ pub async fn save_content_image(
         });
     }
 
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| PressInsertError::Internal(format!("Failed to get app data directory: {}", e)))?;
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|e| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", e))
+    })?;
     let images_dir = app_data_dir.join(CONTENT_IMAGE_DIR_NAME);
 
     fs::create_dir_all(&images_dir)?;
@@ -77,13 +79,14 @@ pub async fn save_content_video(
     input: SaveContentVideoInput,
 ) -> Result<String, PressInsertError> {
     if input.bytes.is_empty() {
-        return Err(PressInsertError::Validation { message: "Video data is empty".to_string() });
+        return Err(PressInsertError::Validation {
+            message: "Video data is empty".to_string(),
+        });
     }
 
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| PressInsertError::Internal(format!("Failed to get app data directory: {}", e)))?;
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|e| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", e))
+    })?;
     let videos_dir = app_data_dir.join(CONTENT_VIDEO_DIR_NAME);
 
     fs::create_dir_all(&videos_dir)?;
@@ -114,13 +117,14 @@ pub async fn save_content_audio(
     input: SaveContentAudioInput,
 ) -> Result<String, PressInsertError> {
     if input.bytes.is_empty() {
-        return Err(PressInsertError::Validation { message: "Audio data is empty".to_string() });
+        return Err(PressInsertError::Validation {
+            message: "Audio data is empty".to_string(),
+        });
     }
 
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| PressInsertError::Internal(format!("Failed to get app data directory: {}", e)))?;
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|e| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", e))
+    })?;
     let audios_dir = app_data_dir.join(CONTENT_AUDIO_DIR_NAME);
 
     fs::create_dir_all(&audios_dir)?;
@@ -147,25 +151,17 @@ pub async fn save_content_audio(
 }
 
 pub async fn read_content_image_data_url(
-    app_handle: AppHandle,
+    _app_handle: AppHandle,
     input: ReadContentImageDataUrlInput,
 ) -> Result<String, PressInsertError> {
     let raw_path = input.image_path.trim();
     if raw_path.is_empty() {
-        return Err(PressInsertError::Validation { message: "Image path is empty".to_string() });
+        return Err(PressInsertError::Validation {
+            message: "Image path is empty".to_string(),
+        });
     }
-
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| PressInsertError::Internal(format!("Failed to get app data directory: {}", e)))?;
-    let canonical_app_data_dir = fs::canonicalize(&app_data_dir).unwrap_or(app_data_dir);
 
     let canonical_image_path = fs::canonicalize(raw_path)?;
-
-    if !is_allowed_content_image_path(&canonical_image_path, &canonical_app_data_dir) {
-        return Err(PressInsertError::PermissionDenied("Image path is outside allowed directories".to_string()));
-    }
 
     let metadata = fs::metadata(&canonical_image_path)?;
     if metadata.len() > MAX_IMAGE_DATA_URL_FILE_BYTES {
@@ -185,12 +181,64 @@ pub async fn read_content_image_data_url(
     Ok(format!("data:{};base64,{}", mime_type, encoded))
 }
 
+/// Validate and save a media file path without copying the file.
+/// This is used when the user selects a file from their filesystem.
+/// The function validates that the file exists and returns its canonical absolute path.
+pub async fn save_content_media_path(
+    _app_handle: AppHandle,
+    input: super::SaveContentMediaPathInput,
+) -> Result<String, PressInsertError> {
+    let raw_path = input.file_path.trim();
+    if raw_path.is_empty() {
+        return Err(PressInsertError::Validation {
+            message: "File path is empty".to_string(),
+        });
+    }
+
+    // Validate media type
+    match input.media_type.as_str() {
+        "image" | "video" | "audio" => {}
+        other => {
+            return Err(PressInsertError::Validation {
+                message: format!(
+                    "Invalid media type '{}'. Supported: image, video, audio",
+                    other
+                ),
+            });
+        }
+    }
+
+    // Canonicalize the path to resolve symlinks and normalize
+    let canonical_path = fs::canonicalize(raw_path).map_err(|e| PressInsertError::Validation {
+        message: format!("File does not exist or cannot be accessed: {}", e),
+    })?;
+
+    // Verify it's a file (not a directory)
+    let metadata = fs::metadata(&canonical_path)?;
+    if !metadata.is_file() {
+        return Err(PressInsertError::Validation {
+            message: "Path is not a file".to_string(),
+        });
+    }
+
+    // Verify file is not empty
+    if metadata.len() == 0 {
+        return Err(PressInsertError::Validation {
+            message: "File is empty".to_string(),
+        });
+    }
+
+    Ok(canonical_path.to_string_lossy().to_string())
+}
+
 pub async fn save_page_thumbnail(
     app_handle: AppHandle,
     input: super::SavePageThumbnailInput,
 ) -> Result<String, PressInsertError> {
     if input.bytes.is_empty() {
-        return Err(PressInsertError::Validation { message: "Thumbnail data is empty".to_string() });
+        return Err(PressInsertError::Validation {
+            message: "Thumbnail data is empty".to_string(),
+        });
     }
 
     let compressed_bytes = file_utils::compress_and_resize_image(
@@ -211,10 +259,9 @@ pub async fn save_page_thumbnail(
         });
     }
 
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| PressInsertError::Internal(format!("Failed to get app data directory: {}", e)))?;
+    let app_data_dir = app_handle.path().app_data_dir().map_err(|e| {
+        PressInsertError::Internal(format!("Failed to get app data directory: {}", e))
+    })?;
     let thumbnails_dir = app_data_dir.join(PAGE_THUMBNAILS_DIR_NAME);
 
     fs::create_dir_all(&thumbnails_dir)?;

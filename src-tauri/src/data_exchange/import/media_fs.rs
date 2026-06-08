@@ -7,9 +7,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::file_utils::{ext_from_mime, normalize_path_key};
 
-use super::super::{
-    FileHashCache, NormalizedImage, ALLOWED_RESTORE_MEDIA_DIR_NAMES, IMPORTED_MEDIA_DIR_NAME,
-};
+use super::super::{FileHashCache, NormalizedImage, IMPORTED_MEDIA_DIR_NAME};
 use crate::ErrorContext;
 
 pub(in crate::data_exchange) fn cleanup_written_files(paths: &[PathBuf]) {
@@ -32,18 +30,8 @@ pub(in crate::data_exchange) fn ensure_import_image_dir(
     app_handle: &AppHandle,
 ) -> Result<PathBuf, String> {
     let image_dir = resolve_import_image_dir(app_handle)?;
-    fs::create_dir_all(&image_dir)
-        .context("Failed to create import image directory")?;
+    fs::create_dir_all(&image_dir).context("Failed to create import image directory")?;
     Ok(image_dir)
-}
-
-pub(in crate::data_exchange) fn build_allowed_restore_media_dirs(
-    app_data_dir: &Path,
-) -> Vec<PathBuf> {
-    ALLOWED_RESTORE_MEDIA_DIR_NAMES
-        .iter()
-        .map(|dir_name| app_data_dir.join(dir_name))
-        .collect()
 }
 
 pub(in crate::data_exchange) fn has_unsafe_path_components(path: &Path) -> bool {
@@ -53,7 +41,7 @@ pub(in crate::data_exchange) fn has_unsafe_path_components(path: &Path) -> bool 
 
 pub(in crate::data_exchange) fn resolve_allowed_restore_path(
     restore_path: &str,
-    fallback_dir: &Path,
+    _fallback_dir: &Path,
 ) -> Option<PathBuf> {
     let trimmed = restore_path.trim();
     if trimmed.is_empty() {
@@ -65,23 +53,14 @@ pub(in crate::data_exchange) fn resolve_allowed_restore_path(
         return None;
     }
 
-    let parent = candidate.parent()?;
     let file_name = candidate.file_name().and_then(|value| value.to_str())?;
     if file_name.trim().is_empty() {
         return None;
     }
 
-    let app_data_dir = fallback_dir.parent()?;
-    let allowed_dirs = build_allowed_restore_media_dirs(app_data_dir);
-    let parent_key = normalize_path_key(parent);
-    if allowed_dirs
-        .iter()
-        .any(|allowed| normalize_path_key(allowed) == parent_key)
-    {
-        return Some(parent.join(file_name));
-    }
-
-    None
+    // Allow restoring to any absolute path
+    // The caller will handle fallback if the directory doesn't exist
+    Some(candidate)
 }
 
 pub(in crate::data_exchange) fn collect_referenced_image_paths(
@@ -106,8 +85,7 @@ pub(in crate::data_exchange) fn collect_referenced_image_paths(
 
     let mut referenced = HashSet::new();
     for row in rows {
-        let (image_path, video_path, audio_path) =
-            row.context("Failed to read image path row")?;
+        let (image_path, video_path, audio_path) = row.context("Failed to read image path row")?;
         if let Some(path) = image_path {
             referenced.insert(normalize_path_key(Path::new(&path)));
         }
@@ -170,11 +148,9 @@ pub(in crate::data_exchange) fn remove_unreferenced_files(
         return Ok(());
     }
 
-    let entries = fs::read_dir(image_dir)
-        .context("Failed to read import image directory")?;
+    let entries = fs::read_dir(image_dir).context("Failed to read import image directory")?;
     for entry in entries {
-        let entry =
-            entry.context("Failed to enumerate import image directory")?;
+        let entry = entry.context("Failed to enumerate import image directory")?;
         let path = entry.path();
         if !path.is_file() {
             continue;
@@ -303,12 +279,30 @@ pub(in crate::data_exchange) fn write_import_image(
         .filter(|path| !path.is_empty())
     {
         if let Some(resolved) = resolve_allowed_restore_path(restore_path, image_dir) {
-            target_path = Some(resolved);
+            // Try to use the restored path, but fall back to imported_media if we can't create the directory
+            if let Some(parent) = resolved.parent() {
+                if !parent.as_os_str().is_empty() {
+                    match fs::create_dir_all(parent) {
+                        Ok(_) => target_path = Some(resolved),
+                        Err(e) => {
+                            tracing::warn!(
+                                path = restore_path,
+                                error = %e,
+                                "Failed to create restore directory, falling back to imported_media"
+                            );
+                        }
+                    }
+                } else {
+                    target_path = Some(resolved);
+                }
+            } else {
+                target_path = Some(resolved);
+            }
         } else {
             tracing::warn!(
                 path = restore_path,
                 fallback = %image_dir.display(),
-                "Unsafe original_path outside allowed media directories, falling back"
+                "Invalid restore path, falling back to imported_media"
             );
         }
     }

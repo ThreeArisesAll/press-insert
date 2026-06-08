@@ -1,7 +1,10 @@
 pub(super) const EXPORT_FORMAT: &str = "press-insert";
 pub(super) const EXPORT_VERSION: u32 = 2;
 pub(super) const MIN_SUPPORTED_EXPORT_VERSION: u32 = 1;
-pub(super) use crate::events::{DATA_TRANSFER_COMPLETED as COMPLETED_EVENT, DATA_TRANSFER_FAILED as FAILED_EVENT, DATA_TRANSFER_PROGRESS as PROGRESS_EVENT};
+pub(super) use crate::events::{
+    DATA_TRANSFER_COMPLETED as COMPLETED_EVENT, DATA_TRANSFER_FAILED as FAILED_EVENT,
+    DATA_TRANSFER_PROGRESS as PROGRESS_EVENT,
+};
 
 pub(super) const MISSING_IMAGE_SENTINEL: &str = "missing-image";
 pub(super) const MISSING_VIDEO_SENTINEL: &str = "missing-video";
@@ -13,16 +16,6 @@ pub(super) const ZIP_MEMORY_LIMIT_RATIO_NUMERATOR: u64 = 25;
 pub(super) const ZIP_MEMORY_LIMIT_RATIO_DENOMINATOR: u64 = 100;
 pub(super) const FALLBACK_ZIP_MEMORY_LIMIT_BYTES: usize = 2 * 1024_usize * 1024 * 1024;
 pub(super) const ZIP_READ_CHUNK_BYTES: usize = 64 * 1024;
-pub(super) const ALLOWED_RESTORE_MEDIA_DIR_NAMES: [&str; 8] = [
-    "clipboard_audios",
-    "clipboard_images",
-    "clipboard_videos",
-    "content_audios",
-    "content_images",
-    "content_videos",
-    "page_thumbnails",
-    IMPORTED_MEDIA_DIR_NAME,
-];
 
 pub(super) const MAX_IMPORT_SIZE: usize = 64 * 1024 * 1024;
 pub(super) const MAX_LIBRARY_NAME: usize = crate::database::MAX_LIBRARY_NAME;

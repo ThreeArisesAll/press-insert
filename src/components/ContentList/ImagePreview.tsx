@@ -81,6 +81,11 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected 
       }
     } catch (error) {
       console.error("Failed to load image fallback data URL:", error);
+      // Check if the error is due to file not found
+      const errorMessage = String(error);
+      if (errorMessage.includes("No such file") || errorMessage.includes("cannot find")) {
+        console.warn("Image file not found:", content.image_path);
+      }
       setImageLoadFailed(true);
     }
   }, [content.image_path]);

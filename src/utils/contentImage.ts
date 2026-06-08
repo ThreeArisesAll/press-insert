@@ -135,6 +135,19 @@ export async function replaceContentMediaFile(
   });
 }
 
+/**
+ * Save a media file path without copying the file.
+ * This is used when the user selects a file from their filesystem.
+ * The function validates that the file exists and returns its canonical absolute path.
+ *
+ * @param filePath - The absolute path to the media file
+ * @param mediaType - The type of media: "image", "video", or "audio"
+ * @returns The canonical absolute path of the file
+ */
+export async function saveContentMediaPath(filePath: string, mediaType: "image" | "video" | "audio"): Promise<string> {
+  return invoke<string>("save_content_media_path", { input: { file_path: filePath, media_type: mediaType } });
+}
+
 export function revokeBlobUrl(url: string | null | undefined): void {
   if (url && url.startsWith("blob:")) {
     URL.revokeObjectURL(url);

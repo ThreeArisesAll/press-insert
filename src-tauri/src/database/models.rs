@@ -224,6 +224,13 @@ pub struct UpdateContentThumbnailInput {
     pub thumbnail_path: Option<String>,
 }
 
+/// Input type for saving a media file path (without copying the file)
+#[derive(Debug, Deserialize)]
+pub struct SaveContentMediaPathInput {
+    pub file_path: String,
+    pub media_type: String, // "image" | "video" | "audio"
+}
+
 /// Input type for saving license with instance ID
 #[derive(Debug, Deserialize)]
 pub struct SaveLicenseWithInstanceInput {

@@ -124,6 +124,11 @@ db_command!(
     read_content_image_data_url(ReadContentImageDataUrlInput) -> String => super::media_store::read_content_image_data_url
 );
 
+db_command!(
+    /// Save a media file path without copying the file. Returns the canonical absolute path.
+    save_content_media_path(SaveContentMediaPathInput) -> String => super::media_store::save_content_media_path
+);
+
 // ── Content commands ──────────────────────────────────────────────────────
 
 db_command!(

@@ -6,7 +6,7 @@ use super::super::{
     hash_hex, ExportImage, ExportImageResolution, ExportMediaAsset, ExportMediaAssetResolution,
     MissingImagePolicy, MAX_AUDIO_BYTES, MAX_EXPORT_WARNINGS, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES,
 };
-use crate::file_utils::{infer_mime, normalize_path_key};
+use crate::file_utils::infer_mime;
 
 pub(in crate::data_exchange) fn push_export_warning(warnings: &mut Vec<String>, warning: String) {
     if warnings.len() < MAX_EXPORT_WARNINGS {
@@ -20,38 +20,20 @@ pub(in crate::data_exchange) fn push_export_warning(warnings: &mut Vec<String>, 
     }
 }
 
-pub(in crate::data_exchange) fn validate_export_media_path(path: &str, app_data_dir: &Path) -> Result<String, String> {
+pub(in crate::data_exchange) fn validate_export_media_path(
+    path: &str,
+    _app_data_dir: &Path,
+) -> Result<String, String> {
     let media_path = Path::new(path);
     if !media_path.is_absolute() {
         return Err("Media path must be absolute".to_string());
     }
-    let parent = media_path.parent().ok_or_else(|| {
-        format!("Media path '{}' has no parent directory", path)
-    })?;
     let file_name = media_path
         .file_name()
         .and_then(|n| n.to_str())
         .ok_or_else(|| format!("Media path '{}' has no file name", path))?;
     if file_name.trim().is_empty() {
         return Err(format!("Media path '{}' has an empty file name", path));
-    }
-
-    let allowed_dirs = [
-        app_data_dir.join("content_images"),
-        app_data_dir.join("content_videos"),
-        app_data_dir.join("content_audios"),
-        app_data_dir.join("clipboard_images"),
-        app_data_dir.join("clipboard_videos"),
-        app_data_dir.join("clipboard_audios"),
-        app_data_dir.join("imported_media"),
-    ];
-
-    let parent_key = normalize_path_key(parent);
-    if !allowed_dirs
-        .iter()
-        .any(|allowed| normalize_path_key(allowed) == parent_key)
-    {
-        return Err("Media path is outside allowed directories".to_string());
     }
 
     if !media_path.exists() {
