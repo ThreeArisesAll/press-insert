@@ -1,0 +1,193 @@
+//! Tests for InsertCoordinator state machine.
+
+use super::{InsertCoordinator, InsertPhase, InsertPhaseEvent, ShortcutGlobalState};
+use crate::insert_session::{ForegroundWindowInfo, InsertSessionOwner};
+
+#[test]
+fn new_coordinator_starts_idle() {
+    let coordinator = InsertCoordinator::new();
+    assert_eq!(coordinator.current_phase(), InsertPhase::Idle);
+}
+
+#[test]
+fn phase_transitions_through_full_pipeline() {
+    let coordinator = InsertCoordinator::new();
+
+    coordinator.begin_clipboard_prepare();
+    assert_eq!(coordinator.current_phase(), InsertPhase::PreparingClipboard);
+
+    coordinator.begin_clipboard_wait();
+    assert_eq!(coordinator.current_phase(), InsertPhase::WaitingClipboardReady);
+
+    coordinator.begin_focus_prepare();
+    assert_eq!(coordinator.current_phase(), InsertPhase::PreparingFocus);
+
+    coordinator.begin_inserting();
+    assert_eq!(coordinator.current_phase(), InsertPhase::Inserting);
+
+    coordinator.begin_restoring();
+    assert_eq!(coordinator.current_phase(), InsertPhase::Restoring);
+
+    coordinator.reset_to_idle();
+    assert_eq!(coordinator.current_phase(), InsertPhase::Idle);
+}
+
+#[test]
+fn cancel_returns_to_idle() {
+    let coordinator = InsertCoordinator::new();
+    coordinator.begin_clipboard_prepare();
+    coordinator.cancel();
+    assert_eq!(coordinator.current_phase(), InsertPhase::Idle);
+}
+
+#[test]
+fn error_returns_to_idle() {
+    let coordinator = InsertCoordinator::new();
+    coordinator.begin_inserting();
+    coordinator.error("paste failed");
+    assert_eq!(coordinator.current_phase(), InsertPhase::Idle);
+}
+
+#[test]
+fn session_lifecycle() {
+    let coordinator = InsertCoordinator::new();
+
+    // No session initially
+    assert!(coordinator.active_session().unwrap().is_none());
+
+    // Begin a session
+    coordinator
+        .begin_session(InsertSessionOwner::MainWindow, None)
+        .unwrap();
+    let session = coordinator.active_session().unwrap().unwrap();
+    assert_eq!(session.owner, InsertSessionOwner::MainWindow);
+
+    // Clear the session
+    coordinator
+        .clear_session(InsertSessionOwner::MainWindow)
+        .unwrap();
+    assert!(coordinator.active_session().unwrap().is_none());
+}
+
+#[test]
+fn conflict_detection() {
+    let coordinator = InsertCoordinator::new();
+
+    // Begin Main Window session
+    coordinator
+        .begin_session(InsertSessionOwner::MainWindow, None)
+        .unwrap();
+
+    // Direct Insert should conflict
+    let result = coordinator.ensure_session_available(InsertSessionOwner::DirectInsert);
+    assert!(result.is_err());
+
+    // Main Window should not conflict with itself
+    let result = coordinator.ensure_session_available(InsertSessionOwner::MainWindow);
+    assert!(result.is_ok());
+}
+
+#[test]
+fn prepare_direct_insert_force_ends_main_window() {
+    let coordinator = InsertCoordinator::new();
+
+    // Begin Main Window session
+    coordinator
+        .begin_session(InsertSessionOwner::MainWindow, None)
+        .unwrap();
+    coordinator.set_window_visible(true).unwrap();
+
+    // Prepare Direct Insert should force-end Main Window
+    coordinator.prepare_direct_insert_session(None).unwrap();
+
+    let session = coordinator.active_session().unwrap().unwrap();
+    assert_eq!(session.owner, InsertSessionOwner::DirectInsert);
+    assert!(!coordinator.is_window_visible());
+}
+
+#[test]
+fn window_visibility_tracking() {
+    let coordinator = InsertCoordinator::new();
+
+    assert!(!coordinator.is_window_visible());
+    coordinator.set_window_visible(true).unwrap();
+    assert!(coordinator.is_window_visible());
+    coordinator.set_window_visible(false).unwrap();
+    assert!(!coordinator.is_window_visible());
+}
+
+#[test]
+fn previous_window_snapshot() {
+    let coordinator = InsertCoordinator::new();
+
+    assert!(coordinator.previous_window_snapshot().is_none());
+
+    let window = ForegroundWindowInfo {
+        window_title: Some("Test Window".to_string()),
+        process_name: Some("test".to_string()),
+        window_handle: Some("handle:123".to_string()),
+        focus_handle: Some("focus:456".to_string()),
+    };
+    coordinator.set_previous_window(Some(window.clone()));
+
+    let snapshot = coordinator.previous_window_snapshot().unwrap();
+    assert_eq!(snapshot.window_title, Some("Test Window".to_string()));
+}
+
+#[test]
+fn end_main_window_input_flow_clears_state() {
+    let coordinator = InsertCoordinator::new();
+
+    coordinator
+        .begin_session(InsertSessionOwner::MainWindow, None)
+        .unwrap();
+    coordinator.set_window_visible(true).unwrap();
+
+    coordinator.end_main_window_input_flow().unwrap();
+
+    assert!(!coordinator.is_window_visible());
+    assert!(coordinator.active_session().unwrap().is_none());
+}
+
+#[test]
+fn previous_window_strong_target() {
+    let coordinator = InsertCoordinator::new();
+
+    // No window → no strong target
+    assert!(!coordinator.previous_window_has_strong_target());
+
+    // Window with focus handle → strong target
+    let window = ForegroundWindowInfo {
+        window_title: Some("Test".to_string()),
+        process_name: Some("test".to_string()),
+        window_handle: Some("handle:123".to_string()),
+        focus_handle: Some("focus:456".to_string()),
+    };
+    coordinator.set_previous_window(Some(window));
+    assert!(coordinator.previous_window_has_strong_target());
+}
+
+#[test]
+fn shortcut_global_state_wraps_coordinator() {
+    let state = ShortcutGlobalState::new();
+
+    // Accessible through Deref
+    assert_eq!(state.current_phase(), InsertPhase::Idle);
+    assert!(state.active_session().unwrap().is_none());
+    assert!(!state.is_window_visible());
+}
+
+#[test]
+fn phase_event_serialization() {
+    let event = InsertPhaseEvent {
+        phase: InsertPhase::PreparingClipboard,
+        owner: Some(InsertSessionOwner::MainWindow),
+        elapsed_ms: 42,
+        detail: None,
+    };
+
+    let json = serde_json::to_string(&event).unwrap();
+    assert!(json.contains("preparingClipboard"));
+    assert!(json.contains("mainWindow"));
+    assert!(json.contains("42"));
+}
