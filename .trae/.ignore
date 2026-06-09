@@ -55,12 +55,12 @@
 **/*.ipr
 **/*.iws
 **/.devcontainer/
-**/.dbg/
 
 # === AI 工具 ===
 **/.workbuddy/
 **/.cline/
-**/.claude/worktrees/
+.claude/worktrees/
+**/.trae/
 **/.serena/
 **/.sisyphus/
 **/auto-memory/
