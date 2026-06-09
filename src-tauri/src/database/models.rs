@@ -208,6 +208,12 @@ pub struct SaveContentFilePathInput {
     pub file_path: String,
 }
 
+/// File metadata returned by `get_file_info`.
+#[derive(Debug, Serialize)]
+pub struct FileInfo {
+    pub size: u64,
+}
+
 /// Input type for saving license with instance ID
 #[derive(Debug, Deserialize)]
 pub struct SaveLicenseWithInstanceInput {

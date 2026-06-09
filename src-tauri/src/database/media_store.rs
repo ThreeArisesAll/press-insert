@@ -101,6 +101,37 @@ pub async fn read_content_file_data_url(
     Ok(format!("data:{};base64,{}", mime_type, encoded))
 }
 
+/// Check whether a file exists at the given path.
+/// Returns `true` if the path points to an existing file (not a directory).
+pub async fn check_file_exists(
+    _app_handle: AppHandle,
+    input: super::SaveContentFilePathInput,
+) -> Result<bool, PressInsertError> {
+    let raw_path = input.file_path.trim();
+    if raw_path.is_empty() {
+        return Ok(false);
+    }
+    let path = std::path::Path::new(raw_path);
+    Ok(path.is_file())
+}
+
+/// Return basic metadata for a file at the given path.
+pub async fn get_file_info(
+    _app_handle: AppHandle,
+    input: super::SaveContentFilePathInput,
+) -> Result<super::FileInfo, PressInsertError> {
+    let raw_path = input.file_path.trim();
+    if raw_path.is_empty() {
+        return Err(PressInsertError::Validation {
+            message: "File path is empty".to_string(),
+        });
+    }
+    let metadata = fs::metadata(raw_path)?;
+    Ok(super::FileInfo {
+        size: metadata.len(),
+    })
+}
+
 /// Validate and save a file path reference without copying the file.
 /// This is used when the user selects an existing file from their filesystem.
 /// The function validates that the file exists and returns its canonical absolute path.

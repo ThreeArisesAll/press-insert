@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import AudioPreviewDialog from "../modals/AudioPreviewDialog";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { smartTruncate } from "../../utils/textTruncation";
+import { formatFileSize, getFileExtension } from "../../utils/filePreview";
 import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
 import type { Content } from "../../types";
 
@@ -33,6 +35,22 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
   );
 
   const sourcePath = filePathProp || content.file_path || "";
+  const fileName = sourcePath.split("/").pop() || sourcePath.split("\\").pop() || "";
+  const extension = getFileExtension(sourcePath);
+  const [fileSize, setFileSize] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!sourcePath) return;
+    let cancelled = false;
+    invoke<{ size: number }>("get_file_info", { input: { file_path: sourcePath } })
+      .then((info) => {
+        if (!cancelled) setFileSize(info.size);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [sourcePath]);
 
   const audioSrc = useMemo(() => {
     if (!sourcePath) return null;
@@ -104,6 +122,11 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
             </span>
           </button>
           <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium truncate">{fileName}</p>
+            <div className="flex items-center gap-2 text-xs text-foreground-variant">
+              {extension && <span className="uppercase">{extension}</span>}
+              {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
+            </div>
             {noteTextPreview && (
               <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
                 {noteTextPreview}
@@ -118,6 +141,11 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
             iconClassName="h-8 w-8"
           />
           <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium truncate">{fileName}</p>
+            <div className="flex items-center gap-2 text-xs text-foreground-variant">
+              {extension && <span className="uppercase">{extension}</span>}
+              {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
+            </div>
             {noteTextPreview && (
               <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
                 {noteTextPreview}

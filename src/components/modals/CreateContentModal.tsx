@@ -238,9 +238,10 @@ export function CreateContentModal(): React.JSX.Element {
         }
       }
 
-      // Auto-fetch thumbnail for URL content
+      // Auto-fetch thumbnail for URL content — must complete before
+      // refreshing so the content list includes the thumbnail path.
       if (contentType === CONTENT_TYPE.URL && isDesktopApp) {
-        fetchUrlThumbnail(newContent.id, urlValue.trim());
+        await fetchUrlThumbnail(newContent.id, urlValue.trim());
       }
 
       try {

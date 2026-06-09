@@ -64,13 +64,18 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
   );
 
   const handleDesktopFilePicker = useCallback(async () => {
-    const { open } = await import("@tauri-apps/plugin-dialog");
-    const selected = await open({ multiple: false, directory: false });
-    if (selected && typeof selected === "string") {
-      const fileName = selected.split("/").pop() || selected.split("\\").pop() || "file";
-      media.selectFileFromPath(selected, fileName);
+    try {
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const selected = await open({ multiple: false, directory: false });
+      if (selected && typeof selected === "string") {
+        const fileName = selected.split("/").pop() || selected.split("\\").pop() || "file";
+        media.selectFileFromPath(selected, fileName);
+      }
+    } catch {
+      // Fallback to browser file input if dialog fails
+      fileInputRef.current?.click();
     }
-  }, [media.selectFileFromPath]);
+  }, [media.selectFileFromPath, fileInputRef]);
 
   const validate = useCallback((): { parsedTags: string[]; isValid: boolean } => {
     const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);

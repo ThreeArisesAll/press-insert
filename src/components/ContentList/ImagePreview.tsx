@@ -6,6 +6,7 @@ import { DefaultThumbnail } from "../DefaultThumbnail";
 import ImagePreviewDialog from "../modals/ImagePreviewDialog";
 import { resolveImageSrc } from "../../utils/imageSrc";
 import { smartTruncate } from "../../utils/textTruncation";
+import { formatFileSize, getFileExtension } from "../../utils/filePreview";
 import { CONTENT_PREVIEW_MAX_LENGTH } from "./constants";
 import type { Content } from "../../types";
 
@@ -34,6 +35,22 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected,
   );
 
   const sourcePath = filePathProp || content.file_path || "";
+  const fileName = sourcePath.split("/").pop() || sourcePath.split("\\").pop() || "";
+  const extension = getFileExtension(sourcePath);
+  const [fileSize, setFileSize] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!sourcePath) return;
+    let cancelled = false;
+    invoke<{ size: number }>("get_file_info", { input: { file_path: sourcePath } })
+      .then((info) => {
+        if (!cancelled) setFileSize(info.size);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [sourcePath]);
 
   const imageSrc = useMemo(() => {
     if (!sourcePath) return null;
@@ -121,6 +138,11 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected,
             />
           </button>
           <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium truncate">{fileName}</p>
+            <div className="flex items-center gap-2 text-xs text-foreground-variant">
+              {extension && <span className="uppercase">{extension}</span>}
+              {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
+            </div>
             {noteTextPreview && (
               <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
                 {noteTextPreview}
@@ -135,6 +157,11 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected,
             iconClassName="h-8 w-8"
           />
           <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium truncate">{fileName}</p>
+            <div className="flex items-center gap-2 text-xs text-foreground-variant">
+              {extension && <span className="uppercase">{extension}</span>}
+              {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
+            </div>
             {noteTextPreview && (
               <p className={noteTextClassName} style={{ lineHeight: "1.25rem" }}>
                 {noteTextPreview}

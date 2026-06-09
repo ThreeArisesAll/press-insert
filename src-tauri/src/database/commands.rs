@@ -110,6 +110,16 @@ db_command!(
 );
 
 db_command!(
+    /// Check whether a file exists at the given path.
+    check_file_exists(SaveContentFilePathInput) -> bool => super::media_store::check_file_exists
+);
+
+db_command!(
+    /// Return basic metadata (size) for a file at the given path.
+    get_file_info(SaveContentFilePathInput) -> super::FileInfo => super::media_store::get_file_info
+);
+
+db_command!(
     /// Read a content file from the media store as a base64 data URL.
     read_content_file_data_url(ReadContentFileDataUrlInput) -> String => super::media_store::read_content_file_data_url
 );

@@ -1,10 +1,7 @@
 {
   "identifier": "default",
   "description": "Default capabilities for the main window",
-  "windows": [
-    "main",
-    "template-variables-dialog"
-  ],
+  "windows": ["main", "template-variables-dialog"],
   "permissions": [
     "core:default",
     "core:event:allow-emit",
@@ -27,6 +24,7 @@
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister",
     "global-shortcut:allow-is-registered",
+    "dialog:allow-open",
     "dialog:allow-save",
     "shell:default"
   ]
