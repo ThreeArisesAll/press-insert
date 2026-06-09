@@ -77,12 +77,24 @@ fn resolve_content_media_paths(
     };
 
     let thumbnail_path = if content.content_type == ContentType::Url {
-        content.thumbnail_path.as_deref().and_then(|path| {
-            import_image_dir
-                .and_then(|dir| resolve_allowed_restore_path(path, dir))
-                .filter(|resolved| resolved.exists())
-                .map(|resolved| resolved.to_string_lossy().to_string())
-        })
+        if let Some(thumb) = content.thumbnail.as_ref() {
+            Some(resolve_media_path_for_type(
+                thumb,
+                existing_paths.and_then(|p| p.thumbnail_path.as_deref()),
+                image_dir()?,
+                hash_cache,
+                image_path_cache,
+                written_files,
+                stale_candidates,
+            )?)
+        } else {
+            content.thumbnail_path.as_deref().and_then(|path| {
+                import_image_dir
+                    .and_then(|dir| resolve_allowed_restore_path(path, dir))
+                    .filter(|resolved| resolved.exists())
+                    .map(|resolved| resolved.to_string_lossy().to_string())
+            })
+        }
     } else {
         None
     };

@@ -110,7 +110,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
 ) -> Result<std::collections::HashMap<String, ExistingFingerprintRecord>, String> {
     let mut stmt = tx
         .prepare(
-            "SELECT id, content_type, text_value, file_path, note_text, tags, content_fingerprint, url_value
+            "SELECT id, content_type, text_value, file_path, note_text, tags, content_fingerprint, url_value, thumbnail_path
              FROM contents
              WHERE library_id = ?1",
         )
@@ -127,6 +127,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                 row.get::<_, Option<String>>(5)?,
                 row.get::<_, Option<String>>(6)?,
                 row.get::<_, Option<String>>(7)?,
+                row.get::<_, Option<String>>(8)?,
             ))
         })
         .context("Failed to query existing contents")?
@@ -143,6 +144,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
         tags,
         content_fingerprint,
         url_value,
+        thumbnail_path,
     ) in rows
     {
         let ct = ContentType::from_str(&content_type)
@@ -197,7 +199,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                 id,
                 paths: ContentMediaPaths {
                     file_path,
-                    thumbnail_path: None,
+                    thumbnail_path,
                 },
             });
     }

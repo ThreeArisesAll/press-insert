@@ -21,6 +21,7 @@ pub(super) const MAX_TEXT_LENGTH: usize = crate::database::MAX_TEXT_LENGTH;
 pub(super) const MAX_FILE_BYTES: usize = 1024 * 1024 * 1024; // 1 GiB
 pub(super) const MAX_TOTAL_LIBRARIES: usize = 1000;
 pub(super) const MAX_TOTAL_CONTENTS: usize = 1_000_000;
+pub(super) const MAX_THUMBNAIL_BYTES: usize = 4 * 1024 * 1024; // 4 MiB
 pub(super) const MAX_EXPORT_WARNINGS: usize = 100;
 pub(super) const IMPORT_IMAGE_FULL_SWEEP_THRESHOLD: usize = 512;
 pub(super) const DATA_TRANSFER_LICENSE_REQUIRED_MESSAGE: &str =

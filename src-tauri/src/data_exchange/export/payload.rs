@@ -4,13 +4,13 @@ use tauri::Manager;
 
 use super::super::{
     events::emit_progress, parse_db_tags, ExportAppInfo, ExportContent,
-    ExportCustomLibrariesJsonResult, ExportImageResolution, ExportLibrary, ExportPayload,
-    MissingImagePolicy, EXPORT_FORMAT, EXPORT_VERSION,
+    ExportCustomLibrariesJsonResult, ExportImageResolution, ExportLibrary,
+    ExportPayload, MissingImagePolicy, EXPORT_FORMAT, EXPORT_VERSION, MAX_THUMBNAIL_BYTES,
 };
 use crate::database::LibraryType;
 use crate::services;
 use super::media::{
-    push_export_warning, resolve_export_file_content,
+    push_export_warning, resolve_export_file_content, resolve_export_media_content,
 };
 use crate::ErrorContext;
 
@@ -90,6 +90,26 @@ pub(in crate::data_exchange) fn build_export_payload(
                 None
             };
 
+            let thumbnail = if content_type == "url" {
+                match resolve_export_media_content(
+                    library_name,
+                    rapid_id,
+                    "thumbnail",
+                    thumbnail_path.as_deref(),
+                    MAX_THUMBNAIL_BYTES,
+                    missing_image_policy,
+                    &app_data_dir,
+                )? {
+                    ExportImageResolution::Include(value) => Some(value),
+                    ExportImageResolution::Skip(warning) => {
+                        push_export_warning(&mut warnings, warning);
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+
             exported_content_count += 1;
             processed_contents += 1;
             emit_progress(
@@ -118,6 +138,7 @@ pub(in crate::data_exchange) fn build_export_payload(
                 updated_at: c_updated,
                 url_value,
                 thumbnail_path,
+                thumbnail,
             });
         }
 

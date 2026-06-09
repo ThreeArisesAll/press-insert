@@ -13,7 +13,7 @@ use super::super::{
     events::emit_progress, parse_db_tags, ExportAppInfo, ExportContent,
     ExportCustomLibrariesToFileResult, ExportImage, ExportLibrary, ExportMediaAsset,
     ExportMediaAssetResolution, ExportPayload, MissingImagePolicy, EXPORT_BUNDLE_MANIFEST_FILE,
-    EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT, EXPORT_VERSION, MAX_FILE_BYTES,
+    EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT, EXPORT_VERSION, MAX_FILE_BYTES, MAX_THUMBNAIL_BYTES,
 };
 use crate::database::LibraryType;
 use super::io::{
@@ -186,6 +186,8 @@ fn collect_export_items(
                 content_position,
                 content_created,
                 content_updated,
+                url_value,
+                thumbnail_path,
             ) = row;
             let tags = parse_db_tags(tags_json.as_deref());
 
@@ -217,6 +219,26 @@ fn collect_export_items(
             let file =
                 resolve_media_for_collection(resolved_file, &mut file_count, &mut media_map)?;
 
+            let resolved_thumbnail = if content_type == "url" {
+                Some(resolve_export_media_asset(
+                    library_name,
+                    rapid_id,
+                    "thumbnail",
+                    thumbnail_path.as_deref(),
+                    MAX_THUMBNAIL_BYTES,
+                    missing_image_policy,
+                    app_data_dir,
+                )?)
+            } else {
+                None
+            };
+
+            let thumbnail = resolve_media_for_collection(
+                resolved_thumbnail,
+                &mut file_count,
+                &mut media_map,
+            )?;
+
             contents.push(ExportContent {
                 rapid_id,
                 content_type,
@@ -228,8 +250,9 @@ fn collect_export_items(
                 position: content_position,
                 created_at: content_created,
                 updated_at: content_updated,
-                url_value: None,
-                thumbnail_path: None,
+                url_value,
+                thumbnail_path,
+                thumbnail,
             });
 
             exported_content_count += 1;

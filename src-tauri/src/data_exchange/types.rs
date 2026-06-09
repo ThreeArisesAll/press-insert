@@ -183,6 +183,8 @@ pub(super) struct ExportContent {
     pub url_value: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thumbnail_path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail: Option<ExportImage>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -288,6 +290,7 @@ pub(super) struct NormalizedContent {
     pub file: Option<NormalizedImage>,
     pub file_path: Option<String>,
     pub thumbnail_path: Option<String>,
+    pub thumbnail: Option<NormalizedImage>,
     pub is_starred: bool,
     pub position: i64,
     pub created_at: Option<i64>,

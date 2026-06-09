@@ -116,6 +116,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         tags: crate::database::normalize_tags(&content.tags).tags,
                         file: None,
                         thumbnail_path: None,
+                        thumbnail: None,
                         file_path: None,
                         is_starred: content.is_starred,
                         position: content.position,
@@ -138,6 +139,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                             tags: crate::database::normalize_tags(&content.tags).tags,
                             file: Some(decoded),
                             thumbnail_path: None,
+                            thumbnail: None,
                             file_path: None,
                             is_starred: content.is_starred,
                             position: content.position,
@@ -145,20 +147,27 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                             updated_at: Some(content.updated_at),
                         });
                     }
-                    "url" => contents.push(NormalizedContent {
-                        content_type: ContentType::Url,
-                        text_value: None,
-                        url_value: content.url_value,
-                        note_text: content.note_text,
-                        tags: crate::database::normalize_tags(&content.tags).tags,
-                        file: None,
-                        thumbnail_path: content.thumbnail_path,
-                        file_path: None,
-                        is_starred: content.is_starred,
-                        position: content.position,
-                        created_at: Some(content.created_at),
-                        updated_at: Some(content.updated_at),
-                    }),
+                    "url" => {
+                        let decoded_thumbnail = content
+                            .thumbnail
+                            .map(|t| decode_image_payload(t, bundle_assets))
+                            .transpose()?;
+                        contents.push(NormalizedContent {
+                            content_type: ContentType::Url,
+                            text_value: None,
+                            url_value: content.url_value,
+                            note_text: content.note_text,
+                            tags: crate::database::normalize_tags(&content.tags).tags,
+                            file: None,
+                            thumbnail_path: content.thumbnail_path,
+                            thumbnail: decoded_thumbnail,
+                            file_path: None,
+                            is_starred: content.is_starred,
+                            position: content.position,
+                            created_at: Some(content.created_at),
+                            updated_at: Some(content.updated_at),
+                        });
+                    }
                     other => {
                         return Err(format!(
                             "Unsupported content type '{}' at library {}, content {}",
@@ -210,6 +219,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                         tags: crate::database::normalize_tags(&content.tags).tags,
                         file: None,
                         thumbnail_path: None,
+                        thumbnail: None,
                         file_path: None,
                         is_starred: content.is_starred.unwrap_or(false),
                         position: content.position.unwrap_or(content_idx as i64),
@@ -246,6 +256,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_payload_with_assets(
                             tags: crate::database::normalize_tags(&content.tags).tags,
                             file: Some(decoded),
                             thumbnail_path: None,
+                            thumbnail: None,
                             file_path: None,
                             is_starred: content.is_starred.unwrap_or(false),
                             position: content.position.unwrap_or(content_idx as i64),
