@@ -11,6 +11,10 @@ type MediaContentFieldProps = {
   hasPreview: boolean;
   renderPreviewTrigger: () => React.JSX.Element;
   onOpenFilePicker: () => void;
+  /** Custom handler for the upload area click. When provided, replaces the
+   *  default behaviour of triggering the hidden <input type="file"> via
+   *  htmlFor. Used on desktop to open Tauri's native file dialog instead. */
+  onUploadClick?: () => void;
   uploadLabel: string;
   changeButtonLabel?: string;
   changeButtonAriaLabel?: string;
@@ -29,6 +33,7 @@ export function MediaContentField({
   hasPreview,
   renderPreviewTrigger,
   onOpenFilePicker,
+  onUploadClick,
   uploadLabel,
   changeButtonLabel: changeButtonLabelProp,
   changeButtonAriaLabel,
@@ -56,7 +61,7 @@ export function MediaContentField({
           </button>
         </div>
       : <label
-          htmlFor={inputId}
+          {...(onUploadClick ? { onClick: onUploadClick } : { htmlFor: inputId })}
           className="flex flex-col items-center justify-center w-full h-40 rounded-xl bg-surface cursor-pointer"
         >
           <Upload className="w-10 h-10 text-foreground-variant" />

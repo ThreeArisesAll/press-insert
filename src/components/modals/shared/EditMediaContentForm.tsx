@@ -14,6 +14,7 @@ type EditMediaContentFormProps = {
   onOpenPreview: (src: string) => void;
   onMediaError: () => void;
   onOpenFilePicker: () => void;
+  onUploadClick?: () => void;
   uploadLabel: string;
   changeButtonAriaLabel?: string;
   ariaLabel: string;
@@ -35,6 +36,7 @@ export function EditMediaContentForm({
   onOpenPreview,
   onMediaError,
   onOpenFilePicker,
+  onUploadClick,
   uploadLabel,
   changeButtonAriaLabel,
   ariaLabel,
@@ -68,6 +70,7 @@ export function EditMediaContentForm({
         />
       )}
       onOpenFilePicker={onOpenFilePicker}
+      onUploadClick={onUploadClick}
       uploadLabel={uploadLabel}
       changeButtonAriaLabel={changeButtonAriaLabel}
       noteValue={noteValue}

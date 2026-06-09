@@ -58,24 +58,11 @@ type PersistMediaFilesParams = {
   existingPaths?: PersistedMediaPaths;
   selectedFile: File | null;
   filePath: string;
+  /** Real filesystem path from Tauri's native file dialog. When set, the
+   *  reference strategy is used — the path is validated and stored without
+   *  copying the file into the app data directory. */
+  tauriFilePath?: string;
 };
-
-/**
- * Persist a file on desktop. Uses the "reference rather than embed" strategy
- * when the File object carries a real filesystem path (Tauri extends the
- * browser File with a `path` property), avoiding an unnecessary copy into
- * the app data directory. Falls back to copying bytes when no path is
- * available (e.g. clipboard-pasted data).
- */
-async function persistDesktopFile(file: File): Promise<string> {
-  // Tauri's webview injects the absolute filesystem path onto File objects
-  // from <input type="file">. Use it to store a reference instead of a copy.
-  const realPath = (file as { path?: string }).path;
-  if (realPath && (realPath.startsWith("/") || /^[A-Za-z]:/.test(realPath))) {
-    return saveContentFilePath(realPath);
-  }
-  return saveContentFile(file);
-}
 
 /**
  * Persist media files for content creation or editing.
@@ -86,7 +73,7 @@ async function persistDesktopFile(file: File): Promise<string> {
  * when no new file is selected.
  */
 export async function persistMediaFiles(params: PersistMediaFilesParams): Promise<PersistedMediaPaths | null> {
-  const { contentType, isDesktopApp, mode, selectedFile, filePath } = params;
+  const { contentType, isDesktopApp, mode, selectedFile, filePath, tauriFilePath } = params;
 
   const result: PersistedMediaPaths =
     mode === "edit" && params.existingPaths ? { ...params.existingPaths } : { filePath: null };
@@ -98,9 +85,10 @@ export async function persistMediaFiles(params: PersistMediaFilesParams): Promis
 
   if (mode === "create") {
     if (isDesktopApp) {
-      if (!selectedFile) return null;
+      if (!selectedFile && !tauriFilePath) return null;
       try {
-        result.filePath = await persistDesktopFile(selectedFile);
+        result.filePath =
+          tauriFilePath ? await saveContentFilePath(tauriFilePath) : await saveContentFile(selectedFile!);
       } catch (error) {
         console.error("Failed to persist file:", error);
         return null;
@@ -109,11 +97,18 @@ export async function persistMediaFiles(params: PersistMediaFilesParams): Promis
       result.filePath = selectedFile ? selectedFile.name : filePath || null;
     }
   } else {
-    if (!selectedFile) return result;
+    // Edit mode: only persist when a new file was selected
+    if (!selectedFile && !tauriFilePath) return result;
     if (isDesktopApp) {
-      result.filePath = await persistDesktopFile(selectedFile);
+      try {
+        result.filePath =
+          tauriFilePath ? await saveContentFilePath(tauriFilePath) : await saveContentFile(selectedFile!);
+      } catch (error) {
+        console.error("Failed to persist file:", error);
+        return result;
+      }
     } else {
-      result.filePath = selectedFile.name || filePath;
+      result.filePath = selectedFile?.name || filePath;
     }
   }
 

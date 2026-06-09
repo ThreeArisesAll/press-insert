@@ -7,6 +7,9 @@ import { createContent } from "./helpers/contentFactory";
 
 const closeModal = vi.fn();
 const updateContent = vi.fn();
+const mockDialogOpen = vi.fn().mockResolvedValue(null);
+
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: (...args: unknown[]) => mockDialogOpen(...args) }));
 
 let mockEditingContentId: number = 7;
 
@@ -123,7 +126,9 @@ describe("EditContentModal image preview", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Click to replace" }));
-    expect(fileInputClickSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(mockDialogOpen).toHaveBeenCalledWith({ multiple: false, directory: false });
+    });
   });
 
   it("shows and clears the Remove action for existing media text notes", () => {

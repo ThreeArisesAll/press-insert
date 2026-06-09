@@ -129,6 +129,7 @@ export function CreateContentModal(): React.JSX.Element {
     fileInputRef,
     media,
     handleFileSelect,
+    handleDesktopFilePicker,
     validate,
     isSubmitDisabled,
     resetForm: resetFormBase,
@@ -138,6 +139,7 @@ export function CreateContentModal(): React.JSX.Element {
     filePreviewUrl,
     selectedFile,
     filePath,
+    tauriFilePath,
     fileTypeError,
     isPreviewOpen: isFilePreviewDialogOpen,
     previewSrc,
@@ -195,6 +197,7 @@ export function CreateContentModal(): React.JSX.Element {
       mode: "create",
       selectedFile,
       filePath,
+      tauriFilePath,
     });
     if (!persistedPaths) {
       return;
@@ -360,7 +363,8 @@ export function CreateContentModal(): React.JSX.Element {
             onMediaError={() => setFilePreviewUrl("")}
           />
         )}
-        onOpenFilePicker={() => fileInputRef.current?.click()}
+        onOpenFilePicker={isDesktopApp ? handleDesktopFilePicker : () => fileInputRef.current?.click()}
+        onUploadClick={isDesktopApp ? handleDesktopFilePicker : undefined}
         uploadLabel={t("createContent.uploadFile")}
         noteValue={noteText}
         onNoteChange={setNoteText}

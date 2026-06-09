@@ -134,6 +134,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     filePath,
     filePreviewUrl,
     selectedFile,
+    tauriFilePath,
     clearSelectedFile,
     closeAllPreviewDialogs,
     setFileTypeError,
@@ -238,6 +239,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
         existingPaths: { filePath },
         selectedFile,
         filePath,
+        tauriFilePath,
       });
 
       if (!persistedPaths) return;

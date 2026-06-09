@@ -12,6 +12,7 @@ type EditFileContentFormProps = {
   onOpenPreview: (src: string) => void;
   onMediaError: () => void;
   onOpenFilePicker: () => void;
+  onUploadClick?: () => void;
   noteValue: string;
   onNoteChange: (value: string) => void;
   notePlaceholder: string;
@@ -30,6 +31,7 @@ export function EditFileContentForm({
   onOpenPreview,
   onMediaError,
   onOpenFilePicker,
+  onUploadClick,
   noteValue,
   onNoteChange,
   notePlaceholder,
@@ -49,6 +51,7 @@ export function EditFileContentForm({
       onOpenPreview={onOpenPreview}
       onMediaError={onMediaError}
       onOpenFilePicker={onOpenFilePicker}
+      onUploadClick={onUploadClick}
       uploadLabel={uploadLabel}
       changeButtonAriaLabel={changeFileLabel}
       ariaLabel={ariaLabel}

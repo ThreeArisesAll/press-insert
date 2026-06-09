@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { revokeBlobUrl } from "../../../utils/contentImage";
 
 type UseContentFormMediaStateOptions = {
@@ -11,6 +12,8 @@ export type ContentFormMediaState = {
   filePath: string;
   filePreviewUrl: string;
   selectedFile: File | null;
+  // Tauri desktop: real filesystem path from dialog (enables reference strategy)
+  tauriFilePath: string;
   // File-level validation
   fileTypeError: string;
   // Preview dialog
@@ -25,6 +28,13 @@ export type ContentFormMediaActions = {
    * file is NOT stored and `fileTypeError` is set.
    */
   selectFile: (file: File) => string | null;
+  /**
+   * Store a file selected via Tauri's native dialog. Uses the filesystem
+   * path directly (reference strategy) and creates a preview URL via
+   * `convertFileSrc`. No File object is stored since the dialog only
+   * returns a path.
+   */
+  selectFileFromPath: (filePath: string, fileName: string) => void;
   clearFileInput: (ref: React.RefObject<HTMLInputElement | null>) => void;
   clearSelectedFile: () => void;
   clearAllFileInputs: (...refs: React.RefObject<HTMLInputElement | null>[]) => void;
@@ -44,6 +54,7 @@ const EMPTY_MEDIA_STATE: ContentFormMediaState = {
   filePath: "",
   filePreviewUrl: "",
   selectedFile: null,
+  tauriFilePath: "",
   fileTypeError: "",
   isPreviewOpen: false,
   previewSrc: "",
@@ -96,12 +107,35 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
           filePath: file.name || "file",
           filePreviewUrl: previewUrl,
           selectedFile: file,
+          tauriFilePath: "",
           fileTypeError: "",
           isPreviewOpen: false,
           previewSrc: "",
         };
       });
       return null;
+    },
+    [revokeOnReplace],
+  );
+
+  const selectFileFromPath = useCallback(
+    (filePath: string, fileName: string) => {
+      const previewUrl = convertFileSrc(filePath);
+      setState((s) => {
+        if (revokeOnReplace) {
+          revokeBlobUrl(s.filePreviewUrl);
+        }
+        return {
+          ...s,
+          filePath,
+          filePreviewUrl: previewUrl,
+          selectedFile: null,
+          tauriFilePath: filePath,
+          fileTypeError: "",
+          isPreviewOpen: false,
+          previewSrc: "",
+        };
+      });
     },
     [revokeOnReplace],
   );
@@ -155,6 +189,7 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
   return {
     ...state,
     selectFile,
+    selectFileFromPath,
     clearFileInput,
     clearAllFileInputs,
     clearSelectedFile,

@@ -142,18 +142,16 @@ describe("persistMediaFiles", () => {
       expect(mockedSave).toHaveBeenCalledWith(file);
     });
 
-    it("uses reference strategy when File has Tauri path", async () => {
-      // Simulate Tauri's extended File object with a real filesystem path
-      const file = new File(["data"], "photo.jpg", { type: "image/jpeg" });
-      Object.defineProperty(file, "path", { value: "/Users/test/photo.jpg" });
+    it("uses reference strategy when tauriFilePath is set", async () => {
       mockedSavePath.mockResolvedValue("/Users/test/photo.jpg");
 
       const result = await persistMediaFiles({
         contentType: "file",
         isDesktopApp: true,
         mode: "create",
-        selectedFile: file,
+        selectedFile: null,
         filePath: "",
+        tauriFilePath: "/Users/test/photo.jpg",
       });
 
       expect(result).toEqual({ filePath: "/Users/test/photo.jpg" });
@@ -252,9 +250,7 @@ describe("persistMediaFiles", () => {
       expect(mockedSave).toHaveBeenCalledWith(file);
     });
 
-    it("uses reference strategy in edit mode when File has Tauri path", async () => {
-      const file = new File(["data"], "new.pdf", { type: "application/pdf" });
-      Object.defineProperty(file, "path", { value: "/Users/docs/new.pdf" });
+    it("uses reference strategy in edit mode when tauriFilePath is set", async () => {
       mockedSavePath.mockResolvedValue("/Users/docs/new.pdf");
 
       const result = await persistMediaFiles({
@@ -263,8 +259,9 @@ describe("persistMediaFiles", () => {
         mode: "edit",
         contentId: asContentId(42),
         existingPaths: { filePath: "/old/file.pdf" },
-        selectedFile: file,
+        selectedFile: null,
         filePath: "/old/file.pdf",
+        tauriFilePath: "/Users/docs/new.pdf",
       });
 
       expect(result).toEqual({ filePath: "/Users/docs/new.pdf" });

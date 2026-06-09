@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { CONTENT_TYPE } from "../../../constants/contentType";
+import { isTauriEnvironment } from "../../../utils/tauriEnvironment";
 import { useContentFormMediaState } from "./useContentFormMediaState";
 import type { Content } from "../../../types";
 import { parseTagsInput } from "../../../utils/tags";
@@ -28,6 +29,7 @@ export type UseContentFormReturn = {
   media: ReturnType<typeof useContentFormMediaState>;
 
   handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleDesktopFilePicker: () => void;
 
   validate: () => { parsedTags: string[]; isValid: boolean };
   isSubmitDisabled: boolean;
@@ -61,6 +63,15 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
     [media.selectFile],
   );
 
+  const handleDesktopFilePicker = useCallback(async () => {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const selected = await open({ multiple: false, directory: false });
+    if (selected && typeof selected === "string") {
+      const fileName = selected.split("/").pop() || selected.split("\\").pop() || "file";
+      media.selectFileFromPath(selected, fileName);
+    }
+  }, [media.selectFileFromPath]);
+
   const validate = useCallback((): { parsedTags: string[]; isValid: boolean } => {
     const { tags: parsedTags, hasInvalidTag } = parseTagsInput(tagsInput);
 
@@ -87,7 +98,7 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
       case CONTENT_TYPE.TEXT:
         return !textContent.trim();
       case CONTENT_TYPE.FILE:
-        return mode === "create" ? !media.selectedFile : !media.filePath;
+        return mode === "create" ? !media.selectedFile && !media.filePath : !media.filePath;
       case CONTENT_TYPE.URL: {
         if (mode === "create") {
           const trimmedUrl = urlValue.trim();
@@ -134,6 +145,7 @@ export function useContentForm(config: UseContentFormConfig): UseContentFormRetu
     fileInputRef,
     media,
     handleFileSelect,
+    handleDesktopFilePicker,
     validate,
     isSubmitDisabled,
     resetForm,
