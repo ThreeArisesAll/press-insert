@@ -518,7 +518,9 @@ export const zh: I18nMessages = {
 
   previewDialog: {
     fileTitle: "文件预览",
+    fileInfoTitle: "文件信息",
     closePreview: "关闭预览",
+    openInSystem: "在系统中打开",
     fileDesc: "选中文件的预览",
     imageLabel: "图片预览",
     audioPlayer: "音频预览播放器",

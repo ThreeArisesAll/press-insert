@@ -52,6 +52,12 @@ describe("FilePreviewDialog", () => {
   });
 
   describe("GenericFileInfoDialog", () => {
+    it("renders file info title", () => {
+      render(<FilePreviewDialog isOpen={true} onOpenChange={() => {}} filePath="/tmp/report.xlsx" />);
+      const titles = screen.getAllByText("File Info");
+      expect(titles.length).toBeGreaterThanOrEqual(1);
+    });
+
     it("renders file name", () => {
       render(<FilePreviewDialog isOpen={true} onOpenChange={() => {}} filePath="/tmp/report.xlsx" />);
       expect(screen.getByText("report.xlsx")).toBeInTheDocument();
@@ -99,13 +105,9 @@ describe("FilePreviewDialog", () => {
       expect(textCloseButton).toBeInTheDocument();
     });
 
-    it("renders open in system button", () => {
+    it("renders open in system button with translated text", () => {
       render(<FilePreviewDialog isOpen={true} onOpenChange={() => {}} filePath="/tmp/document.pdf" />);
-      const buttons = screen.getAllByRole("button");
-      // The "open in system" button — its text comes from i18n key
-      const openButton = buttons.find(
-        (btn) => btn.textContent?.includes("previewDialog.openInSystem") || btn.textContent?.includes("Open"),
-      );
+      const openButton = screen.getByRole("button", { name: "Open in system" });
       expect(openButton).toBeInTheDocument();
     });
 

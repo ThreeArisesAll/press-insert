@@ -19,6 +19,9 @@ export type ContentFormMediaState = {
   // Preview dialog
   isPreviewOpen: boolean;
   previewSrc: string;
+  /** Real filesystem path for "open in system" — differs from previewSrc
+   *  which may be a blob: or asset: URL. */
+  previewFilePath: string;
 };
 
 export type ContentFormMediaActions = {
@@ -40,7 +43,7 @@ export type ContentFormMediaActions = {
   clearAllFileInputs: (...refs: React.RefObject<HTMLInputElement | null>[]) => void;
   closeAllPreviewDialogs: () => void;
   setFileTypeError: (message: string) => void;
-  openPreview: (src: string) => void;
+  openPreview: (src: string, systemFilePath?: string) => void;
   closePreview: () => void;
   setPreviewOpen: (open: boolean) => void;
   setFilePreviewUrl: (url: string) => void;
@@ -58,6 +61,7 @@ const EMPTY_MEDIA_STATE: ContentFormMediaState = {
   fileTypeError: "",
   isPreviewOpen: false,
   previewSrc: "",
+  previewFilePath: "",
 };
 
 function clearFileInputValue(ref: React.RefObject<HTMLInputElement | null>): void {
@@ -152,15 +156,20 @@ export function useContentFormMediaState(options: UseContentFormMediaStateOption
     setState((s) => ({ ...s, selectedFile: null }));
   }, []);
 
-  const openPreview = useCallback((src: string) => {
+  const openPreview = useCallback((src: string, systemFilePath?: string) => {
     if (!src) return;
-    setState((s) => ({ ...s, isPreviewOpen: true, previewSrc: src }));
+    setState((s) => ({ ...s, isPreviewOpen: true, previewSrc: src, previewFilePath: systemFilePath ?? "" }));
   }, []);
   const closePreview = useCallback(() => {
-    setState((s) => ({ ...s, isPreviewOpen: false, previewSrc: "" }));
+    setState((s) => ({ ...s, isPreviewOpen: false, previewSrc: "", previewFilePath: "" }));
   }, []);
   const setPreviewOpen = useCallback((open: boolean) => {
-    setState((s) => ({ ...s, isPreviewOpen: open, previewSrc: open ? s.previewSrc : "" }));
+    setState((s) => ({
+      ...s,
+      isPreviewOpen: open,
+      previewSrc: open ? s.previewSrc : "",
+      previewFilePath: open ? s.previewFilePath : "",
+    }));
   }, []);
 
   const setFilePreviewUrl = useCallback((url: string) => {

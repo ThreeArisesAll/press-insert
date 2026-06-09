@@ -143,6 +143,7 @@ export function CreateContentModal(): React.JSX.Element {
     fileTypeError,
     isPreviewOpen: isFilePreviewDialogOpen,
     previewSrc,
+    previewFilePath,
     closePreview,
     openPreview,
     setPreviewOpen: setFilePreviewOpen,
@@ -358,7 +359,7 @@ export function CreateContentModal(): React.JSX.Element {
             contentType={CONTENT_TYPE.FILE}
             filePath={filePath}
             src={filePreviewUrl}
-            onOpenPreview={() => openPreview(filePreviewUrl)}
+            onOpenPreview={() => openPreview(filePreviewUrl, filePath)}
             ariaLabel={t("createContent.clickToPreviewFile")}
             imgAlt={t("createContent.filePreview")}
             onMediaError={() => setFilePreviewUrl("")}
@@ -429,7 +430,12 @@ export function CreateContentModal(): React.JSX.Element {
           }
         />
       </ModalTemplate>
-      <FilePreviewDialog isOpen={isFilePreviewDialogOpen} onOpenChange={setFilePreviewOpen} filePath={previewSrc} />
+      <FilePreviewDialog
+        isOpen={isFilePreviewDialogOpen}
+        onOpenChange={setFilePreviewOpen}
+        filePath={previewSrc}
+        systemFilePath={previewFilePath}
+      />
     </>
   );
 }

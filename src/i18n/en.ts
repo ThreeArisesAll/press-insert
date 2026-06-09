@@ -527,7 +527,9 @@ export const en = {
 
   previewDialog: {
     fileTitle: "File Preview",
+    fileInfoTitle: "File Info",
     closePreview: "Close preview",
+    openInSystem: "Open in system",
     fileDesc: "Preview for selected file",
     imageLabel: "Image preview",
     audioPlayer: "Audio preview player",

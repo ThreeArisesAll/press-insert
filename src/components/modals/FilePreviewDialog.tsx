@@ -4,6 +4,7 @@ import { X } from "../icons";
 import { useI18n } from "../../i18n";
 import { getPreviewCategory, getFileExtension, formatFileSize } from "../../utils/filePreview";
 import { playSound } from "../../utils/sound";
+import { ModalActions, ModalButton } from "./common/ModalTemplate";
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
@@ -13,6 +14,9 @@ interface FilePreviewDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   filePath: string;
+  /** Real filesystem path for "open in system" and file info queries.
+   *  When omitted, falls back to filePath. */
+  systemFilePath?: string;
 }
 
 /**
@@ -20,7 +24,12 @@ interface FilePreviewDialogProps {
  * Routes to the appropriate preview dialog based on file type.
  * Falls back to a simple info display for generic files.
  */
-export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({ isOpen, onOpenChange, filePath }) => {
+export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({
+  isOpen,
+  onOpenChange,
+  filePath,
+  systemFilePath,
+}) => {
   const { t } = useI18n();
 
   if (!filePath) return null;
@@ -36,7 +45,9 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({ isOpen, on
       return <AudioPreviewDialog isOpen={isOpen} onOpenChange={onOpenChange} audioSrc={filePath} />;
     default:
       // Generic file — show info + open button
-      return <GenericFileInfoDialog isOpen={isOpen} onOpenChange={onOpenChange} filePath={filePath} />;
+      return (
+        <GenericFileInfoDialog isOpen={isOpen} onOpenChange={onOpenChange} filePath={systemFilePath || filePath} />
+      );
   }
 };
 
@@ -111,8 +122,8 @@ function GenericFileInfoDialog({
             event.stopPropagation();
           }}
         >
-          <Dialog.Title className="sr-only">{t("previewDialog.fileTitle")}</Dialog.Title>
-          <Dialog.Description className="sr-only">{t("previewDialog.fileDesc")}</Dialog.Description>
+          <Dialog.Title className="sr-only">{t("previewDialog.fileInfoTitle")}</Dialog.Title>
+          <Dialog.Description className="sr-only">{t("previewDialog.fileInfoTitle")}</Dialog.Description>
 
           <Dialog.Close asChild>
             <button
@@ -132,7 +143,7 @@ function GenericFileInfoDialog({
             className="bg-background rounded-2xl p-6 max-w-md w-full mx-4 perfect-flat"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-semibold mb-4">{t("previewDialog.fileTitle")}</h3>
+            <h3 className="text-lg font-semibold mb-4">{t("previewDialog.fileInfoTitle")}</h3>
             <div className="space-y-3">
               <p className="text-sm text-foreground">
                 <span className="text-foreground-variant">File: </span>
@@ -144,21 +155,15 @@ function GenericFileInfoDialog({
               </div>
               <p className="text-sm text-foreground-variant break-all">{filePath}</p>
             </div>
-            <div className="mt-6 flex gap-3 justify-end">
-              <button
-                type="button"
-                onClick={() => handleOpenChange(false)}
-                className="px-4 py-2 rounded-lg bg-surface text-sm text-foreground hover:bg-surface-variant transition-colors"
-              >
-                {t("previewDialog.closePreview")}
-              </button>
-              <button
-                type="button"
-                onClick={handleOpenInSystem}
-                className="px-4 py-2 rounded-lg bg-primary text-sm text-background hover:opacity-90 transition-opacity"
-              >
-                {t("previewDialog.openInSystem")}
-              </button>
+            <div className="mt-6">
+              <ModalActions>
+                <ModalButton variant="surface" onClick={() => handleOpenChange(false)}>
+                  {t("previewDialog.closePreview")}
+                </ModalButton>
+                <ModalButton variant="secondary" onClick={handleOpenInSystem}>
+                  {t("previewDialog.openInSystem")}
+                </ModalButton>
+              </ModalActions>
             </div>
           </div>
         </Dialog.Content>

@@ -81,6 +81,7 @@ export function EditContentModal(): React.JSX.Element | null {
     fileTypeError,
     isPreviewOpen: isFilePreviewDialogOpen,
     previewSrc,
+    previewFilePath,
     setFilePreviewUrl,
     setPreviewOpen: setFilePreviewOpen,
     openPreview,
@@ -223,7 +224,7 @@ export function EditContentModal(): React.JSX.Element | null {
             onFileChange={handleFileSelect}
             filePath={filePath}
             filePreviewUrl={filePreviewUrl}
-            onOpenPreview={openPreview}
+            onOpenPreview={(src) => openPreview(src, filePath)}
             onMediaError={() => setFilePreviewUrl("")}
             onOpenFilePicker={isDesktopApp ? handleDesktopFilePicker : () => fileInputRef.current?.click()}
             onUploadClick={isDesktopApp ? handleDesktopFilePicker : undefined}
@@ -272,7 +273,12 @@ export function EditContentModal(): React.JSX.Element | null {
           }
         />
       </ModalTemplate>
-      <FilePreviewDialog isOpen={isFilePreviewDialogOpen} onOpenChange={setFilePreviewOpen} filePath={previewSrc} />
+      <FilePreviewDialog
+        isOpen={isFilePreviewDialogOpen}
+        onOpenChange={setFilePreviewOpen}
+        filePath={previewSrc}
+        systemFilePath={previewFilePath}
+      />
     </>
   );
 }
